@@ -2158,12 +2158,13 @@
   var RECORDS_MONTRES_DU_BLOC = 3;
   // Le bilan d'un bloc, écrit une fois pour la carte de fin de bloc et pour « Blocs terminés » : l'en-tête, une rangée par exercice (le nom, puis
   // sa première et sa dernière charge de travail), et « Charges tenues sur 3 semaines. » quand rien n'a changé (Q66, 23/12/2026).
-  function poserLeBilanDuBloc(c, k) {
+  function poserLeBilanDuBloc(c, k, premiere) {
     if (!k.lignes.length) return;
     c.appendChild(el('p', 'cfb-entete', k.entete));
     var l = el('div', 'cfb-bilan');
-    k.lignes.forEach(function (x) {
-      var rg = el('div', 'cfb-ligne');
+    // `premiere` : la ligne que l'image vient de dire, en tête et en gras.
+    (premiere ? [premiere].concat(k.lignes.filter(function (x) { return x !== premiere; })) : k.lignes).forEach(function (x) {
+      var rg = el('div', 'cfb-ligne' + (x === premiere ? ' cfb-premiere' : ''));
       rg.appendChild(el('span', 'cfb-nom', x.nom));
       var valeur = el('span', 'cfb-valeur num', x.valeur);
       if (x.avant) valeur.appendChild(el('span', 'cfb-avant', x.avant));   // 25/12/2026 — un bloc fait en montée se compare au bloc d'avant
@@ -3153,16 +3154,59 @@
     }
     // Le total, puis une seule liste, dans l'ordre reçu (`faits.recordsDuMois`) : rien n'est recompté.
     cible.appendChild(el('p', 'medailles-total', vue.records.length + (vue.records.length > 1 ? ' médailles' : ' médaille')));
+    if (vue.indice) cible.appendChild(el('p', 'medailles-indice', 'Touche une médaille pour la prendre en main.'));
     var c = carteMois(null);
     c.classList.add('medailles-liste');
     vue.records.forEach(function (x) {
-      var quoi = el('span', null, x.texte);
+      // 26/12/2026 — la médaille se prend en main (`surPrendre`) ; la ligne ouvre la séance, comme avant.
+      var r = el('div', 'medaille-rang'), m = el('button', 'medaille-prendre'), quoi = el('span', null, x.texte);
+      m.type = 'button';
+      m.setAttribute('aria-label', 'Prendre la médaille en main\u00a0: ' + x.texte);
+      m.appendChild(medailleGravee());
+      m.addEventListener('click', function () { vue.surPrendre(x); });
+      r.appendChild(m);
       quoi.appendChild(typesDeMedaille(x.types));
       var l = ligneMois(quoi, el('span', 'gris', x.date), 'lien');
       l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
-      c.appendChild(l);
+      r.appendChild(l);
+      c.appendChild(r);
     });
     cible.appendChild(c);
+  }
+  // La petite médaille d'une ligne : une barre gravée dans l'or, décorative.
+  function medailleGravee() {
+    var m = el('span', 'medaille-gravee'), d = svg('svg', null, { viewBox: '0 0 18 18', focusable: 'false' });
+    m.setAttribute('aria-hidden', 'true');
+    d.appendChild(svg('path', null, { d: 'M6 9h6M5 5.5v7M13 5.5v7M2.5 7.5v3M15.5 7.5v3' }));
+    m.appendChild(d);
+    return m;
+  }
+  // UNE MÉDAILLE EN MAIN (26/12/2026, delta `2026-12-26-medaille-en-main.md`). `x` : { nom, mesure, types, date, avant, dos } ; `surRetourner` agit sur la
+  // médaille que l'app pose dans l'hôte rendu.
+  function rendreMedaille(cible, x, gestes) {
+    vider(cible);
+    var hote = el('div', 'medaille-scene');
+    cible.appendChild(hote);
+    var tourner = el('button', 'medaille-tourner', 'Touche pour la retourner');
+    tourner.type = 'button';
+    tourner.addEventListener('click', gestes.surRetourner);
+    cible.appendChild(tourner);
+    var nom = el('h3', 'medaille-nom', x.nom);
+    nom.id = 'medaille-nom';
+    cible.appendChild(nom);
+    cible.appendChild(el('p', 'medaille-serie', x.mesure + ' \u00b7 ' + x.date));
+    cible.appendChild(typesDeMedaille(x.types));
+    if (x.avant) cible.appendChild(el('p', 'medaille-avant', x.avant));
+    var s = el('button', 'medaille-seance', 'Voir la séance');
+    s.type = 'button';
+    s.addEventListener('click', gestes.surSeance);
+    cible.appendChild(s);
+    var f = el('button', 'fermer', 'Fermer');
+    f.type = 'button';
+    f.addEventListener('click', gestes.surFermer);
+    cible.appendChild(f);
+    f.focus({ preventScroll: true });
+    return hote;
   }
 
   // ── Sélecteur de période, en pastilles ──────────────────────────────────
@@ -7068,8 +7112,8 @@
       b.appendChild(el('span', 'oz-reps', z.bas + ' à ' + z.haut + ' reps'));
       // La raison ne vit que sous la zone DÉDUITE : c'est elle qu'elle explique.
       if (d && d.zone === z.cle) {
-        b.appendChild(el('span', 'oz-sous', 'D\'après ' + (d.sur ? M().tantDeTesSeances(d.seances, d.sur) : M().tesDernieresSeances(d.seances)) +
-          '\u00a0: ' + d.habitude + ' reps d\'habitude' + (d.precision || '') + '.'));
+        b.appendChild(el('span', 'oz-sous', 'D\'après ' + (d.le ? 'ta séance du ' + M().jourCourt(d.le) : d.sur ? M().tantDeTesSeances(d.seances, d.sur) : M().tesDernieresSeances(d.seances)) +
+          '\u00a0: ' + d.habitude + ' reps' + (d.le ? '' : ' d\'habitude') + (d.precision || '') + '.'));
       }
       b.addEventListener('click', function () { vue.surChoix(z.cle); });
       cible.appendChild(b);
@@ -10831,11 +10875,33 @@
   // ce bloc », une rangée par exercice (le nom, puis sa première et sa dernière
   // charge de travail), les paris, le bloc suivant (sa zone en gras), et trois
   // gestes pleine largeur. Aucune phrase n'est écrite ici : le moteur les rédige.
+  // 26/12/2026 — ce qui a le plus avancé, sur une image du matériel. Le texte est du vrai texte, posé dessus ; sans l'image (hors ligne), il reste lisible,
+  // et la place est la même : rien ne saute quand elle arrive.
+  function imageDeFinDeBloc(a) {
+    var f = el('div', 'cfb-image'), i = el('img'), t = el('div', 'cfb-image-mots');
+    i.alt = '';
+    i.decoding = 'async';
+    i.addEventListener('error', function () { i.remove(); });
+    i.src = '/blocs/' + a.image + '.webp';
+    f.appendChild(i);
+    t.appendChild(el('p', 'cfb-titre', a.titre));
+    t.appendChild(el('p', 'cfb-avance-nom', a.nom));
+    var v = el('p', 'cfb-avance');
+    v.appendChild(el('b', null, a.valeur));
+    v.appendChild(doc.createTextNode(' '));
+    v.appendChild(el('strong', null, a.gain));
+    v.appendChild(doc.createTextNode(' '));
+    v.appendChild(el('span', null, a.quand));
+    t.appendChild(v);
+    f.appendChild(t);
+    return f;
+  }
   function carteFinDeBloc(dossier, k, v) {
     var c = el('div', 'carte-fin-bloc');
     c.setAttribute('data-dossier', dossier);
-    c.appendChild(el('p', 'cfb-titre', k.titre));
-    poserLeBilanDuBloc(c, k);
+    var a = k.avance && k.avance.image ? k.avance : null;
+    c.appendChild(a ? imageDeFinDeBloc(a) : el('p', 'cfb-titre', k.titre));
+    poserLeBilanDuBloc(c, k, a ? k.lignes[a.ligne] : null);
     if (k.pourquoi) c.appendChild(el('p', 'cfb-paris cfb-pourquoi', k.pourquoi));
     c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
@@ -11581,6 +11647,136 @@
   // l'app ; absente ou vide, rien.
   // 126 (ES §7 quindecies.11) — `mentions(e)` : les autres mentions (« Pas dans Ma salle », « Déjà dans la routine »),
   // décidées par l'app ; chacune sa ligne `resultat-mention`, sous « écarté ».
+  // 26/12/2026 (delta `2026-12-26-voir-le-geste.md`) — `voir` : { surVoir(exo), image(slug) → adresse ou null, sexe }, donné par l'app dans
+  // Programme seulement. La petite image du geste passe à gauche de la ligne et ouvre la vue du geste ; la ligne choisit, comme avant.
+  function ligneDeResultat(e, surChoix, ecarte, sous, autres, voir) {
+    var ligne = boutonResultat(e, surChoix, ecarte, sous, autres);
+    if (!voir) return ligne;
+    var l = el('div', 'resultat-ligne');
+    l.appendChild(vignetteDuGeste(e, voir));
+    l.appendChild(ligne);
+    return l;
+  }
+  // Les parties du corps à plat d'une liste de muscles, et la vue où elles se voient en petit : le côté et la moitié (haut ou bas) qui
+  // portent le premier muscle dessiné. `null` sans partie dessinée.
+  function partiesDesMuscles(muscles) {
+    return racine.THSilhouettes.PARTIES.filter(function (p) { return p.muscles.some(function (m) { return (muscles || []).indexOf(m) >= 0; }); })
+      .map(function (p) { return p.cle; });
+  }
+  var PARTIES_DE_DOS = ['trapezes', 'triceps', 'dos', 'bas_du_dos', 'fessiers', 'ischio_jambiers', 'mollets'];
+  var PARTIES_DU_BAS = ['fessiers', 'adducteurs', 'quadriceps', 'ischio_jambiers', 'mollets'];
+  function petiteVue(sexe, muscles) {
+    var p = (muscles || []).reduce(function (trouve, m) { return trouve || partiesDesMuscles([m])[0] || null; }, null);
+    if (!p) return null;
+    var S = racine.THSilhouettes, cote = PARTIES_DE_DOS.indexOf(p) >= 0 ? 'arriere' : 'avant';
+    var v = S.VUES[S.sexeValide(sexe) + '_' + cote].vb.split(' ').map(Number);
+    return { cote: cote, cadre: [v[0], v[1] + Math.round(v[3] * (PARTIES_DU_BAS.indexOf(p) >= 0 ? 0.39 : 0.09)), v[2], v[2]].join(' ') };
+  }
+  // Les muscles d'un exercice sur le corps à plat : `petit`, la moitié qui les porte ; sinon le corps entier, d'un côté.
+  function dessinDesMuscles(e, sexe, cote, cadre) {
+    var S = racine.THSilhouettes, v = S.VUES[S.sexeValide(sexe) + '_' + cote];
+    var prim = partiesDesMuscles(e.muscles_primaires), sec = partiesDesMuscles(e.muscles_secondaires);
+    var d = svg('svg', 'bh', { viewBox: cadre || v.vb, focusable: 'false', 'aria-hidden': 'true' });
+    d.appendChild(svg('path', 'bh-o', { d: v.o }));
+    d.appendChild(svg('path', 'bh-n', { d: v.n }));
+    Object.keys(v.r).forEach(function (p) {
+      d.appendChild(svg('path', 'geste-m' + (prim.indexOf(p) >= 0 ? ' geste-prim' : sec.indexOf(p) >= 0 ? ' geste-sec' : ''), { d: v.r[p] }));
+    });
+    return d;
+  }
+  function petitDessin(e, sexe) {
+    var p = racine.THSilhouettes ? petiteVue(sexe, e.muscles_primaires) : null;
+    if (p) return dessinDesMuscles(e, sexe, p.cote, p.cadre);
+    var d = svg('svg', 'geste-vide', { viewBox: '0 0 48 48', focusable: 'false', 'aria-hidden': 'true' });
+    d.appendChild(svg('path', null, { d: 'M15 17h18M15 24h18M15 31h11' }));
+    return d;
+  }
+  function vignetteDuGeste(e, voir) {
+    var b = el('button', 'geste-vignette'), cadre = el('span', 'geste-cadre'), src = voir.image(e.slug);
+    b.type = 'button';
+    b.setAttribute('data-geste', e.slug);
+    b.setAttribute('aria-label', 'Voir le geste\u00a0: ' + (e.nom || e.slug));
+    if (src) {
+      var i = el('img');
+      i.alt = '';
+      i.loading = 'lazy';
+      i.decoding = 'async';
+      // Hors ligne et jamais vue : les muscles prennent la place, sans un mot.
+      i.addEventListener('error', function () { b.classList.remove('bouge'); vider(cadre); cadre.appendChild(petitDessin(e, voir.sexe)); });
+      i.src = src;
+      cadre.appendChild(i);
+      b.classList.add('bouge');
+    } else cadre.appendChild(petitDessin(e, voir.sexe));
+    b.appendChild(cadre);
+    b.addEventListener('click', function () { voir.surVoir(e); });
+    return b;
+  }
+
+  // LA VUE DU GESTE, dans la même fenêtre que la liste : le nom, l'image (ou les muscles), ce qui travaille, les étapes écrites, et UN bouton
+  // qui choisit. Les étapes sont là tout de suite ; `scene` est rendue pour que l'app y monte le mouvement, qui prend la place de l'image.
+  //   vue : { exo, nom, mentions, image, sexe, muscles: [[mot, muscles, classe]], aussi: [{ exo, libelle }], comment, choisir, surChoisir, surVoir(exo), surRetour }
+  function rendreGeste(cible, vue) {
+    vider(cible);
+    var e = vue.exo, tete = el('div', 'fiche-exo-tete'), r = el('button', 'fiche-exo-retour', '\u2039 Retour');
+    r.type = 'button';
+    r.addEventListener('click', vue.surRetour);
+    tete.appendChild(r);
+    tete.appendChild(el('h3', 'fiche-exo-nom', vue.nom));
+    cible.appendChild(tete);
+    var d = el('div', 'geste-defile'), scene = null;
+    if (vue.image || (e.muscles_primaires || []).length) {
+      scene = el('div', 'geste-scene');
+      var muscles = el('div', 'geste-muscles');
+      if (racine.THSilhouettes) ['avant', 'arriere'].forEach(function (c) { muscles.appendChild(dessinDesMuscles(e, vue.sexe, c)); });
+      scene.appendChild(muscles);
+      if (vue.image) {
+        var i = el('img', 'geste-image');
+        i.alt = '';
+        i.addEventListener('load', function () { scene.classList.add('vue'); });
+        i.src = vue.image;
+        scene.appendChild(i);
+      }
+      d.appendChild(scene);
+    }
+    (vue.mentions || []).forEach(function (m) { d.appendChild(el('p', 'resultats-plus', m)); });
+    var leg = el('ul', 'thm-leg');
+    vue.muscles.forEach(function (m) {
+      if (!m[1]) return;
+      var li = el('li');
+      li.appendChild(el('i', m[2]));
+      li.appendChild(el('b', null, m[0]));
+      li.appendChild(el('span', null, m[1]));
+      leg.appendChild(li);
+    });
+    if (leg.childNodes.length) d.appendChild(leg);
+    if (vue.aussi.length) {
+      var a = el('p', 'geste-aussi', 'Voir aussi\u00a0: ');
+      vue.aussi.forEach(function (x, k) {
+        if (k) a.appendChild(doc.createTextNode(', '));
+        var b = el('button', 'geste-lien', x.libelle);
+        b.type = 'button';
+        b.addEventListener('click', function () { vue.surVoir(x.exo); });
+        a.appendChild(b);
+      });
+      d.appendChild(a);
+    }
+    if (vue.comment) rendreCommentExo(d, { comment: vue.comment });
+    cible.appendChild(d);
+    var c = el('button', 'principal geste-choisir', vue.choisir);
+    c.type = 'button';
+    c.addEventListener('click', vue.surChoisir);
+    cible.appendChild(c);
+    r.focus();
+    return scene;
+  }
+  // En économie de données, le mouvement ne part pas seul : un bouton le propose, avec son poids.
+  function proposerLeMouvement(scene, poids, surClic) {
+    var b = el('button', 'geste-bouge', 'Voir le mouvement');
+    b.type = 'button';
+    b.appendChild(el('small', null, poids));
+    b.addEventListener('click', function () { b.remove(); surClic(); });
+    scene.parentNode.insertBefore(b, scene.nextSibling);
+  }
   function boutonResultat(e, surChoix, ecarte, sous, autres) {
     var b = el('button', 'resultat', e.nom || e.slug);
     // 268 (E) — CE QU'ON Y TAPE, à droite, écrit comme les en-têtes de la grille (« KG · REPS », « DURÉE ») : on le sait avant d'ajouter.
@@ -11595,7 +11791,7 @@
     b.addEventListener('click', function () { surChoix(e); });
     return b;
   }
-  function rendreResultatsExo(cible, exercices, surChoix, ecartes, decrire, mentions) {
+  function rendreResultatsExo(cible, exercices, surChoix, ecartes, decrire, mentions, voir) {
     vider(cible);
     var liste = exercices || [];
     var ecarte = ecartes || [];
@@ -11604,8 +11800,8 @@
       return;
     }
     liste.forEach(function (e) {
-      cible.appendChild(boutonResultat(e, surChoix, ecarte, typeof decrire === 'function' ? decrire(e) : '',
-        typeof mentions === 'function' ? mentions(e) : []));
+      cible.appendChild(ligneDeResultat(e, surChoix, ecarte, typeof decrire === 'function' ? decrire(e) : '',
+        typeof mentions === 'function' ? mentions(e) : [], voir));
     });
   }
 
@@ -11638,7 +11834,7 @@
     }
     v.lignes.forEach(function (l) {
       if (l.type === 'seul') {
-        cible.appendChild(boutonResultat(l.exo, v.surChoix, ecarte, l.sous || '', l.mentions || []));
+        cible.appendChild(ligneDeResultat(l.exo, v.surChoix, ecarte, l.sous || '', l.mentions || [], v.voir));
         return;
       }
       var bloc = el('div', 'regroupement-exo');
@@ -11649,11 +11845,16 @@
       b.appendChild(el('span', 'regroupement-nom', l.nom));
       if (l.sous) b.appendChild(el('small', 'resultat-sous', l.sous));
       b.addEventListener('click', function () { v.surOuvrir(l.nom); });
-      bloc.appendChild(b);
+      if (v.voir && l.exemple) {
+        var tete = el('div', 'resultat-ligne');
+        tete.appendChild(vignetteDuGeste(l.exemple, v.voir));
+        tete.appendChild(b);
+        bloc.appendChild(tete);
+      } else bloc.appendChild(b);
       if ((l.puces || []).length) bloc.appendChild(pucesExo(l.puces, v.surChoix));
       if ((l.deplies || []).length) {
         var d = el('div', 'regroupement-deplie');
-        l.deplies.forEach(function (x) { d.appendChild(boutonResultat(x.exo, v.surChoix, ecarte, x.sous || '', x.mentions || [])); });
+        l.deplies.forEach(function (x) { d.appendChild(ligneDeResultat(x.exo, v.surChoix, ecarte, x.sous || '', x.mentions || [], v.voir)); });
         if (l.plus) {
           var t = el('button', 'regroupement-tout', 'Toute la fiche (' + l.plus + ')');
           t.type = 'button';
@@ -11688,10 +11889,15 @@
       if (sec.titre) cible.appendChild(el('p', 'resultats-groupe', sec.titre));
       if (sec.puces) { cible.appendChild(pucesExo(sec.puces, v.surChoix)); return; }
       (sec.lignes || []).forEach(function (l) {
-        if (l.exo) { cible.appendChild(boutonResultat(l.exo, v.surChoix, ecarte, l.sous || '', l.mentions || [])); return; }
-        var d = el('div', 'variante-exo');
-        d.appendChild(el('span', 'variante-exo-nom', l.titre));
-        d.appendChild(pucesExo(l.puces, v.surChoix));
+        if (l.exo) { cible.appendChild(ligneDeResultat(l.exo, v.surChoix, ecarte, l.sous || '', l.mentions || [], v.voir)); return; }
+        var d = el('div', 'variante-exo'), dedans = d;
+        if (v.voir && l.puces.length) {
+          d.classList.add('resultat-ligne');
+          d.appendChild(vignetteDuGeste(l.puces[0].exo, v.voir));
+          dedans = d.appendChild(el('div', 'variante-exo-corps'));
+        }
+        dedans.appendChild(el('span', 'variante-exo-nom', l.titre));
+        dedans.appendChild(pucesExo(l.puces, v.surChoix));
         cible.appendChild(d);
       });
     });
@@ -11716,8 +11922,8 @@
       if (!sec || !(sec.lignes || []).length) return;
       cible.appendChild(el('p', 'resultats-groupe', sec.titre));
       sec.lignes.forEach(function (l) {
-        cible.appendChild(boutonResultat(l.exo, v.surChoix, ecarte,
-          typeof v.decrire === 'function' ? v.decrire(l.exo) : '', l.mentions));
+        cible.appendChild(ligneDeResultat(l.exo, v.surChoix, ecarte,
+          typeof v.decrire === 'function' ? v.decrire(l.exo) : '', l.mentions, v.voir));
       });
     });
     if (v.pied) cible.appendChild(el('p', 'resultats-plus', v.pied));
@@ -15855,7 +16061,7 @@
     rendreResultatsExo: rendreResultatsExo,
     rendreSuggestionsExo: rendreSuggestionsExo,
     rendreRegroupementsExo: rendreRegroupementsExo,
-    rendreFicheExo: rendreFicheExo,
+    rendreFicheExo: rendreFicheExo, rendreGeste: rendreGeste, proposerLeMouvement: proposerLeMouvement,
     rendreFiltresExo: rendreFiltresExo,
     rendreOngletsExo: rendreOngletsExo,
     el: el,
@@ -15874,7 +16080,7 @@
     rendreCalendrier: rendreCalendrier,
     rendreSommaire: rendreSommaire, rendreBilans: rendreBilans,
     rendreParcours: rendreParcours,
-    rendreRecordsDuMois: rendreRecordsDuMois,
+    rendreRecordsDuMois: rendreRecordsDuMois, rendreMedaille: rendreMedaille, enDeuxLignes: enDeuxLignes,
     rendrePeriodes: rendrePeriodes,
     rendreRadar: rendreRadar,
     rendreCartesPeriode: rendreCartesPeriode,

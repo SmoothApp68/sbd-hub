@@ -132,6 +132,8 @@ const SHELL = [
   './js/ecran.js',
   // 271 — le module du mouvement (petit). Les bibliothèques, le corps et les exercices restent HORS coquille : à la demande.
   './js/mouvement.js',
+  // 26/12/2026 — la médaille en main : le module qui grave (petit) ; sa scène 3D (`medaille-scene.js`) et three restent hors coquille.
+  './js/medaille.js',
   './js/routeur.js',
   './js/sortie.js',
   './js/cache.js',

@@ -8,6 +8,8 @@ const FONCTIONS_REGROUPEMENT = ['ligneDeRegroupement', 'rendreFicheDuRegroupemen
 
 function brancherRegroupements(ctx, vm, extraire) {
   vm.runInContext('var regroupementOuvert = null; var ficheEnEntier = false; var VARIANTES_AVANT_TOUTES = 4;', ctx);
+  // 26/12/2026 — la petite image du geste a ses propres tests (`v2-voir-le-geste.test.js`) : ici la liste se lit sans elle.
+  vm.runInContext('function voirDuCatalogue() { return null; }', ctx);
   FONCTIONS_REGROUPEMENT.forEach((n) => vm.runInContext(extraire(n), ctx));
   if (!ctx.Modele) ctx.Modele = global.THModele;
   if (!ctx.descriptionExo) vm.runInContext(extraire('descriptionExo'), ctx);

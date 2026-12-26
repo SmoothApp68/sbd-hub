@@ -10,10 +10,10 @@
   ]
  },
  {
-  "nom": "EL2-la-charge-reposee-se-tait-aussi",
+  "nom": "EL2-la-charge-tenue-apres-un-zero-se-tait-aussi",
   "fichier": "v2/js/plan.js",
-  "ancien": "      !c.repli && !c.cranChoisi &&",
-  "nouveau": "      !c.cranChoisi &&",
+  "ancien": "['progression', 'test', 'echelle'];",
+  "nouveau": "['progression', 'test', 'echelle', 'zero'];",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-ecrans-legers.test.js"

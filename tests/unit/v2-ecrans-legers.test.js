@@ -40,7 +40,8 @@ describe('4 — le calcul de « Si ça passe » se lit au « Pourquoi ? »', () 
     expect(tete({}, { entete: { jaune: ['100 kg × 6'], gris: 'Une rep de plus.' } })).toBe(false);
   });
   test.each([['repli', { repli: { charge: 95 } }], ['cran choisi', { cranChoisi: true }], ['séries allégées', { alleger: {} }], ['séries d’un retour', { retourSeries: {} }],
-    ['plus léger après une activité', { veilleLegere: true }], ['montée', { etat: 'montee' }]])('ce que le coach a changé reste sous les yeux : %s', (_, c) => { expect(tete(c)).toBe(false); });
+    ['plus léger après une activité', { veilleLegere: true }], ['montée', { etat: 'montee' }],
+    ['charge tenue après un zéro', { etat: 'tenue_apres_zero' }], ['un état que personne n’a rangé', { etat: 'etat_neuf' }]])('ce que le coach a changé reste sous les yeux : %s', (_, c) => { expect(tete(c)).toBe(false); });
 });
 
 describe('la consigne d’une routine : une phrase', () => {

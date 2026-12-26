@@ -16,7 +16,7 @@ Maquette avant / après validée le même jour (« Oui, les trois écrans »). A
 | la chauffe : bandeau et bouton plein | une ligne, « Ajouter » et « Non merci » en texte de 48 px |
 | deux « Terminer » pleins | un seul : en bas tant qu'il reste une série, en haut quand tout est coché (`Seance.toutEstCoche`) |
 
-La phrase grise ne part que si elle n'est QUE le calcul de « Si ça passe ». Une charge reposée, un cran choisi, des séries retirées, une décharge, la semaine d'une montée
+La phrase grise ne part que si elle n'est QUE le calcul de « Si ça passe ». Une charge reposée ou tenue après un raté, un cran choisi, des séries retirées, une décharge, une montée
 restent sous les yeux, comme les lignes de séries, la dernière fois, les coches, la phrase des sécurités et la bulle « Si ça passe ». Les autres cartes du coach ne changent pas.
 
 La consigne n'est plus repliée à la première série validée : elle ne prend qu'une ligne. La note d'une autre fois garde son titre daté et se replie toujours.

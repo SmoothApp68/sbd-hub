@@ -4470,12 +4470,14 @@
     return plusLourd ? { texte: s.rappel, source: s.source } : null;
   }
 
-  // La ligne grise n'est que le calcul de « Si ça passe » : la phrase de la consigne elle-même, et le « Pourquoi ? » la porte (`pourquoi.etat`). Ce que le coach a CHANGÉ aujourd'hui
-  // (une charge reposée, un cran choisi, des séries retirées, la semaine d'une montée) reste sous les yeux.
+  // La ligne grise n'est que le calcul de « Si ça passe » : la phrase de la consigne elle-même, et le « Pourquoi ? » la porte (`pourquoi.etat`). Seules trois
+  // familles de consignes sont un calcul (`Moteur.verbeDeLaConsigne`). Tout le reste dit ce que le coach a CHANGÉ aujourd'hui (une charge reposée ou tenue après un raté, un cran
+  // choisi, une montée…) et reste sous les yeux ; un état neuf aussi, tant que personne ne l'a rangé.
+  var FAMILLES_DE_CALCUL = ['progression', 'test', 'echelle'];
   function calculAuPourquoi(x) {
     var c = x.consigne || {};
     return (((x.entete || {}).jaune) || []).some(function (l) { return /^Si ça passe/.test(String(l)); }) && !!(x.pourquoi && x.pourquoi.etat) &&
-      !c.repli && !c.cranChoisi && !c.alleger && !c.retourSeries && !c.veilleLegere && c.etat !== 'montee';
+      FAMILLES_DE_CALCUL.indexOf(Moteur().verbeDeLaConsigne(c).famille) >= 0 && !c.retourSeries;
   }
 
   function tetesDuPlan(plan, e) {

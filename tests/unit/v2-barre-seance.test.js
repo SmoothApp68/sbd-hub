@@ -599,7 +599,7 @@ describe('la barre dans la feuille de style', () => {
 
   test('« Terminer » : 48 px ; « ⌄ », « ⋯ » et leurs voisins : 44 px au moins (204)', () => {
     expect(regle('#bandeau-seance .discret')).toMatch(/min-height:44px/);
-    expect(regle('#bandeau-seance .bandeau-fin.principal')).toMatch(/height:48px/);
+    expect(regle('#bandeau-seance .bandeau-fin')).toMatch(/height:48px/);
     expect(regle('.bandeau-pt')).toMatch(/width:44px;height:44px/);
   });
 

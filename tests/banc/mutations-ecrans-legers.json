@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "EL1-terminer-du-haut-toujours-plein",
+  "fichier": "v2/js/seance.js",
+  "ancien": "compte.validees >= compte.series; }",
+  "nouveau": "compte.validees >= 0; }",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-ecrans-legers.test.js"
+  ]
+ },
+ {
+  "nom": "EL2-la-charge-reposee-se-tait-aussi",
+  "fichier": "v2/js/plan.js",
+  "ancien": "      !c.repli && !c.cranChoisi &&",
+  "nouveau": "      !c.cranChoisi &&",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-ecrans-legers.test.js"
+  ]
+ },
+ {
+  "nom": "EL3-le-choix-perd-son-contour",
+  "fichier": "v2/js/rendu.js",
+  "ancien": "var auChoix = c.egales === true || (c.propositions || []).length > 1;",
+  "nouveau": "var auChoix = false;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-ecrans-legers.test.js"
+  ]
+ }
+]

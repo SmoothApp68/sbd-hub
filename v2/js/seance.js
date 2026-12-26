@@ -2482,6 +2482,9 @@
     };
   }
 
+  // 26/12/2026 (écrans légers) — tout est coché, chauffes comprises : le « Terminer » du haut devient le bouton plein, celui du bas ne l'est plus.
+  function toutEstCoche(compte) { return !!compte && compte.series > 0 && compte.validees >= compte.series; }
+
   // ECRAN §7 septies.4 et §3 ter.5 (prompt 131, écran 6) — LA DONNÉE FACULTATIVE RESTÉE VIDE, une seule : la
   // PREMIÈRE, dans l'ordre de la séance, sur une série de travail validée — un champ en plus du catalogue (D+,
   // étages, dans l'ordre de `THModele.champsDeSerie`), sinon la distance d'un `distance_temps` dont la durée est
@@ -4372,7 +4375,7 @@
     toutesLesSeries: toutesLesSeries,
     seancesAReculs: seancesAReculs,
     sansPeriodesAllegees: sansPeriodesAllegees,
-    compter: compter,
+    compter: compter, toutEstCoche: toutEstCoche,
     rempliesNonValidees: rempliesNonValidees,
     resteAFaire: resteAFaire,
     appliquerLeRaccourci: appliquerLeRaccourci,

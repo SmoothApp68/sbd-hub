@@ -14014,8 +14014,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // ── A. LA DURÉE ESTIMÉE SUR LA ROUTINE, ET LE GESTE.
     await aller('/saisie');
     const a1 = await rangeeR('Peu de temps U51');
-    ok('[T51] la routine dit sa durée estimée, celle du moteur sur sa structure : « ' + sp(MoteurR.texteDureeEstimee(MoteurR.dureeEstimee(completR))) + ' »',
-      !!a1 && sp(a1.duree) === sp(MoteurR.texteDureeEstimee(MoteurR.dureeEstimee(completR))) && /\(estimation\)$/.test(sp(a1.duree)),
+    ok('[T51] la routine dit sa durée estimée, celle du moteur sur sa structure : « ' + sp(MoteurR.texteDureeEnCarte(MoteurR.dureeEstimee(completR))) + ' »',
+      !!a1 && sp(a1.duree) === sp(MoteurR.texteDureeEnCarte(MoteurR.dureeEstimee(completR))) && /^environ \d/.test(sp(a1.duree)),
       JSON.stringify(a1));
     ok('[T51] toucher la routine ouvre sa fiche : « Démarrer », « Modifier », « J’ai peu de temps »',
       JSON.stringify(a1.boutons) === JSON.stringify(['Démarrer', 'Modifier', 'J’ai peu de temps']), JSON.stringify(a1));
@@ -14167,7 +14167,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await reglerTemps({ temps_reponse: 'varie' });
     const vari = await dureeCouleur('Peu de temps U51');
     ok('[60-2b] DISCRIMINANT — « Ça varie » + durée visée 60 min : l’estimation de la routine qui la dépasse s’écrit en AMBRE (la couleur du coach), le texte ne change pas',
-      !!vari && /depasse/.test(vari.classes) && vari.couleur === AMBRE && /^Environ (?:\d+ min|\d+ h(?: \d\d)?) \(estimation\)$/.test(spG(vari.texte)), JSON.stringify(vari));
+      !!vari && /depasse/.test(vari.classes) && vari.couleur === AMBRE && /^environ (?:\d+ min|\d+ h(?: \d\d)?)$/.test(spG(vari.texte)), JSON.stringify(vari));
     await cliquerDemarrer('Peu de temps U51');
     ok('[60-2b] DISCRIMINANT — « Ça varie » : « Démarrer » démarre tout de suite — aucune feuille, aucune question',
       JSON.stringify(await visible()) === JSON.stringify(['vue-seance']) && !(await voileOuvert()), JSON.stringify([await visible(), await voileOuvert()]));
@@ -23827,18 +23827,26 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.evaluate(() => { try { localStorage.removeItem('th-v2-pourquoi-ouvert'); } catch (e) { /* rien */ } });
     await demarrerRoutine('Dos R71 ×4');
     await attendre(900);
-    // 211 — ce compte n'a aucun pari : la consigne dit « Mon premier pari : … » UNE fois (la phrase du plan), et le « Pourquoi ? »
-    // porte son point (aucun « Pourquoi » ouvert sur cet appareil). La première série validée écrit le pari : la ligne s'en va.
-    const premierVu = () => page.evaluate(() => ({
-      lignes: Array.from(document.querySelectorAll('.premier-pari')).map((x) => x.textContent),
-      points: document.querySelectorAll('.lien-pourquoi.pourquoi-neuf').length }));
-    const pv = await premierVu();
-    ok('[R71] (a) 211 — « Mon premier pari : … kg × … » une fois sous la consigne, aux chiffres du plan ; le « Pourquoi ? » porte son point',
-      pv.lignes.length === 1 && /^Mon premier pari\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Tu verras si j’avais vu juste dans Profil › À propos de mon coach\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
+    // 211, déplacé le 26/12/2026 (écrans légers) — ce compte n'a aucun pari : « Mon premier pari : … » se lit au « Pourquoi ? », jamais sur l'exercice,
+    // et le lien porte son point (aucun « Pourquoi » ouvert sur cet appareil). La première série validée écrit le pari : la phrase s'en va.
+    const pariVu = async () => {
+      const surLExercice = await page.evaluate(() => ({ lignes: document.querySelectorAll('.legende-exo .premier-pari').length,
+        points: document.querySelectorAll('.lien-pourquoi.pourquoi-neuf').length }));
+      await page.evaluate(() => { const c = document.querySelector('.legende-exo .lien-pourquoi'); if (c) c.click(); });
+      await feuilleOuverte();
+      const lignes = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-premier-pari')).map((x) => x.textContent));
+      await page.evaluate(() => { const f = document.querySelector('#btn-fermer-feuille'); if (f) f.click(); });
+      await feuilleFermee();
+      return { lignes, surLExercice: surLExercice.lignes, points: surLExercice.points };
+    };
+    const pv = await pariVu();
+    ok('[R71] (a) 211 — « Mon premier pari : … kg × … » une fois au « Pourquoi ? », aux chiffres du plan, rien sur l’exercice ; le lien porte son point',
+      pv.lignes.length === 1 && pv.surLExercice === 0 && /^Mon premier pari\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Tu verras si j’avais vu juste dans Profil › À propos de mon coach\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
     await saisirSerie(0, 80, 12);
-    await jusqua(async () => (await premierVu()).lignes.length === 0, 8000);
-    ok('[R71] (a) 211 — la première série validée a écrit le pari : la ligne « Mon premier pari » ne revient plus',
-      (await premierVu()).lignes.length === 0, nbR(await premierVu()));
+    let pv2 = null;
+    await jusqua(async () => { pv2 = await pariVu(); return pv2.lignes.length === 0; }, 8000);
+    ok('[R71] (a) 211 — la première série validée a écrit le pari : « Mon premier pari » ne revient plus',
+      pv2.lignes.length === 0 && pv2.surLExercice === 0, nbR(pv2));
     for (let i = 1; i < 4; i++) await saisirSerie(i, 80, 12);
     await attendre(1200);
     const idA = (base.sessions.filter((x) => x.statut === 'en_cours')[0] || {}).id;
@@ -30595,8 +30603,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
     await attendre(800);   // VOULU : l'absence d'un évènement — aucune carte ne vient après le second rendu
     const o171a = await ordre171();
-    ok('[SA171] a — DISCRIMINANT : un jour sans rien (ni fin de cycle, ni semaine, ni avis, ni questionnaire, ni installation) : sous l’en-tête, seulement le bouton « Parler au coach » (11/12/2026) et la liste des routines',
-      JSON.stringify(o171a) === JSON.stringify(['parler-coach', 'liste-routines']) && (await ligne171()) === null, JSON.stringify(o171a));
+    ok('[SA171] a — DISCRIMINANT : un jour sans rien (ni fin de cycle, ni semaine, ni avis, ni questionnaire, ni installation) : sous l’en-tête, seulement la liste des routines (« Parler au coach » est dans l’en-tête, 26/12/2026)',
+      JSON.stringify(o171a) === JSON.stringify(['liste-routines']) && (await ligne171()) === null, JSON.stringify(o171a));
     ok('[SA171] a — le bloc « Groupe » n’existe plus dans Saisie (il reste sur l’accueil)',
       await page.evaluate(() => !document.getElementById('groupe-accueil-saisie') && !!document.getElementById('groupe-accueil')));
 
@@ -30826,7 +30834,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const ob = await ordre171();
     ok('[SA171] b — deux avis : une ligne « Le coach te dit », ses titres « Échelles · Phase », le nombre 2, un point ambre, FERMÉE ; les deux cartes ne sont pas affichées',
       !!b0 && b0.n === '2 ›' && b0.titres === 'Échelles · Phase' && b0.point === true && b0.ouvert === false && b0.aria === 'false' &&
-        JSON.stringify(ob) === JSON.stringify(['parler-coach', 'avis-coach', 'liste-routines']) &&
+        JSON.stringify(ob) === JSON.stringify(['avis-coach', 'liste-routines']) &&
         await page.evaluate(() => !document.getElementById('avis-corps').offsetParent), JSON.stringify([b0, ob]));
     await page.click('#avis-ligne');
     const b1 = await ligne171();
@@ -30879,7 +30887,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     await aller('/saisie');
     await jusqua(async () => (await ligne171()) === null, 12000);   // l'appareil et la base de papier n'ont plus de séances d'échelles
-    ok('[SA171] b — sans avis, la ligne n’existe pas', (await ligne171()) === null && JSON.stringify(await ordre171()) === JSON.stringify(['parler-coach', 'liste-routines']), JSON.stringify([await ordre171(), await ligne171()]));
+    ok('[SA171] b — sans avis, la ligne n’existe pas', (await ligne171()) === null && JSON.stringify(await ordre171()) === JSON.stringify(['liste-routines']), JSON.stringify([await ordre171(), await ligne171()]));
     CATALOGUE.splice(catalogueAvant, CATALOGUE.length - catalogueAvant);
 
     // (c) UNE FIN DE CYCLE : le bloc a fini il y a longtemps ; la carte est en A, et reste dans la bibliothèque.

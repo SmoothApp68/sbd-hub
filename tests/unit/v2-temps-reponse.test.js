@@ -317,12 +317,12 @@ describe('§9.18 — « Ça varie » : l’estimation en couleur du coach', () =
   };
 
   test('⚠️ DISCRIMINANT — `ambre` : la durée prend la classe `depasse` ; sans, la classe d’avant', () => {
-    const avec = rangee({ texte: 'Environ 75 min (estimation)', peuDeTemps: true, ambre: true });
+    const avec = rangee({ texte: 'Environ 75 min (estimation)', court: 'environ 75 min', peuDeTemps: true, ambre: true });
     expect(avec.querySelector('.routine-duree').classList.contains('depasse')).toBe(true);
-    expect(avec.querySelector('.routine-duree').textContent).toBe('Environ 75 min (estimation)');
-    const sans = rangee({ texte: 'Environ 75 min (estimation)', peuDeTemps: true });
+    expect(avec.querySelector('.routine-duree').textContent).toBe('environ 75 min');
+    const sans = rangee({ texte: 'Environ 75 min (estimation)', court: 'environ 75 min', peuDeTemps: true });
     expect(sans.querySelector('.routine-duree').className).toBe('routine-duree');
-    const faux = rangee({ texte: 'Environ 75 min (estimation)', peuDeTemps: true, ambre: false });
+    const faux = rangee({ texte: 'Environ 75 min (estimation)', court: 'environ 75 min', peuDeTemps: true, ambre: false });
     expect(faux.querySelector('.routine-duree').className).toBe('routine-duree');
   });
 

@@ -1077,7 +1077,7 @@ worker** : aucun CDN, l'app marche hors ligne. `font-display: swap`, repli syst�
 de séance fait au moins 2 px de plus qu'avant (kilos et reps 17 px).
 
 > **Règle de l'ambre — la plus importante.** L'ambre est **la voix du coach** : l'onglet actif, la suggestion du coach,
-> l'étiquette de zone, et **l'action principale d'un écran** (un seul bouton plein par écran, sauf la réponse à une proposition du coach, une par proposition — « Ajouter » des chauffes ; quand une action se
+> l'étiquette de zone, et **l'action principale d'un écran** (un seul bouton plein visible à la fois ; « Ajouter » des chauffes est un texte, sans fond, depuis le 26/12/2026 ; quand une action se
 > répète, comme « Démarrer » sur chaque routine, l'ambre passe sur le texte, pas sur le fond). **L'or est réservé aux
 > records.** Si l'ambre est partout, plus rien ne ressort le jour où le coach dit « 122,5 kg, vise 6 ».
 
@@ -1093,7 +1093,7 @@ rôle. Les capitales espacées sont réservées aux boutons principaux, aux titr
 La carte affichait « 6 exercices, 19 séries » : un comptage, pas un contenu.
 
 > **Chaque carte de séance affiche les trois premiers exercices, dans l'ordre de la séance,
-> avec leur MEILLEURE SÉRIE.** Puis « et N autres exercices ».
+> avec leur MEILLEURE SÉRIE.** (« et N autres exercices » est retiré le 26/12/2026 : le compte est sur la ligne du dessus.)
 
 > ⚠️ **Corrigé le 11/09/2026 après vérification sur device.** Cette section disait « leur
 > palier et le meilleur compte de reps atteint à ce palier ». **C'était une mauvaise
@@ -3943,7 +3943,7 @@ Une saisie n'est pas forcément vraie : un doigt qui glisse (152 pour 125), des 
 But : saisir une série d'un pouce, la tête ailleurs, sans chercher. Rien de ce que dit le coach n'est retiré (grand chiffre, phrase datée, « Pourquoi »).
 
 - **La barre d'onglets est cachée pendant une séance en cours** (pas en correction d'une séance passée). « ⌄ » (en haut à gauche) réduit la séance : les onglets reviennent, la séance reste en cours (point sur Programme, carte « Prochaine séance » → « Reprendre » ; Programme se consulte, `deltas/2026-12-23-fiche-de-routine.md`). Le minuteur de repos prend la place libérée ; ses boutons ±15 s font 48 px. La réserve du bas (`--h-onglets`) vaut 0 tant que la séance est à l'écran.
-- **Cibles au pouce** : « Terminer » est le bouton principal (ambre, 48 px) ; « ⌄ », « ⋯ » de la séance, « ⋯ » de l'exercice et le nom de l'exercice font 44 px de zone de toucher.
+- **Cibles au pouce** : « Terminer » fait 48 px ; un seul est plein à la fois, celui du bas tant qu'il reste une série, celui du haut quand tout est coché (26/12/2026) ; « ⌄ », « ⋯ » de la séance, « ⋯ » de l'exercice et le nom de l'exercice font 44 px de zone de toucher.
 - **Le « ⋯ » de la séance** porte « Modifier » (le mode réorganiser ; « Terminé » reprend la place du « ⋯ » tant qu'il est ouvert) et « S'entraîner ensemble » (tant qu'aucun groupe n'est ouvert, connecté, hors correction).
 - **Un exercice seul** : son « ⋯ » est sur la ligne du nom ; plus de « CHARGE × REPS » (sauf si l'en-tête se tait, mesures mélangées d'un superset) ; plus de rangée « repos · + Note ». Le repos est « ⏱ 3:00 » en tête de la colonne ✓, réglable au toucher (« ⏱ — » s'il n'y en a pas). Un superset garde un repos par branche.
 - **La note** de l'exercice se pose depuis son « ⋯ » (« Ajouter une note » / « Modifier la note ») ; une note posée s'affiche sous le nom (un toucher la rouvre).

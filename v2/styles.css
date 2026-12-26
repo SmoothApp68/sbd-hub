@@ -1155,23 +1155,34 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   background:none;color:var(--texte);font:600 13px var(--pile);cursor:pointer}
 .option-mode.active{background:var(--panneau-2);border-color:var(--panneau-2);font-weight:620}
 
-/* §3.10 — LA FEUILLE « POURQUOI ». Une ligne de séance est un couple : ce qui
-   a été fait à gauche, son rôle à droite, et le rôle passe sous lui quand la
-   place manque plutôt que de rogner le chiffre. */
+/* §3.10 — LA FEUILLE « POURQUOI ? » (26/12/2026, specs/deltas/2026-12-27-pourquoi-courbe.md) : la question en gros, sa raison, la courbe, la suite ; le reste se déplie. */
 .pq-sec{color:var(--texte-2);font-size:14px;margin:12px 0 0}
-.pq-ligne{display:flex;justify-content:space-between;gap:var(--e2);flex-wrap:wrap;
-  font-size:13px;padding:5px 0;border-bottom:1px solid var(--trait)}
-.pq-quoi{font-variant-numeric:tabular-nums}
-.pq-role{color:var(--texte-2);text-align:right;margin-left:auto}
-.pq-p,.pq-faites{font-size:16px;line-height:1.45;color:var(--texte);margin:12px 0 0}
-.pq-faites{margin-top:0}
-.pq-donc{font:700 22px/1.3 var(--pile);color:var(--texte);margin:6px 0 0}
-.pq-p.pq-note{font-size:15px;color:var(--texte-2)}
+.pq-p{font-size:16px;line-height:1.45;color:var(--texte);margin:12px 0 0}
+.pq-question{font:700 22px/1.25 var(--pile);color:var(--texte);margin:4px 0 0}
+.pq-raison,.pq-suite{font-size:16px;line-height:1.45;color:var(--texte);margin:10px 0 0;white-space:pre-line}
+.pq-suite{margin-top:14px}
+.pq-note{font-size:15px;line-height:1.45;color:var(--texte-2);margin:12px 0 0}
+/* La courbe : le passé en gris plein, aujourd'hui en ambre, la suite en creux et en pointillés. */
+.pq-courbe{display:block;width:100%;height:auto;margin-top:18px;overflow:visible}
+.pq-courbe text{text-anchor:middle;font:400 14px var(--pile);fill:var(--texte-2)}
+.pq-courbe .pq-kg,.pq-courbe .pq-reps{font-size:15px;font-variant-numeric:tabular-nums}
+.pq-courbe .pq-reps{font-weight:700}
+.pq-courbe .pq-texte-jour{fill:var(--texte)}
+.pq-courbe .pq-texte-jour.pq-jour{fill:var(--accent)}
+.pq-trait{fill:none;stroke:var(--texte-3);stroke-width:2}
+.pq-trait-ensuite{stroke-dasharray:4 5}
+.pq-point{fill:var(--texte-2)}
+.pq-point-jour{fill:var(--accent)}
+.pq-point-ensuite{fill:var(--panneau);stroke:var(--texte-2);stroke-width:2}
 .pq-plis{margin-top:16px;border-top:1px solid var(--filet)}
 .pq-plis>*+*{border-top:1px solid var(--filet)}
 .pq-plis>.pc-ouvre[open]{padding-bottom:12px}
-.pq-plis .pq-p{margin-top:0}
-.pq-plis .pq-p+.pq-p{margin-top:12px}
+.pq-q{font:600 16px/1.35 var(--pile);color:var(--texte);margin:0}
+.pq-r+.pq-q{margin-top:14px}
+.pq-r{font-size:16px;line-height:1.45;color:var(--texte-2);margin:2px 0 0}
+.pq-r .lien-profil{min-height:0}
+.pq-demander{display:block;width:100%;min-height:48px;padding:6px 0;text-align:left;font:400 16px/1.35 var(--pile);color:var(--texte);background:none;border:0;cursor:pointer}
+.pq-demander:disabled{opacity:.6;cursor:default}
 .pq-plis .src-ligne{font-size:14px;line-height:1.45;color:var(--texte-2);margin-bottom:8px}
 /* Le renvoi au Profil est une PORTE, pas une indication : il se voit comme un
    lien et il y va. */

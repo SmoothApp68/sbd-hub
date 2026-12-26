@@ -719,7 +719,8 @@
     var capW = Voix().capturer(function () { return Moteur().pourquoiDesChauffes(r); });
     sortie.proposition = { situation: r.situation, reference: reference, lignes: r.lignes, phrase: r.phrase,
                            pourquoi: capW.texte, raison: r.raison, mode: r.mode, annulable: r.annulable, peuDeTemps: !!r.peuDeTemps,
-                           programme: r.programme === true, pas: r.pas };
+                           programme: r.programme === true, pas: r.pas,
+                           muscle: r.pourquoiSur && r.pourquoiSur.raison === 'muscle' ? r.pourquoiSur.muscle || null : null };
     sortie.citations.proposition = cap.citations;
     sortie.citations.pourquoiChauffes = capW.citations;
   }

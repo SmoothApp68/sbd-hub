@@ -15462,12 +15462,9 @@
       echec: bordDeLaRecherche(mesures, der.d, der.v.kg, lourde, null), retour: lourde ? retourDeLaRecherche(vues, der.v.kg, z, avant, o) : null, zone: z.cle, vise: viseeDeLaRecherche(verdict, der.v.reps, z) } } };
   }
 
-  function consigneDExerciceCalcul(groupes, etat, avant, options) {
-    var o = options || {};
-    if (o.edition) return null;
-    if (o.grosseSerie === true) groupes = groupesDeLaGrosseSerie(groupes);
-    if ((o.intention || 'progresser') === 'entretien') return null;
-    if (o.mesure !== 'charge_reps' && o.mesure !== 'reps') return null;
+  // L'HISTOIRE QUE LA CONSIGNE LIT, une seule fois et à un seul endroit : la zone du plan, le format, les séances neutres, les paris. Lue par la consigne, et par la courbe du
+  // « Pourquoi ? » (`lectureDuPourquoi`), qui montre les séances que le calcul a lues, jamais d'autres.
+  function histoireLue(groupes, etat, avant, o) {
     o = avecLesMontees(groupes, etat, avant, o);
     var avecMontees = o;
     // 193-3 (MOTEUR §9.29) — UNE ZONE DE PLAN POSÉE : le coach ne relit que les séances de cette zone (ou, la première fois
@@ -15512,6 +15509,19 @@
         return id !== null && id !== undefined && recues[id] === true ? marquerLaZoneDemandee(Object.assign({}, se, { sousConsigne: true }), id, o.zonesRecues, o.correctionsDeZone ? zoneChoisieDeLaSeance(duContrat, i, avant, o.correctionsDeZone) : null) : se;
       });
     }
+    return { o: o, avecMontees: avecMontees, plan: plan, zp: zp, groupes: groupes, groupesTous: groupesTous, contratTous: contratTous, horsZone: horsZone, jugees: jugees, seances: seances };
+  }
+
+  function consigneDExerciceCalcul(groupes, etat, avant, options) {
+    var o = options || {};
+    if (o.edition) return null;
+    if (o.grosseSerie === true) groupes = groupesDeLaGrosseSerie(groupes);
+    if ((o.intention || 'progresser') === 'entretien') return null;
+    if (o.mesure !== 'charge_reps' && o.mesure !== 'reps') return null;
+    var lue = histoireLue(groupes, etat, avant, o);
+    o = lue.o;
+    groupes = lue.groupes;
+    var avecMontees = lue.avecMontees, plan = lue.plan, zp = lue.zp, groupesTous = lue.groupesTous, contratTous = lue.contratTous, horsZone = lue.horsZone, jugees = lue.jugees, seances = lue.seances;
     // §9.1.1 (48b-7) — LE RANG 2 EST BRANCHÉ. Il attendait ici depuis
     // 48b-5b-2, câblé à `null` faute d'un endroit où lire la zone choisie.
     // §9.17 — `lestReponse` : la réponse à la carte du lest, une ENTRÉE du
@@ -15835,6 +15845,19 @@
     return m === null ? 7 : m;
   }
   function ecartDuRythme(groupes) { return Math.min(14, Math.max(1, ecartDeLExercice(groupes))); }
+  // LE CALCUL REJOUÉ SUR DES SÉANCES IMAGINÉES : la consigne d'après `faites` (une liste de séries par séance, la première à `t0`, puis une tous les `jours`). Chacune a reçu une consigne et sa zone, comme
+  // celle qu'elle imite. UNE façon de rejouer : « il te manque N reps » (`testApresLeManque`) et la suite du « Pourquoi ? » (`lectureDuPourquoi`) la lisent.
+  function apresDesSeances(passe, etat, t0, jours, o, zone, modele, faites) {
+    var ids = faites.map(function (_, k) { return 'simulation' + (k ? '-' + (k + 1) : ''); });
+    var zones = Object.assign({}, o.zonesRecues || null);
+    ids.forEach(function (id) { zones[id] = [zone]; });
+    var oSim = Object.assign({}, o, { seancesSousConsigne: (o.seancesSousConsigne || []).concat(o.seancesSousConsigne && o.seancesSousConsigne.length ? ids : []), zonesRecues: zones });
+    var imaginees = faites.map(function (series, k) {
+      return { seance: Object.assign({}, modele, { id: ids[k], debut: new Date(t0 + k * jours * JOUR).toISOString() }), series: series };
+    });
+    var r = consigneDExercice(passe.concat(imaginees), etat, new Date(t0 + faites.length * jours * JOUR).toISOString(), oSim);
+    return (r && r.consigne) || null;
+  }
   function testApresLeManque(tous, etat, apres, o, ap, z, fait, cran) {
     var T = Modele();
     var aujourdhui = tous[tous.length - 1];
@@ -15845,11 +15868,6 @@
     var jours = ecartDuRythme(tous);
     var t0 = instant(apres);
     if (t0 === null) return false;
-    // La séance simulée a reçu une consigne, comme celle qu'elle imite.
-    var oSim = Object.assign({}, o, { seancesSousConsigne: (o.seancesSousConsigne || []).concat(o.seancesSousConsigne && o.seancesSousConsigne.length ? ['simulation'] : []),
-      zonesRecues: Object.assign({}, o.zonesRecues || null, { simulation: [z.cle] }) });
-    var debut = new Date(t0 + jours * JOUR).toISOString();
-    var retour = new Date(t0 + 2 * jours * JOUR).toISOString();
     // Une variante = le nombre de séries au haut ; le reste de la séance reste à ce qui a été fait (Franc). En Normal, la condition est que TOUTES y soient.
     var joue = function (auHaut) {
       var sim = [];
@@ -15862,14 +15880,97 @@
           ressenti: derniere && gabarit.ressenti !== undefined ? gabarit.ressenti : null
         }));
       }
-      var rejoue = consigneDExercice(tous.concat([{ seance: Object.assign({}, aujourdhui.seance, { id: 'simulation', debut: debut }), series: sim }]), etat, retour, oSim);
-      var c = rejoue && rejoue.consigne;
+      var c = apresDesSeances(tous, etat, t0 + jours * JOUR, jours, o, z.cle, aujourdhui.seance, [sim]);
       if (!c || c.etat !== 'test_propose') return false;
       var cible = c.haut ? nombre(c.haut.charge) : c.test ? nombre(c.test.charge) : nombre(c.ligne && c.ligne.charge);
       return cible !== null && memeCharge(cible, nombre(cran));
     };
     // Franc : UNE série au haut suffit (son déclencheur) ; on exige aussi que « toutes au haut » ne change pas la réponse (faire plus ne retire jamais le test).
     return o.reglage === 'franc' ? joue(1) && joue(n) : joue(n);
+  }
+
+  // ── « POURQUOI ? » EN COURBE (26/12/2026, specs/deltas/2026-12-27-pourquoi-courbe.md) : CE QUE LE CALCUL A LU, ET CE QU'IL FERA ENSUITE ───────────────────────────
+  // Des faits, aucune phrase (`pourquoi.js` les écrit). `consigne` : celle que la séance applique (figée, allégée…). `modele` : la séance du jour (sa routine).
+  // Rend `{ derniere, passe: [{ date, charge, reps }], jour, faite, ratee, seuil }` :
+  //   · `derniere` : la dernière séance où l'exercice a été fait, lue ou non ; · `passe` : trois séances d'affilée au plus, chacune sur la série qui a compté ;
+  //   · `jour` : la ligne qui décide aujourd'hui, `{ charge, vise, k, toutes, approchee }` ;
+  //   · `faite`, `ratee` : la même ligne la fois d'après, si les reps du jour sont faites, ou s'il en manque (`null` : les façons d'en manquer ne donnent pas la même réponse) ;
+  //   · `seuil` : à combien de reps une charge plus lourde vient, `{ reps, vers, partout, deux, aLaFin }`, ou `null`.
+  var POURQUOI_SEANCES = 3, POURQUOI_REPS_AU_DELA = 8;   // trois séances sur la courbe (la maquette) ; un haltère dont le poids suivant est loin se mérite jusqu'à 8 reps au-dessus du haut
+  function ligneQuiDecide(c) {
+    var l = c && c.etat !== 'silence' ? c.haut || c.ligne : null;
+    if (!l || nombre(l.charge) === null || viseDeLaSerie(l, 0) === null) return null;
+    var n = nombre(c.n);
+    return { charge: nombre(l.charge), vise: viseDeLaSerie(l, 0), k: c.haut ? nombre(c.haut.k) || 1 : n, toutes: !c.haut || (n !== null && nombre(c.haut.k) >= n), approchee: l.approchee === true };
+  }
+  // La série qui a compté dans une séance passée, telle qu'elle a été faite : au niveau que le calcul en tire, ou juste au-dessus. `essai` : la charge plus lourde essayée ce jour-là, sinon la charge de travail.
+  function serieQuiACompte(vue, essai) {
+    var T = essai ? testDe(vue) : null, P = T ? T.charge : nombre(vue.palier);
+    if (P === null) return null;
+    var reps = vue.series.filter(function (s) { return memeCharge(nombre(s.charge_kg), P) && nombre(s.reps) !== null && s.role !== 'autre'; }).map(function (s) { return nombre(s.reps); });
+    if (!reps.length) return null;
+    var niveau = T ? T.niveau : niveauDeLaSeance(seriesAuPalier(vue), P);
+    var tenues = reps.filter(function (r) { return niveau !== null && r >= niveau; });
+    return { date: vue.debut, charge: P, reps: Math.min.apply(null, tenues.length ? tenues : reps) };
+  }
+  function lectureDuPourquoi(groupes, etat, avant, options, consigne, modele) {
+    return avecDebutant(options, function () { return lectureDuPourquoiCalcul(groupes, etat, avant, options || {}, consigne, modele); });
+  }
+  function lectureDuPourquoiCalcul(groupes, etat, avant, options, consigne, modele) {
+    var c = consigne, t0 = instant(avant), jour = ligneQuiDecide(c), z = c ? zoneParCle(c.zone) : null;
+    if (!c || t0 === null || options.mesure !== 'charge_reps' || !estUneCharge(c.palier) || corpsDe(c) || salleDElastiques(options.salle)) return null;
+    var passes = (groupes || []).filter(function (g) { var t = instant(g && g.seance ? g.seance.debut : null); return t !== null && t < t0; });
+    var lue = histoireLue(options.grosseSerie === true ? groupesDeLaGrosseSerie(passes) : passes, etat, avant, options);
+    var faites = seancesFaitesDe(lue.groupesTous, lue.contratTous, avant), essaiCite = c.fondement && c.fondement.test ? instant(c.fondement.test.date) : null;
+    var votantes = lue.seances.filter(function (se) { return se.neutre !== true && instant(se.debut) < t0; }).sort(function (a, b) { return instant(b.debut) - instant(a.debut); });
+    var passe = [];
+    for (var i = 0; i < votantes.length && passe.length < POURQUOI_SEANCES; i++) {
+      var point = serieQuiACompte(vueDeSeance(votantes[i]), !!c.haut || instant(votantes[i].debut) === essaiCite);
+      if (point === null) break;   // d'affilée : une séance sans charge de travail arrête la courbe, elle ne se saute pas
+      passe.unshift(point);
+    }
+    var sortie = { derniere: faites.length ? faites[faites.length - 1].date : null, passe: passe, jour: jour, faite: null, ratee: null, seuil: null };
+    var gabarit = passes.length ? passes[passes.length - 1].series.filter(function (x) { return x && Modele().estTravailHorsRecul(x); })[0] : null;
+    // Une consigne que le plan a retouchée (semaine allégée, repli, « Alléger », moins de séries) ou qui suit un bloc : le calcul seul ne la rejoue pas, rien n'est promis.
+    if (jour === null || z === null || !gabarit || c.allegee || c.repli || c.alleger || c.retourSeries || reserveDeLaMontee(c) !== null) return sortie;
+    var jours = ecartDuRythme(passes), n = nombre(c.n) || 1;
+    var o = Object.assign({}, options, { seancesSousConsigne: (options.seancesSousConsigne || []).concat(['simulation', 'simulation-2']) });
+    var serie = function (charge, reps, rang) {
+      return Object.assign({}, gabarit, { id: 'simulation-' + rang, rang: rang + 1, type_serie: 'travail', hors_calcul: false, sans_coach: false, douleur: false, charge_kg: charge, reps: reps, rpe: null, ressenti: null });
+    };
+    var apres = function (seances) { return apresDesSeances(passes, etat, t0, jours, o, z.cle, modele || {}, seances); };
+    // La séance du jour, comme le coach l'a écrite ; `manque` : les reps en moins, sur la dernière série ou sur toutes celles de la ligne qui décide.
+    var seance = function (manque, toutes) {
+      var liste = [], k = c.haut ? nombre(c.haut.k) || 1 : 0;
+      for (var r = 0; r < n; r++) {
+        var haut = r >= n - k, l = haut ? c.haut : c.ligne || c.haut, decide = haut || !k;
+        liste.push(serie(nombre(l.charge), viseDeLaSerie(l, r) - (decide && (toutes || r === n - 1) ? manque : 0), r));
+      }
+      return liste;
+    };
+    sortie.faite = ligneQuiDecide(apres([seance(0, true)]));
+    var manquees = [[1, false], [1, true], [2, false], [2, true]].filter(function (m) { return jour.vise - m[0] >= 1; }).map(function (m) { return ligneQuiDecide(apres([seance(m[0], m[1])])); });
+    var premiere = manquees[0] || null;
+    if (premiere !== null && manquees.every(function (m) { return m !== null && memeCharge(m.charge, premiere.charge); })) sortie.ratee = premiere;
+    // À COMBIEN DE REPS LA CHARGE MONTE : seulement quand on gagne des reps à la charge de travail. Toutes les séries au même nombre, sans effort noté.
+    var P = nombre(c.palier);
+    if (c.haut || !c.ligne || !memeCharge(nombre(c.ligne.charge), P)) return sortie;
+    var plein = function (reps, chute) { var l = []; for (var r = 0; r < n; r++) l.push(serie(P, chute && r > 0 ? reps - 1 : reps, r)); return l; };
+    var monte = function (seances) {
+      var a = apres(seances), l = ligneQuiDecide(a);
+      return l !== null && l.charge > P && !memeCharge(l.charge, P) ? { vers: l.charge, approchee: l.approchee, aLaFin: !!a.haut && l.k === 1 } : null;
+    };
+    var reps = z.haut, vu = monte([plein(reps)]), deux = false;
+    if (vu !== null) {
+      for (var plusBas = reps - 1; plusBas >= jour.vise; plusBas--) { var v = monte([plein(plusBas)]); if (v === null) break; vu = v; reps = plusBas; }
+    } else if (monte([plein(z.haut + POURQUOI_REPS_AU_DELA)]) !== null) {
+      while (vu === null && reps < z.haut + POURQUOI_REPS_AU_DELA) vu = monte([plein(++reps)]);
+    } else {
+      vu = monte([plein(reps), plein(reps)]);
+      deux = vu !== null;
+    }
+    if (vu !== null) sortie.seuil = Object.assign({ reps: reps, deux: deux, partout: n > 1 && (deux || monte([plein(reps, true)]) === null) }, vu);
+    return sortie;
   }
 
   // ── §3.9, §9.13 bis (49-U4) — LE CONSTAT LU SUR LE PLAN (I10) ────────────
@@ -19292,6 +19393,7 @@
     constatDe: constatDe,
     constatDuJour: constatDuJour,
     suiteDExercice: suiteDExercice,
+    lectureDuPourquoi: lectureDuPourquoi,
     contratDe: contratDe,
     sansPalierRetenues: sansPalierRetenues,
     MODULE_CONSIGNE: MODULE_CONSIGNE,
@@ -19458,7 +19560,7 @@
     TYPES_DE_SOURCE: TYPES_DE_SOURCE,
     SOURCES: SOURCES,
     sourcesDe: sourcesDe,
-    sourcesDeRegles: sourcesDeRegles,
+    sourcesDeRegles: sourcesDeRegles, libelleRythme: libelleRythme, VERDICTS_DE_CHARGE: VERDICTS_DE_CHARGE,
     LEXIQUE: LEXIQUE,
     lexique: lexique,
     motDuLexique: motDuLexique

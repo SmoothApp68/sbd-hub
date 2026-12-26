@@ -195,7 +195,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       }
     };
     vm.createContext(ctx);
-    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'figuresSansJournal', 'prioritesAMontrer', 'validerLesPriorites', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'figuresSansJournal', 'prioritesAMontrer', 'dossierAvecSaFigure', 'leProgrammeSertLaFigure', 'figureARefaire', 'validerLesPriorites', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, ecrits, refaits, ouvertures, vues, ouvrir: (cle) => vm.runInContext('ouvrirReponseProfil(' + JSON.stringify(cle) + ')', ctx),
              ecrire: (e) => { ctx.e = e; vm.runInContext('ecrireReponse(e)', ctx); }, rendus: () => rendus };
   }

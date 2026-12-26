@@ -45,3 +45,19 @@ test('une séance réécrite sort de tous les journaux ; un muscle qui n’a plu
   const c = CARTES();
   expect(J.sansLesSeances(c, ['z'])).toBe(c);
 });
+// 26/12/2026 — une figure prend la ligne d'un muscle, puis le muscle s'arrête.
+const semaineDe = (...l) => [{ id: 'a', nom: 'a', exercices: R.renumeroter(l.map(([slug, n]) => ({ exercise_slug: slug, groupe_superset: null, note: null, zone: null, repos_cible_s: 90, series: Array.from({ length: n }, () => serie(10)) }))) }];
+const lignes = (rts) => rts[0].exercices.map((e) => e.exercise_slug + ' ' + e.series.length);
+test('⚠️ DISCRIMINANT — la série du muscle sort de la ligne gardée, jamais de celle que la figure a posée à sa place', () => {
+  const ex = semaineDe(['front_lever_groupe', 3], ['curl_barre', 3])[0].exercices.slice(), o = J.nouvelOp('a', 2);
+  J.retirerUneLigne(ex, 0, o); o.plus.push('front_lever_groupe');
+  const cartes = { ta_priorite_muscles: { dos: { le: 'j', ops: [{ r: 'a', o: 1, plus: [], avant: [], moins: [], monte: [{ s: 'front_lever_groupe', de: 2, a: 3 }] }] }, front_lever: { le: 'j', ops: [o] } } };
+  const d = J.arreter(semaineDe(['front_lever_groupe', 3], ['curl_barre', 3]), cartes, 'muscle:dos');
+  expect(lignes(d.routines)).toEqual(['front_lever_groupe 3', 'curl_barre 3']);
+  expect(lignes(J.arreter(d.routines, d.cartes, 'muscle:front_lever').routines)).toEqual(['front_lever_groupe 2', 'curl_barre 3']);
+});
+test('⚠️ DISCRIMINANT — un exercice pris juste après une ligne posée du même geste revient à sa place', () => {
+  const ex = semaineDe(['tractions', 3], ['dips_torse', 3], ['rowing_barre', 3])[0].exercices.slice(), o = J.nouvelOp('a', 1);
+  o.plus.push('tractions'); J.retirerUneLigne(ex, 1, o);
+  expect(lignes(J.arreter(semaineDe(['tractions', 3], ['rowing_barre', 3]), { ta_priorite_muscles: { muscle_up: { le: 'j', ops: [o] } } }, 'muscle:muscle_up').routines)).toEqual(['dips_torse 3', 'rowing_barre 3']);
+});

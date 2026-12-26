@@ -31,10 +31,10 @@
 
   // ── La recette ───────────────────────────────────────────────────────────
   // Le nom d'une étape : la marche, ou la base qu'il faut d'abord. Sans une rep complète, c'est une autre étape : la première réussie change les séances.
-  function cleDe(e, chemin, f) {
+  function cleDe(e, chemin) {
     if (!e.socle) return e.slug;
     var s = chemin.colonnes[e.colonne].socle;
-    return 'base:' + s.echelle + ':' + ((s.echelle === 'tractions' ? f.n : s.reps) >= 1 ? 'reps' : 'aide');
+    return 'base:' + s.echelle + ':' + (s.reps >= 1 ? 'reps' : 'aide');
   }
   function voieDe(e, chemin) { return e.colonne === null || !chemin.colonnes[e.colonne] ? null : chemin.colonnes[e.colonne].voie; }
   // Les étapes à travailler : une par colonne, puis une seule du tronc ; au sommet, la figure elle-même.
@@ -54,19 +54,20 @@
     var inconnues = chemin.colonnes.filter(function (c) { return !c.socle.connu && !!c.socle.depart; });
     if (inconnues.length) return { manque: 'demande', demande: inconnues.map(function (c) { return { cle: c.socle.depart, titre: c.titre, seuil: c.socle.seuil }; }) };
     var manquante = baseManquante(chemin), aidee = manquante.length ? versionAidee(chemin, f) : null;
-    var etapes = (f.quandMeme && aidee) || etapesDe(chemin), lignes = [], tractions = null;
+    var etapes = (f.quandMeme && aidee) || etapesDe(chemin), lignes = [], tractions = null, servies = [];
     etapes.forEach(function (e) {
       var s = e.socle ? chemin.colonnes[e.colonne].socle : null, voie = voieDe(e, chemin);
-      if (s && s.echelle === 'tractions') { tractions = s.seuil; return; }
+      if (s && s.echelle === 'tractions') { tractions = s; servies.push(e); return; }
       var fiche = f.catalogue[e.slug];
       if (!fiche || !f.possible(e.slug)) return;
+      servies.push(e);
       if (fiche.mesure === 'temps') lignes.push({ slug: e.slug, voie: voie, duree: SECONDES, zone: null });
       // La base en reps : environ la moitié du meilleur ; une descente ou une version aidée, la dose courte.
       else if (s && s.reps >= 1) lignes.push({ slug: e.slug, voie: voie, reps: Math.ceil(s.reps / 2), zone: null });
       else lignes.push({ slug: e.slug, voie: voie, reps: REPS, zone: s ? null : 'lourd' });
     });
     if (!lignes.length && tractions === null) return { manque: 'materiel' };
-    return { manque: null, lignes: lignes, tractions: tractions, etapes: etapes.map(function (e) { return cleDe(e, chemin, f); }), base: etapes.some(function (e) { return e.socle; }), aidee: aidee !== null };
+    return { manque: null, lignes: lignes, tractions: tractions, etapes: servies.map(function (e) { return cleDe(e, chemin); }), base: servies.some(function (e) { return e.socle; }), aidee: aidee !== null };
   }
 
   // ── Dans les séances ─────────────────────────────────────────────────────
@@ -83,7 +84,8 @@
     var cat = f.catalogue, tirent = rec.lignes.filter(function (l) { return l.voie !== 'pousser'; }), poussent = rec.lignes.filter(function (l) { return l.voie === 'pousser'; });
     var figureQuiPousse = !chemin.colonnes.some(function (c) { return c.voie === 'tirer'; }), seances = [], fois;
     if (rec.tractions !== null) {
-      var t = P.changements(rts, Object.assign({}, f, { fin: rec.tractions, limiteS: null }));
+      // Les tractions faites d'affilée, le même nombre que la base : « là » ne se dit pas deux fois.
+      var t = P.changements(rts, Object.assign({}, f, { n: rec.tractions.reps, lestees: false, fin: rec.tractions.seuil, doseDeSeche: f.seche === true ? SERIES_EN_SECHE : null, limiteS: null }));
       if (t.manque) return Object.assign({ seances: [], fois: 0 }, rec, { manque: t.manque });
       seances = t.seances; fois = t.fois;
     }
@@ -138,16 +140,30 @@
   }
 
   // ── La suite ─────────────────────────────────────────────────────────────
-  // `etapes` : celles que les séances portent (le journal) ; `f.tenues(slug)` : le nombre de séances qui l'ont tenue. Rend `{ passees, etapes }` ou `null` : rien de neuf, ou une étape
-  // quittée sur une seule bonne séance.
+  // `etapes` : celles que les séances portent (le journal) ; `f.tenues(slug)` : le nombre de séances qui l'ont tenue. Rend `{ passees, etapes, neuves }`, ou `null` : aucune étape neuve,
+  // ou une étape quittée sans l'avoir passée. `passees` : ce qui l'a fait passer, elle-même ou plus haut qu'elle.
   function suite(etapes, chemin, f) {
     var rec = recette(chemin, f);
     if (rec.manque || !liste(etapes).length) return null;
-    // Commencée sans la base : tant qu'elle manque, rien ne change ; là, le chemin ordinaire prend la suite.
-    if (f.quandMeme) return baseManquante(chemin).length ? null : { passees: ['base'], etapes: rec.etapes, neuves: rec.etapes };
-    var passees = etapes.filter(function (e) { return !contient(rec.etapes, e); });
-    if (!passees.length || !passees.every(function (e) { return e.indexOf('base:') === 0 || f.tenues(e) >= SEANCES_TENUES; })) return null;
-    return { passees: passees, etapes: rec.etapes, neuves: rec.etapes.filter(function (e) { return !contient(etapes, e); }) };
+    var neuves = rec.etapes.filter(function (e) { return !contient(etapes, e); }), quittees = etapes.filter(function (e) { return !contient(rec.etapes, e); });
+    if (!neuves.length || !quittees.length) return null;
+    var passees = quittees.map(function (e) { return ceQuiLaPasse(e, chemin, f, neuves); });
+    if (passees.some(function (e) { return e === null; })) return null;
+    return { passees: passees.filter(function (e, i) { return passees.indexOf(e) === i; }), etapes: rec.etapes, neuves: neuves };
+  }
+  function ceQuiLaPasse(e, chemin, f, neuves) {
+    var tenue = function (s) { return f.tenues(s) >= SEANCES_TENUES; };
+    if (e.indexOf('base:') === 0) {
+      var c = chemin.colonnes.filter(function (x) { return e.indexOf('base:' + x.socle.echelle + ':') === 0; })[0];
+      return c && (c.socle.acquise || (/:aide$/.test(e) && contient(neuves, 'base:' + c.socle.echelle + ':reps'))) ? e : null;
+    }
+    if (tenue(e)) return e;
+    var ici = false, dessus = [], slugs = function (l) { return l.map(function (m) { return m.slug; }); };
+    chemin.colonnes.forEach(function (c) { var l = slugs(c.marches), i = l.indexOf(e); if (i >= 0) { ici = true; dessus = l.slice(i + 1); } });
+    chemin.tronc.forEach(function (r) { var l = slugs(r.marches); if (ici) dessus = dessus.concat(l); else if (contient(l, e)) ici = true; });
+    var haute = dessus.filter(tenue).pop();
+    // Commencée sans la base : elle est là, le chemin ordinaire prend la suite.
+    return haute || (f.quandMeme && !baseManquante(chemin).length ? 'base' : null);
   }
 
   // Combien de séances ont tenu cette étape : son seuil en secondes, ou les reps d'une marche acquise (`Moteur.marcheTenue`). `groupes` : ses séances.
@@ -176,12 +192,15 @@
 
   // ── Les mots ─────────────────────────────────────────────────────────────
   function bas(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+  var PHRASE_A_REFAIRE = 'C’est noté. Ton programme de calisthénie est construit autour d’une figure\u00a0: refais-le, et je le construis autour de celle-ci. D’ici là, tes séances ne changent pas.';
   function mon(cle) { return Modele().LIENS_DE_FIGURES[cle].le.replace(/^le /, 'mon ').replace(/^la /, 'ma '); }
   function ton(cle) { return mon(cle).replace(/^m/, 't'); }
+  // « 8 tractions », « 1 pompe pike ».
+  function combien(n, titre) { return n + ' ' + (n === 1 ? bas(titre).replace(/s\b/g, '') : bas(titre)); }
   // La tête de l'avant / après : où elle en est, et par quoi on commence. Les nombres sont des repères de coachs (« environ »).
   function phraseDuDepart(chemin) {
     var M = Modele(), manquent = baseManquante(chemin), nom = function (c) { return bas(c.titre); };
-    var fait = function (c) { return c.socle.reps + ' ' + (c.socle.reps === 1 ? nom(c).replace(/s$/, '') : nom(c)); };
+    var fait = function (c) { return combien(c.socle.reps, c.titre); };
     var connues = (manquent.length ? manquent : chemin.colonnes).filter(function (c) { return c.socle.reps > 0; }), tu = connues.length ? 'Tu fais ' + M.enumerer(connues.map(fait)) : null;
     if (!chemin.colonnes.length) return null;
     if (!manquent.length) return (connues.length === chemin.colonnes.length ? tu : 'Tu as la base') + '\u00a0: tu peux commencer.';
@@ -201,21 +220,21 @@
     var faits = [];
     if (base.length) {
       var cols = chemin.colonnes.filter(function (c) { return base.indexOf('base') >= 0 || base.some(function (e) { return e.indexOf('base:' + c.socle.echelle + ':') === 0; }); }).filter(function (c) { return c.socle.reps > 0; });
-      if (cols.length) faits.push('Tu fais ' + M.enumerer(cols.map(function (c) { return c.socle.reps + ' ' + bas(c.titre); })) + ' d’affilée.');
+      if (cols.length) faits.push('Tu fais ' + M.enumerer(cols.map(function (c) { return combien(c.socle.reps, c.titre); })) + ' d’affilée.');
     }
     tenues.forEach(function (e) {
       var x = cat[e], seuil = x && x.mesure === 'temps' ? M.seuilDeLaMarche(x) : null;
       if (x) faits.push(x.nom + '\u00a0: ' + (x.mesure === 'temps' ? (seuil || SECONDES) + ' secondes tenues' : racine.THMoteur.seuilDeTenueDeMarche(null) + ' reps à chaque série') + ', sur deux séances.');
     });
-    return faits.join(' ') + ' La suite pour ' + ton(cle) + '\u00a0: ' + (neuves.length ? M.enumerer(neuves) : 'tes ' + M.enumerer(chemin.colonnes.filter(function (c) { return s.neuves.some(function (e) { return e.indexOf('base:' + c.socle.echelle + ':') === 0; }); }).map(function (c) { return bas(c.titre); }))) + '.';
+    return faits.concat('La suite pour ' + ton(cle) + '\u00a0: ' + (neuves.length ? M.enumerer(neuves) : M.enumerer(chemin.colonnes.filter(function (c) { return s.neuves.some(function (e) { return e.indexOf('base:' + c.socle.echelle + ':') === 0; }); }).map(function (c) { return 'tes ' + bas(c.titre); }))) + '.').join(' ');
   }
   // Le point des 8 semaines. `c` : `{ reussie, faits: [« tractions d'affilée : 8, puis 9 »], seances }`.
   function pointDeLaFigure(cle, c, semaines) {
     if (c.reussie) return 'C’est fait\u00a0: ' + ton(cle) + ' est là' + (c.date ? ', depuis le ' + c.date : '') + '.';
-    return semaines + ' semaines avec ' + ton(cle) + ' en priorité\u00a0: ' + (c.faits.length ? c.faits.join(', ') : c.seances + ' séances faites, et tu travailles toujours la même étape') + '.';
+    return semaines + ' semaines avec ' + ton(cle) + ' en priorité\u00a0: ' + (c.faits.length ? c.faits.join(', ') : c.seances + (c.seances > 1 ? ' séances faites' : ' séance faite') + ', et tu travailles toujours la même étape') + '.';
   }
 
-  var api = { tenues: tenues, exercicesDe: exercicesDe, seuilDesTractions: seuilDesTractions, mon: mon, ton: ton, phraseDuDepart: phraseDuDepart, phraseDuPremierJour: phraseDuPremierJour, faitDeLaSuite: faitDeLaSuite, pointDeLaFigure: pointDeLaFigure,
+  var api = { PHRASE_A_REFAIRE: PHRASE_A_REFAIRE, tenues: tenues, exercicesDe: exercicesDe, seuilDesTractions: seuilDesTractions, mon: mon, ton: ton, phraseDuDepart: phraseDuDepart, phraseDuPremierJour: phraseDuPremierJour, faitDeLaSuite: faitDeLaSuite, pointDeLaFigure: pointDeLaFigure,
     SERIES: SERIES, REPS: REPS, SECONDES: SECONDES, SEANCES_TENUES: SEANCES_TENUES, AIDEES: AIDEES, proposables: proposables, nom: nom, recette: recette, changements: changements, suite: suite };
   racine.THFigure = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

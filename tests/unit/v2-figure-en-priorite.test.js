@@ -32,13 +32,13 @@ describe('ce qu’une figure met dans les séances', () => {
   });
   test('la base manque : les tractions d’abord, jusqu’au seuil de la figure ; les dips connus ne bloquent pas', () => {
     const v = F.changements(semaine(), chemin('muscle_up', { tractions: { reps: 2 }, dips_torse: { reps: 10 } }), f({ n: 2 }));
-    expect([v.manque, v.tractions, v.etapes]).toEqual([null, 5, ['base:tractions:reps', 'dips_barre_droite']]);
+    expect([v.manque, v.tractions.seuil, v.etapes]).toEqual([null, 5, ['base:tractions:reps', 'dips_barre_droite']]);
     // Douze séries de dos dans la séance A : le rowing en rend une (onze au plus).
     expect(pose(v)).toEqual([['Haut A', '+tractions 3 × 1', '+traction_assistee 3 × 8', '+rowing_poulie_assis 2 × 10'], ['Haut B', '+tractions 3 × 1', '+dips_barre_droite 3 × 3']]);
   });
   test('⚠️ DISCRIMINANT — sept tractions, front lever (il en faut huit) : le chemin continue au-delà de six', () => {
     const v = F.changements(semaine(), chemin('front_lever', { tractions: { reps: 7 } }), f({ n: 7 }));
-    expect([v.manque, v.tractions, v.etapes]).toEqual([null, 8, ['base:tractions:reps']]);
+    expect([v.manque, v.tractions.seuil, v.etapes]).toEqual([null, 8, ['base:tractions:reps']]);
     expect(v.seances[0].voulues[0].series.map((s) => s.reps)).toEqual([4, 3, 3]);
   });
   test('une tenue : trois fois cinq secondes, sans reps ; la planche va où l’on pousse', () => {
@@ -71,6 +71,8 @@ describe('le même journal que les muscles et les barres', () => {
       let m = { routines: semaine(), cartes: {} };
       ordre.forEach((z) => { m = P.muscles(m.routines, m.cartes, { ajouter: [z] }, faits({ seche })); });
       expect(m.cartes.ta_priorite_muscles.muscle_up).toMatchObject({ le: '2026-12-26', etapes: ['tractions_explosives', 'dips_barre_droite'], depart: { tractions: 8, dips_torse: 10 } });
+      // Le muscle n'ajoute ni ne prend rien aux étapes de la figure : elles gardent leur dose.
+      m.routines.forEach((r) => r.exercices.filter((e) => /explosives|barre_droite/.test(e.exercise_slug)).forEach((e) => expect(e.series.length).toBe(seche ? 2 : 3)));
       [ordre[premier], ordre[1 - premier]].forEach((z) => { m = P.muscles(m.routines, m.cartes, { retirer: [z] }, faits({ seche })); });
       expect(signature(m.routines)).toEqual(signature(semaine()));
     })));
@@ -94,5 +96,28 @@ describe('passer à la suite', () => {
     const cat = { front_lever_groupe: { nom: 'Front lever groupé', mesure: 'temps' }, tractions_explosives: { nom: 'Tractions explosives', mesure: 'reps' } };
     expect(net(F.phraseDuPremierJour(['front_lever_groupe'], cat, () => false))).toBe('Front lever groupé : le premier jour, tu tiens autant que tu peux, proprement, et je règle la suite dessus.');
     expect([F.phraseDuPremierJour(['front_lever_groupe'], cat, () => true), F.phraseDuPremierJour(['tractions_explosives', 'base:tractions:reps'], cat, () => false)]).toEqual([null, null]);
+  });
+  test('⚠️ DISCRIMINANT — une étape plus haute tenue deux fois fait passer celle d’en dessous, jamais faite ; la carte dit ce qui a été tenu', () => {
+    const poitrine = { tractions_poitrine_barre: 2 }, s = F.suite(posees, chemin('muscle_up', Object.assign({}, bases, { tractions_explosives: { reps: 5, tenue: true }, tractions_poitrine_barre: { reps: 5, tenue: true }, dips_barre_droite: { reps: 5, tenue: true } })), f({ tenues: (x) => poitrine[x] || (x === 'dips_barre_droite' ? 2 : 0) }));
+    expect(s.passees).toEqual(['tractions_poitrine_barre', 'dips_barre_droite']);
+  });
+  test('⚠️ DISCRIMINANT — une colonne finie sans suite, ou une base perdue : aucune carte', () => {
+    expect(F.suite(posees, chemin('muscle_up', Object.assign({}, bases, { dips_barre_droite: { reps: 5, tenue: true } })), f({ tenues: () => 2 }))).toBe(null);
+    expect(F.suite(['base:tractions:reps'], chemin('front_lever', {}, { tractions: 0 }), f())).toBe(null);
+    expect(F.suite(['front_lever_groupe'], chemin('front_lever', { tractions: { reps: 2 } }), f({ tenues: () => 0 }))).toBe(null);
+  });
+  test('⚠️ DISCRIMINANT — une descente essayée un soir ne compte pas comme une étape faite', () => {
+    const faits = Object.assign({}, bases, { muscle_up_negatif: { reps: 1 } }), vers = (compte) => M.ouEnEstPourFigure(cat, 'muscle_up', (s) => faits[s] || null, { compte }).chemins[0].etapes.map((e) => e.slug);
+    expect(vers(() => false)).toEqual(['tractions_explosives', 'dips_barre_droite']);
+    expect(vers()).not.toContain('tractions_explosives');   // le chat, lui, dit ce qui a été fait
+  });
+  test('« passer à la suite » qui ne peut pas se poser ne retire rien', () => {
+    const jambes = semaine().filter((r) => r.id === 'Bas A'), o = { programme: jambes.map((r) => r.id), dossier: 'P', jour: '2026-12-26', entree: {}, dosees: [], cheminDe: (c) => chemin(c, bases), departDe: () => ({}) };
+    const r = P.muscles(jambes, {}, { retirer: ['muscle_up'], ajouter: ['muscle_up'] }, f(o));
+    expect([r.servis, r.manques.map((m) => m.cause), JSON.stringify(r.routines) === JSON.stringify(jambes)]).toEqual([[], ['seances'], true]);
+  });
+  test('en sèche, la base suit la même dose : deux séries', () => {
+    const v = F.changements(semaine(), chemin('front_lever', { tractions: { reps: 7 } }), f({ n: 7, seche: true }));
+    v.seances.forEach((s) => expect(s.voulues.filter((e) => e.exercise_slug === 'tractions')[0].series.length).toBe(2));
   });
 });

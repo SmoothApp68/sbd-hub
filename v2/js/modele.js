@@ -2492,6 +2492,7 @@
   // calisthénie (`Generateur.genererCalisthenie`) et par sa phrase : les trois disent la même étape.
   //   · `lire(slug)` : ce que ses séances disent d'un exercice (`faits.faitsDesMarches`) : `{ date, reps (la meilleure série), duree, tenue, meilleure }`, ou `null` ;
   //   · `o.depart` : ce qu'elle a dit au questionnaire (`profiles.depart_calisthenie`) ; `o.libre(slug)` : faux pour une marche écartée ou infaisable.
+  //     `o.compte(slug)` : cette marche de la figure compte-t-elle comme faite ? Absent : dès une fois ; une figure en priorité attend plusieurs séances (`THFigure`).
   // Rend `{ figure, nom, def, chemins: [{ echelle, titre, colonnes, tronc, sommet, etapes, commence }] }`, ou `null` (figure inconnue).
   //   · une COLONNE par lien : `{ voie, titre, un, socle, marches }` : la base (la marche du lien, `seuil` = son repère, sinon SOCLE_SANS_REPERE), puis les marches
   //     de l'échelle qui portent sa voie, de la plus facile à la plus dure ;
@@ -2509,9 +2510,9 @@
     var libre = typeof opt.libre === 'function' ? opt.libre : function () { return true; };
     var depart = opt.depart || {};
     var vue = function (x) {
-      var f = lire(x.slug);
+      var f = lire(x.slug), compte = !!f && (typeof opt.compte !== 'function' || opt.compte(x.slug));
       return { slug: x.slug, nom: x.nom || x.slug, precision: (def.precisions && def.precisions[x.slug]) || null, rang: x.echelle_rang,
-               aide: x.charge === 'assistance', fait: f || null, acquise: acquise(x, f) };
+               aide: x.charge === 'assistance', fait: f || null, compte: compte, acquise: compte && acquise(x, f) };
     };
     var chemins = propres.map(function (E, k) {
       var toutes = marchesTriees(index, E).filter(function (x) { return libre(x.slug) || !!lire(x.slug); });
@@ -2523,7 +2524,7 @@
         r.marches.push(m);
       });
       var sansAide = function (m) { return !m.aide; };
-      var troncFait = rangs.some(function (r) { return r.marches.some(function (m) { return sansAide(m) && !!m.fait; }); });
+      var troncFait = rangs.some(function (r) { return r.marches.some(function (m) { return sansAide(m) && m.compte; }); });
       var colonnes = (k === 0 ? def.liens : []).map(function (l) {
         var cle = marchesDe(index, l.echelle).filter(function (x) { return x.slug === l.marche; })[0] || null;
         var marches = toutes.filter(function (x) { return voieDe(x) === l.voie; }).map(vue);
@@ -2539,7 +2540,7 @@
           echelle: l.echelle, depart: l.depart || null, slug: cle ? cle.slug : l.marche, nom: l.titre, un: l.un, seuil: seuil, reps: reps, fait: f || null,
           connu: connue.length > 0 || dit !== null || troncFait || marches.some(function (m) { return !!m.fait; }),
           // la base est là : assez de reps, une marche plus dure de son échelle, ou déjà une marche de cette colonne ou du tronc
-          acquise: auDessus || (reps !== null && reps >= seuil) || (!!f && typeof f.reps !== 'number' && f.tenue === true) || troncFait || marches.some(function (m) { return !!m.fait; }),
+          acquise: auDessus || (reps !== null && reps >= seuil) || (!!f && typeof f.reps !== 'number' && f.tenue === true) || troncFait || marches.some(function (m) { return m.compte; }),
           // pas encore une répétition complète : la marche d'en dessous (la négative)
           dessous: !(reps >= 1) && dessous ? { slug: dessous.slug, nom: dessous.nom || dessous.slug } : null,
           lestee: lestee ? { slug: lestee.slug, nom: lestee.nom || lestee.slug, meilleure: lire(lestee.slug).meilleure } : null
@@ -2557,7 +2558,7 @@
       var dernier = rangs[rangs.length - 1] || null;
       if (!etapes.length && dernier) {
         // le rang le plus haut qui a une marche acquise ; le sommet est fait dès sa première répétition ou seconde
-        var h = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && (m.acquise || (r === dernier && !!m.fait)); }) ? j : a; }, -1);
+        var h = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && (m.acquise || (r === dernier && m.compte)); }) ? j : a; }, -1);
         var enCours = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && !!m.fait; }) ? j : a; }, -1);
         var suite = rangs[Math.max(h + 1, enCours)];
         if (h < rangs.length - 1 && suite) {

@@ -137,7 +137,7 @@
     var aide = AIDES.filter(f.possible)[0] || null, protegee = f.protegee === true;
     var descentes = !protegee && f.plus65 !== true && f.possible(NEGATIVE);
     if (!aide && protegee) return { manque: 'aide' };
-    return { entieres: !protegee && f.n >= 1 ? repsDuJour(f.n, SERIES, false, f.fin) : null, aide: aide,
+    return { entieres: !protegee && f.n >= 1 ? repsDuJour(f.n, f.doseDeSeche || SERIES, false, f.fin) : null, aide: aide,
              descentes: descentes && !(f.n >= 1) || (descentes && !aide) };
   }
 
@@ -201,13 +201,13 @@
       ex.forEach(function (e, i) { if (iV < 0 && e.exercise_slug !== NEGATIVE && !estLeste(e.exercise_slug, cat) && tireALaVerticale(e.exercise_slug, cat)) iV = i; });
       if (rec.aide && iV >= 0) {
         var v = retirer(iV);
-        ex.splice(iV, 0, Object.assign(ligneNeuve(rec.aide, autant(Math.max(SERIES, deTravail(v).length), REPS_AIDE), v.repos_cible_s, cat[rec.aide]), { groupe_superset: v.groupe_superset }));   // l'aide garde le superset de l'exercice qu'elle remplace
+        ex.splice(iV, 0, Object.assign(ligneNeuve(rec.aide, autant(f.doseDeSeche ? deTravail(v).length : Math.max(SERIES, deTravail(v).length), REPS_AIDE), v.repos_cible_s, cat[rec.aide]), { groupe_superset: v.groupe_superset }));   // l'aide garde le superset de l'exercice qu'elle remplace
         op.plus.push(rec.aide);
       } else if (rec.aide && (principale || avantT !== null || !rec.entieres)) {
-        aPoser.push(ligneNeuve(rec.aide, autant(Math.max(SERIES, avantT || 0), REPS_AIDE), null, cat[rec.aide]));
+        aPoser.push(ligneNeuve(rec.aide, autant(f.doseDeSeche || Math.max(SERIES, avantT || 0), REPS_AIDE), null, cat[rec.aide]));
       }
     }
-    if (rec.descentes && (derniere || !rec.aide) && indexDe(ex, NEGATIVE) < 0) aPoser.push(ligneNeuve(NEGATIVE, autant(DESCENTES.series, DESCENTES.reps), null, cat[NEGATIVE]));
+    if (rec.descentes && (derniere || !rec.aide) && indexDe(ex, NEGATIVE) < 0) aPoser.push(ligneNeuve(NEGATIVE, autant(f.doseDeSeche || DESCENTES.series, DESCENTES.reps), null, cat[NEGATIVE]));
     if (rec.entieres) aPoser.unshift(ligneNeuve(TRACTIONS, rec.entieres, REPOS_S));
     var debut = enTete(ex, f);
     // Jamais au milieu d'un superset.
@@ -254,7 +254,7 @@
       var s = seances.filter(function (x) { return x.routine_id === rt.id; })[0];
       return { exercices: liste(s ? s.voulues : rt.exercices).map(function (e) { return { exercise_slug: e.exercise_slug, series: deTravail(e).length }; }) };
     });
-    var exemptes = racine.THGenerateur.protegesDesPriorites(Object.keys(f.catalogue), f.priorites, f.catalogue).concat(AIDES, [TRACTIONS, NEGATIVE]);
+    var exemptes = racine.THGenerateur.protegesDesPriorites(Object.keys(f.catalogue), f.priorites, f.catalogue).concat(AIDES, [TRACTIONS, NEGATIVE], liste(f.dosees));
     seances.forEach(function (s) {
       var rt = routines.filter(function (r) { return r.id === s.routine_id; })[0], rang = routines.indexOf(rt);
       // Une séance qui débordait déjà ne se répare pas ici : elle ne doit pas grandir.
@@ -355,11 +355,15 @@
       return { exercices: liste(rt.exercices).map(function (e) { return { exercise_slug: e.exercise_slug, series: deTravail(e).length }; }) };
     }), zone, cat);
   }
+  // Les exercices des figures en cours gardent la dose de la figure : aucun muscle n'y ajoute ni n'y prend de série.
+  function etapesDesFigures(etat, f) {
+    return Object.keys(etat).filter(function (z) { return etat[z].etapes; }).reduce(function (l, z) { var c = f.cheminDe(z); return c ? l.concat(racine.THFigure.exercicesDe(c, etat[z].etapes)) : l; }, []);
+  }
   // Des muscles entrent, d'autres sortent, d'un même geste. `cartes` : les réponses (`cartes_semaine`), où `ta_priorite_muscles` est `{ dos: { le, n, ops } }` ou `{ dos: { non: dossier } }`
   // (choisi, séances laissées telles quelles) ; `voulu` : `{ retirer: [zones], ajouter: [zones] }`. `f` porte aussi `programme` (les identifiants des séances du programme : un ajout n'en
   // touche pas d'autre), `dossier` (le sien) et `jour`. Rend `{ routines, cartes, servis: [zones], manques: [{ zone, cause }] }`, sans toucher à ce qu'on lui donne.
   function muscles(routines, cartes, voulu, f) {
-    var J = JournalSeances(), rts = liste(routines).slice(), servis = [], manques = [], sortent = liste(voulu.retirer);
+    var J = JournalSeances(), rts = liste(routines).slice(), servis = [], manques = [], sortent = liste(voulu.retirer), bloquee = null;
     var ecrire = function (c, etat) { var s = Object.assign({}, c); s[CARTE_MUSCLES] = etat; return s; };
     var c = possede(cartes, CARTE_MUSCLES) ? ecrire(cartes, musclesEnCours(cartes, rts)) : cartes;   // un muscle dont plus aucune séance n'est là s'est arrêté de lui-même
     sortent.forEach(function (z) {
@@ -370,7 +374,8 @@
     liste(voulu.ajouter).forEach(function (z) {
       var siennes = rts.filter(function (r) { return liste(f.programme).indexOf(r.id) >= 0; }), etat = Object.assign({}, c[CARTE_MUSCLES]);
       var figure = Modele().figureAViser(z), rang = J.rangSuivant(c);
-      var s = figure ? racine.THFigure.changements(siennes, f.cheminDe(z), Object.assign({}, f, { rang: rang, aidees: racine.THFigure.AIDEES[z] })) : servirUnMuscle(siennes, z, f, rang);
+      var s = figure ? racine.THFigure.changements(siennes, f.cheminDe(z), Object.assign({}, f, { rang: rang, aidees: racine.THFigure.AIDEES[z] })) : servirUnMuscle(siennes, z, Object.assign({}, f, { dosees: liste(f.dosees).concat(etapesDesFigures(etat, f)) }), rang);
+      if (s.manque && sortent.indexOf(z) >= 0) { bloquee = { zone: z, cause: s.manque, demande: s.demande }; return; }
       if (s.manque) { manques.push({ zone: z, cause: s.manque, demande: s.demande }); return; }
       servis.push(z);
       // `f.garde` : ce qu'une figure garde quand elle passe à la suite (son début, d'où elle partait).
@@ -378,6 +383,8 @@
       c = J.poser(ecrire(c, etat), MUSCLE + z, s.seances.map(function (x) { return x.op; }));
       rts = rts.map(function (r) { var v = s.seances.filter(function (x) { return x.routine_id === r.id; })[0]; return v ? Object.assign({}, r, { exercices: v.voulues }) : r; });
     });
+    // Une figure qui passe à la suite sans que la suite se pose : rien ne bouge, l'étape en cours reste.
+    if (bloquee) return { routines: liste(routines).slice(), cartes: cartes, servis: [], manques: [bloquee] };
     // Un « Pas maintenant » de ce programme reste noté, quel que soit le geste ; un muscle que la règle n'a pas pu servir l'est aussi. « Servi » se lit dans `servis`, jamais ici.
     var laisses = {};
     musclesSansEffet(cartes, f.dossier).filter(function (z) { return sortent.indexOf(z) < 0; }).forEach(function (z) { laisses[z] = cartes[CARTE_MUSCLES][z]; });

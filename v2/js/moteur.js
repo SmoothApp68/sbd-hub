@@ -8029,9 +8029,9 @@
                enKg(t.charge, cT) + '.');
 
       case 'retest':
-        if (f.chargeDabord) return pourquoiOnRetente(f.chargeDabord) + ' à ' + enKg(c.ligne.charge, cL) + DEUX_POINTS + 'on retente ' + enKg(t.charge, cH) + '.';
+        if (f.chargeDabord) return pourquoiOnRetente(f.chargeDabord) + ' à ' + enKg(c.palier, cite(FAIT, { quoi: 'palier' })) + DEUX_POINTS + 'on retente ' + enKg(t.charge, cH) + '.';
         return 'Tu as regagné les reps perdues au test, ' + repsCitees(f.cible, regle('cible')) + ' à ' +
-               enKg(c.ligne.charge, cL) + DEUX_POINTS + 'on retente ' + enKg(t.charge, cH) + '.';
+               enKg(c.palier, cite(FAIT, { quoi: 'palier' })) + DEUX_POINTS + 'on retente ' + enKg(t.charge, cH) + '.';
 
       // §10 bis (108) — la salle déclarée n'a rien de plus lourd.
       case 'salle_max':
@@ -13047,10 +13047,11 @@
   }
   // 27/12/2026 — quand l'essai raté revient, en clair : l'effort s'il est noté, sinon les séances réussies ; le « Pourquoi » dit les deux (`fondement.chargeDabord`).
   function quandRetenter(d, entier) {
-    var effort = 'quand il t\'en reste ' + nombreFr(d.marge, regle('essai.marge')) + (d.marge >= 3 ? ' ou plus' : '') + ' à la dernière série';
-    if (d.seances === null) return 'On y revient ' + effort + '.';
-    var seances = 'après ' + nombreFr(d.seances, regle('essai.seances')) + ' séances réussies en entier';
-    return 'On y revient ' + (entier ? effort + ', ou ' + seances : d.seances === ESSAI_SEANCES_SANS_EFFORT ? seances : effort) + '.';
+    var effort = function () { return 'quand il t\'en reste ' + nombreFr(d.marge, regle('essai.marge')) + (d.marge >= 3 ? ' ou plus' : '') + ' à la dernière série'; };
+    var seances = function () { return 'après ' + nombreFr(d.seances, regle('essai.seances')) + ' séances réussies en entier'; };
+    if (d.seances === null) return 'On y revient ' + effort() + '.';
+    if (entier) return 'On y revient ' + effort() + ', ou ' + seances() + '.';
+    return 'On y revient ' + (d.seances === ESSAI_SEANCES_SANS_EFFORT ? seances() : effort()) + '.';
   }
   function pourquoiOnRetente(d) { return d.tenue ? 'Tu avais de la marge' : nombreFr(d.reussies, regle('essai.reussies')) + ' séances réussies en entier'; }
   function repsCitees(n, source) { return nombreFr(n, source) + ' ' + Modele().uniteReps(n); }

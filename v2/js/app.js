@@ -2222,7 +2222,7 @@
     var dernier = faits.dernierRecord(corpus());
     Rendu.rendreSommaire($('sommaire'), {
       records: {
-        dernier: dernier ? { texte: dernier.nom + ' ' + dernier.mesure, nom: dernier.nom, mesure: dernier.mesure, types: Modele.nomsDesTypes(dernier.types),
+        dernier: dernier ? { texte: dernier.nom + ' ' + dernier.mesure,
                              date: Modele.jourMois(new Date(dernier.debut), new Date().getFullYear()) } : null,
         surChoix: dernier ? function () { afficherRecordsDuMois(Bilan.cleMois(dernier.debut)); } : null
       },
@@ -2234,14 +2234,14 @@
             if (ecranCourant !== 'progression') return;
             poser(faits.medaillesDuSommaire(corpus(), new Date()));
             var bloc = auxMedailles === true && $('sommaire').querySelector('.bloc-medailles');
-            if (bloc) bloc.scrollIntoView();
+            if (bloc) { bloc.open = true; bloc.scrollIntoView(); }
           }, 0);
         });
       },
       volume: {
-        quand: Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche),
-        zones: sem.zones,
-        vide: phraseVideDeLaSemaine(sem),
+        dit: !sem.bilan.nbSeriesTravail ? phraseVideDeLaSemaine(sem)
+          : sem.bilan.nbSeriesTravail + ' série' + (sem.bilan.nbSeriesTravail > 1 ? 's' : '') +
+            (Semaine.memeSemaine(sem.bornes.lundi, new Date()) ? ' cette semaine' : ', ' + Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche)),
         surChoix: function () { allerA(Routeur.VOLUME, {}); rendreVolume(); }
       },
       poids: {
@@ -7750,10 +7750,7 @@
         mini: Courbe.mini(fenetre, 92, 36, p.mesure)
       });
     });
-    // PR 6 des mots : la légende dit la FENÊTRE (183 jours civils, `THPeriode`), datée. Aucune plage de reps n'est écrite ici (PR 6 bis).
-    var f6 = Periode.fenetres(Periode.JOURS_DE['6m'], maintenant).courante;
-    return { legende: Modele.MOTS_DE_FORCE.parSeance + ' \u00b7 6 derniers mois (' + Modele.libelleDePeriode({ genre: 'fenetre', debut: Periode.jourISO(f6.debut),
-               fin: Periode.jourISO(f6.fin) }, maintenant) + ')',
+    return { legende: Modele.MOTS_DE_FORCE.force + ', 6 derniers mois',
              lignes: lignes, vide: (local.seances || []).length ? 'Aucune séance avec une charge et des reps sur 6 mois.' : 'Se remplit après ta première séance.',
              surExercice: surExercice, surTous: surTous };
   }
@@ -22391,9 +22388,8 @@
     // `faits.semaineDe`) ; le sexe du dessin est une préférence de l'appareil (jamais écrite en base).
     var casBonhomme = $('bonhomme-volume');
     casBonhomme.textContent = '';
-    Rendu.rendreBonhomme(casBonhomme, { volume: sem.muscles, libelles: Semaine.LIBELLES_MUSCLE, sexe: lireSilhouette(),
-      surSexe: poserSilhouette, sous: 'Séries de travail, ' + Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche) });
-    Rendu.rendreReleveZones($('releve-zones'), sem.zones, zoneOuverte,
+    Rendu.rendreBonhomme(casBonhomme, { volume: sem.muscles, libelles: Semaine.LIBELLES_MUSCLE, sexe: lireSilhouette() });
+    Rendu.rendreReleveZones($('releve-zones'), Semaine.tousLesGroupes(sem.zones), zoneOuverte,
       function (cle) {
         // Une zone ouverte à la fois : ouvrir Dos referme Jambes.
         zoneOuverte = (zoneOuverte === cle) ? null : cle;
@@ -22426,7 +22422,7 @@
       comparaison.vide ? [] : Periode.cartes(comparaison,
         c.bilan, a.bilan),
       p);
-    $('note-radar').hidden = comparaison.vide;
+    $('periodes-dites').textContent = Periode.PERIODES.map(function (x) { return x.libelle; }).join(' ou ') + ', et ceux d\u2019avant';
   }
 
   // ── Vue Poids ────────────────────────────────────────────────────────────
@@ -27570,6 +27566,21 @@
     ouvrirFeuilleProfil();
   }
 
+  // 26/12/2026 — le dessin du corps (le choix vivait sur « Volume par muscle »). Sans choix, il suit « Sexe » (`silhouetteDite`).
+  var DESSINS_DU_CORPS = { homme: 'Homme', femme: 'Femme' };
+  function ouvrirDessinDuCorps() {
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleChoix(cible, {
+        titre: 'Dessin du corps', aide: 'Le corps dessiné avec tes muscles, sur ce téléphone.',
+        options: Object.keys(DESSINS_DU_CORPS).map(function (k) { return { cle: k, libelle: DESSINS_DU_CORPS[k] }; }),
+        valeur: lireSilhouette(),
+        surChoix: function (v) { fermerVoile(); poserSilhouette(v); rendreProfilEcran(); },
+        surAnnuler: fermerVoile
+      });
+    };
+    ouvrirFeuilleProfil();
+  }
+
   // Les nombres à liste fermée : séances par semaine (1 à 14, `profiles_rythme_borne`)
   // et durée visée. Une molette serait plus jolie ; une liste est plus honnête —
   // on voit les huit valeurs d'un coup et on sait ce qu'on choisit.
@@ -28394,7 +28405,8 @@
             { libelle: 'Date de naissance',
               valeur: p.date_naissance ? Rendu.dateCourte(p.date_naissance) : null,
               surChoix: function () { ouvrirSaisieProfil('date_naissance'); } },
-            ligneQuestion('sexe', 'Sexe')
+            ligneQuestion('sexe', 'Sexe'),
+            { libelle: 'Dessin du corps', facultatif: true, valeur: DESSINS_DU_CORPS[lireSilhouette()], surChoix: ouvrirDessinDuCorps }
           ] },
           { titre: 'DEPUIS QUAND', lignes: [
             // Avant un an, la durée reste « Moins d'un an » : la ligne dit que le coach, lui, a changé.

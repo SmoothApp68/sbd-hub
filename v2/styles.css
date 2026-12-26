@@ -463,23 +463,21 @@ button{font-family:inherit;cursor:pointer}
 /* ── Relevé par zones (Progression) ─────────────────────────────────────── */
 .releve{background:var(--panneau);border-radius:var(--r-grand);
   padding:var(--e1) 0;margin-bottom:var(--e4)}
-.zone-tete{display:flex;align-items:baseline;gap:var(--e2);width:100%;
-  padding:11px var(--e4);background:none;border:none;color:inherit;
-  font-family:inherit;text-align:left}
-.zone + .zone .zone-tete{border-top:1px solid var(--trait)}
-.zone-chevron{flex:0 0 9px;color:var(--texte-3);font-size:12px;
-  transform:translateY(-2px);transition:transform .16s}
-.zone.ouvert .zone-chevron{transform:rotate(90deg) translate(-2px,0)}
-.zone-nom{font-size:14px;font-weight:500;line-height:1.4;color:var(--texte)}
-.zone-pointille{flex:1;border-bottom:1px dotted var(--trait);
-  transform:translateY(-4px);min-width:12px}
-.zone-valeur{font-size:15px;font-weight:600;line-height:1.4;color:var(--texte);
-  font-variant-numeric:tabular-nums}
+.zone-tete{display:flex;align-items:center;gap:var(--e2);width:100%;min-height:46px;
+  padding:6px 14px;background:none;border:none;color:inherit;font-family:inherit;text-align:left}
+.zone + .zone .zone-tete{border-top:1px solid var(--filet)}
+.zone-nom{flex:1;font-size:16px;font-weight:500;line-height:1.4;color:var(--texte)}
+.zone-valeur{font-size:16px;font-weight:600;line-height:1.4;color:var(--texte);font-variant-numeric:tabular-nums}
+.zone-chevron{color:var(--texte-2);transition:transform .15s}
+.zone.ouvert .zone-chevron{transform:rotate(90deg)}
+.zone-tete:disabled{opacity:1}
+.zone-tete:disabled .zone-nom,.zone-tete:disabled .zone-valeur{color:var(--texte-2)}
+.zone-tete:disabled .zone-valeur{padding-right:14px}
 /* Un muscle hors table se voit : sa zone est marquée, pas fondue dans une autre. */
 .zone.hors-table .zone-nom{color:var(--texte-3);font-style:italic}
 
 /* UN SEUL cran d'indentation. Le troisième niveau est une fenêtre. */
-.zone-muscles{padding:0 var(--e4) var(--e3) 33px}
+.zone-muscles{padding:0 14px var(--e3) 28px}
 /* ECR-08 (03/12/2026, Q79) : la ligne qui ouvre la fiche d'un muscle passe de 30 à 48 px (Android : 48 dp). C'est la ligne visible qui grandit : aucune zone invisible ne déborde sur la voisine. */
 .muscle-ligne{display:flex;align-items:baseline;gap:var(--e2);width:100%;
   padding:15px 0;min-height:48px;background:none;border:none;color:inherit;font-family:inherit;
@@ -681,14 +679,6 @@ button{font-family:inherit;cursor:pointer}
 
 /* Le poids : une valeur, sa date, un écart daté, un compte. Aucune couleur de
    jugement — l'écart est du texte ordinaire, qu'il monte ou qu'il descende. */
-.bloc-pesee{display:flex;align-items:baseline;gap:var(--e2)}
-.pesee-gros{font-family:var(--pile-c);font-size:42px;font-weight:700;line-height:1;letter-spacing:-.01em;
-  font-variant-numeric:tabular-nums}
-.pesee-unite{font-size:12px;line-height:1;color:var(--texte-3)}
-.pesee-var{margin-left:auto;text-align:right;font-size:14px;font-weight:600;
-  line-height:1.3;color:var(--donnees);font-variant-numeric:tabular-nums}
-.pesee-var.nulle{color:var(--texte-2)}
-.pesee-var em{display:block;font-style:normal;font-size:12px;color:var(--texte-3);margin-top:2px}
 
 /* La ligne mène à la page d'exercice : c'est un bouton, et il ne doit rien
    ressembler d'autre que la ligne qu'il était. */
@@ -2649,15 +2639,6 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .bh-sep{display:none}
 .bh-n{font-family:var(--pile-c);font-weight:700;color:var(--texte);font-size:28px;line-height:1.1;margin-right:5px}
 .bh-premier .bh-n{font-size:38px}
-/* 173 — le dernier record : l'étoile et la pastille « RECORD » (`--record`), dessinées en CSS ; la charge × reps en gras. */
-.bloc-dernier::before{content:"\2605 RECORD";display:inline-block;margin-right:8px;padding:0 7px;border-radius:var(--r-etiquette);
-  border:1px solid var(--record);color:var(--record);font-size:12px;font-weight:700;letter-spacing:.08em;line-height:18px;vertical-align:1px}
-.rec-mesure{color:var(--texte);font-weight:700}
-.bloc-enveloppe{background:var(--panneau);border-radius:var(--r-grand);margin-bottom:var(--e3);box-shadow:inset 0 1px 0 var(--reflet)}
-.bloc-enveloppe > .bloc-som{background:transparent;margin-bottom:0;box-shadow:none;padding-bottom:var(--e2)}
-.bloc-peser-rangee{display:flex;justify-content:flex-end;padding:0 var(--e4) var(--e3)}
-.pesee-depuis{margin-top:var(--e1);font-size:12px;line-height:1.4;color:var(--texte-3);font-variant-numeric:tabular-nums}
-.bloc-peser{flex:none;height:44px;min-width:44px;padding:0 18px;border-radius:var(--r-bouton);border:1px solid var(--accent);background:transparent;color:var(--accent);font:700 14px/1 var(--pile)}
 .bloc-tous{display:flex;align-items:center;width:100%;margin-top:var(--e2);padding:8px 0 2px;border:none;border-top:1px solid var(--trait);background:none;
   color:var(--texte-2);font:600 13px/1.3 var(--pile);text-align:left;min-height:44px;padding-top:0;padding-bottom:0}
 .bloc-quoi .medaille{margin-right:8px;vertical-align:-3px}
@@ -2740,10 +2721,16 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .ligne-mene{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:6px 0;border:0;border-radius:0;background:none;color:var(--texte);
   font:400 16px/1.35 var(--pile);text-align:left}
 .ligne-mene::after{content:'›';color:var(--texte-2)}
+.ligne-mene:disabled{opacity:1}
+.ligne-mene:disabled::after{content:none}
 .ligne-mene-nom{flex:1 1 auto;min-width:0;font-weight:600}
-.ligne-mene-nom small{display:block;font-size:14px;font-weight:400;color:var(--texte-2)}
+.ligne-mene-nom small,.pc-ouvre-nom small{display:block;font-size:14px;font-weight:400;color:var(--texte-2)}
 .ligne-mene-val{font-weight:600}
 .carte-lignes>*+*{border-top:1px solid var(--filet)}
+.carte-lignes:empty{display:none}
+.som-poids{display:flex;align-items:center;gap:20px}
+.som-poids .ligne-mene{flex:1;width:auto;min-width:0}
+.som-peser{flex:none;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:600 16px/1.35 var(--pile)}
 .carte-lignes>.pc-ouvre>summary{min-height:50px}
 .carte-lignes>.pc-ouvre .pc-ouvre-nom{font-weight:600}
 .carte-lignes>.pc-ouvre[open]{padding-bottom:12px}
@@ -2765,7 +2752,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
    la condensée est plus étroite — rien ne se coupe plus qu'avant. */
 .titre-vue,.entete h1,.detail-tete h2,.exo-tete h2,.bandeau-nom,.fen-quoi,.cal-mois-nom,.p-nom,
 .exo-seance,.nom,.nom.lien,.nom-exo,.nom-exo.lien,.exo-nom,.bloc-exo-nom,.fen-nom,.replie-nom,.apercu-nom,
-.pesee-gros,.carte-v,.graphe-v,.fen-combien,.fen-valeur,.zone-valeur,.bloc-exo-val,
+.carte-v,.graphe-v,.fen-combien,.fen-valeur,.zone-valeur,.bloc-exo-val,
 .pesee-p,.mesure,.muscle-valeur,.apercu-val,.molette .opt,.tableau-records,.seance-date,.seance-meta{font-family:var(--pile-c)}
 .principal,.feuille-pied .pri,.demarrer,.proposition-exercice .pc-ajouter,
 .carte-escalier .ce-alleger,.carte-fin-bloc .cfb-commencer{font-family:var(--pile-c);
@@ -3894,10 +3881,6 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 /* 218 — « LE BONHOMME DES MUSCLES » (maquette-bonhomme-v2) : une teinte (--teinte) plus ou moins soutenue, aucun seuil, aucun
    rouge ni vert. Le dessin est décoratif ; la liste dessous dit les dix-huit muscles. Plancher 12 px, cibles 44 px. */
 .bonhomme .bh-sous{font-size:13px;color:var(--texte-2)}
-.bh-sexe{display:flex;gap:6px;margin:10px 0 4px}
-.bh-choix{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--trait);background:var(--panneau-2);color:var(--texte);
-  font-family:inherit;font-weight:600;font-size:14px}
-.bh-choix.on{border-color:var(--teinte);box-shadow:inset 0 0 0 1px var(--teinte)}
 .bh-vues{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 .bh-fig{margin:0;text-align:center;min-width:0}
 .bh-fig figcaption{font-size:13px;color:var(--texte-2);margin-top:2px}

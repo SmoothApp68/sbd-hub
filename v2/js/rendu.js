@@ -1075,7 +1075,8 @@
     if (sous) k.appendChild(el('small', null, sous));
     b.appendChild(k);
     if (valeur) b.appendChild(el('span', 'ligne-mene-val num', valeur));
-    b.addEventListener('click', surClic);
+    if (surClic) b.addEventListener('click', surClic);
+    else b.disabled = true;   // rien au bout : la ligne se lit, sans « › »
     return b;
   }
 
@@ -1784,12 +1785,13 @@
 
       var tete = el('button', 'zone-tete');
       tete.type = 'button';
-      tete.setAttribute('aria-expanded', estOuverte ? 'true' : 'false');
-      tete.appendChild(el('span', 'zone-chevron', '\u25b6'));
       tete.appendChild(el('span', 'zone-nom', z.libelle));
-      tete.appendChild(el('span', 'zone-pointille'));
       tete.appendChild(el('span', 'zone-valeur', nombreFr(z.series)));
-      tete.addEventListener('click', function () { surZone(z.zone); });
+      if (z.muscles.length) {
+        tete.setAttribute('aria-expanded', estOuverte ? 'true' : 'false');
+        tete.appendChild(el('span', 'zone-chevron', '\u203a'));
+        tete.addEventListener('click', function () { surZone(z.zone); });
+      } else tete.disabled = true;   // un groupe à 0 se voit, il n'a rien à ouvrir
       bloc.appendChild(tete);
 
       if (estOuverte) {
@@ -2041,56 +2043,24 @@
     });
     return grille;
   }
-  function blocVolume(v) {
-    var bloc = coquilleBloc('Volume par muscle', v.quand, false);
-    if (v.zones && v.zones.length) {
-      var grille = barresDuBloc(v.zones.map(function (z) { return { libelle: z.libelle, n: z.series }; }));
-      bloc.appendChild(grille);
-    } else {
-      bloc.appendChild(el('div', 'bloc-rien', v.vide || 'Aucune séance.'));
-    }
-    bloc.addEventListener('click', v.surChoix);
-    return bloc;
-  }
+  // 26/12/2026 (`ecrans-legers.md`) — une ligne chacun, qui mène à son écran ; le détail (les groupes, les pesées) est là-bas.
+  function ligneVolume(v) { return ligneQuiMene('Volume par muscle', v.dit, null, v.surChoix, 'som-volume'); }
 
-  // Dernière valeur, sa date, l'écart avec la pesée précédente, le nombre de
-  // mesures. Strictement descriptif : pas d'objectif, pas de poids cible, pas
-  // de commentaire sur la variation — donc aucune couleur de jugement, le
-  // chiffre est du texte ordinaire, qu'il monte ou qu'il descende.
-  function blocPoids(v) {
-    var r = v.resume;
-    var bloc = coquilleBloc('Poids de corps', r ? jour(r.date) : '', false);
-    if (r) {
-      var ligne = el('div', 'bloc-pesee');
-      ligne.appendChild(el('span', 'pesee-gros', nombreFr(r.poids)));
-      ligne.appendChild(el('span', 'pesee-unite', 'kg'));
-      // 173 — ligne 1 : le poids à gauche, la variation à droite (même ligne de base) ; ligne 2 : « depuis le … · N pesées », pleine largeur.
-      var an = r.date.getFullYear();
-      // 222 — une variation nulle ne se colore pas (couleur neutre) : pas de bleu pour « 0 kg ».
-      ligne.appendChild(el('span', 'pesee-var' + (r.variation && !Number(r.variation.valeur) ? ' nulle' : ''), r.variation ? M().kgTexte(r.variation.valeur, { plus: true }) : ''));
-      bloc.appendChild(ligne);
-      bloc.appendChild(el('div', 'pesee-depuis',
-        (r.variation ? 'depuis le ' + jour(r.variation.depuis, an) + ' \u00b7 ' : '') +
-        r.nb + ' pesée' + (r.nb > 1 ? 's' : '')));
-    } else {
-      bloc.appendChild(el('div', 'bloc-rien', 'Aucune pesée enregistrée.'));
-    }
-    bloc.addEventListener('click', v.surChoix);
-    // 173 — « Peser » : un bouton posé sur la carte (à côté d'elle dans le DOM : la carte est un bouton, on n'en imbrique pas un second).
+  // Strictement descriptif : pas d'objectif, pas de poids cible, aucune couleur, que le chiffre monte ou qu'il descende. « Peser » est un second
+  // bouton, à côté de la ligne et jamais dedans.
+  function lignePoids(v) {
+    var r = v.resume, rang = el('div', 'som-poids');
+    rang.appendChild(ligneQuiMene('Poids de corps',
+      !r ? 'Aucune pesée enregistrée.' : r.variation
+        ? M().kgTexte(r.variation.valeur, { plus: true }) + ' depuis le ' + jour(r.variation.depuis, r.date.getFullYear()) : 'le ' + jour(r.date),
+      r ? M().kgTexte(r.poids) : null, v.surChoix));
     if (v.surPeser) {
-      bloc.classList.add('avec-peser');
-      var env = el('div', 'bloc-enveloppe');
-      env.appendChild(bloc);
-      var rangeePeser = el('div', 'bloc-peser-rangee');
-      var pe = el('button', 'bloc-peser', 'Peser');
+      var pe = el('button', 'som-peser', 'Peser');
       pe.type = 'button';
-      pe.setAttribute('aria-label', 'Peser');
       pe.addEventListener('click', function () { v.surPeser(); });
-      rangeePeser.appendChild(pe);
-      env.appendChild(rangeePeser);
-      return env;
+      rang.appendChild(pe);
     }
-    return bloc;
+    return rang;
   }
 
   // Bloc INERTE : il donne sa réponse — les trois derniers exercices pratiqués
@@ -2244,43 +2214,18 @@
     bloc.addEventListener('click', v.surChoix);
     return bloc;
   }
-  // LES RECORDS : « Le dernier : couché 130 kg × 4, le 22 sept. » Sans
-  // record, le bloc le dit et ne s'ouvre pas.
-  function blocRecords(v) {
-    var bloc = coquilleBloc('Records', '', !v.surChoix);
-    bloc.classList.add('neuf');
-    var haut = bloc.querySelector('.bloc-quoi');
-    if (haut) haut.insertBefore(pastilleMedaille(), haut.firstChild);
-    // 173 (« Vivant ») — la charge × reps en gras sur le dernier record (la pastille `--record`, en CSS). Même texte.
-    var ligneR = el('div', 'bloc-ligne');
-    if (v.dernier) {
-      ligneR.classList.add('bloc-dernier');
-      // L'étoile et la pastille « RECORD » sont dessinées par CSS (::before) : le texte de la ligne reste celui d'avant.
-      ligneR.appendChild(doc.createTextNode('Le dernier : '));
-      if (v.dernier.nom && v.dernier.mesure) {
-        ligneR.appendChild(doc.createTextNode(v.dernier.nom + ' '));
-        ligneR.appendChild(el('b', 'rec-mesure', v.dernier.mesure));
-      } else ligneR.appendChild(doc.createTextNode(v.dernier.texte));
-      ligneR.appendChild(doc.createTextNode(', le ' + v.dernier.date + (/\.$/.test(v.dernier.date) ? '' : '.')));
-      ligneR.appendChild(typesDeMedaille(v.dernier.types));
-    } else ligneR.appendChild(doc.createTextNode('Aucun record pour l\u2019instant.'));
-    bloc.appendChild(ligneR);
-    if (v.surChoix) bloc.addEventListener('click', v.surChoix);
-    return bloc;
+  // « Le dernier : Squat 130 kg × 4, le 22 sept. » Sans record, la ligne le dit et ne mène nulle part.
+  function ligneRecords(v) {
+    var d = v.dernier;
+    return ligneQuiMene('Records', d ? 'Le dernier : ' + d.texte + ', le ' + d.date : 'Aucun record pour l\u2019instant.', null, v.surChoix, 'som-records');
   }
 
   // 24/12/2026 — « TES MÉDAILLES » (maquette « Où tombent tes médailles », validée) : le total de l'année, ce qui domine (rien quand rien ne domine), puis
-  // les types, les exercices et les groupes. L'écran LIT `v` (`faits.medaillesDuSommaire`) : aucun compte, aucun mot décidé ici. Il ne s'ouvre pas.
+  // les types, les exercices et les groupes. L'écran LIT `v` (`faits.medaillesDuSommaire`) : aucun compte, aucun mot décidé ici. Fermé d'abord.
   function blocMedailles(v) {
-    var bloc = coquilleBloc('Mes médailles', 'en ' + v.an, true);
-    bloc.classList.add('neuf', 'bloc-medailles');
+    var bloc = ligneQuiSOuvre('bloc-medailles', 'Mes médailles', el('span', 'ligne-mene-val num', grand(v.total)));
+    bloc.querySelector('.pc-ouvre-nom').appendChild(el('small', null, 'en ' + v.an));
     bloc.setAttribute('data-bloc', 'medailles');
-    var n = el('div', 'bloc-ligne bloc-heros');
-    var bout = el('span', 'bh-bout bh-premier');
-    bout.appendChild(el('span', 'bh-n', grand(v.total)));
-    bout.appendChild(doc.createTextNode(v.total > 1 ? ' médailles' : ' médaille'));
-    n.appendChild(bout);
-    bloc.appendChild(n);
     if (v.domine) {
       var d = el('div', 'bm-dit');
       d.appendChild(el('p', 'bm-fait', v.domine.fait));
@@ -2646,7 +2591,7 @@
   // L'écran LIT : `vue.volume` est `faits.semaineDe(…).muscles` (la somme unique, 217, la même que le relevé par zones), `THSilhouettes.lire` le regroupe
   // par partie dessinée et donne la teinte. Une seule teinte, proportionnelle au maximum de la semaine : aucun seuil, jamais
   // rouge ni vert, aucun « trop peu ». Le dessin est décoratif (`aria-hidden`) : la liste des dix-huit muscles dit la même chose.
-  // `vue` : { volume, libelles, sexe, surSexe(sexe) } — le sexe est une préférence de l'appareil, que l'app garde ; le rendu
+  // `vue` : { volume, libelles, sexe, sous, travailles, periode } — le sexe se choisit dans « Réglages » (« Dessin du corps ») ; le rendu
   // ne l'écrit pas (un toucher seulement). Rien n'est écrit en base.
   var RAYONS_DU_TOUCHER = [0, 8, 16, 24];   // px : une cible de 44 px au moins autour d'un muscle fin
   function rendreBonhomme(parent, vue) {
@@ -2656,29 +2601,11 @@
     var sexe = S.sexeValide(vue.sexe);
     var carte = el('div', 'carte-mois eq-carte bonhomme');
     carte.setAttribute('data-bonhomme', sexe);
-    carte.appendChild(el('div', 'eq-titre', 'Mes muscles'));
-    carte.appendChild(el('div', 'bh-sous', vue.sous || 'Séries de travail'));
-
-    var choix = el('div', 'bh-sexe');
-    choix.setAttribute('role', 'radiogroup');
-    choix.setAttribute('aria-label', 'Silhouette');
-    var boutons = {};
-    [['homme', 'Homme'], ['femme', 'Femme']].forEach(function (x) {
-      var b = el('button', 'bh-choix', x[1]);
-      b.type = 'button';
-      b.setAttribute('role', 'radio');
-      b.setAttribute('data-sexe', x[0]);
-      boutons[x[0]] = b;
-      b.addEventListener('click', function () {
-        if (x[0] === sexe) return;
-        sexe = x[0];
-        carte.setAttribute('data-bonhomme', sexe);
-        dessiner();
-        vue.surSexe(sexe);
-      });
-      choix.appendChild(b);
-    });
-    if (vue.surSexe) carte.appendChild(choix);   // le choix vit sur « Volume par muscle » ; ailleurs le dessin le suit
+    // `sous` : le détail d'une séance dit ce qu'il compte ; sur « Volume par muscle », la date et le total sont juste au-dessus.
+    if (vue.sous) {
+      carte.appendChild(el('div', 'eq-titre', 'Mes muscles'));
+      carte.appendChild(el('div', 'bh-sous', vue.sous));
+    }
 
     var vues = el('div', 'bh-vues');
     vues.setAttribute('aria-hidden', 'true');
@@ -2743,30 +2670,20 @@
       }
     }
 
-    function dessiner() {
-      masquer();
-      boutons.homme.setAttribute('aria-checked', String(sexe === 'homme'));
-      boutons.femme.setAttribute('aria-checked', String(sexe === 'femme'));
-      boutons.homme.classList.toggle('on', sexe === 'homme');
-      boutons.femme.classList.toggle('on', sexe === 'femme');
-      Object.keys(cotes).forEach(function (k) {
-        var cote = cotes[k], v = S.VUES[sexe + '_' + k];
-        var ancien = cote.w.querySelector('svg');
-        if (ancien) cote.w.removeChild(ancien);
-        var dessin = svg('svg', 'bh', { viewBox: v.vb, focusable: 'false' });
-        dessin.appendChild(svg('path', 'bh-o', { d: v.o }));
-        dessin.appendChild(svg('path', 'bh-n', { d: v.n }));
-        lecture.parties.forEach(function (p) {
-          if (!v.r[p.cle]) return;
-          var m = svg('path', 'bh-m', { d: v.r[p.cle], fill: p.teinte });
-          m.setAttribute('data-p', p.cle);
-          dessin.appendChild(m);
-        });
-        dessin.addEventListener('click', function (ev) { montrer(cote, partieAu(cote, ev)); });
-        cote.w.insertBefore(dessin, cote.w.firstChild);
+    Object.keys(cotes).forEach(function (k) {
+      var cote = cotes[k], v = S.VUES[sexe + '_' + k];
+      var dessin = svg('svg', 'bh', { viewBox: v.vb, focusable: 'false' });
+      dessin.appendChild(svg('path', 'bh-o', { d: v.o }));
+      dessin.appendChild(svg('path', 'bh-n', { d: v.n }));
+      lecture.parties.forEach(function (p) {
+        if (!v.r[p.cle]) return;
+        var m = svg('path', 'bh-m', { d: v.r[p.cle], fill: p.teinte });
+        m.setAttribute('data-p', p.cle);
+        dessin.appendChild(m);
       });
-    }
-    dessiner();
+      dessin.addEventListener('click', function (ev) { montrer(cote, partieAu(cote, ev)); });
+      cote.w.insertBefore(dessin, cote.w.firstChild);
+    });
 
     var leg = el('div', 'bh-legende');
     leg.appendChild(el('span', null, '0'));
@@ -2776,9 +2693,11 @@
     leg.appendChild(el('span', null, (haut ? haut.libelle + ' : ' : '') + nombreFr(lecture.max) + (lecture.max >= 2 ? ' séries' : ' série')));
     carte.appendChild(leg);
 
+    // La liste, muscle par muscle : pour une séance, qui n'a pas de relevé par groupes sous le dessin.
+    if (!vue.travailles) { parent.appendChild(carte); return carte; }
     var liste = el('ul', 'bh-liste');
     lecture.lignes.forEach(function (l) {
-      if (vue.travailles && !(l.series > 0)) return;   // une séance : ses muscles, pas les zéros des autres
+      if (!(l.series > 0)) return;
       var li = el('li');
       li.setAttribute('data-muscle', l.muscle);
       var sw = el('span', 'sw');
@@ -3057,16 +2976,16 @@
   function rendreSommaire(cible, vue) {
     if (!cible) return;
     vider(cible);
-    // 206 — « Tes exercices » en tête, puis le dernier record, les médailles, Volume et Poids. Ce qui se relit est dans « Bilans ».
+    // 206 — « Mes exercices » en tête ; dessous, deux cartes de lignes. Ce qui se relit est dans « Bilans ».
     cible.appendChild(blocExercices(vue.exercices));
-    if (vue.records) cible.appendChild(blocRecords(vue.records));
-    // « Tes médailles » arrive après la première peinture : sa place est gardée ici ; redessiné entre-temps, la place n'est plus dans l'écran.
-    if (vue.medailles) {
-      var place = cible.appendChild(el('div'));
-      vue.medailles(function (v) { if (v && place.parentNode === cible) cible.replaceChild(blocMedailles(v), place); });
-    }
-    cible.appendChild(blocVolume(vue.volume));
-    cible.appendChild(blocPoids(vue.poids));
+    var records = el('div', 'carte-lignes'), corps = el('div', 'carte-lignes');
+    if (vue.records) records.appendChild(ligneRecords(vue.records));
+    // Les médailles arrivent après la première peinture ; l'écran redessiné entre-temps, cette carte n'y est plus.
+    if (vue.medailles) vue.medailles(function (v) { if (v && records.parentNode === cible) records.appendChild(blocMedailles(v)); });
+    cible.appendChild(records);
+    corps.appendChild(ligneVolume(vue.volume));
+    corps.appendChild(lignePoids(vue.poids));
+    cible.appendChild(corps);
   }
 
   // « BILANS » (25/12/2026) : l'année d'abord (ce qu'on vient chercher en janvier), le mois, le parcours, les blocs terminés, le défi en dernier.
@@ -12144,7 +12063,6 @@
   // une phrase à la place des barres. Chaque barre porte son chiffre en `title` / `aria-label` (lisible sans la voir).
   function graphiqueDesChiffres(v, totaux) {
     var bloc = el('div', 'p-graphique');
-    if (totaux && totaux.length) bloc.appendChild(el('div', 'p-totaux', totaux.map(function (k) { return k.valeur + ' ' + k.libelle; }).join(' \u00b7 ')));
     bloc.setAttribute('data-mode', v.mode);
     var tete = el('div', 'p-gr-valeur');
     tete.appendChild(el('b', '', v.valeur));
@@ -12177,6 +12095,7 @@
       seg.appendChild(b);
     });
     bloc.appendChild(seg);
+    if (totaux && totaux.length) bloc.appendChild(el('div', 'p-totaux', totaux.map(function (k) { return k.valeur + ' ' + k.libelle; }).join(' \u00b7 ')));
     return bloc;
   }
 

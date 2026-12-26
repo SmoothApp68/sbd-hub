@@ -20927,6 +20927,17 @@
   }
 
   function blocsDuBrouillon() { return Modele.blocsDeSeance(brouillonCommeSeance(), local.exercices, { entrelacer: true }); }
+  // Un exercice s'ouvre (`i`) ou se replie (`null`) : sa ligne reste où le doigt l'a touchée, même quand celui du dessus se replie.
+  // Replié depuis le bas d'un long exercice, son nom était déjà passé au-dessus de l'écran : sa ligne revient en haut.
+  function ouvrirExoDeLEditeur(i) {
+    var rang = i === null ? exoOuvert : i;
+    var ligne = function () { return doc.querySelector('#exos-routine .prog-exo[data-iexo="' + rang + '"], #exos-routine .legende-exo[data-iexo="' + rang + '"]'); };
+    var avant = ligne(), haut = avant ? Math.max(0, avant.getBoundingClientRect().top) : null;
+    exoOuvert = i;
+    rendreEditeur();
+    var apres = ligne();
+    if (haut !== null && apres) racine.scrollBy(0, apres.getBoundingClientRect().top - haut);
+  }
   function rendreEditeur() {
     var index = Modele.indexerExercices(local.exercices);
     var blocs = blocsDuBrouillon();
@@ -20943,7 +20954,7 @@
       programme: true,
       blocs: blocs,
       exoOuvert: exoOuvert,
-      surOuvrirExo: function (i) { exoOuvert = i; rendreEditeur(); },
+      surOuvrirExo: ouvrirExoDeLEditeur,
       // §7 vicies — l'éditeur est la 2ᵉ surface du mode. Le repli vient du MÊME
       // `blocReplie` que la séance : l'éditeur ne l'avait simplement jamais
       // demandé (`modifier` n'était pas passé). Rien de neuf, un branchement.

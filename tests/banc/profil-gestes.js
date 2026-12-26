@@ -24,7 +24,7 @@ async function ouvrirReglageDuCoach(page, libelle) {
   await page.waitForSelector('#feuille-contenu .p-reglage', { timeout: 5000 });
 }
 async function fermerReglage(page) {
-  await page.locator('#feuille-contenu .feuille-menu button', { hasText: 'Fermer' }).click();
+  await page.locator('#feuille-seance button:visible', { hasText: 'Fermer' }).click();
   await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
 }
 async function choisirReglage(page, libelle, cle) {

@@ -1928,6 +1928,25 @@ const direLException = async (e) => {
       .map((n) => n.textContent.trim()));
   ok('[46] l’éditeur montre ses trois exercices',
     (await exosEcran()).length === 3, JSON.stringify(await exosEcran()));
+  // R171-2 (26/12/2026) — ouvrir un exercice referme celui du dessus : la ligne touchée reste sous le doigt.
+  {
+    const taille = page.viewportSize();
+    await page.setViewportSize({ width: 360, height: 420 });
+    await ouvrirExo(page, 0);
+    const hautDe = () => page.evaluate(() => Math.round(document.querySelector('#exos-routine [data-iexo="2"]').getBoundingClientRect().top));
+    await page.evaluate(() => { const n = document.querySelector('#exos-routine .prog-exo[data-iexo="2"]'); window.scrollBy(0, n.getBoundingClientRect().top - 150); });
+    const avant = await hautDe();
+    await page.locator('#exos-routine .prog-exo[data-iexo="2"]').click();
+    await rendu(page);
+    const apres = await hautDe();
+    ok('[R171-2] DISCRIMINANT — l’exercice du dessus se replie, celui qu’on ouvre reste où on l’a touché',
+      Math.abs(apres - avant) <= 2 && (await exos())[0].ferme && !(await exos())[2].ferme, avant + ' → ' + apres + ' px');
+    await page.click('#exos-routine .prog-replier');
+    await rendu(page);
+    const replie = await hautDe();
+    ok('[R171-2] replié, son nom est toujours à l’écran', replie >= 0 && replie < 420, replie + ' px');
+    await page.setViewportSize(taille);
+  }
   await page.click('#btn-ranger-routine');
   await jusqua('éditeur replié', async () => (await replies()) > 0);
   ok('[46] l’éditeur REPLIE ses blocs — le même `blocReplie` que la séance',

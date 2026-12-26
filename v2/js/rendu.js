@@ -12220,7 +12220,7 @@
     remplirSection(g, sec);
     cible.appendChild(g);
     var bas = el('div', 'feuille-menu');
-    entreeMenu(bas, 'Fermer', { surClic: surFermer });
+    entreeMenu(bas, 'Fermer', { surClic: surFermer, refus: true });
     cible.appendChild(bas);
     return cible;
   }
@@ -12233,7 +12233,7 @@
     vue.lignes.forEach(function (l) { g.appendChild(ligneProfil({ libelle: l.libelle, sansValeur: true, surChoix: function () { vue.surChoix(l); } })); });
     cible.appendChild(g);
     var bas = el('div', 'feuille-menu');
-    entreeMenu(bas, 'Fermer', { surClic: vue.surFermer });
+    entreeMenu(bas, 'Fermer', { surClic: vue.surFermer, refus: true });
     cible.appendChild(bas);
     return cible;
   }

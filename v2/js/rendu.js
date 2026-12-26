@@ -470,12 +470,8 @@
     var e = Math.round((maintenant.charge - avant.charge) * 100) / 100;
     return e > 0 ? e : null;
   }
-  // « 06 oct. 2026 · sur 12 mois » : la date, et la fenêtre quand elle s'applique.
+  // La fenêtre d'un record de machine.
   var SUR_DOUZE_MOIS = 'sur 12 mois';
-  function sousDouzeMois(date, douze) {
-    if (!douze) return date;
-    return date ? date + ' \u00b7 ' + SUR_DOUZE_MOIS : SUR_DOUZE_MOIS;
-  }
   // Le recul à 6 mois et à 1 an : aujourd'hui, puis les deux états d'avant.
   function tableauCompare(t, lignes) {
     var tab = el('table', 'tableau-records num');

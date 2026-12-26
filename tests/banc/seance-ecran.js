@@ -25988,8 +25988,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { c, p, fermer: async () => { await p.close(); await c.close(); } };
     };
     const carteO = () => page.evaluate(() => {
-      const n = document.querySelector('#page-exercice .exo-objectif');
-      if (!n) return null;
+      // Sans objectif, une ligne « Poser un objectif » ; posé, la carte.
+      const n = document.querySelector('#page-exercice .exo-objectif'), poser = document.querySelector('#page-exercice .ligne-mene.objectif-changer');
+      if (!n) return poser ? { titre: null, bouton: poser.querySelector('.ligne-mene-nom').textContent } : null;
       const t = (s) => (n.querySelector(s) || {}).textContent || null;
       const d = n.querySelector('.objectif-date');
       const jauge = n.querySelector('.objectif-jauge');

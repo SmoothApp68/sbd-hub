@@ -28,7 +28,7 @@ Demande d'Aurélien, 26/12/2026 : un tri interne, et plus de fente bulgare d'off
 
 **Retiré.** `Generateur.PDC_LOURD`, l'option `sansNegative` de `versionPlusFacile`.
 
-**Mesuré** sur le catalogue entier, 800 programmes neufs : 65 ans et plus, 177 sur 400 changent ; débutant de moins de 65 ans, 60 sur 200 ; les autres, 0 sur 200. Marche suivante à 65 ans : 3 sur 64
+**Mesuré** sur le catalogue entier, 800 programmes neufs : 65 ans et plus, 179 sur 400 changent ; débutant de moins de 65 ans, 60 sur 200 ; les autres, 0 sur 200. Marche suivante à 65 ans : 3 sur 64
 (7 sur 80 en calisthénie) ; version plus facile : 2 exercices (les pistols) ; frère aux haltères : 2 (push press, thruster) ; « Où ça lâche ? » est déjà fermé au débutant et à 65 ans et plus.
 
 **Reste.** Une marche « fente » sur l'échelle des jambes demande une migration : à 65 ans en calisthénie, rien ne suit le squat sans charge comme marche. La figure par défaut reste posée à 65 ans et plus.

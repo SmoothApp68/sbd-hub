@@ -59,7 +59,7 @@ function barre(sur) {
   const cible = document.createElement('header');
   Rendu().rendreBandeauSeance(cible, Object.assign({
     titre: 'Push', debut: new Date(Date.now() - 12 * 60000).toISOString(),
-    compte: { series: 1, validees: 1, travail: 1 }, modifier: false, selection: null, edition: false,
+    compte: { series: 2, validees: 1, travail: 1 }, modifier: false, selection: null, edition: false,
     surAnnulerSelection: () => {}, surTerminer: () => {}, surReduire: () => {}, surMenu: () => {}
   }, sur || {}));
   return cible;
@@ -72,7 +72,7 @@ describe('la barre de la séance en salle', () => {
     expect(boutons.map((x) => x.textContent)).toEqual(['⌄', '⋯', 'Terminer']);
     expect(boutons[0].getAttribute('aria-label')).toBe('Réduire la séance');
     expect(boutons[1].getAttribute('aria-label')).toBe('Actions de la séance');
-    expect(b.querySelector('.bandeau-fin').classList.contains('principal')).toBe(true);
+    expect(b.querySelector('.bandeau-fin').classList.contains('principal')).toBe(false);   // 26/12/2026 : plein seulement quand tout est coché (`v2-ecrans-legers`)
   });
 
   test('« ⌄ » et « ⋯ » appellent leurs gestes', () => {
@@ -166,14 +166,15 @@ describe('l’exercice en salle', () => {
     s = Seance.definirNoteExercice(s, 0, 'Prise large');
     let appel = null;
     const c = rendre(s, { surNote: (i) => { appel = i; } });
-    const note = c.querySelector('.legende-exo > .encadre-exo .note-sous-nom');
-    expect(note.textContent).toBe('Prise large');
-    expect(c.querySelector('.encadre-titre').textContent).toContain('Consigne');
+    const note = c.querySelector('.legende-exo > .notes-exo > .consigne-ligne');
+    expect(note.textContent).toBe('Consigne\u00a0: Prise large');
+    expect(note.getAttribute('aria-label')).toContain('Prise large');
+    expect(c.querySelector('.encadre-exo')).toBeNull();
     note.click();
     expect(appel).toBe(0);
   });
 
-  test('X4/X5 (253) — le chiffre du jour juste sous le nom ; consigne + note dans UN encadré, ouvert puis replié à la première série validée, mots entiers', () => {
+  test('X4/X5 (253) — le chiffre du jour juste sous le nom ; la consigne sur sa ligne, puis la note datée, ouverte puis repliée à la première série validée, mots entiers', () => {
     let s = seanceDe([['dc', 3, null]]);
     const longue = 'Pause 1 s en bas, barre basse, coudes rentrés, omoplates serrées, pieds ancrés et lire la consigne entière sans coupure';
     s = Seance.definirNoteExercice(s, 0, longue);
@@ -183,14 +184,15 @@ describe('l’exercice en salle', () => {
     // Carnet (11/12/2026) — le chiffre du jour et « Pourquoi ? » partagent une ligne (`.ligne-heros`) : elle compte pour la consigne.
     const enfants = [...exo.children].map((n) => (n.classList.contains('ligne-heros') ? 'consigne' : n.className.split(' ')[0]));
     expect(enfants.indexOf('consigne')).toBeGreaterThan(-1);
-    expect(enfants.indexOf('consigne')).toBeLessThan(enfants.indexOf('encadre-exo'));
+    expect(enfants.indexOf('consigne')).toBeLessThan(enfants.indexOf('notes-exo'));
     expect(enfants.indexOf('legende-haut')).toBe(0);
     expect(enfants.indexOf('consigne')).toBe(1);
     expect(exo.querySelectorAll('.encadre-exo')).toHaveLength(1);
     expect(exo.querySelectorAll('.note-sous-nom, .note-derniere')).toHaveLength(2);
-    expect(exo.querySelector('.encadre-titre').textContent).toMatch(/^Consigne . Ma note du 4\u00a0nov/);
+    expect([...exo.querySelector('.notes-exo').children].map((n) => n.className.split(' ').pop())).toEqual(['consigne-ligne', 'ouvert']);
+    expect(exo.querySelector('.encadre-titre').textContent).toMatch(/^Ma note du 4\u00a0nov/);
     expect(exo.querySelector('.encadre-corps').hidden).toBe(false);
-    expect(exo.querySelector('.note-sous-nom').textContent).toBe(longue);
+    expect(exo.querySelector('.note-sous-nom').textContent).toBe('Consigne\u00a0: ' + longue);
     // dès la première série validée de l'exercice : replié (le titre reste, 44 px au CSS) ; un toucher l'ouvre, un autre le ferme
     s = Seance.valider(s, 0, 0, new Date());
     const c2 = rendre(s, { noteSousLeNom: () => note, brouillonNote: () => null });

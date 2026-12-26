@@ -219,7 +219,11 @@
     }).map(function (x) { return { routine_id: x.r.id, voulues: x.n.exercices }; });
   }
 
+  // Arrêter sans rien à rendre : la personne a changé ses séances depuis, ou elles n'avaient pas bougé (une figure qu'elles travaillaient déjà).
+  var RIEN_A_RENDRE = 'Tes séances restent comme elles sont.';
+
   var api = {
+    RIEN_A_RENDRE: RIEN_A_RENDRE,
     lire: lire, poser: poser, reporter: reporter, enService: enService, arreter: arreter, rangSuivant: rangSuivant, sansLesSeances: sansLesSeances,
     nouvelOp: nouvelOp, retirerUneLigne: retirerUneLigne, baisserLesReps: baisserLesReps, sansVide: sansVide,
     defaire: defaire, changees: changees

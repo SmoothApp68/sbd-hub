@@ -220,7 +220,7 @@ const MESURER = () => {
     const tous = (sel, racine) => Array.from((racine || b).querySelectorAll(sel)).filter(vis);
     const dansLeg = (sel) => (leg ? tous(sel, leg) : []);
     const dits = dansLeg('.consigne-dit');
-    const SPECIAUX = /compteur|frere|serie-de-plus|serie-de-moins|alleger-en-cours|tempo-en-cours|premier-pari|puissance|ajout-semaine|charge-programme|approchee/;
+    const SPECIAUX = /compteur|frere|serie-de-plus|serie-de-moins|alleger-en-cours|tempo-en-cours|puissance|ajout-semaine|charge-programme|approchee/;
     const gris = dits.filter((d) => !SPECIAUX.test(d.className) && !d.classList.contains('habituelle-pour'));
     const tiers = dits.filter((d) => /compteur|frere/.test(d.className));
     const lien = leg ? leg.querySelector('.lien-pourquoi') : null;
@@ -371,7 +371,7 @@ async function jouer(code, sc, port) {
         }
         if (code === 'b') {
           verifier(/Si ça passe, ≈ 92,5 kg × 9, à la série que tu veux\./.test(e.puceTexte || ''), 'la puce « Si ça passe, ≈ 92,5 kg × 9 » reste, avec son « ≈ » (I61)', e.puceTexte);
-          verifier(e.gris.length === 1 && e.gris[0] === 'On essaie 92,5 kg.', '« On essaie 92,5 kg. » reste, seul', JSON.stringify(e.gris));
+          verifier(e.gris.length === 0, '« On essaie 92,5 kg. » ne répète plus la puce (26/12/2026) : il est au « Pourquoi ? »', JSON.stringify(e.gris));
           verifier(e.approchee.length === 0, 'la phrase « ≈ 92,5 kg : vise la barre au-dessus… » ne vit plus sous la puce');
           verifier(e.puce, 'la puce se touche (la feuille s’ouvre dessus)');
           await page.locator('#vue-seance .bloc-seance').first().locator('.si-ca-passe').first().click();

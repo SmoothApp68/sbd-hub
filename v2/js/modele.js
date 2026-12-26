@@ -3685,14 +3685,6 @@
   var REGEX_ERREUR_RESEAU = /fetch|network|load failed|internet connection/i;
   function estErreurReseau(texte) { return REGEX_ERREUR_RESEAU.test(String(texte)); }
 
-  // « et 1 autre exercice », « et 3 autres exercices ». Les DEUX mots
-  // s'accordent — le second était resté au pluriel.
-  function libelleAutres(n) {
-    var k = Number(n) || 0;
-    if (k <= 0) return '';
-    return 'et ' + k + (k > 1 ? ' autres exercices' : ' autre exercice');
-  }
-
   // La colonne de droite porte la MEILLEURE SÉRIE (§7 bis.5), pas le palier.
   //
   // Corrigé au chantier 18 après vérification sur device : le palier est la
@@ -5003,10 +4995,7 @@
     });
 
     return {
-      tete: tete,
-      // Jamais « et 0 autres exercices » : une séance de trois exercices ou
-      // moins est montrée en entier, il n'y a rien à annoncer.
-      autres: Math.max(0, ordre.length - plafond)
+      tete: tete
     };
   }
 
@@ -5367,7 +5356,6 @@
     PLAFOND_REPS_MEDAILLE: PLAFOND_REPS_MEDAILLE,
     nomCourt: nomCourt,
     nomParle: nomParle,
-    libelleAutres: libelleAutres,
     enumerer: enumerer,
     majuscule: majuscule,
     mediane: mediane,

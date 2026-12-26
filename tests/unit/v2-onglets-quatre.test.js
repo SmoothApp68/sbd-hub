@@ -169,11 +169,11 @@ describe('S’entraîner et Programme', () => {
     expect(ordre).toEqual(ordre.slice().sort((a, b) => a - b));
   });
 
-  test('Programme : titre, « Parler au coach » juste sous les cartes « À faire », avant la ligne du coach', () => {
+  test('Programme : titre et « Parler au coach » en haut (26/12/2026), puis les cartes « À faire », la ligne du coach, les routines', () => {
     const i = HTML.indexOf('<section id="vue-saisie"');
     const bloc = HTML.slice(i, HTML.indexOf('</section>', i));
     expect(bloc).toContain('<h1>Programme</h1>');
-    const ordre = ['id="carte-fin-saisie"', 'id="carte-semaine"', 'id="bandeau-reprise"', 'id="parler-coach"', 'id="avis-coach"', 'id="liste-routines"']
+    const ordre = ['id="parler-coach"', 'id="btn-ajouter-programme"', 'id="carte-fin-saisie"', 'id="carte-semaine"', 'id="bandeau-reprise"', 'id="avis-coach"', 'id="liste-routines"']
       .map((s) => bloc.indexOf(s));
     ordre.forEach((n) => expect(n).toBeGreaterThan(0));
     expect(ordre).toEqual(ordre.slice().sort((a, b) => a - b));

@@ -123,7 +123,7 @@
 
   // OÙ EN EST L'INSCRIPTION : une marque dans `cartes_semaine`, posée à la CRÉATION du compte (`app.js`), donc vraie sur tous les appareils et absente des
   // comptes d'avant, qui ne sont jamais bloqués. `ou` : 'essentiel' (rouvre l'inscription) · 'programme' (l'accueil propose de le finir) · 'tard' (écarté
-  // de l'accueil, il reste dans Programme) · 'carnet' (le coach n'a jamais rien demandé). Ni `r` ni `le` : ce n'est pas la réponse du jour à une carte.
+  // de l'accueil, il reste dans Programme) · 'carnet' (le coach n'a jamais rien demandé). `proposees` (avec 'tard') : les séances proposées ce jour-là.
   var CLE_INSCRIPTION = 'inscription';
   function marqueDInscription(ou) { var m = {}; m[CLE_INSCRIPTION] = { ou: ou }; return m; }
   function ouEnEstLInscription(profil) {
@@ -1496,7 +1496,7 @@
   // Conventions, aucune source : dites comme telles dans la spec.
   var QUESTIONS_MAX = 3, SEANCES_AVANT_QUESTIONS = 3, PAUSE_JOURS = 7, REPORTS_MAX = 2;
   // Une question tranchée ou remise se note dans `cartes_semaine`, une clé par question (deux appareils fusionnent) : `{ vu }` ne se repose plus,
-  // `{ tard, fois }` attend. Ni `r` ni `le` : ce n'est pas la réponse du jour à une carte d'équilibre (`Equilibres.repondueLe`).
+  // `{ tard, fois }` attend.
   function cleDeQuestion(id) { return 'question:' + id; }
   function etatDeQuestion(cartes, id) {
     var e = (cartes || {})[cleDeQuestion(id)];

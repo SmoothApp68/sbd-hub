@@ -395,9 +395,10 @@ button{font-family:inherit;cursor:pointer}
 /* ── Barre de semaine, identique dans les deux onglets ──────────────────── */
 .barre-sem{display:flex;align-items:center;gap:var(--e2);padding:var(--e1) 0 var(--e3)}
 .barre-fl{width:44px;height:44px;flex:0 0 44px;border-radius:var(--r-petit);
-  border:1px solid var(--trait);background:transparent;color:var(--texte-2);
+  background:transparent;color:var(--texte-2);
   font-size:15px;display:grid;place-items:center;line-height:1}
-.barre-fl:active{border-color:var(--texte-2);color:var(--texte)}
+.barre-fl:active{color:var(--texte)}
+.barre-sem .barre-fl{border:0}
 .barre-milieu{flex:1;min-width:0;text-align:center;background:none;border:none;
   color:inherit;padding:var(--e1) var(--e2);border-radius:var(--r-petit);
   display:block;font-family:inherit}
@@ -419,14 +420,13 @@ button{font-family:inherit;cursor:pointer}
 /* ── Carte résumé de la semaine (Séances) : la silhouette, quatre chiffres, les trois zones les plus travaillées ──
    Passe visuelle « Ta semaine » (13/12/2026). Le violet est celui des records, seulement sur leur chiffre. */
 .resume-sem{display:grid;grid-template-columns:72px 1fr;gap:var(--e2) var(--e3);align-items:center;width:100%;
-  padding:var(--e3) 0;margin-bottom:var(--e2);text-align:left;background:transparent;border:none;
-  border-top:1px solid var(--trait);border-bottom:1px solid var(--trait);color:inherit;font-family:inherit}
+  padding:var(--e2) 0;margin-bottom:var(--e2);text-align:left;background:transparent;border:none;color:inherit;font-family:inherit}
 .resume-sem:active{background:var(--panneau)}
 .resume-bh{grid-row:1 / span 2;display:block;width:72px}
-.resume-bh .bh{display:block;width:100%;height:auto}
-.resume-chiffres{display:grid;grid-template-columns:1fr 1fr;gap:var(--e2) var(--e3);min-width:0}
+.resume-bh .bh{display:block;width:100%;height:auto;max-height:96px}
+.resume-chiffres{display:flex;flex-wrap:wrap;gap:var(--e2) 18px;min-width:0}
 .resume-c{display:flex;flex-direction:column;min-width:0}
-.resume-v{font-family:var(--pile-c);font-weight:800;font-size:28px;line-height:1;font-variant-numeric:tabular-nums;color:var(--texte)}
+.resume-v{font-family:var(--pile-c);font-weight:800;font-size:22px;line-height:1;font-variant-numeric:tabular-nums;color:var(--texte)}
 .resume-l{font-size:12px;color:var(--texte-3);margin-top:2px}
 .resume-c.record .resume-v,.resume-c.record .resume-l{color:var(--record)}
 .resume-top{grid-column:2;font-size:12px;color:var(--texte-3);min-width:0}
@@ -579,7 +579,6 @@ button{font-family:inherit;cursor:pointer}
 /* Un seul pivot par carte : le premier exercice en clair, les autres en gris. */
 .apercu-exo.pivot{color:var(--texte)}
 .apercu-exo.pivot .apercu-val{color:var(--texte)}
-.apercu-autres{font-size:12px;line-height:1.45;color:var(--texte-3);margin-top:2px}
 
 /* Une semaine sans séance le dit. Un constat, pas un encouragement. */
 .semaine-vide{font-size:13px;line-height:1.6;color:var(--texte-2);padding:var(--e5) var(--e1)}
@@ -782,7 +781,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
 }
 .routine:active{box-shadow:0 0 0 1.5px var(--texte-3) inset}
 .routine-nom{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
-.routine-meta{font-size:12px;color:var(--texte-2);margin-top:3px;
+.routine-meta{font-size:14px;color:var(--texte-2);margin-top:3px;
   font-variant-numeric:tabular-nums}
 
 /* L'état vide. C'est le cas NORMAL au premier lancement — il est soigné, pas
@@ -1042,11 +1041,12 @@ button.bloc-exo:active{background:var(--panneau-2)}
   margin:0 -12px var(--e3);padding:var(--e2) 12px}
 #bandeau-seance .discret{min-height:44px}
 /* 204 (maquette « Séance en salle ») — LES CIBLES AU POUCE. « ⌄ » (réduire) et « ⋯ » (actions de la séance) mesurent 44 × 44 ;
-   « Terminer » est le bouton principal, 48 px de haut, à l'ambre (une action principale par écran). */
+   « Terminer » fait 48 px de haut ; plein seulement quand tout est coché (un seul bouton plein à la fois, 26/12/2026). */
 .bandeau-pt{flex:0 0 auto;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;
   background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:22px;line-height:1;padding:0}
 .bandeau-pt:active{color:var(--texte)}
-#bandeau-seance .bandeau-fin.principal{width:auto;min-width:48px;height:48px;margin:0;padding:0 16px;flex:0 0 auto}
+#bandeau-seance .bandeau-fin:not(.principal){color:var(--texte)}
+#bandeau-seance .bandeau-fin{width:auto;min-width:48px;height:48px;margin:0;padding:0 16px;flex:0 0 auto}
 /* « Rien d'interactif sous une barre » (chantier 24, étendu à la barre du HAUT) : un
    champ qui prend le focus, un bloc amené en vue ou « + Série » s'arrêtent SOUS la barre,
    pas derrière elle. `--h-barre-seance` est mesurée (`mesurerBarres`, app.js) comme
@@ -1229,17 +1229,20 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .note-sous-nom{display:block;width:100%;margin-top:2px;min-height:30px;padding:6px 10px;border-radius:var(--r-petit);border:1px solid var(--trait-case);
   background:var(--panneau-2);color:var(--texte-2);font-size:13px;text-align:left;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-/* X4/X5 (253) — l'encadré unique consigne + note : titre de 44 px fermé, corps replié par [hidden]. */
-.encadre-exo{margin:6px 0 2px;border:1px solid var(--trait);border-radius:var(--r-petit);background:var(--panneau-2)}
-.encadre-titre{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 10px;background:none;border:0;
+/* 26/12/2026 (écrans légers) — la consigne d'une routine : une phrase sans cadre, deux lignes au plus, entière au toucher. */
+.note-sous-nom.consigne-ligne{flex:none;margin:0;min-height:44px;padding:4px 0;border:0;background:none;color:var(--texte);font-family:inherit;font-size:15px;line-height:1.35;overflow-wrap:anywhere;align-content:center}
+.note-sous-nom.consigne-ligne.entiere{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap}
+.consigne-mot{color:var(--texte-2)}
+/* La note d'une autre fois : titre de 44 px, corps replié par [hidden], sans cadre. */
+.encadre-exo{margin:0}
+.encadre-titre{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0;background:none;border:0;
   color:var(--texte-2);font:inherit;font-size:14px;font-weight:600;text-align:left}
 .encadre-intitule{min-width:0;overflow-wrap:anywhere}
 .encadre-chev{flex:none;color:var(--texte-3)}
-.encadre-corps{padding:0 10px 8px}
+.encadre-corps{padding:0 0 8px}
 .encadre-corps[hidden]{display:none}
-.encadre-corps .note-sous-nom{display:block;-webkit-line-clamp:unset;overflow:visible;border:0;padding:0 0 6px;min-height:0;background:none;white-space:pre-wrap;overflow-wrap:anywhere}
 .encadre-corps .note-derniere:not(:has(textarea)) .note-derniere-t{display:none}
-.encadre-corps .note-derniere{margin:0;padding:6px 0 0;border:0;border-top:1px solid var(--trait);background:none}
+.encadre-corps .note-derniere{margin:0;padding:0;border:0;background:none}
 /* 25/12/2026 — la fiche des machines, sous le nom de l'exercice (et la même dans « Comment faire »). */
 .fiche-machine{margin:6px 0 2px}
 .fiche-etat-ouverte{padding:10px;border:1px solid var(--trait);border-radius:var(--r-petit);background:var(--panneau-2)}
@@ -1996,10 +1999,10 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
   font-size:13px;font-weight:400;line-height:normal;font-family:inherit}
 .demarrer:active{border-color:var(--texte-2)}
 /* §9.18 (51-1) — la durée estimée, et « J'ai peu de temps » sous « Démarrer ». */
-.routine-duree{font-size:12px;color:var(--texte-2);margin-top:2px;font-variant-numeric:tabular-nums}
+.routine-duree{font-variant-numeric:tabular-nums}
 /* 60-2b — « Ça varie » : l'estimation qui dépasse la durée visée, en ambre (la voix du coach, 9,65:1 sur le panneau). */
 .routine-duree.depasse{color:var(--accent)}
-.routine-attente{font-size:12px;color:var(--donnees);margin-top:2px}
+.routine-attente{font-size:13px;color:var(--donnees);margin-top:2px}
 /* La marge haute et basse : sans elle, deux boutons empilés touchent le filet de la rangée et « Le coach relit ce dossier ». */
 .routine-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto;padding:var(--e2) 0}
 .routine-actions .demarrer{flex:1;min-height:44px}
@@ -2993,7 +2996,9 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 /* ══ « LE COACH RELIT TA SEMAINE » (66B, QUESTIONNAIRE §5 ter.4 bis, maquette v5) ═══════════════
    Une vue de Saisie. Les jetons de la forge ; la médaille pour le record, l'ambre du coach pour ses cartes ;
    aucune couleur d'alerte — un retard ou un constat se lit, il ne s'alarme pas. */
-.rl-rangee{color:var(--accent);text-align:left;margin-bottom:var(--e3)}
+/* Un geste écrit en ambre, sans fond ni cadre : la relecture, « Ajouter » des chauffes, la réponse de la carte du coach. */
+.rl-rangee,.proposition-exercice.chauffes-ligne .pc-ajouter,.coach-accueil:not(.au-choix) .eq-actions .oui{color:var(--accent)}
+.rl-rangee{display:block;width:100%;min-height:44px;padding:0;background:none;border:0;font:600 15px/1.2 var(--pile);text-align:left}
 #relecture{padding:0 16px 24px}
 .rl-tete{padding:4px 0 10px;border-bottom:1px solid var(--trait)}
 .rl-titre{font:700 22px/1.1 var(--pile-c);margin:6px 0 2px}
@@ -3786,7 +3791,7 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .prochaine-meta{font-family:var(--pile-c);font-size:15px;font-weight:600;color:var(--texte-2);margin-top:var(--e1);font-variant-numeric:tabular-nums}
 .prochaine-pied{display:flex;align-items:center;gap:var(--e3);margin-top:var(--e3)}
 .prochaine-tete{display:flex;align-items:center;justify-content:space-between}
-.prochaine-menu{flex:none;min-width:44px;min-height:44px;margin:-10px -12px -10px 0;border:none;background:none;color:var(--texte-2);font-size:22px;line-height:1}
+.prochaine-menu.discret{flex:none;min-width:44px;min-height:44px;margin:-10px -12px -10px 0;border:none;background:none;color:var(--texte-2);font-size:22px;line-height:1}
 .prochaine-go{flex:1;min-height:44px;margin-top:0}
 .prochaine-liens{flex:none;display:flex;flex-direction:column;align-items:flex-end}
 .prochaine-autre{flex:none;min-height:44px;border:none;background:none;color:var(--texte-2);font-size:13px}
@@ -3890,11 +3895,14 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .coach-accueil{background:var(--panneau);border-radius:var(--r-grand);border-left:3px solid var(--accent);padding:10px 12px;margin:0 0 var(--e3)}
 .coach-tete{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:24px}
 .coach-liens{display:flex;gap:12px;flex:none}
-.coach-lien{background:none;border:0;color:var(--texte-2);font-size:12px;font-weight:600;padding:0 2px;min-height:44px;margin:-10px 0}
+.coach-lien{background:none;border:0;color:var(--texte-2);font-size:13px;font-weight:600;padding:0 2px;min-height:44px;margin:-10px 0}
 .coach-fait{font-size:15px;line-height:1.4;margin-top:4px}
 .coach-detail .pc-note{margin:6px 0 0}
 .coach-accueil .eq-actions{gap:6px;margin-top:8px}
 .coach-accueil .eq-actions .discret{font-size:13px;padding:6px 9px}
+/* Une réponse et « Plus tard » : deux textes. Plusieurs réponses de même poids (`au-choix`) gardent leur contour. */
+.coach-accueil:not(.au-choix) .eq-actions{gap:20px}
+.coach-accueil:not(.au-choix) .eq-actions button{border:0;background:none;padding:0;font-size:15px}
 .oui{background:none;border:1px solid var(--accent);color:var(--accent);border-radius:var(--r-bouton);padding:6px 10px;font-size:13px;font-weight:700;min-height:44px}
 .oui:active{background:var(--accent-fond)}
 .coach-pose{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--accent-fond);border-left:3px solid var(--accent);
@@ -3949,9 +3957,8 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .mot-coach:first-child{border-top:0}
 .mot-coach b{color:var(--texte)}
 
-/* 211 — les premières minutes : le point du « Pourquoi » (jusqu'à la première ouverture) et le premier pari. */
+/* 211 — les premières minutes : le point du « Pourquoi » (jusqu'à la première ouverture) ; le premier pari se lit dedans. */
 .lien-pourquoi.pourquoi-neuf::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:var(--accent);vertical-align:middle}
-.consigne-dit.premier-pari{color:var(--texte)}
 .consigne-dit.retrait-titre{color:var(--texte);font-weight:600}
 .recap-depart{line-height:1.45}
 
@@ -4138,6 +4145,12 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .proposition-chauffes .pc-raison{flex:1 0 100%}
 .proposition-chauffes .pc-raison summary{cursor:pointer;color:var(--texte-2);font-size:13px;padding:12px 0;margin:-8px 0;min-height:20px}
 .proposition-chauffes .pc-raison .pc-detail{margin:0 0 6px}
+/* 26/12/2026 (écrans légers) — la chauffe à accepter : une ligne de texte et deux mots à toucher ; ni bandeau, ni bouton plein. */
+.proposition-exercice.chauffes-ligne{flex-wrap:nowrap;margin:0;padding:0 5px 0 14px;border:0;border-radius:0;background:none;column-gap:4px}
+.proposition-exercice.chauffes-ligne:has(.pc-raison){flex-wrap:wrap}
+.proposition-exercice.chauffes-ligne .pc-texte{font-weight:400}
+.proposition-exercice.chauffes-ligne .pc-gestes{flex-wrap:nowrap;gap:0}
+.proposition-exercice.chauffes-ligne button{min-height:48px;padding:0 9px;border:0;background:none;font-family:var(--pile);font-size:15px;font-weight:600;text-transform:none;letter-spacing:0}
 .cartes-exo.sous-legende{margin:2px 0 6px}
 .cartes-exo.sous-legende .cartes-exo-nom{display:none}
 .en-tours .ok-serie:not(.cochee){border-color:#2B3442}
@@ -4267,7 +4280,7 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 @media (max-width:340px){
   .legende-haut .exo-seance{flex-wrap:wrap;overflow-wrap:break-word}
   .legende-haut .nom-exo.lien{flex:1 1 100%}
-  #bandeau-seance .bandeau-fin.principal{padding:0 10px;font-size:13px}
+  #bandeau-seance .bandeau-fin{padding:0 10px;font-size:13px}
   .bandeau-ch{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 #vue-seance .consigne-heros:not(.heros-leg) .c-charge,#vue-seance .consigne-heros:not(.heros-leg) .c-reps{font-size:48px;font-weight:800}
@@ -4322,8 +4335,8 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .parler-saisie input{flex:1;min-width:0;height:44px;box-sizing:border-box;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau);color:var(--texte);padding:0 12px;font-family:var(--police-champ);font-size:16px}
 .parler-envoyer{height:44px;padding:0 14px;width:auto;flex:0 0 auto}
 .feuille-pre{color:var(--donnees);font-size:13px}
-#parler-coach{margin:var(--e3) 0}
-#parler-coach .btn-sec{color:var(--texte)}
+/* Le même bouton sur S'entraîner et sur Programme : un fond, pas de contour (26/12/2026). */
+.discret.btn-parler{border:0;background:var(--panneau);color:var(--texte)}
 .parler-coach-entete{margin:0 0 8px;font-weight:600}
 
 /* Fin d'une échelle (12/12/2026) : la carte du sommet sous « Tes échelles », et la décision sur la page de l'échelle. */
@@ -4340,6 +4353,7 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 /* 16/12/2026 — passe visuelle (maquette validée) : le record en violet, un seul « Démarrer » ambre sur la prochaine routine,
    les séances de l'historique d'un exercice en lignes à filet. */
 .exo-li.record .exo-li-v{color:var(--record)}
+.routine-rangee:not(.prochaine-routine) .demarrer{min-width:44px;border:0;background:none;color:var(--texte);padding:0 var(--e2)}
 .routine-rangee.prochaine-routine .demarrer{background:var(--accent);color:var(--sur-accent);border-color:var(--accent);font-weight:700}
 .routine-eti{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--texte-2);margin-bottom:2px}
 .exo-jour{background:transparent;border-radius:0;border-top:1px solid var(--trait);box-shadow:none}
@@ -4486,6 +4500,8 @@ main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-l
 /* ══ LA FICHE D'UNE ROUTINE ET PROGRAMME PENDANT UNE SÉANCE (23/12/2026, specs/deltas/2026-12-23-fiche-de-routine.md) ══ */
 /* La cible au pouce : 44 px de haut (18 px de texte), par-dessus la durée, sans rien pousser. */
 .bandeau-routine{display:block;max-width:100%;min-height:0;margin:-13px 0;padding:13px 0;background:none;border:0;color:inherit;font-family:inherit;text-align:left;position:relative}
+.routine-rangee:not(.prochaine-routine) .routine-noms{-webkit-line-clamp:1}
+.routine-rangee .routine{min-width:0}
 .routine-noms{font-size:13px;line-height:1.35;color:var(--texte-2);margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .fiche-eti{font-size:12px;color:var(--texte-2)}
 .fiche-nom{font-family:var(--pile-c);font-size:28px;font-weight:700;line-height:1.1;margin-top:2px;overflow-wrap:anywhere}

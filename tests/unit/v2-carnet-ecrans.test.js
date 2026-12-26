@@ -49,10 +49,9 @@ describe('D3 — la note de l’exercice', () => {
     expect(blocs[0].exercices[0].note).toBe('Prise un doigt plus large');
     expect(blocs[1].exercices[0].note).toBe(null);
   });
-  test('rendu.js : la note de la personne a sa ligne « Ma note », la consigne de routine garde l’encadré', () => {
+  test('rendu.js : la note de la personne a sa ligne « Ma note », la consigne de routine la sienne, « Consigne : »', () => {
     // 11/12 — « TA NOTE » seule, la note d'une autre fois dessous dans son encadré daté.
-    expect(RENDU).toMatch(/if \(perso\) \{\s*encadre = ligneTaNote\(x, vue\);\s*if \(nsn\)/);
-    expect(RENDU).toMatch(/parts\.push\(perso === true \? 'Ma note' : 'Consigne'\)/);
+    expect(RENDU).toMatch(/perso \? ligneTaNote\(x, vue\) : ligneConsigne\(x, vue\)/);
     expect(RENDU).toMatch(/if \(x\.note\) exos\.appendChild\(el\('div', 'note-bloc'/);
   });
   test('app.js : « personnelle » se lit par la règle unique `faits.estUneNote` contre les consignes de la routine', () => {

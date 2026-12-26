@@ -144,16 +144,11 @@ describe('le remplaçant (`Generateur.changementAuPoint`)', () => {
 
 describe('ce qui se montre', () => {
   const p = { fin: '2026-04-26', proposition: { slug: 'a' }, tard: false };
-  test('la carte : 3 jours où elle s’est montrée, puis la ligne la garde', () => {
-    const vu = { fin: p.fin, jours: ['2026-04-27', '2026-05-02', '2026-05-03'] };
-    expect(P.carteAMontrer(p, null, '2026-04-27')).toBe(true);
-    expect(P.carteAMontrer(p, vu, '2026-05-03')).toBe(true);
-    expect(P.carteAMontrer(p, vu, '2026-05-04')).toBe(false);
-    expect(P.ligneAMontrer(p, Object.assign({ ouvert: true }, vu), '2026-06-01')).toBe(true);
+  test('avec un changement : la ligne de Programme le garde, même une fois ouvert', () => {
+    expect(P.ligneAMontrer(p, { fin: p.fin, ouvert: true }, '2026-06-01')).toBe(true);
   });
-  test('sans changement : jamais de carte ; la ligne part une fois ouverte, ou après 7 jours', () => {
+  test('sans changement : la ligne part une fois ouverte, ou après 7 jours', () => {
     const calme = { fin: p.fin, proposition: null };
-    expect(P.carteAMontrer(calme, null, '2026-04-27')).toBe(false);
     expect(P.ligneAMontrer(calme, { fin: p.fin, ligne: '2026-04-27' }, '2026-05-03')).toBe(true);
     expect(P.ligneAMontrer(calme, { fin: p.fin, ligne: '2026-04-27' }, '2026-05-04')).toBe(false);
     expect(P.ligneAMontrer(calme, { fin: p.fin, ligne: '2026-04-27', ouvert: true }, '2026-04-28')).toBe(false);

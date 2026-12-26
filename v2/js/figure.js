@@ -106,6 +106,8 @@
     remplacer(seances, rts, f);
     P.tenirLaDuree(seances, rts, f);
     seances = seances.filter(function (s) { return Routines().signatureDesExercices(s.voulues) !== Routines().signatureDesExercices(rts[rang(s)].exercices); });
+    // Ses séances le font déjà : rien ne change, et la figure les suit quand même (un changement vide au journal), sinon la suite ne viendrait jamais.
+    if (!seances.length) seances = jours.map(function (i) { return { routine_id: rts[i].id, voulues: rts[i].exercices, op: racine.THJournalSeances.nouvelOp(rts[i].id, f.rang || 0), separes: [] }; });
     return Object.assign({}, rec, { seances: seances, fois: fois });
   }
   // En tête, frais (après la barre lourde en Force, après les tractions du chemin) ; un exercice déjà là prend la dose et la place de la figure.
@@ -192,6 +194,7 @@
 
   // ── Les mots ─────────────────────────────────────────────────────────────
   function bas(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+  var DEJA_LA = 'Tes séances le font déjà\u00a0: elles ne changent pas.';
   var PHRASE_A_REFAIRE = 'C’est noté. Ton programme de calisthénie est construit autour d’une figure\u00a0: refais-le, et je le construis autour de celle-ci. D’ici là, tes séances ne changent pas.';
   function mon(cle) { return Modele().LIENS_DE_FIGURES[cle].le.replace(/^le /, 'mon ').replace(/^la /, 'ma '); }
   function ton(cle) { return mon(cle).replace(/^m/, 't'); }
@@ -234,7 +237,7 @@
     return semaines + ' semaines avec ' + ton(cle) + ' en priorité\u00a0: ' + (c.faits.length ? c.faits.join(', ') : c.seances + (c.seances > 1 ? ' séances faites' : ' séance faite') + ', et tu travailles toujours la même étape') + '.';
   }
 
-  var api = { PHRASE_A_REFAIRE: PHRASE_A_REFAIRE, tenues: tenues, exercicesDe: exercicesDe, seuilDesTractions: seuilDesTractions, mon: mon, ton: ton, phraseDuDepart: phraseDuDepart, phraseDuPremierJour: phraseDuPremierJour, faitDeLaSuite: faitDeLaSuite, pointDeLaFigure: pointDeLaFigure,
+  var api = { DEJA_LA: DEJA_LA, PHRASE_A_REFAIRE: PHRASE_A_REFAIRE, tenues: tenues, exercicesDe: exercicesDe, seuilDesTractions: seuilDesTractions, mon: mon, ton: ton, phraseDuDepart: phraseDuDepart, phraseDuPremierJour: phraseDuPremierJour, faitDeLaSuite: faitDeLaSuite, pointDeLaFigure: pointDeLaFigure,
     SERIES: SERIES, REPS: REPS, SECONDES: SECONDES, SEANCES_TENUES: SEANCES_TENUES, AIDEES: AIDEES, proposables: proposables, nom: nom, recette: recette, changements: changements, suite: suite };
   racine.THFigure = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

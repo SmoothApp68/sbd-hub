@@ -75,8 +75,9 @@ async function contexte(nav, port, opts) {
   return ctx;
 }
 
+let dernierePage = null;   // celle qu'on interroge si un contrôle lève
 async function page(ctx, port, errs) {
-  const p = await ctx.newPage();
+  const p = dernierePage = await ctx.newPage();
   p.on('pageerror', (e) => errs.push('pageerror ' + String(e).slice(0, 200)));
   p.on('console', (m) => { if (m.type() === 'error' && !/GL Driver Message|GPU stall|WebGL/.test(m.text())) errs.push('console ' + m.text().slice(0, 200)); });
   return p;
@@ -85,6 +86,18 @@ const ouvrirFiche = async (p, port, slug) => {
   await p.goto('http://127.0.0.1:' + port + '/exercice/' + slug + '/comment', { waitUntil: 'load' });
   await p.waitForSelector('#vue-exercice:not([hidden]) .etapes', { timeout: 90000 });
 };
+// 26/12/2026 — À L'ÉCRAN AU MOMENT DE L'EXCEPTION. « page.click: Timeout » se lisait « la vue a disparu » ; la page était figée, la vue et son bouton
+// présents. Une page qui ne répond pas en 5 s est dite figée : c'est la réponse, pas une attente de plus.
+async function aLEcran() {
+  if (!dernierePage) return 'aucune page ouverte';
+  const charge = 'charge ' + require('os').loadavg()[0].toFixed(1);
+  const vu = await Promise.race([
+    dernierePage.evaluate(() => ({ adresse: location.pathname, vueMontee: THMouvement.etat().montees, canevas: document.querySelectorAll('canvas.thm-canevas').length,
+      boutons: [...document.querySelectorAll('.exo-mouvement button')].map((b) => b.textContent).join('|') })).catch((e) => 'page illisible : ' + String(e && e.message || e).slice(0, 160)),
+    new Promise((ok) => setTimeout(() => ok('la page ne répond pas (figée)'), 5000))   // plafond : une page figée ne répondrait jamais
+  ]);
+  return (typeof vu === 'string' ? vu : JSON.stringify(vu)) + ' · ' + charge;
+}
 const vivants = (p) => p.evaluate(() => window.__gl.crees - window.__gl.perdus);
 
 (async () => {
@@ -261,7 +274,10 @@ const vivants = (p) => p.evaluate(() => window.__gl.crees - window.__gl.perdus);
       verifier(!errs.length, 'F · aucune erreur' + (errs.length ? ' : ' + errs.slice(0, 3).join(' | ') : ''));
       await ctx.close();
     }
-  } catch (e) { verifier(false, '[exception] ' + (e && e.stack || e)); }
+  } catch (e) {
+    verifier(false, '[exception] ' + (e && e.stack || e));
+    console.log('   · [exception] à l’écran : ' + await aLEcran());
+  }
   finally { if (nav) await nav.close().catch(() => {}); serveur.close(); rendre(); }   // une fermeture qui échoue ne masque pas le résultat
   console.log(ko ? '\n   ' + ko + ' contrôle(s) en échec' : '\n   tout passe');
   process.exit(ko ? 1 : 0);

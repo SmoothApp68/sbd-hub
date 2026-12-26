@@ -395,9 +395,7 @@ describe('cas limites', () => {
 // ── Aperçu de séance (ECRAN-SAISIE §7 bis.5) ───────────────────────────────
 //
 // CONFIGURATION DISCRIMINANTE (CADRAGE-V2 §2 quater) : une séance à UN ou DEUX
-// exercices. Sur une séance à six, « prend les trois premiers » et « annonce le
-// reste » sont vrais quoi qu'il arrive — il reste toujours un reste à annoncer.
-// C'est en dessous de trois que « et 0 autres » et la ligne vide apparaissent.
+// exercices, montrée en entier. (« et N autres exercices » est retiré le 26/12/2026.)
 describe('apercuExercices — les deux premiers, dans l’ordre de la séance', () => {
   const CATALOGUE = [
     { slug: 'dc', nom: 'Développé Couché (Barre)' },
@@ -411,12 +409,11 @@ describe('apercuExercices — les deux premiers, dans l’ordre de la séance', 
     exercise_slug: s, rang: i + 1, type_serie: 'travail'
   })).reverse();
 
-  test('six exercices : deux nommés, « et 3 autres »', () => {
+  test('six exercices : deux nommés', () => {
     const a = Modele.apercuExercices(seance(['dc', 'row', 'ec', 'sq', 'curl', 'dc']), CATALOGUE);
     expect(a.tete.map((e) => e.nom)).toEqual([
       'Développé Couché (Barre)', 'Rowing Assis (Machine)'
     ]);
-    expect(a.autres).toBe(3);   // 5 exercices distincts - 2
   });
 
   test('l’ordre vient de `rang`, pas de l’ordre d’arrivée des séries', () => {
@@ -427,19 +424,17 @@ describe('apercuExercices — les deux premiers, dans l’ordre de la séance', 
   test('un exercice répété ne compte qu’une fois, à sa première position', () => {
     const a = Modele.apercuExercices(seance(['dc', 'dc', 'row', 'dc', 'ec']), CATALOGUE);
     expect(a.tete.map((e) => e.slug)).toEqual(['dc', 'row']);
-    expect(a.autres).toBe(1);
   });
 
   // ↓ la configuration discriminante
-  test.each([[1], [2]])('séance à %i exercice(s) : autres vaut 0, jamais négatif', (n) => {
+  test.each([[1], [2]])('séance à %i exercice(s) : montrée en entier', (n) => {
     const a = Modele.apercuExercices(seance(['dc', 'row'].slice(0, n)), CATALOGUE);
     expect(a.tete).toHaveLength(n);
-    expect(a.autres).toBe(0);
   });
 
-  test('une séance sans série ne produit ni tête ni reste', () => {
-    expect(Modele.apercuExercices([], CATALOGUE)).toEqual({ tete: [], autres: 0 });
-    expect(Modele.apercuExercices(null, null)).toEqual({ tete: [], autres: 0 });
+  test('une séance sans série ne produit aucune tête', () => {
+    expect(Modele.apercuExercices([], CATALOGUE)).toEqual({ tete: [] });
+    expect(Modele.apercuExercices(null, null)).toEqual({ tete: [] });
   });
 
   test('un slug absent du catalogue ne casse rien', () => {
@@ -467,43 +462,6 @@ describe('resumerSeance — l’aperçu suit la carte', () => {
     expect(r.estSortie).toBe(true);
     expect(r.apercu).toBeNull();
     expect(r.dureeTotale).toBe(6480);
-  });
-});
-
-// ── « et N autres exercices » — les deux mots s'accordent ──────────────────
-describe('libelleAutres — le compte et le pluriel', () => {
-  test.each([
-    [0, ''], [-1, ''], [null, ''], [undefined, ''],
-    [1, 'et 1 autre exercice'],
-    [2, 'et 2 autres exercices'],
-    [5, 'et 5 autres exercices']
-  ])('%p -> %p', (n, attendu) => {
-    expect(Modele.libelleAutres(n)).toBe(attendu);
-  });
-
-  test('« et 0 autres » n’apparaît jamais — la phrase est vide, pas nulle', () => {
-    expect(Modele.libelleAutres(0)).toBe('');
-  });
-
-  // Configuration discriminante : à 1, « autre exercice » et « autres
-  // exercices » diffèrent. À 3, seul le premier mot départage — un accord
-  // fautif sur le second passerait inaperçu.
-  test('à UN autre, le second mot est au singulier lui aussi', () => {
-    expect(Modele.libelleAutres(1)).not.toMatch(/exercices/);
-    expect(Modele.libelleAutres(1).endsWith('exercice')).toBe(true);
-  });
-
-  test('le compte suit le nombre réel d’exercices de la séance', () => {
-    const CAT = [1, 2, 3, 4, 5].map((i) => ({ slug: 'e' + i, nom: 'Exercice ' + i }));
-    const seance = (n) => CAT.slice(0, n).map((e, i) => ({
-      exercise_slug: e.slug, rang: i + 1, type_serie: 'travail'
-    }));
-    [[1, ''], [2, ''], [3, 'et 1 autre exercice'], [4, 'et 2 autres exercices'], [5, 'et 3 autres exercices']]
-      .forEach(([n, attendu]) => {
-        const a = Modele.apercuExercices(seance(n), CAT);
-        expect(a.tete.length).toBe(Math.min(n, 2));
-        expect(Modele.libelleAutres(a.autres)).toBe(attendu);
-      });
   });
 });
 

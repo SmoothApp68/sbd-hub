@@ -1936,8 +1936,6 @@
       }
       liste.appendChild(ligne);
     });
-    var autres = M().libelleAutres(apercu.autres);
-    if (autres) liste.appendChild(el('div', 'apercu-autres', autres));
     carte.appendChild(liste);
   }
 
@@ -2858,7 +2856,9 @@
     if (!a || !a.carte) { cible.hidden = true; return cible; }
     cible.hidden = false;
     var c = a.carte;
-    var carte = el('div', 'coach-accueil');
+    // Une réponse mise en avant : deux textes. Plusieurs réponses de même poids gardent leur contour, pour se lire comme un choix.
+    var auChoix = c.egales === true || (c.propositions || []).length > 1;
+    var carte = el('div', 'coach-accueil' + (auChoix ? ' au-choix' : ''));
     carte.setAttribute('data-equilibre', c.cle);
     var tete = el('div', 'coach-tete');
     tete.appendChild(el('b', 'avis-nom', a.tete));
@@ -3548,7 +3548,8 @@
       cible.appendChild(pts);
     }
 
-    var b = el('button', 'bandeau-fin ' + (vue.edition ? 'discret' : 'principal'), vue.edition ? 'Enregistrer' : 'Terminer');
+    // 26/12/2026 (écrans légers) — un seul « Terminer » plein : celui du bas tant qu'il reste une série, celui-ci quand tout est coché.
+    var b = el('button', 'bandeau-fin ' + (!vue.edition && S().toutEstCoche(vue.compte) ? 'principal' : 'discret'), vue.edition ? 'Enregistrer' : 'Terminer');
     b.type = 'button';
     b.addEventListener('click', vue.surTerminer);
     cible.appendChild(b);
@@ -4804,27 +4805,19 @@
       var fiche = !vue.programme && typeof vue.fiche === 'function' && !enCoursDeSelection(vue) ? vue.fiche(x.slug, x._iExo) : null;
       if (fiche) entree.appendChild(ficheSousLeNom(fiche));
 
-      // X4/X5 (253, maquette-haut-d-exercice-v1) — LA CONSIGNE DE ROUTINE (204, un toucher la rouvre) ET LA NOTE (242 : épinglée, ou celle de la
-      // dernière fois) tiennent dans UN SEUL encadré repliable ; le chiffre du jour passe AVANT lui (posé plus bas, après la voix du coach).
+      // LES NOTES DE L'EXERCICE, posées APRÈS le chiffre du jour (plus bas, après la voix du coach) : d'abord la ligne de ce jour (« Ma note », ou « Consigne : »
+      // quand le texte vient de la routine), puis la note d'une autre fois, datée (« Ma note du 10 déc. ») : jamais « Ma note · Ma note du … ».
       // Rien en mode programme (une routine n'observe rien).
       var encadre = null, encadrePose = false;
       if (!vue.programme) {
         var nsn = typeof vue.noteSousLeNom === 'function' ? vue.noteSousLeNom(x.slug) : null;
-        // Carnet (10/12/2026, relevé D3, maquette PR B validée) — LA NOTE QU'ON A ÉCRITE SE VOIT : seule (pas de note d'une autre fois), elle
-        // tient sur une ligne toujours visible, « TA NOTE · … », un toucher la rouvre. Elle n'est plus rangée sous « Consigne » ni repliée
-        // à la première série validée (on croyait l'avoir perdue). La consigne d'une routine garde l'encadré de 253.
+        // Carnet (10/12/2026, relevé D3) — LA NOTE QU'ON A ÉCRITE SE VOIT : jamais rangée sous « Consigne » ni repliée à la première série validée.
         var perso = !!x.note && typeof vue.notePersonnelle === 'function' && vue.notePersonnelle(x.slug, x.note);
-        // 11/12/2026 (Aurélien) — avec une note d'une autre fois, « TA NOTE » reste seule sur sa ligne, et la note de l'autre fois vient
-        // dessous, dans son encadré daté (« Ta note du 10 déc. ») : jamais « Ta note · Ta note du … ».
-        if (perso) {
-          encadre = ligneTaNote(x, vue);
-          if (nsn) {
-            var deux = el('div', 'notes-exo');
-            deux.appendChild(encadre);
-            deux.appendChild(encadreConsigneEtNote(Object.assign({}, x, { note: null }), nsn, vue, bloc, false));
-            encadre = deux;
-          }
-        } else if (x.note || nsn) encadre = encadreConsigneEtNote(x, nsn, vue, bloc, false);
+        if (x.note || nsn) {
+          encadre = el('div', 'notes-exo');
+          if (x.note) encadre.appendChild(perso ? ligneTaNote(x, vue) : ligneConsigne(x, vue));
+          if (nsn) encadre.appendChild(encadreDeNote(x, nsn, vue, bloc));
+        }
       }
       var poserEncadre = function () { if (encadre && !encadrePose) { entree.appendChild(encadre); encadrePose = true; } };
 
@@ -4968,9 +4961,6 @@
           rangTitre.appendChild(lp);
         } else if (lp) { var dLien = el('div', 'pourquoi-ligne'); dLien.appendChild(lp); entree.appendChild(dLien); }
         poserEncadre();
-        // 211 — « Mon premier pari : … » : la phrase du plan, une fois, sous la consigne (la ligne est déjà la porte du « Pourquoi »).
-        var phrasePari = typeof vue.premierPari === 'function' ? vue.premierPari(x._iExo) : null;
-        if (phrasePari) entree.appendChild(tapable(el('div', 'consigne-dit premier-pari', phrasePari)));
         // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : une réponse facultative, ou « Je ne sais pas ».
         var hab = !vue.programme && typeof vue.habituelle === 'function' ? vue.habituelle(x._iExo) : null;
         if (hab) entree.appendChild(blocHabituelle(hab));
@@ -5108,20 +5098,22 @@
 
   // 173 (refonte « Vivant », 25/10/2026) — LA CONSIGNE EN HÉROS. Le texte du coach ne change pas d'un mot : « Aujourd'hui : 105 kg × 5. »
   // reste dans le DOM (textContent identique, lu en entier par les lecteurs d'écran, `aria-label` compris) ; on le découpe en
-  // <span> pour que la charge et les reps prennent la taille du chiffre du jour. L'étiquette « AUJOURD'HUI » est dessinée par CSS
-  // (le mot « Aujourd'hui : » reste présent, hors de vue). Les autres formes gardent leur phrase, en plus grand.
+  // <span> pour que la charge et les reps prennent la taille du chiffre du jour. Le mot « Aujourd'hui : » reste présent, hors de vue
+  // (26/12/2026 : il n'est plus dessiné ; « Essai 2 » et « Ta charge » le sont, par CSS). Les autres formes gardent leur phrase, en plus grand.
   // Correctif 173 : le héros vaut pour TOUTE ligne de consigne qui commence par un chiffre (« 102,5 kg × 9 », « Aujourd'hui : 105 kg × 5. »,
-  // « ≈ 35 kg × 8 », « 45 s », « 1 min 30 »…) ; l'étiquette AUJOURD'HUI n'existe que là où la phrase « Aujourd'hui : » existait déjà.
+  // « ≈ 35 kg × 8 », « 45 s », « 1 min 30 »…).
   var RE_FOIS = /^(Aujourd'hui\s:\s|Essai\s\d+\s:\s|Ta charge\s:\s)?((?:≈\s)?\d[\d,.]*)(\skg\s×\s)(\d+)([\s\S]*)$/;
   var RE_NOMBRE = /^(Aujourd'hui\s:\s)?((?:≈\s)?\d[\d,.]*)([\s\S]*)$/;
   var RE_SI_CA_PASSE = /^(Si ça passe,\s)((?:≈\s)?[\d,.]+\skg\s×\s\d+)(.*)$/;
   function consigneVivante(l, iJ) {
     var m = RE_FOIS.exec(l), n = m ? null : RE_NOMBRE.exec(l);
     if (m || n) {
-      var h = el('div', 'consigne consigne-heros' + ((m || n)[1] ? ' avec-mot' : ''));
+      // Le mot n'est dessiné que s'il apprend quelque chose (« Essai 2 », « Ta charge ») : « Aujourd'hui » reste dans la phrase lue, pas à l'écran.
+      var mot = (m || n)[1], dessine = !!mot && !/^Aujourd'hui/.test(mot);
+      var h = el('div', 'consigne consigne-heros' + (dessine ? ' avec-mot' : ''));
       h.setAttribute('aria-label', l);
-      var mot = (m || n)[1];
-      if (mot) { h.appendChild(el('span', 'c-mot', mot)); h.setAttribute('data-mot', mot.replace(/\s:\s$/, '')); }
+      if (mot) h.appendChild(el('span', 'c-mot', mot));
+      if (dessine) h.setAttribute('data-mot', mot.replace(/\s:\s$/, ''));
       var groupe = el('span', 'c-chiffre');
       if (m) {
         groupe.appendChild(el('span', 'c-charge', m[2]));
@@ -5799,7 +5791,7 @@
   // « Ajouter » et « Non merci ». Le texte vient du plan (`chauffesDe`).
   function propositionDeChauffes(pc, iExo, vue) {
     return propositionDExercice({
-      classe: 'proposition-chauffes', texte: pc.phrase, detail: pc.pourquoi || null, resume: 'Pourquoi cette chauffe ?', oui: 'Ajouter', non: 'Non merci',
+      classe: 'proposition-chauffes chauffes-ligne', texte: pc.phrase, detail: pc.pourquoi || null, resume: 'Pourquoi cette chauffe ?', oui: 'Ajouter', non: 'Non merci',
       surOui: function () { vue.surAjouterChauffes(iExo); },
       surNon: function () { vue.surRefuserChauffes(iExo); }
     }, iExo);
@@ -6509,9 +6501,9 @@
     return b;
   }
 
-  // X4/X5 (253) — L'ENCADRÉ UNIQUE du haut d'un exercice : « Consigne · Ta note du 4 nov. » (ou une seule des deux). Ouvert tant qu'aucune série de
-  // l'exercice n'est validée (la première fois qu'il s'affiche), replié dès la première ; un toucher l'ouvre ou le ferme (état d'écran : un choix
-  // vaut tant que le nombre de séries validées ne change pas). Un champ de note en cours d'édition le garde ouvert. Les mots sont ceux de la personne.
+  // La note d'une AUTRE FOIS (« Ma note du 4 nov. ») : un titre qui se replie. Ouverte tant qu'aucune série de l'exercice n'est validée, repliée dès la
+  // première ; un toucher l'ouvre ou la ferme (état d'écran : un choix vaut tant que le nombre de séries validées ne change pas). Un champ de note en
+  // cours d'édition la garde ouverte. Les mots sont ceux de la personne.
   var choixEncadres = {};
   function titreDeNote(note) {
     return note.mode === 'epinglee' ? 'Ma note pour cet exercice' : 'Ma note du ' + M().jourCourtDeNote(note.jour);
@@ -6525,22 +6517,33 @@
     if (typeof vue.surNote === 'function') b.addEventListener('click', function () { vue.surNote(x._iExo); });
     return b;
   }
-  function encadreConsigneEtNote(x, note, vue, bloc, perso) {
+  // 26/12/2026 (écrans légers) — LA CONSIGNE D'UNE ROUTINE : une phrase, sans cadre, son titre en gris devant ; deux lignes au plus. Coupée, un toucher la
+  // montre en entier ; lue en entier, un toucher la rouvre dans la feuille de note, comme avant.
+  function ligneConsigne(x, vue) {
+    var b = el('button', 'note-exo pleine note-sous-nom consigne-ligne');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Consigne, ' + x.nom + ' : ' + x.note + '. Modifier');
+    b.appendChild(el('span', 'consigne-mot', 'Consigne\u00a0: '));
+    b.appendChild(doc.createTextNode(x.note));
+    b.addEventListener('click', function () {
+      if (!b.classList.contains('entiere') && b.scrollHeight > b.clientHeight + 1) { b.classList.add('entiere'); return; }
+      if (typeof vue.surNote === 'function') vue.surNote(x._iExo);
+    });
+    return b;
+  }
+  function encadreDeNote(x, note, vue, bloc) {
     var series = (bloc.series || []).filter(function (q) { return q._iExo === x._iExo; });
     var faites = series.filter(function (q) { return q.faite; }).length;
     var cle = ((bloc.series && bloc.series[0] && bloc.series[0].id) || '') + '|' + x._iExo + '|' + x.slug;
-    var edition = note && typeof vue.brouillonNote === 'function' && typeof vue.brouillonNote(x.slug) === 'string';
+    var edition = typeof vue.brouillonNote === 'function' && typeof vue.brouillonNote(x.slug) === 'string';
     var choix = choixEncadres[cle];
-    var ouvert = edition ? true : (choix && choix.n === faites ? choix.ouvert : (faites === 0 || perso === true));
-    var parts = [];
-    if (x.note) parts.push(perso === true ? 'Ma note' : 'Consigne');
-    if (note) parts.push(titreDeNote(note));
+    var ouvert = edition ? true : (choix && choix.n === faites ? choix.ouvert : faites === 0);
     var n = el('div', 'encadre-exo' + (ouvert ? ' ouvert' : ''));
     n.setAttribute('data-encadre', x.slug || '');
     var tete = el('button', 'encadre-titre');
     tete.type = 'button';
     tete.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
-    tete.appendChild(el('span', 'encadre-intitule', parts.join(' \u00b7 ')));
+    tete.appendChild(el('span', 'encadre-intitule', titreDeNote(note)));
     tete.appendChild(el('span', 'encadre-chev', ouvert ? '\u25b4' : '\u25be'));
     var corps = el('div', 'encadre-corps');
     corps.hidden = !ouvert;
@@ -6552,15 +6555,7 @@
       tete.lastChild.textContent = o ? '\u25b4' : '\u25be';
       choixEncadres[cle] = { n: faites, ouvert: o };
     });
-    if (x.note) {
-      // 204 — la consigne de routine : un toucher la rouvre dans la feuille de note (geste inchangé) ; ici elle est lue en entier.
-      var posee = el('button', 'note-exo pleine note-sous-nom', x.note);
-      posee.type = 'button';
-      posee.setAttribute('aria-label', 'Modifier la note de ' + x.nom);
-      if (typeof vue.surNote === 'function') posee.addEventListener('click', function () { vue.surNote(x._iExo); });
-      corps.appendChild(posee);
-    }
-    if (note) corps.appendChild(blocNoteDExercice(x, note, vue, true));
+    corps.appendChild(blocNoteDExercice(x, note, vue, true));
     n.appendChild(tete);
     n.appendChild(corps);
     return n;
@@ -6806,6 +6801,8 @@
       if (p[k]) cible.appendChild(el('p', 'pq-p', p[k]));
     });
     if (p.donc) cible.appendChild(el('p', 'pq-p fort', p.donc));
+    // 211, 26/12/2026 — « Mon premier pari : … » : la phrase du plan, une fois, tant que le compte n'a aucun pari.
+    if (vue.premierPari) cible.appendChild(el('p', 'pq-p pq-premier-pari', vue.premierPari));
     // ECRAN §3.10 (delta 49-14 W1) — les lignes de la SÉANCE EN COURS, une par
     // une, telles que le plan les porte : la charge d'abord, puis leur rôle, la
     // raison d'une ligne du coach ou d'un retour, et ce qui a été fait. Aucun
@@ -10076,8 +10073,9 @@
     var n = Math.max(0, a.nbSeries - ((temps && temps.seriesEnMoins) || 0));
     return n ? ' \u00b7 ' + n + ' série' + (n > 1 ? 's' : '') : '';
   }
+  function exercicesDeLApercu(a) { return a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : ''); }
   function resumeDeRoutine(a, temps) {
-    return a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a, temps);
+    return exercicesDeLApercu(a) + seriesDeLApercu(a, temps);
   }
   function rendreListeRoutines(cible, routines, vue) {
     vider(cible);
@@ -10738,7 +10736,7 @@
   // badge est sur la tête ; la carte de fin est en tête de l'écran.
   // 66B (QUESTIONNAIRE §5 ter.4 bis) — la rangée discrète qui ouvre « Le coach relit ta semaine » sur un dossier.
   function rangeeDeRelecture(dossier, texte, v) {
-    var b = el('button', 'discret bloc-large rl-rangee', texte + ' \u203a');
+    var b = el('button', 'rl-rangee', texte + ' \u203a');
     b.type = 'button';
     if (dossier !== null) b.setAttribute('data-dossier', dossier);
     b.addEventListener('click', function () { v.surRelire(dossier); });
@@ -11291,7 +11289,7 @@
     var temps = vue.temps ? vue.temps(r) : null;
     carte.appendChild(el('div', 'prochaine-meta',
       resumeDeRoutine(a, temps) +
-      (temps && temps.texte ? ' \u00b7 ' + temps.texte : '')));
+      (temps && temps.court ? ' \u00b7 ' + temps.court : '')));
     // 26/12/2026 — la séance qui venait attend (l'autre sport est aujourd'hui ou demain) : dit, et un geste la reprend.
     if (vue.decalage) {
       carte.appendChild(el('p', 'prochaine-attend', vue.decalage.texte));
@@ -11596,17 +11594,17 @@
     // lever une ambiguïté de compte : **le détail est inutile dans un
     // résumé**, il se voit en ouvrant la routine.
     //
-    // Reste ce qui se compare d'une routine à l'autre : les séries de
-    // TRAVAIL, comme partout ailleurs (`compteSeriesPrevues`, règle du
-    // volume comprise).
+    // Reste ce qui se compare d'une routine à l'autre : ses exercices et sa durée.
     var a = R().apercu(r.exercices, v.catalogue);
     var temps = v.temps ? v.temps(r) : null;
-    carte.appendChild(el('div', 'routine-meta', resumeDeRoutine(a, temps)));
-    // §9.18 (51-1) — LA DURÉE ESTIMÉE, toujours « (estimation) » ; pendant
-    // une semaine allégée, sa durée allégée. Lue sur `vue.temps`, jamais
-    // calculée ici.
-    // 60-2b — « Ça varie » : l'estimation qui dépasse la durée visée s'écrit en couleur du coach.
-    if (temps && temps.texte) carte.appendChild(el('div', 'routine-duree' + (temps.ambre ? ' depasse' : ''), temps.texte));
+    // 26/12/2026 (écrans légers) — « 6 exercices · environ 58 min » : le compte des séries et d'où vient la durée se lisent dans la routine ouverte.
+    // La durée est lue sur `vue.temps`, jamais calculée ici ; 60-2b — « Ça varie » : celle qui dépasse la durée visée s'écrit en couleur du coach.
+    var meta = el('div', 'routine-meta', exercicesDeLApercu(a));
+    if (temps && temps.court) {
+      meta.appendChild(doc.createTextNode(' \u00b7 '));
+      meta.appendChild(el('span', 'routine-duree' + (temps.ambre ? ' depasse' : ''), temps.court));
+    }
+    carte.appendChild(meta);
     if (v.pasEnregistree && v.pasEnregistree(r)) carte.appendChild(el('div', 'routine-attente', 'Modifiée, pas enregistrée'));
     // 23/12/2026 — ce que la routine contient se lit sans l'ouvrir (deux lignes au plus, la suite dans sa fiche). Pas pendant qu'on range.
     var noms = v.noms && !v.reorganiser ? v.noms(r) : '';

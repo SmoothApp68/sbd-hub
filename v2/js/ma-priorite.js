@@ -89,7 +89,7 @@
   }
   function famille(cle, f, etat) {
     var ouverte = etat.ouvertes[cle] === true, x = FAMILLES[cle];
-    var lignes = ouverte ? lignesDeLaFamille(cle, f, etat) : [], note = !ouverte ? null : cle === 'exercice' ? noteDesBarres(f) : cle === 'figure' ? (f.phase === 'seche' ? 'En sèche, la figure remplace des séries\u00a0: elle n’en ajoute presque pas.' : null) : f.phase === 'seche' ? 'En sèche, je garde tes séries et je n’en ajoute pas.' : null;
+    var lignes = ouverte ? lignesDeLaFamille(cle, f, etat) : [], note = !ouverte ? null : cle === 'exercice' ? noteDesBarres(f) : cle === 'figure' ? (f.phase === 'seche' ? 'En sèche, la figure prend la place d’autres séries quand c’est possible.' : null) : f.phase === 'seche' ? 'En sèche, je garde tes séries et je n’en ajoute pas.' : null;
     // La note se lit juste avant les lignes dont elle parle.
     return { cle: cle, titre: x.titre, sous: ouverte ? null : x.sous, ouverte: ouverte, note: note, rangDeLaNote: cle === 'exercice' ? lignes.filter(function (l) { return !l.vers && !estUneBarre(l.cle); }).length : 0, lignes: lignes };
   }
@@ -115,8 +115,8 @@
       var pause = racine.THGenerateur.barreDeLaPause(e.slug), cle = contient(Profil().EXERCICES_PRIORITAIRES.map(function (x) { return x.cle; }), e.slug) ? e.slug : pause;
       if (cle === e.slug) { if (!directs.some(function (l) { return l.libelle === Profil().libelleDePriorite(cle); })) directs.push(ligne(cle, f, etat)); return; }
       if (pause) { var l = ligne(pause, f, etat, e.nom); autres.push(Object.assign(l, { sous: null, vers: l.vers || Profil().libelleDePriorite(pause) })); return; }
-      // Une étape d'une figure mène à la figure ; la figure elle-même est déjà au-dessus.
-      var figure = figures.filter(function (l) { return l.cle === e.echelle; })[0];
+      // Une étape ou une variante d'une figure (« Muscle-Up Lesté ») mène à la figure ; la figure elle-même est déjà au-dessus.
+      var figure = figures.filter(function (l) { return l.cle === e.echelle; })[0] || figures.filter(function (l) { return ('_' + e.slug + '_').indexOf('_' + l.cle + '_') >= 0; })[0];
       if (figure) { if (e.slug !== figure.cle) autres.push(Object.assign({}, figure, { libelle: e.nom, sous: null, vers: figure.libelle })); return; }
       var z = zoneDeLExercice(e);
       if (z) autres.push({ cle: z, libelle: e.nom, sous: null, vers: Profil().libelleDePriorite(z), choisi: contient(etat.liste, z) }); else inconnus.push(e.nom);

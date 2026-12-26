@@ -2138,7 +2138,8 @@ const direLException = async (e) => {
     await retour();
     await jusqua('[164 D2] l\'exercice ajouté ailleurs apparaît', async () => /1 exercice/.test(await carte155('Haut A 155')));
     ok('[164 D2] DISCRIMINANT — exercices et séries changés ailleurs (sans `modifiee_a`) apparaissent au retour',
-      /1 exercice · 1 série/.test(await carte155('Haut A 155')), await carte155('Haut A 155'));
+      // 26/12/2026 (écrans légers) — la rangée dit la durée au lieu du nombre de séries ; sans la série arrivée, elle n'aurait pas de durée.
+      /1 exercice · environ \d+ min/.test(await carte155('Haut A 155')), await carte155('Haut A 155'));
 
     // ── E. 164 (D3) — fermer la feuille « Renommer » par le retour d'Android ne bloque pas la relecture ──
     await aller('/saisie');

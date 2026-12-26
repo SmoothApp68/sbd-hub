@@ -59,7 +59,7 @@ describe('la carte « Prochaine séance » (173)', () => {
     const cible = document.createElement('div');
     const appels = { demarrer: [], reprendre: 0, autre: 0 };
     window.THRendu.rendreProchaineSeance(cible, Object.assign({
-      routine: R('b', 'Bas', 2, 'Prise'), catalogue: [], temps: () => ({ texte: '≈ 55 min (estimation)' }),
+      routine: R('b', 'Bas', 2, 'Prise'), catalogue: [], temps: () => ({ texte: 'Environ 55 min (estimation)', court: 'environ 55 min' }),
       enCours: false,
       surDemarrer: (id) => appels.demarrer.push(id), surReprendre: () => { appels.reprendre++; }, surAutre: () => { appels.autre++; }
     }, extra || {}));
@@ -72,7 +72,7 @@ describe('la carte « Prochaine séance » (173)', () => {
     expect(cible.hidden).toBe(false);
     expect(cible.querySelector('.prochaine-eti').textContent).toBe('AUJOURD’HUI');
     expect(cible.querySelector('.prochaine-nom').textContent).toBe('Bas');
-    expect(cible.querySelector('.prochaine-meta').textContent).toMatch(/^0 exercice · ≈ 55 min/)  // D11 (11/12) : une routine sans série de travail ne dit pas « 0 série »;
+    expect(cible.querySelector('.prochaine-meta').textContent).toMatch(/^0 exercice · environ 55 min$/)  // D11 (11/12) : une routine sans série de travail ne dit pas « 0 série »;
     cible.querySelector('.prochaine-go').click();
     cible.querySelector('.prochaine-menu').click();
     expect(appels).toEqual({ demarrer: ['b'], reprendre: 0, autre: 0 });

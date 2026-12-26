@@ -2008,6 +2008,9 @@ const NOTIONS = [
   { notion: 'la durée allégée, mise en mots (« Semaine allégée : environ … »)', pr: '124-U1',
     module: 'moteur.js', fonction: 'texteDureeAllegee', lecteurs: ['app.js'],
     raison: 'un format : la même minute que la durée estimée, jamais arrondie à part.' },
+  { notion: 'la durée d’une carte ou d’une rangée (« environ 58 min », « décharge : environ 40 min »)', pr: 'correctif 26/12/2026',
+    module: 'moteur.js', fonction: 'texteDureeEnCarte', lecteurs: ['app.js'],
+    raison: 'un format (26/12/2026) : la même minute que la phrase entière, qui se lit dans la routine ouverte.' },
   { notion: 'la durée courte d’une carte du programme construit (« ≈ 69 min »)', pr: '124-U1',
     module: 'moteur.js', fonction: 'texteDureeCourte', lecteurs: ['app.js'],
     raison: 'un format (60-4) : la même minute que les phrases de la routine (`minutesDe`).' },
@@ -2032,7 +2035,7 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'jourDeParis', lecteurs: ['faits.js', 'social.js'],
     raison: 'DAT-3 : la base compte la semaine et le mois d’une guilde à Paris ; mes nombres publiés et les jours restants du défi suivent le même calendrier.' },
   { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'generateur.js', 'point.js', 'priorite.js', 'autre-sport.js'],
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'accueil.js', 'generateur.js', 'point.js', 'priorite.js', 'autre-sport.js'],
     raisonsDesLecteurs: { 'priorite.js': '25/12/2026 : le jour du prochain essai de « Ta priorité », quatre semaines après le dernier', 'generateur.js': '25/12/2026 : la fenêtre de 28 jours d’avant, pour les changements d’exercice du débutant' },
     raison: '26/12/2026 (« Un autre sport à côté ») : « hier », du jour demandé. la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
       'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },

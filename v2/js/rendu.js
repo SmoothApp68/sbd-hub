@@ -12085,8 +12085,9 @@
   // Navigation PR 2 — le graphique de « Mes chiffres · privé » : des barres par semaine (`v.barres[i].part`, 0 à 1), le chiffre de la semaine en
   // cours au-dessus, la bascule Durée | Volume dessous. `v` vient de `Profil.vueDesChiffres` ; rien ne se calcule ici. Sans semaine non vide,
   // une phrase à la place des barres. Chaque barre porte son chiffre en `title` / `aria-label` (lisible sans la voir).
-  function graphiqueDesChiffres(v) {
+  function graphiqueDesChiffres(v, totaux) {
     var bloc = el('div', 'p-graphique');
+    if (totaux && totaux.length) bloc.appendChild(el('div', 'p-totaux', totaux.map(function (k) { return k.valeur + ' ' + k.libelle; }).join(' \u00b7 ')));
     bloc.setAttribute('data-mode', v.mode);
     var tete = el('div', 'p-gr-valeur');
     tete.appendChild(el('b', '', v.valeur));
@@ -12142,6 +12143,53 @@
     return cible;
   }
 
+  // Une section de réglages : la voix du coach, le choix, sa reco, ses lignes, ce que le choix veut dire.
+  function remplirSection(g, sec) {
+    if (sec.aide) g.appendChild(el('div', 'p-aide', sec.aide));
+    if (sec.segment) g.appendChild(segmentProfil(sec.segment));
+    if (sec.segment && sec.segment.reco) g.appendChild(noteDeReco(sec.segment.reco));
+    if (sec.pied) g.appendChild(el('div', 'p-pied', sec.pied));
+    (sec.lignes || []).forEach(function (l) { if (l) g.appendChild(ligneProfil(l)); });
+    if (sec.note) {
+      var note = el('div', 'p-note');
+      note.appendChild(el('b', '', sec.note.fort));
+      note.appendChild(doc.createTextNode(' ' + sec.note.reste));
+      g.appendChild(note);
+    }
+    if (sec.pourquoi) {
+      var pq = el('details', 'src-replie p-pourquoi');
+      pq.appendChild(el('summary', '', sec.pourquoi.resume));
+      pq.appendChild(el('p', 'src-ligne', sec.pourquoi.texte));
+      g.appendChild(pq);
+    }
+  }
+
+  // La feuille d'un réglage de « Mon coach » (le coach, mon rythme, ma phase) : la section entière. Un choix se fait sur place, la feuille reste.
+  function rendreFeuilleReglage(cible, sec, surFermer) {
+    vider(cible);
+    teteFeuille(cible, sec.titre);
+    var g = el('div', 'p-groupe p-reglage');
+    remplirSection(g, sec);
+    cible.appendChild(g);
+    var bas = el('div', 'feuille-menu');
+    entreeMenu(bas, 'Fermer', { surClic: surFermer });
+    cible.appendChild(bas);
+    return cible;
+  }
+
+  // « À compléter » : une ligne par réponse qui manque, chacune ouvre la sienne.
+  function rendreFeuilleACompleter(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, 'À compléter', null, 'Ces réponses servent à tes propositions. Réponds quand tu veux.');
+    var g = el('div', 'p-groupe');
+    vue.lignes.forEach(function (l) { g.appendChild(ligneProfil({ libelle: l.libelle, sansValeur: true, surChoix: function () { vue.surChoix(l); } })); });
+    cible.appendChild(g);
+    var bas = el('div', 'feuille-menu');
+    entreeMenu(bas, 'Fermer', { surClic: vue.surFermer });
+    cible.appendChild(bas);
+    return cible;
+  }
+
   function rendreProfil(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -12164,26 +12212,19 @@
       cible.appendChild(ec);
     }
 
-    // 64B (JEU-V1 §9.3) — la vitrine, jeu allumé et au moins un succès.
-    if (vue.vitrine && vue.vitrine.length) {
-      cible.appendChild(el('div', 'p-sect', 'VITRINE'));
-      cible.appendChild(blocVitrine(vue.vitrine));
+    // Ce que les autres voient, et le jeu : la vitrine (jeu allumé et au moins un succès), puis une ligne chacun.
+    var devant = [vue.niveau, vue.voirComme].filter(Boolean), vitrine = vue.vitrine && vue.vitrine.length ? blocVitrine(vue.vitrine) : null;
+    if (devant.length || vitrine) {
+      var pv = el('div', 'p-groupe p-devant');
+      if (vitrine) pv.appendChild(vitrine);
+      devant.forEach(function (l) { pv.appendChild(ligneProfil(Object.assign({ sansValeur: !l.valeur }, l))); });
+      cible.appendChild(pv);
     }
 
-    if (vue.kpis && vue.kpis.length) {
-      var chiffres = el('div', 'p-chiffres');
-      vue.kpis.forEach(function (k) {
-        var c = el('div', 'p-kpi');
-        c.appendChild(el('b', '', k.valeur));
-        c.appendChild(el('span', '', k.libelle));
-        chiffres.appendChild(c);
-      });
-      cible.appendChild(chiffres);
-    }
-
-    // 213 — CINQ GROUPES REPLIÉS, UN SEUL OUVERT À LA FOIS. Chaque groupe porte un résumé d'une ligne (`vue.resumes[nom]`,
-    // écrit par `profil.js`) ; rien n'est mémorisé ici : `vue.ouvert` dit lequel est ouvert (aucun à l'arrivée), `vue.surGroupe`
-    // prévient l'appelant, qui le redonne au rendu suivant (on revient d'une feuille : le groupe d'où l'on vient se rouvre).
+    // LES GROUPES DE RÉGLAGES, deux façons de les ouvrir (26/12/2026). Chaque groupe porte un résumé d'une ligne (`vue.resumes[nom]`, écrit par
+    // `profil.js`) ; rien n'est mémorisé ici.
+    //   · Réglages : repliés, un seul ouvert à la fois (`vue.ouvert`, `vue.surGroupe`) ;
+    //   · le Profil (`vue.surPage`) : chacun est une page. `vue.page` nomme celle qu'on regarde : elle seule se voit, le reste est caché.
     var groupes = [];
     (vue.sections || []).forEach(function (sec) {
       // ⚠️ UNE SECTION ABSENTE VAUT `null`, ET C'EST ICI QU'ON LA SAUTE.
@@ -12208,69 +12249,18 @@
       if (memoriser !== false && typeof vue.surGroupe === 'function') vue.surGroupe(nom);
     }
 
-    // 213 — « À compléter (N) » : les réglages vides qui servent au coach (une ligne dont la valeur est vide, sauf celles qui se
-    // déclarent facultatives). Chacune ouvre sa feuille, et le groupe d'où elle vient se rouvrira au retour.
+    // « À compléter » : les réglages vides qui servent au coach (une ligne dont la valeur est vide, sauf celles qui se déclarent facultatives),
+    // ceux des groupes derrière ⚙ compris (`vue.complement`, les mêmes sections). Une ligne les compte, une feuille les montre.
+    function aRenseigner(l) {
+      return !!l && !l.sansValeur && !l.facultatif && typeof l.surChoix === 'function' && (l.valeur === null || l.valeur === undefined || l.valeur === '');
+    }
     var acompleter = [];
-    groupes.forEach(function (g) {
-      g.sections.forEach(function (sec) {
-        (sec.lignes || []).forEach(function (l) {
-          if (!l || l.sansValeur || l.facultatif || typeof l.surChoix !== 'function') return;
-          if (l.valeur === null || l.valeur === undefined || l.valeur === '') acompleter.push({ groupe: g.nom, ligne: l });
-        });
-      });
+    (vue.sections || []).concat(vue.complement || []).forEach(function (sec) {
+      ((sec && sec.lignes) || []).forEach(function (l) { if (aRenseigner(l)) acompleter.push(l); });
     });
-    // Navigation PR 2 — les groupes derrière ⚙ comptent aussi : `vue.complement` (les mêmes sections) et `vue.surAilleurs(groupe, ligne)`,
-    // qui ouvre l'écran Réglages sur ce groupe avant la feuille de la ligne. Une seule liste « À compléter », jamais une par écran.
-    (vue.complement || []).forEach(function (sec) {
-      if (!sec) return;
-      (sec.lignes || []).forEach(function (l) {
-        if (!l || l.sansValeur || l.facultatif || typeof l.surChoix !== 'function') return;
-        if (l.valeur === null || l.valeur === undefined || l.valeur === '') acompleter.push({ groupe: sec.groupe, ligne: l, ailleurs: true });
-      });
-    });
-    if (acompleter.length && !vue.sansAComplete) {
-      var carte = el('div', 'p-groupe p-acompleter');
-      carte.appendChild(el('div', 'p-ac-titre', 'À compléter (' + acompleter.length + ')'));
-      var REPLI = 3;
-      acompleter.forEach(function (x, k) {
-        var b = el('button', 'p-ac-ligne' + (k >= REPLI ? ' p-ac-plus' : ''));
-        if (k >= REPLI) b.hidden = true;
-        b.type = 'button';
-        b.appendChild(el('span', 'p-lib', x.ligne.libelle));
-        b.appendChild(el('span', 'p-fl', '\u203A'));
-        b.addEventListener('click', function () {
-          if (x.ailleurs && typeof vue.surAilleurs === 'function') { vue.surAilleurs(x.groupe, x.ligne); return; }
-          if (x.groupe) ouvrirGroupe(x.groupe);
-          x.ligne.surChoix();
-        });
-        carte.appendChild(b);
-      });
-      // Trois d'abord ; le reste se déplie (la carte ne chasse pas les groupes hors de l'écran).
-      if (acompleter.length > REPLI) {
-        var tout = el('button', 'p-ac-tout', 'Voir les ' + acompleter.length);
-        tout.type = 'button';
-        tout.setAttribute('aria-expanded', 'false');
-        tout.addEventListener('click', function () {
-          var ouvertes = tout.getAttribute('aria-expanded') === 'true';
-          Array.prototype.forEach.call(carte.querySelectorAll('.p-ac-plus'), function (n) { n.hidden = ouvertes; });
-          tout.setAttribute('aria-expanded', ouvertes ? 'false' : 'true');
-          tout.textContent = ouvertes ? 'Voir les ' + acompleter.length : 'Réduire';
-        });
-        carte.appendChild(tout);
-      }
-      cible.appendChild(carte);
-    }
 
-    // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes des écrans qui étaient l'onglet Progression et l'accueil du jeu, juste sous le
-    // bandeau et « À compléter », AVANT les groupes de réglages. `vue.mesChiffres` : `[{ cle, libelle, sous, surChoix }]` ; une tuile absente
-    // (Niveau, jeu éteint) n'est tout simplement pas dans la liste : rien n'est calculé ici.
-    // Navigation PR 2 — « Voir comme les autres me voient » : un bouton, une feuille en lecture seule (`vue.voirComme`).
-    if (vue.voirComme) {
-      var vc = el('button', 'discret bloc-large p-voir-comme', vue.voirComme.libelle);
-      vc.type = 'button';
-      vc.addEventListener('click', vue.voirComme.surChoix);
-      cible.appendChild(vc);
-    }
+    // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes des écrans qui étaient l'onglet Progression et l'accueil du jeu, AVANT les groupes de réglages. `vue.mesChiffres` : `[{ cle, libelle, sous, surChoix }]` ; rien n'est
+    // calculé ici.
     if (vue.mesChiffres && vue.mesChiffres.length) {
       var mc = el('div', 'p-mes-chiffres');
       var tm = el('div', 'p-sect');
@@ -12278,7 +12268,7 @@
       tm.appendChild(el('span', 'p-mc-prive', ' \u00b7 privé'));
       mc.appendChild(tm);
       // Navigation PR 2 — le graphique Durée / Volume, en tête du bloc (`vue.graphique`, mots de `Profil.vueDesChiffres`).
-      if (vue.graphique) mc.appendChild(graphiqueDesChiffres(vue.graphique));
+      if (vue.graphique) mc.appendChild(graphiqueDesChiffres(vue.graphique, vue.kpis));
       var grille = el('div', 'p-mc-grille');
       vue.mesChiffres.forEach(function (t) {
         var b = el('button', 'p-mc-tuile');
@@ -12313,8 +12303,14 @@
       corps.appendChild(sup);
     }
 
+    var enPages = typeof vue.surPage === 'function', portes = enPages ? el('div', 'p-groupe p-portes') : cible;
+    if (enPages && acompleter.length) {
+      portes.appendChild(ligneProfil({ libelle: 'À compléter', valeur: acompleter.length + (acompleter.length > 1 ? ' questions' : ' question'),
+        surChoix: function () { vue.surACompleter(acompleter); } }));
+      portes.lastChild.classList.add('p-acompleter');
+    }
     groupes.forEach(function (gr, i) {
-      var ouvert = vue.ouvert === gr.nom;
+      var ouvert = (enPages ? vue.page : vue.ouvert) === gr.nom;
       var racine = el('section', 'p-gr' + (ouvert ? ' ouvert' : ''));
       racine.dataset.groupe = gr.nom;
       var titre = el('h2', 'p-grp');
@@ -12335,7 +12331,8 @@
       corps.hidden = !ouvert;
       corpsDe[gr.nom] = corps;
       teteDe[gr.nom] = tete;
-      tete.addEventListener('click', function () {
+      if (enPages) { titre.hidden = ouvert; tete.addEventListener('click', function () { vue.surPage(gr.nom); }); }
+      else tete.addEventListener('click', function () {
         var ferme = tete.getAttribute('aria-expanded') === 'true';
         if (ferme) {
           corps.hidden = true;
@@ -12350,25 +12347,7 @@
       gr.sections.forEach(function (sec) {
         corps.appendChild(el('div', 'p-sect', sec.titre));
         var g = el('div', 'p-groupe');
-        // La voix du coach sous le titre, puis le choix, puis une ligne grise
-        // (« Depuis le 29 sept. ») — la phase (49-U11).
-        if (sec.aide) g.appendChild(el('div', 'p-aide', sec.aide));
-        if (sec.segment) g.appendChild(segmentProfil(sec.segment));
-        if (sec.segment && sec.segment.reco) g.appendChild(noteDeReco(sec.segment.reco));
-        if (sec.pied) g.appendChild(el('div', 'p-pied', sec.pied));
-        (sec.lignes || []).forEach(function (l) { if (l) g.appendChild(ligneProfil(l)); });
-        if (sec.note) {
-          var note = el('div', 'p-note');
-          note.appendChild(el('b', '', sec.note.fort));
-          note.appendChild(doc.createTextNode(' ' + sec.note.reste));
-          g.appendChild(note);
-        }
-        if (sec.pourquoi) {
-          var pq = el('details', 'src-replie p-pourquoi');
-          pq.appendChild(el('summary', '', sec.pourquoi.resume));
-          pq.appendChild(el('p', 'src-ligne', sec.pourquoi.texte));
-          g.appendChild(pq);
-        }
+        remplirSection(g, sec);
         corps.appendChild(g);
       });
 
@@ -12380,8 +12359,17 @@
       // allumé ou éteint, seul reste l'interrupteur quand il est éteint).
       if (gr.nom === nomCompte) { pied(corps); piedPose = true; }
       racine.appendChild(corps);
-      cible.appendChild(racine);
+      portes.appendChild(racine);
     });
+    if (enPages) {
+      cible.appendChild(portes);
+      if (vue.page) {
+        portes.classList.add('en-page');
+        [cible, portes].forEach(function (boite) {
+          Array.prototype.forEach.call(boite.children, function (n) { if (n !== portes && !n.classList.contains('ouvert')) n.hidden = true; });
+        });
+      }
+    }
     if (!piedPose && vue.pied !== false) pied(cible);   // aucun groupe « Mon compte » (vue sans groupes) : le jeu, Quitter et Supprimer en bas, comme avant
     return cible;
   }
@@ -14488,7 +14476,6 @@
 
   // La vitrine : au plus trois cases, l'hexagone à la couleur de la rareté, le libellé, un bord neutre.
   function blocVitrine(vitrine) {
-    var g = el('div', 'p-groupe j-vitrine-g');
     var cases = el('div', 'j-vitrine');
     vitrine.forEach(function (d) {
       var c = el('div', 'j-case');
@@ -14496,9 +14483,7 @@
       c.appendChild(el('span', null, libelleSucces(d)));
       cases.appendChild(c);
     });
-    g.appendChild(cases);
-    g.appendChild(el('div', 'j-pied', 'Tes trois succès les plus rares.'));
-    return g;
+    return cases;
   }
 
   // L'interrupteur, en bas du Profil : un vrai `switch`, et sa phrase.
@@ -16256,7 +16241,7 @@
     rendreDetail: rendreDetail,
     rendrePageExercice: rendrePageExercice,
     rendreToastAnnuler: rendreToastAnnuler,
-    rendreProfil: rendreProfil,
+    rendreProfil: rendreProfil, rendreFeuilleReglage: rendreFeuilleReglage, rendreFeuilleACompleter: rendreFeuilleACompleter,
     rendreFeuilleVoirComme: rendreFeuilleVoirComme,
     rendreFeuilleDeGestes: rendreFeuilleDeGestes,
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,

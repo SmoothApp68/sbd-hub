@@ -4807,9 +4807,9 @@
     return c.aRetourner.length ? c.aRetourner.length + ' à retourner' : c.n + ' sur ' + c.sur;
   }
   // La tuile « Niveau » du Profil : une carte gagnée se dit ici, sinon rien ne la montre avant deux écrans.
-  function motDeLaTuileNiveau() {
+  function cartesARetourner() {
     var n = Insolites.faceCachee(local.insolites).length;
-    return n ? n + (n > 1 ? ' cartes' : ' carte') + ' à retourner' : 'Mon niveau, mes succès';
+    return n ? n + (n > 1 ? ' cartes' : ' carte') + ' à retourner' : null;
   }
   function rendreInsolites() {
     if (ecranCourant !== 'insolites' || !visiteInsolites) visiteInsolites = { cartes: [], neuve: null, autres: false };
@@ -7127,7 +7127,7 @@
   // La ligne de la TÊTE du Profil : seulement pendant la bêta (`THConfig.BETA_OUVERTE`) ; l'autre porte est dans À propos, toujours.
   function ligneEcrireALEquipeEnTete() {
     if (!(racine.THConfig && racine.THConfig.BETA_OUVERTE)) return null;
-    return { libelle: Retours.PHRASES.titre, sous: Retours.PHRASES.sous, surChoix: ouvrirEcrireALEquipe };
+    return { libelle: Retours.PHRASES.titre, surChoix: ouvrirEcrireALEquipe };
   }
 
   function ouvrirEcrireALEquipe() {
@@ -27828,6 +27828,26 @@
   // ENTIÈRE (les cinq groupes, comme avant) ; le Profil en montre « Mon coach » et « Mon programme » (`GROUPES_DU_PROFIL`), l'écran
   // « Réglages » (la roue ⚙, `/profil/reglages`) montre les autres. Une ligne n'existe qu'une fois : les deux écrans lisent la même liste.
   var GROUPES_DU_PROFIL = ['Mon coach', 'Mon programme'];
+  // Leurs pages : l'adresse dit laquelle est ouverte, rien d'autre ne le retient.
+  var PAGES_DU_PROFIL = {};
+  PAGES_DU_PROFIL[Routeur.MON_COACH] = 'Mon coach'; PAGES_DU_PROFIL[Routeur.MON_PROGRAMME] = 'Mon programme';
+  function ouvrirPageDuProfil(nom) {
+    allerA(Object.keys(PAGES_DU_PROFIL).filter(function (v) { return PAGES_DU_PROFIL[v] === nom; })[0], {});
+    rendreProfilEcran();
+    racine.scrollTo(0, 0);
+  }
+
+  // « Ce que fait le coach » : une ligne par réglage à choix, la section entière dans sa feuille. `lire` refait la section : un choix se voit sur place.
+  function ligneDuReglage(lire) {
+    var sec = lire();
+    return sec && Profil.ligneDuReglage(sec, function () {
+      feuilleProfil = function (cible) {
+        var s = lire();
+        Rendu.rendreFeuilleReglage(cible, Object.assign({}, s, { segment: Object.assign({}, s.segment, { surChoix: function (v) { s.segment.surChoix(v); if (feuilleProfil) feuilleProfil(cible); } }) }), fermerVoile);
+      };
+      ouvrirFeuilleProfil();
+    });
+  }
   // Le graphique Durée | Volume de « Mes chiffres · privé » : un réglage de la vue, jamais écrit (comme `filtreMesExos`).
   var modeDuGraphique = 'duree';
 
@@ -27866,12 +27886,11 @@
 
     return {
       // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes de l'ancien onglet Progression et de l'accueil du jeu. Les écrans ne
-      // changent pas ; chacun s'ouvre d'ici et son « ← Retour » revient au Profil. « Niveau » n'existe que jeu visible (allumé, hors
-      // mode sobre) : jeu éteint, pas de tuile — et `/jeu…` redirige comme avant.
+      // changent pas ; chacun s'ouvre d'ici et son « ← Retour » revient au Profil.
       mesChiffres: [
         { cle: 'statistiques', libelle: 'Statistiques', sous: 'Exercices, records, volume',
           surChoix: function () { allerA(Routeur.PROGRESSION, {}); rendreProgression(); } },
-        { cle: 'bilans', libelle: 'Bilans', sous: 'Mon année, mon mois, mon parcours',
+        { cle: 'bilans', libelle: 'Bilans', sous: 'Mois, année, parcours',
           surChoix: function () { allerA(Routeur.BILANS, {}); rendreBilans(); } },
         // « Calendrier » : le calendrier de la barre de semaine (le même geste que toucher la semaine dans S'entraîner) ; choisir une
         // semaine ramène dans S'entraîner sur elle.
@@ -27885,10 +27904,11 @@
         { cle: 'mesures', libelle: 'Mesures', sous: 'Poids, mensurations, photos',
           surChoix: function () { allerA(Routeur.POIDS, {}); rendrePoids(); } },
         { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' ' + Modele.pluriel(exos.faits, 'déjà fait', 'déjà faits'),
-          surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } },
-        jeuVisible() ? { cle: 'niveau', libelle: 'Niveau', sous: motDeLaTuileNiveau(),
-          surChoix: function () { allerA(Routeur.JEU, {}); rendreJeu(); } } : null
-      ].filter(Boolean),
+          surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } }
+      ],
+      // « Mon niveau et mes succès » n'existe que jeu visible (allumé, hors mode sobre) : jeu éteint, pas de ligne, et `/jeu…` redirige.
+      niveau: jeuVisible() ? { libelle: 'Mon niveau et mes succès', valeur: cartesARetourner(),
+        surChoix: function () { allerA(Routeur.JEU, {}); rendreJeu(); } } : null,
       // 60-2a — « Terminer mon questionnaire › » en tête, tant qu'il n'est pas rempli.
       questionnaire: Questionnaire.questionnaireAAchever(p, aDesRoutinesConnu()) ? Profil.ligneQuestionnaire(p, function () { ouvrirQuestionnaire(); }) : null,
       // 18/12/2026 — la bêta : « Écrire à l'équipe » en tête du Profil (`THConfig.BETA_OUVERTE`) ; la même feuille que Profil › À propos.
@@ -27903,16 +27923,15 @@
       // feuilles : seule la `groupe` de chaque section change (le titre de groupe se dessine une fois, devant la première de ses sections).
       sections: [].concat(
         dansLeGroupe('Mon coach', [
-          // 60-1 — « Progresser » ou « Juste un carnet » : la section se construit dans `profil.js` (la phrase dépend du choix).
-          Profil.sectionIntention(p, ecrireProfil),
-          // ── MOTEUR §9.8 / ECRAN-PROFIL §2.3 — « TON RYTHME » (Prudent / Normal / Franc) ──────────────────────────
-          // Le MÊME sélecteur que l'intention (§2.3, tranché le 19/09). ⚠️ LA SECTION SE CONSTRUIT DANS `profil.js`, ET C'EST VOULU :
-          // elle porte une RÈGLE — absente en Entretenir — et une COLONNE écrite. `null` en Entretenir : `rendreProfil` saute les absentes.
-          Profil.sectionRythme(p, ecrireProfil),
-          // MOTEUR §9.16 (49-U11) — « TA PHASE » : le même sélecteur, la même écriture (`ecrireProfil`, par la file du profil).
-          Profil.sectionPhase(p, ecrireProfil, undefined, seriesRevenues ? Moteur.PHRASE_SERIES_REVENUES : null),
-          // 60-2a — « TON BUT » (le but d'entraînement, les priorités) : les réponses du questionnaire, une ligne à la fois.
+          // 60-2a — « MON BUT » (le but d'entraînement, les priorités) : les réponses du questionnaire, une ligne à la fois.
           Profil.sectionBut(p, ouvrirReponseProfil, sousDeLaPriorite()),
+          // Les trois réglages se construisent dans `profil.js` : ils portent une RÈGLE (« Mon rythme » vaut `null` en « Juste un carnet ») et une
+          // COLONNE écrite, toujours par `ecrireProfil` (la file du profil).
+          { titre: 'CE QUE FAIT LE COACH', lignes: [
+            ligneDuReglage(function () { return Profil.sectionIntention(profil || {}, ecrireProfil); }),
+            ligneDuReglage(function () { return Profil.sectionRythme(profil || {}, ecrireProfil); }),
+            ligneDuReglage(function () { return Profil.sectionPhase(profil || {}, ecrireProfil, undefined, seriesRevenues ? Moteur.PHRASE_SERIES_REVENUES : null); })
+          ] },
           // ⚠️ « TA SEMAINE », ET PLUS « RYTHME VISÉ » (ECRAN-PROFIL §2.4, renommé le 19/09) : « rythme » désigne le réglage de progression.
           // 250 — « Lire mes notes » : l'interrupteur (absent tant que la mise en service est éteinte ou que la colonne n'existe pas).
           sectionNotesIA(),
@@ -28051,8 +28070,8 @@
     };
   }
 
-  // Le Profil : le bandeau, « À compléter » (les réglages vides des DEUX écrans), « Voir comme les autres me voient », « Mes chiffres · privé »
-  // (le graphique Durée | Volume puis les tuiles), puis « Mon coach » et « Mon programme ».
+  // Le Profil : le bandeau, ce que les autres voient, « Mes chiffres · privé », puis « À compléter » (les réglages vides des DEUX écrans),
+  // « Mon coach » et « Mon programme », qui s'ouvrent en page.
   // `retour` : vrai quand on revient de Réglages (l'écran courant est encore `reglages` : sans lui, le rafraîchissement le redessinerait).
   function rendreProfilEcran(retour) {
     if (ecranCourant === 'reglages' && !retour) return rendreReglagesEcran();
@@ -28071,13 +28090,19 @@
     $('profil-sous').textContent =
       Profil.sousTitre(p, resumePoids ? resumePoids.poids : null, new Date());
 
+    var page = PAGES_DU_PROFIL[Routeur.analyser(racine.location.pathname).vue] || null;
+    $('profil-page').hidden = !page;
+    $('profil-bandeau').hidden = !!page;
+    $('profil-page-titre').textContent = page || '';
+
     var vue = construireVueDuProfil();
     var duProfil = function (sec) { return !sec || GROUPES_DU_PROFIL.indexOf(sec.groupe) >= 0; };
     Rendu.rendreProfil($('profil-corps'), Object.assign({}, vue, {
       sections: vue.sections.filter(duProfil),
-      // Les réglages vides des groupes de Réglages comptent aussi dans « À compléter » : la ligne ouvre Réglages sur son groupe, puis sa feuille.
+      page: page, surPage: ouvrirPageDuProfil,
+      // Les réglages vides des groupes de Réglages comptent aussi dans « À compléter ».
       complement: vue.sections.filter(function (sec) { return !duProfil(sec); }),
-      surAilleurs: function (groupe, ligne) { groupeProfilOuvert = groupe; allerA(Routeur.REGLAGES, {}); rendreReglagesEcran(); ligne.surChoix(); },
+      surACompleter: ouvrirACompleter,
       graphique: Object.assign(Profil.vueDesChiffres(faits.chiffresParSemaine(corpus(), new Date(), Profil.SEMAINES_DU_GRAPHIQUE), modeDuGraphique),
         { surMode: function (cle) { modeDuGraphique = cle; rendreProfilEcran(); } }),
       voirComme: { libelle: 'Voir comme les autres me voient', surChoix: ouvrirVoirComme },
@@ -28093,11 +28118,18 @@
     var vue = construireVueDuProfil();
     Rendu.rendreProfil($('reglages-corps'), {
       sections: vue.sections.filter(function (sec) { return sec && GROUPES_DU_PROFIL.indexOf(sec.groupe) < 0; }),
-      sansAComplete: true,   // la carte « À compléter » est celle du Profil, une seule
       ouvert: vue.ouvert, surGroupe: vue.surGroupe, groupeCompte: vue.groupeCompte, resumes: vue.resumes,
       jeu: vue.jeu, surQuitter: vue.surQuitter, surSupprimer: vue.surSupprimer
     });
     poserLesNotesDuProfil($('reglages-corps'));
+  }
+
+  // Une ligne touchée ferme cette feuille avant d'ouvrir la sienne : certaines mènent à un écran.
+  function ouvrirACompleter(lignes) {
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleACompleter(cible, { lignes: lignes, surChoix: function (l) { fermerVoile(); l.surChoix(); }, surFermer: fermerVoile });
+    };
+    ouvrirFeuilleProfil();
   }
 
   // « Voir comme les autres me voient » : ce que chaque cercle voit de MON profil, lu sur les règles du social (`Profil.apercuDeMonProfil`).
@@ -29745,7 +29777,7 @@
     if (cible.redirigeDepuis) allerA(Routeur.CONNEXION, {}, true);
     if (cible.vue === Routeur.CONNEXION) return rendreEntree('connexion');
     if (cible.vue === Routeur.INSCRIPTION) return rendreEntree('inscription');
-    if (cible.vue === Routeur.PROFIL) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(true); }
+    if (cible.vue === Routeur.PROFIL || PAGES_DU_PROFIL[cible.vue]) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(true); }
     if (cible.vue === Routeur.REGLAGES) { demanderLesRoutinesDuProfil(); return rendreReglagesEcran(); }
     if (cible.vue === Routeur.EXERCICES) return rendreMesExercices();
     if (cible.vue === Routeur.IMPORT) return rendreImportEcran();
@@ -29947,7 +29979,7 @@
      ['records', Routeur.PROGRESSION, rendreProgression], ['parcours', Routeur.BILANS, rendreBilans],
      ['bilans', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['progression', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['jeu', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
-     ['reglages', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['mes-exos', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
+     ['reglages', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['profil', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['mes-exos', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['import', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['muscles', Routeur.JEU, rendreJeu], ['succes', Routeur.JEU, rendreJeu], ['deblocages', Routeur.JEU, rendreJeu],
      ['insolites', Routeur.JEU, rendreJeu], ['titres', Routeur.JEU, rendreJeu], ['compteur', Routeur.INSOLITES, rendreInsolites],

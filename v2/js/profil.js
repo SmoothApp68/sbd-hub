@@ -142,7 +142,7 @@
   function sectionIntention(profil, ecrire) {
     var intention = (profil && profil.intention) === 'entretien' ? 'entretien' : 'progresser';
     return {
-      titre: 'POURQUOI',
+      titre: 'Le coach',
       segment: {
         options: INTENTIONS,
         valeur: intention,
@@ -236,7 +236,7 @@
     if (intention === 'entretien') return null;
     var cle = rythmeDe(profil);
     return {
-      titre: 'MON RYTHME',
+      titre: 'Mon rythme',
       segment: {
         options: RYTHMES,
         valeur: cle,
@@ -734,7 +734,7 @@
     var p = profil || {};
     var valeur = PHASES_EN_BASE.indexOf(p.phase) >= 0 ? p.phase : 'inconnue';
     return {
-      titre: 'MA PHASE',
+      titre: 'Ma phase',
       aide: 'Ce que tu vises en ce moment. Je l’enregistre avec chaque séance.',
       segment: {
         options: PHASES,
@@ -755,6 +755,11 @@
       // 256 (D5) — une phase posée sans date de début n'a pas de « Depuis… » : jamais le mot « null », et pas de pied du tout s'il est vide.
       pied: [PHASES_EN_BASE.indexOf(p.phase) >= 0 ? depuisPhase(p) : LIBELLE_PHASE_VIDE, note].filter(Boolean).join(' ') || null
     };
+  }
+
+  // La ligne d'un réglage à choix (le coach, mon rythme, ma phase) : son titre, le choix du moment. Toucher ouvre la section entière.
+  function ligneDuReglage(section, ouvrir) {
+    return { libelle: section.titre, valeur: libelleDe(section.segment.options, section.segment.valeur), facultatif: true, surChoix: ouvrir };
   }
 
   // `profiles_rythme_borne` : 1 à 14 séances, 10 à 300 minutes. Les durées
@@ -3200,7 +3205,7 @@
     initiale: initiale,
     age: age,
     sousTitre: sousTitre,
-    apercuDeMonProfil: apercuDeMonProfil, vueDesChiffres: vueDesChiffres, SEMAINES_DU_GRAPHIQUE: SEMAINES_DU_GRAPHIQUE, MODES_DU_GRAPHIQUE: MODES_DU_GRAPHIQUE,
+    apercuDeMonProfil: apercuDeMonProfil, ligneDuReglage: ligneDuReglage, vueDesChiffres: vueDesChiffres, SEMAINES_DU_GRAPHIQUE: SEMAINES_DU_GRAPHIQUE, MODES_DU_GRAPHIQUE: MODES_DU_GRAPHIQUE,
     statsDe: statsDe,
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,

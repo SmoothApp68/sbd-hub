@@ -532,7 +532,12 @@
        corps est construit en JS : quinze champs déclarés une fois dans app.js,
        dessinés par `rendreProfil`. Un champ de plus ne touche pas ce fichier. -->
   <section id="vue-profil" hidden>
-    <div class="p-bandeau">
+    <!-- 26/12/2026 — « Mon coach » et « Mon programme » s'ouvrent en page : le retour et le titre prennent la place du bandeau. -->
+    <div id="profil-page" hidden>
+      <header class="entete"><button id="btn-retour-profil" type="button" class="discret retour">← Retour</button></header>
+      <h2 id="profil-page-titre" class="titre-vue"></h2>
+    </div>
+    <div id="profil-bandeau" class="p-bandeau">
       <div id="profil-rond" class="p-rond"></div>
       <div class="p-ident">
         <div id="profil-nom" class="p-nom"></div>

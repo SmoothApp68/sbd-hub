@@ -2256,15 +2256,6 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 
 .p-corps{padding-top:var(--e3)}
 
-.p-groupe + .p-chiffres{margin-top:var(--e3)}
-.p-chiffres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--e2);
-  background:var(--panneau);border-radius:var(--r-grand);padding:var(--e3)}
-.p-kpi{background:var(--panneau-2);border-radius:var(--r-petit);
-  padding:10px 6px;text-align:center;min-width:0}
-.p-kpi b{display:block;font-size:18px;font-weight:700;line-height:1.1;
-  font-variant-numeric:tabular-nums}
-.p-kpi span{display:block;font-size:12px;line-height:1.3;color:var(--texte-3);margin-top:3px}
-
 .p-sect{font-size:12px;font-weight:600;line-height:1;color:var(--texte-3);
   padding:var(--e4) var(--e3) var(--e2)}
 .p-groupe{background:var(--panneau);border-radius:var(--r-grand);overflow:hidden}
@@ -2275,9 +2266,9 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .p-roue{flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--texte-3);cursor:pointer}
 .p-roue svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .p-roue:active{color:var(--texte)}
-.p-voir-comme{margin-top:var(--e3)}
 .p-graphique{background:var(--panneau);border-radius:var(--r-grand);padding:var(--e3);margin-bottom:var(--e2)}
-.p-gr-valeur{font-size:12px;color:var(--texte-3)}
+.p-totaux{font-size:14px;line-height:1.4;color:var(--texte-2);margin-bottom:var(--e2);font-variant-numeric:tabular-nums}
+.p-gr-valeur{font-size:13px;color:var(--texte-3)}
 .p-gr-valeur b{font-size:18px;color:var(--texte);font-variant-numeric:tabular-nums}
 .p-gr-barres{display:flex;align-items:flex-end;gap:4px;height:84px;margin-top:var(--e2)}
 .p-gr-barre{flex:1;min-width:0;background:var(--donnees);border-radius:3px 3px 0 0;display:block}
@@ -2285,7 +2276,8 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .p-gr-etiquettes{display:flex;gap:4px;margin-top:4px}
 .p-gr-etiquettes span{flex:1;min-width:0;font-size:12px;color:var(--texte-3);white-space:nowrap;overflow:visible}
 .p-gr-vide{font-size:13px;color:var(--texte-3);margin:var(--e2) 0}
-.p-graphique .p-seg{margin-top:var(--e2)}
+.p-graphique .p-seg{margin-top:var(--e1);padding:0}
+.p-graphique .p-seg button{border-color:transparent}
 .vc-bloc{padding:var(--e3);margin-top:var(--e2)}
 .vc-eti{font-size:12px;font-weight:600;color:var(--texte-3);margin-bottom:var(--e2)}
 .vc-ligne{font-size:14px;line-height:1.4;padding:3px 0}
@@ -2307,7 +2299,7 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .p-lib small{display:block;font-size:12px;line-height:1.4;color:var(--texte-3);margin-top:2px}
 .p-val{font-size:13px;font-weight:600;line-height:1.3;color:var(--texte);
   text-align:right;font-variant-numeric:tabular-nums}
-.p-val.vide{color:var(--texte-3);font-weight:400;font-style:italic}
+.p-val.vide{padding:0;color:var(--texte-3);font-weight:400;font-style:italic}
 .p-fl{color:var(--texte-3);font-size:15px;line-height:1;flex:0 0 auto}
 
 .p-seg{display:flex;gap:var(--e1);padding:var(--e2) var(--e3) var(--e3)}
@@ -2720,7 +2712,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
    la condensée est plus étroite — rien ne se coupe plus qu'avant. */
 .titre-vue,.entete h1,.detail-tete h2,.exo-tete h2,.bandeau-nom,.fen-quoi,.cal-mois-nom,.p-nom,
 .exo-seance,.nom,.nom.lien,.nom-exo,.nom-exo.lien,.exo-nom,.bloc-exo-nom,.fen-nom,.replie-nom,.apercu-nom,
-.pesee-gros,.carte-v,.graphe-v,.fen-combien,.fen-valeur,.p-kpi b,.zone-valeur,.bloc-exo-val,
+.pesee-gros,.carte-v,.graphe-v,.fen-combien,.fen-valeur,.zone-valeur,.bloc-exo-val,
 .pesee-p,.mesure,.muscle-valeur,.apercu-val,.molette .opt,.tableau-records,.seance-date,.seance-meta{font-family:var(--pile-c)}
 .principal,.feuille-pied .pri,.demarrer,.proposition-exercice .pc-ajouter,
 .carte-escalier .ce-alleger,.carte-fin-bloc .cfb-commencer{font-family:var(--pile-c);
@@ -4023,13 +4015,16 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
 .p-gr-corps[hidden]{display:none}
 .p-gr-corps{padding-top:0}
 .p-gr-corps > .p-sect:first-child{padding-top:var(--e3)}
-.p-acompleter{margin-top:var(--e3)}
-.p-ac-titre{padding:var(--e3) var(--e3) var(--e1);font-size:13px;font-weight:600;line-height:1.3;color:var(--texte)}
-.p-ac-ligne{display:flex;align-items:center;gap:var(--e3);width:100%;min-height:50px;padding:13px var(--e3);border:none;border-top:1px solid var(--filet);background:transparent;color:var(--texte);font-family:inherit;text-align:left}
-.p-ac-ligne:active{background:var(--panneau-2)}
-@media (prefers-reduced-motion:reduce){.p-gr-tete .p-fl{transition:none}}
-.p-ac-plus[hidden]{display:none}
-.p-ac-tout{display:block;width:100%;min-height:44px;padding:0 var(--e3);border:none;border-top:1px solid var(--filet);background:transparent;color:var(--texte-2);font-family:inherit;font-size:13px;font-weight:600;text-align:left}
+/* 26/12/2026 — le Profil : « Mon coach » et « Mon programme » sont deux lignes d'une carte, chacune ouvre sa page. */
+.p-portes{margin-top:var(--e3)}
+.p-portes .p-gr{margin:0}
+.p-portes>*+.p-gr{border-top:1px solid var(--filet)}
+.p-portes .p-gr-tete{border-radius:0;background:none;box-shadow:none}
+.p-portes .p-gr-nom{font-family:var(--pile);font-size:16px;font-weight:600;letter-spacing:0}
+.p-portes .p-lib,.p-devant .p-lib{font-size:16px;color:var(--texte)}
+.p-portes.en-page{background:none;border-radius:0;margin:0;overflow:visible}
+.p-gr[hidden],.p-grp[hidden]{display:none}
+.p-reglage{background:none}
 
 /* ── 210 — L'ambre ne signale que l'action principale et l'actif ───────────────────────────────
    Ambre gardé pour : bouton principal, onglet/période actif, cible du jour, records. Étiquettes « recul »,
@@ -4094,7 +4089,7 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
    Un contrôle lit `--trait` (et les deux jetons de case) à la valeur du contour de contrôle : on redéfinit les trois SUR
    l'élément, ses règles d'origine n'ont pas à changer. Les boutons qui ne sont que des lignes de liste (filet en haut ou en bas,
    pas de cadre) restent à la valeur du filet : leur séparation n'est pas un contrôle. */
-button:not(.bloc-tous,.imp-seance,.imp-h-exo,.el-choisir,.dq-ligne,.dq-item,.j-porte,.pc-tous-ligne,.retrouver-carte,.case-programme,.ap-ex,.resultat,.sous-onglet,.onglet-exo,.bandeau-reprise,.toast-annuler button,.p-ac-ligne,.p-ac-tout,.exo-jour-s),
+button:not(.bloc-tous,.imp-seance,.imp-h-exo,.el-choisir,.dq-ligne,.dq-item,.j-porte,.pc-tous-ligne,.retrouver-carte,.case-programme,.ap-ex,.resultat,.sous-onglet,.onglet-exo,.bandeau-reprise,.toast-annuler button,.exo-jour-s),
 input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
   --trait:var(--trait-controle);--trait-case:var(--trait-controle)}
 /* L'anneau de focus (WCAG 2.4.7) : 2 px d'ambre à 2 px du contrôle, sur tout ce qui prend le focus — y compris les champs et les

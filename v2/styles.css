@@ -3226,7 +3226,8 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .s-demande,.s-ligne{display:flex;align-items:center;gap:10px;min-width:0}
 .s-demande{background:var(--panneau-2);border-radius:16px;padding:10px 12px;margin-bottom:var(--e3)}
 .s-demande[hidden]{display:none}
-#entree-invitation{margin:var(--e4) 0 0}
+#entree-invitation{margin:var(--e4) 0 0;flex-wrap:wrap}
+#btn-invite-creer{flex-basis:100%;min-height:44px}
 .s-reessayer{display:block;margin:var(--e3) auto}
 .s-demande .s-t,.s-ligne .s-t{flex:1;min-width:0;overflow-wrap:anywhere}
 .s-demande small,.s-ligne small{display:block;color:var(--texte-2)}

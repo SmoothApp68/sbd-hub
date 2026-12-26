@@ -29655,9 +29655,12 @@
     if (!jeton) return;
     if (!lue || lue.etat !== 'valide') lue = await lireLInvitation(jeton);
     if (ecranCourant !== 'connexion' || invitationEnAttente() !== jeton) return;
-    if (lue.etat === 'valide') Rendu.rendreQuiInvite(cible, { pseudo: lue.pseudo, couleur: Social.couleurDuBlason(lue.pseudo) });
+    if (lue.etat === 'valide') Rendu.rendreQuiInvite(cible, { pseudo: lue.pseudo, couleur: Social.couleurDuBlason(lue.pseudo),
+      surCreer: modeEntree === 'connexion' ? versLInscription : null });
     if (modeEntree !== 'arrivee') Rendu.rendreEntree(Object.assign(champsEntree(), { mode: modeEntree }));   // « Créer un compte » suit l'invitation lue
   }
+
+  function versLInscription() { allerA(Routeur.INSCRIPTION, {}); rendreEntree('inscription'); }
 
   // ── LA PAGE D'ARRIVÉE (26/12/2026, `arrivee.js`) : la vue de la connexion, sans son formulaire. L'adresse demandée reste dans la barre : la
   // recharger rend la même page. ──
@@ -29672,7 +29675,7 @@
     if (modeEntree !== 'arrivee' || ecranCourant !== 'connexion') return;
     Arrivee.rendre($('arrivee'), Arrivee.vue(!!racine.THConfig.INSCRIPTION_OUVERTE, invitationDeLArrivee()), {
       surConnexion: function () { allerA(Routeur.CONNEXION, {}); rendreEntree('connexion'); },
-      surCreer: function () { allerA(Routeur.INSCRIPTION, {}); rendreEntree('inscription'); },
+      surCreer: versLInscription,
       surReessayer: function () { rendreArrivee(); }
     });
   }

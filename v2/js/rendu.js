@@ -5339,6 +5339,21 @@
       });
       n.appendChild(rang);
     }
+    // La réponse donnée : « Voir le geste » quand c'est lui qui lâche, et « Changer ma réponse » tant que rien n'est pris.
+    var liens = [], voir = rt.cause === 'geste' && typeof vue.surVoirLeGeste === 'function' ? vue.surVoirLeGeste(iExo) : null;
+    if (voir) liens.push(['geste', 'Voir le geste', voir]);
+    if (rt.changer) liens.push(['changer', rt.changer, function () { vue.surRate(iExo, iSerie, 'changer'); }]);
+    if (liens.length) {
+      var suite = el('div', 'rate-liens');
+      liens.forEach(function (l) {
+        var li = el('button', 'rate-lien', l[1]);
+        li.type = 'button';
+        li.setAttribute('data-cle', l[0]);
+        li.addEventListener('click', l[2]);
+        suite.appendChild(li);
+      });
+      n.appendChild(suite);
+    }
     return n;
   }
   // 251 (D2) — LA PORTE DU CRAN, sous la série : la phrase du plan, un geste d'un toucher (« Tenter 110 kg quand même », puis « Annuler »), sur sa propre
@@ -6095,7 +6110,8 @@
       (s.debutTour && !(reaction && reaction.message) ? ' debut-tour' : '') +
       (proposee ? ' proposee' : '') + (ajoutee ? ' ajoutee' : ''));
     var fond = el('div', 'glisse-fond', 'Supprimer');
-    var rangee = el('div', 'serie' + classeGrille + (allumee ? ' faite' : '') + (!vue.programme && s.faite ? ' fait' : ''));
+    var rangee = el('div', 'serie' + classeGrille + (allumee ? ' faite' : '') + (!vue.programme && s.faite ? ' fait' : '') +
+      (!vue.programme && s.faite && typeof vue.sousCible === 'function' && vue.sousCible(iExo, iSerie) ? ' sous-cible' : ''));
     rangee.setAttribute('data-iexo', iExo);
     rangee.setAttribute('data-iserie', iSerie);
 
@@ -7432,7 +7448,7 @@
     var liste = el('div', 'decide-liste');
     vue.exemple.seances.forEach(function (s, i) {
       var n = el('div', 'decide-seance'), haut = el('div', 'paris-haut'), series = el('div', 'decide-series');
-      haut.appendChild(el('span', 'decide-n', s.titre || 'Séance ' + (i + 1)));
+      haut.appendChild(el('span', 'decide-n', 'Séance ' + (i + 1)));
       haut.appendChild(el('b', 'decide-verbe', s.verbe));
       n.appendChild(haut);
       s.series.forEach(function (x) { series.appendChild(el('span', x.neuve ? 'decide-serie neuve' : 'decide-serie', x.texte)); });

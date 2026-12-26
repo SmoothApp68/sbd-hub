@@ -4610,7 +4610,8 @@
   // La charge `kg` est-elle manquée, d'après les séries déjà faites ? Le jugement de la fois d'après (`contexte.jugement`) ; `false` sans contexte, et pour le débutant (la réaction au raté se tait chez lui).
   function chargeManqueeEnSeance(contexte, faites, kg) {
     if (debutantEnCours || !contexte || typeof contexte.jugement !== 'function') return false;
-    var memes = (faites || []).filter(function (q) { return q && memeCharge(nombre(q.charge_kg), kg); });
+    faites = (faites || []).filter(function (q) { return !estInterrompue(q); });
+    var memes = faites.filter(function (q) { return q && memeCharge(nombre(q.charge_kg), kg); });
     return memes.length > 0 && contexte.jugement(memes, false, (faites || []).some(function (q) { return q && nombre(q.charge_kg) > kg && !memeCharge(nombre(q.charge_kg), kg); }), faites).ratee === true;
   }
   // La reprise a-t-elle une marche à remonter dans la séance ? `fondement.retrouve.suivante`, posée par la consigne.
@@ -5011,7 +5012,7 @@
     // d'avant gardent la leur par leurs lignes figées (relues dans les paris).
     // Le message seulement si aucun autre ne l'est.
     // 23/12/2026 (I322) — r − 1 RESTE DANS LA ZONE : sous elle, la même charge vise des reps qu'on ne cherche pas, et une série plus dure allégeait moins
-    // qu'une série avec 1 en réserve (80 kg × 4 à fond gardait 80, avec 1 en réserve « On finit à 72,5 »). La réaction au raté parle seule. Quand elle se tait (`contexte.rateMuet`, écrit par le plan : débutant,
+    // qu'une série avec 1 en réserve (80 kg × 4 à fond gardait 80, avec 1 en réserve « On finit à 72,5 »). La réaction au raté parle seule. Quand elle se tait (`contexte.rateMuet`, écrit par le plan : débutant pas loin de sa zone,
     // entretien…), cette phrase garde la parole : le coach ne redemande jamais en silence les reps que la personne vient de manquer à fond.
     var k = liste.length - 1;
     if (k >= 0 && k + 1 < n && Palier().cranDeSerie(liste[k] || {}) === 'max') {
@@ -5021,7 +5022,7 @@
       var vk = rk === null ? null : rk - 1;
       // 23/12/2026 (I322) — la charge est MANQUÉE (la fois d'après repartira plus bas) : cette phrase la garderait. Le coach ne dit pas les deux ; la réaction au raté parle (« On passe à X kg »).
       if (x && !x.figee && x.source !== 'coach' && x.source !== 'elan' && ck !== null && !chargeManqueeEnSeance(contexte, liste, ck) &&
-          memeCharge(nombre(x.charge), ck) && vk !== null && vk >= (contexte && contexte.rateMuet === true ? 1 : Math.max(1, nombre(z.bas) || 1)) &&
+          memeCharge(nombre(x.charge), ck) && vk !== null && vk >= (contexte && (contexte.rateMuet === true || (contexte.rateMuet === RATE_DEBUTANT && !rateDeLoin(rk, z.bas, z.loin))) ? 1 : Math.max(1, nombre(z.bas) || 1)) &&
           nombre(x.vise) !== null && nombre(x.vise) > vk) {
         plan[k + 1] = Object.assign({}, x, { vise: vk, source: 'a_fond',
           sourceAvant: x.source === 'a_fond' ? x.sourceAvant : x.source });
@@ -8866,7 +8867,31 @@
     return { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null,
              seancesSousConsigne: o.seancesSousConsigne, periodesAllegees: o.periodesAllegees, montees: o.montees ? o.montees.filter(function (m) { return !!m.seances; }).map(clesDesSeances) : null };
   }
+  // 27/12/2026 (specs/deltas/2026-12-27-ce-qui-t-a-arrete.md) — « ON M'A INTERROMPU » : la série reste dans l'historique, le volume et les records, mais ne juge pas la charge.
+  // La réponse vit dans les gestes de la séance (`rate_cause`), une par série, la dernière fait foi. UNE lecture : `avecLesCauses` ; le contrat, la réaction et la porte du cran la suivent.
+  var CAUSES_DU_RATE = ['force', 'recup', 'geste', 'coupe'];
+  // La réponse vaut pour la série telle qu'elle était (`reps`) : corrigée ensuite, elle ne porte plus de cause. Rend les séries, celles qui ont une réponse portant `cause` (une copie, jamais écrite).
+  function avecLesCauses(series, gestes, slug) {
+    var dites = {}, une = false;
+    (Array.isArray(gestes) ? gestes : []).forEach(function (g) {
+      if (g && g.geste === 'rate_cause' && g.slug === slug && g.serie) { dites[g.serie] = g; une = true; }
+    });
+    if (!une) return series || [];
+    return (series || []).map(function (s) {
+      var g = s && s.id ? dites[s.id] : null;
+      return g && CAUSES_DU_RATE.indexOf(g.cause) >= 0 && nombre(g.reps) === nombre(s.reps) ? Object.assign({}, s, { cause: g.cause }) : s;
+    });
+  }
+  function estInterrompue(s) { return !!s && s.cause === 'coupe'; }
+  // Les groupes d'un exercice, sans les séries interrompues ; les mêmes quand il n'y en a pas.
+  function groupesQuiJugent(groupes, slug) {
+    return (groupes || []).map(function (g) {
+      var lues = avecLesCauses(g && g.series, g && g.seance && g.seance.gestes, slug);
+      return lues.some(estInterrompue) ? Object.assign({}, g, { series: g.series.filter(function (s, i) { return !estInterrompue(lues[i]); }) }) : g;
+    });
+  }
   function contratDe(groupes, etat, mesure, options) {
+    groupes = groupesQuiJugent(groupes, options && options.slug);
     var cle = cleDuContrat(groupes, etat, mesure, options);
     if (cle !== null) {
       for (var i = 0; i < memoContrat.length; i++) if (memoContrat[i].cle === cle) return memoContrat[i].valeur;
@@ -15465,6 +15490,7 @@
   function consigneDExerciceCalcul(groupes, etat, avant, options) {
     var o = options || {};
     if (o.edition) return null;
+    groupes = groupesQuiJugent(groupes, o.slug);
     if (o.grosseSerie === true) groupes = groupesDeLaGrosseSerie(groupes);
     if ((o.intention || 'progresser') === 'entretien') return null;
     if (o.mesure !== 'charge_reps' && o.mesure !== 'reps') return null;
@@ -15799,7 +15825,7 @@
   }
   function suiteDExerciceCalcul(groupes, groupeDuJour, etat, apres, options) {
     var o = options || {};
-    var tous = (groupes || []).concat([groupeDuJour]);
+    var tous = groupesQuiJugent((groupes || []).concat([groupeDuJour]), o.slug);
     var cApres = consigneDExercice(tous, etat, apres, o);
     if (!cApres) return null;
     var P = cApres.consigne.palier;
@@ -18445,7 +18471,7 @@
   }
   // La clause « , garde N » d'une phrase de raté ; à garde 0, rien (« garde 0 » se lirait mal à côté de « je garde 70 kg » : c'est la puce qui le dit).
   function rateClauseGarde(g, dejaVise) {   // 20/11/2026 : « vise 1 en réserve » (la réserve, un seul mot) ; « avec 1 en réserve » quand la phrase dit déjà « vise »
-    return nombre(g) === 0 ? '' : (dejaVise === true ? ', avec ' : ', vise ') + rateGarde(g) + ' en réserve';
+    return nombre(g) === 0 ? '' : dejaVise === true ? ', avec ' + rateGarde(g) + ' en réserve' : ', garde ' + rateGarde(g) + (nombre(g) > 1 ? ' reps' : ' rep') + ' sous le pied';
   }
   // Le contexte où le coach ne dit rien du tout (Entretenir, décharge, test, calage, « J'ai mal », 1re fois, figure).
   // 251 (D2, MOTEUR §9.39) — « SOUS LA ZONE » : UNE notion, lue trois fois — le niveau 1 (`reactionDeSerie`, le cas D et le cas L), le niveau 2
@@ -18464,11 +18490,16 @@
     var echec = nombre(x.reserve) === 0;
     return { sousZone: sousZone, sous: sous, echec: echec, corps: x.corps === true || charge === null || charge <= 0 };
   }
-  function rateRaisonDeSilence(c) {
+  // RATÉ DE LOIN : assez de reps sous la zone pour que la fois d'après juge la charge manquée (`ZONES[].loin`). UN seuil : la question « Qu'est-ce qui t'a arrêté ? », et le seul raté où le coach parle à un débutant.
+  function rateDeLoin(reps, bas, loin) {
+    var r = nombre(reps), b = nombre(bas), l = nombre(loin);
+    return r !== null && b !== null && l !== null && b - r >= l;
+  }
+  function rateRaisonDeSilence(c, serie) {
     if (c.entretien) return 'entretien';
     if (c.decharge) return 'decharge';
     if (c.semaineDeTest) return 'test';
-    if (c.calage || c.debutant) return 'calage';
+    if (c.calage || (c.debutant && serie !== true)) return 'calage';   // le débutant : seule la série ratée de loin a une réponse (`reactionDeSerie`)
     if (c.premiereFois) return 'premiere_fois';
     if (c.figure) return 'figure';
     return null;
@@ -18489,7 +18520,7 @@
 
   function reactionDeSerie(c) {
     var silence = function (cas, raison) { return { niveau: 'serie', cas: cas, silence: true, raison: raison }; };
-    var raison = rateRaisonDeSilence(c);
+    var raison = rateRaisonDeSilence(c, true);
     if (raison) return silence(null, raison);
     var role = c.role || 'travail';
     if (role !== 'travail' && role !== 'recul' && role !== 'grosse') {
@@ -18498,6 +18529,8 @@
     }
     var faites = nombre(c.reps), vise = nombre(c.vise), bas = nombre(c.bas);
     if (faites === null || vise === null || bas === null) return silence(null, 'sans_chiffres');
+    var loinDuBas = role === 'travail' && rateDeLoin(faites, bas, c.loin);
+    if (c.debutant && !loinDuBas) return silence(null, 'calage');
     // « Une seule voix après un zéro » (19/11/2026, I236) — une série à 0 rep AVEC une charge a SA réaction (`reactionAuZero`, Z1 / Z2) : jamais celle-ci, à aucun
     // niveau (« entre 1 et 1 » ne se dit plus). Au poids du corps (sans charge, lest, aide), le cas E répond, sans fourchette ni « garde » (plus bas).
     var chargeZ = nombre(c.charge);
@@ -18523,7 +18556,19 @@
     var protege = fiche.proteger[c.barre === true ? 'barre' : 'autre'] === 'charge';   // la fiche : « la charge est protégée »
     var zoneLue = rateSousLaZone({ reps: faites, bas: bas, objectif: obj, barre: c.barre, reserve: reserve, charge: charge, corps: c.corps });   // 251 : la notion partagée
     var corps = zoneLue.corps;
-    var echec = zoneLue.echec;                                   // L : l'échec franc, avant la cible
+    // 27/12/2026 — RATÉ DE LOIN, ET RIEN NE DIT POURQUOI : le coach demande avant de proposer. Pas de question quand le fait est déjà connu (effort noté, repos court au chrono), au poids du corps,
+    // ni deux fois dans un exercice (`causeDemandee`). Sans réponse, la suite est celle calculée plus bas ; chez un débutant, elle ne change pas, comme avant.
+    var causes = loinDuBas && !corps && !c.cause && c.causeDemandee !== true && reserve === null && !reposCourtDe(c)
+      ? CAUSES_DU_RATE.filter(function (k) { return k !== 'recup' || c.rang > 0; }) : null;   // avant la première série, il n'y a pas de repos
+    if (c.debutant && !c.cause && reserve !== 0) {
+      return !causes ? silence(null, 'calage')
+        : Object.assign(sortie, { cas: 'D', causes: causes, charge: { action: 'garde', kg: charge }, garde: null, fourchette: null, leviers: [], recale: false });
+    }
+    // La réponse à « Qu'est-ce qui t'a arrêté ? ». « Interrompu » : la série ne dit rien de la charge, la suite garde sa cible.
+    if (c.cause === 'coupe') return Object.assign(sortie, { cas: 'K', cause: c.cause, charge: { action: 'garde', kg: charge }, garde: null, fourchette: null, leviers: [], recale: false });
+    // « Le geste lâche » allège comme une série à fond, sans rien écrire dans l'effort : il peut lâcher avec des reps en réserve. « Plus de force » est noté 0 en réserve, dans la série.
+    // Un effort noté ensuite, avec des reps en réserve, a le dernier mot sur « plus de force ».
+    var echec = zoneLue.echec || c.cause === 'geste' || (c.cause === 'force' && reserve === null);   // L : l'échec franc, avant la cible
     var sous = zoneLue.sous;
     var sousAvant = nombre(c.sousZoneAvant) || 0;
     var garde = rateGardeAuPlancher(rateGardeDeBase(c, fiche.prudente), c);
@@ -18559,7 +18604,7 @@
     // `reposReel` est le tour ; première série) ne se devine pas : il baisse. La baisse tombe toujours sur un CRAN du matériel (`rateSousLeCran`, la source `pas` du plan = `cranDeLExercice`) ; à l'échec elle ne rend que la réserve qui manquait
     // (« je loupe à 140, tu ne me fais pas 120 »), sous la zone elle ramène dans la zone.
     var echecsAvant = nombre(c.echecsAvant) || 0;
-    if (baisse && !corps && (lettre === 'L' || lettre === 'D') && echecsAvant === 0 && c.superset !== true && reposCourtDe(c)) baisse = false;
+    if (baisse && !corps && (lettre === 'L' || lettre === 'D') && echecsAvant === 0 && (c.cause === 'recup' || c.superset !== true) && reposCourtDe(c)) baisse = false;
     if (baisse && !corps) {
       // 23/12/2026 — UN SEUL JUGEMENT (`verdictEnSeance`, celui de la fois d'après) :
       //   · la charge est manquée (I321) : la charge d'où l'on repartira la fois d'après, dès maintenant, au bas de la zone ;
@@ -18589,13 +18634,6 @@
     // 24/12/2026 (2.20 du relevé du métier de coach) — LE TEMPO LENT EN COURS explique déjà les reps en moins : « +1 min » ne se propose qu'après un repos vraiment court.
     var parLeTempo = c.tempoLent === true && c.reposCourt !== true && !reposCourtDe(c);
     if (tient && !parLeTempo && (lettre === 'A' || lettre === 'C' || lettre === 'D' || lettre === 'L') && c.peuDeTemps !== true) leviers.push('repos');
-    // Me pousser et la force : on protège la charge par le repos, puis par la dégressive ; jamais en Prudent.
-    // Lot E, A5 (20/11/2026, MOTEUR §9.39, §14.8, I238) : la dégressive seulement sur une isolation où `degressivePossible` la permet
-    // (`c.peutDegressive`, calculé par le plan) ; la 3e branche (la dégressive des haltères polyarticulaires, sans filtre de zone ni de
-    // phase) est supprimée : sans dégressive permise, la réaction garde sa phrase, sans levier de poussée.
-    if (tient && !prudent && (reg === 'franc' || protege) && (sous || ecart >= 2 || echec)) {
-      if (c.isolation === true && c.peutDegressive === true) leviers.push('degressive');
-    }
     if (baisse) leviers.push('prendre');
     if (corps && (sous || echec || lettre === 'E')) {
       // 19/11/2026 — une machine assistée : « Plus d’aide » à la place de l'élastique (l'aide se règle, on n'en ajoute pas une seconde).
@@ -18610,7 +18648,7 @@
       cas: role === 'recul' ? 'H' : lettre, base: lettre,
       charge: baisse ? { action: 'baisse', kg: kgBaisse } : { action: 'garde', kg: charge },
       garde: zeroCorps ? null : garde, fourchette: fourchette, leviers: leviers, recale: premiere && !zeroCorps, zero: zeroCorps ? true : undefined,
-      approche: approche, plusUneMinute: leviers.indexOf('repos') >= 0,
+      approche: approche, plusUneMinute: leviers.indexOf('repos') >= 0, causes: causes, cause: c.cause || null,
       autreSalle: c.autreSalle === true
     });
   }
@@ -18632,7 +18670,8 @@
     return rateFourchette(centre - 1, centre + 1);
   }
   // Le repos réel est « court » : la définition unique, `reposCourt` (Q39).
-  function reposCourtDe(c) { return reposCourt(c.reposReel, c.reposCible, c.grand === true); }
+  // « Pas assez récupéré » (la réponse de la personne) dit la même chose qu'un repos court au chrono.
+  function reposCourtDe(c) { return c.cause === 'recup' || reposCourt(c.reposReel, c.reposCible, c.grand === true); }
 
   // Niveau 2 — après 2 séries sous la cible, la suivante vise ce qui vient d'être fait (charge inchangée).
   function reactionDExercice(c) {
@@ -18703,7 +18742,9 @@
   }
 
   // ── Les mots (voix du coach, I26) : un fait, jamais un bravo. Chaque chiffre est cité (`regle|rate.*`). ─────────────────
-  var RATE_NOMS_DE_LEVIER = { repos: '+1 min', degressive: 'Dégressive', approche: 'Série d’approche',
+  var RATE_DEBUTANT = 'debutant';       // chez lui, la réaction se tait sauf sur une série ratée de loin (`rateDeLoin`)
+  var RATE_NOMS_DE_CAUSE = { force: 'Je n’avais plus de force', recup: 'Pas assez récupéré', geste: 'Mon geste se dégradait', coupe: 'On m’a interrompu' };
+  var RATE_NOMS_DE_LEVIER = { repos: 'Repos : +1 min', approche: 'Une série légère d’abord',
     elastique: 'Avec un élastique', negatives: 'En négatives', marche_dessous: 'Marche d’en dessous', plus_d_aide: 'Plus d’aide' };
   function rateReps(v) { return nombreFr(v, regle('rate.reps')); }
   function rateGarde(v) { return nombreFr(v, regle('rate.garde')); }
@@ -18767,16 +18808,20 @@
       if (d.autreSalle) z0 += ' Autre salle que d’habitude.';
       return z0;
     }
+    if (d.cas === 'K') return 'Noté. Cette série ne change rien' + DEUX_POINTS + chargeFois(d.charge.kg, d.visees, regle('rate.charge')) + '.';
     var s = d.cas === 'M' ? 'Pile sur la cible, sans marge.' : rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
+    if (d.causes) return s + ' Qu’est-ce qui t’a arrêté\u00a0?';
     s += d.charge.action === 'baisse' ? (d.pourFinir === true ? ' On finit à ' : ' On passe à ') + enKg(d.charge.kg, regle('rate.charge')) : ' Même charge';
-    s += rateClauseGarde(d.garde) + ', ' + rateEntre(d.fourchette) + '.';
+    if (d.cause === 'geste' && d.charge.action === 'baisse') s += ' pour garder le même geste';
+    if (d.cause === 'recup' && d.plusUneMinute) s += ', une minute de repos en plus';
+    s += DEUX_POINTS + 'vise ' + (d.fourchette[0] === d.fourchette[1] ? rateReps(d.fourchette[0]) : rateReps(d.fourchette[0]) + ' à ' + rateReps(d.fourchette[1])) + (d.fourchette[1] > 1 ? ' reps' : ' rep') + rateClauseGarde(d.garde) + '.';
     if (d.autreSalle) s += ' Autre salle que d’habitude.';
     return s;
   }
   // Le libellé d'un bouton de la réaction : « +1 min », « Prendre 80 kg »…
   function boutonDeRate(cle, d) {
     if (cle === 'prendre') return 'Prendre ' + enKg(d.charge.kg, regle('rate.charge'));
-    return RATE_NOMS_DE_LEVIER[cle] || cle;
+    return RATE_NOMS_DE_LEVIER[cle] || RATE_NOMS_DE_CAUSE[cle] || cle;
   }
   // ── 251 (D2, MOTEUR §9.39) — LA PORTE DU CRAN ──────────────────────────────────────────────────────────────────────────────
   //
@@ -19166,6 +19211,10 @@
     reactionAuRate: reactionAuRate,
     pasDeRepliDe: pasDeRepliDe,
     phraseDeRate: phraseDeRate,
+    CAUSES_DU_RATE: CAUSES_DU_RATE,
+    avecLesCauses: avecLesCauses,
+    estInterrompue: estInterrompue,
+    RATE_DEBUTANT: RATE_DEBUTANT,
     boutonDeRate: boutonDeRate,
     // 251 — la porte du cran (une décision, ses mots) et la notion « sous la zone » partagée.
     rateSousLaZone: rateSousLaZone, decisionDeLaPorte: decisionDeLaPorte, capaciteTenue: capaciteTenue,

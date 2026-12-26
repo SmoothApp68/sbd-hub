@@ -88,7 +88,8 @@ describe('la version plus facile, au poids du corps', () => {
 
 describe('la série d’approche', () => {
   test('une chauffe se pose juste avant la prochaine série, avec sa charge, plus légère', async () => {
-    const se = seanceDe('elevation', 10, 60, 6);
+    let se = seanceDe('elevation', 10, 60, 6);
+    se = S.definirEffort(se, 0, 0, { ressenti: 'reste_1' });   // l'effort est noté : le coach ne demande pas « Qu'est-ce qui t'a arrêté ? »
     const e = entreesDe(se, 'elevation', 10, 60, null);
     expect(boutons(e).boutons.map((b) => b.cle)).toContain('approche');
     const { apres } = await jouer(se, e, 'approche');

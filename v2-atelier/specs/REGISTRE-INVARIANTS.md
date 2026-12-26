@@ -96,7 +96,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I234 | La réponse de réserve ne vaut « facile » que 2 au-dessus de la visée AFFICHÉE (C-2) | `verifierPlan` | §9.26 | 19/11/2026 |
 | I235 | Le report de zone lit la réserve AFFICHÉE (C-3) | `verifierPlan` | §9.26 bis | 19/11/2026 |
 | I236-I237 | Une série à 0 rep, une seule réaction (Z1/Z2) | `Moteur.reactionAuZero`, `Modele.estZeroDeTravail` | §9.39, §9.42 bis | 19/11/2026 |
-| I238 | Le bouton « Dégressive » d'une réaction au raté satisfait `degressivePossible` | `verifierRate` | §9.39, §14.8 | 20/11/2026 |
+| **I238** | **RETIRÉ le 27/12/2026** (plus de bouton « Dégressive » sous une série ratée) | sans objet | §9.39 | retiré 27/12/2026 |
 | **I239** | **RETIRÉ le 20/11/2026** (le débutant et « Au max », lot E A3) | sans objet | §9.30 | retiré 20/11/2026 |
 | I240 | « Me ménager » : sous 3 reps, aucune montée de bord sans une séance lue d'avant | `verifierBordUneSeance` | §9.1.2, §9.8 | 20/11/2026 |
 | I241 | Le plancher de réserve par barre (étendu le 27/11/2026 au `mouvement` `jambes_tendues` à la barre : le roumain, 1 ; clé `Moteur.cleDePlancher`) | `Moteur.plancherDeBarre`, `verifierPlancherDeBarre` | §9.26 ter | 20/11/2026 ; 27/11/2026 |

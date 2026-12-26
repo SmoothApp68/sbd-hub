@@ -153,7 +153,7 @@
 
   // ── Les séances que ça concerne ──────────────────────────────────────────
   var MUSCLES_DES_JAMBES = ['quadriceps', 'ischio_jambiers', 'fessiers', 'adducteurs', 'abducteurs'];   // les mollets seuls ne font pas une séance de jambes
-  var SERIES_MIN = 4;      // en dessous, la séance ne « charge » pas la zone (convention)
+  var SERIES_MIN = 3;      // en dessous, la séance ne « charge » pas la zone (convention) ; trois séries lourdes d'un soulevé la chargent
   var JOURS_MAX = 3;       // quatre jours de sport et plus : décaler n'écarte plus rien (essai, delta)
   function musclesDe(zone) {
     if (chargeLesJambes(zone)) return MUSCLES_DES_JAMBES;
@@ -379,7 +379,7 @@
     return sortie;
   }
   // LE PROGRAMME QUE LE COACH CONSTRUIT POUR LUI : la même règle, sur les séances du générateur (`{ nom, exercices: [{ exercise_slug, series: 3, reps: 8, … }] }`), avant de les écrire.
-  // Rend `{ routines, poses, jambes, series: par semaine, de jambes et en tout }`. `f.limite` : la durée visée, en secondes.
+  // Rend `{ routines, poses, jambes, series: par semaine, de jambes et en tout }`. `f.limite` : la durée visée, en secondes ; `f.duree` lit ici une séance du générateur, comme l'aperçu la dira.
   function programme(rts, f) {
     var enSaisie = racine.THRoutines.enSaisie, serie = function (type, reps) { return enSaisie({ type_serie: type, reps_visees: reps }); }, fois = function (n, x) { return Array.from({ length: n || 0 }, x); };
     var prevues = liste(rts).map(function (r, i) {
@@ -388,14 +388,16 @@
                  series: fois(l.series, function () { return serie('travail', l.reps); }).concat(fois(l.reculs, function () { return serie('recul', l.reps_recul); })) };
       }) };
     });
-    var c = changements(prevues, f), routines = liste(rts).map(function (r, i) {
-      var x = c.seances.filter(function (y) { return y.routine_id === i; })[0];
-      if (!x) return r;
-      return Object.assign({}, r, { exercices: x.voulues.map(function (e) {
+    var enLignes = function (exercices) {
+      return exercices.map(function (e) {
         var s0 = e.series[0];
         if (!e.ligne) return { exercise_slug: e.exercise_slug, series: e.series.length, reps: s0.reps, chauffes_du_coach: true, groupe_superset: null };
         return Object.assign({}, e.ligne, { groupe_superset: e.groupe_superset }, e.ligne.reps > 0 && s0 ? { reps: Number(s0.reps) } : {}, e.ligne.zone ? { zone: e.zone } : {});
-      }) });
+      });
+    };
+    var c = changements(prevues, Object.assign({}, f, { duree: function (ex) { return f.duree({ nom: null, exercices: enLignes(ex) }); } })), routines = liste(rts).map(function (r, i) {
+      var x = c.seances.filter(function (y) { return y.routine_id === i; })[0];
+      return x ? Object.assign({}, r, { exercices: enLignes(x.voulues) }) : r;
     });
     var total = routines.reduce(function (n, r) { return n + r.exercices.reduce(function (t, l) { return t + (l.series || 0) + (l.reculs || 0); }, 0); }, 0);
     return { routines: routines, poses: c.poses, jambes: c.apres, series: total };

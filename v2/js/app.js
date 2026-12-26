@@ -3897,7 +3897,7 @@
   function construireLAide(entree, aide) {
     var cat = catalogueIndexe(), parSerie = parSerieDeLaPersonne(), structure = function (rt) { return structureDuBrouillon(structureProposee(rt), cat, true); };
     var batie = Construction.construireAvecFaits(cat, entree, Object.assign(ctxDeConstruction(entree), { cible: aide.minutes, declaree: aide.minutes, refusPaires: [], structureDe: structure, parSerie: parSerie }));
-    var x = AutreSport.programme(batie.routines.filter(function (rt) { return rt.exercices.length; }), Object.assign(faitsDuSport(aide.sport), { limite: aide.minutes * 60 }));
+    var x = AutreSport.programme(batie.routines.filter(function (rt) { return rt.exercices.length; }), Object.assign(faitsDuSport(aide.sport), { limite: aide.minutes * 60, duree: function (rt) { return Moteur.dureeEstimee(structure(rt), parSerie); } }));
     return { routines: x.routines, poses: x.poses, jambes: x.jambes, series: x.series, faits: batie.faits, paires: batie.paires.filter(function (p) {
       return x.routines.some(function (rt) { return [p.a, p.b].every(function (slug) { return rt.exercices.some(function (l) { return l.exercise_slug === slug && l.groupe_superset; }); }); });
     }), minutes: x.routines.map(function (rt) { return Moteur.dureeEstimee(structure(rt), parSerie) / 60; }) };

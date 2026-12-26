@@ -206,7 +206,7 @@ describe('le renfort', () => {
 
 describe('deux séances pour tout le corps', () => {
   const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({ exercise_slug: l.exercise_slug, series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' })) })), cat);
-  const duree = (ex) => Mo.dureeEstimee(Mo.structureDeRoutine(R.renumeroter(ex), cat), null);
+  const duree = (rt) => Mo.dureeEstimee(structureDe(rt), null);
   test('⚠️ sur les programmes du coach : le renfort y est, aucun muscle de jambes ne sort, la durée tient', () => {
     ['muscle', 'force', 'les_deux', 'forme'].forEach((objectif) => ['trail', 'velo', 'equipe'].forEach((s) => {
       const p = C.construireLeProgramme(cat, { jours: 2, objectif, materiel: 'salle_complete', anciennete: '3_5_ans', plus65: null, faits: {}, priorites: [], ecartes: [], cible: 45 }, { cible: 45, priorites: [], catalogue: cat, refusPaires: [], structureDe });
@@ -217,6 +217,7 @@ describe('deux séances pour tout le corps', () => {
       const direct = (l, m) => l.some((r) => r.exercices.some((e) => cat[e.exercise_slug].muscles_primaires.includes(m)));
       ['quadriceps', 'ischio_jambiers', 'fessiers'].forEach((m) => { if (direct(rts, m)) expect([objectif, s, m, direct(x.routines, m)]).toEqual([objectif, s, m, true]); });
       const r = A.renfortDe(x.routines, sport({ sport: s }), x.poses);
+      x.routines.forEach((rt, i) => expect(duree(rt)).toBeLessThanOrEqual(Math.max(45 * 60, duree(rts[i])) + 180));
       expect(r.lignes.length + r.manque.length).toBe(2);
       expect(r.lignes.length).toBeGreaterThan(0);
       expect(x.series).toBe(vus.reduce((n, l) => n + l.series + (l.reculs || 0), 0));

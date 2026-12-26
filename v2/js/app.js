@@ -26238,7 +26238,7 @@
   // Le même bloc qu'au Profil, sur les réponses en cours. Il se redessine seul : ici, la liste choisie devient la réponse.
   function maPrioriteDuQuestionnaire() {
     var q = questionnaire, r = q.rep, etat = q.maPriorite && JSON.stringify(q.maPriorite.liste) === JSON.stringify(r.priorites) ? q.maPriorite : MaPriorite.etatDepart(r.priorites);
-    var p = Object.assign({}, profil, { objectif: r.objectif, phase: r.phase, anciennete: Reco.profilDesReponses(r).anciennete, debutant_fin: null, materiel: r.materiel });
+    var p = Object.assign({}, profil, { objectif: r.objectif, phase: r.phase, anciennete: Reco.profilDesReponses(r).anciennete, debutant_fin: null, materiel: r.materiel, date_naissance: r.naissance });
     return blocDeMaPriorite(p, etat, function (neuf) {
       if (questionnaire !== q) return;
       var change = JSON.stringify(neuf.liste) !== JSON.stringify(q.rep.priorites);
@@ -27466,9 +27466,10 @@
     if (pre && pre.cle && (liste || []).indexOf(pre.cle) < 0) liste = Profil.basculerPriorite(liste, pre.cle);
     var aMontrer = routinesPretes() ? prioritesAMontrer() : [];
     feuilleProfil = function (cible) {
+      var bloc = blocDeMaPriorite(profil || {}, MaPriorite.etatDepart(liste), null, function () { fermerVoile(); ouvrirLeSportDuProfil(); });
       Rendu.rendreFeuilleMaPriorite(cible, {
-        titre: MaPriorite.titre(), aide: MaPriorite.aide(!figureMuette()), pre: pre ? Parler.PHRASE_PRE : null,
-        bloc: blocDeMaPriorite(profil || {}, MaPriorite.etatDepart(liste), null, function () { fermerVoile(); ouvrirLeSportDuProfil(); }),
+        titre: MaPriorite.titre(), aide: bloc.lire(bloc.etat).aide, pre: pre ? Parler.PHRASE_PRE : null,
+        bloc: bloc,
         pret: function (etat) { return Array.isArray(etat.liste) && !MaPriorite.trop(etat.liste) && (JSON.stringify(etat.liste) !== JSON.stringify(depart) || etat.liste.some(function (z) { return aMontrer.indexOf(z) >= 0; })); },
         surValider: function (etat) { fermerVoile(); validerLesPriorites(etat.liste); },
         surAnnuler: fermerVoile

@@ -166,7 +166,7 @@
     return [serie, frequence + (frequence > 1 ? ' séances par semaine' : ' séance par semaine')].filter(Boolean).join(', ');
   }
 
-  var api = { aide: aide, titre: titre, enMinuscule: enMinuscule, trop: trop, vueDe: vueDe, etatDepart: etatDepart, toucher: toucher, deplier: deplier, rien: rien, taper: taper, zoneDeLExercice: zoneDeLExercice, fait: fait };
+  var api = { titre: titre, enMinuscule: enMinuscule, trop: trop, vueDe: vueDe, etatDepart: etatDepart, toucher: toucher, deplier: deplier, rien: rien, taper: taper, zoneDeLExercice: zoneDeLExercice, fait: fait };
   racine.THMaPriorite = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

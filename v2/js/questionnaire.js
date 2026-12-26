@@ -1036,10 +1036,9 @@
     };
   }
 
-  // 26/12/2026 — le même écran qu'au Profil (`THMaPriorite`) : la liste, la recherche et les choix se dessinent d'un seul bloc.
-  function ecranPriorites(etat) {
-    var figures = !Profil().plus65DuProfil({ date_naissance: etat.rep && etat.rep.naissance }, new Date());
-    return { id: PRIORITES, etape: 'Ton but', titre: 'Où veux-tu progresser en priorité ?', voix: racine.THMaPriorite.aide(figures), blocs: [{ type: 'ma-priorite' }] };
+  // 26/12/2026 — le même écran qu'au Profil (`THMaPriorite`) : la phrase, la liste, la recherche et les choix viennent d'un seul bloc.
+  function ecranPriorites() {
+    return { id: PRIORITES, etape: 'Ton but', titre: 'Où veux-tu progresser en priorité ?', blocs: [{ type: 'ma-priorite' }] };
   }
 
   function pucesDesJours(rep) {

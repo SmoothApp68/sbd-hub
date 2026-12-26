@@ -642,7 +642,7 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
   // 26/12/2026 — le même écran qu'au Profil (`v2-ma-priorite`) : le questionnaire n'en porte que la question.
   test('priorités : la question, puis l’écran « Ma priorité » ; « Continuer » actif ; la liste choisie devient la réponse', () => {
     const v = vue('priorites');
-    expect([v.titre, v.voix, v.blocs]).toEqual(['Où veux-tu progresser en priorité ?', 'Choisis-en un ou deux, dont un seul exercice ou une seule figure.', [{ type: 'ma-priorite' }]]);
+    expect([v.titre, v.voix, v.blocs]).toEqual(['Où veux-tu progresser en priorité ?', undefined, [{ type: 'ma-priorite' }]]);
     expect(v.bouton.actif).toBe(true);
     expect(Q.appliquerChoix({ priorites: null }, 'priorites', ['dos']).priorites).toEqual(['dos']);
     expect(Q.appliquerChoix({ priorites: ['dos'] }, 'priorites', []).priorites).toEqual([]);

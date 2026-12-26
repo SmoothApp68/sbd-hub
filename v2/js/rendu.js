@@ -12555,7 +12555,11 @@
     if (b.titre && b.type !== 'carte') cible.appendChild(el('div', 'q-sous-titre', b.titre));   // une carte porte son titre en grand
     if (b.type === 'options') cible.appendChild(blocOptions(b, a));
     else if (b.type === 'puces') cible.appendChild(blocPuces(b, a));
-    else if (b.type === 'ma-priorite') cible.appendChild(blocMaPriorite(a.maPriorite()));
+    else if (b.type === 'ma-priorite') {
+      var mp = a.maPriorite();
+      cible.appendChild(el('p', 'q-voix', mp.lire(mp.etat).aide));   // la phrase ne nomme que ce que la liste propose
+      cible.appendChild(blocMaPriorite(mp));
+    }
     else if (b.type === 'champs') cible.appendChild(blocChamps(b, a));
     else if (b.type === 'date') cible.appendChild(blocDate(b, a));
     else if (b.type === 'carte') {

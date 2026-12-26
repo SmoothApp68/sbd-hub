@@ -97,7 +97,7 @@ describe('la recherche', () => {
 describe('le bloc dessiné', () => {
   const poser = (depart, o) => {
     const boite = document.createElement('div'), vus = [];
-    Rendu.rendreFeuilleMaPriorite(boite, Object.assign({ titre: 'Ma priorité', aide: M.aide(true), pre: null, bloc: { etat: etat(depart), lire: (e) => M.vueDe(e, f()), gestes: M, surChange: null, surSport: () => vus.push('sport') },
+    Rendu.rendreFeuilleMaPriorite(boite, Object.assign({ titre: 'Ma priorité', aide: M.vueDe(etat(depart), f()).aide, pre: null, bloc: { etat: etat(depart), lire: (e) => M.vueDe(e, f()), gestes: M, surChange: null, surSport: () => vus.push('sport') },
       pret: (e) => Array.isArray(e.liste), surValider: (e) => vus.push(e.liste), surAnnuler: () => vus.push('non') }, o || {}));
     return { boite, vus, q: (s) => boite.querySelector(s), clic: (s) => boite.querySelector(s).click() };
   };

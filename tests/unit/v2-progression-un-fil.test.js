@@ -71,6 +71,20 @@ describe('222 — le radar de Volume lit le fait', () => {
       });
     });
   });
+  test('une série suit la date de sa séance, jamais celle de l’import ; une série sans séance n’entre nulle part', () => {
+    const fen = Periode.fenetres(30, new Date(2026, 9, 28, 20));
+    // Tout l'historique importé le même jour, dans la fenêtre courante, plus une série dont la séance n'existe pas.
+    const importees = series.map((s) => Object.assign({}, s, { created_at: '2026-10-27T10:00:00Z' }))
+      .concat([Object.assign({}, series[0], { id: 'orpheline', session_id: 'inconnue', created_at: '2026-10-27T10:00:00Z' })]);
+    const par = {};
+    importees.forEach((s) => { (par[s.session_id] = par[s.session_id] || []).push(s); });
+    const apres = Faits.creer(), c2 = Object.assign({}, c, { series: importees, seriesDe: (id) => par[id] || [] });
+    ['courante', 'precedente'].forEach((cle) => {
+      const ids = apres.fenetreDe(c2, fen[cle]).series.map((s) => s.id).sort();
+      expect(ids).toEqual(decouper(seances, series, fen[cle]).series.map((s) => s.id).sort());
+      expect(ids.length).toBeGreaterThan(0);
+    });
+  });
   test('la semaine affichée garde ses zones', () => {
     const lundi = Semaine.bornesSemaine(new Date(2026, 9, 26)).lundi;
     const sem = f.semaineDe(c, lundi);

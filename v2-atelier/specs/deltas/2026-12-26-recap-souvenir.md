@@ -17,7 +17,7 @@ et à un seul endroit.
 | Ce qui était au récap | Où c'est maintenant |
 |---|---|
 | Ce qui revient dans la séance d'après (débutant) | Sur l'accueil, sous « Démarrer » |
-| Les premiers gains (première séance d'un débutant) | Sur l'écran « Terminer » |
+| Les premiers gains (première séance d'un débutant) | Sur l'écran « Terminer », sauf « Juste un carnet » |
 | « Le jeu est allumé », « Garder », « L'éteindre » | Retiré : « Garder » n'écrivait rien, l'interrupteur est dans le Profil (rouvre T03 Q54 A) |
 
 ## Ce qui revient, sous « Démarrer »

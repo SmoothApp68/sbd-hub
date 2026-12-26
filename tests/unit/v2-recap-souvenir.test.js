@@ -39,10 +39,10 @@ describe('ce qui revient, dit à un débutant', () => {
       Profil: { estDebutant: () => true }, profil: {}, Moteur: { coachSeTait: () => false }, Modele, faits: require('../../v2/js/faits.js').creer() };
     return new Function(...Object.keys(deps), src + '\nreturn ceQuiRevientDans;')(...Object.values(deps))({ id: 'r2', exercices: [{ exercise_slug: 'a' }, { exercise_slug: 'b' }] });
   };
-  const serie = (x) => Object.assign({ exercise_slug: 'a', type: 'travail', reps: 10, charge_kg: 20, validee_a: '2026-12-20T10:00:00Z' }, x);
+  const serie = (x) => Object.assign({ exercise_slug: 'a', type_serie: 'travail', reps: 10, charge_kg: 20, validee_a: '2026-12-20T10:00:00Z' }, x);
   test('⚠️ un échauffement seul ou une série à 0 rep n’est pas un exercice déjà fait', () => {
     expect(lire({ series: [serie()] })).toBe('1 exercice revient, 1 est nouveau.');
-    expect(lire({ series: [serie({ type: 'chauffe' })] })).toBeNull();
+    expect(lire({ series: [serie({ type_serie: 'echauffement' })] })).toBeNull();
     expect(lire({ series: [serie({ reps: 0 })] })).toBeNull();
   });
   test('rien tant que l’historique n’est pas lu en entier, ni pendant une séance, ni après avoir fait cette séance', () => {
@@ -68,6 +68,6 @@ describe('le récap ne porte plus rien à lire ni à décider', () => {
     const vue = app.slice(app.indexOf('Rendu.rendreRecap('), app.indexOf('surPlacePouls', app.indexOf('Rendu.rendreRecap(')));
     expect(vue).toMatch(/recap: r/);
     expect(vue).not.toMatch(/premiersGains|revient|suite|jeuAllume/);
-    expect(app).toMatch(/lectureDuCompte\.faite \? recapDeFin\(\) : null;\s+return r && r\.premiere \? Profil\.phraseDesPremiersGains\(profil\) : null;/);
+    expect(app).toMatch(/lectureDuCompte\.faite && !Moteur\.coachSeTait\(profil && profil\.intention\) \? recapDeFin\(\) : null;\s+return r && r\.premiere \? Profil\.phraseDesPremiersGains\(profil\) : null;/);
   });
 });

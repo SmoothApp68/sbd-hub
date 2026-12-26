@@ -250,7 +250,7 @@ const secondeSeance = (r, qui) => {
       await zp.locator('#btn-terminer-bas').click();
       const enregistrer = zp.locator('button', { hasText: 'Enregistrer la séance' }).first();
       await enregistrer.waitFor();
-      verifier(/système nerveux/.test(await zp.locator('#feuille-contenu').textContent()), z.nom + '« Terminer » dit les premiers gains');
+      verifier(/système nerveux/.test(await zp.locator('#feuille-contenu').textContent()) === (qui !== 'fincarnet'), z.nom + (qui === 'fincarnet' ? '« Juste un carnet » : « Terminer » ne dit rien de plus' : '« Terminer » dit les premiers gains'));
       if (CAPTURES) await zp.screenshot({ path: path.join(CAPTURES, qui + '-terminer-' + largeur + '.png') });
       await enregistrer.click();
       await zp.locator('#toast-recap button').first().click({ timeout: 30000 });

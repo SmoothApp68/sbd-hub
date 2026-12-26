@@ -18598,9 +18598,9 @@
     }
   }
 
-  // 26/12/2026 — la phrase des premiers gains se lit ici, à la première séance du compte (historique lu en entier) : tout le monde passe par cet écran, le récap est facultatif.
+  // 26/12/2026 — la phrase des premiers gains se lit ici, à la première séance du compte (historique lu en entier) : tout le monde passe par cet écran, le récap est facultatif. « Juste un carnet » : rien.
   function premiersGainsDeLaFin() {
-    var r = lectureDuCompte.faite ? recapDeFin() : null;
+    var r = lectureDuCompte.faite && !Moteur.coachSeTait(profil && profil.intention) ? recapDeFin() : null;
     return r && r.premiere ? Profil.phraseDesPremiersGains(profil) : null;
   }
 

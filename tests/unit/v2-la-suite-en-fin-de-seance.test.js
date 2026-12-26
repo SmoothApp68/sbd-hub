@@ -27,6 +27,8 @@ test('trois noms au plus ; deux modèles du même nom ne se disent qu’une fois
   expect(dire({ faits: l }, { exercices: l.map((s) => exo(s)) })).toBe('A, B, C et deux autres reviennent dans Corps entier B.');
   expect(dire({ faits: l }, { exercices: l.slice(0, 4).map((s) => exo(s)) })).toBe('A, B, C et un autre reviennent dans Corps entier B.');
   expect(dire({ faits: ['a', 'a2'] }, { exercices: [exo('a'), { slug: 'a2', nom: 'A' }] })).toBe('A revient dans Corps entier B.');
+  // Un homonyme pas fait, placé avant, ne cache pas celui qui a été fait.
+  expect(dire({ faits: ['a'] }, { exercices: [{ slug: 'a0', nom: 'A', neuf: true }, exo('a')] })).toBe('A revient dans Corps entier B.');
 });
 test('silence : pas débutant, coach muet, séance d’après déjà faite, aucune séance d’après', () => {
   expect(dire({ debutant: false })).toBeNull();

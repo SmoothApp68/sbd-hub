@@ -3966,6 +3966,14 @@
     return manquent;
   }
 
+  // UNE SÉRIE VALIDÉE NE PERD JAMAIS UNE CASE OBLIGATOIRE (26/12/2026). La validation l'exige, la correction aussi : une case vidée puis
+  // quittée n'est pas une valeur, la série garde la sienne ; pour la retirer, on la décoche. Rend les cases remplies dans `avant` et vides
+  // dans `apres` (une case déjà vide, un import, n'y est pas).
+  function casesPerdues(g, avant, apres) {
+    var deja = casesManquantes(g, avant, null);
+    return casesManquantes(g, apres, null).filter(function (nom) { return deja.indexOf(nom) < 0; });
+  }
+
   function fantome(seance, iExo, iSerie, prec, plan) {
     var exo = seance.exercices[iExo];
     var ligne = correspondant(exo.series, iSerie, prec);
@@ -4427,6 +4435,7 @@
     derniereSaisie: derniereSaisie,
     fantome: fantome,
     casesManquantes: casesManquantes,
+    casesPerdues: casesPerdues,
     grisValide: grisValide,
     donneeFacultativeVide: donneeFacultativeVide,
     planDe: planDe,

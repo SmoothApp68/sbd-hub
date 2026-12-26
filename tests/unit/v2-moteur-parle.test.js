@@ -924,29 +924,29 @@ describe('la feuille « Pourquoi » (ECRAN-SAISIE §3.10)', () => {
   };
   const textes = (c, sel) => [...c.querySelectorAll(sel)].map((e) => e.textContent);
 
-  test('Y1 — la feuille de la maquette, ligne pour ligne', () => {
+  // 26/12/2026 (écrans allégés, lot 3) — la conclusion en grand, la raison dessous, la dernière séance sur une ligne ; le reste s'ouvre.
+  test('Y1 — la feuille, dans l’ordre où on se pose la question', () => {
     const cible = rendre(pourquoiDe('Y1'));
-    expect(textes(cible, '.feuille-t')).toEqual(['Pourquoi cette consigne']);
     expect(textes(cible, '.feuille-sous')).toEqual(['Développé Couché (Barre)']);
+    expect(textes(cible, '.pq-donc')).toEqual(['125\u00a0kg\u00a0\u00d7\u00a05, puis 130\u00a0kg\u00a0\u00d7\u00a04 sur la dernière série.']);
+    expect(cible.querySelector('.pq-donc').nextSibling.textContent).toMatch(/^Ton test à 130\u00a0kg a fait 3 reps/);
     expect(textes(cible, '.pq-sec')).toEqual(['Ta dernière séance, le 13\u00a0sept.']);
-    expect(textes(cible, '.pq-quoi')).toEqual(
-      ['20, 60, 100, 115', '125\u00a0kg\u00a0\u00d7\u00a04', '125\u00a0kg\u00a0\u00d7\u00a05', '130\u00a0kg\u00a0\u00d7\u00a03']);
-    expect(textes(cible, '.pq-role')).toEqual(
-      ['chauffes, ne comptent pas', 'ta charge de travail', 'ta charge de travail', 'test, au bas de ta zone']);
-    // Les quatre paragraphes, puis « Donc », le réglage et la fin : sept lignes.
-    const p = textes(cible, '.pq-p');
-    expect(p[0]).toMatch(/^Ta zone/);
+    expect(textes(cible, '.pq-faites')).toEqual(['125\u00a0kg\u00a0\u00d7\u00a04 \u00b7 125\u00a0\u00d7\u00a05 \u00b7 130\u00a0\u00d7\u00a03']);
+    const p = [...cible.children].filter((n) => n.classList.contains('pq-p')).map((n) => n.textContent);
     expect(p[1]).toMatch(/^Ta charge de travail\u00a0: 125\u00a0kg/);
-    expect(p[2]).toMatch(/^Ton test à 130\u00a0kg a fait 3 reps/);
-    expect(textes(cible, '.pq-p.fort')).toEqual(
-      ['Donc 125\u00a0kg\u00a0\u00d7\u00a05, puis 130\u00a0kg\u00a0\u00d7\u00a04 sur la dernière série.']);
     expect(p[p.length - 1]).toBe('Tu peux toujours taper autre chose\u00a0: ta saisie fait foi.');
+    expect(cible.textContent).not.toMatch(/Donc|test, au bas de ta zone/);
   });
 
-  test('DISCRIMINANT — les chauffes sont GRISÉES, les séries qui comptent ne le sont pas', () => {
+  test('la zone, la chauffe et les sources sont fermées, rien n’est perdu ; la section demandée s’ouvre', () => {
     const cible = rendre(pourquoiDe('Y1'));
-    const muets = [...cible.querySelectorAll('.pq-ligne')].map((n) => n.classList.contains('muet'));
-    expect(muets).toEqual([true, false, false, false]);
+    const plis = [...cible.querySelectorAll('.pq-plis > details')];
+    expect(plis.map((d) => [d.querySelector('summary').textContent, d.open])).toEqual([['Ma zone et mes séries', false], ['La chauffe', false], ['D’où ça vient', false]]);
+    expect(plis[0].textContent).toContain('Ta zone');
+    expect(plis[1].textContent).toContain('La dernière fois\u00a0: 20, 60, 100, 115.');
+    const c2 = document.createElement('div');
+    Rendu().rendreFeuillePourquoi(c2, { nom: 'x', pourquoi: pourquoiDe('Y1'), section: 'chauffe', surProfil: () => {} });
+    expect([...c2.querySelectorAll('.pq-plis > details')].map((d) => d.open)).toEqual([false, true, false]);
   });
 
   test('« Profil » est un LIEN, et il y va', () => {
@@ -965,19 +965,19 @@ describe('la feuille « Pourquoi » (ECRAN-SAISIE §3.10)', () => {
   // proposer » est parti : ce silence n'arrive plus que sur un contrat brut.
   test('en silence (contrat brut), la feuille dit la séance — et plus un mot du moteur', () => {
     const cible = rendre(pourquoiDe('N15'));
-    expect(textes(cible, '.pq-quoi')).toHaveLength(3);
-    expect(textes(cible, '.pq-role')).toEqual(['', '', '']);
+    expect(textes(cible, '.pq-faites')).toHaveLength(1);
+    expect(textes(cible, '.pq-faites')[0].split(' \u00b7 ')).toHaveLength(3);
     expect(textes(cible, '.pq-p')).toEqual([
       'Tu peux toujours taper autre chose\u00a0: ta saisie fait foi.'
     ]);
     expect(cible.querySelector('.lien-profil')).toBeNull();
-    expect(textes(cible, '.pq-p.fort')).toEqual([]);
+    expect(textes(cible, '.pq-donc')).toEqual([]);
   });
 
   test('première fois : pas même une séance à montrer', () => {
     const cible = rendre(pourquoiDe('N14'));
     expect(textes(cible, '.pq-sec')).toEqual([]);
-    expect(textes(cible, '.pq-ligne')).toEqual([]);
+    expect(textes(cible, '.pq-faites')).toEqual([]);
     expect(textes(cible, '.pq-p')[0]).toBe('Rien avant aujourd\'hui\u00a0: ce que tu notes servira de départ.');
   });
 });

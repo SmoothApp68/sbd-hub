@@ -41,16 +41,15 @@ describe('M22 — Programme, sans aucune routine', () => {
 describe('M26 — le bonhomme des muscles', () => {
   const carte = (x) => Rendu.rendreBonhomme(document.createElement('div'), Object.assign({ libelles: Semaine.LIBELLES_MUSCLE, sexe: 'homme',
     volume: { deltoide_lateral: 6, deltoide_anterieur: 5, deltoide_posterieur: 2, grand_dorsal: 7 } }, x));
-  test('le haut de l’échelle nomme la partie qu’il mesure ; sans série, aucun nom', () => {
-    expect(carte().querySelector('.bh-legende').lastChild.textContent).toBe('Épaules : 13 séries');
+  test('le haut de l’échelle nomme la partie qu’il mesure sur une séance ; sur « Volume par muscle », le nombre seul (le relevé dessous dit le groupe)', () => {
+    expect(carte({ travailles: true }).querySelector('.bh-legende').lastChild.textContent).toBe('Épaules : 13 séries');
+    expect(carte().querySelector('.bh-legende').lastChild.textContent).toBe('13 séries');
     expect(carte({ volume: {} }).querySelector('.bh-legende').lastChild.textContent).toBe('0 série');
   });
-  test('une séance : ses muscles seulement, et pas de choix Homme / Femme', () => {
+  test('une séance : ses muscles ; « Volume par muscle » : le dessin seul, le relevé par groupes est dessous', () => {
     const c = carte({ travailles: true });
     expect(c.querySelectorAll('.bh-liste li').length).toBe(4);
-    expect(c.querySelector('.bh-sexe')).toBeNull();
-    expect(carte({ surSexe: rien }).querySelectorAll('.bh-liste li').length).toBe(18);
-    expect(carte({ surSexe: rien }).querySelector('.bh-sexe')).not.toBeNull();
+    expect(carte().querySelector('.bh-liste,.bh-sous,.eq-titre')).toBeNull();
   });
   test('la silhouette : le choix de l’appareil, sinon le profil, sinon celle par défaut', () => {
     const lue = (stock, sexe) => bac(['silhouetteDite', 'lireSilhouette'], { racine: { localStorage: { getItem: () => stock } }, CLE_SILHOUETTE: 'x', Silhouettes, profil: { sexe } }).lireSilhouette();

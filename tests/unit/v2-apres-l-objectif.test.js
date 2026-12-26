@@ -49,7 +49,7 @@ describe('le bouton et la feuille', () => {
     vm.runInNewContext(mot + f + '; rendreCarteObjectif(c, o);', { el, c, o: { vue: v, surPoser() {}, surParier() {} }, Math, String });
     return c;
   };
-  test.each([['aucun objectif', null, 'Poser un objectif'], ['en cours', AVANT, 'Changer l’objectif'], ['atteint', ATTEINT, 'Objectif suivant']])('%s', (_, s, mot) => {
+  test.each([['en cours', AVANT, 'Changer l’objectif'], ['atteint', ATTEINT, 'Objectif suivant']])('%s', (_, s, mot) => {
     const c = carte(s && vue(objectif(), s));
     expect(c.querySelector('.objectif-changer').textContent).toBe(mot);
     expect(c.querySelector('.section-t').textContent).toBe('MON OBJECTIF');

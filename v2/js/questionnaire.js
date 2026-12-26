@@ -276,7 +276,8 @@
   // quelque part ? « Hevy ou Strong » = `import`, « Non » = `non_note`. (« Dans mes notes » retiré le 05/11/2026, 243.)
   var COMMENCE = 'commence', NOTEES_IMPORT = 'import', NOTEES_NON = 'non';
   function depuisDe(p) {
-    if (p.historique_declare === 'debutant') return COMMENCE;
+    // « Je commence » ne vaut que tant que la durée le dit encore : passé un an, ou sorti du coaching de débutant, c'est la durée qui parle.
+    if (p.historique_declare === 'debutant' && (!p.anciennete || p.anciennete === Profil().ANCIENNETE_DEBUTANT) && !p.debutant_fin) return COMMENCE;
     return Profil().libelleDe(Profil().ANCIENNETES, p.anciennete) ? p.anciennete : null;
   }
   function noteesDe(p) {
@@ -1589,7 +1590,7 @@
     SEXE: SEXE, SPORT: SPORT, REPOSER: REPOSER, questionManque: questionManque, questionsAReposer: questionsAReposer, questionsVues: questionsVues, questionsRemises: questionsRemises, cleDeQuestion: cleDeQuestion,
     questionsPassees: questionsPassees, motsDesQuestions: motsDesQuestions, phraseDesQuestionsRemises: phraseDesQuestionsRemises,
     QUESTIONS_NOTEES: QUESTIONS_NOTEES, REFUS_NOTE: REFUS_NOTE, QUESTIONS_ECARTEES: QUESTIONS_ECARTEES, reponsesAReposer: reponsesAReposer, reponsesDuRefus: reponsesDuRefus, apresSaisie: apresSaisie,
-    ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, SALLE: SALLE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,
+    ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, depuisDe: depuisDe, SALLE: SALLE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,
     seriesRecentes: seriesRecentes, phraseDeLaSalle: phraseDeLaSalle, phraseDeLaPremiereSeance: phraseDeLaPremiereSeance,
     TOI: TOI, BUT: BUT, DEPART: DEPART, TRACTIONS: TRACTIONS, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT, VOLUME: VOLUME, ISOLATIONS: ISOLATIONS, SUPERSETS: SUPERSETS,
     COACH: COACH, RECAP: RECAP,

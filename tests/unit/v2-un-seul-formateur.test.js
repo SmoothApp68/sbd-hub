@@ -84,15 +84,17 @@ describe('I197 — une charge s’écrit par `Modele.kgTexte` (F-02)', () => {
 
 describe('I198 — un volume s’écrit par `Modele.tonnesTexte` (F-01)', () => {
   test('les cas limites : 0, 50 kg, 1000, 12 345,6, 123 456, 1 234 567, vides', () => {
-    expect(Modele.tonnesTexte(0)).toBe('0' + N + 't');
-    expect(Modele.tonnesTexte(50)).toBe('0,1' + N + 't');
+    expect(Modele.tonnesTexte(0)).toBe('0' + N + 'kg');
+    expect(Modele.tonnesTexte(45)).toBe('45' + N + 'kg');   // 26/12/2026 : sous une tonne, des kilos (jamais « 0 t »)
+    expect(Modele.tonnesTexte(999.4)).toBe('999' + N + 'kg');
+    expect(Modele.tonnesTexte(999.6)).toBe('1' + N + 't');
     expect(Modele.tonnesTexte(1000)).toBe('1' + N + 't');
     expect(Modele.tonnesTexte(12345.6)).toBe('12,3' + N + 't');
     expect(Modele.tonnesTexte(123456)).toBe('123,5' + N + 't');
     expect(Modele.tonnesTexte(1234567)).toBe('1' + F + '234,6' + N + 't');
-    expect(Modele.tonnesTexte(null)).toBe('0' + N + 't');
-    expect(Modele.tonnesTexte(NaN)).toBe('0' + N + 't');
-    expect(Modele.tonnesTexte('abc')).toBe('0' + N + 't');
+    expect(Modele.tonnesTexte(null)).toBe('0' + N + 'kg');
+    expect(Modele.tonnesTexte(NaN)).toBe('0' + N + 'kg');
+    expect(Modele.tonnesTexte('abc')).toBe('0' + N + 'kg');
     expect(Modele.tonnesValeur(12345.6)).toBe(12.3);
     expect(Modele.tonnesValeur(123456)).toBe(123.5);
   });

@@ -9559,7 +9559,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     const f1 = await feuilleCommeLaGrille('proposition affichée');
     ok('[U6] la ligne 2 est dite « proposée après » la série 1, à la charge proposée',
-      f1.length >= 1 && /proposée par le coach · proposée après /.test(f1[0]) && !/\./.test(f1.join(' ')), nb(f1));
+      f1.length >= 1 && / · proposée après /.test(f1[0]) && !/\./.test(f1.join(' ')), nb(f1));
     const phProp = await (await ligne(1)).$$eval('input', (l) => l.map((x) => x.placeholder));
     const cProp = Number(String(phProp[0]).replace(',', '.')), vProp = Number(String(phProp[1]).split('-')[0]);
     await saisirSerie(1, cProp, vProp);
@@ -28674,7 +28674,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await feuilleOuverte();
     const feuille154 = sp154(await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu')).map((x) => x.textContent).join(' | ')));
     ok('[EV154] la raison de l’essai (« À 40 kg, il t’en restait encore 3 ou plus ») est à la feuille « Pourquoi ? »',
-      /À 40 kg, il t’en restait encore 3 ou plus : j’essaie 42,5 kg/.test(feuille154), feuille154.slice(0, 400));
+      /À 40 kg, il t’en restait encore 3 ou plus : j’essaie ≈ 42,5 kg/.test(feuille154), feuille154.slice(0, 400));
     await page.evaluate(() => { const b = document.querySelector('#btn-fermer-feuille'); if (b) b.click(); });
     await feuilleFermee();
     await abandonner();
@@ -29018,8 +29018,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.evaluate(() => { const b = document.querySelector('#btn-fermer-feuille'); if (b) b.click(); });
     await feuilleFermee();
     // 02/12/2026 : « × 8 » et non « × 6 » — l'exercice (un seul muscle principal, aucun secondaire) est une ISOLATION pour le moteur (`estIsolation`) : le plancher du gros cran est 8 (MOTEUR §9.7 bis, delta 02/12/2026).
-    ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et la feuille dit « Deux séances de suite, 30 kg × 12 au haut de ta zone »',
-      a2.dit === null && /Deux séances de suite, 30 kg × 12 au haut de ta zone, sans la marge visée : on teste le cran au-dessus\./.test(sp169(a2.feuille)) &&
+    ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et la feuille dit « Deux séances de suite à 12 reps à 30 kg, même si ça force »',
+      a2.dit === null && /Deux séances de suite à 12 reps à 30 kg, même si ça force : j’essaie ≈ 32,5 kg/.test(sp169(a2.feuille)) &&
         a2.jaune.some((t) => /32,5/.test(sp169(t))), JSON.stringify(a2));
     const v169 = await page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;

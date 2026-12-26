@@ -369,12 +369,12 @@ describe('l’écran', () => {
   function accueil(o) {
     const noeud = document.createElement('div'), ecrits = [];
     const ctx = { Accueil: require('../../v2/js/accueil.js'), Profil, Moteur: M, Modele: window.THModele, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => o.equilibre || null }, Date,
-      seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, placeRepondue: false, niveauDeLAccueil: () => null, bilanDeLAccueil: () => null, faitEquilibre: o.fait || null, garde: { active: false },
+      seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, accueilPret: () => true, placeEnMemoire: () => null, garderLaPlace() {}, niveauDeLAccueil: () => null, bilanDeLAccueil: () => null, faitEquilibre: o.fait || null, garde: { active: false },
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' },
       // Ce que le coach dosera (`chargesADoser`, jouée plus bas sur le vrai code) : ici, la réponse seule.
       chargesADoser: () => (o.sansCharge === true ? { doses: 0, charges: 0 } : o.doses || { doses: 4, charges: 4 }),
       faits: { debutsDesSeances: () => o.debuts }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
-      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, questionsDuJour: () => [], programmeDeLInscriptionAProposer: () => null, programmeAProposer: () => null, questionDuDossier: () => null, pointAMontrerSurLAccueil: () => null, prioriteAProposer: () => null, descentesAProposer: () => null, pointDeLaPrioriteAMontrer: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
+      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, questionsDuJour: () => [], programmeDeLInscriptionAProposer: () => null, programmeAProposer: () => null, questionDuDossier: () => null, pointAMontrerSurLAccueil: () => null, prioriteAProposer: () => null, descentesAProposer: () => null, pointDeLaPriorite: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
       afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();

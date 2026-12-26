@@ -105,7 +105,7 @@ describe('le cas réel : le tapis, en début de séance, sur 3 routines', () => 
       expect(c[0].propositions[0].routines.slice().sort()).toEqual(['ba', 'bb', 'hb']);
       expect(Eq.verifierGestes(e, a)).toEqual([]);
       // L'accueil : la même carte, le fait en une phrase, le détail replié.
-      const acc = Eq.carteDeLAccueil(a, {}, '2026-11-16', { routinesPretes: true });
+      const acc = Eq.carteDeLAccueil(a, { routinesPretes: true });
       expect(acc.carte).toBe(c[0]);
       expect(acc.fait).toBe('Tu as retiré Tapis de course, en début de séance, 4 fois sur tes 4 dernières séances qui le prévoient.');
       expect(acc.detail).toEqual(['2 en « Bas A », 1 en « Bas B », 1 en « Haut B ».', 'Je peux l’enlever de ces 3 routines.']);

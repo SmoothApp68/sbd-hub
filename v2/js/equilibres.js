@@ -1786,25 +1786,14 @@
   // Elle remplace la ligne « Voir mes équilibres » : sous « Prochaine séance », UNE carte, la première qui PARLE de
   // `analyse.cartes` (l'ordre des familles), LE MÊME OBJET que dans « Ton parcours » (I215). « N autres › » : les cartes qui
   // parlent, comptées AVANT le plafond du réglage (sinon jamais en Prudent), moins celle-ci. Aucune carte (I214) : en séance, en
-  // « Juste un carnet », avant que les routines soient chargées, un jour où l'annonce du niveau parle, un jour où une carte a
-  // reçu une réponse datée (une par jour) ; jamais une carte de geste sur un exercice qu'une carte de variation de bloc
+  // « Juste un carnet », avant que les routines soient chargées (son rang, et une carte par jour : `THAccueil`, 26/12/2026) ; jamais une carte de geste sur un exercice qu'une carte de variation de bloc
   // ouverte touche la même semaine (I145-I146 : une voix). Pur : l'écran lit, il ne décide rien.
   var TETE_DE_L_ACCUEIL = TITRE_DU_COACH;
-  // Le jour d'une réponse datée (`{ r, le }`), dans `cartes_semaine` : les cartes de la semaine ET les gestes de la routine.
-  function repondueLe(cartes, jour) {
-    var c = cartes && typeof cartes === 'object' && !Array.isArray(cartes) ? cartes : {};
-    return !!jour && Object.keys(c).some(function (k) {
-      var v = c[k];
-      return !!v && typeof v === 'object' && !Array.isArray(v) && typeof v.r === 'string' && String(v.le || '').slice(0, 10) === String(jour).slice(0, 10);
-    });
-  }
-  function enLaissePourLAccueil(analyse, cartes, jour, contexte) {
+  function enLaissePourLAccueil(analyse, contexte) {
     var x = contexte || {};
     if (!analyse || analyse.etat === 'carnet') return 'carnet';
     if (x.enSeance) return 'seance';
     if (x.routinesPretes !== true) return 'routines';
-    if (x.niveauParle) return 'niveau';
-    if (repondueLe(cartes, jour)) return 'repondue';
     return null;
   }
   // Ce que l'accueil dit d'une carte : le fait en UNE phrase, et le détail replié (« Détail »).
@@ -1819,8 +1808,8 @@
     }
     return { fait: c.court || c.fait, detail: c.detailAccueil || detail };
   }
-  function carteDeLAccueil(analyse, cartes, jour, contexte) {
-    if (enLaissePourLAccueil(analyse, cartes, jour, contexte)) return null;
+  function carteDeLAccueil(analyse, contexte) {
+    if (enLaissePourLAccueil(analyse, contexte)) return null;
     var exclus = liste(contexte && contexte.variations);
     var dispo = liste(analyse.cartes).filter(function (c) {
       return c && !(c.kind === 'geste' && c.geste && contient(exclus, c.geste.slug));
@@ -1833,7 +1822,7 @@
     return { carte: c, tete: TETE_DE_L_ACCUEIL, fait: t.fait, detail: t.detail, autres: Math.max(0, tous - horsAccueil - 1) };
   }
   // I214 et I215, relus à part : rend la liste des fautes.
-  function verifierCarteDeLAccueil(analyse, cartes, jour, contexte, resultat) {
+  function verifierCarteDeLAccueil(analyse, contexte, resultat) {
     var fautes = [];
     if (resultat === null || resultat === undefined) return fautes;
     if (Array.isArray(resultat)) fautes.push('I214 : plusieurs cartes sur l’accueil');
@@ -1841,12 +1830,6 @@
     if (!analyse || analyse.etat === 'carnet') fautes.push('I214 : une carte en « Juste un carnet »');
     if (x.enSeance) fautes.push('I214 : une carte en séance');
     if (x.routinesPretes !== true) fautes.push('I214 : une carte avant les routines');
-    if (x.niveauParle) fautes.push('I214 : une carte le jour du niveau');
-    var c = cartes && typeof cartes === 'object' ? cartes : {};
-    Object.keys(c).forEach(function (k) {
-      var v = c[k];
-      if (v && typeof v === 'object' && v.r && String(v.le || '').slice(0, 10) === String(jour || '').slice(0, 10)) fautes.push('I214 : ' + k + ' a reçu sa réponse aujourd’hui');
-    });
     if (resultat && liste(analyse && analyse.cartes).indexOf(resultat.carte) < 0) fautes.push('I215 : la carte de l’accueil n’est pas celle de « Ton parcours »');
     if (resultat && resultat.carte && resultat.carte.kind === 'geste' && resultat.carte.geste && contient(x.variations, resultat.carte.geste.slug)) {
       fautes.push('I214 : ' + resultat.carte.cle + ' parle avec une carte de variation du bloc');
@@ -2008,7 +1991,6 @@
     reponseAuGesteDatee: reponseAuGesteDatee,
     carteDeLAccueil: carteDeLAccueil,
     verifierCarteDeLAccueil: verifierCarteDeLAccueil,
-    repondueLe: repondueLe,
     finDuSilence: finDuSilence,
     phraseDuSilence: phraseDuSilence,
     reponseAuGesteDe: reponseAuGesteDe,

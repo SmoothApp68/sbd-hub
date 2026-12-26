@@ -44,7 +44,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     if (muet) await page.route(muet, () => {});   // le réseau pend : ni réponse, ni échec
     await page.goto('http://localhost:' + port + '/film-banc');
     if (essai !== undefined) await page.evaluate(([w, e]) => { window.FERME = 0; window.ET = window.THAnnee.ouvrirLeWinterArc(document.getElementById('annee'), { faits: w, essai: e, surSortie: () => { window.FERME++; }, surRepli: (r) => { window.REPLI = r; } }); }, [vue, essai]);
-    else await page.evaluate((v) => { window.FERME = 0; v.surFermer = () => { window.FERME++; }; window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), v); }, vue);
+    else await page.evaluate((v) => { window.FERME = 0; v.surFermer = () => { window.FERME++; }; window.PARTIS = []; v.liens = { general: 'https://app.test', inviter: () => Promise.resolve('https://app.test/i/JETON'), partie: () => window.PARTIS.push('partie'), copier: () => { window.PARTIS.push('copier'); return Promise.resolve(); } }; window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), v); }, vue);
     return { ctx, page, erreurs, lus, film: () => page.frames().find((f) => f !== page.mainFrame() && f.url() === 'about:srcdoc') };
   };
   const enEcrans = (page, delai) => page.waitForFunction(() => window.ET.interne && window.ET.interne.etat && document.getElementById('annee').dataset.ecran !== 'film', null, { timeout: delai }).then(() => true, () => false);
@@ -60,6 +60,10 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     const vues = await f.evaluate(() => { const c = document.getElementById('c'); Film.taille(180, 390); return Film.CHAPITRES.map((x) => { Film.dessiner(x.photo); return { cle: x.cle, url: c.toDataURL('image/jpeg', .8) }; }); });
     verifier(vues.map((v) => v.cle).join(' ') === 'ouverture tonnes muscle avance medailles charge plaque', 'les sept chapitres des écrans d’avant, sous le même nom', vues.map((v) => v.cle).join(' '));
     verifier(vues.every((v) => v.url.length > 6000) && new Set(vues.map((v) => v.url)).size === 7, 'chaque chapitre dessine son image', vues.map((v) => v.url.length).join(' '));
+    // la signature : en grand sur le dernier écran ; en petit sur ce qui se partage, jamais les deux
+    const signe = await f.evaluate(() => { const ecrire = CanvasRenderingContext2D.prototype.fillText; let n = 0; CanvasRenderingContext2D.prototype.fillText = function (x) { if (x === 'Train') n++; return ecrire.apply(this, arguments); }; Film.taille(180, 320);
+      const noms = (faire) => Film.CHAPITRES.map((x) => { n = 0; Film.dessiner(1); n = 0; faire(x.photo); return n; }).join(''), ecran = noms((t) => Film.dessiner(t)); Signature.partage = true; const partage = noms((t) => LecteurDuFilm.signer(t)); Signature.partage = false; CanvasRenderingContext2D.prototype.fillText = ecrire; return ecran + ' ' + partage; });
+    verifier(signe === '0000001 1111111', 'l’app signe le dernier écran en grand, et chaque image partagée une seule fois', signe);
     if (CAPTURES) vues.forEach((v) => fs.writeFileSync(path.join(CAPTURES, v.cle + '.jpg'), Buffer.from(v.url.split(',')[1], 'base64')));
     const debutDuSon = await f.evaluate(async () => { const p = await Son.fabriquer(), d = p.getChannelData(0), n = p.sampleRate / 2; let s = 0; for (let i = 0; i < n; i++) s += d[i] * d[i]; return Math.round(10 * Math.log10(s / n)); });
     verifier(debutDuSon > -32, 'la musique s’entend dès la première demi-seconde', debutDuSon + ' dB');
@@ -73,7 +77,18 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     verifier(await f.waitForFunction(() => { const n = document.getElementById('note'); return !n.hidden && /^408 séries/.test(n.textContent) && LecteurDuFilm.etat().t > 5.8; }, null, { timeout: 30000 }).then(() => true, () => false), 'l’écran des tonnes dit les séries qui n’y sont pas');
     if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, 'note.png') });
     await f.evaluate(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); });
-    await f.click('#bpart'); await f.click('#pimage'); await f.waitForSelector('#envoyer:not([hidden])', { timeout: 60000 });
+    await f.click('#bpart'); await f.click('#pimage'); await f.waitForSelector('#envois:not([hidden]) #envoyer', { timeout: 60000 });
+    if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, 'envois.png') });
+    verifier(await f.evaluate(() => [...document.querySelectorAll('#envois button')].map((x) => x.textContent).join('|')) === 'Envoyer à un ami|Publier en story|Copier le lien', 'prêt : à un ami, en story, ou le lien seul');
+    await f.click('#copier');
+    verifier(await f.waitForFunction(() => document.getElementById('copier').textContent === 'Lien copié', null, { timeout: 5000 }).then(() => true, () => false) && await b.page.evaluate(() => window.PARTIS.join()) === 'copier', '« Copier le lien » copie le lien général');
+    // un téléphone qui sait partager : ce qui part avec le fichier, selon le bouton
+    await b.page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true }); Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { window.PARTIS.push(d.text); return Promise.resolve(); } }); });
+    await f.click('#envoyer'); await b.page.waitForFunction(() => window.PARTIS.length >= 3, null, { timeout: 5000 }).catch(() => {});
+    await f.click('#publier'); await b.page.waitForFunction(() => window.PARTIS.length >= 4, null, { timeout: 5000 }).catch(() => {});
+    const partis = await b.page.evaluate(() => window.PARTIS.slice(1).join(' ~ '));
+    verifier(partis === 'Mon année 2026. Je t’invite sur Trainbase :\nhttps://app.test/i/JETON ~ partie ~ Mon année 2026.\nhttps://app.test', 'à un ami part l’invitation, en story le lien général', partis);
+    await b.page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false }); });
     const [recu] = await Promise.all([b.page.waitForEvent('download', { timeout: 20000 }), f.click('#envoyer')]);
     verifier(recu.suggestedFilename() === 'trainbase-annee-2026-ouverture.png' && await f.waitForFunction(() => /Enregistré/.test(document.getElementById('fdit').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'l’image part par l’app, et le film le dit', recu.suggestedFilename());
     const clip = await f.evaluate(async () => { Film.taille(144, 256); const x = await LecteurDuFilm.video(1, 1.5, 5e5, () => {}); return { nom: x.nom, octets: x.data.size }; }).catch((e) => ({ nom: String(e), octets: 0 }));

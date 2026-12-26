@@ -599,6 +599,7 @@
     var e = prep.e, cat = prep.cat, fiche = slug ? cat[slug] : null;
     if (!fiche) return null;
     var cote = coteDeLexercice(fiche), prim = liste(fiche.muscles_primaires);
+    if (prim.some(function (m) { return liste(e.sansAjout).indexOf(m) >= 0; })) return null;   // retiré exprès (« Mon sport d'abord ») : on ne propose pas de le remettre
     var reps = repsHabituelles(prep, slug);
     if (reps === null) return null;
     var seances = seancesDePrep(prep);

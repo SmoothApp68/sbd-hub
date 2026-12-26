@@ -44,6 +44,18 @@ describe('271 — le corps et les exercices (mouvements/)', () => {
     expect(gltf.asset.copyright).toMatch(/Z-Anatomy[\s\S]*CC BY-SA 4\.0/);
   });
 
+  test('le grand dorsal descend des deux côtés jusqu’au bas du dos, en laissant voir au milieu les muscles du bas du dos', () => {
+    const corps = require('../../v2-atelier/animations/fabrique/corps.js').lireCorps();
+    const m = corps.maillages.muscles, gd = corps.muscles.indexOf('grand_dorsal');
+    [1, -1].forEach((cote) => {
+      const L = m.sommets.filter((s, i) => m.muscle[i] === gd && s[2] * cote > 0);
+      expect(Math.min(...L.map((s) => s[1]))).toBeLessThan(100);        // le dessus du bassin ; il s'arrêtait net à 115 cm
+      const bas = L.filter((s) => s[1] < 105).map((s) => Math.abs(s[2]));
+      expect(Math.min(...bas)).toBeGreaterThan(4);
+    });
+    expect(() => require('../../v2-atelier/animations/fabrique/prolonger-grand-dorsal.js').prolonger(path.join(V2, 'mouvements/corps-glb.json'))).toThrow(/déjà prolongé/);
+  });
+
   test('chaque exercice : format 8, clé = nom du fichier, AUCUN muscle (ils viennent du catalogue de l’app)', () => {
     const ex = fichiers.filter((f) => f !== 'corps-glb.json');
     expect(ex.length).toBeGreaterThan(0);

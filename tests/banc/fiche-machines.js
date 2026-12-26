@@ -34,6 +34,15 @@ const CAT = [
 const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routine: CAT.slice(0, 3).map((x) => ({ slug: x.slug, series: 2, reps: 10, repos: 90 })),
   profil: Object.assign({ anciennete: 'moins_1_an', historique_declare: 'debutant', seances_par_semaine: 2, date_naissance: '1995-05-12', objectif: 'forme', materiel: 'salle_complete', programme_construit_dossier: 'Mon programme' }, profil) });
 
+// La séance d'après d'un programme de deux : la presse y revient (« fin »), ou rien (« finneuf »).
+const secondeSeance = (r, qui) => {
+  const cle = r.routine_exercises ? 'routine_exercises' : 'exercices', b = JSON.parse(JSON.stringify(r)), id = (n) => 'fb000000-0000-4000-8000-00000000000' + n;
+  b[cle] = b[cle].slice(0, 2).map((x, i) => Object.assign(x, { id: id(i + 1), routine_id: id(9), note: null }));
+  b[cle][1].exercise_slug = 'squat_goblet_haltere';
+  if (qui === 'finneuf') b[cle][0].exercise_slug = 'presse_cuisses_verticale_machine';
+  return Object.assign(b, { id: id(9), nom: 'Corps entier B', rang: Number(r.rang || 0) + 1 });
+};
+
 (async () => {
   const rendre = await Verrou.prendre();
   const serveur = creer({ racine: path.join(R, 'v2'), gzip: true });
@@ -51,7 +60,7 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
       if (FauxRoutines.FONCTIONS.indexOf(f) < 0) {
         if (f === 'routines' && route.request().method() === 'GET' && routines.length) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(routines) });
         if (f === 'routines' && route.request().method() === 'GET') {
-          await servir({ request: () => route.request(), fulfill: (r) => { const l = JSON.parse(r.body); (l[0].routine_exercises || l[0].exercices)[0].note = 'Ma presse, au fond'; l[0].dossier = 'Mon programme'; l.forEach((x) => routines.push(x)); return route.fulfill(Object.assign({}, r, { body: JSON.stringify(l) })); } });
+          await servir({ request: () => route.request(), fulfill: (r) => { const l = JSON.parse(r.body); (l[0].routine_exercises || l[0].exercices)[0].note = 'Ma presse, au fond'; l[0].dossier = 'Mon programme'; if (qui.indexOf('fin') === 0) l.push(secondeSeance(l[0], qui)); l.forEach((x) => routines.push(x)); return route.fulfill(Object.assign({}, r, { body: JSON.stringify(l) })); } });
           return;
         }
         return servir(route);
@@ -232,6 +241,23 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
       const annule = pg.locator('#toast-seance button', { hasText: 'Annuler' });
       if (await annule.count()) { await x.valider(); verifier(await annule.count() === 0, x.nom + 'une série faite : « Annuler » s’en va'); }
       await x.fermer();
+    }
+    // 26/12/2026 — la séance d'après, dite à la fin (specs/deltas/2026-12-26-la-suite-en-fin-de-seance.md).
+    const NOTE = { notes_exercices: { 'presse_a_cuisses:reglage': { texte: 'Siège 4', a: '2026-12-20T10:00:00Z' } } };
+    for (const [qui, largeur, profil, attendu] of [['fin', 390, NOTE, 'Presse à Cuisses revient dans Corps entier B, avec tes notes.'], ['fin', 360, {}, 'Presse à Cuisses revient dans Corps entier B.'],
+      ['finneuf', 390, {}, 'Prochaine séance : Corps entier B. Deux exercices nouveaux.'], ['fincarnet', 390, { intention: 'entretien' }, null]]) {
+      const z = await ouvrir(qui, largeur, profil), zp = z.page, cases = zp.locator('#vue-seance .ligne-serie').first().locator('input:visible');
+      for (let i = 0; i < 2; i++) await cases.nth(i).fill(i ? '10' : '40');
+      await z.valider();
+      await zp.locator('#btn-terminer-bas').click();
+      await zp.locator('button', { hasText: 'Enregistrer la séance' }).first().click();
+      await zp.locator('#toast-recap button').first().click({ timeout: 30000 });
+      await zp.locator('#recap-corps .recap-tuiles').waitFor({ timeout: 30000 });
+      const dit = await zp.locator('.recap-suite').allTextContents();
+      verifier(attendu === null ? !dit.length : dit.length === 1 && sain(dit[0]) === attendu, z.nom + (attendu ? 'le récap dit la séance d’après' : '« Juste un carnet » : rien'), JSON.stringify(dit));
+      verifier(await zp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), z.nom + 'le récap ne déborde pas');
+      if (CAPTURES) await zp.screenshot({ path: path.join(CAPTURES, qui + '-' + largeur + '.png') });
+      await z.fermer();
     }
     const m = await ouvrir('maison', 390, { materiel: 'maison_equipee' }, premiere(false));
     await m.fermer();

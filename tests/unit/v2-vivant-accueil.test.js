@@ -241,13 +241,13 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
     const ctx = {
       Moteur: window.THMoteur, Profil: window.THProfil, Routines, Deraille: { routineDuJour: () => null, etatDepuisLignes: () => null },
       Donnees: { monProfil: async () => ({ id: 'u1', intention: 'progresser', programme_construit_dossier: 'Mon programme' }) },
-      profil: null, routines: rs, local: { seances: [], blocs: [] }, ecranCourant: 'liste', Date, console, Object, Promise,
+      faits: { seancesDEntrainement: () => [] }, corpus: () => ({}), profil: null, routines: rs, local: { seances: [], blocs: [] }, ecranCourant: 'liste', Date, console, Object, Promise,
       generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false,
       userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, preparerLesFiches: rien, jeuSuitLeProfil: rien,
       parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
       rendreCoachDeLAccueil: rien, routineDeLaQuestion: () => null, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; },
-      programmeMuet: false, programmePriorite: false, programmeSuivi: null, prioriteMontree: () => false, programmes: 0, rendreSaisie() { ctx.programmes += 1; }
+      programmeMuet: false, programmePriorite: false, programmeSuivi: null, programmeSport: null, cleDeLAutreSport: () => null, sportDeLaPersonne: () => null, prioriteMontree: () => false, programmes: 0, rendreSaisie() { ctx.programmes += 1; }
     };
     vm.createContext(ctx);
     ['reponsesDesCartes', 'dossierSuivi', 'dossierSuiviMontre', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));

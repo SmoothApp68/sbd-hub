@@ -120,7 +120,9 @@ function profilEcran(profil, options) {
     // 23/12/2026 — « Notifications » : le groupe absent (la clé publique vide) ; son contenu a ses tests (`v2-push`).
     groupeDesNotifications: () => null, chargerLesNotifications: () => {},
     sectionNotesIA: () => null,
-    sectionParlerAuCoach: () => null
+    sectionParlerAuCoach: () => null,
+    // 26/12/2026 — « Un autre sport à côté » a ses tests (`v2-autre-sport-ecran`).
+    ligneDuSportAuProfil: () => null
   };
   vm.createContext(ctx);
   vm.runInContext(extraire('jeuAllume'), ctx);

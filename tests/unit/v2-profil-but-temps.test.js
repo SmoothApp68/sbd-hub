@@ -24,6 +24,7 @@ require('../../v2/js/modele.js');
 require('../../v2/js/moteur.js');   // `Profil.aideObjectif` lit `Moteur.ZONES`
 require('../../v2/js/semaine.js');
 require('../../v2/js/periode.js');
+require('../../v2/js/autre-sport.js');
 const Profil = require('../../v2/js/profil.js');
 const { profilEcran } = require('./aide-profil-ecran.js');
 

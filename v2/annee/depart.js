@@ -42,7 +42,7 @@
   var MONTEE = ['ascension-decor', 'ascension', 'ascension-son'];
   // la montagne est une image et un chemin : ni le relief ni le ciel des deux autres paysages
   function escale(e) { return !e ? [] : (e.decor === 'montagne' ? ['sommets'] : ['escale']).concat('escale-' + e.decor, 'escale-son'); }
-  function scenes(f) { var m = f.montee || f.genre === 'tractions'; return SCENES[f.genre](f).concat(escale(f.escale), m ? MONTEE : [], m || f.escale ? ['montage'] : [], 'lecteur').map(function (n) { return '/annee/' + n + '.js'; }); }
+  function scenes(f) { var m = f.montee || f.genre === 'tractions'; return ['signature'].concat(SCENES[f.genre](f), escale(f.escale), m ? MONTEE : [], m || f.escale ? ['montage'] : [], 'lecteur').map(function (n) { return '/annee/' + n + '.js'; }); }
   document.getElementById('quitter').addEventListener('click', function () { window.versLApp('fermer'); });
   window.addEventListener('message', function recevoir(e) {
     if (e.source !== hote || !e.data || e.data.film !== 'faits') return; window.removeEventListener('message', recevoir);

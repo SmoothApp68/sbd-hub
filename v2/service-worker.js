@@ -83,12 +83,14 @@ const SHELL = [
   './js/assistant.js',
   './js/parler.js',
   './js/aide.js',
+  './js/arrivee.js',
   './js/reco.js',
   './js/notes-ia.js',
   './js/deraille.js',
   './js/equilibres.js',
   './js/seance-proposee.js',
   './js/priorite.js',
+  './js/autre-sport.js',
   './js/point.js',
   './js/fiches-machines.js',
   './js/tours.js',
@@ -131,6 +133,8 @@ const SHELL = [
   './js/ecran.js',
   // 271 — le module du mouvement (petit). Les bibliothèques, le corps et les exercices restent HORS coquille : à la demande.
   './js/mouvement.js',
+  // 26/12/2026 — la médaille en main : le module qui grave (petit) ; sa scène 3D (`medaille-scene.js`) et three restent hors coquille.
+  './js/medaille.js',
   './js/routeur.js',
   './js/sortie.js',
   './js/cache.js',

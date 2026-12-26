@@ -286,8 +286,28 @@
     };
   }
 
+  // 26/12/2026 — LA FIN D'UNE SÉANCE DE DÉBUTANT (specs/deltas/2026-12-26-la-suite-en-fin-de-seance.md) : ce qui revient dans la séance d'après, ou ce qu'elle a de neuf. Un fait et la suite.
+  // Elle se tait d'elle-même : seulement tant que la séance d'après n'a jamais été faite. Rien n'y compte ce qui a été sauté ou remplacé : un exercice pas fait n'est jamais nommé.
+  // `o` : { debutant, sansCoach (le coach se tait), suivante: { nom, dejaFaite, exercices: [{ slug, nom, neuf }] } ou `null`, faits: [les exercices faits aujourd'hui], notes: [ceux qui ont
+  // un réglage noté] }. `null` : rien à dire.
+  var REVIENNENT_DITS = 3;
+  function phraseDeLaSuite(o) {
+    var s = o && o.suivante;
+    if (!s || !s.nom || !(s.exercices || []).length || s.dejaFaite || o.debutant !== true || o.sansCoach) return null;
+    var M = racine.THModele, faits = o.faits || [], notes = o.notes || [];
+    var reviennent = s.exercices.filter(function (e) { return faits.indexOf(e.slug) >= 0; })
+      .filter(function (e, i, l) { return l.findIndex(function (x) { return x.nom === e.nom; }) === i; });
+    if (!reviennent.length) {
+      var neufs = s.exercices.filter(function (e) { return e.neuf; }).length, compte = M.enLettres(neufs);
+      return 'Prochaine séance : ' + s.nom + '.' + (neufs ? ' ' + compte.charAt(0).toUpperCase() + compte.slice(1) + (neufs > 1 ? ' exercices nouveaux.' : ' exercice nouveau.') : '');
+    }
+    var dits = reviennent.slice(0, REVIENNENT_DITS).map(function (e) { return e.nom; }), autres = reviennent.length - dits.length;
+    if (autres > 0) dits.push(M.enLettres(autres) + (autres > 1 ? ' autres' : ' autre'));
+    return M.enumerer(dits) + (reviennent.length > 1 ? ' reviennent' : ' revient') + ' dans ' + s.nom + (reviennent.some(function (e) { return notes.indexOf(e.slug) >= 0; }) ? ', avec tes notes.' : '.');
+  }
+
   var api = {
-    premiereSeance: premiereSeance, GESTES: GESTES, ASSEZ_POUR_UNE_PREMIERE: ASSEZ_POUR_UNE_PREMIERE,
+    phraseDeLaSuite: phraseDeLaSuite, premiereSeance: premiereSeance, GESTES: GESTES, ASSEZ_POUR_UNE_PREMIERE: ASSEZ_POUR_UNE_PREMIERE,
     AIDE: AIDE, REGLAGE_MAX: REGLAGE_MAX, FICHES: FICHES,
     aLaPlace: aLaPlace, memesMachines: memesMachines, sorties: sorties, motsDuProgramme: motsDuProgramme, gesteEnMots: gesteEnMots, NE_VA_PAS: NE_VA_PAS, A_LA_PLACE: A_LA_PLACE,
     ficheDe: ficheDe, choixDuModele: choixDuModele, plusieursModeles: plusieursModeles, piedsDe: piedsDe, imageDe: imageDe, etapesDe: etapesDe, etat: etat, exerciceQuiAttend: exerciceQuiAttend,

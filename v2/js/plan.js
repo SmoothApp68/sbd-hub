@@ -2093,6 +2093,12 @@
     // déclare la nature et l'objet de chaque chiffre (`THModele.capturer`), et
     // le plan garde les citations à côté du texte (`x.phrases`), pour I26.
     var V = Voix();
+    // 26/12/2026 — UNE PHRASE QUI NE SAIT PAS SE RÉDIGER N'EMPÊCHE JAMAIS LA SÉANCE DE S'OUVRIR : elle manque, les charges restent, et la panne se
+    // garde (`x.pannes`) : la vérification la rapporte (I26) et l'app la note au journal d'erreurs. Jamais avalée en silence.
+    var pannes = c.libelles && c.libelles.panne ? [c.libelles.panne] : [];
+    var rediger = function (fn) {
+      try { return V.capturer(fn); } catch (ex) { pannes.push(M.panneDe(ex)); return { texte: null, citations: [] }; }
+    };
     var disposition = r.planInitial.map(function (p) { return p && p.role === 'haut' ? 'haut' : 'ligne'; });
     // 179 (A-F-03) — LA CIBLE DU TEST DE L'EN-TÊTE EST CELLE DE LA LIGNE. Un test que « à fond » a retouché (20 kg × 8 → 20 kg × 7)
     // ne se cite plus à l'ancienne visée : « Si ça passe, 20 kg × 8 » devant une seule ligne à 7 est une cible qu'aucune ligne
@@ -2135,20 +2141,19 @@
     }
     if (consigne.allegee) {
       // « 125 kg × 3 », et en gris « Décharge : 2 séries au lieu de 4. ».
-      var capA = V.capturer(function () { return M.phraseAllegee(consigne); });
-      entete = { jaune: [capA.texte], segments: entete.segments };
-      citesJaune = capA.citations;
+      var capA = rediger(function () { return M.phraseAllegee(consigne); });
+      if (capA.texte) { entete = { jaune: [capA.texte], segments: entete.segments }; citesJaune = capA.citations; }
       jauneDonc = entete.jaune;
       citesDonc = citesJaune;
       // §9.22 (53-2 bis) — la décharge du programme se nomme : « Décharge,
       // semaine 4 sur 4 : 2 séries au lieu de 4. » (« Les mots disent vrai » PR 1)
-      var capDA = V.capturer(function () { return M.grisAllegee(consigne); });
+      var capDA = rediger(function () { return M.grisAllegee(consigne); });
       gris = capDA.texte;
       citesGris = capDA.citations;
     }
     // §14.5 — « On repart de 120 kg, ta dernière charge tenue : … le 3 févr. »
     if (consigne.repli) {
-      var capR = V.capturer(function () { return M.phraseRepli(consigne.repli, debut); });
+      var capR = rediger(function () { return M.phraseRepli(consigne.repli, debut); });
       gris = capR.texte;
       citesGris = capR.citations;
     }
@@ -2157,13 +2162,13 @@
     // 25/12/2026 — OÙ EN EST L'ESSAI du coach (série de plus, dégressive, repos plus long), en gris, chaque séance ; et ce qu'il retire, UNE fois : le titre et sa raison
     // (`x.retrait`). La raison d'un retrait dit déjà la charge du repli : la phrase du repli reste au « Pourquoi ».
     var essai = essaiJour && !consigne.allegee && !consigne.alleger && !consigne.retourSeries ? essaiJour.essai : null;
-    var capE = V.capturer(function () { return essai ? M.phraseDeLEssai(essai) : null; });
+    var capE = rediger(function () { return essai ? M.phraseDeLEssai(essai) : null; });
     var grisPlus = capE.texte || null;
-    var capRe = V.capturer(function () { return essaiJour && essaiJour.retrait ? M.phraseDuRetrait(Object.assign({}, essaiJour.retrait, { repli: consigne.repli || null })) : null; });
+    var capRe = rediger(function () { return essaiJour && essaiJour.retrait ? M.phraseDuRetrait(Object.assign({}, essaiJour.retrait, { repli: consigne.repli || null })) : null; });
     var retrait = capRe.texte ? Object.assign({}, essaiJour.retrait, capRe.texte) : null;
     if (retrait && consigne.repli) { gris = null; citesGris = []; }
     // 189 — « 3 séries au lieu de 4, pendant ta sèche » ; « 2 séries, comme ta routine ».
-    var capMoins = consigne.serieDeMoins ? V.capturer(function () { return M.grisSerieDeMoins(consigne.serieDeMoins); }) : null;
+    var capMoins = consigne.serieDeMoins ? rediger(function () { return M.grisSerieDeMoins(consigne.serieDeMoins); }) : null;
     var grisMoins = capMoins ? capMoins.texte : null;
     // 174 — LA 4e MARCHE DIT CE QU'ELLE FAIT : en cours (acceptée), « une série de moins, sans dégressive, jusqu'à ton prochain
     // progrès » ; refusée, le rappel « 107 kg × 10 depuis 13 séances. Une série de moins reste la sortie. » (au lieu de rien).
@@ -2178,7 +2183,7 @@
         enteteAlleger = gA;
       }
     } else if (marche && marche.marche === M.MARCHE_ALLEGER && marche.reponse === 'refusee' && c.compteur) {
-      var capAl = V.capturer(function () { return M.phraseRappelAlleger(c.compteur.meilleur, c.compteur.compteur, marche.mode); });
+      var capAl = rediger(function () { return M.phraseRappelAlleger(c.compteur.meilleur, c.compteur.compteur, marche.mode); });
       enteteAlleger = capAl.texte;
       citesAlleger = capAl.citations;
     }
@@ -2212,7 +2217,7 @@
     });
     Object.keys(rec.paris).forEach(function (i) { r.paris[Number(i)] = rec.paris[i]; });
     var autour = chauffesEtDegressive(r.lignes, series, consigne, materiel || null);
-    var capP = V.capturer(function () { return pourquoiDuPlan(consigne, r.lignes, donc); });
+    var capP = rediger(function () { return pourquoiDuPlan(consigne, r.lignes, donc); });
     var pourquoi = capP.texte;
     var note = noteDesChauffes(autour.chauffes);
     if (pourquoi && note) pourquoi.chauffes = note;
@@ -2230,7 +2235,7 @@
     // MOTEUR §9.54 (27/11/2026) — CE QUE LE COACH N'A PAS LU : les séances plus récentes que celle d'où la consigne repart, avec leur raison.
     // Le moteur les calcule (`consigneDExercice`, `nonLues`), UNE phrase les dit (`pourquoiNonLues`), I280 la relit. Seulement quand la consigne
     // appliquée repart de la même séance que celle du calcul (jamais une phrase sur une consigne qui n'est plus celle-là).
-    var capNL = V.capturer(function () { return nonLuesX ? M.pourquoiNonLues(nonLuesX) : null; });
+    var capNL = rediger(function () { return nonLuesX ? M.pourquoiNonLues(nonLuesX) : null; });
     var phraseNonLues = capNL.texte || null;
     if (pourquoi && phraseNonLues) pourquoi.nonLues = phraseNonLues;
     // §12.9 (49-U13) — le compteur de stagnation, calculé avec la consigne
@@ -2238,7 +2243,7 @@
     // gris dans l'en-tête et en une ligne de la feuille « Pourquoi ».
     var compteur = c.compteur || null;
     // Pendant la semaine allégée, le compteur se tait : rien ne se juge.
-    var capK = V.capturer(function () { return compteur && !consigne.allegee ? M.phraseCompteur(compteur) : null; });
+    var capK = rediger(function () { return compteur && !consigne.allegee ? M.phraseCompteur(compteur) : null; });
     var phraseDuCompteur = capK.texte, citesCompteur = capK.citations;
     var capK0 = capK.texte === undefined ? null : capK.texte;
     // §14.5 (49-U15) — LA MARCHE PARLE À LA PLACE DU COMPTEUR, une seule voix :
@@ -2247,7 +2252,7 @@
     // l'en-tête et passe une fois dans le constat.
     if (marche && compteur) {
       if (marche.marche === M.MARCHE_SECHE) {
-        capK = V.capturer(function () { return M.phraseSeche(compteur); });
+        capK = rediger(function () { return M.phraseSeche(compteur); });
         phraseDuCompteur = capK.texte;
         citesCompteur = capK.citations;
       } else if (marche.marche === M.MARCHE_SILENCE || marche.marche === M.MARCHE_ALLEGER || marche.carte || consigne.repli) phraseDuCompteur = null;
@@ -2263,7 +2268,7 @@
     // sa marche reste proposée (§13.1, ne pas conclure).
     var frere = c.frere || null;
     var compteurParle = capK0 !== null && !(marche && (marche.marche === M.MARCHE_SILENCE || marche.marche === M.MARCHE_ALLEGER || consigne.repli));
-    var capFr = V.capturer(function () { return frere && compteurParle ? M.phraseFrere(frere) : null; });
+    var capFr = rediger(function () { return frere && compteurParle ? M.phraseFrere(frere) : null; });
     var phraseDuFrere = capFr.texte, citesFrere = capFr.citations;
     if (pourquoi && phraseDuFrere) pourquoi.frere = phraseDuFrere;
     // ECRAN §3.10 — LES PARAGRAPHES DE LA FEUILLE, ICI (relevé du 01/10, PR 1
@@ -2285,10 +2290,10 @@
         PARAGRAPHES_DU_POURQUOI.forEach(function (k) { pourquoi[k] = capF.texte[k] === undefined ? null : capF.texte[k]; });
       }
     }
-    var capC = V.capturer(function () { return constatDuPlan(r.lignes, consigneDite === consigne ? consigneEntete : Object.assign({}, consigneEntete, { uneSerie: true }), suite, reglage, debut, fini); });
+    var capC = rediger(function () { return constatDuPlan(r.lignes, consigneDite === consigne ? consigneEntete : Object.assign({}, consigneEntete, { uneSerie: true }), suite, reglage, debut, fini); });
     var constat = capC.texte, citesEscalier = [];
     if (constat && marche && marche.marche === M.MARCHE_SILENCE && marche.declenchement && compteur) {
-      var capX = V.capturer(function () { return M.phraseCompteur(compteur); });
+      var capX = rediger(function () { return M.phraseCompteur(compteur); });
       constat.escalier = capX.texte;
       citesEscalier = capX.citations;
     }
@@ -2433,6 +2438,8 @@
       reculs: rec.reculs,
       // 251 (D2) — la porte du cran fermée (`{ fermee, tente, raison, iSerie, cran, travail, serie, force, repsAuCran, zone, phrase, bouton, annuler }`), ou `null`.
       porteDuCran: porteX,
+      // 26/12/2026 — les phrases que la règle n'a pas su rédiger (`[{ message, pile }]`), ou `null` : I26 les rapporte, l'app les note.
+      pannes: pannes.length ? pannes : null,
       phrases: phrases
     };
   }
@@ -7649,7 +7656,9 @@
     // 23/12/2026 (I26) — le raté de peu (I273) : la charge tenue à une rep de la visée, sa date ; la phrase le citait sans source.
     if (f.rateDePeu) fait.rate_de_peu = { charge: f.rateDePeu.charge, reps: [f.rateDePeu.reps], date: f.rateDePeu.date };
     if (f.zeroAuCorps && f.zeroAuCorps.avant) fait.zero_corps = { charge: 0, reps: f.zeroAuCorps.avant.reps.slice(), date: f.zeroAuCorps.avant.date };   // la dernière séance où des reps sont passées
-    if (f.rouvert) fait.rouvert = { charge: f.rouvert.charge, reps: [f.rouvert.reps] };   // la dernière charge connue, d'où la recherche repart
+    if (f.rouvert) fait.rouvert = { charge: f.rouvert.charge, reps: [f.rouvert.reps], date: f.rouvert.date || null };   // la dernière charge connue, d'où la recherche repart
+    if (f.dejaFait) fait.deja_fait = { date: f.dejaFait.date };
+    if (f.habitude && f.habitude.le) fait['habitude.jour'] = { date: f.habitude.le };
     if (f.zoneFigee) fait.zone_figee = { date: f.zoneFigee.date || null };
     // MOTEUR §9.54 — les séances que le coach n'a pas lues : un fait daté chacune (`non_lue.<rang>`), jamais une date écrite autrement que citée (I26).
     (x.nonLues || []).forEach(function (q, i) { fait['non_lue.' + i] = { date: q.jour }; });
@@ -8064,6 +8073,7 @@
       if (x.pourquoi && x.pourquoi.indisponible && !forgee) {
         ajouter(x, { ou: 'pourquoi.paragraphes', texte: '' }, x.pourquoi.indisponible, 'la feuille rédigée', 'feuille_indisponible');
       }
+      (x.pannes || []).forEach(function (q) { ajouter(x, { ou: 'phrase', texte: '' }, q.message, 'une phrase rédigée', 'phrase_en_panne'); });
       if (!x.consigne) { phrases.forEach(function (p) { verifierTexte(x, p, ajouter); }); return; }
       var src = sourcesDeLExercice(x, faits);
       var vues = [];

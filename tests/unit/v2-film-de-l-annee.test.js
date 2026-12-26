@@ -211,7 +211,7 @@ describe('le document et les fichiers', () => {
     expect(d).not.toMatch(/<style|\sstyle=|\son[a-z]+=|<script>|<img/);
   });
   test('chaque scène chargée par le départ existe, chaque fichier du dossier est chargé', () => {
-    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1] + /var MONTEE = \[.*\];/.exec(lire('annee/depart.js'))[0] + "'escale' 'escale-son' 'montage' 'sommets'" + (lire('js/annee-film.js').match(/decor: '(montagne|route|lac)'/g) || []).map((x) => "'escale-" + x.slice(8)).join(' '), noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
+    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1] + /var MONTEE = \[.*\];/.exec(lire('annee/depart.js'))[0] + "'escale' 'escale-son' 'montage' 'sommets' 'signature'" + (lire('js/annee-film.js').match(/decor: '(montagne|route|lac)'/g) || []).map((x) => "'escale-" + x.slice(8)).join(' '), noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
     const attendus = noms.filter((n) => n !== 'statue-' && n !== 'figure-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'figure-homme', 'figure-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css', 'nuages.webp'], Film.SOMMETS.map((x) => 'sommet-' + x.cle + '.webp'));
     expect(scenes.slice().sort()).toEqual([...new Set(attendus)].sort());
   });

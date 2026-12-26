@@ -354,14 +354,15 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
   });
   test('la priorité que les tractions avaient prise revient à l’arrêt, s’il reste une place, et la feuille le dit', () => {
     const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8'), i = app.indexOf('\n  function ouvrirLArretDeLaPriorite(');
+    const j = app.indexOf('\n  function journauxJoints('), joints = app.slice(j, app.indexOf('\n', j + 1));
     const f = app.slice(i, app.indexOf('\n  }\n', i) + 5), vm = require('vm');
     const jouer = (cedees, prio, liste) => {
       let vue, ecrit;
       const ctx = { seance: null, routines: [], Priorite: P, voileOuvert: null, profil: { priorites: prio }, Modele: window.THModele, $: () => null, fermerVoile() {}, ouvrirVoile() {}, jourDuJour: () => '2026-12-25',
         Routines: { enService: (r) => r }, Profil: { prioritesDe: (p) => p.priorites, PRIORITES_MAX: 2, libelleDePriorite: (c) => c }, prioriteEnCours: () => ({ ops: [], cedees }), musclesEnCours: () => ({}), estUnMuscle: () => false, musclesQuiChangent: () => ({}), phraseDesManques: () => '',
-        poserLesMuscles: (r) => ({ routines: r, etat: {}, manques: [] }),
+        poserLesMuscles: (r) => ({ routines: r, etat: {}, manques: [], tractions: [] }), reponsesDesCartes: () => ({}),
         lignesDesSeances: () => [], ecrituresDe: () => [], Rendu: { rendreFeuilleDePriorite: (_, v) => { vue = v; } }, ecrireLaPriorite: (c) => { ecrit = c; } };
-      vm.runInNewContext(f + ';ouvrirLArretDeLaPriorite(' + JSON.stringify(liste) + ')', ctx);
+      vm.runInNewContext(joints + f + ';ouvrirLArretDeLaPriorite(' + JSON.stringify(liste) + ')', ctx);
       vue.surOui();
       return [ecrit.priorites, vue.note];
     };
@@ -466,7 +467,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
         Rendu: { rendreFeuilleDePriorite: (_, v) => { c.vue = v; } }, ecrireLaPriorite: (champs, e, t, texte, muscles) => { c.ecrit = { champs, muscles, texte }; } };
       c.reponsesDesCartes = () => c.profil.cartes_semaine; c.routinesDuProgramme = () => ({ routines: c.routines }); c.tractionsVues = () => true; c.nombreDeTractions = () => 1; c.meilleurDeTractions = () => 1; c.ouvrirPrioritesProfil = () => {};
       vm.createContext(c);
-      vm.runInContext(['musclesEnCours', 'estUnMuscle', 'dossierDeLaPriorite', 'musclesQuiChangent', 'poserLesMuscles', 'phraseDesManques', 'plusLongue', 'tempsDeLaPriorite', 'nomsDesSeances', 'rendreLaPrioriteAffichee', 'ouvrirLesMuscles', 'ouvrirLArretDeLaPriorite', 'ouvrirLaPriorite', 'prioritesAvecLesTractions'].map(f2).join('\n'), c);
+      vm.runInContext(['musclesEnCours', 'journauxJoints', 'finirLaSeanceDAbord', 'estUnMuscle', 'dossierDeLaPriorite', 'musclesQuiChangent', 'poserLesMuscles', 'phraseDesManques', 'plusLongue', 'tempsDeLaPriorite', 'nomsDesSeances', 'rendreLaPrioriteAffichee', 'ouvrirLesMuscles', 'ouvrirLArretDeLaPriorite', 'ouvrirLaPriorite', 'prioritesAvecLesTractions'].map(f2).join('\n'), c);
       return c;
     };
     test('⚠️ DISCRIMINANT R130-1 — arrêter Bras ne propose pas Dos, refusé plus tôt ; « Valider » au Profil, si', () => {
@@ -559,7 +560,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
         profil: { cartes_semaine: { ta_priorite_muscles: { bras: { ops: [{ r: 'a' }, { r: 'b' }] } } } }, jourDuJour: () => 'k', userId: () => 'u', uuid: () => 'z', DOSSIER_DU_PROGRAMME: 'Mon programme',
         appairerLesSeances: () => ({ paires: ['a'], enTrop: ['b'], noms: ['A'] }), changementInacheve: () => null, routinesDuProgrammeConstruit: () => ctx.routines, routineArrivee: () => true, garderLesAnciennes: async () => true,
         deduiteDuProgramme: () => ({}), brouillonDe: (r) => Object.assign({}, r), creerDansUnDossier: async (g, choisies) => { choisies.forEach((x) => x.surFaite()); }, console, Promise, Object },
-        ...['rendreAvantApres', 'noterLeChangement', 'chargerRoutines', 'adopterLaRoutineEcrite', 'rangerDansLOrdre', 'ecrireLeFormat', 'oublierLeChangement', 'fermerVoile', 'ouvrirBibliothequeSur', 'noterLeJournalDuProgramme', 'proposerLesTractions'].map((n) => ({ [n]: rien })));
+        ...['rendreAvantApres', 'noterLeChangement', 'chargerRoutines', 'adopterLaRoutineEcrite', 'rangerDansLOrdre', 'ecrireLeFormat', 'oublierLeChangement', 'fermerVoile', 'ouvrirBibliothequeSur', 'noterLeJournalDuProgramme', 'proposerLaSuiteDuProgramme'].map((n) => ({ [n]: rien })));
       ctx.poserProfil = (c) => { ecrits.push(c.cartes_semaine); Object.assign(ctx.profil, c); return Promise.resolve(); };
       vm.createContext(ctx);
       ['reponsesDesCartes', 'cartesSansLeJournal', 'sortirDuJournal', 'remplacerMesSeances'].forEach((n) => vm.runInContext(lire(n), ctx));

@@ -20,6 +20,7 @@ require('../../v2/js/semaine.js');
 require('../../v2/js/moteur.js');   // `Profil.phraseRaides` lit `Moteur.MOBILITE_ZONES_MAX` (les nombres de la phrase ne sont plus écrits)
 const Profil = require('../../v2/js/profil.js');
 const Generateur = require('../../v2/js/generateur.js');
+require('../../v2/js/autre-sport.js');
 const Questionnaire = require('../../v2/js/questionnaire.js');
 require('../../v2/js/rendu.js');
 const { profilEcran } = require('./aide-profil-ecran.js');
@@ -174,7 +175,7 @@ function extraire(nom) {
 }
 const FONCTIONS = ['contexteDuQuestionnaire', 'ouvrirProgrammeProfil', 'ouvrirEcartesProfil', 'reprendreEcarte', 'ecrireReponse',
   'ouvrirFeuilleProfil', 'refaireMonProgramme', 'validerRefaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
-  'continuerQuestionnaire', 'noterLesQuestionsPassees', 'reculerQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'actualiserFaitsDuQuestionnaire'];
+  'continuerQuestionnaire', 'noterLesQuestionsPassees', 'reculerQuestionnaire', 'finirLaFrappe', 'vueDuQuestionnaire', 'gestesDuQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'actualiserFaitsDuQuestionnaire'];
 
 const CATALOGUE = [
   { slug: 'squat_barre', nom: 'Squat (Barre)', mesure: 'charge_reps' },
@@ -192,11 +193,11 @@ function bac(options) {
       objectif: 'muscle', anciennete: '1_a_3_ans', historique_declare: 'non_note', materiel: 'salle_complete' }, o.profil || {}),
     local: { exercices: CATALOGUE, pesees: [], seances: o.seances || [{ id: 's1' }] },
     Poids: { resume: () => null },
-    faits: { historiqueDesExercices: () => ({}), ceQueJeSais: () => (o.faits || { seances: 12, depuis: new Date(2026, 4, 1), rythme: 3.4, dureeMin: null, maximums: [], autres: [] }) },
+    faits: { seancesDEntrainement: () => o.seances || [{ id: 's1' }], historiqueDesExercices: () => ({}), ceQueJeSais: () => (o.faits || { seances: 12, depuis: new Date(2026, 4, 1), rythme: 3.4, dureeMin: null, maximums: [], autres: [] }) },
     corpus: () => ({}),
     jourDuJour: () => '2026-10-08',
     reponsesDesCartes: () => ctx.profil.cartes_semaine || {},
-    questionnaire: null,
+    questionnaire: null, minuteurDeFrappe: null,
     gardeQuestionnaire: null,
     feuilleProfil: null,
     seance: null,

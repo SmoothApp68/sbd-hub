@@ -16,6 +16,17 @@
   form-action 'none';
   object-src 'none'">
 <title>Trainbase</title>
+<!-- 26/12/2026 — l'aperçu du lien dans une messagerie. L'image et l'adresse y sont ABSOLUES : les messageries ne suivent pas un chemin. -->
+<meta name="description" content="Ton carnet de musculation, avec un coach qui s’explique.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Trainbase">
+<meta property="og:title" content="Trainbase">
+<meta property="og:description" content="Ton carnet de musculation, avec un coach qui s’explique.">
+<meta property="og:image" content="https://trainbase.dev/arrivee/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Trainbase, le coach qui s’explique">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <!-- 134 (I-15, I-16, I-19, audit iPhone) — l'écran d'accueil de l'iPhone : une icône OPAQUE sur le fond de l'app
@@ -38,7 +49,9 @@
        la soumission (ECRAN-PROFIL-V1 §3). Le jalon « v2 · socle » a disparu :
        c'était le premier mot que lisait un bêta-testeur, et il ne lui disait rien. -->
   <section id="vue-connexion" hidden>
-    <div class="entree">
+    <!-- 26/12/2026 — la page d'arrivée (`arrivee.js`), à la place du formulaire. -->
+    <div id="arrivee" class="arrivee" hidden></div>
+    <div id="entree" class="entree">
       <div class="entree-logo">
         <div class="entree-marque">Train<b>base</b></div>
         <div id="entree-phrase" class="entree-phrase"></div>
@@ -252,6 +265,14 @@
       <button id="btn-retour-priorite" type="button" class="discret retour">← Retour</button>
     </header>
     <div id="priorite"></div>
+  </section>
+
+  <!-- 26/12/2026 — le sport fait à côté : ses jours, ce qui passe d'abord, ce que ça a changé. Ouverte depuis la ligne de Programme ou le Profil. -->
+  <section id="vue-autre-sport" hidden>
+    <header class="entete">
+      <button id="btn-retour-autre-sport" type="button" class="discret retour">← Retour</button>
+    </header>
+    <div id="autre-sport"></div>
   </section>
 
   <section id="vue-routine" hidden>
@@ -623,6 +644,9 @@
 
 <!-- Le catalogue : 237 entrées, donc une recherche, pas une liste. Un voile,
      comme le calendrier — le retour d'Android le ferme au lieu de naviguer. -->
+<div id="medaille" class="voile" hidden>
+  <div id="medaille-contenu" class="fen medaille-fen" role="dialog" aria-modal="true" aria-labelledby="medaille-nom"></div>
+</div>
 <div id="catalogue" class="voile" hidden>
   <div class="fen" role="dialog" aria-modal="true" aria-label="Choisir un exercice">
     <!-- 69 — le mode « rattacher » : « « Good Morning (Barre) » chez Hevy, c'est… ». -->
@@ -715,12 +739,14 @@
 <script defer src="/js/assistant.js"></script>
 <script defer src="/js/parler.js"></script>
 <script defer src="/js/aide.js"></script>
+<script defer src="/js/arrivee.js"></script>
 <script defer src="/js/reco.js"></script>
 <script defer src="/js/notes-ia.js"></script>
 <script defer src="/js/deraille.js"></script>
 <script defer src="/js/equilibres.js"></script>
 <script defer src="/js/seance-proposee.js"></script>
 <script defer src="/js/priorite.js"></script>
+<script defer src="/js/autre-sport.js"></script>
 <script defer src="/js/point.js"></script>
 <script defer src="/js/fiches-machines.js"></script>
 <script defer src="/js/tours.js"></script>
@@ -763,6 +789,7 @@
 <script defer src="/js/silhouettes.js"></script>
 <script defer src="/js/ecran.js"></script>
 <script defer src="/js/mouvement.js"></script>
+<script defer src="/js/medaille.js"></script>
 <script defer src="/js/routeur.js"></script>
 <script defer src="/js/sortie.js"></script>
 <script defer src="/js/cache.js"></script>

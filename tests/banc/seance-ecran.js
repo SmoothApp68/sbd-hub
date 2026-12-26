@@ -18551,8 +18551,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Les lignes se lisent PAR LIBELLÉ, jamais par position (30/10/2026, 190 : « Ma salle » est toujours là et décale tout).
     const lh = (rows, lib) => (rows || []).filter((l) => l.lib === lib)[0] || {};
     // 108 — « Ma salle » (ECRAN-PROFIL 2.4 quinquies) ; 190 : toujours visible ; 213 : elle est dans « Moi », plus sous « Matériel ».
-    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Enchaîner des exercices (à renseigner), Exercices écartés (1), Refaire mon programme, Zones raides ; plus de ligne « À ménager »',
-      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Exercices écartés|Refaire mon programme|Zones raides' &&
+    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Enchaîner des exercices et Un autre sport à côté (à renseigner), Exercices écartés (1), Refaire mon programme, Zones raides ; plus de ligne « À ménager »',
+      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Un autre sport à côté|Exercices écartés|Refaire mon programme|Zones raides' &&
         lh(sh, 'Enchaîner des exercices').val === 'à renseigner' && lh(sh, 'Exercices écartés').val === '1' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
     ok('[R60] H — les phrases de la spec (G10), au mot près',
       !!sh && lh(sh, 'Exercices écartés').sous === 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.' &&
@@ -18570,7 +18570,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     li = await liste();
     sh = await sectionH();
     ok('[R60] H — « Reprendre » : l’exercice n’est plus écarté (NULL), la feuille se ferme, la ligne « Exercices écartés » s’efface',
-      !profilBase().exercices_ecartes && !li.ouverte && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Refaire mon programme|Zones raides',
+      !profilBase().exercices_ecartes && !li.ouverte && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Un autre sport à côté|Refaire mon programme|Zones raides',
       JSON.stringify([profilBase().exercices_ecartes, li.ouverte, sh && sh.map((l) => l.lib)]));
     // Refaire mon programme : « Retour » ramène au Profil sans rien écrire.
     const avantRefaire = JSON.stringify([profilBase().seances_par_semaine, ROUTINES.length]);
@@ -23279,6 +23279,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     CATALOGUE.push({ slug: 'e69-roumain', nom: 'E69 Roumain (Barre)', mesure: 'charge_reps', charge: 'externe',
       equipement: 'barre', muscles_primaires: ['ischios'], muscles_secondaires: [] });
+    // 26/12/2026 — quatre exercices à deux haltères, pour la question « Mes haltères » (le i, plus bas).
+    [['eh-couche', 'EH Couché haltères'], ['eh-militaire', 'EH Militaire haltères'], ['eh-curl', 'EH Curl haltères'], ['eh-rowing', 'EH Rowing haltère']].forEach(([slug, nom]) =>
+      CATALOGUE.push({ slug, nom, mesure: 'charge_reps', charge: 'externe', equipement: 'haltere', muscles_primaires: ['pectoraux'], muscles_secondaires: [] }));
     base.aliasCommuns = Object.keys(CAS.alias).map((a) => ({ alias: a, slug: CAS.alias[a], source: 'hevy', created_at: '2026-10-11T00:00:00Z' }));
     base.aliasMiens = [];
     // Une séance de la base, avec une série par exercice de `slugs` (le premier : `premiere`).
@@ -23599,6 +23602,80 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(async () => (await compter('#import-hevy .imp-seance')) === 1, 3000);
     ok('[E269] Strong ancien format, après « Kilos » : l’aperçu (une séance, rien d’écrit avant « Importer »)',
       (await compter('#import-hevy .imp-seance')) === 1 && /1 séance trouvée/.test(await page.textContent('#import-hevy')), nbE(await etat()));
+
+    // ── (i) 26/12/2026 — « MES HALTÈRES » : UN SEUL, OU LES DEUX ENSEMBLE ? (delta 2026-12-26-import-halteres) ─
+    // ⚠️ CONFIGURATION DISCRIMINANTE : douze séances d'une semaine à l'autre ; le couché et le militaire doublent à la septième (16 février 2026), le
+    // curl deux semaines plus tard, le rowing jamais. Une seule date pour tout rangerait mal le curl et le rowing.
+    base.sessions = [];
+    base.sets = [];
+    base.records = [];
+    const cartesAvantEH = base.profiles[0].cartes_semaine;
+    base.profiles[0].cartes_semaine = null;
+    const MOIS_EH = ['janv.', 'févr.', 'mars'];
+    const csvEH = (de, a) => {
+      let t = 'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe\n';
+      for (let i = de; i < a; i++) {
+        const d = new Date(Date.UTC(2026, 0, 5 + 7 * i)), quand = d.getUTCDate() + ' ' + MOIS_EH[d.getUTCMonth()] + ' 2026, ';
+        [['EH Couché haltères', i < 6 ? 22 : 44], ['EH Militaire haltères', i < 6 ? 16 : 32], ['EH Curl haltères', i < 8 ? 12 : 24], ['EH Rowing haltère', 24]].forEach(([nom, kg]) => {
+          t += `EH ${i},"${quand}18:00","${quand}19:00",,${nom},,,0,normal,${kg},10,,,\n`;
+        });
+      }
+      return t;
+    };
+    const lireEH = async (csv) => {
+      await page.setInputFiles('#fichier-hevy', { name: 'workouts.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+      await jusqua(async () => /trouvée/.test((await etat()).titre), 6000);
+    };
+    const halt = () => page.evaluate(() => {
+      const r = document.querySelector('#import-hevy .imp-halteres');
+      if (!r) return null;
+      const t = (x) => (x ? x.textContent.replace(/[\u00a0\u202f]/g, ' ') : null);
+      return { question: t(r.querySelector('.imp-h-question')), options: Array.from(r.querySelectorAll('[role=radio]')).map((b) => [t(b.querySelector('.oz-nom')), b.getAttribute('aria-checked') === 'true']),
+        dates: Array.from(r.querySelectorAll('.imp-h-date')).map(t), repli: t(r.querySelector('.lr-resume')),
+        lignes: Array.from(r.querySelectorAll('.imp-h-exo')).map((b) => [t(b.querySelector('.imp-h-nom')), b.getAttribute('aria-checked') === 'true', t(b.querySelector('.imp-e') || b.querySelector('.imp-h-kg'))]),
+        avantLesNoms: !document.querySelector('.imp-rattacher') || !!(r.compareDocumentPosition(document.querySelector('.imp-rattacher')) & 4), texte: t(r) };
+    });
+    const kilosEH = (slug) => base.sets.filter((x) => x.exercise_slug === slug).sort((x, y) => (x.created_at < y.created_at ? -1 : 1))
+      .map((x) => [base.sessions.filter((k) => k.id === x.session_id)[0].debut, x.charge_kg]).sort().map((x) => x[1]);
+    await aller('/profil/import');
+    await lireEH(csvEH(0, 12));
+    const i1 = await halt(), i1e = await etat();
+    ok('[IHAL] (i) la question porte une série de la personne ; trois réponses, aucune cochée ; « Réponds pour tes haltères », inactif',
+      !!i1 && i1.question === 'EH Couché haltères, 44 kg × 10. Tu tenais combien dans chaque main ?' &&
+      nbE(i1.options) === nbE([['22 kg', false], ['44 kg', false], ['Ça dépend de la période', false]]) && nbE(i1e.bouton) === nbE({ libelle: 'Réponds pour tes haltères', actif: false }), nbE({ i1, b: i1e.bouton }));
+    await page.click('#import-hevy .imp-halteres [data-cle="un"]');
+    const i2 = await halt();
+    ok('[IHAL] (i) « un seul » : quatre exercices, « 44 devient 88 kg » ; le changement visible est rappelé ; le bouton s’ouvre',
+      nbE(i2.lignes) === nbE([['EH Couché haltères', true, '44 devient 88 kg'], ['EH Curl haltères', true, '24 devient 48 kg'], ['EH Militaire haltères', true, '32 devient 64 kg'], ['EH Rowing haltère', true, '24 devient 48 kg']]) &&
+      /tes kilos doublent sur 3 exercices autour du 16 février 2026/.test(i2.texte) && nbE((await etat()).bouton) === nbE({ libelle: 'Importer 12 séances', actif: true }), nbE(i2));
+    await page.click('#import-hevy .imp-h-exo[data-slug="eh-rowing"]');
+    ok('[IHAL] (i) décoché, un exercice garde ses kilos', nbE((await halt()).lignes[3]) === nbE(['EH Rowing haltère', false, '24 kg']), nbE((await halt()).lignes));
+    // Ce qui se décoche sous une réponse ne suit pas dans une autre : le couché, décoché ici, revient coché sous « ça dépend ».
+    await page.click('#import-hevy .imp-h-exo[data-slug="eh-couche"]');
+    await page.click('#import-hevy .imp-halteres [data-cle="periode"]');
+    const i3 = await halt();
+    ok('[IHAL] (i) DISCRIMINANT — « ça dépend » : une date, et à part le curl (plus tard) et le rowing (gardé tel quel)',
+      nbE(i3.dates) === nbE(['Avant le 16 février 2026 un seul haltère', 'Après les deux ensemble']) && i3.repli === 'Voir les 4 exercices, dont 2 à part' &&
+      nbE(i3.lignes) === nbE([['EH Curl haltères', true, 'Change plus tard. 12 kg devient 24 kg avant le 2 mars 2026'], ['EH Rowing haltère', false, '24 kg avant comme après : gardé tel quel'],
+        ['EH Couché haltères', true, '22 kg devient 44 kg avant cette date'], ['EH Militaire haltères', true, '16 kg devient 32 kg avant cette date']]), nbE(i3));
+    await page.click('#import-hevy .imp-importer');
+    await jusqua(async () => /importée/.test((await etat()).titre), 12000);
+    await fileVide(null, 10000, 'file vide après l’import des haltères');
+    const FOIS = (n, v) => Array.from({ length: n }, () => v);
+    ok('[IHAL] (i) DISCRIMINANT — en base : la paire partout, le rowing intact, aucun doublement resté',
+      nbE(kilosEH('eh-couche')) === nbE(FOIS(12, 44)) && nbE(kilosEH('eh-militaire')) === nbE(FOIS(12, 32)) && nbE(kilosEH('eh-curl')) === nbE(FOIS(12, 24)) && nbE(kilosEH('eh-rowing')) === nbE(FOIS(12, 24)),
+      nbE(['eh-couche', 'eh-militaire', 'eh-curl', 'eh-rowing'].map(kilosEH)));
+    ok('[IHAL] (i) la fin dit comment noter la suite ; la réponse et sa date sont au profil',
+      (await etat()).ok.some((t) => t.replace(/[\u00a0\u202f]/g, ' ') === 'Haltères : les deux ensemble. 22 kg dans chaque main, c’est 44 kg. Note-les comme ça en séance aussi.') &&
+      nbE((({ r, avant }) => ({ r, avant }))((base.profiles[0].cartes_semaine || {}).halteres_import || {})) === nbE({ r: 'periode', avant: '2026-02-16' }),
+      nbE([(await etat()).ok, base.profiles[0].cartes_semaine]));
+    await aller('/profil/import');
+    await lireEH(csvEH(8, 13));
+    const i4 = await halt();
+    ok('[IHAL] (i) l’import suivant : la réponse gardée, repliée, avec « Changer » ; le bouton n’attend pas',
+      !!i4 && !i4.question && /^Un seul haltère avant le 16 février 2026, les deux après, comme la dernière fois\. Rien à changer\./.test(i4.texte) && /Changer$/.test(i4.texte) &&
+      nbE((await etat()).bouton) === nbE({ libelle: 'Importer 1 séance', actif: true }), nbE({ i4, b: (await etat()).bouton }));
+    base.profiles[0].cartes_semaine = cartesAvantEH;
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.
     await cdp.send('Emulation.setTimezoneOverride', { timezoneId: '' }).catch(() => {});
@@ -31333,7 +31410,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       Object.keys(localStorage).filter((k) => k.indexOf('th-v2-niveau-annonce-') === 0).forEach((k) => localStorage.removeItem(k));
     }).catch(() => {});
     await effacerAnnonceNiveauCA();
-    base.profiles[0] = Object.assign({}, base.profiles[0], { rythme_progression: 'franc', intention: 'progresser', cartes_semaine: {}, anciennete: 'plus_5_ans', anciennete_choisie_le: null });
+    // 26/12/2026 — la question « un autre sport à côté » passe avant cette carte (delta `questions-a-reposer`) : cette personne y a déjà répondu.
+    const CARTES_CA = { autre_sport: { non: true, le: '2026-01-05' } };
+    base.profiles[0] = Object.assign({}, base.profiles[0], { rythme_progression: 'franc', intention: 'progresser', cartes_semaine: Object.assign({}, CARTES_CA), anciennete: 'plus_5_ans', anciennete_choisie_le: null });
     const EXOS_CA = { 'r-ca-h': [['ca-dev', 3], ['ca-curl', 3]], 'r-ca-b': [['ca-squat', 3], ['ca-curl', 3]] };
     for (let h = 1; h <= 4; h++) {
       // Une séance par semaine, en alternance (la plus récente il y a une heure) ; le tapis retiré à chaque fois.
@@ -31388,7 +31467,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       !!c1.carte && c1.carte.boutons[0].cls === 'oui' && c1.carte.principal === 0 && c1.carte.boutons.every((b) => b.h >= 44), nbCA(c1.carte));
     ok('[CA] à 360 px, la carte tient en peu de place (le détail replié) : ' + (c1.carte ? c1.carte.h : '?') + ' px',
       !!c1.carte && c1.carte.h <= 200 && c1.carte.detailCache !== false, nbCA(c1.carte && c1.carte.h));
-    ok('[CA] le rendu seul n’écrit rien : aucune réponse en base', Object.keys(base.profiles[0].cartes_semaine || {}).length === 0,
+    ok('[CA] le rendu seul n’écrit rien : aucune réponse en base', JSON.stringify(base.profiles[0].cartes_semaine) === JSON.stringify(CARTES_CA),
       nbCA(base.profiles[0].cartes_semaine));
     // « Pas maintenant » : la réponse datée part par la file, la ligne grise dit la date absolue, « Annuler ».
     const cleCA = c1.carte ? c1.carte.cle : null;
@@ -34171,6 +34250,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       muscles_primaires: ['quadriceps'], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: 'squat' });
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
       cartes_semaine: null, priorites: null });
+    CATALOGUE.push({ slug: 'ae-foot', nom: 'Football AE', mesure: 'temps', charge: 'aucune', equipement: 'aucun', nature: 'cardio', hors_salle: true, famille: 'sport',
+      muscles_primaires: [], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: null });
     const EXOS_AE = { 'r-ae-h': [['ae-dev', 3]], 'r-ae-b': [['ae-squat', 4], ['ae-dev', 2]] };
     [['r-ae-h', 'Haut AE', 1], ['r-ae-b', 'Bas AE', 2]].forEach(([rid, nom, rang0]) => {
       ROUTINES.push({ id: rid, nom, note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
@@ -34198,6 +34279,24 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const hors = await lireCarte();
       ok('[AE] hors séance : « AUJOURD’HUI », « Bas AE », « Démarrer » et le « ⋯ » (Navigation PR 2)',
         hors.eti === 'AUJOURD’HUI' && hors.nom === 'Bas AE' && hors.go === 'Démarrer' && hors.autre === true, nb(hors));
+      // 26/12/2026 — UNE ACTIVITÉ N'EST PAS LA SÉANCE DU JOUR : un football noté aujourd'hui, par le vrai chemin (« ＋ », « Ajouter une activité »). La séance de
+      // musculation reste celle d'aujourd'hui, sur l'accueil et dans « Séance libre ».
+      await aller('/saisie');
+      await page.click('#btn-ajouter-programme');
+      await page.click('.ajouter-activite');
+      await page.selectOption('.activite-select', 'ae-foot');
+      await page.fill('#feuille-contenu input', '30');
+      await page.locator('#feuille-contenu button', { hasText: 'Enregistrer' }).click();
+      await attendreQue(async () => base.sessions.some((s) => s.titre === 'Football AE' && s.statut === 'terminee'), 15000, 'activiteEnBaseAE');
+      await aller('/');
+      await attendreQue(async () => (await lireCarte()).nom === 'Bas AE', 15000, 'carteApresActiviteAE');
+      const apresFoot = await lireCarte();
+      ok('[AE] un sport noté aujourd’hui : la carte dit toujours « AUJOURD’HUI », « Bas AE »', apresFoot.eti === 'AUJOURD’HUI', nb(apresFoot));
+      await aller('/saisie');
+      await page.locator('button:visible', { hasText: /séance libre/i }).first().click();
+      const libreAE = await page.evaluate(() => (document.querySelector('#feuille-contenu .libre-suivante') || {}).textContent || '');
+      ok('[AE] …et « Séance libre » propose encore « Bas AE, ta prochaine séance »', /Bas AE, ta prochaine séance/.test(libreAE), nb(libreAE));
+      await page.click('#btn-fermer-feuille');
       await aller('/saisie');
       await demarrerRoutine('Haut AE');
       await aller('/');

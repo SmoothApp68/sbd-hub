@@ -134,7 +134,7 @@ describe('§9.16 — la phrase : « Sèche depuis le 28 sept. »', () => {
 describe('§9.16 — TOUTE écriture de la phase pose `phase_confirmee_le`', () => {
   const MAINT = new Date('2026-11-18T10:00:00.000Z');
 
-  test('⚠️ DISCRIMINANT — le segment « TA PHASE » du Profil : la phase, son « depuis » ET la confirmation', () => {
+  test('⚠️ DISCRIMINANT — le segment « MA PHASE » du Profil : la phase, son « depuis » ET la confirmation', () => {
     const ecrits = [];
     const sec = Profil.sectionPhase({ phase: 'seche' }, (c) => ecrits.push(c), () => MAINT);
     sec.segment.surChoix('maintien');
@@ -274,7 +274,7 @@ describe('le bandeau de Saisie (app.js, rejoué)', () => {
     b.appel('rendreBandeauPhase()');
     b.dernier().surQuitter();
     const f = b.journal.feuilles[0];
-    expect(f.titre).toBe('Ta phase');
+    expect(f.titre).toBe('Ma phase');
     expect(f.options.map((o) => o.cle)).toEqual(['prise_de_masse', 'maintien', 'seche']);
     expect(f.valeur).toBe('seche');
     expect(f.surEffacer).toBeNull();

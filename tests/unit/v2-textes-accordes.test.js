@@ -86,11 +86,11 @@ describe('la carte des échelles et la carte vide (L25, L27)', () => {
   const echelle = (nom, marche) => ({ nom, marche: { slug: 'm', nom: marche }, fait: null, nouvelle: null, suite: { phrase: 'P', ronds: null, serie: '10, 11, 9' }, sommet: null, ouvre: 'm' });
   const carte = (e) => { const c = document.createElement('div'); Rendu.rendreCarteEchelles(c, { libelle: '14 au 20 déc.', echelles: [e] }); return c; };
   test('la marche qui porte le nom de l’échelle ne se redit pas ; la semaine passée est « cette semaine-là »', () => {
-    expect(carte(echelle('Dips Torse', 'Dips Torse')).querySelector('.ce-marche').textContent).toBe('ta marche');
-    expect(carte(echelle('Traction', 'Traction Australienne')).querySelector('.ce-marche').textContent).toBe('ta marche : Traction Australienne');
+    expect(carte(echelle('Dips Torse', 'Dips Torse')).querySelector('.ce-marche').textContent).toBe('ma marche');
+    expect(carte(echelle('Traction', 'Traction Australienne')).querySelector('.ce-marche').textContent).toBe('ma marche : Traction Australienne');
     expect(sp(carte(echelle('A', 'B')).textContent)).toContain('Cette semaine-là : 10, 11, 9.');
   });
-  test('l’accueil des statistiques : « Tes exercices » vide dit quand il se remplit', () => {
+  test('l’accueil des statistiques : « Mes exercices » vide dit quand il se remplit', () => {
     expect(lire('app')).toMatch(/'Se remplit après ta première séance\.'/);
     expect(lire('rendu')).toMatch(/v\.vide && !\(v\.lignes \|\| \[\]\)\.length/);
   });

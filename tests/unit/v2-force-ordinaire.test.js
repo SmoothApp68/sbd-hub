@@ -30,7 +30,7 @@ describe('force ordinaire (Q49)', () => {
     expect(recs([seance('11-28', 150, 1), seance('12-05', 140, 1), seance('12-12', 145, 1)]).ordinaire).toBeNull();
   });
   test('les mots viennent du formateur unique', () => {
-    expect(Modele.MOTS_DE_FORCE.meilleur).toBe('Ton meilleur jour');
+    expect(Modele.MOTS_DE_FORCE.meilleur).toBe('Mon meilleur jour');
     expect(Modele.MOTS_DE_FORCE.ordinaire).toMatch(/ordinaire/);
   });
 });

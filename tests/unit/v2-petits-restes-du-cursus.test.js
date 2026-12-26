@@ -16,7 +16,6 @@ const Bilans = require('../../v2/js/bilans.js');
 const Generateur = require('../../v2/js/generateur.js');
 require('../../v2/js/routines.js');
 require('../../v2/js/rendu.js');
-const Rendu = window.THRendu;
 
 describe('Q35 — 65 ans et plus, une longue séance', () => {
   const dit = (plus65, dureeMin) => Generateur.phraseDesLonguesSeances65({ plus65, dureeMin });
@@ -61,30 +60,5 @@ describe('Q56 — les minutes de cardio', () => {
     expect(bilan(true).cardio).toBe(41);   // 2 × 20 min 30 en 2026 ; la séance de 2025 ne compte pas
     expect(bilan(false).cardio).toBeNull();
     expect([bilan(true).cardioDeTete, bilan(false).cardioDeTete]).toMatchObject([{ slug: 'velo', nom: 'Vélo', seul: true }, null]);   // l'exercice que le film nomme
-  });
-});
-
-describe('Q54 — le jeu se présente au premier récap', () => {
-  const recap = { titre: 'A', debut: '2026-11-21T14:27:00Z', fin: '2026-11-21T15:39:00Z', duree_min: 72, series: 3, volume_kg: 1000, volume_texte: '1 t',
-    exercices: 1, muscles: { premiers: [], autres: null }, cardio: [], records: [], pointDeDepart: null, note: null };
-  const rendre = (jeuAllume) => {
-    const c = document.createElement('div');
-    Rendu.rendreRecap(c, { recap, jeu: null, jeuAllume, surFermer() {}, surVoir() {} });
-    return c.querySelector('.recap-jeu-allume');
-  };
-  test('une ligne, « Garder » et « L’éteindre » ; rien quand l’app ne la pose pas', () => {
-    expect(rendre(null)).toBeNull();
-    const gestes = [];
-    const b = rendre({ surGarder: () => gestes.push('garder'), surEteindre: () => gestes.push('eteindre') });
-    expect(b.textContent).toMatch(/^Le jeu est allumé/);
-    const boutons = Array.from(b.querySelectorAll('button'));
-    expect(boutons.map((x) => x.textContent)).toEqual(['Garder', 'L’éteindre']);
-    boutons.forEach((x) => x.click());
-    expect(gestes).toEqual(['garder', 'eteindre']);
-  });
-  test('l’app la pose au premier récap seulement, et « L’éteindre » écrit l’interrupteur du Profil', () => {
-    const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
-    expect(src).toMatch(/jeuAllume: r && r\.premiere && recap\.jeu && jeuVisible\(\) && !recap\.jeuGarde \?/);
-    expect(src).toMatch(/surEteindre: function \(\) \{ recap\.jeu = null; ecrireProfil\(\{ jeu_actif: false \}\); rendreRecap\(\); \}/);
   });
 });

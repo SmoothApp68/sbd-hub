@@ -11723,7 +11723,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const choisirPriorite = async (decocher, cocher) => {
       await onglet('profil');
       await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
-        .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Ta priorité') === 0)[0].click());
+        .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Ma priorité') === 0)[0].click());
       await attendre(500);
       for (const cle of decocher.concat(cocher)) {
         await page.click('#feuille-contenu .mp-ligne[data-cle="' + cle + '"]');
@@ -16204,7 +16204,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     //    depuis le 25/12/2026 (specs/deltas/2026-12-25-ecran-bilans.md).
     await aller('/progression');   // navigation PR 1 : Progression n'est plus un onglet (sous le Profil)
     await attendre(800);
-    // 24/12/2026 — « Tes médailles » se pose après la première peinture : on attend l'état, pas une durée.
+    // 24/12/2026 — « Mes médailles » se pose après la première peinture : on attend l'état, pas une durée.
     await page.waitForSelector('#sommaire .bloc-medailles', { timeout: 15000 }).catch(() => {});
     const blocsDe = (hote) => page.evaluate((h) => Array.from(document.querySelectorAll(h + ' .bloc-som')).map((b) => ({
       quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null, neuf: b.classList.contains('neuf') })), hote);
@@ -16213,8 +16213,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);
     await capturer55('3-sommaire');
-    ok('[P55] DISCRIMINANT — Statistiques : « Tes exercices » en tête, puis les records, les médailles, Volume, Poids ; aucun bilan',
-      som.length === 5 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && /Records$/.test(som[1].quoi) && som[2].quoi === 'Tes médailles' &&
+    ok('[P55] DISCRIMINANT — Statistiques : « Mes exercices » en tête, puis les records, les médailles, Volume, Poids ; aucun bilan',
+      som.length === 5 && /^Mes exercices/.test(som[0].quoi) && som[1].neuf && /Records$/.test(som[1].quoi) && som[2].quoi === 'Mes médailles' &&
         /^\d+\s*médailles?/.test(som[2].ligne) && /^Volume par muscle/.test(som[3].quoi) && /^Poids de corps/.test(som[4].quoi), JSON.stringify(som));
     ok('[P55] le bloc Records dit le dernier, « Médaillé U55 125 kg × 5 », daté d’aujourd’hui',
       som[1] && sp(som[1].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
@@ -16224,7 +16224,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/progression/bilans');
     await page.waitForSelector('#bilans .bloc-som', { timeout: 15000 }).catch(() => {});
     const bilans55 = await blocsDe('#bilans');
-    const RANG = [/^Ton année \d{4}$/, new RegExp('^' + MOIS_L[ecoule.getMonth()] + '$'), /^Ton parcours$/, /^Blocs terminés$/, /^Winter Arc$/];
+    const RANG = [/^Mon année \d{4}$/, new RegExp('^' + MOIS_L[ecoule.getMonth()] + '$'), /^Mon parcours$/, /^Blocs terminés$/, /^Winter Arc$/];
     const rangs = bilans55.map((b) => RANG.findIndex((r) => r.test(b.quoi)));
     ok('[P55] DISCRIMINANT — Bilans : le mois écoulé y est, et tout suit l’ordre année, mois, parcours, blocs terminés, Winter Arc',
       rangs.indexOf(1) >= 0 && rangs.every((r, i) => r >= 0 && (i === 0 || r > rangs[i - 1])), JSON.stringify(bilans55));
@@ -16353,7 +16353,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       exoP && exoP.fiche.length === 1 && /^Charge la plus lourde/.test(exoP.fiche[0]) && /125\s*kg\s*×\s*5/.test(sp(exoP.fiche[0])) &&
         // Q49 : la fiche dit d'abord « ce que tu fais d'ordinaire » (≈ 142 kg, le milieu des 3 dernières séances), puis « Ton meilleur jour » (≈ 146 kg).
         exoP.force.length === 2 && /^Force estimée/.test(exoP.force[0]) && /ordinaire/.test(exoP.force[0]) && /≈\s*142\s*kg/.test(sp(exoP.force[0])) &&
-        /^Ton meilleur jour/.test(exoP.force[1]) && /d’après 125\s*kg\s*×\s*5/.test(sp(exoP.force[1])) &&
+        /^Mon meilleur jour/.test(exoP.force[1]) && /d’après 125\s*kg\s*×\s*5/.test(sp(exoP.force[1])) &&
         /≈\s*146\s*kg/.test(sp(exoP.force[1])) && !exoP.forceDansRecords, JSON.stringify(exoP));
     ok('[P55] le tableau à reps égales : 1, 3, 5 reps à 125 kg (8 et 10 reps jamais faits) ; rien il y a 6 mois ni 1 an, aucun écart',
       exoP && exoP.tete.map((t) => t.replace(/^(Il y a (?:6 mois|1 an)).*$/, '$1')).join('|') === 'Au moins|Record|Le|Il y a 6 mois|Il y a 1 an' &&
@@ -16367,7 +16367,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const travailP = rap && /([\d,]+)\s*kg\s*×/.exec(sp(rap[0]));
     const attenduRap = travailP ? (Math.round(Number(travailP[1].replace(',', '.')) / 96.8 * 100) / 100) : null;
     ok('[P55] DISCRIMINANT — le rapport au poids : la charge de travail ÷ la pesée d’il y a 3 jours (96,8 kg), au centième',
-      rap && rap.length === 3 && /^Ta charge de travail/.test(rap[0]) && /96,8\s*kg/.test(sp(rap[1])) &&
+      rap && rap.length === 3 && /^Ma charge de travail/.test(rap[0]) && /96,8\s*kg/.test(sp(rap[1])) &&
         sp(rap[2]) === 'Rapport' + String(attenduRap).replace('.', ','), JSON.stringify([rap, attenduRap]));
     base.pesees.length = 0;
     base.pesees.push({ id: 'pz55b', date: '2026-01-02', poids_kg: 97.5, source: 'manuel' });
@@ -16727,7 +16727,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const tempsQ = () => base.profiles[0].temps_reponse;
     const repondreTempsQ = async (cle) => {
       await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
-        .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Ton temps') === 0)[0].click());
+        .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Mon temps') === 0)[0].click());
       await attendre(500);
       await page.click('#feuille-contenu .feuille-menu button[data-cle="' + cle + '"]');
       await attendre(1500);
@@ -17608,13 +17608,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // (60-2b) sont dans les FEUILLES, pas sous les lignes.
     await onglet('profil');
     const titresRempli = await titresP();
-    // 173 (« Mon coach ») : TON RYTHME, TON POIDS, TA PHASE, TON BUT, TA SEMAINE se suivent dans cet ordre.
-    ok('[Q60] P — plus de ligne en tête ; « TON BUT » vient après « TON RYTHME » (le réglage du coach), le poids et « TA PHASE » ; « TA SEMAINE » le suit',
-      (await enTeteP()) === null && titresRempli.indexOf('TA PHASE') === titresRempli.indexOf('TON RYTHME') + 1   /* 213 : « TON POIDS » est dans « Moi » */ &&
-        titresRempli.indexOf('TON BUT') === titresRempli.indexOf('TA PHASE') + 1 &&
-        titresRempli.indexOf('TA SEMAINE') === titresRempli.indexOf('TON BUT') + 1, JSON.stringify(titresRempli));
-    const [pObj, pPri, pTps] = [await ligneP('But d’entraînement'), await ligneP('Ta priorité'), await ligneP('Ton temps')];
-    ok('[Q60] P — les réponses du questionnaire sont là : But d’entraînement Muscle, Priorités Squat · Dos, Ton temps « J’ai de la marge… » ; aucune phrase sous ces lignes (elles sont dans les feuilles)',
+    // 173 (« Mon coach ») : MON RYTHME, MON POIDS, MA PHASE, MON BUT, MA SEMAINE se suivent dans cet ordre.
+    ok('[Q60] P — plus de ligne en tête ; « MON BUT » vient après « MON RYTHME » (le réglage du coach), le poids et « MA PHASE » ; « MA SEMAINE » le suit',
+      (await enTeteP()) === null && titresRempli.indexOf('MA PHASE') === titresRempli.indexOf('MON RYTHME') + 1   /* 213 : « MON POIDS » est dans « Moi » */ &&
+        titresRempli.indexOf('MON BUT') === titresRempli.indexOf('MA PHASE') + 1 &&
+        titresRempli.indexOf('MA SEMAINE') === titresRempli.indexOf('MON BUT') + 1, JSON.stringify(titresRempli));
+    const [pObj, pPri, pTps] = [await ligneP('But d’entraînement'), await ligneP('Ma priorité'), await ligneP('Mon temps')];
+    ok('[Q60] P — les réponses du questionnaire sont là : But d’entraînement Muscle, Priorités Squat · Dos, Mon temps « J’ai de la marge… » ; aucune phrase sous ces lignes (elles sont dans les feuilles)',
       pObj && pObj.valeur === 'Muscle' && pPri && pPri.valeur === 'Squat, Dos' &&
         pTps && pTps.valeur === 'J’ai de la marge pour en faire plus' && !pObj.aide && !pPri.aide && !pTps.aide,
       JSON.stringify([pObj, pPri, pTps]));
@@ -17642,7 +17642,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[Q60] P — un objectif CHANGÉ s’écrit comme au questionnaire : la valeur ET sa date (`objectif_depuis`)',
       profilBase().objectif === 'force' && profilBase().objectif_depuis !== depuisP0 && !!profilBase().objectif_depuis &&
         ecritsProfil() === ecritsP0 + 1 && (await ligneP('But d’entraînement')).valeur === 'Force', JSON.stringify([profilBase().objectif, profilBase().objectif_depuis, depuisP0, ecritsProfil() - ecritsP0]));
-    await toucherP('Ta priorité');
+    await toucherP('Ma priorité');
     const feuilleMP = () => page.evaluate(() => {
       const f = document.querySelector('#feuille-contenu'), t = (x) => (f.querySelector(x) || {}).textContent || null;
       return { texte: f.innerText, choisis: Array.from(f.querySelectorAll('.mp-choisi')).map((n) => n.dataset.cle), coches: Array.from(f.querySelectorAll('.mp-ligne.choisi')).map((n) => n.dataset.cle),
@@ -17668,28 +17668,28 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await cliquerFeuille('.feuille-pied .pri', 1500);
     ok('[Q60] P — « Valider » écrit `priorites = {}` (une RÉPONSE, pas un trou) ; la ligne dit « Rien en particulier »',
       Array.isArray(profilBase().priorites) && profilBase().priorites.length === 0 && ecritsProfil() === ecritsP1 + 1 &&
-        (await ligneP('Ta priorité')).valeur === 'Rien en particulier', JSON.stringify([profilBase().priorites, ecritsProfil() - ecritsP1]));
-    await toucherP('Ta priorité');
+        (await ligneP('Ma priorité')).valeur === 'Rien en particulier', JSON.stringify([profilBase().priorites, ecritsProfil() - ecritsP1]));
+    await toucherP('Ma priorité');
     await cliquerFeuille('[data-famille="exercice"]');
     await cliquerFeuille('.mp-ligne[data-cle="tractions"]');
     await cliquerFeuille('.feuille-pied .sec', 600);
-    ok('[Q60] P — « Annuler » après avoir coché n’écrit rien', ecritsProfil() === ecritsP1 + 1 && (await ligneP('Ta priorité')).valeur === 'Rien en particulier',
-      JSON.stringify([ecritsProfil() - ecritsP1, await ligneP('Ta priorité')]));
-    await toucherP('Ton temps');
+    ok('[Q60] P — « Annuler » après avoir coché n’écrit rien', ecritsProfil() === ecritsP1 + 1 && (await ligneP('Ma priorité')).valeur === 'Rien en particulier',
+      JSON.stringify([ecritsProfil() - ecritsP1, await ligneP('Ma priorité')]));
+    await toucherP('Mon temps');
     fp = await feuilleChoixP();
-    ok('[Q60] P — « Ton temps » : les quatre réponses, « marge » cochée ; une phrase sous « moins » et sous « varie » seulement (60-2b), aucune sous « maximum » ni « marge »',
-      fp.ouverte && fp.titre === 'Ton temps' && JSON.stringify(fp.options) === '["max","marge","moins","varie"]' &&
+    ok('[Q60] P — « Mon temps » : les quatre réponses, « marge » cochée ; une phrase sous « moins » et sous « varie » seulement (60-2b), aucune sous « maximum » ni « marge »',
+      fp.ouverte && fp.titre === 'Mon temps' && JSON.stringify(fp.options) === '["max","marge","moins","varie"]' &&
         JSON.stringify(fp.coches) === '["marge"]' && fp.aide === false &&
         JSON.stringify(fp.sous) === JSON.stringify([
           ['moins', 'Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.'],
           ['varie', 'Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.']]), JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="varie"]', 1500);
     ok('[Q60] P — le choix écrit `temps_reponse` ; la ligne le dit',
-      profilBase().temps_reponse === 'varie' && (await ligneP('Ton temps')).valeur === 'Ça varie beaucoup', JSON.stringify([profilBase().temps_reponse, await ligneP('Ton temps')]));
+      profilBase().temps_reponse === 'varie' && (await ligneP('Mon temps')).valeur === 'Ça varie beaucoup', JSON.stringify([profilBase().temps_reponse, await ligneP('Mon temps')]));
     // ── 60-2c : la feuille « Ton temps » fait la même chose pour « Moins » — la feuille RESTE ouverte, demande combien, écrit à « Valider ».
     const ecritsT0 = ecritsProfil();
     const dureeT0 = profilBase().duree_seance_min;
-    await toucherP('Ton temps');
+    await toucherP('Mon temps');
     await cliquerFeuille('.feuille-menu button[data-cle="moins"]', 600);
     fp = await feuilleChoixP();
     const pucesFeuille = await page.evaluate(() => ({
@@ -17697,7 +17697,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       question: (document.querySelector('#feuille-contenu .choix-puces .choix-groupe') || {}).textContent || null,
       horsMenu: document.querySelectorAll('#feuille-contenu .feuille-menu .q-puce').length === 0
     }));
-    ok('[Q60c] DISCRIMINANT — « Moins » dans « Ton temps » : la feuille RESTE ouverte, rien n’est écrit, les quatre durées s’ouvrent sous « Moins » (hors du menu), « Annuler · Valider »',
+    ok('[Q60c] DISCRIMINANT — « Moins » dans « Mon temps » : la feuille RESTE ouverte, rien n’est écrit, les quatre durées s’ouvrent sous « Moins » (hors du menu), « Annuler · Valider »',
       fp.ouverte && ecritsProfil() === ecritsT0 && profilBase().temps_reponse === 'varie' &&
         JSON.stringify(pucesFeuille.libelles) === '["45 min","60 min","75 min","90 min"]' && pucesFeuille.horsMenu &&
         pucesFeuille.question === 'Combien de temps par séance ?' && JSON.stringify(fp.options) === '["max","marge","moins","varie"]' &&
@@ -17708,15 +17708,15 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[Q60c] « Annuler » après avoir touché une durée n’écrit rien',
       !(await feuilleChoixP()).ouverte && ecritsProfil() === ecritsT0 && profilBase().temps_reponse === 'varie' && profilBase().duree_seance_min === dureeT0,
       JSON.stringify([ecritsProfil() - ecritsT0, profilBase().temps_reponse, profilBase().duree_seance_min, dureeT0]));
-    await toucherP('Ton temps');
+    await toucherP('Mon temps');
     await cliquerFeuille('.feuille-menu button[data-cle="moins"]', 600);
     await cliquerFeuille('.choix-puces .q-puce[data-cle="45"]', 500);
     await cliquerFeuille('.feuille-pied .pri', 1500);
     ok('[Q60c] DISCRIMINANT — « Valider » écrit la réponse ET la durée en UNE écriture ; la ligne le dit',
       !(await feuilleChoixP()).ouverte && profilBase().temps_reponse === 'moins' && profilBase().duree_seance_min === 45 &&
-        ecritsProfil() === ecritsT0 + 1 && /^J’ai moins/.test((await ligneP('Ton temps')).valeur),
-      JSON.stringify([profilBase().temps_reponse, profilBase().duree_seance_min, ecritsProfil() - ecritsT0, await ligneP('Ton temps')]));
-    await toucherP('Ton temps');
+        ecritsProfil() === ecritsT0 + 1 && /^J’ai moins/.test((await ligneP('Mon temps')).valeur),
+      JSON.stringify([profilBase().temps_reponse, profilBase().duree_seance_min, ecritsProfil() - ecritsT0, await ligneP('Mon temps')]));
+    await toucherP('Mon temps');
     await cliquerFeuille('.feuille-menu button[data-cle="moins"]', 600);
     await cliquerFeuille('.feuille-pied .pri', 1500);
     ok('[Q60c] « Valider » sans durée touchée : rien de plus (la réponse et la durée sont déjà celles de la base)',
@@ -17988,7 +17988,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(600);
     let f = await feuilleP();
     ok('[PH60] « Changer » ouvre la feuille de la phase : les trois phases, la sèche cochée, ni « Je ne sais pas » ni « Effacer » ; on reste sur Saisie',
-      f.ouverte && f.titre === 'Ta phase' && JSON.stringify(f.options) === '["prise_de_masse","maintien","seche"]' &&
+      f.ouverte && f.titre === 'Ma phase' && JSON.stringify(f.options) === '["prise_de_masse","maintien","seche"]' &&
         JSON.stringify(f.coches) === '["seche"]' && JSON.stringify(f.pied) === '["Annuler"]' &&
         JSON.stringify(await visible()) === saisieSeule && ecritsProfil() === ecritsAvant2, JSON.stringify([f, await visible()]));
     await page.click('#feuille-contenu .feuille-menu button[data-cle="maintien"]');
@@ -18023,7 +18023,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await onglet('profil');
     await cliquerDansGroupe(page, '.p-seg button[data-cle="prise_de_masse"]');
     await attendre(1200);
-    ok('[PH60] DISCRIMINANT — le segment « TA PHASE » du Profil écrit aussi `phase_confirmee_le` (maintenant)',
+    ok('[PH60] DISCRIMINANT — le segment « MA PHASE » du Profil écrit aussi `phase_confirmee_le` (maintenant)',
       profilBase().phase === 'prise_de_masse' && recent(profilBase().phase_depuis) && recent(profilBase().phase_confirmee_le),
       JSON.stringify([profilBase().phase, profilBase().phase_depuis, profilBase().phase_confirmee_le]));
     await aller('/saisie');
@@ -18038,7 +18038,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await cliquerDansGroupe(page, '.p-seg button[data-cle="inconnue"]');
     await attendre(1200);
     const piedVide = await page.evaluate(() => {
-      const t = Array.from(document.querySelectorAll('#profil-corps .p-sect')).filter((n) => n.textContent === 'TA PHASE')[0];
+      const t = Array.from(document.querySelectorAll('#profil-corps .p-sect')).filter((n) => n.textContent === 'MA PHASE')[0];
       const p = t && t.nextElementSibling && t.nextElementSibling.querySelector('.p-pied');
       return p ? p.textContent : null;
     });
@@ -18275,8 +18275,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // ── D. UN COMPTE AVEC ROUTINES : la ligne de Routines ouvre la même feuille.
     await page.click('#btn-ajouter-programme');
     const entree = await page.evaluate(() => document.querySelector('#feuille-contenu .ajouter-retrouver').textContent);
-    ok('[R60] D — « Retrouver tes séances qui reviennent » est dans le « ＋ » de Programme, plus dans la liste',
-      entree === 'Retrouver tes séances qui reviennent' && biblio.ligne === 0, JSON.stringify([entree, biblio.ligne]));
+    ok('[R60] D — « Retrouver mes séances qui reviennent » est dans le « ＋ » de Programme, plus dans la liste',
+      entree === 'Retrouver mes séances qui reviennent' && biblio.ligne === 0, JSON.stringify([entree, biblio.ligne]));
     await page.click('#feuille-contenu .ajouter-retrouver');
     await attendre(900);
     f = await feuilleR();
@@ -22338,7 +22338,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         ['echauffement'].concat(Array(aRetenir).fill('travail')).join() &&
         exoServeur('r-rl66-a', 'squat_barre').routine_sets.length === 3,
       JSON.stringify(routineServeur('r-rl66-a').routine_exercises));
-    ok('[relecture] après « Retirer » : la carte n’est plus là, « Séries retirées. » en tête de « Ta semaine », la priorité TOUJOURS repliée',
+    ok('[relecture] après « Retirer » : la carte n’est plus là, « Séries retirées. » en tête de « Ma semaine », la priorité TOUJOURS repliée',
       eD.retraits.length === 0 && JSON.stringify(eD.faits) === '["Séries retirées."]' && !eD.priorite &&
         JSON.stringify(eD.replies) === '["Rien ne change."]' && /^2 séances · \d+ séries/.test(eD.sous), JSON.stringify(eD));
 
@@ -22366,7 +22366,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         base.journal.filter((j) => j.op === 'refus').length === refusE &&
         routineServeur('r-rl66-a').routine_exercises.slice().sort((a, b) => a.rang - b.rang).map((e) => e.exercise_slug).join() ===
           'squat_barre,abduction-u66', JSON.stringify([base.profiles[0].priorites, routineServeur('r-rl66-a').routine_exercises]));
-    ok('[relecture] après « oui » : plus de bouton de priorité, « Le squat est ta priorité. » en tête de « Ton historique », le gris le dit',
+    ok('[relecture] après « oui » : plus de bouton de priorité, « Le squat est ta priorité. » en tête de « Mon historique », le gris le dit',
       eE.ratio && !eE.priorite && eE.faits.indexOf('Le squat est ta priorité.') >= 0 &&
         (await page.evaluate(() => (document.querySelector('.rl-ratio .rl-gris') || {}).textContent || '')).endsWith("C'est déjà ta priorité."),
       JSON.stringify(eE));
@@ -23852,7 +23852,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       points: document.querySelectorAll('.lien-pourquoi.pourquoi-neuf').length }));
     const pv = await premierVu();
     ok('[R71] (a) 211 — « Mon premier pari : … kg × … » une fois sous la consigne, aux chiffres du plan ; le « Pourquoi ? » porte son point',
-      pv.lignes.length === 1 && /^Mon premier pari\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Tu verras si j’avais vu juste dans Profil › À propos de ton coach\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
+      pv.lignes.length === 1 && /^Mon premier pari\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Tu verras si j’avais vu juste dans Profil › À propos de mon coach\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
     await saisirSerie(0, 80, 12);
     await jusqua(async () => (await premierVu()).lignes.length === 0, 8000);
     ok('[R71] (a) 211 — la première série validée a écrit le pari : la ligne « Mon premier pari » ne revient plus',
@@ -24127,8 +24127,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const blocs = await page.evaluate(() => Array.from(document.querySelectorAll('#bilans .bloc-som')).map((b) => ({
       quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null, visible: b.offsetParent !== null })));
     await capturer75('1-bilans');
-    const parcours75 = blocs.filter((b) => b.quoi === 'Ton parcours')[0];
-    ok('[P75] DISCRIMINANT — « Ton parcours » se voit d’office dans Bilans et dit la phrase de la référence',
+    const parcours75 = blocs.filter((b) => b.quoi === 'Mon parcours')[0];
+    ok('[P75] DISCRIMINANT — « Mon parcours » se voit d’office dans Bilans et dit la phrase de la référence',
       !!parcours75 && parcours75.visible && sp(parcours75.ligne) === PHRASE, JSON.stringify(blocs.slice(0, 4)));
 
     // ── B. LA PAGE ET SES SECTIONS, DANS L'ORDRE DE M1.
@@ -24146,10 +24146,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         levier: (c.querySelector('.pc-levier') || {}).textContent,
         large: document.documentElement.scrollWidth > window.innerWidth };
     });
-    ok('[P75] la page : /progression/parcours, la phrase en tête, puis les sections dans l’ordre de M1 (188-1 : « Ta semaine et tes équilibres » en tête, sous la phrase)',
+    ok('[P75] la page : /progression/parcours, la phrase en tête, puis les sections dans l’ordre de M1 (188-1 : « Ma semaine et mes équilibres » en tête, sous la phrase)',
       pageP.chemin === '/progression/parcours' && pageP.visible && sp(pageP.phrase) === PHRASE &&
-        JSON.stringify(pageP.sections) === JSON.stringify(['Ta semaine et tes équilibres', 'Tes grands mouvements', 'Par muscle · 6 derniers mois',
-          'Tes équilibres', 'Ce qui avance le plus doucement', 'Ta phase', 'Tous tes exercices']) && pageP.courbes === 2,
+        JSON.stringify(pageP.sections) === JSON.stringify(['Ma semaine et mes équilibres', 'Mes grands mouvements', 'Par muscle · 6 derniers mois',
+          'Mes équilibres', 'Ce qui avance le plus doucement', 'Ma phase', 'Tous mes exercices']) && pageP.courbes === 2,
       JSON.stringify(pageP));
     ok('[P75] les huit groupes, fermés ; quadriceps « ↑ progresse », poitrine « ↗ progresse légèrement · le plus lentement » (PR 6 des mots), épaules sans verdict',
       pageP.groupes.length === 8 && pageP.groupes.every((g) => !g.ouvert) &&
@@ -24193,7 +24193,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('#parcours .pc-tous-ligne[data-slug="p75-presse"]');
     await attendre(1200);
     const exo = await page.evaluate(() => ({ chemin: location.pathname, visible: !document.getElementById('vue-exercice').hidden }));
-    ok('[P75] « Tous tes exercices » : les six, et un exercice ouvre sa page (/exercice/p75-presse)',
+    ok('[P75] « Tous mes exercices » : les six, et un exercice ouvre sa page (/exercice/p75-presse)',
       tous.length === 6 && exo.chemin === '/exercice/p75-presse' && exo.visible, JSON.stringify([tous, exo]));
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.
@@ -24381,10 +24381,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const ferme = await page.evaluate(() => document.getElementById('annee').hidden);
     await aller('/progression/bilans');
     await page.waitForFunction(() => Array.from(document.querySelectorAll('#bilans .bloc-quoi'))
-      .some((b) => /^Ton année/.test(b.textContent)), null, { timeout: 15000 }).catch(() => {});
+      .some((b) => /^Mon année/.test(b.textContent)), null, { timeout: 15000 }).catch(() => {});
     const blocAn = await page.evaluate(() => Array.from(document.querySelectorAll('#bilans .bloc-quoi')).map((b) => b.textContent)
-      .filter((t) => /^Ton année/.test(t)));
-    const attendu = 'Ton année ' + (AN - 1 >= 2026 ? AN - 1 : AN);
+      .filter((t) => /^Mon année/.test(t)));
+    const attendu = 'Mon année ' + (AN - 1 >= 2026 ? AN - 1 : AN);
     ok('[A95] fermé, et Bilans porte le bloc « ' + attendu + ' »', ferme && blocAn.length === 1 && blocAn[0] === attendu,
       JSON.stringify([ferme, blocAn]));
 
@@ -27074,10 +27074,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     let ec = await echelleDom();
     for (let n = 0; n < 20 && !ec; n++) { await attendre(250); await aller('/exercice/tr-u127'); ec = await echelleDom(); }
     const m127 = (r) => ec && ec.marches.filter((m) => m.rang === String(r))[0];
-    ok('[127] C — « Ton échelle » en tête du Résumé : quatre marches, du plus difficile au plus facile',
+    ok('[127] C — « Mon échelle » en tête du Résumé : quatre marches, du plus difficile au plus facile',
       !!ec && ec.premier && JSON.stringify(ec.marches.map((m) => m.rang)) === '["4","3","2","1"]', JSON.stringify(ec));
-    ok('[127] C — DISCRIMINANT : ta marche (ambre) est l’élastique, avec son meilleur ; la suivante est la stricte, la marche de la page soulignée ; l’archer porte « habileté »',
-      !!ec && /\btienne\b/.test(m127(1).classes) && /Ton meilleur : Aide 25 kg × 12/.test(sp(m127(1).exos[0].texte)) &&
+    ok('[127] C — DISCRIMINANT : ma marche (ambre) est l’élastique, avec son meilleur ; la suivante est la stricte, la marche de la page soulignée ; l’archer porte « habileté »',
+      !!ec && /\btienne\b/.test(m127(1).classes) && /Mon meilleur : Aide 25 kg × 12/.test(sp(m127(1).exos[0].texte)) &&
         /\bsuivante\b/.test(m127(2).classes) && /\bvue\b/.test(m127(2).classes) && !/\btienne\b/.test(m127(2).classes) &&
         /habileté/.test(m127(4).exos[0].texte), JSON.stringify(ec));
     // 16/11/2026 (« Essayer la marche ») — la page dit ce que fait la carte.
@@ -27092,7 +27092,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       (await page.evaluate(() => location.pathname)) === '/exercice/tr-u127-archer' &&
         /Tractions U127 Archer/.test(await texte('#page-exercice h2')), JSON.stringify(await page.evaluate(() => location.pathname)));
     await aller('/exercice/squat-barre');
-    ok('[127] C — un exercice sans échelle : pas de « Ton échelle »',
+    ok('[127] C — un exercice sans échelle : pas de « Mon échelle »',
       (await page.evaluate(() => !!document.querySelector('#page-exercice .ton-echelle'))) === false, '');
 
     // ── D. « PAS MAINTENANT » : `{ r: non, le, aide: −25 }` ; la séance ne change pas ; à la même aide, plus de carte.
@@ -27646,8 +27646,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/exercice/' + TR);
     await jusqua(async () => /Tractions U132/.test(await texte('#page-exercice')), 6000);
     const page132 = sp132(await texte('#page-exercice'));
-    ok('[132] D — la page des tractions : « Ton meilleur : Noir × 12 », aucun record en kg (ni la table par reps)',
-      /Ton meilleur\s*Noir × 12/.test(page132) && !/Aide 35/.test(page132) && !/Record de charge/.test(page132), page132.slice(0, 500));
+    ok('[132] D — la page des tractions : « Mon meilleur : Noir × 12 », aucun record en kg (ni la table par reps)',
+      /Mon meilleur\s*Noir × 12/.test(page132) && !/Aide 35/.test(page132) && !/Record de charge/.test(page132), page132.slice(0, 500));
 
     // E. L'ÉLASTIQUE RETIRÉ : le Vert quitte Ma salle. Le face pull n'a plus que des séances au Vert : elles sont neutres ;
     // la consigne le dit, sans rien proposer ; « préc. » garde le nom ; la case dit « choisir ».
@@ -27736,14 +27736,14 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
     await jusqua(async () => !!(await carte145()), 8000);
     const a145 = await carte145();
-    ok('[145] A — DISCRIMINANT : la carte est en tête de Saisie, l\'étiquette dit « Tes échelles · semaine du … » et la marche est la stricte',
-      !!a145 && /^Tes échelles · semaine du (?:1er|\d{1,2})( \p{L}+\.?)? au (?:1er|\d{1,2}) \p{L}+\.?$/u.test(sp145(a145.etiquette)) &&
-        sp145(a145.nom) === 'Tractions U145' && /^ta marche(?!\s*:)/.test(sp145(a145.marche)), JSON.stringify(a145));
+    ok('[145] A — DISCRIMINANT : la carte est en tête de Saisie, l\'étiquette dit « Mes échelles · semaine du … » et la marche est la stricte',
+      !!a145 && /^Mes échelles · semaine du (?:1er|\d{1,2})( \p{L}+\.?)? au (?:1er|\d{1,2}) \p{L}+\.?$/u.test(sp145(a145.etiquette)) &&
+        sp145(a145.nom) === 'Tractions U145' && /^ma marche(?!\s*:)/.test(sp145(a145.marche)), JSON.stringify(a145));
     ok('[145] A — la meilleure série de la semaine ÉCOULÉE (× 9) et, en gris, celle de la semaine d\'avant (« la semaine d\'avant : … × 9 ») ; pas de « nouvelle »',
       !!a145 && /^9 · la semaine d.avant : 9$/.test(sp145(a145.fait)) && !/nouvelle/.test(a145.marche), JSON.stringify(a145));
     ok('[145] A — la suivante en phrase courte (sans « Je te la propose »), deux ronds, et les reps de la semaine « Cette semaine-là : 9, 9, 9, 6. »',
       !!a145 && /^La suivante : Tractions U145 Lestées, quand tu tiens/.test(sp145(a145.suite)) &&
-        !/Je te la propose|Ton meilleur/.test(a145.suite) && a145.ronds === 2 && /Cette semaine-là : 9, 9, 9, 6\./.test(sp145(a145.suite)),
+        !/Je te la propose|[TM]on meilleur/.test(a145.suite) && a145.ronds === 2 && /Cette semaine-là : 9, 9, 9, 6\./.test(sp145(a145.suite)),
       JSON.stringify(a145));
     ok('[145] A — ni nombre de séances, ni heure, ni flèche, ni date prévue dans la carte',
       !!a145 && !/séance|\d ?h\b|[↑↓→]|prévu/i.test(sp145(a145.fait + ' ' + a145.marche)), JSON.stringify(a145));
@@ -27753,7 +27753,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('#carte-echelles .carte-echelles');
     await jusqua(async () => (await page.evaluate(() => location.pathname)) === '/exercice/tr-u145', 8000);
     await jusqua(async () => !!(await page.$('.ton-echelle')), 6000);
-    ok('[145] B — DISCRIMINANT : toucher la carte ouvre la page de la stricte, avec « Ton échelle »',
+    ok('[145] B — DISCRIMINANT : toucher la carte ouvre la page de la stricte, avec « Mon échelle »',
       (await page.evaluate(() => location.pathname)) === '/exercice/tr-u145' && !!(await page.$('.ton-echelle')),
       await page.evaluate(() => location.pathname));
 
@@ -28011,11 +28011,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     let g149 = await echelleDom149();
     await jusqua(async () => !!(g149 = await echelleDom149()), 6000);
-    ok('[149] G — « Ton échelle » existe pour la figure : trois marches, la tienne est le groupé, la suivante le groupé avancé',
+    ok('[149] G — « Mon échelle » existe pour la figure : trois marches, la tienne est le groupé, la suivante le groupé avancé',
       !!g149 && JSON.stringify(g149.marches.map((m) => m.rang)) === '["3","2","1"]' && /\btienne\b/.test(g149.marches[2].classes) &&
         /\bsuivante\b/.test(g149.marches[1].classes), JSON.stringify(g149));
     ok('[149] G — DISCRIMINANT : ton meilleur en secondes (« 20 s »), la suivante à 20 s « deux max de suite » — sans « Elle s’ajoute » ni « sur toutes tes séries »',
-      !!g149 && /Ton meilleur : 20 s/.test(sp149(g149.marches[2].texte)) &&
+      !!g149 && /Mon meilleur : 20 s/.test(sp149(g149.marches[2].texte)) &&
         sp149(g149.phrase).replace(/'/g, '’') === 'La suivante : Front Lever U149 Groupé Avancé. Je te la propose quand tu tiens 20 s, deux max de suite. Ton meilleur : 20 s.', JSON.stringify(g149));
 
     // ── H. LA REMISE EN ÉTAT.
@@ -30878,8 +30878,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
     await jusqua(async () => { const l = await ligne171(); return !!l && l.n === '1 ›' && (await programme171()).relire === 0; }, 9000);
     const muet171 = await programme171();
-    ok('[SA171] b — DISCRIMINANT : en « Juste un carnet », la ligne s’appelle « Tes échelles », et aucune rangée « Le coach relit… » (le coach en propose sinon)',
-      parle171.nom === 'Le coach te dit' && parle171.relire > 0 && muet171.nom === 'Tes échelles' && muet171.titres === '' && muet171.relire === 0,
+    ok('[SA171] b — DISCRIMINANT : en « Juste un carnet », la ligne s’appelle « Mes échelles », et aucune rangée « Le coach relit… » (le coach en propose sinon)',
+      parle171.nom === 'Le coach te dit' && parle171.relire > 0 && muet171.nom === 'Mes échelles' && muet171.titres === '' && muet171.relire === 0,
       JSON.stringify([parle171, muet171]));
     await aller('/saisie/relecture');
     await jusqua(async () => (await url()) === '/saisie', 9000);
@@ -31637,7 +31637,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[EQ188] la carte parle : tirage sous 0,60 (le haut du corps n’a aucun tirage), avec « D’où ça vient »',
       vives.length > 0 && vives.some((c) => /D’où ça vient/.test(sp188(c.texte))),
       nb188(v1.cartes.map((c) => [c.cle, sp188(c.texte).slice(0, 160)])));
-    ok('[EQ188] la section est en tête de « Ton parcours » et chaque bouton se touche (44 px)',
+    ok('[EQ188] la section est en tête de « Mon parcours » et chaque bouton se touche (44 px)',
       v1.etat !== null && vives.every((c) => c.boutons.every((b) => b.h >= 44)), nb188([v1.etat, vives.map((c) => c.boutons.map((b) => b.h))]));
     ok('[EQ188] la voix : un fait, jamais un reproche, un total ni un point d’exclamation',
       vives.every((c) => !/bravo|!|honte|tu dois|il faut|danger|blessure/i.test(c.texte)), nb188(vives.map((c) => sp188(c.texte).slice(0, 200))));
@@ -31706,7 +31706,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       });
       const b0 = await lireBonhomme();
       if (process.env.BANC_CAPTURES) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES, '220-volume-bonhomme.png'), fullPage: true });
-      ok('[BH220] le bonhomme est sur « Volume par muscle » (au-dessus du relevé par zones) et plus dans « Ton parcours »',
+      ok('[BH220] le bonhomme est sur « Volume par muscle » (au-dessus du relevé par zones) et plus dans « Mon parcours »',
         await page.evaluate(() => { const c = document.querySelector('#vue-volume .bonhomme'), z = document.getElementById('releve-zones');
           return !!c && !!z && !!(c.compareDocumentPosition(z) & Node.DOCUMENT_POSITION_FOLLOWING) && document.querySelectorAll('.bonhomme').length === 1; })
         && await (async () => { await aller('/progression/parcours'); await page.waitForTimeout(400);
@@ -32868,8 +32868,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await demarrerRoutine('Squat NU242');
     await attendreQue(() => note242().then((n) => !!n), 15000, 'noteAfficheeNU242');
     const a242 = await note242();
-    ok('[NU242] DISCRIMINANT — la note de la dernière fois s’affiche sous le nom : « Ta note du … » + « genou gauche tire » (la plus récente, pas l’ancienne)',
-      !!a242 && /^Ta note du (?:1er|\d{1,2}) .+/.test(sp242(a242.t)) && sp242(a242.texte) === '« genou gauche tire »', nb242(a242));
+    ok('[NU242] DISCRIMINANT — la note de la dernière fois s’affiche sous le nom : « Ma note du … » + « genou gauche tire » (la plus récente, pas l’ancienne)',
+      !!a242 && /^Ma note du (?:1er|\d{1,2}) .+/.test(sp242(a242.t)) && sp242(a242.texte) === '« genou gauche tire »', nb242(a242));
     await page.click('.note-derniere-modifier');
     const b242 = await note242();
     ok('[NU242] « Modifier » ouvre le champ (écran B), rien n’est encore écrit', !!b242 && b242.champ && Object.keys(profilNotes242()).length === 0, nb242([b242, profilNotes242()]));
@@ -32888,15 +32888,15 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('.note-derniere-garder');
     await attendreQue(() => Promise.resolve((profilNotes242()['nu242-sq'] || {}).texte === 'serrer les omoplates'), 15000, 'garderNU242');
     const c242 = await note242();
-    ok('[NU242] « Garder » épingle la note par la file (profiles.notes_exercices) : « Ta note pour cet exercice », sans date',
-      sp242(c242.t) === 'Ta note pour cet exercice' && sp242(c242.texte) === 'serrer les omoplates' && !!profilNotes242()['nu242-sq'].a, nb242([c242, profilNotes242()]));
+    ok('[NU242] « Garder » épingle la note par la file (profiles.notes_exercices) : « Ma note pour cet exercice », sans date',
+      sp242(c242.t) === 'Ma note pour cet exercice' && sp242(c242.texte) === 'serrer les omoplates' && !!profilNotes242()['nu242-sq'].a, nb242([c242, profilNotes242()]));
     await abandonner();
     await aller('/saisie');
     await demarrerRoutine('Squat NU242');
     await attendreQue(() => note242().then((n) => !!n), 15000, 'noteRevientNU242');
     const d242 = await note242();
     ok('[NU242] à la séance suivante, la note épinglée revient (elle prime sur celle de la dernière fois)',
-      sp242(d242.t) === 'Ta note pour cet exercice' && sp242(d242.texte) === 'serrer les omoplates', nb242(d242));
+      sp242(d242.t) === 'Ma note pour cet exercice' && sp242(d242.texte) === 'serrer les omoplates', nb242(d242));
     // X4/X5 (253) — LE HAUT D'EXERCICE : le chiffre du jour juste sous le nom, UN seul encadré (consigne + note), ouvert à l'arrivée, replié à la 1re série.
     const haut45 = () => page.evaluate(() => { const e = document.querySelector('.legende-exo'); if (!e) return null;
       const r = (q) => { const n = e.querySelector(q); return n ? n.getBoundingClientRect() : null; };
@@ -32911,7 +32911,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     if (vue45) await page.setViewportSize(vue45);
     ok('[NU253X45] DISCRIMINANT — le chiffre du jour est juste sous le nom, avant l’encadré (un seul encadré, ouvert à l’arrivée)',
       !!h45 && h45.hero !== null && h45.enc !== null && h45.hero - h45.nom < 30 && h45.hero < h45.enc && h45.nEnc === 1 && h45.ouvert, nb242(h45));
-    ok('[NU253X45] le titre de l’encadré dit ce qu’il contient et se touche à 44 px', !!h45 && /Ta note pour cet exercice/.test(sp242(h45.titre)) && h45.hTitre >= 44, nb242(h45));
+    ok('[NU253X45] le titre de l’encadré dit ce qu’il contient et se touche à 44 px', !!h45 && /Ma note pour cet exercice/.test(sp242(h45.titre)) && h45.hTitre >= 44, nb242(h45));
     ok('[NU253X45] rien ne déborde à 360 px', !!h45 && h45.largeur <= 360, nb242(h45));
     if (process.env.BANC_CAPTURES_X45) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_X45, 'haut-exercice-ouvert.png') });
     const dep45 = await departGeste(0);

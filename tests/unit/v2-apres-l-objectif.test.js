@@ -52,7 +52,7 @@ describe('le bouton et la feuille', () => {
   test.each([['aucun objectif', null, 'Poser un objectif'], ['en cours', AVANT, 'Changer l’objectif'], ['atteint', ATTEINT, 'Objectif suivant']])('%s', (_, s, mot) => {
     const c = carte(s && vue(objectif(), s));
     expect(c.querySelector('.objectif-changer').textContent).toBe(mot);
-    expect(c.querySelector('.section-t').textContent).toBe('TON OBJECTIF');
+    expect(c.querySelector('.section-t').textContent).toBe('MON OBJECTIF');
   });
 
   // `ouvrirFeuilleObjectif` d'`app.js`, jouée pour de vrai : ce que la feuille reçoit.

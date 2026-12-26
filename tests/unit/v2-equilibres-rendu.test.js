@@ -1,4 +1,4 @@
-// 188-1 — le RENDU de « Ta semaine et tes équilibres » (jsdom, le vrai rendu) : il lit l'analyse telle quelle, n'écrit rien,
+// 188-1 — le RENDU de « Ma semaine et mes équilibres » (jsdom, le vrai rendu) : il lit l'analyse telle quelle, n'écrit rien,
 // ne calcule rien, et sa voix passe les règles du coach. Le test de l'analyse vit dans v2-equilibres.test.js.
 
 global.self = global;
@@ -37,7 +37,7 @@ describe('188-1 — le rendu des équilibres', () => {
     expect(a.cartes.length).toBeGreaterThan(0);
     const { c } = rendre(a);
     const t = texte(c);
-    expect(t).toMatch(/Ta semaine et tes équilibres/);
+    expect(t).toMatch(/Ma semaine et mes équilibres/);
     expect(t).toMatch(/Repère de l’app, non démontré|Repère de pratique/);
     expect(c.querySelectorAll('[data-pas-maintenant]').length).toBe(a.cartes.length);
   });

@@ -31,7 +31,7 @@ describe('trier : le tri local, jamais l’IA pour le sensible', () => {
   test('corps : « Tu veux le travailler davantage ? » et une puce', () => {
     const t = P.trier('mon épaule ?');
     expect(t.texte).toBe('Tu veux le travailler davantage ?');
-    expect(t.puces.map((x) => x.libelle)).toEqual(['Ta priorité']);
+    expect(t.puces.map((x) => x.libelle)).toEqual(['Ma priorité']);
   });
   test('une phrase ordinaire n’est pas triée : elle peut partir', () => {
     ['je veux un programme 4 jours', 'plus que 45 min', 'je veux un muscle-up'].forEach((q) => expect(P.trier(q)).toBeNull());
@@ -144,7 +144,7 @@ describe('actionDe : « J’ai compris » et une puce qui ouvre la feuille exist
   });
   test('pourquoi : la carte porte la phrase fixe et le Pourquoi lu hors séance ; aucune puce, aucune écriture', () => {
     const lu = [];
-    const pq = { seance: { date: 'mardi', lignes: [] }, zone: 'Zone.', etat: 'État.', reglage: 'Ton réglage : normal. Il se change dans Profil.', fin: 'Fin.' };
+    const pq = { seance: { date: 'mardi', lignes: [] }, zone: 'Zone.', etat: 'État.', reglage: 'Mon réglage : normal. Il se change dans Profil.', fin: 'Fin.' };
     const a = P.actionDe({ intention: 'pourquoi', cle: 'squat_barre' }, { index, profil: {}, pourquoiDe: (s) => { lu.push(s); return pq; } });
     expect(lu).toEqual(['squat_barre']);
     expect(a).toEqual({ compris: null, texte: 'Voilà ce que je te proposerais si tu t’entraînais maintenant.', puce: null, carte: { nom: 'Squat barre', pourquoi: pq } });

@@ -123,7 +123,7 @@ const DECOR = { seances: 0, routine: [{ slug: 'developpe-couche', series: 3, rep
       const b = await o.ecran('la barre trop lourde', 'La barre est trop lourde pour l’instant', '20 kg × 5, pour 9 à 12 visées. Il n’y a pas plus léger à cette barre.');
       verifier(b.boutons.map(sain).join('|') === 'Prendre des haltères|Une barre plus légère de ma salle|Garder cette barre', 'les trois gestes', b.boutons.join('|'));
       await o.bouton('Une barre plus légère');
-      verifier(await o.page.locator('#feuille-contenu', { hasText: 'Ta barre' }).isVisible(), '« Une barre plus légère » ouvre Ma salle');
+      verifier(await o.page.locator('#feuille-contenu', { hasText: 'Ma barre' }).isVisible(), '« Une barre plus légère » ouvre Ma salle');
       if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, 'ma-salle.png') });
       await o.page.locator('#feuille-contenu button', { hasText: /^15.kg$/ }).last().click()   /* le premier « 15 kg » est un disque */;
       await o.page.locator('#feuille button, #feuille-contenu button', { hasText: /^(Valider|Enregistrer)$/ }).first().click();

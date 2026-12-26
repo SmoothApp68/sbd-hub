@@ -40,7 +40,7 @@ describe('211 — le plan porte le premier pari', () => {
     const ligne = x.paris.filter(Boolean)[0];
     expect(x.premierPari.charge).toBe(ligne.fondement.charge);
     expect(x.premierPari.reps).toBe(ligne.valeur_predite);
-    expect(x.premierPari.phrase).toMatch(/^Mon premier pari : .+ kg × \d+\. Tu verras si j’avais vu juste dans Profil › À propos de ton coach\.$/);
+    expect(x.premierPari.phrase).toMatch(/^Mon premier pari : .+ kg × \d+\. Tu verras si j’avais vu juste dans Profil › À propos de mon coach\.$/);
     expect(T.verifierPhrases(p)).toEqual([]);
     expect(x.phrases.some((q) => q.ou === 'entete.premierPari')).toBe(true);
     expect(/bravo/i.test(x.premierPari.phrase)).toBe(false);
@@ -74,7 +74,7 @@ function rendre(extra) {
 
 describe('211 — l’écran lit : la ligne du premier pari et le point du « Pourquoi »', () => {
   test('la ligne du plan s’affiche une fois, sous la consigne ; sans elle, rien', () => {
-    const avec = rendre({ premierPari: () => 'Mon premier pari' + NB + ': 60' + NB + 'kg' + NB + '×' + NB + '9. Tu verras si j’avais vu juste dans Profil › À propos de ton coach.' });
+    const avec = rendre({ premierPari: () => 'Mon premier pari' + NB + ': 60' + NB + 'kg' + NB + '×' + NB + '9. Tu verras si j’avais vu juste dans Profil › À propos de mon coach.' });
     expect(avec.querySelectorAll('.premier-pari')).toHaveLength(1);
     expect(avec.querySelector('.premier-pari').textContent).toMatch(/^Mon premier pari/);
     expect(rendre({ premierPari: () => null }).querySelector('.premier-pari')).toBeNull();

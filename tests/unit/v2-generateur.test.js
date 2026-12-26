@@ -277,7 +277,7 @@ describe('60-6 — chaque règle des défauts G1 à G4 est jouée par un cas du 
   test('G3 — débutant : ni tractions ni relevé de genoux suspendu d’emblée ; le même profil à « 1 à 3 ans » les a', () => {
     const debutant = slugs(programme('debutant_3j_forme_salle_complete'));
     const un_an = slugs(programme('un_an_3j_forme_salle_complete'));
-    G.PDC_LOURD.forEach((s) => expect(debutant).not.toContain(s));
+    global.THModele.PROPRIETES.corps_lourd.forEach((s) => expect(debutant).not.toContain(s));
     expect(un_an).toContain('releve_de_genoux_suspendu');
     // 23/12 : les tractions, elles, ne viennent que si l'historique en montre (quel que soit le niveau).
     expect(un_an).not.toContain('tractions');

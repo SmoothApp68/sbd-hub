@@ -1,6 +1,6 @@
 /** @jest-environment node */
 //
-// 60-2a (commit 5) — LE PROFIL : « TON BUT », « TON TEMPS », « TERMINER MON QUESTIONNAIRE ».
+// 60-2a (commit 5) — LE PROFIL : « MON BUT », « TON TEMPS », « TERMINER MON QUESTIONNAIRE ».
 //
 // QUESTIONNAIRE-COACH-V2 §6 : les réponses du questionnaire se changent ensuite
 // dans Profil, une ligne à la fois, et par la MÊME fonction de préparation des
@@ -69,11 +69,11 @@ describe('60-2a — les règles pures du Profil : priorités, sections, ligne du
     expect(Profil.resumeDesPriorites(['tractions', 'squat_barre'])).toBe('Tractions, Squat');
   });
 
-  test('`sectionBut` : « TON BUT », deux lignes (But d’entraînement, Ta priorité), AUCUNE phrase d’aide', () => {
+  test('`sectionBut` : « MON BUT », deux lignes (But d’entraînement, Ta priorité), AUCUNE phrase d’aide', () => {
     const ouverts = [];
     const sec = Profil.sectionBut({ objectif: 'muscle', priorites: ['squat_barre'] }, (c) => ouverts.push(c));
-    expect(sec.titre).toBe('TON BUT');
-    expect(sec.lignes.map((l) => [l.libelle, l.valeur])).toEqual([['But d’entraînement', 'Muscle'], ['Objectifs en entretien', 'Aucun'], ['Ta priorité', 'Squat']]);   // 225 : une ligne de plus
+    expect(sec.titre).toBe('MON BUT');
+    expect(sec.lignes.map((l) => [l.libelle, l.valeur])).toEqual([['But d’entraînement', 'Muscle'], ['Objectifs en entretien', 'Aucun'], ['Ma priorité', 'Squat']]);   // 225 : une ligne de plus
     expect(sec.aide).toBeUndefined();
     expect(sec.note).toBeUndefined();
     expect(sec.lignes.every((l) => l.sous === undefined)).toBe(true);
@@ -87,9 +87,9 @@ describe('60-2a — les règles pures du Profil : priorités, sections, ligne du
     expect(Profil.sectionBut(null, () => {}).lignes.map((l) => l.valeur)).toEqual([null, 'Aucun', null]);
   });
 
-  test('`ligneTemps` : « Ton temps », la réponse en toutes lettres, sans phrase', () => {
+  test('`ligneTemps` : « Mon temps », la réponse en toutes lettres, sans phrase', () => {
     const l = Profil.ligneTemps({ temps_reponse: 'marge' }, () => {});
-    expect(l.libelle).toBe('Ton temps');
+    expect(l.libelle).toBe('Mon temps');
     expect(l.valeur).toBe('J’ai de la marge pour en faire plus');
     expect(l.sous).toBeUndefined();
     expect(Profil.ligneTemps({ temps_reponse: null }, () => {}).valeur).toBe(null);
@@ -107,28 +107,28 @@ describe('60-2a — les règles pures du Profil : priorités, sections, ligne du
 describe('60-2a — l’écran Profil : où sont les sections, ce qu’elles ouvrent', () => {
   const titres = (e) => e.vue.sections.filter(Boolean).map((s) => s.titre);
 
-  test('⚠️ « TON BUT » vient APRÈS le réglage du coach (« TON RYTHME »), le poids et « TA PHASE » ; « TA SEMAINE » le suit (173 : « Mon coach »)', () => {
+  test('⚠️ « MON BUT » vient APRÈS le réglage du coach (« MON RYTHME »), le poids et « MA PHASE » ; « MA SEMAINE » le suit (173 : « Mon coach »)', () => {
     const e = profilEcran({ id: 'u1', intention: 'progresser', rythme_progression: 'normal', questionnaire_fait_le: '2026-10-07T10:00:00.000Z' });
     const t = titres(e);
     expect(t.indexOf('POURQUOI')).toBeGreaterThanOrEqual(0);
-    expect(t.indexOf('TON RYTHME')).toBeGreaterThan(t.indexOf('POURQUOI'));
-    // 213 — « TON POIDS » est passé dans « Moi » : la phase suit le rythme.
-    expect(t.indexOf('TA PHASE')).toBe(t.indexOf('TON RYTHME') + 1);
-    expect(t.indexOf('TON BUT')).toBe(t.indexOf('TA PHASE') + 1);
-    expect(t.indexOf('TA SEMAINE')).toBe(t.indexOf('TON BUT') + 1);
+    expect(t.indexOf('MON RYTHME')).toBeGreaterThan(t.indexOf('POURQUOI'));
+    // 213 — « MON POIDS » est passé dans « Moi » : la phase suit le rythme.
+    expect(t.indexOf('MA PHASE')).toBe(t.indexOf('MON RYTHME') + 1);
+    expect(t.indexOf('MON BUT')).toBe(t.indexOf('MA PHASE') + 1);
+    expect(t.indexOf('MA SEMAINE')).toBe(t.indexOf('MON BUT') + 1);
   });
 
-  test('en « Juste un carnet », « TON RYTHME » s’efface, « TON BUT » reste (c’est une réponse, pas un réglage du coach)', () => {
+  test('en « Juste un carnet », « MON RYTHME » s’efface, « MON BUT » reste (c’est une réponse, pas un réglage du coach)', () => {
     const e = profilEcran({ id: 'u1', intention: 'entretien', questionnaire_fait_le: '2026-10-07T10:00:00.000Z' });
     const t = titres(e);
-    expect(t.indexOf('TON RYTHME')).toBe(-1);
-    expect(t.indexOf('TON BUT')).toBeGreaterThan(t.indexOf('POURQUOI'));
+    expect(t.indexOf('MON RYTHME')).toBe(-1);
+    expect(t.indexOf('MON BUT')).toBeGreaterThan(t.indexOf('POURQUOI'));
   });
 
-  test('« TA SEMAINE » : « Ton temps » vient SOUS la durée d’une séance, sans phrase d’aide', () => {
+  test('« MA SEMAINE » : « Mon temps » vient SOUS la durée d’une séance, sans phrase d’aide', () => {
     const e = profilEcran({ id: 'u1', temps_reponse: 'moins', questionnaire_fait_le: '2026-10-07T10:00:00.000Z' });
-    const s = e.section('TA SEMAINE');
-    expect(s.lignes.map((l) => l.libelle)).toEqual(['Séances par semaine', 'Durée d’une séance', 'Ton temps']);
+    const s = e.section('MA SEMAINE');
+    expect(s.lignes.map((l) => l.libelle)).toEqual(['Séances par semaine', 'Durée d’une séance', 'Mon temps']);
     expect(s.lignes[2].valeur).toBe('J’ai moins de temps en ce moment');
     expect(s.lignes[2].sous).toBeUndefined();
     expect(s.aide).toBeUndefined();
@@ -136,8 +136,8 @@ describe('60-2a — l’écran Profil : où sont les sections, ce qu’elles ouv
 
   test('chaque ligne ouvre SA feuille', () => {
     const e = profilEcran({ id: 'u1', questionnaire_fait_le: '2026-10-07T10:00:00.000Z' });
-    e.section('TON BUT').lignes.forEach((l) => l.surChoix());
-    e.section('TA SEMAINE').lignes[2].surChoix();
+    e.section('MON BUT').lignes.forEach((l) => l.surChoix());
+    e.section('MA SEMAINE').lignes[2].surChoix();
     expect(e.ouverts).toEqual(['objectif', 'entretien', 'priorites', 'temps_reponse']);
   });
 
@@ -177,7 +177,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       // 23/12/2026 — changer de but : ce que la feuille lit de l'app (le programme vient-il du coach, un bloc est-il en cours) et « Refaire mon programme »
       Moteur: require('../../v2/js/moteur.js'), local: { blocs: (decor && decor.blocs) || [] },
       routinesDuProgramme: () => ({ routines: decor && decor.suivi ? [{ dossier: decor.suivi }] : [], coach: !!(decor && decor.duCoach) }),
-      // 25/12/2026 — « Ta priorité » : ce que `Valider` lit pour savoir s'il faut montrer un avant / après.
+      // 25/12/2026 — « Ma priorité » : ce que `Valider` lit pour savoir s'il faut montrer un avant / après.
       Priorite: require('../../v2/js/priorite.js'), prioriteEnCours: () => (decor && decor.chemin) || null, routinesPretes: () => true,
       MaPriorite: M, Modele: global.THModele, Parler: { PHRASE_PRE: 'pré' }, racine: { THCibles: C }, entreeDuProgramme: () => ({ objectif: 'force', anciennete: '3_a_5_ans' }),
       poserLesMuscles: () => ({ manques: (decor && decor.manques) || [] }), phraseDesManques: (m) => m.map((x) => x.zone + ' : ' + x.cause).join(' '),
@@ -278,11 +278,11 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     expect(Profil.changementDeBut('muscle', 'force', { duCoach: true, sansRefaire: true }).options.map((o) => o.cle)).toEqual(['garder']);
   });
 
-  test('« Ton temps » : les quatre réponses, une phrase pour « moins » et « varie » seulement ; le choix écrit `temps_reponse` seul', () => {
+  test('« Mon temps » : les quatre réponses, une phrase pour « moins » et « varie » seulement ; le choix écrit `temps_reponse` seul', () => {
     const b = bac({ id: 'u1', temps_reponse: null });
     b.ouvrir('temps_reponse');
     const v = b.vues.choix;
-    expect(v.titre).toBe('Ton temps');
+    expect(v.titre).toBe('Mon temps');
     expect(v.aide).toBe(null);
     expect(v.options.map((o) => o.cle)).toEqual(['max', 'marge', 'moins', 'varie']);
     expect(v.aide).toBe(null);

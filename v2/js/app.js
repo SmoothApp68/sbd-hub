@@ -27365,7 +27365,7 @@
   // routeur et une dans le HTML.
   function listeDe(cle) {
     if (cle === 'materiel') return Profil.MATERIELS;
-    if (cle === 'anciennete') return Profil.ANCIENNETES;
+    if (cle === 'anciennete') return Questionnaire.DEPUIS;   // la même question, les mêmes réponses qu'à l'inscription (« Je commence » compris)
     if (cle === 'sexe') return Profil.SEXES;
     if (cle === 'supersets') return [{ cle: 'non', libelle: 'Non' }, { cle: 'oui', libelle: 'Oui' }];
     return [];
@@ -27373,6 +27373,7 @@
 
   function valeurProfil(cle) {
     if (cle === 'supersets') return Profil.choixDesSupersets(profil);   // la colonne porte aussi les paires séparées
+    if (cle === 'anciennete') return Questionnaire.depuisDe(profil || {});
     return profil ? profil[cle] : null;
   }
 
@@ -27402,7 +27403,10 @@
     var champs = defObjet(cle, v);
     if (cle === 'anciennete') {
       champs.anciennete_choisie_le = jourDuJour();
-      if (v === Profil.ANCIENNETE_DEBUTANT) champs.debutant_fin = null;
+      // « Je commence » = moins d'un an ET `historique_declare = debutant` (187) ; toute autre réponse l'efface.
+      if (v === Questionnaire.COMMENCE) { champs.anciennete = Profil.ANCIENNETE_DEBUTANT; champs.historique_declare = 'debutant'; }
+      else if ((profil || {}).historique_declare === 'debutant') champs.historique_declare = null;
+      if (champs.anciennete === Profil.ANCIENNETE_DEBUTANT) champs.debutant_fin = null;
     }
     if (cle === 'supersets') champs.supersets = { choix: v, refus: Profil.refusDesSupersets(profil) };
     // « Non précisé » touché ici est une réponse : la question ne se repose plus et quitte « À compléter ».

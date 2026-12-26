@@ -755,16 +755,22 @@
     var n = nombreFini(v);
     return n === null ? '' : nombreTexte(n, decimales === undefined ? 0 : decimales) + NBSP_FORMAT + '%';
   }
-  // Un volume soulevé : en tonnes, TOUJOURS au dixième (« 12,3 t »), les milliers séparés (« 1 234,5 t »). `tonnesValeur` : le
-  // nombre arrondi, pour un compteur qui défile.
+  // Un volume soulevé : en tonnes au dixième (« 12,3 t »), les milliers séparés (« 1 234,5 t ») ; SOUS UNE TONNE, en kilos entiers
+  // (26/12/2026 : une première séance à 45 kg s'écrivait « 0 t »). `tonnesValeur` : le nombre de tonnes arrondi, pour un compteur
+  // qui défile ; `tonnesNombre` : ce nombre écrit SANS unité, pour un compteur qui pose la sienne à part.
   function tonnesValeur(kg) {
     var n = nombreFini(kg);
     return arrondi(n === null ? 0 : n / 1000, 1);
   }
-  function tonnesTexte(kg) {
+  function tonnesNombre(kg) {
     var v = tonnesValeur(kg);
     var t = nombreTexte(Math.abs(v), 1), i = t.indexOf(',');
-    return (v < 0 ? MOINS_FORMAT : '') + nombreGroupe(i < 0 ? t : t.slice(0, i)) + (i < 0 ? '' : t.slice(i)) + NBSP_FORMAT + 't';
+    return (v < 0 ? MOINS_FORMAT : '') + nombreGroupe(i < 0 ? t : t.slice(0, i)) + (i < 0 ? '' : t.slice(i));
+  }
+  function tonnesTexte(kg) {
+    var n = nombreFini(kg);
+    if (Math.abs(Math.round(n === null ? 0 : n)) < 1000) return kgTexte(n === null ? 0 : n, 0);
+    return tonnesNombre(n) + NBSP_FORMAT + 't';
   }
   // Le quantième d'un jour : « 1er » le premier du mois, « 2 » ensuite. Jamais « 01 », jamais « 1 ».
   function quantieme(n) { return Number(n) === 1 ? '1er' : String(Number(n)); }
@@ -5202,6 +5208,7 @@
     pourcentTexte: pourcentTexte,
     tonnesTexte: tonnesTexte,
     tonnesValeur: tonnesValeur,
+    tonnesNombre: tonnesNombre,
     quantieme: quantieme,
     jourDit: jourDit, moisDit: moisDit,
     numeroDuJourDe: numeroDuJourDe, joursEntre: joursEntre,

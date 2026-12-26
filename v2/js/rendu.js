@@ -3876,7 +3876,8 @@
 
   function texteEffort(serie) {
     if (serie.rpe !== null && serie.rpe !== undefined) return nombreFr(serie.rpe);
-    if (serie.ressenti) return '−' + serie.ressenti.replace('reste_', '').replace('3_plus', '3+').replace('3_5', '3-5').replace('6_9', '6-9').replace('10_plus', '10+');
+    // UNE écriture : le signe, puis les mots du bouton (26/12/2026 : « −3-5 » ne se lisait pas). Espaces insécables : la case fait 44 px.
+    if (serie.ressenti) return '−' + serie.ressenti.replace('reste_', '').replace('3_plus', '3+').replace('3_5', '3\u00a0à\u00a05').replace('6_9', '6\u00a0à\u00a09').replace('10_plus', '10+');
     return '';
   }
 
@@ -6235,7 +6236,7 @@
     });
 
     if (g.effort && !vue.programme) {
-      var eff = el('button', 'eff-serie num' + (texteEffort(s) ? ' plein' : '') + (s.faite ? '' : ' eff-attente'), texteEffort(s));
+      var eff = el('button', 'eff-serie num' + (texteEffort(s) ? ' plein' : '') + (texteEffort(s).length > 4 ? ' longue' : '') + (s.faite ? '' : ' eff-attente'), texteEffort(s));
       eff.type = 'button';
       eff.setAttribute('aria-label', 'Effort de la série ' + eti.texte + (texteEffort(s) ? '\u00a0: ' + texteEffort(s) : ''));
       // Lot 4 (n° 4a) — le MOT « fait » est retiré (la ligne verte, le numéro plein et la coche le disent déjà) ; la case d'effort d'une série validée sans effort s'éteint seulement.

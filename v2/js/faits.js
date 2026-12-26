@@ -846,6 +846,12 @@
       });
       return out;
     }
+    // 26/12/2026 — LES TENUES D'UN EXERCICE EN SECONDES, série par série : `[{ debut, durees }]`, la séance la plus récente en dernier ; `sauf` : la séance à l'écran.
+    function tenuesParSeance(c, slug, sauf) {
+      return seancesDeLExercice(c, slug).filter(function (g) { return g.seance.id !== sauf; }).map(function (g) {
+        return { debut: g.seance.debut, durees: g.series.filter(function (x) { return Modele.estTravail(x) && Number(x.duree_s) > 0; }).map(function (x) { return Number(x.duree_s); }) };
+      }).filter(function (p) { return p.durees.length; }).sort(function (a, b) { return String(a.debut).localeCompare(String(b.debut)); });
+    }
     // LES FAITS DE LA REPRISE D'UNE FIGURE, depuis le jour de la réponse à la carte (`depuis`, jour civil ; `Moteur.repriseDeLaFigure` les lit) :
     //   · `revenue` : la figure a été tenue depuis (sa séance de retour, ou la personne l'a reprise d'elle-même) ;
     //   · `places` : la tenue la plus longue de chaque séance où la marche d'en dessous a tenu sa place (`reprise_figure`, `de`), la plus récente en dernier.
@@ -3594,7 +3600,7 @@
       seancesDuSlug: seancesDuSlug,
       seancesDeLExercice: seancesDeLExercice,
       groupeDuJour: groupeDuJour,
-      tenuesDeLExercice: tenuesDeLExercice, repriseDeLaFigure: repriseDeLaFigure, figuresAReprendre: figuresAReprendre,
+      tenuesDeLExercice: tenuesDeLExercice, tenuesParSeance: tenuesParSeance, repriseDeLaFigure: repriseDeLaFigure, figuresAReprendre: figuresAReprendre,
       noteDeLaDerniereFois: noteDeLaDerniereFois,
       estUneNote: estUneNote,
       noteDeLExercice: noteDeLExercice,

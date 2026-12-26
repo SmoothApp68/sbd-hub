@@ -40,7 +40,7 @@ describe('fabrique · le corps', () => {
 });
 
 describe('fabrique · le squelette déduit des animations', () => {
-  test('la table de squelette.js est celle que donnent les 481 fichiers', () => {
+  test('la table de squelette.js est celle que donnent les 482 fichiers', () => {
     const r = deduire();
     const cle = { 'tronc>thorax': ['rachis'], 'thorax>tete': ['cou'], 'thorax>omoplate': ['sterno'], 'omoplate>bras': ['epaule'], 'bras>avbp': ['coude'],
       'avbd>main': ['poignet'], 'tronc>cuisse': ['hanche'], 'cuisse>tibia': ['genou'], 'tibia>pied': ['cheville'] };
@@ -57,8 +57,8 @@ describe('fabrique · le squelette déduit des animations', () => {
 });
 
 describe('fabrique · import et aller-retour', () => {
-  test('ALLER-RETOUR BRUT : importer puis exporter redonne le texte, octet pour octet, sur les 481 animations', () => {
-    expect(FICHIERS.length).toBe(481);
+  test('ALLER-RETOUR BRUT : importer puis exporter redonne le texte, octet pour octet, sur les 482 animations', () => {
+    expect(FICHIERS.length).toBe(482);
     const differents = FICHIERS.filter((f) => { const t = lire(f); return I.exporter(I.importer(t)) !== t; });
     expect(differents).toEqual([]);
   }, 60000);

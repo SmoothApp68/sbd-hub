@@ -1145,7 +1145,7 @@
     if (vue.teteRecords) rendreTeteRecords(cible, vue.teteRecords);
 
     // ⚠️ L'AFFICHAGE LIT LA MESURE, PAS LE CODE D'ERREUR DU MOTEUR.
-    var sansPalier = phraseSansPalier(vue.mesure);
+    var sansPalier = vue.suivieEnTenue === true ? null : phraseSansPalier(vue.mesure);   // le gainage et ses versions : le coach les suit (`THTenues`)
     if (sansPalier) cible.appendChild(el('p', 'exo-note', sansPalier));
 
     if (aDesRepetitions(vue.mesure)) rendreTableReps(cible, vue);
@@ -1244,6 +1244,13 @@
       etapes.appendChild(li);
     });
     if (n) cible.appendChild(etapes);
+    // 26/12/2026 — « Trop dur ? », « Bien fait ? » : sous les étapes, jamais dans la liste numérotée.
+    (n && c.aides || []).forEach(function (a) {
+      var p = el('p', 'etape-aide');
+      p.appendChild(el('b', null, a.titre + ' '));
+      p.appendChild(el('span', null, a.texte));
+      cible.appendChild(p);
+    });
     // X07 — UNE consigne de geste (la barre, le sol), sous les étapes, avec sa source dite en clair. Les mots arrivent faits.
     if (n && c.geste && c.geste.texte) {
       var g = el('div', 'etape-geste');
@@ -4845,7 +4852,7 @@
       // 204 — sauf « CHARGE × REPS » en séance : le grand chiffre « 100 kg × 7 » et l'en-tête KG · REPS se lisent seuls. Quand
       // l'en-tête se tait (mesures mélangées dans un superset), le libellé reste : il est alors la seule orientation.
       // Lot 4 (n° 5) — et « REPS SEULES » : la tête dit déjà « Poids du corps × 9 » et l'en-tête « REPS ».
-      if (g.libelle && ((g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits))) {
+      if (g.libelle && ((g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits)) && !(!vue.programme && vue.tenue && vue.tenue(x._iExo))) {
         entree.appendChild(el('div', 'type-mesure', g.libelle));
       }
 
@@ -5684,6 +5691,7 @@
       raison.appendChild(el('summary', null, p.resume));
       raison.appendChild(el('div', 'pc-detail', p.detail));
     } else if (p.detail) n.appendChild(el('div', 'pc-detail', p.detail));
+    if (p.apres) n.appendChild(p.apres);
     var gestes = el('div', 'pc-gestes');
     // 23/12/2026 — la reco du coach sur la carte (`THReco`) : sa note, dite comme partout.
     if (p.reco) n.appendChild(noteDeReco(p.reco));
@@ -5850,9 +5858,36 @@
   // MOTEUR §9.17 bis (127) — la carte « marche suivante » : LE RENDU DE LA CARTE DU LEST (même composant, mêmes
   // classes, même place) ; `proposition-marche` ne fait que la nommer. Le titre, le détail et les deux libellés
   // viennent du plan.
+  // 26/12/2026 — la version plus dure se montre : son image, le repère qui change, et la fiche au toucher.
+  function voirLaMarche(carte, vue) {
+    var b = el('button', 'marche-voir'), image = vue.imageDeLaMarche(carte.cible);
+    b.type = 'button';
+    if (image) {
+      var cadre = el('span', 'marche-image'), i = el('img');
+      i.alt = '';
+      i.addEventListener('error', function () { cadre.hidden = true; });
+      i.src = image;
+      cadre.appendChild(i);
+      if (carte.repere) {
+        var t = el('span', 'marche-repere');
+        t.style.left = carte.repere.x + '%';
+        t.appendChild(el('b', null, carte.repere.texte));
+        cadre.classList.add('avec-repere');
+        cadre.appendChild(t);
+      }
+      b.appendChild(cadre);
+    }
+    b.appendChild(el('u', null, carte.voir));
+    b.addEventListener('click', function () { vue.surVoirLaMarche(carte.cible); });
+    return b;
+  }
   function propositionDeMarche(carte, iExo, vue) {
     return propositionDExercice({
       classe: 'proposition-lest proposition-marche', texte: carte.titre, detail: carte.detail,
+      apres: carte.voir ? voirLaMarche(carte, vue) : null,
+      // avec son image (une tenue de force), les deux gestes l'un sous l'autre ; sinon côte à côte
+      gestes: carte.voir ? [{ texte: carte.oui, classe: 'pl-oui', surClic: function () { vue.surMarche(iExo, 'oui'); } },
+                            { texte: carte.non, classe: 'pl-non', surClic: function () { vue.surMarche(iExo, 'non'); } }] : null,
       oui: carte.oui, non: carte.non, classeOui: 'pl-oui', classeNon: 'pl-non',
       surOui: function () { vue.surMarche(iExo, 'oui'); },
       surNon: function () { vue.surMarche(iExo, 'non'); }
@@ -6020,7 +6055,7 @@
       go.setAttribute('aria-label', 'Démarrer le chrono de tenue' + (info.cible ? ', visée ' + info.cible + ' secondes' : ''));
       go.addEventListener('click', function () { vue.surTenueDemarrer(iExo, iSerie); });
       n.appendChild(go);
-      if (info.cible) n.appendChild(el('span', 'tenue-vise num', 'visée\u00a0' + mmss(info.cible)));
+      if (info.cible && !info.dite) n.appendChild(el('span', 'tenue-vise num', 'visée\u00a0' + mmss(info.cible)));
       return n;
     }
     var t = el('span', 'tenue-t num' + (info.cible && info.secondes >= info.cible ? ' atteinte' : ''), mmss(info.secondes));

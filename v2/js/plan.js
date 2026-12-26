@@ -560,6 +560,7 @@
   // §20.2 (49-U9) — LE FORMATEUR DE LA VOIX EST CELUI DE `modele.js`, le même
   // que le moteur : `kgFois`, qui en recopiait un second ici, est parti.
   function Voix() { return racine.THModele; }
+  function Tenues() { return racine.THTenues; }
   // §20 bis (49-U19) — chaque chiffre porte sa nature et son objet (`c`).
   function nombreFr(v, c) { return Voix().nombre(v, undefined, c); }
   var NBSP = '\u00a0';
@@ -3421,6 +3422,13 @@
             }
           }
         }
+        // 26/12/2026 (specs/deltas/2026-12-26-la-planche.md) — LES TENUES DE FORCE (le gainage et ses versions) : la durée du jour, série par série, et la carte « plus dur ». La règle et
+        // les mots sont ceux de `THTenues` ; mêmes silences que les figures, et la semaine allégée se tait (elle garde ce que la personne fait d'ordinaire).
+        x.tenir = null;
+        var faitsT = slug && e.tenues && Object.prototype.hasOwnProperty.call(e.tenues, slug) ? e.tenues[slug] : null;
+        if (faitsT && coachee && !c && !sansCoachX && x.mesure === 'temps' && intentionX !== 'entretien' && !seance.edition && !esc.allegee) {
+          poserLaTenue(x, exo, faitsT, { e: e, seance: seance, reglage: reglagePlan, reponse: marcheReponses[slug] || null, echelle: echelles[slug] || null, nom: cat && cat.nom ? cat.nom : slug });
+        }
         // 16/11/2026 (« Essayer la marche ») — sur la MARCHE essayée : la phrase « C'est fait … » et « Annuler », le repli,
         // la carte de fin (lue par la feuille de fin de séance). Le plan décide ; l'écran dessine.
         x.essaiMarche = essaiDeMarcheDuPlan(e, seance, exo, i, x);
@@ -3464,10 +3472,11 @@
                 texte: null, annuler: null, repli: null, fin: null };
     if (!faites.length) {
       var cE = cat[exo.exercise_slug];
-      out.texte = M.phraseEssaiDeMarche({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart, charge: em.dessous === true && !!cE && cE.mesure === 'charge_reps' });
+      out.texte = em.secondes === true ? Tenues().phraseEssai({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart }) : M.phraseEssaiDeMarche({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart, charge: em.dessous === true && !!cE && cE.mesure === 'charge_reps' });
       out.annuler = M.ANNULER_ESSAI_MARCHE;
     }
     // Vers une version plus facile, aucun repli : le départ est à 0 rep, y revenir ne donnerait rien.
+    if (em.secondes === true) return finirLEssaiEnSecondes(out, e, em, faites, seance, nom, nomDepart, exo);
     var r = em.dessous === true ? null : M.repliDeLaMarche({ series: faites, bas: em.bas, repondu: !!em.repli });
     if (r) {
       out.repli = { reps: r.reps, texte: M.phraseRepliDeMarche({ nom: nom, reps: r.reps, nomDepart: nomDepart }),
@@ -3486,6 +3495,19 @@
     out.enBloc = enBloc;
     out.dessous = em.dessous === true;
     out.manuelle = fm.manuelle === true;
+    return out;
+  }
+
+  // 26/12/2026 — le même essai pour une tenue de force : le repli sous 10 s, la fin quand chaque tenue y est (`THTenues`).
+  function finirLEssaiEnSecondes(out, e, em, faites, seance, nom, nomDepart, exo) {
+    var M = Moteur(), T = Tenues(), fm = e.essaisDeMarche || {}, jour = M.jourCivil(seance.debut);
+    var blocs = jour ? M.exercicesEnBloc((e.programme && e.programme.blocs) || [], jour) : {};
+    out.enBloc = !!(blocs[em.depart] || blocs[exo.exercise_slug]); out.dessous = false; out.manuelle = fm.manuelle === true; out.secondes = true;
+    var r = T.repli({ series: faites, repondu: !!em.repli });
+    if (r) out.repli = { duree: r.duree, texte: T.phraseRepli({ nom: nom, duree: r.duree, nomDepart: nomDepart }), remettre: M.remettreDepart(nomDepart), continuer: M.CONTINUER_MARCHE };
+    var f = em.repli === 'remis' ? null : T.fin({ faites: faites, manuelle: out.manuelle, enBloc: out.enBloc });
+    if (f) out.fin = { durees: f.durees, routine: fm.routine || '', oui: M.ouiFinDeMarche(fm.routine || ''), non: M.JUSTE_AUJOURDHUI_MARCHE,
+      texte: T.phraseFin({ nom: nom, durees: f.durees, nomDepart: nomDepart, routine: fm.routine || '' }) };
     return out;
   }
 
@@ -3588,6 +3610,26 @@
       max: max, vise: vise, premiere: dernier === null, battu: !place && dernier !== null && max !== null ? max > dernier : null,
       sous: max !== null && max < M.TENUE_SOUS_S, reprise: place, sansMax: false, autre: autre(false)
     });
+  }
+  // LES TENUES DE FORCE : `x.tenir` = ce que le coach demande (`THTenues.duJour`) et ses mots ; le fantôme de chaque série de travail ; la carte « plus dur ».
+  function jourDeTenue(exo, faits, o) {
+    var em = exo.essai_marche, ech = o.echelle, travail = (exo.series || []).filter(function (s) { return !!s && racine.THModele.estTravail(s); });
+    var routine = travail.map(function (s) { return nombre(s.duree_cible_s); }).filter(function (v) { return v > 0; })[0] || null;
+    return Tenues().duJour({ passees: faits.passees, aujourdHui: o.seance.debut, n: travail.length, seuil: nombre(faits.seuil), routine: routine, repart: !!em || faits.repart === true, reglage: o.reglage, cote: faits.cote === true,
+      ouvre: faits.dOffice === true && !!ech && ech.marche.proposable === true && ech.dansLaRoutine !== true && !o.reponse && !Moteur().marcheFaiteIlYAPeu(ech.cibleFaiteLe, o.seance.debut) });
+  }
+  function poserLaTenue(x, exo, faits, o) {
+    var T = Tenues(), V = Voix(), d = jourDeTenue(exo, faits, o);
+    if (!d) return;
+    (x.lignes || []).filter(function (l) { return l.type === 'travail'; }).forEach(function (l, k) { l.prerempli = Object.assign({}, l.prerempli || {}, { duree_s: d.vises[k] }); });
+    var essai = faitsDeLEssai(o.e, o.seance, exo, x.slug, o.echelle);
+    var carte = exo.essai_marche ? null : T.carteDecidee({ jour: d, marche: o.echelle && o.echelle.marche, nomCible: o.echelle && o.echelle.nomCible, nomDepart: o.nom, reponse: o.reponse,
+      cibleFaiteLe: o.echelle && o.echelle.cibleFaiteLe, aujourdHui: o.seance.debut, restantes: essai.restantes, dejaLa: essai.dejaLa });
+    var ecrire = function (ou, f, y) { var cap = V.capturer(function () { return f(y); }); if (cap.texte) x.phrases.push({ ou: ou, texte: cap.texte, citations: cap.citations }); return cap.texte; };
+    x.tenir = Object.assign({}, d, { titre: ecrire('tenue.titre', T.titre, d), dit: carte ? null : ecrire('tenue.dit', T.dit, d), pourquoi: ecrire('tenue.pourquoi', T.pourquoi, d) });
+    if (!carte) return;
+    x.carteMarche = Object.assign({ titre: ecrire('marche.titre', T.carteTitre, carte), detail: ecrire('marche.detail', T.carteDetail, carte), cible: carte.cible, nom: carte.nom, nomDepart: carte.nomDepart,
+      type: o.echelle.marche.type, proposable: true, cibleHabilete: false, aide: false, niveau: carte.seuil, charge: null, essai: true, tenue: true, restantes: essai.restantes, bas: T.DEPART_S }, T.boutons(carte));
   }
   // LES FIGURES DONT LA REPRISE EST À POSER sur la séance (à sa création) : `[{ iExo, par }]`, du dernier exercice au premier (un remplacement ne décale pas les
   // suivants) ; `par` : la marche d'en dessous qui prend la place (`null` : la figure est gardée, le geste seul). `Seance.poserLaRepriseDeFigure` l'applique.
@@ -6807,6 +6849,22 @@
   //        la dernière séance ;
   //   I55  aucun pari, aucune consigne, aucune chauffe, aucune dégressive, aucun message de charge ; les phrases
   //        (« Ton dernier max… », « 22 s : 2 s de plus… ») se rédigent de ce que le plan porte, une à la fois.
+  // I325 (26/12/2026) — LES TENUES DE FORCE : la consigne d'un gainage se relit des faits (`entrees.tenues`), jamais en silence du coach ni en semaine allégée ; ni figure, ni charge, ni
+  // chauffe, ni pari avec elle ; chaque série de travail porte la durée dite ; la carte « plus dur » n'est là qu'avec deux séances tenues (Franc : une) et pour qui elle est d'office.
+  function verifierLaTenue(plan, entrees, x, err) {
+    var d = x.tenir || null, faits = entrees && entrees.tenues && x.slug ? entrees.tenues[x.slug] || null : null, cm = x.carteMarche && x.carteMarche.tenue ? x.carteMarche : null;
+    if (!d) { if (cm) err('I325', 'une carte de tenue sans consigne de tenue'); return; }
+    if (x.mesure !== 'temps') err('I325', 'une tenue de force sur une mesure « ' + x.mesure + ' »');
+    if (entrees && !faits) err('I325', 'une tenue de force hors d’une échelle de tenues');
+    if (plan.intention === 'entretien' || x.intention === 'entretien' || x.mode === 'entretien' || x.sansCoach || plan.edition === true || plan.allegee) err('I325', 'une tenue demandée quand le coach se tait');
+    if (x.consigne || x.figure || x.chauffes || x.degressive || x.proposition || (x.paris || []).some(Boolean)) err('I325', 'une autre voix du coach sur une tenue de force');
+    var travail = (x.lignes || []).filter(function (l) { return l && l.type === 'travail'; });
+    if (travail.length !== d.n || travail.some(function (l, k) { return !l.prerempli || l.prerempli.duree_s !== d.vises[k]; })) err('I325', 'les séries ne portent pas la durée dite (' + JSON.stringify(d.vises) + ')');
+    if (d.vises.some(function (v) { return !(v > 0) || (!d.tenue && !d.premiere && v > d.seuil); })) err('I325', 'une durée au-delà du seuil sans l’avoir tenue');
+    if (cm && (!d.acquise || !d.ouvre || (faits && faits.dOffice !== true))) err('I325', 'la carte « plus dur » sans deux séances tenues, ou pour qui elle n’est pas d’office');
+    if (cm && d.dit) err('I325', 'la ligne et la carte disent deux fois la même chose');
+    if (cm && plan.marcheReponses && plan.marcheReponses[x.slug]) err('I325', 'la carte revient après une réponse');
+  }
   function verifierLesSecondes(plan, entrees, x, err) {
     var M = Moteur(), S = Seance();
     var lignes = x.lignes || [];
@@ -7099,7 +7157,7 @@
       if (plan.edition === true) causes.push('Édition');
       // 149 — SAUF une figure : I13 ne s'ouvre QUE pour les échelles de figures (la règle des secondes, I52 à I55) ;
       // gainage, étirements, cardio, sorties : rien ne change.
-      if (horsMesure && !x.figure) causes.push('une mesure en ' + (x.mesure === 'temps' || x.mesure === 'charge_temps' ? 'durée' : 'distance'));
+      if (horsMesure && !x.figure && !x.tenir) causes.push('une mesure en ' + (x.mesure === 'temps' || x.mesure === 'charge_temps' ? 'durée' : 'distance'));
       // 119 (audit du 16/10/2026, E6) — sur une mesure en durée ou en distance, le coach ne dit RIEN, comme en
       // Entretenir : ni dégressive, ni chauffe, ni phrase (« Pas de charge de travail pour caler la dégressive. »
       // passait sous I13, qui ne regardait pas la dégressive).
@@ -7107,6 +7165,7 @@
         sansCoach(x, plan.intention === 'entretien' || horsMesure).forEach(function (r) { err('I13', causes.join(', ') + ' : ' + r); });
       }
       verifierLesSecondes(plan, entrees, x, err);
+      verifierLaTenue(plan, entrees, x, err);
       // I28 (119, E6) — au poids du corps (mesure en reps), jamais de dégressive : §9.17, « pas de dégressive sous un
       // corps », avec ou sans consigne.
       if (x.mesure === 'reps' && x.degressive) err('I28', 'une dégressive au poids du corps');
@@ -7198,6 +7257,7 @@
           if (entrees && ((rt49 && rt49.dansLaRoutine) || (entrees.seance.exercices || []).some(function (q) { return !!q && q.exercise_slug === cm.cible; }))) e49('un retour vers un exercice déjà là');
           return;
         }
+        if (cm.tenue) return;   // une tenue de force : I325
         if (cm.secondes) {
           // 149 (MOTEUR §9.17 ter) — la carte EN SECONDES : la tenue max de chaque séance lue (Franc : la dernière)
           // atteint le seuil du catalogue ; la dernière est celle du jour, validée (la carte lit la tenue max du jour).
@@ -11020,6 +11080,13 @@
     var ex = x.essaiMarche;
     if (!ex) { err('I220', 'une marche essayée sans son essai au plan'); return; }
     var faites = (exo.series || []).filter(function (q) { return !!q && S.partEnBase(q); });
+    if (em.secondes === true) {   // une tenue de force : les mêmes règles, en secondes
+      var T = Tenues(), fmT = (entrees && entrees.essaisDeMarche) || {};
+      if (!!faites.length === !!(ex.texte && ex.annuler)) err('I220', '« C’est fait » et « Annuler » : seulement avant la première tenue');
+      if (!!ex.fin !== (em.repli !== 'remis' && !!T.fin({ faites: faites, manuelle: fmT.manuelle === true, enBloc: ex.enBloc }))) err('I221', 'la carte de fin d’une tenue');
+      if (!!ex.repli !== !!T.repli({ series: faites, repondu: !!em.repli })) err('I222', 'le repli d’une tenue');
+      return;
+    }
     var travail = faites.filter(function (q) { return Mo.estTravail(q) && !Mo.estHorsCalcul(q); });
     var reps = travail.map(function (q) { return nombre(q.reps); });
     if (faites.length && (ex.texte || ex.annuler)) err('I220', '« C’est fait » ou « Annuler » avec une série de la marche faite');

@@ -3057,7 +3057,7 @@
     var faits = p.faits || {};
     var Mo = racine.THModele;
     var figs = Object.keys(catalogue || {}).map(function (s) { return catalogue[s]; })
-      .filter(function (f) { return f && f.mesure === 'temps' && f.nature !== 'mobilite' && Mo.echelleDe(f) !== null && ok(f.slug) && !contient(ecartes, f.slug); });
+      .filter(function (f) { return f && f.mesure === 'temps' && f.nature !== 'mobilite' && Mo.echelleDe(f) !== null && !Mo.estUneTenueDeForce(catalogue, f.slug) && ok(f.slug) && !contient(ecartes, f.slug); });
     var faite = figs.filter(function (f) { return faitsDe(faits, f.slug) > 0; })
       .sort(function (a, b) { return faitsDe(faits, b.slug) - faitsDe(faits, a.slug) || Mo.rangDeLEchelle(b) - Mo.rangDeLEchelle(a); })[0];
     if (faite) return faite;
@@ -3260,7 +3260,7 @@
   // (bras tendus) ; aucun exercice qui demande une barre de traction quand la personne dit qu'elle n'en a pas.
   function verifierCalisthenie(entree, routines) {
     var p = entree || {}, cat = p.catalogue || {}, fautes = [];
-    var estFigure = function (l) { var f = cat[l.exercise_slug]; return l.motif === 'cal_figure' || (!!f && f.mesure === 'temps' && racine.THModele.echelleDe(f) !== null); };
+    var estFigure = function (l) { var f = cat[l.exercise_slug]; return l.motif === 'cal_figure' || (!!f && f.mesure === 'temps' && racine.THModele.echelleDe(f) !== null && !racine.THModele.estUneTenueDeForce(cat, l.exercise_slug)); };
     var avecFigure = liste(routines).filter(function (rt) { return liste(rt.exercices).some(estFigure); });
     if (avecFigure.length > CAL_FIGURE_JOURS) fautes.push('I101 ' + avecFigure.length + ' séances avec une figure (au plus ' + CAL_FIGURE_JOURS + ')');
     for (var i = 1; i < liste(routines).length; i++) {

@@ -37,6 +37,7 @@
   var Silhouettes = racine.THSilhouettes;   // 218
   var Ecran = racine.THEcran;   // l'écran reste allumé en séance (26/11/2026)
   var Medaille = racine.THMedaille;     // 26/12/2026 — une médaille de Records en main
+  var Tenues = racine.THTenues;   // 26/12/2026 — le gainage et ses versions, en secondes
   var Mouvement = racine.THMouvement;   // 271 — l'animation 3D du mouvement (onglet « Comment faire »)
   var Generateur = racine.THGenerateur, Construction = racine.THConstruction;
   var Rejeu = racine.THRejeu, Bilan = racine.THBilan;
@@ -11155,7 +11156,8 @@
     if (Etirements.montre(seance.exercices[iExo].exercise_slug)) return { guide: Etirements.MOTS.lancer };
     var actif = !!tenue && tenue.iExo === iExo && tenue.iSerie === iSerie;
     var cible = actif ? tenue.cible : fantomeDe(iExo, iSerie).duree_s;
-    return { actif: actif, secondes: actif ? secondesDeTenue() : 0, cible: cible > 0 ? cible : null };
+    // une tenue de force dit sa durée en tête (`x.tenir`) : la répéter sous chaque chrono ne sert à rien
+    return { actif: actif, secondes: actif ? secondesDeTenue() : 0, cible: cible > 0 ? cible : null, dite: tenirDe(null, iExo) !== null };
   }
   function partEnBase(serie) { return Seance.partEnBase ? Seance.partEnBase(serie) : !!serie.validee_a; }
   function battreTenue() {
@@ -12339,6 +12341,12 @@
   // la seule définition), sinon `null`.
   // 195 — l'objectif qui ouvre les marches d'habileté : celui, gelé, de la séance ; hors séance (la page d'exercice, la semaine),
   // celui du profil. Un `calisthenie` seulement : toute autre valeur laisse la règle d'avant.
+  // 26/12/2026 — une version plus dure du gainage se propose-t-elle d'office (`Tenues.plusDurDOffice`) ? Le rang et la population : des faits.
+  function plusDurDOffice(index, slug) {
+    var plus65 = Profil.plus65DuProfil(profil, new Date()) === true;
+    var protegee = Moteur.populationProtegee({ plus65: plus65, debutant: Profil.estDebutant(profil), objectif: Profil.objectifDe(profil) });
+    return Tenues.plusDurDOffice({ premierRang: Modele.tenueDeForce(index, slug).premierRang, plus65: plus65, protegee: protegee });
+  }
   function objectifDeLEchelle() { return seance ? objectifDeLaSeance() : Profil.objectifDe(profil); }
   function marcheAProposer(index, slug) {
     var figure = figureEnCours();
@@ -12541,9 +12549,18 @@
     if (!d) return null;
     return { le: faits.seancesDeLExercice(corpus(), d.slug).map(function (g) { return String(g.seance.debut); }).sort().pop() || null };
   }
+  // 26/12/2026 — le haut de la fourchette ouvre-t-il encore quelque chose pour cette personne : le lest, ou la marche `m` ? Les mêmes refus que les cartes
+  // (`Moteur.carteMarcheDecidee`) : une réponse déjà donnée, la marche faite il y a peu.
+  function ouvreEncorePlusDur(index, slug, m, instant) {
+    if (index[slug] && Modele.lesteDe(index, slug) !== null && lestReponseDeLExercice(slug) === null) return true;
+    if (!m) return false;
+    if (marcheReponsesDe()[slug] && faits.essaiAZero(corpus(), m.cible[0], index) === null) return false;
+    return !Moteur.marcheFaiteIlYAPeu(faits.datesDesExercices(corpus())[m.cible[0]] || null, instant);
+  }
   function optionsDeConsigne(slug, exo, instant) {
     var g = Modele.gabaritDe(exo);
     var index = catalogueIndexe();
+    var marcheX = exo ? marcheAProposer(index, slug) : null;
     var libreDuLeste = Modele.parentDe(index, slug);
     var salleX = Profil.salleDeLExercice(profil, slug, index);
     return {
@@ -12579,7 +12596,8 @@
                                              stab: exo.muscles_stabilisateurs || [] }) === true : false,
       // §9.17 bis (127) — l'exercice est sur une échelle avec une marche à proposer : le fondement porte alors ses
       // deux dernières séances (`deuxSeances`), que lit la carte « marche suivante ».
-      echelle: exo ? marcheAProposer(index, slug) !== null : false,
+      echelle: marcheX !== null,
+      ouvrePlusDur: g.mesure === 'reps' && ouvreEncorePlusDur(index, slug, marcheX, instant),
       // §8.4 — la version lestée part de l'exercice libre : le parent, à la
       // demande (le moteur ne le rejoue que pour une première fois lestée).
       libre: libreDuLeste ? function () {
@@ -13475,6 +13493,17 @@
           encore: !!repDe && faits.repriseDeLaFigure(corpus(), placeF.de, repDe.le, seance.id).places.length > 0 };
       }
     });
+    // 26/12/2026 — LES TENUES DE FORCE (le gainage et ses versions, `THTenues`) : les tenues de chaque séance, hors décharge, le seuil du catalogue, la version d'en dessous déjà faite
+    // ou non, et si une version plus dure se propose d'office à cette personne. Le plan décide.
+    var tenues = {};
+    exos.forEach(function (x) {
+      var slug = x && x.exercise_slug;
+      var fiche = slug && !tenues[slug] ? Modele.tenueDeForce(index, slug) : null;
+      if (!fiche) return;
+      var sousT = Modele.marcheDEnDessous(index, slug), datesT = faits.datesDesExercices(corpus());
+      tenues[slug] = { passees: faits.tenuesParSeance(corpus(), slug, seance.id).filter(function (p) { return !jourAllege(Moteur.jourCivil(p.debut)); }),
+                       seuil: fiche.seuil, repart: !!sousT && !!datesT[sousT.slug], cote: fiche.cote, dOffice: plusDurDOffice(index, slug) };
+    });
     // 23/12/2026 — LES RETOURS : l'exercice quitté à 0 rep pour celui-ci (`faits.departAZero`), et le dernier « Pas maintenant ». Le plan décide.
     var retours = {};
     exos.forEach(function (x) {
@@ -13547,6 +13576,7 @@
       essaiPriorite: essaiDeLaPriorite(),
       essaisDePlace: essaisDePlaceDesEntrees(exos),
       figures: figures,
+      tenues: tenues,
       retours: retours,
       marcheReponses: marcheReponsesDe(),
       // 16/11/2026 (« Essayer la marche ») — la routine de la séance est-elle MANUELLE (hors du dossier du programme construit
@@ -14008,6 +14038,12 @@
   // §3.12 (49-U1) — l'en-tête LU SUR LE PLAN : il décrit les lignes de la
   // séance, plus le `n` de la consigne brute. Sans exercice dans la séance
   // (la page d'exercice), la consigne seule.
+  // 26/12/2026 — la consigne d'une tenue de force (`x.tenir`, le plan), ou `null`.
+  function tenirDe(slug, iExo) {
+    var p = planActuel();
+    var x = p && p.exercices.filter(function (q) { return q.tenir && (iExo === undefined || iExo === null ? q.slug === slug : q.iExo === iExo); })[0];
+    return x ? x.tenir : null;
+  }
   function libellesDe(slug, iExo) {
     if (occurrenceLibre(iExo)) return null;
     // 17/11/2026 (I202) — « SANS COACH CETTE FOIS » SE TAIT AUSSI À L'ÉCRAN : le plan n'a plus de consigne pour cette occurrence (`planDuSlug` rend
@@ -14016,6 +14052,8 @@
     var planSC = planActuel();
     if (planSC && iExo !== undefined && iExo !== null &&
         planSC.exercices.some(function (q) { return q.iExo === iExo && q.sansCoach === true; })) return null;
+    var tn = tenirDe(slug, iExo);
+    if (tn) return { jaune: [tn.titre], gris: tn.dit, compteur: null, frere: null, plus: null, moins: null, alleger: null, tempo: null, approchee: null };
     var c = consigneDe(slug);
     if (!c) return null;
     var x = planDuSlug(slug);
@@ -14050,6 +14088,8 @@
   // le moteur pour la feuille : elle la lisait sur une autre consigne que
   // l'en-tête, et plantait sous une semaine allégée ou un repli.
   function pourquoiDe(slug) {
+    var tn = tenirDe(slug);
+    if (tn) return { etat: tn.pourquoi };
     var x = planDuSlug(slug);
     if (!x || !x.consigne || !x.pourquoi) return null;
     return x.pourquoi;
@@ -15171,7 +15211,7 @@
     var avant = seance.exercices, chauffesDuCoach = Seance.chauffesPoseesParLeCoach(seance, iExo);
     heriterRoutine(iExo, cible);
     seance = Seance.essayerMarche(seance, iExo, cible, uuid, { bas: typeof carte.bas === 'number' ? carte.bas : null,
-      nomDepart: carte.nomDepart || null, dessous: carte.aZero === true, durable: carte.durable === true });
+      nomDepart: carte.nomDepart || null, secondes: carte.tenue === true, dessous: carte.aZero === true, durable: carte.durable === true });
     seance = Seance.noterGeste(seance, { geste: 'marche_essayee', slug: depart, vers: cible });
     await apresStructure();
     await poserLesChauffesDuRemplacant(chauffesDuCoach, avant, cible);
@@ -16921,6 +16961,9 @@
         return x && x.carteMarche ? x.carteMarche : null;
       },
       surMarche: function (i, reponse) { return repondreMarche(i, reponse); },
+      surVoirLaMarche: function (slug) { ouvrirCommentFaire(slug); },
+      imageDeLaMarche: function (slug) { return imageDuGeste(slug, 'widget'); },
+      tenue: function (i) { return tenirDe(null, i) !== null; },
       // 25/12/2026 (« Ta priorité ») — l'essai proposé, puis posé avec son « Annuler ».
       essaiPriorite: function (i) {
         var x = enEdition() ? null : planDeLExercice(i);
@@ -22987,6 +23030,7 @@
       // 271 — la place de la vue 3D, seulement pour un exercice du catalogue des animations (`THMouvement.existe`).
       vue3d: comment && Mouvement && Mouvement.existe(slug) ? { slug: slug } : null,
       sousTitre: sousTitreExercice(groupes),
+      suivieEnTenue: !!exo && Modele.estUneTenueDeForce(index, slug),
       surOnglet: function (o) { afficherExercice(slug, o); },
       surFilmer: essaiFilmer(slug, exo, index),
       // §7 quater.1 — la séance en cours reste visible, et « Reprendre » y
@@ -23148,7 +23192,7 @@
       actifs[s] = !Moteur.coachSeTait(profil && profil.intention, modeDe(s));
     });
     // La phrase se tait en carnet (le profil) ; en Entretenir (l'exercice de départ), `phraseDe` le sait.
-    var phraseDe = function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); };
+    var phraseDe = function (e) { return actifs[e.depart] === false || (e.tenues && !plusDurDOffice(index, e.depart)) ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); };
     var vue = Modele.vueEchelle(index, slug, faites, zonesHaut, !Moteur.coachSeTait(profil && profil.intention), phraseDe,
       { lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(), reponses: reponsesDesCartes() });
     // Fin d'échelle : « Changer ma décision » efface la réponse (la carte revient), elle ne se rejoue pas en silence.
@@ -23207,7 +23251,7 @@
       Object.keys(it.exercices).forEach(function (s) {
         var e = it.exercices[s];
         // 149 — une FIGURE se lit en secondes : « 12 s, 10 s, 9 s, 8 s » (le formateur des durées), pas en reps.
-        var enSecondes = Modele.estUneFigure(index, s);
+        var enSecondes = Modele.estUneFigure(index, s) || Modele.estUneTenueDeForce(index, s);
         exercices[s] = { semaine: meilleurTexte(s, e.semaine), avant: meilleurTexte(s, e.avant),
                          reps: enSecondes
                            ? e.semaine.map(function (x) { return Modele.formatDuree(x.duree_s); }).filter(Boolean)
@@ -23230,9 +23274,14 @@
       },
       seancesDe: function (E) { return Modele.seancesDeLEchelle(index, E, corpus().series); },
       faites: faites, zonesHaut: zonesHaut, coachActif: !Moteur.coachSeTait(profil && profil.intention),
-      phraseDe: function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); },
+      phraseDe: function (e) { return actifs[e.depart] === false || (e.tenues && !plusDurDOffice(index, e.depart)) ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); },
       rondsDe: function (slug, e) {
         // 149 — une FIGURE : les tenues max des séances (un fait de `faits.js`) contre le seuil du catalogue.
+        if (e.tenues) {   // le gainage : la plus courte des séries de chaque séance
+          if (!plusDurDOffice(index, slug)) return null;
+          var tg = faits.tenuesParSeance(corpus(), slug).map(function (t) { return { niveau: Math.min.apply(null, t.durees), charge: 0 }; });
+          return tg.length ? Moteur.rondsDeLaSuivante({ seuil: e.seuil, seances: tg, reglage: Profil.rythmeDe(profil) }) : null;
+        }
         if (e.seuil) {
           var tn = faits.tenuesDeLExercice(corpus(), slug).map(function (t) { return { niveau: t.max, charge: 0 }; });
           return tn.length ? Moteur.rondsDeLaSuivante({ seuil: e.seuil, seances: tn, reglage: Profil.rythmeDe(profil) }) : null;
@@ -23294,7 +23343,8 @@
       travaille: muscles(exo.muscles_primaires),
       aussi: muscles(exo.muscles_secondaires),
       geste: Modele.consigneDeGeste(catalogueIndexe(), exo.slug),
-      securite: Modele.consigneDeSecurite(catalogueIndexe(), exo.slug)
+      securite: Modele.consigneDeSecurite(catalogueIndexe(), exo.slug),
+      aides: Tenues.aides(exo.slug)
     };
   }
 

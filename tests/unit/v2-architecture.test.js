@@ -381,7 +381,7 @@ const AUTORISATIONS = {
       'audit du 16/10/2026, 01 #11).'
   },
   vue: {
-    'app.js': 'MOTEUR §9.25 (109) : la carte « Mon objectif » de la page d’exercice relit l’objectif posé (sa date ' +
+    'app.js': 'MOTEUR §9.25 (109) : la carte « Ton objectif » de la page d’exercice relit l’objectif posé (sa date ' +
       'figée) et les records de l’exercice — une lecture, hors séance (app.js, `carteObjectifDe`).'
   },
   'Objectif.observationDe': {

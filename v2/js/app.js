@@ -21825,7 +21825,7 @@
     var visibles = groupes.slice(0, exoAffiche.combien);
     // 127 (ECRAN-SAISIE §7 quater.6) — « TON ÉCHELLE », en tête du Résumé d'un exercice d'échelle (`null` sinon).
     var echelle = vueEchelleDe(slug, maintenant);
-    // 109 (MOTEUR §9.25) — « MON OBJECTIF » : la carte se LIT (`THObjectif.vue`), la date est celle posée.
+    // 109 (MOTEUR §9.25) — « TON OBJECTIF » : la carte se LIT (`THObjectif.vue`), la date est celle posée.
     var carteObjectif = carteObjectifDe(slug, exo, groupes, maintenant, vueOnglet);
     // §7 quater — L'ÉTIQUETTE DE ZONE SUR LA PAGE D'EXERCICE. La zone
     // appartient à l'exercice : la montrer seulement en séance la ferait
@@ -25922,9 +25922,11 @@
     var o = objectifDe(slug);
     var seances = seancesPourObjectif(faits.seancesDeLExercice(corpus(), slug));
     var options = Modele.optionsDeRecord(exo), carnet = coachSeTaitIci();
+    // 26/12/2026 — atteint : la feuille s'ouvre vide, la personne choisit la suite (rien ne monte tout seul).
+    var suivant = Objectif.atteinte(seances, o) !== null;
     Rendu.rendreFeuilleObjectif($('feuille-contenu'), {
-      nom: Modele.nommer(index, slug), existe: !!o,
-      charge: o ? Modele.nombreTexte(o.charge_kg) : '', reps: o ? o.reps : 1,
+      nom: Modele.nommer(index, slug), existe: !!o, suivant: suivant,
+      charge: o && !suivant ? Modele.nombreTexte(o.charge_kg) : '', reps: suivant ? '' : (o ? o.reps : 1),
       phrasePour: function (reps) { return Objectif.phraseDeSaisie(seances, reps, new Date(), options, carnet); },
       surValider: async function (c, r) {
         var refus = await poserObjectif(slug, c, r);
@@ -25941,18 +25943,18 @@
   }
 
   // POSER (ou changer) : rend la phrase de refus, ou `null`. Le pari part avant la ligne ; aucun ne dépend de
-  // l'autre. Le même objectif reposé tel quel ne change rien : la date annoncée ne bouge pas.
+  // l'autre. Le même objectif reposé tel quel ne change rien : la date annoncée ne bouge pas. Déjà atteint, il se refuse (« Déjà fait »).
   async function poserObjectif(slug, chargeTexte, repsTexte) {
     var lu = Objectif.lireSaisie(chargeTexte, repsTexte);
     if (lu.refus) return lu.refus;
-    var avant = objectifDe(slug);
-    if (avant && Math.abs(Number(avant.charge_kg) - lu.charge) < 1e-9 && Number(avant.reps) === lu.reps) return null;
+    var avant = objectifDe(slug), seances = seancesPourObjectif(faits.seancesDeLExercice(corpus(), slug));
+    if (avant && !Objectif.atteinte(seances, avant) && Math.abs(Number(avant.charge_kg) - lu.charge) < 1e-9 && Number(avant.reps) === lu.reps) return null;
     var uid = userId();
     if (!uid) return 'Connecte-toi pour poser un objectif.';
     var exo = Modele.indexerExercices(local.exercices)[slug];
     var maintenant = new Date(), pose = maintenant.toISOString();
     var pr = Objectif.projection({
-      seances: seancesPourObjectif(faits.seancesDeLExercice(corpus(), slug)), charge: lu.charge, reps: lu.reps,
+      seances: seances, charge: lu.charge, reps: lu.reps,
       maintenant: maintenant, anciennete: profil ? profil.anciennete : null, options: Modele.optionsDeRecord(exo),
       carnet: coachSeTaitIci(), salle: Profil.salleDeLExercice(profil, slug, Modele.indexerExercices(local.exercices))
     });

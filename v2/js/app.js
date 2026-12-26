@@ -15,7 +15,7 @@
   var Rendu = racine.THRendu, Modele = racine.THModele;
   var Donnees = racine.THDonnees, Auth = racine.THAuth;
   var Cache = racine.THCache, Sync = racine.THSync, Semaine = racine.THSemaine;
-  var Routeur = racine.THRouteur, Sortie = racine.THSortie;
+  var Routeur = racine.THRouteur, Sortie = racine.THSortie, Arrivee = racine.THArrivee;
   var Calendrier = racine.THCalendrier;
   var Periode = racine.THPeriode, Poids = racine.THPoids, Courbe = racine.THCourbe;
   var Palier = racine.THPalier, Routines = racine.THRoutines;
@@ -253,7 +253,7 @@
     programmeEnCours = null; effortsTouches = {}; relecture = null; profilDuParcours = null; semaineDecalee = null; heureDeFin = null;
     intentionCatalogue = intentionNeuve(); faitsDuCatalogue = null; contexteDuCatalogue = null; exoAffiche = null; origineMontree = null;
     manque = manqueNeuf(); manqueFin = null; salleFin = { proposee: null, effacee: false }; annuaireSalles = annuaireNeuf(); majRoutineVoulue = false;
-    viderPhotosFin(); cacherToastRecap(); oublierRecap();
+    viderPhotosFin(); cacherToastRecap(); oublierRecap(); invitationDuPartage = null;
     brouillonDeNote = null; modeleARevoir = null; fichesPretes = {}; correctionsRetenues = {}; correctionsRelues = false; editionAuDepart = null; questionsDeSaisie = { seance: null, liste: {} }; effortPasse = {};
     etatNotifs = notifsNeuves();
     comm = null; etatWidget = widgetInconnu(); etatExport = ''; noteProfil = null; bandeauMotDePasse = false; seriesRevenues = false;
@@ -281,6 +281,7 @@
   // pour le retour du compte ; ses réglages d'appareil partiront si c'est un AUTRE compte qui entre.
   function sessionTerminee() {
     viderEtatDuCompte('session');
+    if (ecranCourant === 'connexion' && modeEntree === 'arrivee') return;   // le SDK annonce « pas de session » après la page d'arrivée : elle reste
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion', { garderCode: true });
   }
@@ -2316,7 +2317,7 @@
     if (bilanOuvert) bilanOuvert.fermer(true);
     var gardeDuFilm = function () { return { raison: 'bilan', afficher: function () { if (bilanOuvert) bilanOuvert.fermer(); } }; };
     ajouterGarde(gardeDuFilm);
-    bilanOuvert = Annee.ouvrirLeWinterArc($('annee'), { faits: w, essai: film === 'essai', surSortie: function () { retirerGarde(gardeDuFilm); bilanOuvert = null; },
+    bilanOuvert = Annee.ouvrirLeWinterArc($('annee'), { faits: w, essai: film === 'essai', liens: liensDuPartage(), surSortie: function () { retirerGarde(gardeDuFilm); bilanOuvert = null; },
       surRepli: function () { winterSansFilm = true; repeindreWinterArc(); } });
   }
   function repeindreWinterArc() { if (ecranCourant === 'bilans') rendreBilans(); }
@@ -3992,6 +3993,7 @@
       if (ba && ba.choisi) vue.salleAvance = faits.salleDeLaScene(corpus(), profil, ba.choisi.slug, [ba.choisi.de, ba.choisi.a], moment);
       if (bc) vue.salleCharge = faits.salleDeLaScene(corpus(), profil, bc.slug, [bc.avant, bc.kg], moment);
     }
+    vue.liens = liensDuPartage();
     if (periode.type === 'mois') {
       var mois = periode.cle;
       vue.records = faits.recordsDuMois(corpus(), mois);
@@ -6966,6 +6968,24 @@
     }, 250);
   }
 
+  // 26/12/2026 — LES DEUX LIENS D'UN BILAN PARTAGÉ : le lien général, et une invitation (une personne, 7 jours) quand il part vers un ami. L'app ne sait
+  // pas à qui la personne envoie : c'est elle qui le dit, par le bouton. Une invitation demandée mais pas partie ressert au toucher suivant.
+  var invitationDuPartage = null;
+  function liensDuPartage() {
+    var origine = racine.location.origin;
+    return {
+      general: Social.lienGeneral(origine),
+      inviter: function () {
+        if (!invitationDuPartage) {
+          var p = invitationDuPartage = Donnees.invitationCreer().then(function (j) { return Social.lienDeLInvitation(origine, j); });
+          p.catch(function () { if (invitationDuPartage === p) invitationDuPartage = null; });
+        }
+        return invitationDuPartage;
+      },
+      partie: function () { invitationDuPartage = null; },
+      copier: function () { return racine.navigator.clipboard.writeText(Social.lienGeneral(origine)); }
+    };
+  }
   function partagerLienInvitation() { partagerUnLien(Social.lienInvitation(racine.location.origin, profil && profil.username)); }
   // La feuille de partage du téléphone, sinon une copie. Un partage abandonné n'est pas une erreur : le lien reste écrit à l'écran.
   function partagerUnLien(lien) {
@@ -28718,7 +28738,7 @@
       bascule: $('btn-bascule-entree'), basculeAvant: $('entree-bascule-avant'),
       champEmail: $('champ-email'), champMdp: $('champ-mdp'),
       age18: $('env-age18'), conditions: $('entree-conditions'), legal: $('entree-legal'), surMentions: ouvrirMentions,
-      captcha: $('captcha-zone'), captchaActif: Auth.captcha.actif()
+      captcha: $('captcha-zone'), captchaActif: Auth.captcha.actif(), creer: peutCreerUnCompte()
     };
   }
 
@@ -28764,19 +28784,63 @@
   // déjà (l'annonce « pas de session » du SDK, qui arrive après la reprise). Toute autre ouverture ferme le code, comme avant.
   // Un lien d'invitation ouvert sans session : l'écran d'entrée dit qui invite. La base ne rend un pseudo sans session que pour un lien
   // encore bon ; hors ligne ou lien mort, rien ne se dit, et la page de l'invitation le dira après la connexion.
-  async function direQuiInvite() {
-    var cible = $('entree-invitation'), jeton = invitationEnAttente();
-    Rendu.rendreQuiInvite(cible, null);
-    if (!jeton) return;
+  // 26/12/2026 — UNE lecture (`invitationLue`), pour la page d'arrivée et pour l'écran d'entrée.
+  var invitationLue = null;   // { jeton, etat: 'lecture' | 'valide' | 'morte' | 'panne', pseudo } : voir `THArrivee.vue`
+  function invitationDeLEntree() { return invitationLue && invitationLue.jeton === invitationEnAttente() ? invitationLue : null; }
+  // Une invitation périmée se dit à qui ouvre SON lien ; à une autre adresse (un lien général touché plus tard), elle ne compte plus.
+  function invitationDeLArrivee() {
+    var i = invitationDeLEntree();
+    return i && i.etat === 'morte' && racine.location.pathname.indexOf('/i/') !== 0 ? null : i;
+  }
+  function peutCreerUnCompte() { return Arrivee.peutCreer(!!(racine.THConfig && racine.THConfig.INSCRIPTION_OUVERTE), invitationDeLEntree()); }
+  async function lireLInvitation(jeton) {
+    var lue = invitationLue = { jeton: jeton, etat: 'lecture' };
     try {
       var l = await Donnees.invitationLire(jeton);
-      if (ecranCourant !== 'connexion' || invitationEnAttente() !== jeton || !l || !l.valide) return;
-      Rendu.rendreQuiInvite(cible, { pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo) });
-    } catch (e) { console.warn('Invitation illisible :', texteErreur(e)); }
+      lue.etat = l && l.valide ? 'valide' : 'morte'; lue.pseudo = l && l.pseudo;
+    } catch (e) { lue.etat = 'panne'; console.warn('Invitation illisible :', texteErreur(e)); }
+    return lue;
+  }
+  async function direQuiInvite() {
+    var cible = $('entree-invitation'), jeton = invitationEnAttente(), lue = invitationDeLEntree();
+    Rendu.rendreQuiInvite(cible, null);
+    if (!jeton) return;
+    if (!lue || lue.etat !== 'valide') lue = await lireLInvitation(jeton);
+    if (ecranCourant !== 'connexion' || invitationEnAttente() !== jeton) return;
+    if (lue.etat === 'valide') Rendu.rendreQuiInvite(cible, { pseudo: lue.pseudo, couleur: Social.couleurDuBlason(lue.pseudo) });
+    if (modeEntree !== 'arrivee') Rendu.rendreEntree(Object.assign(champsEntree(), { mode: modeEntree }));   // « Créer un compte » suit l'invitation lue
+  }
+
+  // ── LA PAGE D'ARRIVÉE (26/12/2026, `arrivee.js`) : la vue de la connexion, sans son formulaire. L'adresse demandée reste dans la barre : la
+  // recharger rend la même page. ──
+  function appInstallee() {
+    try { return !!(racine.navigator && racine.navigator.standalone) || racine.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; }
+  }
+  function arriveeSouvre(vue) {
+    return Arrivee.souvre(vue, { active: !!(racine.THConfig && racine.THConfig.PAGE_D_ARRIVEE), installee: appInstallee(), creer: peutCreerUnCompte() });
+  }
+  function montrerLArrivee(oui) { $('arrivee').hidden = !oui; $('entree').hidden = oui; }
+  function dessinerLArrivee() {
+    if (modeEntree !== 'arrivee' || ecranCourant !== 'connexion') return;
+    Arrivee.rendre($('arrivee'), Arrivee.vue(!!racine.THConfig.INSCRIPTION_OUVERTE, invitationDeLArrivee()), {
+      surConnexion: function () { allerA(Routeur.CONNEXION, {}); rendreEntree('connexion'); },
+      surCreer: function () { allerA(Routeur.INSCRIPTION, {}); rendreEntree('inscription'); },
+      surReessayer: function () { rendreArrivee(); }
+    });
+  }
+  function rendreArrivee() {
+    modeEntree = 'arrivee';
+    fermerCode();
+    montrer('connexion', Routeur.CONNEXION);
+    montrerLArrivee(true);
+    var jeton = invitationEnAttente(), lue = invitationDeLEntree();
+    if (jeton && !(lue && lue.etat === 'valide')) lireLInvitation(jeton).then(dessinerLArrivee);
+    dessinerLArrivee();
   }
 
   function rendreEntree(mode, opts) {
     modeEntree = mode || 'connexion';
+    montrerLArrivee(false);
     var reprise = opts && opts.reprendre ? lireCodeEnAttente() : null;
     var garder = !!(opts && opts.garderCode && codeEtat);
     if (!garder) fermerCode();
@@ -28877,7 +28941,7 @@
         // 59-4 — le lien de confirmation (s'il y en a un) revient sur CETTE app.
         // 60-3b — le pseudo (normalisé) part AVEC le compte, dans ses données : le lien de confirmation
         // s'ouvre souvent dans une autre page, où `pseudoAInscrire` n'existe plus.
-        var r = await Auth.inscrire(etat.email, etat.mdp, racine.location.origin + '/', pseudoAInscrire, jeton);
+        var r = await Auth.inscrire(etat.email, etat.mdp, racine.location.origin + '/', pseudoAInscrire, jeton, invitationEnAttente());
         entre = !!(r && r.session);
         // 70 — sans session, TOUJOURS la même phrase (adresse neuve ou déjà inscrite :
         // Supabase ne le dit pas, et on ne le dirait pas), et « Mot de passe oublié ? »
@@ -29103,7 +29167,11 @@
     var cible = Routeur.routeAffichable(route, { session: sessionActive });
     // Sans session, l'URL est corrigée en même temps que l'écran : laisser
     // /semaine/… dans la barre d'adresse rejouerait le défaut au rechargement.
-    if (cible.redirigeDepuis) { garderLInvitation(route); allerA(Routeur.CONNEXION, {}, true); }
+    if (cible.redirigeDepuis || cible.vue === Routeur.INSCRIPTION) {
+      garderLInvitation(route);
+      if (arriveeSouvre(cible.redirigeDepuis || cible.vue)) return rendreArrivee();
+    }
+    if (cible.redirigeDepuis) allerA(Routeur.CONNEXION, {}, true);
     if (cible.vue === Routeur.CONNEXION) return rendreEntree('connexion');
     if (cible.vue === Routeur.INSCRIPTION) return rendreEntree('inscription');
     if (cible.vue === Routeur.PROFIL) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(true); }
@@ -29243,6 +29311,7 @@
     $('btn-bascule-entree').addEventListener('click', function () {
       var vers = modeEntree === 'inscription' ? Routeur.CONNEXION : Routeur.INSCRIPTION;
       allerA(vers, {});
+      if (vers === Routeur.INSCRIPTION && !peutCreerUnCompte()) { rendreArrivee(); return; }
       rendreEntree(vers);
     });
     $('btn-oubli').addEventListener('click', function () { demanderReinitialisation(false); });
@@ -29478,9 +29547,13 @@
     } else {
       var entree = Routeur.analyser(racine.location.pathname);
       garderLInvitation(entree);
-      var mode = entree.vue === Routeur.INSCRIPTION ? 'inscription' : 'connexion';
-      allerA(mode === 'inscription' ? Routeur.INSCRIPTION : Routeur.CONNEXION, {}, true);
-      rendreEntree(mode, { reprendre: true });
+      // Un code attendu passe devant la page d'arrivée : la personne est en train d'entrer.
+      if (!lireCodeEnAttente() && arriveeSouvre(entree.vue)) rendreArrivee();
+      else {
+        var mode = entree.vue === Routeur.INSCRIPTION ? 'inscription' : 'connexion';
+        allerA(mode === 'inscription' ? Routeur.INSCRIPTION : Routeur.CONNEXION, {}, true);
+        rendreEntree(mode, { reprendre: true });
+      }
     }
     enregistrerSW();
 

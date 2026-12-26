@@ -53,10 +53,12 @@ const DOSSIERS = {
   blocs: /^(barre|halteres|machine|medaille)\.webp$/,
   // 24/12/2026 — le film de l'année : ses scènes, sa statue (homme, femme) et sa feuille de style. Des noms EXACTS, chargés à la demande par
   // `annee-film.js` dans un document à part, jamais dans la coquille du service worker.
-  annee: /^((formes|objets|film|barres|heros|son|masse|masse-son|hiver|hiver-decor|hiver-son|ascension(-decor|-son)?|escale(-montagne|-route|-lac|-son)?|sommets|montage|figure(-homme|-femme)?|avion|locomotive|tgv|ariane|statue-(homme|femme)|depart|lecteur|ecran-(ouverture|tonnes|muscle|avance|pile|medailles|charge|plaque))\.js|film\.css|(nuages|sommet-[a-z]+)\.webp)$/,
+  annee: /^((formes|objets|film|barres|heros|son|masse|masse-son|hiver|hiver-decor|hiver-son|ascension(-decor|-son)?|escale(-montagne|-route|-lac|-son)?|sommets|montage|signature|figure(-homme|-femme)?|avion|locomotive|tgv|ariane|statue-(homme|femme)|depart|lecteur|ecran-(ouverture|tonnes|muscle|avance|pile|medailles|charge|plaque))\.js|film\.css|(nuages|sommet-[a-z]+)\.webp)$/,
   // 24/12/2026 — l'annuaire des salles : la liste officielle (Data ES, Licence Ouverte 2.0), chargée quand on ouvre « Ta salle », jamais dans la coquille.
   // Fabriquée par `v2-atelier/outils/salles-officielles.js`.
   salles: /^france\.json$/,
+  // 26/12/2026 — la page d'arrivée et l'aperçu du lien dans une messagerie (deltas/2026-12-26-partage-et-arrivee.md). Hors coquille.
+  arrivee: /^(film\.webp|apercu\.jpg)$/,
   '.well-known': /^assetlinks\.json$/
 };
 

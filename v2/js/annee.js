@@ -1021,19 +1021,41 @@
     setTimeout(function () { racine.URL.revokeObjectURL(url); }, 4000);
     return { issue: 'telechargement' };
   }
-  function envoyerLeFichier(blob, nom, titre, geste) {
+  // 26/12/2026 — LE MOT QUI PART AVEC LE FICHIER (deltas/2026-12-26-partage-et-arrivee.md) : une phrase que la personne peut effacer, et le lien. `mot` : un
+  // texte, ou une fonction qui le promet (l'invitation se demande à la base), appelée seulement si le téléphone sait partager un fichier. Un
+  // téléphone qui refuse le mot reçoit le fichier seul.
+  function envoyerLeFichier(blob, nom, titre, geste, mot) {
     if (!blob || !blob.size) return Promise.resolve({ issue: 'rien' });
     var nav = racine.navigator || {};
     var fichier = racine.File ? new racine.File([blob], nom, { type: blob.type }) : null;
     if (!(fichier && nav.share && nav.canShare && nav.canShare({ files: [fichier] }))) return Promise.resolve(telecharger(blob, nom));
+    var donnees = { files: [fichier], title: titre };
+    if (typeof mot === 'function') return Promise.resolve(mot()).then(function (m) { return envoyerLeFichier(blob, nom, titre, geste, m); });
+    if (mot && nav.canShare(Object.assign({ text: mot }, donnees))) donnees.text = mot;
     var tenter = function (second) {
       var encore = function () { return tenter(true); };
-      return new Promise(function (ok, ko) { nav.share({ files: [fichier], title: titre }).then(ok, ko); }).then(function () { return { issue: 'partage' }; }, function (x) {
+      return new Promise(function (ok, ko) { nav.share(donnees).then(ok, ko); }).then(function () { return { issue: 'partage' }; }, function (x) {
         if (x && x.name === 'AbortError') return second ? { issue: 'annule', envoyer: encore } : { issue: 'annule' };
         return second ? telecharger(blob, nom) : { issue: 'a_envoyer', envoyer: encore };   // refusé DANS un toucher : le téléchargement
       });
     };
     return geste === false ? Promise.resolve({ issue: 'a_envoyer', envoyer: function () { return tenter(true); } }) : tenter(false);
+  }
+  // `liens` : { general, inviter(), partie(), copier() } (app.js). `pour` : 'ami' = une invitation, tout le reste = le lien général. Une invitation refusée
+  // (hors ligne, déjà cinq en attente) n'empêche pas l'envoi : le lien général part, et `r.sansInvitation` le fait dire.
+  function envoyerAvecLeLien(blob, nom, titre, phrase, liens, pour) {
+    if (!liens) return envoyerLeFichier(blob, nom, titre);
+    var invite = false, manque = false, seul = phrase + '\n' + liens.general;
+    var mot = pour !== 'ami' ? seul : function () {
+      return liens.inviter().then(function (l) { invite = true; return phrase + ' Je t’invite sur Trainbase :\n' + l; }, function () { manque = true; return seul; });
+    };
+    var suivre = function (r) {
+      if (invite && r.issue === 'partage') liens.partie();
+      if (manque) r.sansInvitation = true;
+      if (r.envoyer) { var encore = r.envoyer; r.envoyer = function () { return encore().then(suivre); }; }
+      return r;
+    };
+    return envoyerLeFichier(blob, nom, titre, undefined, mot).then(suivre);
   }
   // LE BOUTON qui conduit un partage, partout le même : « Image… », puis « Image prête », ou « Image prête : envoyer » tant que le fichier attend un
   // toucher. `lancer(faire, mots)` : le premier toucher (ou, s'il attend, l'envoi). `mots` = { encours, pret, enregistre, rien }.
@@ -1064,14 +1086,14 @@
       oublier: function () { attente = null; tour++; if (!occupe) dire(libelle); }
     };
   }
-  function partagerVideo(blob, an, cle, e) {
+  function partagerVideo(blob, an, cle, e, mot) {
     var nom = nomDuFichier(e, cle).replace(/\.png$/, blob && /mp4/.test(blob.type || '') ? '.mp4' : '.webm');
-    return envoyerLeFichier(blob, nom, an, false);
+    return envoyerLeFichier(blob, nom, an, false, mot);
   }
   // `an` : le titre de la période (« Ton année 2026 ») ; `cle` : la clé de la période (le nom du fichier). Un record, une séance : leur nom est dans l'écran.
   function nomDuFichier(e, cle) { return e.fichier || 'trainbase-' + cle + '-' + e.cle + '.png'; }
-  function partager(e, an, cle, fond) {
-    return image(e, an, fond).then(function (blob) { return envoyerLeFichier(blob, nomDuFichier(e, cle), an); });
+  function partager(e, an, cle, fond, mot) {
+    return image(e, an, fond).then(function (blob) { return envoyerLeFichier(blob, nomDuFichier(e, cle), an, undefined, mot); });
   }
   function ajuste(chiffre) {
     var c = chiffre.querySelectorAll('.cpt'), avant = [];
@@ -1257,7 +1279,8 @@
       if (fini) return;
       var F = racine.THAnneeFilm;
       etat.interne = F.ouvrir(hote, { faits: F.faitsDuWinterArc(o.faits), reglages: { essai: !!o.essai }, surFermer: sortir, surRepli: rate, surSilhouette: function () {},
-        envoyer: function (blob, nom) { return envoyerLeFichier(blob, nom, 'Mon Winter Arc').then(function (r) { noterLePartage(etat, hote, { cle: 'winter' }, r, /^video/.test(blob.type)); return r; }); } });
+        liens: o.liens,
+        envoyer: function (blob, nom, pour) { return envoyerAvecLeLien(blob, nom, 'Mon Winter Arc', 'Mon Winter Arc' + (/^video/.test(blob.type) ? ' en film.' : '.'), o.liens, pour).then(function (r) { noterLePartage(etat, hote, { cle: 'winter' }, r, /^video/.test(blob.type)); return r; }); } });
     }).catch(function (e) { rate(String(e && e.message || e)); });
     return etat;
   }
@@ -1278,19 +1301,20 @@
       quitter(vue, ailleurs);
     };
     var an = titreDe(vue), cle = vue.bilan.periode.cle;
+    var mot = vue.liens ? 'Mon année ' + vue.bilan.periode.libelle + '.\n' + vue.liens.general : null;   // les écrans d'avant n'ont qu'un bouton : le lien général
     var jouer3D = function (liste, depart) {
       if (etat.ferme) return;
       if (!racine.THBilan3D) throw new Error('bilan3d');
       etat.interne = racine.THBilan3D.ouvrir(hote, {
         sequence: liste, depart: depart, an: an, annee: String(vue.bilan.periode.libelle),
         partager: function (e, fond) {
-          return partager(e, an, cle, fond).then(function (r) { noterLePartage(etat, hote, e, r); return r; });
+          return partager(e, an, cle, fond, mot).then(function (r) { noterLePartage(etat, hote, e, r); return r; });
         },
         porteur: function (b, libelle) { return porteurDePartage(b, libelle); },
         motsVideo: MOTS_VIDEO,
         poserLeFond: posterLeFond,
         partagerVideo: function (e, blob) {
-          return partagerVideo(blob, an, cle, e).then(function (r) { noterLePartage(etat, hote, e, r, true); return r; });
+          return partagerVideo(blob, an, cle, e, mot).then(function (r) { noterLePartage(etat, hote, e, r, true); return r; });
         },
         surFermer: function (ailleurs) { etat.ferme = true; quitter(vue, ailleurs); }
       });
@@ -1312,7 +1336,8 @@
       if (!faits) return false;
       etat.interne = F.ouvrir(hote, {
         faits: faits, reglages: { essai: vue.film === 'essai' },
-        envoyer: function (blob, nom) { return envoyerLeFichier(blob, nom, an).then(function (r) { noterLePartage(etat, hote, { cle: 'film' }, r, /^video/.test(blob.type)); return r; }); },
+        liens: vue.liens,
+        envoyer: function (blob, nom, pour) { return envoyerAvecLeLien(blob, nom, an, 'Mon année ' + faits.an + (/^video/.test(blob.type) ? ' en film.' : '.'), vue.liens, pour).then(function (r) { noterLePartage(etat, hote, { cle: 'film' }, r, /^video/.test(blob.type)); return r; }); },
         surRepli: function (raison, ou) {
           etat.interne = null; hote.dataset.repli = raison; patienter();
           enEcrans(sequence, Math.max(0, sequence.findIndex(function (e) { return e.cle === ou; })));
@@ -1328,7 +1353,7 @@
     return etat;
   }
 
-  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, ouvrirLeWinterArc: ouvrirLeWinterArc, aUnFilm: aUnFilm, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, porteurDePartage: porteurDePartage, ajuste: ajuste };
+  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, ouvrirLeWinterArc: ouvrirLeWinterArc, aUnFilm: aUnFilm, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, envoyerAvecLeLien: envoyerAvecLeLien, porteurDePartage: porteurDePartage, ajuste: ajuste };
   racine.THAnnee = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

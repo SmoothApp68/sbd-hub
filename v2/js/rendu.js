@@ -2350,7 +2350,7 @@
     var bloc = coquilleBloc('Winter Arc', '', true);
     bloc.classList.add('neuf', 'bloc-winter');
     if (v.etat === 'proposer') {
-      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; Trainbase note ta plus lourde série du mois d’avant, puis ce qui a avancé, ici.'));
+      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; TrainBase note ta plus lourde série du mois d’avant, puis ce qui a avancé, ici.'));
       bloc.appendChild(el('div', 'bloc-ligne bloc-gris', 'Rien ne change si tu ne l’actives pas.'));
       var act = el('button', 'principal bloc-winter-activer', 'Activer le Winter Arc');
       act.type = 'button';
@@ -9854,7 +9854,7 @@
     return cible;
   }
 
-  // 138 (ECRAN-PROFIL §3.5) — LA FEUILLE « COMMENT FAIRE » : installer Trainbase sur l'écran d'accueil de l'iPhone.
+  // 138 (ECRAN-PROFIL §3.5) — LA FEUILLE « COMMENT FAIRE » : installer TrainBase sur l'écran d'accueil de l'iPhone.
   // Le titre, les trois étapes et la phrase des 7 jours viennent de l'appelant (`Auth.PHRASES_IPHONE`, un seul
   // endroit) ; le « Fermer » est celui de la feuille de l'app (le voile). Le pictogramme Partager est dessiné en
   // SVG (un carré ouvert, une flèche vers le haut), jamais une image.
@@ -15799,7 +15799,7 @@
       carte.appendChild(el('p', 's-gris s-note', 'Il a déjà servi, il a expiré ou il a été retiré. Demande-en un autre à ton ami.'));
       carte.appendChild(boutonSocial('Ouvrir le fil', 's-b2', vue.surOuvrirLeFil, 'social-invitation-fil'));
     } else {
-      carte.appendChild(el('b', null, vue.pseudo + ' t’invite sur Trainbase'));
+      carte.appendChild(el('b', null, vue.pseudo + ' t’invite sur TrainBase'));
       carte.appendChild(el('p', 's-gris s-note', 'Tu choisis : vous vous suivez tous les deux (il confirme d’un tap), ou tu le suis seulement.'));
       carte.appendChild(boutonSocial('Mutuel', 's-b1', vue.envoi ? null : vue.surMutuel, 'social-invitation-mutuel'));
       carte.appendChild(boutonSocial('Seulement suivre', 's-b2', vue.envoi ? null : vue.surSuivre, 'social-invitation-suivre'));

@@ -3136,7 +3136,7 @@
     if (v.code !== 'libre' && v.code !== 'inconnu') manques.pseudo = v.message || 'Choisis un pseudo.';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) manques.email = email ? 'Cette adresse n’est pas complète.' : 'Écris ton e-mail.';
     if (!mdpValide(e.mdp)) manques.mdp = AIDE_MDP;
-    if (e.age18 !== true) manques.age18 = 'Coche la case : Trainbase est réservé aux 18 ans et plus.';   // 212 : obligatoire à l'inscription seulement
+    if (e.age18 !== true) manques.age18 = 'Coche la case : TrainBase est réservé aux 18 ans et plus.';   // 212 : obligatoire à l'inscription seulement
     return manques;
   }
 

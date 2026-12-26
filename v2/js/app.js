@@ -7596,7 +7596,7 @@
   // La feuille de partage du téléphone, sinon une copie. Un partage abandonné n'est pas une erreur : le lien reste écrit à l'écran.
   function partagerUnLien(lien) {
     var nav = racine.navigator;
-    if (nav && nav.share) { nav.share({ title: 'Trainbase', url: lien }).catch(function () {}); return; }
+    if (nav && nav.share) { nav.share({ title: 'TrainBase', url: lien }).catch(function () {}); return; }
     if (nav && nav.clipboard) nav.clipboard.writeText(lien).catch(function () {});
   }
 

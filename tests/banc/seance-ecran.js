@@ -30148,7 +30148,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const accord160 = sp160(await texte160('.assistant-accord'));
     ok('[DC160] DISCRIMINANT — l’accord dit ce qui part (Anthropic, États-Unis), ce qui ne part pas, et « gardées 30 jours, sans lien avec ton compte »',
       /Anthropic, aux États-Unis/.test(accord160) && /Rien qui t’identifie/.test(accord160) && /Une question de santé ne part jamais/.test(accord160) &&
-        /Tes questions sont gardées 30 jours chez Trainbase, sans lien avec ton compte, pour améliorer les réponses\./.test(accord160) && appels160() === 0, accord160);
+        /Tes questions sont gardées 30 jours chez TrainBase, sans lien avec ton compte, pour améliorer les réponses\./.test(accord160) && appels160() === 0, accord160);
     await page.click('#feuille-contenu .assistant-accord-non');
     await feuilleOuverte('.assistant-demander', 6000);
     ok('[DC160] « Pas maintenant » ne fait rien : retour à la feuille, l’accord n’est pas écrit, aucun appel',
@@ -33218,7 +33218,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       boutons: Array.from(document.querySelectorAll('#import-hevy button')).map((n) => [n.textContent, Math.round(n.getBoundingClientRect().height)]) }));
     ok('[P246] (c) l’aperçu dit les chiffres : trouvées, période, jour déjà pesé gardé tel quel, valeur écartée, « Seul le poids est importé. »',
       sp246(c246.titre) === '3 pesées trouvées · du 1er oct. 2025 au 3 oct. 2025' && nb246(c246.phrases.map(sp246)) === nb246([
-        '1 jour déjà pesé dans Trainbase : ta pesée est gardée telle quelle.', '1 ligne écartée : valeur hors des bornes, ou date illisible ou hors période.', 'Seul le poids est importé.']), nb246(c246));
+        '1 jour déjà pesé dans TrainBase : ta pesée est gardée telle quelle.', '1 ligne écartée : valeur hors des bornes, ou date illisible ou hors période.', 'Seul le poids est importé.']), nb246(c246));
     ok('[P246] (c) deux boutons « Importer 2 pesées » / « Annuler », de 44 px au moins',
       c246.boutons.some((b) => sp246(b[0]) === 'Importer 2 pesées' && b[1] >= 44) && c246.boutons.some((b) => sp246(b[0]) === 'Annuler' && b[1] >= 44), nb246(c246.boutons));
     ok('[P246] (c) rien n’est écrit avant le clic', base.ecrituresPesees.length === ecr246, nb246(base.ecrituresPesees.slice(ecr246)));

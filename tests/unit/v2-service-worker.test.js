@@ -240,7 +240,7 @@ describe('la trappe /__sw-off', () => {
     expect(page).not.toContain('pas encore monté');
   }, 15000);
 
-  // ⚠️ `onblocked` EST LE CAS RÉEL — un autre onglet de Trainbase tient la base.
+  // ⚠️ `onblocked` EST LE CAS RÉEL — un autre onglet de TrainBase tient la base.
   // Le navigateur le SIGNALE : la trappe doit rendre tout de suite, sans faire
   // patienter l'utilisateur le temps du délai devant un écran vide.
   test('une base signalée `blocked` rend TOUT DE SUITE, sans attendre le délai', async () => {

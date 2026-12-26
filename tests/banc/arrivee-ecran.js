@@ -74,7 +74,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await b.attendre(/Bientôt ouvert/, '/inscription tapée à la main : la page aussi');
   });
   await scenario('B — une invitation', { adresse: '/i/' + JETON, reponse: [{ pseudo: 'nage', valide: true }] }, async (b, page) => {
-    await b.attendre(/nage t’invite sur Trainbase[\s\S]*Créer un compte/i, 'qui invite, et « Créer un compte »');
+    await b.attendre(/nage t’invite sur TrainBase[\s\S]*Créer un compte/i, 'qui invite, et « Créer un compte »');
     await b.photo('invitation');
     await page.click('#arrivee .principal');
     await b.attendre(/^CONNEXION Se connecter/, 'le formulaire d’inscription');

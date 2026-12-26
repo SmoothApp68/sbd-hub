@@ -172,7 +172,7 @@ describe('le service worker', () => {
   test('une notification est bornée ; une adresse hors de l’app retombe sur l’accueil', () => {
     expect(SW.lireLaNotification('{"titre":"T","corps":"c","tag":"reaction","url":"/jeu/fil"}')).toEqual({ titre: 'T', corps: 'c', tag: 'reaction', url: '/jeu/fil' });
     ['//evil.com', 'https://evil.com', 'javascript:alert(1)', 5, null].forEach((u) => expect(SW.lireLaNotification(JSON.stringify({ url: u })).url).toBe('/'));
-    expect(SW.lireLaNotification('pas du json').titre).toBe('Trainbase');
+    expect(SW.lireLaNotification('pas du json').titre).toBe('TrainBase');
     expect(SW.lireLaNotification(JSON.stringify({ corps: 'x'.repeat(5000) })).corps).toHaveLength(200);
   });
   test('deux écouteurs de plus (push, notificationclick) ; `fetch` et sa garde ne bougent pas', () => {

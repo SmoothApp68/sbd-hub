@@ -7,7 +7,7 @@ Demande d'Aurélien (26/12/2026) : « quand on partage, les gens peuvent facilem
 
 ## 1. La signature
 
-- Le dernier écran de chaque film de l'année porte le logo et « Trainbase » en grand, et « Le coach qui s'explique. ». Plus d'adresse de site.
+- Le dernier écran de chaque film de l'année porte le logo et « TrainBase » en grand, et « Le coach qui s'explique. ». Plus d'adresse de site.
 - Une image ou une vidéo PARTAGÉE porte la même signature en petit, sauf là où la grande est déjà. Elle ne se voit pas pendant le film.
 - Une story cache le bas de l'image : ces textes restent au-dessus de 80 % de la hauteur, et les petits textes du bas remontent dans le fichier.
 - Un seul fichier, `v2/annee/signature.js`. La petite est posée par le lecteur (`signer`), donc par tous les films, Winter Arc compris.

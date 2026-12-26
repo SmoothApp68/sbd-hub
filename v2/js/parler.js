@@ -69,7 +69,7 @@
     programme: 'Je te construis ça avec le questionnaire, déjà rempli avec ce que tu m’as dit.',
     accordTitre: 'Avant de parler au coach',
     // Le même gabarit que l'accord de « Demander au coach » (`Rendu.rendreFeuilleAccord`) : un morceau sur deux en gras.
-    accord: [['', 'Tes phrases partent chez un service d’IA (Anthropic)', ' pour être comprises, avec les exercices que tu cites, sans ton nom ni ton compte. ', 'Rien n’est gardé dans Trainbase', ', Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé.']],
+    accord: [['', 'Tes phrases partent chez un service d’IA (Anthropic)', ' pour être comprises, avec les exercices que tu cites, sans ton nom ni ton compte. ', 'Rien n’est gardé dans TrainBase', ', Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé.']],
     accordOk: 'J’ai compris, continuer',
     accordNon: 'Pas maintenant',
     accordEnAttente: 'Ton accord part dès que le réseau revient.'

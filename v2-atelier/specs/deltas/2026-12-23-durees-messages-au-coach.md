@@ -1,4 +1,4 @@
-# Ce que Trainbase garde des messages au coach
+# Ce que TrainBase garde des messages au coach
 
 Complète : ECRAN-SAISIE-V1.md
 

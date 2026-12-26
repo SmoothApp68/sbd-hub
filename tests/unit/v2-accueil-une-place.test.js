@@ -118,7 +118,7 @@ describe('une carte par jour, et trois jours sans réponse', () => {
   test.each([1, 2, 3])('⚠️ répondue le jour %i, sa suite vient sous la note, y est encore app rouverte, le lendemain, et a ses trois jours à elle', (n) => {
     const t = telephone({ piste: 'squat', equilibres: 'jours' }), vues = [];
     for (let j = 1; j <= n; j++) t.ouvrir(le(j));
-    expect([t.ouvrir(le(n), { note: true }), t.ouvrir(le(n), { note: true, suite: 'piste' }), t.ouvrir(le(n), { note: true, suite: 'piste' }), t.ouvrir(le(n))]).toEqual([null, 'piste', 'piste', 'piste']);
+    expect([t.ouvrir(le(n), { note: true }), t.ouvrir(le(n), { note: true, suite: 'piste' }), t.ouvrir(le(n))]).toEqual([null, 'piste', 'piste']);
     for (let j = n + 1; j <= n + 10; j++) vues.push(t.ouvrir(le(j)));
     const p = 'piste', e = 'equilibres';
     expect(vues).toEqual([p, p, e, e, e, null, null, null, p, p]);

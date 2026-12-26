@@ -575,13 +575,15 @@
     }
   }
 
-  // 109 (MOTEUR §9.25) — « MON OBJECTIF », en tête de la page d'exercice (maquette salle-objectif v1, écran 3). Le
+  // 26/12/2026 — le bouton d'un objectif atteint, et le titre de la feuille qu'il ouvre.
+  var OBJECTIF_SUIVANT = 'Objectif suivant';
+  // 109 (MOTEUR §9.25) — « TON OBJECTIF », en tête de la page d'exercice (maquette salle-objectif v1, écran 3). Le
   // rendu ne décide rien : tout vient de `THObjectif.vue` (le titre, la jauge depuis le record de la pose, le record
   // d'aujourd'hui, UNE ligne de date, figée). Jamais de rouge : la jauge est dans la couleur du coach, la ligne en
   // texte ordinaire. Sans objectif, un seul bouton. Absente sans la table `objectifs` (migration v2_089).
   function rendreCarteObjectif(cible, o) {
     var carte = el('section', 'exo-objectif');
-    carte.appendChild(el('div', 'section-t', 'MON OBJECTIF'));
+    carte.appendChild(el('div', 'section-t', 'TON OBJECTIF'));
     var v = o.vue;
     if (v) {
       var fiche = el('div', 'exo-fiche objectif-fiche');
@@ -612,7 +614,7 @@
       }
       carte.appendChild(fiche);
     }
-    var b = el('button', 'discret bloc-large objectif-changer', v ? 'Changer l\u2019objectif' : 'Poser un objectif');
+    var b = el('button', 'discret bloc-large objectif-changer', !v ? 'Poser un objectif' : (v.atteint ? OBJECTIF_SUIVANT : 'Changer l\u2019objectif'));
     b.type = 'button';
     b.addEventListener('click', o.surPoser);
     carte.appendChild(b);
@@ -624,7 +626,7 @@
   // refus (« Déjà fait : … », une saisie hors bornes) reste dans la feuille. « Retirer l'objectif » quand il existe.
   function rendreFeuilleObjectif(cible, vue) {
     vider(cible);
-    teteFeuille(cible, vue.existe ? 'Changer l\u2019objectif' : 'Poser un objectif', vue.nom, null);
+    teteFeuille(cible, vue.suivant ? OBJECTIF_SUIVANT : (vue.existe ? 'Changer l\u2019objectif' : 'Poser un objectif'), vue.nom, null);
     var champ = function (etiquette, valeur, mode, cle) {
       var env = el('label', 'champ-texte');
       env.appendChild(el('span', '', etiquette));

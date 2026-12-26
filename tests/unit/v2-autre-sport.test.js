@@ -84,6 +84,26 @@ describe('la séance du jour', () => {
     expect(quoi([S('Haut A', 7)], 8, { f: { sport: { non: true } } })).toBeNull();
   });
   test('l’escalade : le haut du corps attend', () => expect(quoi([S('Haut A', 1), S('Bas A', 3), S('Haut B', 5), S('Bas B', 7)], 8, { f: { sport: sport({ sport: 'escalade' }) } })).toEqual(['Bas A', 'Haut A', 'demain']));
+  test('⚠️ huit semaines : la seule séance libre ne passe pas devant à chaque tour, et le soulevé ne fait pas d’une séance de jambes une séance du haut', () => {
+    const compte = (rts, s, jours) => {
+      const faites = [], n = {};
+      for (let d = 0; d < 56; d++) {
+        if (!jours.includes(d % 7 + 1)) continue;
+        const dt = new Date(2026, 8, 7 + d, 18), suivante = R.routineSuivante(rts, faites, ['Prog']).routine.id;
+        const x = A.seanceDuJour(rts, { sport: s, catalogue: cat, jour: Mo.jourCivil(dt), suivante, seances: faites }), id = x ? x.routine.id : suivante;
+        n[id] = (n[id] || 0) + 1;
+        faites.push({ routine_id: id, debut: dt.toISOString() });
+      }
+      return Object.keys(n).sort().map((k) => n[k]);
+    };
+    const jambes = (id, rang) => routine(id, [ligne('squat_barre', 3, 5)], { rang }), foot = [jambes('A', 1), jambes('B', 2), routine('C', [ligne('developpe_couche_barre', 3, 8)], { rang: 3 })];
+    expect(Math.max(...compte(foot, sport({ sport: 'equipe', jours: [2, 4, 7] }), [1, 3, 5]))).toBeLessThanOrEqual(10);   // 12 sur 24 avant
+    const lombaires = Object.keys(cat).filter((k) => (cat[k].muscles_primaires || []).includes('bas_du_dos') && cat[k].muscles_primaires.includes('fessiers'))[0];
+    const haut = (id, rang) => routine(id, [ligne('developpe_couche_barre', 3, 8)], { rang }), grimpe = [haut('Haut A', 1), jambes('Bas A', 2), haut('Haut B', 3), routine('Bas B', [ligne(lombaires, 3, 5)], { rang: 4 })];
+    const parts = compte(grimpe, sport({ sport: 'escalade', jours: [2, 6] }), [1, 3, 4, 5]);
+    expect(Math.min(...parts)).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...parts)).toBeLessThanOrEqual(10);   // 15 sur 32 avant
+  });
   test('⚠️ une séance que la personne ne fait jamais ne revient pas à chaque fois', () => {
     const rts = PROG().concat(routine('Jamais', [ligne('curl_barre', 3, 10)], { rang: 5 })), faites = ['Haut A', 'Bas A', 'Haut B', 'Bas B', 'Haut A', 'Bas A'].map((id, i) => S(id, 1 + 2 * i));
     expect(quoi(faites, 14, { routines: rts })[0]).toBe('Haut B');

@@ -169,6 +169,7 @@
   var MUSCLES_DES_JAMBES = ['quadriceps', 'ischio_jambiers', 'fessiers', 'adducteurs', 'abducteurs'];   // les mollets seuls ne font pas une séance de jambes
   var SERIES_MIN = 3;      // en dessous, la séance ne « charge » pas la zone (convention) ; trois séries lourdes d'un soulevé la chargent
   var JOURS_MAX = 3;       // quatre jours de sport et plus : décaler n'écarte plus rien (essai, delta)
+  var TOURS_COMPTES = 3;   // celle qui passe devant : une fois de plus au plus que celle qui attend, sur trois tours (essai, delta)
   function musclesDe(zone) {
     if (chargeLesJambes(zone)) return MUSCLES_DES_JAMBES;
     return zone === HAUT ? [].concat.apply([], racine.THSemaine.ZONES.filter(function (z) { return z.etage === 'haut'; }).map(function (z) { return z.muscles; })) : [];
@@ -180,7 +181,11 @@
   }
   function seriesEnTout(routines) { return liste(routines).reduce(function (n, r) { return n + liste(r.exercices).reduce(function (t, e) { return t + deTravail(e).length; }, 0); }, 0); }
   function seriesParSemaine(routines, zone, cat) { return liste(routines).reduce(function (n, r) { return n + seriesPour(r, musclesDe(zone), cat); }, 0); }
-  function seancesChargees(routines, zone, cat) { return liste(routines).filter(function (r) { return seriesPour(r, musclesDe(zone), cat) >= SERIES_MIN; }); }
+  // Un sport du haut ne se gêne pas du bas du dos : sans ça, le soulevé de terre ferait d'une séance de jambes une séance du haut.
+  function chargeLaZone(routine, zone, cat) {
+    return seriesPour(routine, musclesDe(zone).filter(function (m) { return zone !== HAUT || m !== 'bas_du_dos'; }), cat) >= SERIES_MIN;
+  }
+  function seancesChargees(routines, zone, cat) { return liste(routines).filter(function (r) { return chargeLaZone(r, zone, cat); }); }
 
   // Le sport peut-il décaler une séance de ce programme ? Des jours connus, trois au plus, une séance qui charge la zone et une qui ne la charge pas ; des jours prévus par la
   // personne passent d'abord : le coach ne les déplace pas, la page dit ceux qui tombent mal.
@@ -193,7 +198,8 @@
 
   // LA SÉANCE DU JOUR : la moins récemment faite du programme suivi (elle suit l'ordre du programme quand rien n'est décalé, et retrouve une séance décalée au lieu de la perdre). Si
   // elle charge ce que le sport fatigue et que le sport est aujourd'hui ou demain, ou que la même zone a été chargée hier, la plus ancienne qui ne la charge pas passe devant. UNE
-  // FOIS : une séance déjà passée par une autre ne se décale plus (sinon des gens n'auraient plus jamais de séance de jambes).
+  // FOIS : une séance déjà passée par une autre ne se décale plus (sinon des gens n'auraient plus jamais de séance de jambes). Et celle qui passe devant
+  // a été faite au plus une fois de plus que celle qui attend sur les derniers tours : sinon, quand une seule séance est libre, c'est toujours elle.
   // `f` : `{ sport, catalogue, jour: 'AAAA-MM-JJ', suivante: l'identifiant de celle qui suit la dernière faite, seances: [{ routine_id, debut }] terminées, dans n'importe quel ordre }`.
   // Rend `{ routine, attend: la séance décalée | null, cause: 'demain' | 'aujourdhui' | 'hier' }`, ou `null` : la règle ne joue pas.
   function seanceDuJour(routines, f) {
@@ -210,12 +216,13 @@
     if (due === undefined) return null;
     var rien = { routine: rts[due], attend: null, cause: null }, derniere = faites[faites.length - 1] || null, jourDe = function (x) { return x ? M.jourCivil(new Date(x.t)) : null; };
     if (jourDe(derniere) === f.jour) return rien;   // la séance du jour est faite : c'est la suivante, un jour qu'on ne connaît pas
-    var muscles = musclesDe(f.sport.zone), charge = function (i) { return seriesPour(rts[i], muscles, cat) >= SERIES_MIN; };
+    var charge = function (i) { return chargeLaZone(rts[i], f.sport.zone, cat); };
     if (!charge(due)) return rien;
     var j = Modele().rangDansLaSemaine(new Date(f.jour + 'T12:00:00')) + 1, hier = jourDe(derniere) === M.ajouterJours(f.jour, -1);
     var cause = f.sport.jours.indexOf(j) >= 0 ? 'aujourdhui' : f.sport.jours.indexOf(j % 7 + 1) >= 0 ? 'demain' : hier && charge(derniere.i) ? 'hier' : null;
     if (cause === null || dejaDecalee(rts, faites, due)) return rien;
-    var autre = ordre.filter(function (i) { return !charge(i) && !(hier && i === derniere.i) && !oubliee(i, faites, rts.length); })[0];
+    var recentes = faites.slice(-TOURS_COMPTES * rts.length), fois = function (i) { return recentes.filter(function (x) { return x.i === i; }).length; };
+    var autre = ordre.filter(function (i) { return !charge(i) && fois(i) <= fois(due) + 1 && !(hier && i === derniere.i) && !oubliee(i, faites, rts.length); })[0];
     return autre === undefined ? rien : { routine: rts[autre], attend: rts[due], cause: cause };
   }
   // De la moins récemment faite à la plus récente ; jamais faites : d'abord, dans l'ordre du programme.

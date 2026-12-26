@@ -20,6 +20,8 @@ const f = (o) => Object.assign({ n: 8, barre: true, protegee: false, plus65: fal
 const pose = (v) => v.seances.map((s) => [s.routine_id].concat(P.comparer(semaine().filter((r) => r.id === s.routine_id)[0].exercices, s.voulues).map((l) => (l.sens === 'moins' ? '-' : '+') + l.slug + ' ' + l.fois.replace(/\s/g, ' '))));
 const bases = { tractions: { reps: 8 }, dips_torse: { reps: 10 } };
 
+const net = (t) => t.replace(/\u00a0/g, ' ');
+
 describe('ce qu’une figure met dans les séances', () => {
   test('les bases sont là : tirer les deux jours, pousser un jour, en tête, 3 × 3 en zone 3 à 5', () => {
     const v = F.changements(semaine(), chemin('muscle_up', bases), f());
@@ -87,5 +89,10 @@ describe('passer à la suite', () => {
   test('la base atteinte : la figure prend le relais tout de suite', () => {
     expect(F.suite(['base:tractions:reps', 'dips_barre_droite'], chemin('muscle_up', bases), f())).toEqual({ passees: ['base:tractions:reps'], etapes: posees, neuves: ['tractions_explosives'] });
     expect(F.suite(['base:tractions:aide'], chemin('front_lever', { tractions: { reps: 1 } }), f({ n: 1 }))).toEqual({ passees: ['base:tractions:aide'], etapes: ['base:tractions:reps'], neuves: ['base:tractions:reps'] });
+  });
+  test('une tenue jamais faite : le premier jour cherche le max, et la feuille le dit ; déjà faite, ou en reps, rien', () => {
+    const cat = { front_lever_groupe: { nom: 'Front lever groupé', mesure: 'temps' }, tractions_explosives: { nom: 'Tractions explosives', mesure: 'reps' } };
+    expect(net(F.phraseDuPremierJour(['front_lever_groupe'], cat, () => false))).toBe('Front lever groupé : le premier jour, tu tiens autant que tu peux, proprement, et je règle la suite dessus.');
+    expect([F.phraseDuPremierJour(['front_lever_groupe'], cat, () => true), F.phraseDuPremierJour(['tractions_explosives', 'base:tractions:reps'], cat, () => false)]).toEqual([null, null]);
   });
 });

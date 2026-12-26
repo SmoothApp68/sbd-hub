@@ -3686,7 +3686,8 @@
     else if (!v.length && !sort) { vue.aide = manque || 'Tes séances sont déjà comme je les ferais.'; vue.non = 'Fermer'; }
     else {
       vue.aide = !v.length ? 'Tes séances ont changé depuis\u00a0: elles restent comme elles sont.' : seul ? 'Les séries en plus partent. Ce que tu as changé toi-même reste.' : tempsDeLaPriorite(touchees, null, coupees);
-      vue.note = [manque].concat(m.servis.filter(estUneBarre).map(phraseDeLaBarre)).filter(Boolean).join(' ') || null;
+      var debut = figure && m.servis.indexOf(figure) >= 0 ? Figure.phraseDuPremierJour(m.cartes[Priorite.CARTE_MUSCLES][figure].etapes, catalogueIndexe(), function (s) { return faits.seancesDeLExercice(corpus(), s).length > 0; }) : null;
+      vue.note = [manque, debut].concat(m.servis.filter(estUneBarre).map(phraseDeLaBarre)).filter(Boolean).join(' ') || null;
       if (!seul) vue.inchangees = routinesDuProgramme().routines.filter(function (r) { return !v.some(function (s) { return s.routine_id === r.id; }); }).map(function (r) { return r.nom; });
       if (figure && m.servis.indexOf(figure) >= 0) {
         var chemin = cheminDeLaFigure(figure, o.dits), aidee = Figure.recette(chemin, Object.assign(faitsDeLaFigure(faitsDeLaPriorite(null, true, liste), o), { aidees: Figure.AIDEES[figure] })).aidee;
@@ -17689,7 +17690,7 @@
       { depart: dits ? Object.assign({}, profil && profil.depart_calisthenie, dits) : profil && profil.depart_calisthenie, libre: libre });
   }
   function jourDuChemin(date) { return Modele.quand(date); }
-  function figureMuette() { return Profil.plus65DuProfil(profil, new Date()) === true || Profil.rythmeDe(profil) === 'prudent'; }
+  function figureMuette(p) { return Profil.figureMuette(p || profil, new Date()); }
   // « Combien d'affilée ? » : les chiffres du questionnaire, dits ici ; la carte se relit avec eux.
   function direOuJenSuis(bulle, dit) {
     var d = Profil.departCalisthenieValide(Object.assign({}, profil && profil.depart_calisthenie, dit, { le: Moteur.jourCivil(new Date()) }));
@@ -27431,7 +27432,7 @@
     });
     var objectif = Profil.objectifPourConstruire(p), but = Profil.OBJECTIFS.filter(function (o) { return o.cle === objectif; })[0], tractions = nombreDeTractions(Priorite.tient);
     return { objectif: objectif, phase: Profil.phaseDe(p), anciennete: Profil.ancienneteDuCoach(p), but: p.objectif && but ? but.libelle : null, sansBarre: !!hors && hors(Modele.BARRES[0]), sansBarreDeTraction: !!hors && hors(Priorite.TRACTIONS),
-             figures: figureMuette() ? [] : Figure.proposables(index, function (s) { var m = faits.faitsDesMarches(corpus())[s]; return !!m; }),
+             figures: figureMuette(p) ? [] : Figure.proposables(index, function (s) { var m = faits.faitsDesMarches(corpus())[s]; return !!m; }),
              tractionsFinies: faitDesLestees() || (tractions !== null && tractions >= Priorite.FIN), catalogue: index, exercices: local.exercices, alias: local.alias, seances: faits.seancesParExercice(corpus()), faits: faitsDits, frequences: frequences };
   }
   // Sa plus lourde série des six dernières semaines, « 100 kg × 4 » ; `null` : aucune.
@@ -27459,7 +27460,7 @@
     var aMontrer = routinesPretes() ? prioritesAMontrer() : [];
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleMaPriorite(cible, {
-        titre: MaPriorite.titre(), aide: MaPriorite.AIDE, pre: pre ? Parler.PHRASE_PRE : null,
+        titre: MaPriorite.titre(), aide: MaPriorite.aide(!figureMuette()), pre: pre ? Parler.PHRASE_PRE : null,
         bloc: blocDeMaPriorite(profil || {}, MaPriorite.etatDepart(liste), null, function () { fermerVoile(); ouvrirLeSportDuProfil(); }),
         pret: function (etat) { return Array.isArray(etat.liste) && !MaPriorite.trop(etat.liste) && (JSON.stringify(etat.liste) !== JSON.stringify(depart) || etat.liste.some(function (z) { return aMontrer.indexOf(z) >= 0; })); },
         surValider: function (etat) { fermerVoile(); validerLesPriorites(etat.liste); },

@@ -198,6 +198,8 @@
     for (var i = 0; i < RYTHMES.length; i++) if (RYTHMES[i].cle === cle) return cle;
     return RYTHME_DEFAUT;
   }
+  // À 65 ans et plus, ou au rythme Prudent, le coach ne propose aucune figure.
+  function figureMuette(p, maintenant) { return plus65DuProfil(p, maintenant) === true || rythmeDe(p) === 'prudent'; }
 
   // La phrase du rythme affiché. Une clé inconnue retombe sur celle du défaut :
   // l'écran ne reste jamais muet sous son propre sélecteur.
@@ -3200,7 +3202,7 @@
     SEXES: SEXES, INTENTIONS: INTENTIONS,
     sectionIntention: sectionIntention,
     RYTHMES: RYTHMES, RYTHME_DEFAUT: RYTHME_DEFAUT,
-    rythmeDe: rythmeDe, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
+    rythmeDe: rythmeDe, figureMuette: figureMuette, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
     DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, quiPourLeCoach: quiPourLeCoach, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,

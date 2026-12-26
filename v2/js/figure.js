@@ -188,6 +188,11 @@
     var faut = manquent.length === 1 && tu ? 'Il en faut environ ' + manquent[0].socle.seuil : 'Il faut environ ' + M.enumerer(manquent.map(function (c) { return c.socle.seuil + ' ' + nom(c); })) + ' d’affilée';
     return (tu ? tu + ' d’affilée. ' : '') + faut + ' pour commencer\u00a0: je travaille d’abord ' + M.enumerer(manquent.map(function (c) { return 'tes ' + nom(c); })) + '.';
   }
+  // Une tenue jamais faite : la première série est une tenue max (`Moteur.tenueMaxDue`), les suivantes en découlent. Les secondes écrites dans la séance ne sont que le départ.
+  function phraseDuPremierJour(etapes, cat, faite) {
+    var neuves = liste(etapes).filter(function (e) { return cat[e] && cat[e].mesure === 'temps' && !faite(e); }).map(function (e) { return cat[e].nom; });
+    return neuves.length ? Modele().enumerer(neuves) + '\u00a0: le premier jour, tu tiens autant que tu peux, proprement, et je règle la suite dessus.' : null;
+  }
   function nomDeLEtape(cle, cat) { return cat[cle] ? cat[cle].nom.toLowerCase() : null; }
   // La carte de l'accueil : ce qui est passé, puis la suite. `s` : `suite(…)`.
   function faitDeLaSuite(cle, s, chemin, cat) {
@@ -210,7 +215,7 @@
     return semaines + ' semaines avec ' + ton(cle) + ' en priorité\u00a0: ' + (c.faits.length ? c.faits.join(', ') : c.seances + ' séances faites, et tu travailles toujours la même étape') + '.';
   }
 
-  var api = { tenues: tenues, exercicesDe: exercicesDe, seuilDesTractions: seuilDesTractions, mon: mon, ton: ton, phraseDuDepart: phraseDuDepart, faitDeLaSuite: faitDeLaSuite, pointDeLaFigure: pointDeLaFigure,
+  var api = { tenues: tenues, exercicesDe: exercicesDe, seuilDesTractions: seuilDesTractions, mon: mon, ton: ton, phraseDuDepart: phraseDuDepart, phraseDuPremierJour: phraseDuPremierJour, faitDeLaSuite: faitDeLaSuite, pointDeLaFigure: pointDeLaFigure,
     SERIES: SERIES, REPS: REPS, SECONDES: SECONDES, SEANCES_TENUES: SEANCES_TENUES, AIDEES: AIDEES, proposables: proposables, nom: nom, recette: recette, changements: changements, suite: suite };
   racine.THFigure = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

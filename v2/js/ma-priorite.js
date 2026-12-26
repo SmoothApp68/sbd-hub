@@ -15,13 +15,15 @@
 
   var TRACTIONS = 'tractions', LIMITE = 8;
   var TITRE = 'Ma priorité';
-  var AIDE = 'Choisis-en un ou deux, dont un seul exercice ou une seule figure.';
-  var UN_SEUL = 'Un seul exercice ou une seule figure à la fois\u00a0: retires-en un en haut.';
+  // `figures` : l'écran en propose (jamais à 65 ans et plus). Sinon, aucun texte n'en parle.
+  function unSeul(figures) { return 'n seul exercice' + (figures ? ' ou une seule figure' : ''); }
+  function aide(figures) { return 'Choisis-en un ou deux, dont u' + unSeul(figures) + '.'; }
+  function dejaUn(figures) { return 'U' + unSeul(figures) + ' à la fois\u00a0: retires-en un en haut.'; }
   var REFUS = 'Deux au plus\u00a0: retires-en un en haut.';
   var INCONNU = 'Je ne sais pas encore le mettre en priorité.';
   var LEUR_MUSCLE = 'Pour ceux-là, je mets leur muscle en priorité.';
   var LEUR_FIGURE = 'Pour ceux-là, je mets en priorité le nom de droite.';
-  var RIEN_TROUVE = 'Je ne trouve pas. Essaie un muscle, un exercice ou une figure.';
+  function rienTrouve(figures) { return 'Je ne trouve pas. Essaie un muscle' + (figures ? ', un exercice ou une figure.' : ' ou un exercice.'); }
   // Les autres façons de dire la même chose : la recherche de l'app y tolère une faute, comme sur un nom.
   var SYNONYMES = {
     squat_barre: ['Squat barre', 'Back squat'], developpe_couche_barre: ['Développé couché', 'Bench press'], souleve_de_terre_barre: ['Soulevé de terre', 'Deadlift'],
@@ -123,7 +125,7 @@
     var sport = racine.THAutreSport.lire(texte) !== null && !directs.length;
     var rien = !directs.length && !autres.length;
     return { directs: directs, note: !autres.length ? null : autres.some(function (l) { return Modele().figureAViser(l.cle); }) ? LEUR_FIGURE : LEUR_MUSCLE, autres: autres, inconnu: rien && inconnus.length && !sport ? { nom: inconnus[0], dit: INCONNU } : null,
-             sport: sport, vide: rien && !inconnus.length && !sport ? RIEN_TROUVE : null };
+             sport: sport, vide: rien && !inconnus.length && !sport ? rienTrouve(figures.length > 0) : null };
   }
 
   // ── L'état ───────────────────────────────────────────────────────────────
@@ -152,10 +154,10 @@
   // `f` : `{ objectif, phase, anciennete (ce que lit `Profil.estDebutant`), but: son nom, sansBarre, sansBarreDeTraction, figures: [clés], tractionsFinies, catalogue (indexé), exercices, alias, seances: { slug: nombre },
   // faits: { cle: « 100 kg × 4, 3 séances par semaine » }, frequences: { cle: séances par semaine } }`.
   function vueDe(etat, f) {
-    var resultats = chercher(etat.texte, f, etat);
-    return { titre: TITRE, aide: AIDE, texte: etat.texte, refus: trop(etat.liste) ? UN_SEUL : etat.refus ? REFUS : null,
+    var resultats = chercher(etat.texte, f, etat), figures = liste(f.figures).length > 0;
+    return { titre: TITRE, aide: aide(figures), texte: etat.texte, refus: trop(etat.liste) ? dejaUn(figures) : etat.refus ? REFUS : null,
              choisis: liste(etat.liste).map(function (c) { return { cle: c, libelle: Profil().libelleDePriorite(c) }; }),
-             resultats: resultats, familles: resultats ? [] : Modele().specialiteDe(f.objectif).famillesDePriorite.filter(function (c) { return c !== 'figure' || liste(f.figures).length > 0; }).map(function (c) { return famille(c, f, etat); }),
+             resultats: resultats, familles: resultats ? [] : Modele().specialiteDe(f.objectif).famillesDePriorite.filter(function (c) { return c !== 'figure' || figures; }).map(function (c) { return famille(c, f, etat); }),
              rien: { libelle: 'Rien en particulier', sous: 'Mon programme reste équilibré', choisi: Array.isArray(etat.liste) && !etat.liste.length } };
   }
   // « 100 kg × 4, 3 séances par semaine » ; `null` : elle n'est pas dans les séances.
@@ -164,7 +166,7 @@
     return [serie, frequence + (frequence > 1 ? ' séances par semaine' : ' séance par semaine')].filter(Boolean).join(', ');
   }
 
-  var api = { AIDE: AIDE, titre: titre, enMinuscule: enMinuscule, trop: trop, vueDe: vueDe, etatDepart: etatDepart, toucher: toucher, deplier: deplier, rien: rien, taper: taper, zoneDeLExercice: zoneDeLExercice, fait: fait };
+  var api = { aide: aide, titre: titre, enMinuscule: enMinuscule, trop: trop, vueDe: vueDe, etatDepart: etatDepart, toucher: toucher, deplier: deplier, rien: rien, taper: taper, zoneDeLExercice: zoneDeLExercice, fait: fait };
   racine.THMaPriorite = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

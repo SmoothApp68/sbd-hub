@@ -57,7 +57,9 @@ describe('choisir', () => {
   });
   test('trois anciennes priorités restent ; deux exercices : à la personne de dire lequel', () => {
     const v = etat(['squat_barre', COUCHE, 'dos']);
-    expect([v.liste.length, M.trop(v.liste), net(vue(v).refus)]).toEqual([3, true, 'Un seul exercice ou une seule figure à la fois : retires-en un en haut.']);
+    expect([v.liste.length, M.trop(v.liste), net(vue(v).refus), net(vue(v, f({ figures: ['muscle_up'] })).refus)]).toEqual([3, true, 'Un seul exercice à la fois : retires-en un en haut.', 'Un seul exercice ou une seule figure à la fois : retires-en un en haut.']);
+    // À 65 ans et plus, aucune figure : aucun texte n'en parle.
+    expect([vue(v).aide, vue(v, f({ figures: ['muscle_up'] })).aide]).toEqual(['Choisis-en un ou deux, dont un seul exercice.', 'Choisis-en un ou deux, dont un seul exercice ou une seule figure.']);
     expect(M.trop(M.toucher(v, 'squat_barre').liste)).toBe(false);
   });
   test('« Rien en particulier » est une réponse ; pas répondu n’en est pas une', () => {
@@ -87,14 +89,15 @@ describe('la recherche', () => {
   });
   test('un sport se range à part ; rien trouvé se dit', () => {
     expect(chercher('course à pied').sport).toBe(true);
-    expect(net(chercher('zzzz').vide)).toBe('Je ne trouve pas. Essaie un muscle, un exercice ou une figure.');
+    expect(net(chercher('zzzz').vide)).toBe('Je ne trouve pas. Essaie un muscle ou un exercice.');
+    expect(net(M.vueDe(etat(null, { texte: 'zzzz' }), f({ figures: ['muscle_up'] })).resultats.vide)).toBe('Je ne trouve pas. Essaie un muscle, un exercice ou une figure.');
   });
 });
 
 describe('le bloc dessiné', () => {
   const poser = (depart, o) => {
     const boite = document.createElement('div'), vus = [];
-    Rendu.rendreFeuilleMaPriorite(boite, Object.assign({ titre: 'Ma priorité', aide: M.AIDE, pre: null, bloc: { etat: etat(depart), lire: (e) => M.vueDe(e, f()), gestes: M, surChange: null, surSport: () => vus.push('sport') },
+    Rendu.rendreFeuilleMaPriorite(boite, Object.assign({ titre: 'Ma priorité', aide: M.aide(true), pre: null, bloc: { etat: etat(depart), lire: (e) => M.vueDe(e, f()), gestes: M, surChange: null, surSport: () => vus.push('sport') },
       pret: (e) => Array.isArray(e.liste), surValider: (e) => vus.push(e.liste), surAnnuler: () => vus.push('non') }, o || {}));
     return { boite, vus, q: (s) => boite.querySelector(s), clic: (s) => boite.querySelector(s).click() };
   };

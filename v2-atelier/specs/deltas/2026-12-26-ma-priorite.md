@@ -11,9 +11,9 @@ Maquette validée par Aurélien le 26/12 (« Oui, comme la maquette »). Sa dema
 - Un composant, trois entrées : le Profil, le questionnaire, « Changer » depuis Programme.
 - Familles repliées, dans l'ordre de la fiche de spécialité (`famillesDePriorite`) ; ce que la personne fait le plus souvent passe devant, avec son fait.
 - Deux choix au plus, dont un seul exercice : un autre exercice prend la place du premier ; un troisième choix est refusé, et c'est dit. Un compte qui porte trois anciennes priorités, ou deux exercices, ne perd rien : il choisit lui-même ce qu'il retire.
-- La recherche est celle des exercices de l'app. Un exercice sans règle propre met son muscle en priorité et l'écrit (« + Pectoraux »). Quand ce muscle tromperait (geste de tout le corps, avant-bras, trapèzes, figure tenue, étirement) : « Je ne sais pas encore le mettre en priorité. »
+- La recherche est celle des exercices de l'app. Un exercice sans règle propre met son muscle en priorité et l'écrit (« + Pectoraux »). Quand ce muscle tromperait (geste de tout le corps, avant-bras, trapèzes, étirement) : « Je ne sais pas encore le mettre en priorité. »
 - Une séance ouverte : le choix est gardé, les séances se montrent après.
-- La famille « figure » arrive ensuite : elle n'est pas affichée.
+- La famille « figure » : `2026-12-26-figure-en-priorite.md`, livrée avec cet écran.
 
 ## Une barre en priorité (coachs)
 - Squat, couché, soulevé, militaire, en Force et en Force et muscle seulement (`barreEnPriorite`). Une série de plus sur le passage le plus lourd, une sur le suivant, dans une autre séance ; le soulevé n'en reçoit qu'une. Même zone de reps, même charge : le moteur ne change pas.

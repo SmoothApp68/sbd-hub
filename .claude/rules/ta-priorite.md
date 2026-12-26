@@ -11,3 +11,4 @@
 - Suivi (`2026-12-25-ta-priorite-suivi.md`) : l'essai vit dans les gestes de la séance (`Priorite.essaiDeLaSeance`), jamais au profil ; sa série n'écrit aucun pari. Le point compte ses semaines avec `Point.dernier`, il n'est jamais tenu à jour.
 Tests : `tests/unit/v2-ta-priorite.test.js`, `tests/unit/v2-ta-priorite-suivi.test.js`.
 - L'écran de choix est UN (`2026-12-26-ma-priorite.md`) : `v2/js/ma-priorite.js` dit ce qu'il propose, au Profil, au questionnaire et depuis Programme. Une barre en priorité suit `Cibles.servirLesPriorites`, à la création comme ensuite ; `Cibles.refusDeLaBarre` dit seul quand rien ne s'ajoute.
+- Une figure (`2026-12-26-figure-en-priorite.md`) : `v2/js/figure.js` (pur) dit l'étape, la dose et la suite ; elle passe par `Priorite.muscles` et le même journal. Lire le choix par `Profil.choixDe`, jamais `figure_visee` seul. Les deux textes qui parlent de figures se taisent quand `Profil.figureMuette`.

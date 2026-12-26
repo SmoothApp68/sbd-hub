@@ -181,7 +181,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       Priorite: require('../../v2/js/priorite.js'), prioriteEnCours: () => (decor && decor.chemin) || null, routinesPretes: () => true,
       MaPriorite: M, Modele: global.THModele, Parler: { PHRASE_PRE: 'pré' }, racine: { THCibles: C }, entreeDuProgramme: () => ({ objectif: 'force', anciennete: '3_a_5_ans' }),
       poserLesMuscles: () => ({ manques: (decor && decor.manques) || [] }), phraseDesManques: (m) => m.map((x) => x.zone + ' : ' + x.cause).join(' '),
-      blocDeMaPriorite: (p, etat) => ({ etat }), mesurerMaPriorite: () => {}, rendreLaHauteurDeMaPriorite: () => {}, finirLaSeanceDAbord: (titre, aide) => { ouvertures.push(['seance', titre, aide]); },
+      blocDeMaPriorite: (p, etat) => ({ etat }), mesurerMaPriorite: () => {}, figureMuette: () => false, rendreLaHauteurDeMaPriorite: () => {}, finirLaSeanceDAbord: (titre, aide) => { ouvertures.push(['seance', titre, aide]); },
       routines: [], reponsesDesCartes: () => (ctx.profil && ctx.profil.cartes_semaine) || {}, Routines: { enService: () => (decor && decor.routines) || [], dossierPropre: (d) => d },
       ouvrirLesMuscles: (l) => { ouvertures.push(['muscles', l]); },
       ouvrirLaPriorite: (n, duProfil) => { ouvertures.push(['avant-apres', duProfil]); }, ouvrirLArretDeLaPriorite: (l) => { ouvertures.push(['arret', l]); },

@@ -18649,9 +18649,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // la 193-2 (un programme sans phase : les phases du dossier sont retirées) : la carte reste celle des programmes d'avant, jouée en entier.
     // (Au banc séquentiel, les blocs d'autres sections restent sur le serveur : on ne lit que ceux de « Mon programme ».)
     const phasesR60 = base.blocs.filter((b) => /^Mon programme/.test(b.dossier));
-    ok('[R60] I — 193-2 : le dossier du nouveau programme a sa phase (2 phases au total, une par dossier), de 5 semaines, en cours',
+    ok('[R60] I — 193-2 : le dossier du nouveau programme a sa phase, de 5 semaines, en cours ; celle de l’ancien programme est arrêtée (27/12/2026)',
       base.blocs.filter((b) => b.dossier === nouveauDossier).length === 1 && phasesR60.length === 2 &&
-        phasesR60.every((b) => b.statut === 'en_cours' && b.semaines === 5 && b.decharge === true),
+        phasesR60.every((b) => b.statut === (b.dossier === nouveauDossier ? 'en_cours' : 'arrete') && b.semaines === 5 && b.decharge === true),
       JSON.stringify(base.blocs.map((b) => [b.dossier, b.semaines, b.statut])));
     const t0I = Date.now();
     profilBase().programme_construit_le = new Date(t0I - 25 * JOUR).toISOString();

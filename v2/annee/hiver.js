@@ -42,11 +42,11 @@ var Film = (function () {
   var CAM = [];
   (function () {
     var m0 = M[0], date = m0.genre === 'barre' && surLaNeige(m0);
-    if (date) CAM.push([0, 26, 8.5, 25, 1.5, 8.5, -3, 44], [2.1, 16.6, 3.9, 5.6, 7.3, 2.15, 0, 33], [3.2, 16, 3.7, 5.3, 7.3, 2.1, 0, 33]);
+    var bout = function (m) { return m.genre === 'barre' ? Math.max(0, epaisseur(m) - 1.4) : 0; }, o = bout(m0);   // une barre très chargée : la caméra glisse vers le bout, sinon le dernier disque sort du cadre
+    if (date) CAM.push([0, 26 + o, 8.5, 25, 1.5 + o, 8.5, -3, 44], [2.1, 16.6 + o, 3.9, 5.6, 7.3 + o, 2.15, 0, 33], [3.2, 16 + o, 3.7, 5.3, 7.3 + o, 2.1, 0, 33]);
     else CAM.push([0, 34, 12, 34, 0, 11, -6, 44]);
     M.forEach(function (m, k) {
-      // une barre très chargée : la caméra glisse vers le bout, sinon le dernier disque sort du cadre
-      var dx = m.genre === 'barre' ? Math.max(0, epaisseur(m) - 1.4) : 0, P = function (t, a) { CAM.push([t, m.x + dx + a[0], a[1], m.z + a[2], m.x + dx + a[3], a[4], m.z + a[5], a[6]]); }, y = m.p.y, d = m.de + (k ? .55 : date ? .9 : .5);
+      var dx = bout(m), P = function (t, a) { CAM.push([t, m.x + dx + a[0], a[1], m.z + a[2], m.x + dx + a[3], a[4], m.z + a[5], a[6]]); }, y = m.p.y, d = m.de + (k ? .55 : date ? .9 : .5);
       if (m.genre === 'barre' && surLaNeige(m)) {
         var H = m.p.haut; P(d, [19.2, 4.6, 12.4, 7.6, 4.2, -.4, 32]);
         if (m.gain === 'charge') { P(m.leve - .25, [18.6, 4.2, 12.9, 7.5, 4.1, -.4, 32]); P(m.leve + 1.15, [22, 4 + H * .22, 21, 3.6, H + 1.3, -1, 46]); P(m.lache + .05, [21.6, 4.1 + H * .22, 21, 3.6, H + 1.4, -1, 46]); P(m.choc + .18, [20.5, 5.2, 17.5, 5.2, 4.2, -.4, 40]); }

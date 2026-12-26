@@ -56,8 +56,10 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 20/12/2026 — la piste du blo
 
 ## Ce que la proposition a demandé à l'accueil
 
-La proposition suit la réponse sans attendre la prochaine ouverture. La liste des cartes (`2026-12-26-accueil-une-liste.md`) laissait la place vide sous « Noté… Annuler » : elle connaît
-maintenant la SUITE d'une carte. La note porte sa clé (`noterLaReponse`, `suite`), `THAccueil.choisir` ne laisse passer qu'elle, après la reprise et les figures ; elle part avec la note.
+La proposition suit la réponse tout de suite, sous « Noté… Annuler ». La liste des cartes (`2026-12-26-accueil-une-carte-par-jour.md`) connaît donc la SUITE d'une carte : la note porte sa clé
+(`noterLaReponse`, `suite`), `THAccueil.choisir` ne laisse passer qu'elle sous la note, après la reprise et les figures. La question et la proposition sont la même décision, donc le même sujet
+(l'exercice) : c'est toujours la carte du jour, app rouverte ou réponse annulée. Répondre n'est pas ignorer : la proposition a ses trois jours à elle, même après une question vue trois jours.
+Le retour des six semaines est un autre sujet.
 
 ## Ce que l'essai a demandé au journal
 

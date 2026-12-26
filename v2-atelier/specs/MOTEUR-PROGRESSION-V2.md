@@ -4203,7 +4203,7 @@ Conforme au cadrage : **descriptif, jamais prescriptif sur l'historique.**
 | Consigne à deux charges | « 125 kg × 5 » puis « 130 kg × 4 sur la dernière série » |
 | Test gardé | « Ton test à 130 kg, mardi, est au bas de ta zone : on le garde. » |
 | Test réussi dedans | « 130 kg : 3 reps mardi, 4 aujourd'hui, dans ta zone. » + « La prochaine fois : … » |
-| Test raté | « 130 kg × 2 : pas encore dans ta zone. » + « La prochaine fois : 125 kg × 5, puis 127,5 kg × 3 sur la dernière série. » |
+| Test raté | « 130 kg × 2 : pas encore dans ta zone. » + « La prochaine fois : 125 kg × 5, puis 127,5 kg × 3 sur une série. » |
 | Zone étirée | « Ta machine ne permet pas un plus petit cran : ta zone s'étire. On retestera 32 kg quand tu feras 16 reps à 28 kg. » |
 | Reprise | « Reprise après une pause : ta charge de travail, sans rep de plus. » — même préfixe pour la reprise d'un cran en dessous (« Reprise après une pause : un cran en dessous, à 122,5 kg. ») ou à la charge de travail (« Reprise après une pause : on reprend à ta charge de travail, sans rep de plus. ») : la suite de la phrase distingue les deux, jamais le mot « longue » — jamais la durée de l'absence |
 | Proposition en séance (§9.14) | « 125 kg × 8, 3 de plus que visé : je passe ta série 2 à 130 kg, vise 3 à 5. » — appliquée d'office, **sans question** ; à 5 reps de marge : « … ta série 2 passe à 125 kg, vise 3 à 5. Ou 130 kg, si tu te sens bien ? » (**la seule question du coach**) — en jaune, dans la grille |

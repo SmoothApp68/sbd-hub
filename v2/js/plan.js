@@ -7649,7 +7649,9 @@
     // 23/12/2026 (I26) — le raté de peu (I273) : la charge tenue à une rep de la visée, sa date ; la phrase le citait sans source.
     if (f.rateDePeu) fait.rate_de_peu = { charge: f.rateDePeu.charge, reps: [f.rateDePeu.reps], date: f.rateDePeu.date };
     if (f.zeroAuCorps && f.zeroAuCorps.avant) fait.zero_corps = { charge: 0, reps: f.zeroAuCorps.avant.reps.slice(), date: f.zeroAuCorps.avant.date };   // la dernière séance où des reps sont passées
-    if (f.rouvert) fait.rouvert = { charge: f.rouvert.charge, reps: [f.rouvert.reps] };   // la dernière charge connue, d'où la recherche repart
+    if (f.rouvert) fait.rouvert = { charge: f.rouvert.charge, reps: [f.rouvert.reps], date: f.rouvert.date || null };   // la dernière charge connue, d'où la recherche repart
+    if (f.dejaFait) fait.deja_fait = { date: f.dejaFait.date };
+    if (f.habitude && f.habitude.le) fait['habitude.jour'] = { date: f.habitude.le };
     if (f.zoneFigee) fait.zone_figee = { date: f.zoneFigee.date || null };
     // MOTEUR §9.54 — les séances que le coach n'a pas lues : un fait daté chacune (`non_lue.<rang>`), jamais une date écrite autrement que citée (I26).
     (x.nonLues || []).forEach(function (q, i) { fait['non_lue.' + i] = { date: q.jour }; });

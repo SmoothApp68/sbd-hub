@@ -100,7 +100,7 @@ test('⚠️ l’annonce d’un test ne parle que de la série qui viendra ; la 
   const une = annonce(h, fait);
   expect(une).toMatch(/^La prochaine fois : ≈ 82,5 kg × \d+\.$/);
   expect(annonce(h, fait, 1)).toBe(une);
-  expect(annonce(h, fait, 3)).toMatch(/puis ≈ 82,5 kg × \d+ sur la dernière série\.$/);
+  expect(annonce(h, fait, 3)).toMatch(/puis ≈ 82,5 kg × \d+ sur une série\.$/);
 });
 
 test('⚠️ « Pourquoi » : « Ta série … laissait 3 en réserve », « ta série passe à » sans majuscule au milieu de la phrase', () => {

@@ -1,0 +1,5 @@
+[
+ {"nom": "second-souleve-le-meme-jour", "fichier": "v2/js/ou-ca-lache.js", "ancien": "      if (dos ? dosPris(cat, ex) : !tient) return;", "nouveau": "      if (!tient) return;", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
+ {"nom": "la-barre-abandonnee-garde-l-essai", "fichier": "v2/js/ou-ca-lache.js", "ancien": "dort: vieux(v) || vieux(b) }", "nouveau": "dort: vieux(v) }", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
+ {"nom": "le-jour-leger-cache-la-barre-lourde", "fichier": "v2/js/ou-ca-lache.js", "ancien": "return comparer(meme(a), meme(z)) || comparer(a, z);", "nouveau": "return comparer(a, z);", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]}
+]

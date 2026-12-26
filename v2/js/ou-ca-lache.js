@@ -86,8 +86,8 @@
     return exercices.some(function (l) { return contient(principaux(cat, l.exercise_slug), 'bas_du_dos'); }) ||
       exercices.filter(function (l) { return racine.THGenerateur.chargeLeBasDuDos(l.exercise_slug, cat); }).length >= 2;
   }
-  // Plier le genou (les leg curls) : aucune variante de la table ne le fait, même celles qui visent les ischios.
-  function plieLeGenou(cat, slug) { return objet(cat[slug]).schema_mouvement === 'ischios'; }
+  // Plier le genou : un petit exercice des ischios seuls (les leg curls) ; un soulevé n'en est pas un, et aucune variante de la table ne le fait, même celles qui visent les ischios.
+  function plieLeGenou(cat, slug) { return contient(principaux(cat, slug), 'ischio_jambiers') && isolation(objet(cat[slug])); }
   // `e` : `{ barre, choix, routines, catalogue, profil, cartes, faits, gardes: { slug: true } }`. `gardes` : ce que l'appelant interdit (un exercice du bloc, sous un essai du coach, sur
   // « Entretenir », gardé par la personne). Rend `{ de, vers, routine, nom, ailleurs, voulues, ligne, rang }`, ou `null` : rien à échanger sans rien abîmer.
   function echange(e) {

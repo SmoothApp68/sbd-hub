@@ -895,7 +895,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
 .mp-choisi{display:inline-flex;align-items:center;gap:var(--e2);min-height:44px;padding:0 var(--e3);border:none;border-radius:var(--r-bouton);background:var(--panneau-2);
   color:var(--texte);font-family:inherit;font-size:15px;font-weight:600}
 .mp-croix,.mp-signe,.mp-vers{color:var(--texte-2)}
-.mp-refus{margin:0;font-size:14px;line-height:1.4;color:var(--accent)}
+.mp-refus{margin:0;font-size:14px;line-height:1.4;font-weight:600;color:var(--texte)}
 .mp-refus:not(:empty){padding-top:var(--e2)}
 .mp-champ{width:100%;height:48px;margin:var(--e3) 0 var(--e1);padding:0 var(--e3);background:transparent;border:1px solid var(--trait-case);border-radius:var(--r-bouton);
   color:var(--texte);font-family:inherit;font-size:var(--police-champ)}

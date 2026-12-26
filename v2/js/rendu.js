@@ -5988,6 +5988,10 @@
   function chronoDeTenue(info, vue, iExo, iSerie) {
     var n = el('div', 'tenue' + (info.actif ? ' en-cours' : ''));
     n.setAttribute('data-tenue', '1');
+    if (info.guide) {   // 26/12/2026 — un étirement que l'app sait montrer : le guide des deux côtés à la place du chrono qu'on arrête soi-même
+      n.appendChild(boutonDeFiche('tenue-go', info.guide, function () { vue.surEtirer(iExo, iSerie); }));
+      return n;
+    }
     if (!info.actif) {
       var go = el('button', 'tenue-go', '\u25b6\u00a0Chrono');
       go.type = 'button';
@@ -7940,7 +7944,7 @@
     return b;
   }
 
-  // 24/12/2026 — « SÉANCE LIBRE » (maquette validée par Aurélien) : ce que la personne veut du coach. `vue` : { suivante: { nom, surClic } | null, surCoach (ou `null`), surChoisir, surNoter }.
+  // 24/12/2026 — « SÉANCE LIBRE » (maquette validée par Aurélien) : ce que la personne veut du coach. `vue` : { suivante: { nom, surClic } | null, surCoach (ou `null`), surChoisir, surNoter, etirer: { titre, sous, surClic } | null }.
   function rendreFeuilleSeanceLibre(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', 'Séance libre'));
@@ -7953,6 +7957,7 @@
     }
     choixMachinePrise(menu, 'Tu choisis tes exercices', 'Le coach propose seulement les charges.', vue.surChoisir).classList.add('libre-choisir');
     choixMachinePrise(menu, 'Tu notes, le coach se tait', 'Aucun conseil. Tes séries comptent quand même pour tes prochaines charges.', vue.surNoter).classList.add('libre-noter');
+    if (vue.etirer) choixMachinePrise(menu, vue.etirer.titre, vue.etirer.sous, vue.etirer.surClic).classList.add('libre-etirer');
     cible.appendChild(menu);
     return cible;
   }
@@ -8056,6 +8061,97 @@
     entreeMenu(menu, 'Garder en routine', { surClic: vue.surGarder });
     cible.appendChild(menu);
     return piedDeLaProposition(cible, 'Commencer', vue.surCommencer, vue.surRetour);
+  }
+
+  // ── « TU T'ÉTIRES » (26/12/2026, delta 2026-12-26-tu-t-etires.md ; maquette validée par Aurélien) ──
+  // vue = { titre, intro, sansImage (ou `null`), raides: { texte, surClic }, lignes: [{ nom, dose, image, ouvert, surOuvrir, surRetirer }], surRemettre (ou `null`), surCommencer (ou `null`), surRetour }
+  function rendreLesEtirements(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'prop-aide', vue.intro));
+    if (vue.sansImage) cible.appendChild(el('p', 'prop-aide etir-sans', vue.sansImage));
+    cible.appendChild(boutonDeFiche('prop-lien', vue.raides.texte, vue.raides.surClic));
+    vue.lignes.forEach(function (l) {
+      var b = boutonDeFiche('prop-ligne etir-ligne', null, l.surOuvrir), t = el('span');
+      b.setAttribute('aria-expanded', l.ouvert ? 'true' : 'false');
+      b.appendChild(imageDeFiche('etir-vignette', l.image));
+      t.appendChild(el('b', null, l.nom));
+      t.appendChild(el('small', null, l.dose));
+      b.appendChild(t);
+      cible.appendChild(b);
+      if (!l.ouvert) return;
+      var outils = el('div', 'prop-outils'), x = boutonDeFiche('discret', 'Retirer', l.surRetirer);
+      x.setAttribute('aria-label', 'Retirer ' + l.nom);
+      outils.appendChild(x);
+      cible.appendChild(outils);
+    });
+    if (vue.surRemettre) cible.appendChild(boutonDeFiche('prop-lien', 'Remettre les étirements retirés', vue.surRemettre));
+    return piedDeLaProposition(cible, 'Commencer', vue.surCommencer, vue.surRetour);
+  }
+  // Le guide, un étirement à la fois. Avant : { nom, rang, image, consigne, cote, lancer, surLancer, surPasser }.
+  function rendreEtirementAvant(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('p', 'prop-aide', vue.rang));
+    cible.appendChild(imageDeFiche('etir-image', vue.image));
+    cible.appendChild(el('div', 'feuille-t', vue.nom));
+    cible.appendChild(el('p', 'etir-texte', vue.consigne));
+    var c = el('p', 'etir-texte');
+    c.appendChild(el('b', null, vue.cote + ' d’abord'));
+    c.appendChild(document.createTextNode(', comme sur l’image.'));
+    cible.appendChild(c);
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, vue.lancer, { classe: 'principal', surClic: vue.surLancer });
+    entreeMenu(menu, 'Passer', { surClic: vue.surPasser });
+    cible.appendChild(menu);
+    return cible;
+  }
+  // Pendant : lisible de loin, le téléphone est posé par terre. { nom, image, titre, reste, part, ensuite, surArreter } ; `change` : { mot, cote }, plein écran.
+  function rendreEtirementPendant(cible, vue) {
+    vider(cible);
+    if (vue.change) {
+      var plein = el('div', 'etir-change');
+      plein.setAttribute('role', 'alert');
+      plein.appendChild(el('b', null, vue.change.mot));
+      plein.appendChild(el('span', null, vue.change.cote));
+      cible.appendChild(plein);
+      return cible;
+    }
+    cible.appendChild(el('div', 'feuille-t', vue.nom));
+    cible.appendChild(imageDeFiche('etir-image moitie', vue.image));
+    var t = el('p', 'etir-cote', vue.titre);
+    t.setAttribute('role', 'status');
+    cible.appendChild(t);
+    var n = el('div', 'etir-reste num'), j = el('div', 'etir-jauge');
+    n.setAttribute('role', 'timer');
+    j.appendChild(el('i'));
+    cible.appendChild(n);
+    cible.appendChild(j);
+    cible.appendChild(el('p', 'prop-aide etir-ensuite', vue.ensuite));
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, 'Arrêter', { surClic: vue.surArreter });
+    cible.appendChild(menu);
+    return majEtirement(cible, vue);
+  }
+  // Le tic : le chiffre et la jauge, sans redessiner.
+  function majEtirement(cible, vue) {
+    var n = cible.querySelector('.etir-reste'), i = cible.querySelector('.etir-jauge i');
+    if (!n || !i) return cible;
+    if (n.textContent !== String(vue.reste)) n.textContent = String(vue.reste);
+    i.style.width = Math.round(vue.part * 1000) / 10 + '%';
+    return cible;
+  }
+  // La fin : { titre, lignes: [{ nom, dose }], phrase, surFermer }.
+  function rendreEtirementsFinis(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    vue.lignes.forEach(function (l) {
+      var d = el('div', 'copie-ligne');
+      d.appendChild(el('b', null, l.nom));
+      d.appendChild(el('span', 'copie-visee', l.dose));
+      cible.appendChild(d);
+    });
+    cible.appendChild(el('p', 'prop-aide prop-fait', vue.phrase));
+    return cible;
   }
 
   // En haut d'une séance où le coach se tait : le fait, et le geste pour le remettre. `vue` : { surRemettre } | null ; `surRemettre`
@@ -16100,7 +16196,8 @@
     majDureeBandeau: majDureeBandeau,
     majEnvoiBandeau: majEnvoiBandeau,
     libelleDuree: libelleDuree,
-    majTenue: majTenue,
+    majTenue: majTenue, rendreLesEtirements: rendreLesEtirements, rendreEtirementAvant: rendreEtirementAvant, rendreEtirementPendant: rendreEtirementPendant,
+    majEtirement: majEtirement, rendreEtirementsFinis: rendreEtirementsFinis,
     rendreBlocsSeance: rendreBlocsSeance, carteDeMobilite: carteDeMobilite,
     majConstat: majConstat,
     demanderReps: demanderReps,

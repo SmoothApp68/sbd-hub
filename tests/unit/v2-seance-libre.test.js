@@ -95,7 +95,7 @@ describe('la page « Séance libre »', () => {
     const vrais = Object.assign({
       seance: null, profil: { intention: 'progresser' }, Moteur, Rendu, $: (id) => document.getElementById(id),
       premiereLecture: () => null, propositionPossible: () => true, ouvrirSeanceProposee: () => { faits.push('proposée'); }, routines: [{ id: 'b', nom: 'Bas A' }], Deraille: { seanceFaiteLe: () => false }, local: { seances: [] },
-      laSeanceDAujourdhui: () => ({ routine: { id: 'b', nom: 'Bas A' } }),
+      laSeanceDAujourdhui: () => ({ routine: { id: 'b', nom: 'Bas A' } }), porteDesEtirements: () => null,
       ouvrirLaSeance: () => { faits.push('la séance ouverte'); },
       demarrerRoutineParId: (id) => { faits.push('routine ' + id); },
       demarrerSeanceLibre: (g) => { faits.push('libre ' + JSON.stringify(g === undefined ? null : g)); }
@@ -120,6 +120,14 @@ describe('la page « Séance libre »', () => {
       expect(boutons(ouvrir(e).c)).toHaveLength(3);
     });
     expect(boutons(ouvrir({ laSeanceDAujourdhui: () => null, propositionPossible: () => false }).c)).toHaveLength(2);
+  });
+  test('« Tu t’étires » : la dernière ligne, jamais « Conseillé »', () => {
+    const fait = [];
+    const b = Array.from(ouvrir({ porteDesEtirements: () => ({ titre: 'Tu t’étires, environ 10 min', sous: 'Cinq étirements en images, surtout les jambes.', surClic: () => fait.push('ouvert') }) }).c.querySelectorAll('button'));
+    expect(b).toHaveLength(5);
+    expect(b[4].textContent).toBe('Tu t’étires, environ 10 minCinq étirements en images, surtout les jambes.');
+    b[4].click();
+    expect(fait).toEqual(['ouvert']);
   });
   test('« Juste un carnet » : pas de page, la séance démarre ; une séance déjà ouverte revient à l’écran', () => {
     const carnet = ouvrir({ profil: { intention: 'entretien' } });

@@ -12,9 +12,10 @@ L'app avait deux réponses. L'accueil suivait le dossier de la dernière séance
 - Une séance ne change jamais ce choix en silence. Les coachs ne changent pas un programme sur une séance.
 - Deux séances de suite d'un même autre dossier, faites à partir du lundi qui suit le choix, la dernière depuis quatre semaines au plus : le coach demande, une fois. Deux est une convention.
 - Une séance du dossier suivi refaite entre-temps : la question part d'elle-même.
-- Après une réponse, le dossier laissé ne se redemande pas, sauf quatre semaines sans aucune séance du dossier choisi. Muscu et cardio menés ensemble : une seule question.
+- Après une réponse, les dossiers laissés ne se redemandent pas tant que ce choix tient. Muscu, cardio et étirements menés avec le programme : une question par dossier, pas plus.
+- Le dossier choisi n'a plus eu de séance depuis quatre semaines et les deux dernières sont ailleurs : le coach demande, même si elles sont de deux dossiers différents, même après une réponse. Un programme quitté ne se propose jamais sans fin.
 - Aucun choix, ou « Juste un carnet » : la dernière séance décide, comme avant.
-- « Sans dossier » ne se choisit pas, donc ne se demande pas. Si le dossier choisi n'a plus eu de séance depuis quatre semaines et que les deux dernières sont sans dossier, la dernière séance décide : sinon l'accueil proposerait sans fin un programme quitté.
+- « Sans dossier » ne se choisit pas, donc ne se demande pas. Dans ce cas des quatre semaines, si la dernière séance est sans dossier, c'est elle qui décide.
 - Une séance copiée « à la place de » compte pour le dossier de la séance remplacée (`Modele.routineTenue`).
 
 ## Ce qui la lit
@@ -28,4 +29,4 @@ Gardent le programme CONSTRUIT, exprès : le format de la semaine, « Refaire mo
 - Rien en « Juste un carnet ».
 
 ## Ce qui s'écrit
-`profiles.cartes_semaine.dossier_suivi` = `{ r, le, quand, dossier, autre }`. Aucune colonne, aucune migration. Un dossier renommé garde sa réponse ; un dossier vidé ou archivé rend le choix d'avant.
+`profiles.cartes_semaine.dossier_suivi` = `{ r, le, quand, dossier, autres }` (`autres` : les dossiers laissés). Aucune colonne, aucune migration. Un dossier renommé garde sa réponse ; un dossier vidé ou archivé rend le choix d'avant.

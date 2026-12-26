@@ -63,7 +63,7 @@ describe('le dernier choix gagne', () => {
 });
 
 describe('après la réponse', () => {
-  const REPONSE = { dossier: 'Neuf', autre: 'Force', quand: jour(9, 20) };
+  const REPONSE = { dossier: 'Neuf', autres: ['Force'], quand: jour(9, 20) };
   test('« Neuf » : le même dossier ne redemande pas, sauf quatre semaines sans aucune séance de « Neuf »', () => {
     const force = [S('f1', 14), S('f2', 16), S('f1', 40), S('f2', 42)];
     expect(dit(suivi(force.slice(0, 2), [CREE, REPONSE]))).toEqual(['Neuf', true, null]);
@@ -73,12 +73,27 @@ describe('après la réponse', () => {
   test('un troisième dossier, lui, se demande', () => {
     expect(dit(suivi([S('c', 14), S('c', 16)], [CREE, REPONSE]))).toEqual(['Neuf', true, 'Cardio']);
   });
+  test('garder « Neuf » deux fois retient les deux dossiers laissés ; en changer repart du seul qu’on quitte', () => {
+    const q = suivi([S('c', 14), S('c', 16)], [CREE, REPONSE]).question;
+    expect(Routines.dossiersLaisses(q, 'Neuf')).toEqual(['Force', 'Cardio']);
+    expect(Routines.dossiersLaisses(q, 'Cardio')).toEqual(['Neuf']);
+    const deux = Object.assign({}, REPONSE, { autres: ['Force', 'Cardio'] });
+    expect(dit(suivi([S('f1', 14), S('f2', 16)], [CREE, deux]))).toEqual(['Neuf', true, null]);
+    expect(dit(suivi([S('c', 14), S('c', 16)], [CREE, deux]))).toEqual(['Neuf', true, null]);
+  });
+  test('programme laissé depuis quatre semaines pour deux dossiers en alternance : le coach demande, pour le dernier fait', () => {
+    const tard = { maintenant: new Date(2027, 0, 12) };
+    expect(dit(suivi([S('n1', 2), S('f1', 40), S('c', 42)], null, tard))).toEqual(['Neuf', true, 'Cardio']);
+    expect(dit(suivi([S('n1', 30), S('f1', 40), S('c', 42)], null, tard))).toEqual(['Neuf', true, null]);
+    expect(dit(suivi([S('n1', 2), S('c', 42)], null, tard))).toEqual(['Neuf', true, null]);
+    expect(dit(suivi([S('n1', 2), S('f1', 40), S('x', 42)], null, tard))).toEqual([null, false, null]);
+  });
   test('« Sans dossier » ne se demande jamais ; le programme laissé depuis quatre semaines, la dernière séance décide', () => {
     expect(dit(suivi([S('x', 14), S('x', 16)]))).toEqual(['Neuf', true, null]);
     expect(dit(suivi([S('x', 40), S('x', 42)], null, { maintenant: new Date(2027, 0, 12) }))).toEqual([null, false, null]);
   });
   test('un dossier renommé garde sa réponse', () => {
-    expect(Routines.reponseRenommee(REPONSE, 'Force', 'Hiver')).toEqual(Object.assign({}, REPONSE, { autre: 'Hiver' }));
+    expect(Routines.reponseRenommee(REPONSE, 'Force', 'Hiver')).toEqual(Object.assign({}, REPONSE, { autres: ['Hiver'] }));
     expect(Routines.reponseRenommee(REPONSE, 'Neuf', 'Hiver').dossier).toBe('Hiver');
     expect(Routines.reponseRenommee(REPONSE, 'Cardio', 'Hiver')).toBe(REPONSE);
     expect(Routines.reponseRenommee(undefined, 'Cardio', 'Hiver')).toBe(undefined);
@@ -102,9 +117,9 @@ describe('l’accueil et le coach lisent la même réponse (le code de l’app)'
   });
   test('la question ouverte ne change rien ; la réponse « Force » change les deux d’un coup, à la suite de sa dernière séance', () => {
     const a = app({ local: { seances: [s('f2', 4), s('f1', 2)], blocs: [] } });
-    expect(a.questionDuDossier()).toEqual({ dossier: 'Neuf', autre: 'Force' });
+    expect(a.questionDuDossier()).toEqual({ dossier: 'Neuf', autre: 'Force', ecartes: [] });
     expect(a.laSeanceDuJour(new Date()).routine.id).toBe('n1');
-    a.profil.cartes_semaine = { dossier_suivi: a.choixDuDossier('Force', 'Neuf') };
+    a.profil.cartes_semaine = { dossier_suivi: a.choixDuDossier('Force', ['Neuf']) };
     expect(a.questionDuDossier()).toBeNull();
     expect(a.laSeanceDuJour(new Date()).routine.id).toBe('f2');
     expect(a.routinesDuProgramme()).toEqual({ routines: LISTE.slice(0, 2), coach: false });

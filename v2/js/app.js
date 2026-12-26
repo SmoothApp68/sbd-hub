@@ -2390,11 +2390,11 @@
   function questionDuDossier() {
     return !profil || premiereLecture() || !niveauSeancesCompletes || etatRoutines.code !== 'ok' ? null : dossierSuivi().question;
   }
-  // `autre` : le dossier laissé, `null` depuis le menu. `quand` date le choix à l'instant ; `r` et `le` : la forme des autres cartes.
-  function choixDuDossier(dossier, autre) { return { r: 'oui', le: jourDuJour(), quand: new Date().toISOString(), dossier: dossier, autre: autre }; }
-  function choisirLeDossier(dossier, autre) { return noterLaReponse(Routines.CARTE_DU_DOSSIER, choixDuDossier(dossier, autre), true, Routines.noteDuDossier(dossier)); }
+  // `autres` : les dossiers laissés tant que ce choix tient, aucun depuis le menu. `quand` date le choix à l'instant ; `r` et `le` : la forme des autres cartes.
+  function choixDuDossier(dossier, autres) { return { r: 'oui', le: jourDuJour(), quand: new Date().toISOString(), dossier: dossier, autres: autres }; }
+  function choisirLeDossier(dossier, autres) { return noterLaReponse(Routines.CARTE_DU_DOSSIER, choixDuDossier(dossier, autres), true, Routines.noteDuDossier(dossier)); }
   function suivreLeDossierDuMenu(dossier) {
-    choisirLeDossier(dossier, null);
+    choisirLeDossier(dossier, []);
     rendreSaisie();
   }
   // Ce que Programme montre à côté d'un nom : le dossier suivi, seulement quand il y en a plusieurs ; rien en « Juste un carnet ».
@@ -3139,7 +3139,7 @@
       return Rendu.rendreCoachDeLAccueil(noeud, {
         accueil: { tete: 'Le coach te demande', fait: mots.fait, detail: [], autres: 0, precision: mots.note,
           carte: { cle: Routines.CARTE_DU_DOSSIER, egales: true, sansRefus: true, propositions: [{ type: 'dossier:autre', libelle: dossiers.autre }, { type: 'dossier:suivi', libelle: dossiers.dossier }] } },
-        surProposition: function (carte, p) { if (p.type === 'dossier:autre') choisirLeDossier(dossiers.autre, dossiers.dossier); else choisirLeDossier(dossiers.dossier, dossiers.autre); }
+        surProposition: function (carte, p) { var choisi = p.type === 'dossier:autre' ? dossiers.autre : dossiers.dossier; choisirLeDossier(choisi, Routines.dossiersLaisses(dossiers, choisi)); }
       });
     }
     // 25/12/2026 — le point des 8 semaines, seulement quand il y a UN changement à proposer.

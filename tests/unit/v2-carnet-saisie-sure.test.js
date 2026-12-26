@@ -183,6 +183,30 @@ describe('D1 — la ligne touchée reste à sa place après une validation', () 
 });
 
 describe('D2 — corriger une série validée', () => {
+  // 26/12/2026 — vider les reps d'une série validée puis quitter la case l'envoyait sans reps (« 72,5 kg × »).
+  const Modele = globalThis.THModele;
+  const corriger = (mesure, avant, retenue, elastique) => {
+    const ctx = vm.createContext({ Modele, Seance, correctionsRetenues: { x: retenue }, catalogueIndexe: () => ({ a: { slug: 'a', mesure } }), elastiqueDeLaGrille: () => !!elastique,
+      questionsDesCorrections: () => ({}), questionDeCorrection: () => null, poserQuestionDeSaisie: () => {}, sauverSeance: () => {},
+      seance: { id: 's', exercices: [{ exercise_slug: 'a', series: [Object.assign({ id: 'x', validee_a: iso(0) }, avant)] }] } });
+    vm.runInContext(['casesPerduesPar', 'retirerLaCorrection', 'reglerLaCorrection'].map(extraire).join('\n'), ctx);
+    const ecrite = vm.runInContext('reglerLaCorrection(0, 0)', ctx), s = ctx.seance.exercices[0].series[0];
+    return { ecrite, charge: s.charge_kg, reps: s.reps, reste: Object.keys(ctx.correctionsRetenues) };
+  };
+  test('⚠️ une case obligatoire vidée garde sa valeur ; l’autre case corrigée s’écrit', () => {
+    const s = { charge_kg: 72.5, reps: 8 };
+    expect(corriger('charge_reps', s, { reps: '' })).toEqual({ ecrite: false, charge: 72.5, reps: 8, reste: [] });
+    expect(corriger('charge_reps', s, { charge_kg: '' })).toEqual({ ecrite: false, charge: 72.5, reps: 8, reste: [] });
+    expect(corriger('charge_reps', s, { charge_kg: '75,5', reps: '' })).toEqual({ ecrite: true, charge: 75.5, reps: 8, reste: [] });
+    expect(corriger('charge_reps', s, { reps: '0' })).toMatchObject({ ecrite: true, reps: 0 });
+  });
+  test('une case facultative ou déjà vide s’écrit vide', () => {
+    expect(corriger('charge_reps', { charge_kg: null, reps: 8 }, { reps: '9', charge_kg: '' })).toMatchObject({ ecrite: true, charge: null, reps: 9 });
+    const g = Modele.gabaritDe({ mesure: 'distance_temps' });
+    expect(Seance.casesPerdues(g, { duree_s: 600, distance_m: 2000 }, { duree_s: null, distance_m: 2000 })).toEqual([]);
+    expect(Seance.casesPerdues(g, { duree_s: 600, distance_m: null }, { duree_s: null, distance_m: null }).length).toBeGreaterThan(0);
+    expect(Seance.casesPerdues(Modele.gabaritDe({ mesure: 'temps' }), { duree_s: 30 }, { duree_s: null })).toEqual(['duree']);
+  });
   test('la case d’une série VALIDÉE sélectionne son chiffre au toucher ; une série pas encore validée garde le curseur (rendu.js)', () => {
     expect(RENDU).toMatch(/setSelectionRange\(0, input\.value\.length\)/);
     expect(RENDU).toMatch(/if \(o\.selectionne !== true \|\| input\.value === ''\) return;/);

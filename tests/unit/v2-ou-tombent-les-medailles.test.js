@@ -57,19 +57,20 @@ describe('le bloc', () => {
     window.THRendu.rendreSommaire(cible, { records: { dernier: null }, medailles: (poser) => poser(medailles), volume: { quand: '', zones: [] }, poids: { resume: null }, exercices: { lignes: [] } });
     return cible;
   };
-  test('sous « Records » : le total, la phrase, les trois listes, la première barre mise en avant', () => {
+  test('fermées, sous « Records » : le total ; ouvertes, la phrase, les trois listes, la première barre mise en avant', () => {
     const c = rendre({ an: 2026, total: 48, domine: { fait: 'Surtout ta charge la plus lourde : 29 fois.', dit: 'Mode bourrin.' },
       types: [type('lourde', 29), type('force', 22)], exercices: [{ libelle: 'Squat', n: 8 }], groupes: [{ libelle: 'Dos', n: 9 }] });
     const b = c.querySelector('.bloc-medailles');
     expect(b.previousElementSibling.textContent).toContain('Records');
-    expect(b.tagName).toBe('DIV');   // rien à ouvrir : ce n'est pas un bouton
-    expect(b.querySelector('.bloc-heros').textContent).toBe('48 médailles');
+    expect(b.tagName).toBe('DETAILS');
+    expect(b.open).toBe(false);
+    expect(b.querySelector('summary').textContent).toBe('Mes médaillesen 202648');
     expect([...b.querySelectorAll('.bm-titre')].map((x) => x.textContent)).toEqual(['Par type de record', 'Par exercice', 'Par groupe de muscles']);
     expect(b.querySelectorAll('.bm-domine').length).toBe(1);
   });
   test('rien ne domine : ni phrase, ni barre mise en avant ; sans médaille, aucun bloc', () => {
     const c = rendre({ an: 2026, total: 1, domine: null, types: [type('reps', 1)], exercices: [], groupes: [] });
-    expect(c.querySelector('.bloc-heros').textContent).toBe('1 médaille');
+    expect(c.querySelector('.bloc-medailles .ligne-mene-val').textContent).toBe('1');
     expect(c.querySelector('.bm-dit,.bm-domine')).toBeNull();
     expect(c.querySelectorAll('.bm-titre').length).toBe(1);
     expect(rendre(null).querySelector('.bloc-medailles')).toBeNull();

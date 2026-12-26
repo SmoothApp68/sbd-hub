@@ -226,8 +226,8 @@
  {
   "nom": "programme-faits",
   "fichier": "v2/js/faits.js",
-  "ancien": "if (parLeProgramme && !annulee) continue;",
-  "nouveau": "",
+  "ancien": "          if (!q || q.neutre || q.routine) return;",
+  "nouveau": "          if (!q || q.routine) return;\n          if (q.neutre) q = { sens: '+', place: 'premier' };",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-chauffes-une-montee.test.js",

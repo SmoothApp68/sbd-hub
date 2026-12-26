@@ -6850,12 +6850,21 @@
       sections.approchee = pa;
     }
     // Carnet (11/12/2026) — la phrase des chauffes (« Chauffes calées sur 85 kg : 55 kg × 8. ») a quitté la grille : elle ouvre « La chauffe ».
-    if (p.chauffe || p.chauffesPhrase) {
+    // 26/12/2026 — quand la personne n'en veut plus d'habitude : la section dit pourquoi le coach se tait, et le geste qui la rend.
+    if (p.chauffeJamais) {
+      cible.appendChild(el('div', 'pq-sec pq-sec-chauffe', 'La chauffe'));
+      cible.appendChild(el('p', 'pq-p pq-chauffe', p.chauffeJamais.texte));
+      var br = el('button', 'discret pq-chauffe-remise', p.chauffeJamais.geste);
+      br.type = 'button';
+      br.addEventListener('click', vue.surRemettreLaChauffe);
+      cible.appendChild(br);
+    } else if (p.chauffe || p.chauffesPhrase) {
       cible.appendChild(el('div', 'pq-sec pq-sec-chauffe', 'La chauffe'));
       if (p.chauffesPhrase) cible.appendChild(el('p', 'pq-p pq-chauffes-phrase', p.chauffesPhrase));
       var pch = p.chauffe ? el('p', 'pq-p pq-chauffe', p.chauffe) : cible.lastChild;
       pch.setAttribute('data-pq-section', 'chauffe');
       if (p.chauffe) cible.appendChild(pch);
+      if (p.chauffeGeste) cible.appendChild(el('p', 'pq-p pq-chauffe-geste', p.chauffeGeste));
       sections.chauffe = pch;
     }
     if (vue.section && sections[vue.section] && typeof sections[vue.section].scrollIntoView === 'function') {
@@ -8556,6 +8565,7 @@
     if (e.type === 'ajoute') return e.nom + ' — ajouté';
     if (e.type === 'retire') return e.nom + ' — retiré';
     if (e.type === 'ordre') return 'L’ordre des exercices a changé';
+    if (e.type === 'chauffe') return e.nom + ' — sans chauffe';
     if (e.type === 'groupement') return 'Le groupement en superset a changé';
     return e.nom || '';
   }

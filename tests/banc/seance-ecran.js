@@ -11257,8 +11257,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(700);
     ok('[U10] « Non merci » : la proposition disparaît, aucune série insérée',
       (await propositionU(3)) === null && (await compter('.ligne-serie')) === nAvant, String(await compter('.ligne-serie')));
-    const memoire1 = await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'));
-    ok('[U10] la mémoire du refus vit sur l’appareil (localStorage), un refus', /"militaire-u10":\{"n":1/.test(memoire1 || ''), memoire1);
+    const memoire1 = await page.evaluate(() => JSON.stringify(window.THPlan.dernier.entrees.seance.gestes) + (localStorage.getItem('th-v2-refus-chauffes') || ''));
+    ok('[U10] le refus est écrit dans la séance, avec la place du jour, rien sur l’appareil', /"geste":"chauffes_refusees","slug":"militaire-u10"|"slug":"militaire-u10"[^}]*"geste":"chauffes_refusees"/.test(memoire1), memoire1);
     await abandonner();
 
     // Une AUTRE séance : un seul refus, la proposition revient ; « Ajouter ».
@@ -11276,8 +11276,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[U10] et la proposition disparaît', (await propositionU(3)) === null, '');
     ok('[U10] 15/11/2026 — « Ajouter » expose « Annuler » (la ligne du plan, bouton secondaire)',
       await page.evaluate(() => { const b = document.querySelector('.proposition-chauffes.chauffes-posees[data-iexo="3"] button'); return !!b && b.textContent === 'Annuler' && /pc-refuser/.test(b.className); }), '');
-    const memoire2 = await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'));
-    ok('[U10] « Ajouter » remet le compte à zéro', !/militaire-u10/.test(memoire2 || ''), memoire2);
+    const memoire2 = await page.evaluate(() => JSON.stringify(window.THPlan.dernier.entrees.seance.gestes));
+    ok('[U10] « Ajouter » est écrit dans la séance, sans refus', /chauffes_ajoutees/.test(memoire2) && !/chauffes_refusees/.test(memoire2), memoire2);
     // PR 4 de la consolidation — « + Série » sur la machine, dont la
     // dégressive attend : la série de travail se place AVANT elle. Avant, elle
     // tombait derrière la dégressive.
@@ -32583,13 +32583,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
   }
 
-  console.log('\n══ chauffes-237. LES CHAUFFES PROPOSÉES : PROPOSER, AJOUTER ×2, AJOUT AUTOMATIQUE, ANNULER ; NON MERCI ×2, SILENCE (237, MOTEUR §9.41, I125 à I128) ══');
+  console.log('\n══ chauffes-237. LES CHAUFFES PROPOSÉES : PROPOSER, AJOUTER, L’HABITUDE (4 FOIS), ANNULER ; NON MERCI, 4 FOIS, SILENCE (237, MOTEUR §9.41, I125 à I128) ══');
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : un squat à la barre (3 muscles : un polyarticulaire), six séances d'historique à 100 kg × 5 sans chauffe
-  // (max estimé ~117 : 100 kg est au-dessus de 60 %), une routine « 3 × 5 ». Séance 1 : une proposition (« Chauffe · N séries ›») ; « Ajouter » ;
-  // on termine. Séance 2 : la proposition revient ; « Ajouter » ; on termine. Séance 3 : les chauffes sont DÉJÀ LÀ (ajout automatique, I128) et
-  // « Annuler » est exposé ; « Annuler » les retire. Puis un second exercice : « Non merci » deux séances de suite → silence. Sans la règle
-  // (ou sans la mémoire du refus), la séance 3 ne se pose pas d'elle-même et la 3e séance du refus propose encore.
+  // (max estimé ~117 : 100 kg est au-dessus de 60 %), une routine « 3 × 5 ». 26/12/2026 (delta « chauffes et habitudes ») : ses 3 dernières séances disent déjà
+  // « Ajouter » sur le squat, « Non merci » sur la presse. Séance 1 : encore une proposition (3 ne suffisent pas) ; « Ajouter » : la 4e. Séance 2 : les chauffes sont
+  // DÉJÀ LÀ, avec « Annuler ». La presse : le 4e « Non merci » dit le silence, « Annuler » le retire, un nouveau l'écrit ; la séance d'après ne propose plus.
   {
     const erreursAvant = erreurs.length;
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
@@ -32621,7 +32620,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         const id = slug + '-h' + w;
         const debut = ilYa((7 * w + 1) * 86400000, t237).toISOString();
         base.sessions.push({ id, user_id: 'u-banc', titre: 'RT237 — ' + id, debut, fin: finDe(debut, t237).toISOString(),
-          statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-' + slug, source: 'app', created_at: debut, gestes: [] });
+          statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-' + slug, source: 'app', created_at: debut,
+          gestes: w <= 3 ? [{ geste: slug === 'rt237-squat' ? 'chauffes_ajoutees' : 'chauffes_refusees', slug, place: 'premier' }] : [] });
         for (let r = 1; r <= 3; r++) base.sets.push(ligne237(slug, id + '-s' + r, r, debut));
       }
       const sets = [1, 2, 3].map((i) => ({ id: 'pr-' + slug + '-' + i, rang: i, type_serie: 'travail', reps_visees: 5, charge_cible_kg: null,
@@ -32656,7 +32656,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const s1 = await lire237('rt237-squat');
     if (process.env.BANC_CAPTURES_265) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_265, 'chauffes-proposees.png') });
     const resume1 = await page.evaluate(() => { const n = document.querySelector('.proposition-chauffes'); return n ? { replie: !!n.closest('details'), texte: n.querySelector('.pc-texte').textContent.replace(/\s+/g, ' ').trim() } : null; });
-    ok('[RT237] DISCRIMINANT — séance 1 : le coach PROPOSE (premier exercice du muscle, 100 kg au-dessus de 60 % du max), sans rien écrire',
+    ok('[RT237] DISCRIMINANT — séance 1 : le coach PROPOSE, trois ajouts d’affilée ne suffisent pas (premier exercice du muscle, 100 kg au-dessus de 60 % du max), sans rien écrire',
       !!s1.prop && s1.prop.mode === 'proposer' && s1.prop.raison === 'muscle' && s1.prop.lignes.length >= 2 && s1.types.every((t) => t === 'travail'), nb237(s1));
     // 21/11/2026 (3+1, décision 3) : « Pourquoi cette chauffe ? » rejoint le « Pourquoi ? » de l'exercice : plus de pli sur la carte, une section « La chauffe » à la feuille.
     const raison19 = await page.evaluate(() => { const n = document.querySelector('.proposition-chauffes:not(.chauffes-auto)'); return n ? { pli: !!n.querySelector('details.pc-raison') } : null; });
@@ -32679,27 +32679,15 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await saisirSerie(0, s1.prop.lignes[0][0], s1.prop.lignes[0][1]);
     await saisirSerie(s1.prop.lignes.length, 100, 5);
     await terminer();
-    // ── SÉANCE 2 : la proposition revient (une seule séance d'ajout), « Ajouter ».
-    await aller('/saisie');
-    await demarrerRoutine('Squat RT237');
-    await planPret237('rt237-squat');
-    const s2 = await lire237('rt237-squat');
-    ok('[RT237] séance 2 : UNE séance d’ajout ne suffit pas — la proposition revient, rien n’est ajouté d’elle-même',
-      !!s2.prop && s2.prop.mode === 'proposer' && s2.auto === null && s2.types.every((t) => t === 'travail'), nb237(s2));
-    await ouvrirEtAjouter237();
-    await attendreQue(() => lire237('rt237-squat').then((p) => p.types.indexOf('echauffement') >= 0), 15000, 'ajouter2RT237');
-    const nCh = s2.prop.lignes.length;
-    await saisirSerie(0, s2.prop.lignes[0][0], s2.prop.lignes[0][1]);
-    await saisirSerie(nCh, 100, 5);
-    await terminer();
-    // ── SÉANCE 3 : l'ajout automatique, « Annuler ».
+    const nCh = s1.prop.lignes.length;
+    // ── SÉANCE 2 : la 4e fois d'affilée est faite, l'ajout automatique, « Annuler ».
     await aller('/saisie');
     await demarrerRoutine('Squat RT237');
     await planPret237('rt237-squat');
     await attendreQue(() => lire237('rt237-squat').then((p) => p.types.indexOf('echauffement') >= 0), 15000, 'autoRT237');
     const s3 = await lire237('rt237-squat');
     const carte3 = await page.evaluate(() => { const n = document.querySelector('.proposition-chauffes.chauffes-auto'); return n ? { texte: n.querySelector('.pc-texte').textContent, bouton: n.querySelector('button').textContent, h: Math.round(n.querySelector('button').getBoundingClientRect().height) } : null; });
-    ok('[RT237] DISCRIMINANT — séance 3 : deux séances d’ajout → les chauffes sont DÉJÀ posées, remplies, et « Annuler » est exposé (I128)',
+    ok('[RT237] DISCRIMINANT — séance 2 : ajoutées 4 fois d’affilée → les chauffes sont DÉJÀ posées, remplies, et « Annuler » est exposé (I128)',
       s3.types.filter((t) => t === 'echauffement').length === nCh && s3.auto === 'Annuler' && !!carte3 && carte3.bouton === 'Annuler' && carte3.h >= 44, nb237([s3, carte3]));
     ok('[RT237] …et le plan ne propose plus rien par-dessus', s3.prop === null, nb237(s3.prop));
     await page.click('.proposition-chauffes.chauffes-auto button');
@@ -32708,43 +32696,35 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[RT237] « Annuler » : les chauffes non faites partent, « Annuler » disparaît, aucune série de travail touchée', s3b.types.length === 3 && s3b.types.every((t) => t === 'travail'), nb237(s3b));
     ok('[RT237] la garde de l’app (I125 à I128, I26) n’a rien vu', gardeBanc.violations === violationsAvant, nb237(gardeBanc.liste.slice(-2)));
     await abandonner();
-    // ── « NON MERCI » ×2 : le silence.
+    // ── LE 4e « NON MERCI » D'AFFILÉE : le silence.
+    const gestesPresse237 = () => page.evaluate(() => window.THPlan.dernier.entrees.seance.gestes.filter((g) => g.slug === 'rt237-presse').map((g) => g.geste));
     await aller('/saisie');
     await demarrerRoutine('Presse RT237');
     await planPret237('rt237-presse');
-    ok('[RT237] 2e exercice, séance A : la proposition est là', !!(await lire237('rt237-presse')).prop, '');
+    ok('[RT237] 2e exercice : trois « Non merci » d’affilée ne font pas taire, la proposition est là', !!(await lire237('rt237-presse')).prop, '');
     await page.click('.proposition-chauffes .pc-refuser');
-    await attendreQue(() => lire237('rt237-presse').then((p) => p.prop === null), 15000, 'refus1RT237');
-    await abandonner();
-    await aller('/saisie');
-    await demarrerRoutine('Presse RT237');
-    await planPret237('rt237-presse');
-    ok('[RT237] séance B : UN « Non merci » ne fait pas taire — la proposition revient', !!(await lire237('rt237-presse')).prop, '');
-    await page.click('.proposition-chauffes .pc-refuser');
-    await attendreQue(() => lire237('rt237-presse').then((p) => p.prop === null), 15000, 'refus2RT237');
-    const memoireDeux237 = await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'));
-    ok('[RT237] la mémoire du refus (sur l’appareil) porte deux refus et leur date', /"rt237-presse":\{"n":2,"seance":"[^"]+","quand":\d+/.test(memoireDeux237 || ''), memoireDeux237);
-    // 237-bis — LE SILENCE ANNONCÉ : le 2e « Non merci » dit la mise en silence (une fois), avec « Annuler » qui retire ce refus.
+    await attendreQue(() => lire237('rt237-presse').then((p) => p.prop === null), 15000, 'refus4RT237');
+    ok('[RT237] le refus est écrit dans la séance (rien sur l’appareil)', nb237(await gestesPresse237()) === '["chauffes_refusees","chauffes_silence"]' &&
+      !/rt237-presse/.test((await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'))) || ''), nb237(await gestesPresse237()));
+    // 237-bis — LE SILENCE ANNONCÉ : le 4e « Non merci » dit la mise en silence (une fois), avec « Annuler » qui retire ce refus.
     const carteSilence237 = () => page.evaluate(() => { const n = document.querySelector('.proposition-chauffes.chauffes-silence'); return n ? { texte: n.querySelector('.pc-texte').textContent, bouton: n.querySelector('button').textContent } : null; });
     await attendreQue(() => carteSilence237().then((c) => !!c), 15000, 'silenceDitRT237');
     const dit237 = await carteSilence237();
-    ok('[RT237] 237-bis — DISCRIMINANT — le 2e « Non merci » DIT le silence : « D’accord, je ne te les propose plus sur … pendant 4 semaines. » et « Annuler »',
-      !!dit237 && /^D’accord, je ne te les propose plus sur .+ pendant 4 semaines\.$/.test(dit237.texte) && dit237.bouton === 'Annuler', nb237(dit237));
+    ok('[RT237] 237-bis — DISCRIMINANT — le 4e « Non merci » DIT le silence : « D’accord, je ne te propose plus de chauffe sur … « + Chauffe » reste là. » et « Annuler »',
+      !!dit237 && /^D’accord, je ne te propose plus de chauffe sur .+\. « \+ Chauffe » reste là\.$/.test(dit237.texte) && dit237.bouton === 'Annuler', nb237(dit237));
     await page.click('.proposition-chauffes.chauffes-silence .pc-annuler-silence');
     await attendreQue(() => lire237('rt237-presse').then((p) => !!p.prop), 15000, 'annulerSilenceRT237');
-    const memoireAnnulee237 = await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'));
-    ok('[RT237] 237-bis — « Annuler » retire ce dernier refus : la phrase part, la proposition revient, la mémoire repasse à un refus',
-      (await carteSilence237()) === null && /"rt237-presse":\{"n":1,/.test(memoireAnnulee237 || ''), memoireAnnulee237);
+    ok('[RT237] 237-bis — « Annuler » retire ce dernier refus : la phrase part, la proposition revient', (await carteSilence237()) === null, nb237(await gestesPresse237()));
     await page.click('.proposition-chauffes .pc-refuser');
-    await attendreQue(() => carteSilence237().then((c) => !!c), 15000, 'refus2bisRT237');
-    const memoire237 = await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'));
-    ok('[RT237] 237-bis — après « Annuler » puis un nouveau « Non merci » : de nouveau deux refus et le silence dit', /"rt237-presse":\{"n":2,"seance":"[^"]+","quand":\d+/.test(memoire237 || ''), memoire237);
-    await abandonner();
+    await attendreQue(() => carteSilence237().then((c) => !!c), 15000, 'refus4bisRT237');
+    ok('[RT237] 237-bis — après « Annuler » puis un nouveau « Non merci » : le silence est redit', nb237((await gestesPresse237()).slice(-2)) === '["chauffes_refusees","chauffes_silence"]', nb237(await gestesPresse237()));
+    await saisirSerie(0, 100, 5);
+    await terminer();
     await aller('/saisie');
     await demarrerRoutine('Presse RT237');
     await planPret237('rt237-presse');
     const silence = await lire237('rt237-presse');
-    ok('[RT237] DISCRIMINANT — séance C : deux « Non merci » depuis moins de 4 semaines → SILENCE (I128), aucune carte à l’écran',
+    ok('[RT237] DISCRIMINANT — séance d’après : quatre « Non merci » d’affilée → SILENCE (I128), aucune carte à l’écran',
       silence.prop === null && (await compter('.proposition-chauffes')) === 0, nb237([silence, await compter('.proposition-chauffes')]));
     ok('[RT237] …sur cet exercice seulement : le squat propose encore', await (async () => {
       await abandonner(); await aller('/saisie'); await demarrerRoutine('Squat RT237'); await planPret237('rt237-squat');
@@ -32775,7 +32755,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendreQue(() => lire237('rt237-hack').then((p) => p.types.indexOf('echauffement') < 0), 15000, 'annulerRemplacantRT237');
     await abandonner();
     await page.evaluate(() => { const m = JSON.parse(localStorage.getItem('th-v2-refus-chauffes') || '{}'); delete m['rt237-hack']; localStorage.setItem('th-v2-refus-chauffes', JSON.stringify(m)); });
-    // ── 15/11/2026 (MOTEUR §9.41 bis, I184 à I190) — « + CHAUFFE » DEPUIS LA CHARGE TAPÉE, sur l'exercice en SILENCE (deux « Non merci ») : la demande
+    // ── 15/11/2026 (MOTEUR §9.41 bis, I184 à I190) — « + CHAUFFE » DEPUIS LA CHARGE TAPÉE, sur l'exercice en SILENCE (quatre « Non merci ») : la demande
     // calcule quand même, pose toute la montée sur 120 kg (le plan disait 100), ne touche pas la mémoire des refus, et « Annuler » est secondaire.
     {
       await aller('/saisie');
@@ -32809,6 +32789,43 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') < 0), 15000, 'annulerDemandeRT237');
       ok('[RT237] I187 — « Annuler » retire la montée et ne note aucun refus', (await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'))) === memoireAvantD && (await compter('.chauffes-posees')) === 0, '');
       await abandonner();
+    }
+    // ── 26/12/2026 — LA CHAUFFE ÉCRITE DANS LA ROUTINE : enlevée aujourd'hui et 2 fois sur les 3 d'avant, elle entre dans la question de FIN de séance (aucune carte),
+    // et « Reporter » n'enlève qu'elle. Sans la règle, la fin ne demande rien.
+    {
+      ROUTINES.push({ id: 'r-rt237-ch', nom: 'Chauffe RT237', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
+        routine_exercises: [{ id: 're-rt237-ch', routine_id: 'r-rt237-ch', exercise_slug: 'rt237-hack', rang: 0, zone: null, repos_cible_s: 120, groupe_superset: null, note: null,
+          routine_sets: ['echauffement', 'travail', 'travail'].map((t, i) => ({ id: 'pr-ch-' + i, rang: i + 1, type_serie: t, reps_visees: 10, charge_cible_kg: null, duree_cible_s: null, distance_cible_m: null })) }] });
+      for (let w = 1; w <= 3; w++) {
+        const h = base.sessions.filter((q) => q.id === 'rt237-hack-h' + w)[0];
+        h.routine_id = 'r-rt237-ch';
+        h.gestes = w === 2 ? [] : [{ geste: 'chauffe_retiree', slug: 'rt237-hack', de: 'routine', place: 'premier' }];
+      }
+      await page.reload();
+      await aller('/saisie');
+      await demarrerRoutine('Chauffe RT237');
+      await planPret237('rt237-hack');
+      ok('[RT237] routine — la chauffe écrite est là', (await lire237('rt237-hack')).types.join() === 'echauffement,travail,travail', nb237(await lire237('rt237-hack')));
+      await toucher(0, '.no-serie');
+      await page.click('#feuille-contenu .feuille-menu button.danger');
+      await attendreQue(() => lire237('rt237-hack').then((p) => p.types.indexOf('echauffement') < 0), 15000, 'chauffeRetireeRT237');
+      ok('[RT237] routine — supprimée : aucune chauffe reproposée aujourd’hui', (await lire237('rt237-hack')).prop === null, nb237(await lire237('rt237-hack')));
+      await saisirSerie(0, 100, 10);
+      await saisirSerie(1, 100, 10);
+      await page.click('#bandeau-seance .bandeau-fin');
+      await feuilleOuverte('.principal');
+      const q237 = await page.evaluate(() => ({ ecarts: Array.from(document.querySelectorAll('.question-routine .ecarts li')).map((n) => n.textContent),
+        choisi: (document.querySelector('.choix-routine button.sel') || {}).textContent }));
+      if (process.env.BANC_CAPTURES_265) { await page.evaluate(() => { const n = document.querySelector('.question-routine'); if (n) n.scrollIntoView({ block: 'center' }); }); await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_265, 'chauffe-de-routine.png') }); }
+      ok('[RT237] routine — DISCRIMINANT — la question de fin dit « sans chauffe », « Garder la routine » choisi d’avance',
+        nb237(q237) === nb237({ ecarts: ['Hack Squat RT237 (Machine) — sans chauffe'], choisi: 'Garder la routine' }), nb237(q237));
+      await page.evaluate(() => { Array.from(document.querySelectorAll('.choix-routine button')).filter((n) => /Reporter/.test(n.textContent))[0].click(); });
+      await validerLaFin();
+      await terminerQuandMeme();
+      await seanceSortie();
+      const types237 = () => ROUTINES.filter((r) => r.id === 'r-rt237-ch')[0].routine_exercises[0].routine_sets.map((q) => q.type_serie).join();
+      await attendreQue(async () => types237() === 'travail,travail', 15000, 'reporterChauffeRT237').catch(() => {});
+      ok('[RT237] routine — « Reporter » enlève la chauffe de la routine, ses séries restent', types237() === 'travail,travail', types237());
     }
     ok('[RT237] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
       base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,

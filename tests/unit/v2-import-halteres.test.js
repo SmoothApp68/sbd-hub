@@ -132,8 +132,11 @@ describe('ce qui ressemble à un changement, et n’en est pas un', () => {
     expect(facteur(c, { r: 'periode' })('developpe_couche_haltere', jour(105))).toBe(1);
   });
   test('⚠️ une reprise à moitié après une coupure : ni changement, ni date', () => {
-    const reprise = (k) => puis(suite(0, 70, k), suite(130, 151, k / 2), suite(151, 230, k));
-    expect(constat({ 'Couché haltères': reprise(60), 'Militaire haltères': reprise(40) }).changement).toBeNull();
+    [21, 35, 63].forEach((duree) => {      // de trois à neuf séances légères avant de retrouver son niveau : un niveau déjà connu, donc pas une autre façon de noter
+      const reprise = (k) => puis(suite(0, 70, k), suite(133, 133 + duree, k / 2), suite(133 + duree, 260, k));
+      const c = constat({ 'Couché haltères': reprise(60), 'Militaire haltères': reprise(40) });
+      expect([c.changement, I.planDesHalteres(c, { r: 'periode', exos: {} }).jour]).toEqual([null, null]);
+    });
   });
   test('⚠️ un exercice qui a déjà bougé à la date, puis double encore des mois après : ce second saut est un progrès', () => {
     const c = constat({ 'Couché haltères': puis(suite(0, 70, 30), suite(70, 280, 60)), 'Militaire haltères': puis(suite(0, 70, 20), suite(70, 280, 40)),
@@ -157,6 +160,14 @@ describe('ce qui ressemble à un changement, et n’en est pas un', () => {
     expect(constat(puis(barre, { 'Couché haltères': suite(0, 203, 60), 'Curl haltères': puis(suite(0, 98, 12), suite(98, 203, 24)) })).nette).toBe(false);
     expect(constat({ 'Couché barre': suite(322, 420, 80), 'Couché haltères': puis(suite(0, 98, 30), suite(322, 420, 62)) }).nette).toBe(false);
     expect(constat({ 'Couché barre': suite(322, 420, 80), 'Couché haltères': puis(suite(0, 98, 58), suite(322, 420, 62)) }).nette).toBe(true);
+  });
+  test('⚠️ trop peu pour dater un changement (× 1,67), assez pour ne pas dire « nette » : la première moitié, ou les séances sans barre, décrochent', () => {
+    const c = (barre) => constat({ 'Couché barre': barre, 'Couché haltères': puis(suite(0, 98, 30), suite(98, 196, 50)) });
+    [suite(0, 196, 62), suite(217, 315, 62)].forEach((barre) => {
+      expect(c(barre).exos[0].sauts).toEqual([]);
+      expect(c(barre).nette).toBe(false);
+    });
+    expect(constat({ 'Couché barre': suite(0, 196, 62), 'Couché haltères': suite(0, 196, 50) }).nette).toBe(true);
   });
 });
 

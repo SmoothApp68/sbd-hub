@@ -14,11 +14,11 @@ function groupes(liste) {
     series: s.kg.map(([kg, reps, r], k) => ({ id: i + '-' + k, session_id: 'S' + i, exercise_slug: 'x', rang: k + 1, type_serie: 'travail', charge_kg: kg, reps, ressenti: r || null, validee_a: jour(i) }))
   }));
 }
-function lire(liste, o) {
+function lire(liste, o, pause) {
   const zone = (o && o.zonePlan) || 'mix', g = groupes(liste);
   const recues = {};
   liste.forEach((s, i) => { recues['S' + i] = [s.zone || zone]; });
-  return M.consigneDExercice(g, {}, jour(liste.length), Object.assign({ slug: 'x', mesure: 'charge_reps', equipement: 'barre', reglage: 'normal', intention: 'progresser', edition: false, objectif: 'les_deux',
+  return M.consigneDExercice(g, {}, pause ? new Date(Date.parse(jour(liste.length - 1)) + pause * 86400000).toISOString() : jour(liste.length), Object.assign({ slug: 'x', mesure: 'charge_reps', equipement: 'barre', reglage: 'normal', intention: 'progresser', edition: false, objectif: 'les_deux',
     debutant: false, anciennete: '1_3_ans', seancesSousConsigne: g.map((x) => x.seance.id), zonePlan: zone, zonesDeRoutine: { R: zone }, zonesRecues: recues }, o || {}));
 }
 // La feuille « Pourquoi », la zone venue des séances (aucune choisie).
@@ -73,6 +73,29 @@ describe('« Première fois ici » : seulement un exercice jamais fait', () => {
     const r = lire([{ kg: [[75, 6], [77.5, 4], [85, 2]] }], { zonePlan: 'lourd' });
     expect(r.consigne).toMatchObject({ etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { charge: 77.5, reps: 4, echec: 85, zone: 'lourd' } } });
     expect(sain(r.libelles.gris)).toBe('77,5 kg × 4 la dernière fois : je ne sais pas encore si c’est ta charge.');
+  });
+  describe('la pause passe avant : quatre semaines, puis un an', () => {
+    const facile = [{ kg: [[60, 6, 'reste_3_5'], [65, 7, 'reste_3_5'], [72.5, 6, 'reste_3_5']] }];
+    const premiere = (r) => M.calagePremiereFois({ equipement: 'barre', salle: null, mesure: 'charge_reps', reps: 7, debutant: false, habituelle: null, prochain: 'travail', chauffes: 0, depart: r.consigne.fondement.rouvert, series: [] }).suivante.charge;
+    test('TÉMOIN — la semaine d’après : trop léger, la recherche monte', () => {
+      expect(premiere(lire(facile, null, 7))).toBeGreaterThan(72.5);
+    });
+    test('⚠️ DISCRIMINANT — après 28 jours : la charge déjà faite, jamais plus ; 65 ans et plus et débutant compris', () => {
+      [null, { plus65: true }, { debutant: true, protegee: true, anciennete: 'moins_1_an' }].forEach((o) => [29, 60, 200].forEach((j) => {
+        const r = lire(facile, o, j);
+        expect(premiere(r)).toBe(72.5);
+      }));
+    });
+    test('⚠️ DISCRIMINANT — plus d’un an : la charge d’avant ne sert plus de départ', () => {
+      const r = lire(facile, null, 400);
+      expect(r.consigne.fondement.rouvert).toBeUndefined();
+      expect(sain(r.libelles.gris)).toMatch(/^Déjà fait /);
+    });
+    test('⚠️ DISCRIMINANT — une charge restée à 0 rep ce jour-là borne encore 25 jours après', () => {
+      const r = lire([{ kg: [[40, 9, 'reste_6_9'], [42.5, 8, 'reste_6_9'], [45, 0]] }], null, 25);
+      expect(r.consigne.fondement.rouvert).toMatchObject({ charge: 42.5, echec: 45 });
+      expect(premiere(r)).toBe(42.5);
+    });
   });
   test('⚠️ DISCRIMINANT — tout à 0 rep : aucune charge ne bouge, la phrase dit le fait', () => {
     const r = lire([{ kg: [[20, 0], [20, 0]] }]);

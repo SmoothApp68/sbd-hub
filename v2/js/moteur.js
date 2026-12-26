@@ -15366,11 +15366,16 @@
       return { d: m.d, date: m.g.seance.debut, v: m.lue.tenue !== null ? m.lue.tenue : m.lue.lourde, tenu: m.lue.tenue !== null, echecs: m.lue.echecs, travail: m.lue.travail };
     });
     var vues = mesures.filter(function (e) { return e.v !== null; }), der = vues[vues.length - 1];
-    if (!der) return null;
+    // LA PAUSE PASSE AVANT (le coordinateur, 26/12) : au-delà de la coupure, la première série ne monte jamais au-dessus de ce qui a été fait, la question de l'app rouvre le saut ; au-delà
+    // de l'exercice « retrouvé » (la dose pour tous), la charge d'avant ne dit plus rien : la recherche part de zéro.
+    var pause = der ? joursCivilsEntre(der.d, t) : null;
+    if (!der || doseDeReprise(pause, false) !== null) return null;
     var lu = chargeTrouvee([{ reps: der.v.reps, reserve: der.v.reserve, tenue: der.tenu, nouvelle: !der.tenu }], Math.round((z.bas + z.haut) / 2)).verdict;
-    var verdict = lu === VERDICTS_DE_CHARGE.trop_legere || lu === VERDICTS_DE_CHARGE.trop_lourde ? lu : VERDICTS_DE_CHARGE.inconnue, lourde = verdict === VERDICTS_DE_CHARGE.trop_lourde;
+    var monte = lu === VERDICTS_DE_CHARGE.trop_legere && pause <= SEUIL_DE_LA_COUPURE, lourde = lu === VERDICTS_DE_CHARGE.trop_lourde;
+    var verdict = monte || lourde ? lu : VERDICTS_DE_CHARGE.inconnue;
+    // Une charge ratée borne la montée tant qu'on repart de la séance où elle l'a été : son âge se compte depuis cette séance, pas depuis aujourd'hui.
     return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: verdict, charge: der.v.kg, reps: der.v.reps, reserve: der.v.reserve, fine: der.v.fine, tenue: null, date: der.date,
-      echec: bordDeLaRecherche(mesures, t, der.v.kg, lourde, null), retour: lourde ? retourDeLaRecherche(vues, der.v.kg, z, avant, o) : null, zone: z.cle, vise: viseeDeLaRecherche(verdict, der.v.reps, z) } } };
+      echec: bordDeLaRecherche(mesures, der.d, der.v.kg, lourde, null), retour: lourde ? retourDeLaRecherche(vues, der.v.kg, z, avant, o) : null, zone: z.cle, vise: viseeDeLaRecherche(verdict, der.v.reps, z) } } };
   }
 
   function consigneDExerciceCalcul(groupes, etat, avant, options) {

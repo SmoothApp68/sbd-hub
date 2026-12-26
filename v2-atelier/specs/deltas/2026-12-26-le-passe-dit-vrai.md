@@ -24,7 +24,8 @@ l'écran a demandé (I321) ; sur 6 000 consignes calculées sur un passé figé,
 
 **La recherche repart de ce qui a été fait** (accord du coordinateur, 26/12). Trois charges différentes le premier jour (75 × 6, 77,5 × 4, 85 × 2) ne donnent aucune charge de
 travail : le coach repartait de zéro. `rechercheDepuisLeFait` prend la série que la recherche rouverte prendrait (`mesuresDeLExercice` : la plus lourde qui a tenu), et reste sous la
-charge ratée. Une décharge n'est pas un repère (25/12) et une séance à 0 rep ne donne rien : aucune charge ne change dans ces deux cas.
+charge ratée. **La pause passe avant** : après la coupure de 28 jours (`SEUIL_DE_LA_COUPURE`), la première série ne monte jamais au-dessus
+de la charge déjà faite, la question de l'app rouvre le saut ; après un an (la dose pour tous), la recherche part de zéro. Une charge ratée le jour d'où l'on repart borne toujours la montée. Une décharge n'est pas un repère (25/12) et une séance à 0 rep ne donne rien : aucune charge ne change dans ces deux cas.
 
 **La faute de frappe** (120 au lieu de 12 kg) n'est pas un défaut du moteur : l'app pose déjà la question à la validation, et une charge confirmée reste un fait.
 

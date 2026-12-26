@@ -25778,7 +25778,7 @@
   var profil = null;            // la ligne `profiles`, telle qu'on la connaît
   // 190 (MOTEUR §10.2) — LE MOTEUR LIT LE PLUS PETIT DISQUE DU PROFIL, à chaque calcul : le pas de la barre est 2 × ce disque
   // (`Moteur.pasDeLaBarre`). Un seul branchement ; le profil à jour est toujours celui qu'il lit.
-  Moteur.brancherPlusPetitDisque(function () { return Profil.plusPetitDisqueDe(profil); });
+  Moteur.brancherDisquesDeLaSalle(function () { return Profil.salleDe(profil); });
   // 20/11/2026 (MOTEUR §9.15 delta) — la barre vide des chauffes est celle de ta salle (`ma_salle.barre_kg`).
   Moteur.brancherBarreDeLaSalle(function () { return Profil.barreDe(profil); });
   // Ce qui attend d'être envoyé (116, audit du 16/10/2026) : `false` (rien), les COLONNES des gestes pas encore partis

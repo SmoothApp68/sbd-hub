@@ -3056,7 +3056,7 @@
     // PR 6 des mots : les fenêtres restent DATÉES, ici. Les bornes de reps sont celles du calcul (`REPS_HISTO_MIN` à `REPS_CELLULE_MAX`).
     var comment = ligneQuiSOuvre('pc-comment', 'Comment c’est calculé');
     (p.bornes ? ['6 derniers mois : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.R[0], fin: p.bornes.R[1] }, J) +
-        '. 6 mois d’avant : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.P[0], fin: p.bornes.P[1] }, J) + '.'] : []).concat([
+        ' ; 6 mois d’avant : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.P[0], fin: p.bornes.P[1] }, J)] : []).concat([
       'Les courbes : ta meilleure charge entre 5 et 15 reps, mois par mois, sur tout ton historique. La ligne dorée garde ton meilleur atteint jusque-là.',
       'Par muscle : chaque exercice est comparé à lui-même, au même nombre de reps. Au détail, la charge la plus lourde à N reps, 6 mois d’avant → 6 derniers mois.'
     ], p.rapports.length ? ['Les barres comparées entre elles : tes vraies barres, au même nombre de reps, sur les deux périodes réunies. Les repères sont ceux de pratiquants, pas de compétiteurs.'] : [])

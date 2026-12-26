@@ -645,7 +645,7 @@
   // La même chose, demandée par le coach au-dessus du bouton « Ajouter » (« Mon parcours », 26/12/2026).
   function demandeDAjout(prep, a) {
     var nom = function (sl) { return nomDe(prep.e, sl); };
-    return 'J’ajoute ' + nom(a.slug) + ', ' + a.series + ' × ' + a.reps + ', à « ' + a.nomRoutine + ' »' + lieuDAjout(nom, a) + '\u00a0?' +
+    return 'J’ajoute ' + nom(a.slug) + ', ' + a.series + ' × ' + a.reps + ', à «\u00a0' + a.nomRoutine + '\u00a0»' + lieuDAjout(nom, a) + '\u00a0?' +
       (a.minutes ? ' ' + Modele().dureeEnMinutes(a.minutes) + ' de plus.' : '');
   }
   // Le « Fait : … » dit la même chose, au présent (`catalogue` : le catalogue indexé par slug).

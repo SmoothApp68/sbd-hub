@@ -3159,6 +3159,8 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .pc-exo{padding:8px 0;border-top:1px solid var(--trait)}
 .pc-exo-haut{display:flex;justify-content:space-between;gap:var(--e2);font-size:14px}
 .pc-exo-nom{min-width:0;overflow-wrap:anywhere}
+.pc-exo-haut .pc-monte,.pc-exo-haut .pc-neutre{white-space:nowrap}
+.pc-comment[open]{padding-bottom:10px}
 .pc-exo-detail{font-size:13px;color:var(--texte-2);margin-top:2px;font-variant-numeric:tabular-nums}
 .pc-tous-ligne{display:flex;justify-content:space-between;gap:var(--e2);width:100%;min-height:44px;text-align:left;
   background:none;border:0;border-top:1px solid var(--trait);color:var(--texte);padding:10px 0;font:inherit;

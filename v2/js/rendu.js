@@ -10257,9 +10257,9 @@
     var s = v.autreSport && !v.reorganiser ? v.autreSport(dossier) : null;
     if (!s) return;
     var t = el('span');
-    t.appendChild(doc.createTextNode('À côté\u00a0: '));
+    t.appendChild(doc.createTextNode('Mon sport principal\u00a0: '));
     t.appendChild(el('b', null, s.nom));
-    t.appendChild(doc.createTextNode(', ' + s.jours));
+    if (s.jours) t.appendChild(doc.createTextNode(', ' + s.jours));
     cible.appendChild(ligneDuCoach(t, s.surOuvrir));
   }
   // 25/12/2026 — le point des 8 semaines : `v.point(dossier)` rend `{ texte, surOuvrir }`, `{ fait }` juste après une réponse, ou `null` (`THPoint.ligneAMontrer`).
@@ -10386,7 +10386,37 @@
     return cible;
   }
 
-  // La page du sport fait à côté (`THAutreSport`) : `vue` = { titre, cartes: [{ titre, lignes: [{ libelle, avant, valeur }], textes: [], lien: { libelle, surClic } }], arret: { libelle, note, surClic } }.
+  // La page de son sport principal (`THAutreSport`) : `vue` = { titre, cartes: [{ titre, lignes: [{ libelle, valeur, sous }], textes: [], lien: { libelle, surClic } }], arret: { libelle, note, surClic } }.
+  // « Combien de séances ? », quand la muscu aide un autre sport : `vue` = { titre, aide, options: [{ cle, libelle, conseille, sous, lignes: [{ libelle, valeur, avant }] }], valeur, note, surChoix, oui, surOui, surPlusTard }.
+  function rendreChoixDesSeances(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, vue.titre, null, vue.aide);
+    var options = el('div', 'q-options');
+    vue.options.forEach(function (o) {
+      var b = el('button', 'q-opt' + (o.cle === vue.valeur ? ' on' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(o.cle === vue.valeur));
+      var t = el('span', null, o.libelle);
+      if (o.conseille) t.appendChild(el('em', 'q-conseille', ' \u00b7 conseillé'));
+      b.appendChild(t);
+      if (o.sous) b.appendChild(el('span', 'q-sous', o.sous));
+      (o.lignes || []).forEach(function (l) {
+        var li = el('span', 'q-sous q-compare');
+        li.appendChild(el('span', null, l.libelle));
+        var v = el('span');
+        v.appendChild(el('b', null, l.valeur));
+        if (l.avant) v.appendChild(doc.createTextNode(' au lieu de ' + l.avant));
+        li.appendChild(v);
+        b.appendChild(li);
+      });
+      b.addEventListener('click', function () { vue.surChoix(o.cle); });
+      options.appendChild(b);
+    });
+    cible.appendChild(options);
+    if (vue.note) cible.appendChild(el('p', 'q-note', vue.note));
+    piedFeuille(cible, [{ classe: 'sec', texte: 'Plus tard', surClic: vue.surPlusTard, refus: true }, { classe: 'pri', texte: vue.oui, surClic: vue.surOui }]);
+    return cible;
+  }
   function rendreAutreSport(cible, vue) {
     vider(cible);
     cible.appendChild(el('h1', 'rl-titre', vue.titre));
@@ -10396,8 +10426,9 @@
       (c.lignes || []).forEach(function (l) {
         var li = el('div', 'pt-change');
         li.appendChild(el('span', null, l.libelle));
-        li.appendChild(el('span', 'pt-valeur', l.avant ? l.avant + ' \u2192 ' + l.valeur : l.valeur));
+        li.appendChild(el('span', 'pt-valeur', l.valeur));
         bloc.appendChild(li);
+        if (l.sous) bloc.appendChild(el('p', 'pt-raison', l.sous));
       });
       (c.textes || []).forEach(function (t) { bloc.appendChild(el('p', 'pt-texte', t)); });
       if (c.lien) {
@@ -12950,8 +12981,8 @@
         if (r.note) corps.appendChild(el('p', 'mp-note', r.note));
         r.autres.forEach(function (l) { corps.appendChild(ligne(l)); });
         if (r.inconnu) corps.appendChild(el('p', 'mp-note', r.inconnu.nom + '\u00a0: ' + r.inconnu.dit.charAt(0).toLowerCase() + r.inconnu.dit.slice(1)));
-        if (r.sport && m.surSport) corps.appendChild(tete({ libelle: 'Un autre sport à côté', sous: 'Ce n’est pas une priorité\u00a0: il se range à part' }, '\u203a', m.surSport));
-        else if (r.sport) corps.appendChild(el('p', 'mp-note', 'Un autre sport ne se met pas en priorité\u00a0: il se range à part, dans «\u00a0Un autre sport à côté\u00a0».'));
+        if (r.sport && m.surSport) corps.appendChild(tete({ libelle: 'Mon sport principal', sous: 'Ce n’est pas une priorité\u00a0: il se range à part' }, '\u203a', m.surSport));
+        else if (r.sport) corps.appendChild(el('p', 'mp-note', 'Un autre sport ne se met pas en priorité\u00a0: il se range à part, dans «\u00a0Mon sport principal\u00a0».'));
         if (r.vide) corps.appendChild(el('p', 'mp-note', r.vide));
         return;
       }
@@ -16349,7 +16380,7 @@
     rendreFicheRoutine: rendreFicheRoutine,
     rendreSeanceAReprendre: rendreSeanceAReprendre,
     rendreProchaineSeance: rendreProchaineSeance, rendreFeuillePremiereSeance: rendreFeuillePremiereSeance,
-    rendreRelecture: rendreRelecture, rendreFeuilleMaPriorite: rendreFeuilleMaPriorite, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendreAutreSport: rendreAutreSport, rendreFeuilleDeLEssai: rendreFeuilleDeLEssai, rendrePriorite: rendrePriorite,
+    rendreRelecture: rendreRelecture, rendreFeuilleMaPriorite: rendreFeuilleMaPriorite, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendreAutreSport: rendreAutreSport, rendreChoixDesSeances: rendreChoixDesSeances, rendreFeuilleDeLEssai: rendreFeuilleDeLEssai, rendrePriorite: rendrePriorite,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
     rendreFeuilleReculs: rendreFeuilleReculs,
     rendreFeuilleEffort: rendreFeuilleEffort,

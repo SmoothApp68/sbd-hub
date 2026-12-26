@@ -2,7 +2,7 @@
 'use strict';
 // 26/12/2026 — une figure en priorité (delta 2026-12-26-figure-en-priorite.md). Séances et chiffres inventés ; les échelles sont celles du catalogue.
 const { catalogue } = require('./helpers-programmes-de-reference.js');
-['modele', 'semaine', 'periode', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'autre-sport', 'priorite', 'figure'].forEach((m) => require('../../v2/js/' + m + '.js'));
+['modele', 'semaine', 'periode', 'palier', 'moteur', 'profil', 'routines', 'deraille', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'autre-sport', 'priorite', 'figure'].forEach((m) => require('../../v2/js/' + m + '.js'));
 const F = window.THFigure, P = window.THPriorite, J = window.THJournalSeances, M = window.THModele, R = window.THRoutines;
 const cat = Object.assign({}, catalogue());
 require('./fixtures/echelles-de-figures.json').forEach((x) => { cat[x.slug] = Object.assign({}, cat[x.slug], x); });
@@ -128,5 +128,37 @@ describe('passer à la suite', () => {
   test('en sèche, la base suit la même dose : deux séries', () => {
     const v = F.changements(semaine(), chemin('front_lever', { tractions: { reps: 7 } }), f({ n: 7, seche: true }));
     v.seances.forEach((s) => expect(s.voulues.filter((e) => e.exercise_slug === 'tractions')[0].series.length).toBe(2));
+  });
+});
+
+describe('une figure et un sport principal, choisis ensemble', () => {
+  const cat = Object.assign({}, M.indexerExercices(require('./fixtures/catalogue-reel-extrait.json')));
+  require('./fixtures/echelles-de-figures.json').forEach((x) => { cat[x.slug] = Object.assign({}, cat[x.slug], x); });
+  const vers = (cle) => M.ouEnEstPourFigure(cat, cle, (s) => bases[s] || null, {}).chemins[0];
+  const A = window.THAutreSport, reponse = (jours) => A.reponse({ autre_sport: { sport: 'trail', jours, dabord: 'sport', le: '2026-12-26' } });
+  const poser = (rts, v) => rts.map((r) => { const s = v.seances.filter((x) => x.routine_id === r.id)[0]; return s ? Object.assign({}, r, { exercices: s.voulues }) : r; });
+  const ops = (v) => v.seances.map((s) => s.op);
+  const figure = (rts, rang) => F.changements(rts, vers('muscle_up'), f({ catalogue: cat, possible: (s) => !!cat[s], rang, priorites: ['muscle_up'] }));
+  const trail = (rts, rang) => A.changements(rts, { sport: reponse([3, 7]), catalogue: cat, protegee: false, priorites: ['muscle_up'], rang, peut: () => true, duree: () => 0 });
+  const slugs = (rts) => [].concat(...rts.map((r) => r.exercices.map((e) => e.exercise_slug)));
+  const signes = (rts) => rts.map((r) => R.signatureDesExercices(r.exercices));
+  test.each([['la figure d’abord', figure, trail, 'muscle:x', 'sport'], ['le sport d’abord', trail, figure, 'sport', 'muscle:x']])('%s : les deux sont servis, et chacun s’arrête sans toucher à l’autre', (_, un, deux, quiUn, quiDeux) => {
+    const a = un(semaine(), 1), milieu = poser(semaine(), a), b = deux(milieu, 2), fin = poser(milieu, b);
+    expect([a.manque, b.manque, a.seances.length > 0, b.seances.length > 0]).toEqual([null, null, true, true]);
+    expect(slugs(fin)).toEqual(expect.arrayContaining(['tractions_explosives', 'dips_barre_droite']));
+    const cartes = J.poser(J.poser({}, quiUn, ops(a)), quiDeux, ops(b));
+    expect(signes(J.arreter(fin, cartes, quiDeux).routines)).toEqual(signes(milieu));
+    const reste = J.arreter(fin, cartes, quiUn);
+    expect(signes(reste.routines)).toEqual(signes(poser(semaine(), deux(semaine(), 1))));
+    expect(signes(J.arreter(reste.routines, reste.cartes, quiDeux).routines)).toEqual(signes(semaine()));
+  });
+  test('⚠️ DISCRIMINANT — un programme neuf déjà plein : le renfort ne prend jamais une étape de la figure ni sa base', () => {
+    const l = (slug, reps) => ({ exercise_slug: slug, series: 3, reps, groupe_superset: null });
+    const rts = [{ nom: 'A', exercices: [l('squat_barre', 5), l('front_lever_groupe', 5), l('tractions', 5), l('curl_barre', 10), l('curl_biceps_haltere', 10)] }, { nom: 'B', exercices: [l('souleve_de_terre_barre', 5), l('front_lever_groupe_avance', 5), l('rowing_barre', 8)] }];
+    const jouer = (priorites) => A.programme(rts, { sport: reponse([3, 7]), catalogue: cat, protegee: false, priorites, rang: 1, peut: () => true, duree: (rt) => rt.exercices.length * 60, limite: 60 });
+    const deLaFigure = (x) => slugs(x.routines).filter((s) => /^front_lever|^tractions$/.test(s));
+    expect(jouer(['front_lever']).poses.length).toBeGreaterThan(0);
+    expect(deLaFigure(jouer(['front_lever']))).toEqual(['front_lever_groupe', 'tractions', 'front_lever_groupe_avance']);
+    expect(deLaFigure(jouer([])).length).toBeLessThan(3);   // sans cette priorité, ce sont des exercices comme les autres
   });
 });

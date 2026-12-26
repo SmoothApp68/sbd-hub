@@ -80,7 +80,12 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
         const l = Array.isArray(b) ? b[0] : b; if (l && l.cartes_semaine) cartes.push(l.cartes_semaine); });
       page.on('pageerror', (e) => errs.push(String(e).slice(0, 300)));
       page.on('console', (m) => { if (m.type() === 'error' && /garde du coach/.test(m.text())) garde.push(m.text().slice(0, 400)); });
-      const accueil = async () => {
+      // Une réponse se dit avant d'être sur le téléphone (écriture asynchrone, puis envoi). Quitter la page entre les deux annule l'écriture, et la question revenait : un rouge au hasard.
+      // Son envoi parti, elle est sur le disque. `aussitot` : le scénario du disque lent, qui guette l'écriture lui-même.
+      let attendues = 0;
+      const reponsePartie = async () => { for (let t = 0; cartes.length < attendues && t < 15000; t += 50) await page.waitForTimeout(50); };
+      const accueil = async (aussitot) => {
+        if (!aussitot) await reponsePartie();
         await page.goto(base + '/', { waitUntil: 'load' });
         await page.waitForSelector('#vue-liste:not([hidden])', { timeout: 60000 });
         // La carte attend les séances, le profil et les routines : on lui laisse le temps de se poser, sans l'exiger (un scénario vérifie son absence).
@@ -95,12 +100,15 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
           boutons: Array.from(c.querySelectorAll('.eq-actions button')).map((b) => [b.textContent.trim(), b.className]) };
       });
       const repondre = async (libelle) => {
+        await reponsePartie();
+        attendues = cartes.length + 1;
         const avant = await page.evaluate(() => { const p = document.querySelector('#coach-accueil [data-coach-pose]'); return p ? p.textContent : null; });
         await page.locator('#coach-accueil .eq-actions button', { hasText: libelle }).first().click();
         await page.waitForFunction((a) => { const p = document.querySelector('#coach-accueil [data-coach-pose]'); return !!p && p.textContent !== a; }, avant, { timeout: 15000 }).catch(() => {});
         return page.evaluate(() => { const p = document.querySelector('#coach-accueil [data-coach-pose]'); return p ? p.textContent.replace(/\s+/g, ' ').trim() : null; });
       };
       const demarrer = async () => {
+        await reponsePartie();
         await page.goto(base + '/saisie', { waitUntil: 'load' });
         await page.waitForSelector('button.demarrer', { timeout: 60000 });
         await page.evaluate(() => document.querySelector('button.demarrer').click());
@@ -313,7 +321,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       await b.photo('H5-plus-tard');
       const ecrites = await b.page.waitForFunction(() => window.__ecrites, null, { timeout: 15000, polling: 5 }).then((h) => h.jsonValue(), () => 0);
       verifier(ecrites === 1, 'le geste est sur le disque, en une seule écriture', String(ecrites));
-      await b.accueil();
+      await b.accueil(true);
       c = await b.carte();
       verifier(c.cle !== 'questions', 'l’app rouverte : la carte attend', JSON.stringify(c));
       // Une séance il y a trois minutes : la semaine affichée a un dessin quel que soit le jour où le banc tourne.

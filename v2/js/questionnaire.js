@@ -96,7 +96,7 @@
     if (c.carnet || c.aDesRoutines === true) return blocs;
     var avec = aUnHistorique(c), construit = !avec || c.programme === 'construis';
     blocs.push({ nom: 'Ton programme', ecrans: (avec ? [SAIT, PROGRAMME] : []).concat([SALLE],
-      construit && calisthenieChoisie(c) ? [DEPART] : [], construit ? [TEMPS] : [], construit && c.autreSport === 'oui' ? [SPORT] : []) });
+      construit && calisthenieChoisie(c) ? [DEPART] : [], construit ? [TEMPS] : [], construit && c.sportPrincipal === 'non' ? [SPORT] : []) });
     if (!construit) return blocs;
     var programme = Object.assign({}, c, { court: false, aDesRoutines: false, programme: 'construis' });
     var affines = [PRIORITES].concat([TRACTIONS, VOLUME, ISOLATIONS, SUPERSETS].filter(function (id) { return ecransVisibles(programme).indexOf(id) >= 0; }));
@@ -405,13 +405,13 @@
     if (id === CONSTRUIT) return joursValides(r.seances);
     if (id === TEMPS) return (!joursAuTemps(r) || joursValides(r.seances)) && (!court || dureeValide(r.duree));
     if (id === COACH) return !!r.coach;
-    if (id === SPORT) return AutreSport().carteDuBrouillon(r, null, null, dabordDemande(r)) !== null;
+    if (id === SPORT) return AutreSport().carteDuBrouillon(r, null, null) !== null;
     return true;   // VOLUME comprise : facultatif, sans réponse « Un bon rythme » reste le défaut de la construction
   }
 
-  // « Qu'est-ce qui passe d'abord ? » : ni à qui débute, ni à 65 ans et plus, à qui le coach garde toutes les séries.
-  function dabordDemande(r) {
-    return !Profil().estDebutant(Reco().profilDesReponses(r)) && Profil().plus65DuProfil({ date_naissance: r.naissance }, new Date()) !== true;
+  // Débutant, ou 65 ans et plus : le coach garde toutes leurs séries, leur sport n'y change rien.
+  function garderSesSeries(r) {
+    return Profil().estDebutant(Reco().profilDesReponses(r)) || Profil().plus65DuProfil({ date_naissance: r.naissance }, new Date()) === true;
   }
 
   // ── LE BANDEAU NE PARLE QUE D'UNE RÉPONSE UTILE (décision du 27/11/2026, n° 59) ──
@@ -515,8 +515,8 @@
     else if (id === COACH) entrees = coachEnChamps(r.coach);
     else if (id === RECAP) entrees = { fait: true };
     // L'inscription : le chemin du programme ne s'écrit qu'à la fin de son bloc. Fermée avant, rien ne dit qu'un programme est choisi.
-    if (id === SPORT || (id === TEMPS && c.court && r.autre_sport === 'non')) {
-      var cartes = (profil && profil.cartes_semaine) || {}, sport = AutreSport().carteDuBrouillon(r, cartes, c.jour, dabordDemande(r));
+    if (id === SPORT || (id === TEMPS && c.court && r.sport_principal === 'oui')) {
+      var cartes = (profil && profil.cartes_semaine) || {}, sport = AutreSport().carteDuBrouillon(r, cartes, c.jour);
       if (sport) { extra.cartes_semaine = Object.assign({}, cartes); extra.cartes_semaine[AutreSport().CARTE] = sport; }
     }
     if (c.finDuProgramme) entrees = Object.assign(entrees || {}, { programme_choix: aUnHistorique(c) ? r.programme : 'construis' });
@@ -562,7 +562,7 @@
   // réponse que l'écran connaît, et rien d'autre — un geste qui vise une clé
   // inconnue est sans effet.
   var CHOIX = ['depuis', 'notees', 'seances', 'duree', 'dureeMoins', 'sexe', 'objectif', 'phase',
-               'temps', 'materiel', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol', 'supersets', 'affiner', 'autre_sport', 'as_zone', 'as_dabord'];
+               'temps', 'materiel', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol', 'supersets', 'affiner', 'sport_principal', 'as_zone'];
 
   function appliquerChoix(rep, cle, valeur) {
     var r = Object.assign({}, rep);
@@ -1053,7 +1053,7 @@
       return { id: TEMPS, titre: 'Combien de jours, combien de temps ?', voix: 'Réalistement : tu pourras changer.',
                blocs: [Object.assign(pucesDesJours(rep), { titre: 'Jours par semaine' })].concat(blocsDeLaDuree(etat, 'Temps par séance'),
                  // Facultative : rien de coché, « Continuer » n'attend pas (une réponse que personne n'a donnée ne s'écrit pas).
-                 [{ type: 'puces', cle: 'autre_sport', valeur: rep.autre_sport, titre: 'Un autre sport à côté ?', options: [{ cle: 'non', libelle: 'Non' }, { cle: 'oui', libelle: 'Oui' }] }]) };
+                 [{ type: 'puces', cle: 'sport_principal', valeur: rep.sport_principal, titre: 'La muscu est ton sport principal ?', options: [{ cle: 'oui', libelle: 'Oui' }, { cle: 'non', libelle: 'Non' }] }]) };
     }
     var habituelle = dureeHabituelle(etat.faits);
     var visee = dureeMontree(rep, etat.faits);
@@ -1084,10 +1084,10 @@
     return { id: TEMPS, etape: 'Ton temps', titre: titre, voix: null, blocs: blocs };
   }
 
-  // « MON AUTRE SPORT » (delta `2026-12-26-un-autre-sport-a-cote.md`) : lequel, quels jours, qu'est-ce qui passe d'abord. Un sport tapé se reconnaît dans la liste du coach ; inconnu,
+  // « MON SPORT PRINCIPAL » (delta `2026-12-26-mon-sport-principal.md`), quand ce n'est pas la muscu : lequel, et ses jours fixes s'il en a. Un sport tapé se reconnaît dans la liste du coach ; inconnu,
   // l'écran demande ce qu'il fatigue. `etat.finDeFrappe` : la personne a fini d'écrire (avant, « Le coach ne connaît pas » clignoterait à chaque lettre).
   function ecranSport(etat) {
-    var A = AutreSport(), rep = etat.rep, x = A.sportDuBrouillon(rep), autre = rep.as_sport === A.AUTRE, blocs = [];
+    var A = AutreSport(), rep = etat.rep, x = A.sportDuBrouillon(rep), autre = rep.as_sport === A.AUTRE, blocs = [{ type: 'note', texte: 'Celui que la muscu doit aider.' }];
     blocs.push({ type: 'puces', titre: 'Lequel ?', cle: 'as_sport', valeur: rep.as_sport, options: A.SPORTS.map(function (s) { return { cle: s.cle, libelle: s.libelle }; }) });
     if (autre) {
       blocs.push({ type: 'champs', suite: true, champs: [{ cle: 'as_nom', libelle: 'Quel sport ?', mode: 'texte', long: A.NOM_MAX, valeur: etat.textes && etat.textes.as_nom !== undefined ? etat.textes.as_nom : rep.as_nom }] });
@@ -1096,18 +1096,11 @@
       if (x && !x.zone && etat.finDeFrappe !== false) blocs.push({ type: 'note', texte: A.PHRASE_INCONNU });
       if (demander && (x.zone || etat.finDeFrappe !== false)) blocs.push({ type: 'puces', cle: 'as_zone', valeur: x.zone, options: A.FATIGUES.map(function (f) { return { cle: f.cle, libelle: f.libelle }; }) });
     }
-    if (!rep.as_sport) return { id: SPORT, titre: 'Mon autre sport', voix: null, blocs: blocs };
-    var jours = Modele().JOURS_COURTS.map(function (j, i) { return { cle: i + 1, libelle: j }; });
-    blocs.push({ type: 'puces', titre: 'Quels jours, d’habitude ?', cle: 'as_jour', multiple: true, jours: true, valeurs: [].concat(rep.as_jours || []), options: jours.concat({ cle: A.CHANGE, libelle: 'Ça change' }) });
-    if (x && x.zone) {
-      var phrase = A.phraseDeLaVeille(x.zone, rep.as_jours), pose = A.dAbordPossible(x.zone) && dabordDemande(rep);
-      blocs.push({ type: 'note', titre: pose ? 'Qu’est-ce qui passe d’abord ?' : undefined, texte: pose && rep.as_jours !== A.CHANGE ? 'Dans les deux cas, ' + phrase.charAt(0).toLowerCase() + phrase.slice(1) : phrase });
-      if (pose) {
-        blocs.push({ type: 'options', cle: 'as_dabord', valeur: rep.as_dabord, options: [{ cle: A.MUSCU, libelle: 'La muscu', sous: 'Tes séances ne changent pas.' },
-          { cle: A.SPORT, libelle: x.mots.mon, sous: 'Tes jambes : plus lourd, jusqu’à un tiers de séries en moins.' }] });
-      }
+    if (rep.as_sport) {
+      blocs.push({ type: 'note', titre: 'Mes jours fixes', texte: 'Aucun jour fixe\u00a0? Ne touche rien.' });
+      blocs.push({ type: 'puces', cle: 'as_jour', multiple: true, jours: true, valeurs: rep.as_jours, options: Modele().JOURS_COURTS.map(function (j, i) { return { cle: i + 1, libelle: j }; }) });
     }
-    return { id: SPORT, titre: 'Mon autre sport', voix: null, blocs: blocs };
+    return { id: SPORT, titre: 'Mon sport principal', voix: null, blocs: blocs };
   }
 
   function recoDuProgramme(etat) {
@@ -1444,7 +1437,7 @@
   // (lus sur le profil), `carnet` (elle garde un sens en « Juste un carnet »), `avecLeQuestionnaire` (qui l'a terminé l'a forcément vue), `refus` (le
   // lien pour ne plus la voir ; sans lui, une des réponses le dit déjà).
   var DEPUIS_LE_DEBUT = 'Posée à tous dès l’inscription ; elle se change dans le Profil.';
-  var DU_SPORT = 'Un détail de « Un autre sport à côté ? », sur le même écran.';
+  var DU_SPORT = 'Un détail de « Mon sport principal », sur le même écran.';
   var POUR_CONSTRUIRE = 'Lue à la construction d’un programme.';
   function possede(o, c) { return !!o && Object.prototype.hasOwnProperty.call(o, c); }
   var REPOSER = {
@@ -1457,13 +1450,13 @@
       refus: 'Passer cette question, ne plus me la poser',
       concerne: function (p) { return !!Modele().specialiteDe(Profil().objectifPourConstruire(p)).supersetsAuProgramme && !Profil().estDebutant(p); },
       manque: function (p) { return possede(p, 'supersets') && Profil().choixDesSupersets(p) === null; } },
-    // `seule` : la carte de l'accueil la pose telle quelle, « Oui » ouvre l'écran, « Non » est la réponse. `carte` : sa réponse vit dans `cartes_semaine`, pas dans une colonne.
-    autre_sport: { quand: 'accueil', ecran: SPORT, seule: true, carte: 'autre_sport', change: 'la séance que je te propose la veille',
-      fait: 'Tu fais un autre sport à côté ? Dis tes jours, le coach évitera les jambes la veille, quand il peut.', voix: null, refus: 'Je n’ai pas d’autre sport',
+    // `seule` : la carte de l'accueil la pose telle quelle. `reponse` : le bouton qui répond ; l'autre (`ouvre`) mène à l'écran. `carte` : sa réponse vit dans `cartes_semaine`, pas dans une colonne.
+    sport_principal: { quand: 'accueil', ecran: SPORT, seule: true, reponse: 'oui', ouvre: 'non', carte: 'autre_sport', change: 'tes séances de jambes',
+      fait: 'La muscu est ton sport principal\u00a0? Si c’est le trail, le foot ou le vélo, j’en tiens compte dans tes séances.', voix: null, refus: 'La muscu est mon sport principal',
       concerne: function () { return true; },
-      manque: function (p) { return AutreSport().reponse(p.cartes_semaine) === null; } },
+      manque: function (p) { var r = AutreSport().reponse(p.cartes_semaine); return r === null || r.aConfirmer === true; } },
     as_sport: { quand: 'jamais', pourquoi: DU_SPORT }, as_nom: { quand: 'jamais', pourquoi: DU_SPORT }, as_zone: { quand: 'jamais', pourquoi: DU_SPORT },
-    as_jour: { quand: 'jamais', pourquoi: DU_SPORT }, as_changer: { quand: 'jamais', pourquoi: DU_SPORT }, as_dabord: { quand: 'jamais', pourquoi: DU_SPORT },
+    as_jour: { quand: 'jamais', pourquoi: DU_SPORT }, as_changer: { quand: 'jamais', pourquoi: DU_SPORT },
     seances: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
     dep_tractions: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
     volume: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
@@ -1537,7 +1530,7 @@
   function questionsPassees(id, rep, cartes, jour, court) {
     // L'inscription : un refus est une réponse, la date aussi (« Ne pas la donner ») ; ni l'un ni l'autre ne se redemande.
     var vues = id === TOI ? (rep.sexe === 'non_precise' ? ['sexe'] : []).concat(court && rep.sansDate ? ['naissance'] : []) : id === SUPERSETS && !ecranRepondu(SUPERSETS, rep) ? ['supersets']
-      : id === TEMPS && court && !rep.autre_sport ? ['autre_sport'] : [];
+      : id === TEMPS && court && !rep.sport_principal ? ['sport_principal'] : [];
     return vues.length ? questionsVues(cartes, vues, jour) : null;
   }
   // Les mots de la carte et de ses suites : ici, jamais dans l'écran.
@@ -1562,11 +1555,11 @@
   // `ids` : la question posée seule est déjà répondue par « Oui » sur la carte (ou par la ligne du Profil touchée) : l'écran s'ouvre sur la suite.
   function reponsesAReposer(profil, ids) {
     var r = Object.assign(reponsesInitiales(profil), { sexe: null });
-    (ids || []).forEach(function (id) { if (REPOSER[id].seule) r[id] = 'oui'; });
+    (ids || []).forEach(function (id) { if (REPOSER[id].seule) r[id] = REPOSER[id].ouvre; });
     return r;
   }
-  // Le refus d'une question posée seule est une réponse (« Non ») : le brouillon qui la porte, ou `null` (les autres questions se passent sans rien écrire).
-  function reponsesDuRefus(id, rep) { return REPOSER[id].seule ? appliquerChoix(rep, id, 'non') : null; }
+  // Une question posée seule se répond sur sa carte : le brouillon qui porte cette réponse, ou `null` (les autres questions n'ont que leur écran, et se passent sans rien écrire).
+  function reponsesDeLaCarte(id, rep) { return REPOSER[id].seule ? appliquerChoix(rep, id, REPOSER[id].reponse) : null; }
 
   function ecranSexe(etat) {
     return {
@@ -1583,13 +1576,15 @@
     vue.progression = total > 1 ? { rang: rang, total: total, pourcent: Math.round(100 * (rang + 1) / total) } : null;
     vue.bouton = { libelle: etat.modifier ? 'Enregistrer' : rang === total - 1 ? 'Terminer' : 'Continuer', actif: ecranRepondu(id, rep) };
     vue.passer = etat.modifier ? null : q.refus || null;
+    // « Mon sport principal » : la suite montre l'avant / après, quand il peut y en avoir un.
+    if (id === SPORT && !etat.modifier) vue.bouton.libelle = AutreSport().changeLesSeances(AutreSport().sportDuBrouillon(rep)) && !garderSesSeries(rep) ? 'Voir ce qui change' : 'Enregistrer';
     return vue;
   }
 
   var api = {
     SEXE: SEXE, SPORT: SPORT, REPOSER: REPOSER, questionManque: questionManque, questionsAReposer: questionsAReposer, questionsVues: questionsVues, questionsRemises: questionsRemises, cleDeQuestion: cleDeQuestion,
     questionsPassees: questionsPassees, motsDesQuestions: motsDesQuestions, phraseDesQuestionsRemises: phraseDesQuestionsRemises,
-    QUESTIONS_NOTEES: QUESTIONS_NOTEES, REFUS_NOTE: REFUS_NOTE, QUESTIONS_ECARTEES: QUESTIONS_ECARTEES, reponsesAReposer: reponsesAReposer, reponsesDuRefus: reponsesDuRefus, apresSaisie: apresSaisie,
+    QUESTIONS_NOTEES: QUESTIONS_NOTEES, REFUS_NOTE: REFUS_NOTE, QUESTIONS_ECARTEES: QUESTIONS_ECARTEES, reponsesAReposer: reponsesAReposer, reponsesDeLaCarte: reponsesDeLaCarte, garderSesSeries: garderSesSeries, apresSaisie: apresSaisie,
     ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, depuisDe: depuisDe, SALLE: SALLE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,
     seriesRecentes: seriesRecentes, phraseDeLaSalle: phraseDeLaSalle, phraseDeLaPremiereSeance: phraseDeLaPremiereSeance,
     TOI: TOI, BUT: BUT, DEPART: DEPART, TRACTIONS: TRACTIONS, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT, VOLUME: VOLUME, ISOLATIONS: ISOLATIONS, SUPERSETS: SUPERSETS,

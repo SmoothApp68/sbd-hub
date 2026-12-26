@@ -562,6 +562,13 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
       expect([s.ta_priorite.ops, s.ta_priorite.fin, s.ta_priorite_muscles]).toEqual([[], 'k', { mollets: { non: 'Mon programme' } }]);
       expect([P.enCours(cartes, ['tractions'], service) !== null, P.enCours(s, ['tractions'], service), P.musclesEnCours(s, service)]).toEqual([true, null, {}]);
     });
+    test('⚠️ DISCRIMINANT R169-1 — le programme d’avant revient : chaque priorité retrouve son début et son nombre de départ, et `fin` ne vaut plus', () => {
+      const J = globalThis.THJournalSeances, s = P.sansLesSeances(cartes, null, 'k');
+      expect(P.reprendre(s, J.retenir(cartes, 'sport'))).toEqual(cartes);
+      const bras = { ta_priorite: { r: 'tard', le: 'j' }, ta_priorite_muscles: { bras: { le: 'j', n: 6, ops: [{ r: 'a' }] } } };
+      expect(P.reprendre(P.sansLesSeances(bras, null, 'k'), J.retenir(bras, 'sport'))).toEqual(bras);
+      expect(P.reprendre(s, {})).toBe(s);
+    });
     test('⚠️ DISCRIMINANT — `fin` s’écrit quand la DERNIÈRE séance sort, pas avant ; un « tard » le garde à côté', () => {
       const un = P.sansLesSeances(cartes, ['b'], 'k'), deux = P.sansLesSeances(un, ['a'], 'k2');
       expect([un.ta_priorite.fin, deux.ta_priorite]).toEqual([undefined, { r: 'oui', cle: 'tractions', le: 'j', n: 1, ops: [], fin: 'k2' }]);

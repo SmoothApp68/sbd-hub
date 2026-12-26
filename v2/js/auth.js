@@ -314,6 +314,7 @@
     if (/email_address_invalid|unable to validate email|invalid format/i.test(tout)) return 'Cette adresse e-mail ne semble pas valide.';
     if (/invitation_requise/i.test(tout)) return 'On entre sur invitation, et celle-ci ne marche plus. Demandes-en une autre.';
     if (/signup_disabled|signups? not allowed|signups? (are )?disabled/i.test(tout)) return 'Les inscriptions sont fermées pour le moment.';
+    if (/\bhook/i.test(tout)) return 'Ton compte n’a pas pu se créer. Réessaie dans quelques minutes.';   // le contrôle d'invitation du serveur en panne (v2_196)
     if (/error sending|sending (confirmation|recovery|magic)|unexpected_failure/i.test(tout)) return 'L’e-mail n’a pas pu partir. Réessaie dans quelques minutes.';
     if (/session_not_found|session missing|jwt expired|refresh_token_not_found|invalid refresh token/i.test(tout)) return 'Ta session a expiré. Connecte-toi de nouveau.';
     return null;

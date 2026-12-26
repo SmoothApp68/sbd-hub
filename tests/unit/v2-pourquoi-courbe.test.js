@@ -64,17 +64,17 @@ describe('2 — les mots', () => {
     expect(n(f.raison)).toBe('Tu es à 10 reps. À ' + lecture.seuil.reps + (lecture.seuil.partout ? ' partout' : '') + ', j’essaie ' + (lecture.seuil.approchee ? '≈ ' : '') + n(Mo.charge(lecture.seuil.vers)) + ' à la dernière série.');
     expect(n(f.suite)).toBe('Si tu fais tes reps : 12 la prochaine fois.');
     expect(f.courbe.points.map((p) => [p.quoi, n(p.repsDites)])).toEqual([['passe', '× 9'], ['passe', '× 10'], ['passe', '× 10'], ['jour', '× 11'], ['ensuite', '× 12']]);
-    expect(f.courbe.points[0].jour).toBe('27 nov.');
+    expect(f.courbe.points[0].jour).toBe('27\u00a0nov.');
     // Plus de reps, plus haut (y plus petit) ; la charge ne se redit qu'au changement et aujourd'hui.
     expect(f.courbe.points[3].y).toBeLessThan(f.courbe.points[2].y);
     expect(f.courbe.points.map((p) => p.dire !== null)).toEqual([true, false, false, true, false]);
   });
-  test('un poids plus lourd qui passe mal : moins lourd aujourd’hui, et la personne peut garder sa charge', () => {
-    const { f, k } = jouer([seance('a', jour(14), [[60, 9], [60, 9], [60, 9]]), seance('b', jour(7), [[70, 4], [70, 4], [70, 3]])]);
-    expect(k.ligne.charge).toBeLessThan(70);
+  test('bien trop peu de reps la dernière fois : moins lourd aujourd’hui, et la personne peut garder sa charge', () => {
+    const { f, k } = jouer([seance('a', jour(14), [[60, 9], [60, 9], [60, 9]]), seance('b', jour(7), [[60, 5], [60, 4], [60, 4]])]);
+    expect(k.ligne.charge).toBeLessThan(60);
     expect(n(f.question)).toMatch(/^Pourquoi (≈ )?[\d,]+ kg, moins lourd \?$/);
-    expect(n(f.raison)).toMatch(/^La dernière fois, .* à 70 kg, et je vise 9 à 12 : un peu trop lourd\. Je baisse pour que tu y sois\.$/);
-    expect(n(f.suite)).toMatch(/Tu préfères garder 70 kg aujourd’hui \? Écris-le dans ta série\.$/);
+    expect(n(f.raison)).toMatch(/^La dernière fois, .* à 60 kg, et je vise 9 à 12 : un peu trop lourd\. Je baisse pour que tu y sois\.$/);
+    expect(n(f.suite)).toMatch(/Tu préfères garder 60 kg aujourd’hui \? Écris-le dans ta série\.$/);
   });
   test('sans raison écrite (consigne silencieuse) : le paragraphe du calcul, ni courbe ni suite', () => {
     const f = P.feuille({ slug: 'x', consigne: { etat: 'silence', n: 3 }, lecture: null, plan: null, pourquoi: { etat: 'Rien avant aujourd’hui.' }, exercice: null, reglage: 'normal', debut: AVANT, fini: false, premierPari: null });

@@ -220,10 +220,11 @@
   function proposees(seances) {
     return liste(seances).filter(function (s) { return !!s && liste(s.gestes).some(function (g) { return !!g && g.geste === GESTE; }); }).length;
   }
-  // Une seule fois, après la 3e séance proposée, sans programme en cours. `cartes` : `profiles.cartes_semaine`.
+  // Une seule fois, après la 3e séance proposée, sans programme en cours. `cartes` : `profiles.cartes_semaine`. `dejaDit` : le compte au « Plus tard » du programme de
+  // l'inscription, la même proposition : il en faut trois de plus.
   function carteDuProgramme(x) {
     var n = proposees(x.seances);
-    if (x.enCours || (x.cartes || {})[CARTE] || n < SEANCES_AVANT_PROGRAMME) return null;
+    if (x.enCours || (x.cartes || {})[CARTE] || n - (x.dejaDit || 0) < SEANCES_AVANT_PROGRAMME) return null;
     return { cle: CARTE, tete: 'Tu veux en faire un programme ?',
       fait: 'Tu as fait ' + n + ' séances proposées par le coach. Il peut te préparer une semaine du même genre, et te dire chaque fois quoi faire ensuite. Plus tard, c’est dans Profil, « Mon programme ».',
       oui: 'Voir ce programme', non: 'Non merci' };
@@ -241,7 +242,7 @@
     programmeEnCours: programmeEnCours, tempsPropose: tempsPropose, TEMPS: TEMPS, TEMPS_DEFAUT: TEMPS_DEFAUT, GESTE: GESTE, CARTE: CARTE,
     travailRecent: travailRecent, classer: classer, zoneConseillee: zoneConseillee, etagesDes: etagesDes,
     faitDeLaZone: faitDeLaZone, phraseDesBarres: phraseDesBarres, introDeLaSeance: introDeLaSeance, motsDeLaQuestion: motsDeLaQuestion,
-    carteDuProgramme: carteDuProgramme, manques: manques
+    carteDuProgramme: carteDuProgramme, proposees: proposees, manques: manques
   };
   racine.THSeanceProposee = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

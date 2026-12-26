@@ -1,11 +1,11 @@
 [
  {
   "nom": "ca-1-une-par-jour-oubliee",
-  "fichier": "v2/js/equilibres.js",
-  "ancien": "    if (repondueLe(cartes, jour)) return 'repondue';",
-  "nouveau": "    if (false) return 'repondue';",
+  "fichier": "v2/js/accueil.js",
+  "ancien": "      if (attente && duJour && duJour.cle !== c.cle) continue;",
+  "nouveau": "",
   "unitaires": [
-   "tests/unit/v2-coach-accueil.test.js"
+   "tests/unit/v2-accueil-une-place.test.js"
   ],
   "banc": "seance",
   "sections": [

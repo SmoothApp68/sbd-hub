@@ -17672,7 +17672,7 @@
   // 202 (MOTEUR §9.32) — LE DÉFAUT PRUDENT : « Série au max » quand le ressenti d'un essai est le moins fiable ou que le max est mal connu —
   // un débutant (moins d'un an), 65 ans ou plus (`plus65`, le fait existant, pas un seuil de plus), ou un max estimé tiré d'une série de
   // plus de 5 reps (au-delà, le calcul est moins fiable : Reynolds 2006). Sinon « Viser mon max ». `f` : `{ debutant, plus65, repsDuMax }` ;
-  // un fait inconnu (`null`, un max sans reps connues) ne compte pas. La façon choisie prime toujours (`testModeValide`).
+  // un fait inconnu (`null`, un max sans reps connues) ne compte pas. `repsDuMax` 0 (26/12/2026) : le max est borné par une charge ratée, pas de tentative d'office. La façon choisie prime toujours (`testModeValide`).
   // 27/11/2026 — le BUT lit la fiche : `f.objectif` dont `Modele.specialiteDe(objectif).testParDefaut` vaut `serie` (Forme, population protégée : aucune source
   // ne soutient un max tenté par défaut) donne la série de mesure ; un but inconnu ou absent, la fiche neutre (« Viser mon max »). Seul le défaut change.
   var TEST_REPS_FIABLES_MAX = 5;
@@ -17682,6 +17682,7 @@
     if (o.plus65 === true) return 'plus65';
     if (Modele().specialiteDe(o.objectif).testParDefaut === TEST_MODE_SERIE) return 'but';
     var r = nombre(o.repsDuMax);
+    if (r === 0) return 'rate';
     if (r !== null && r > TEST_REPS_FIABLES_MAX) return 'reps';
     return null;
   }
@@ -17703,6 +17704,9 @@
     } else if (raison === 'plus65') {
       cle = 'test.defaut.age';
       texte = 'À partir de ' + nombreFr(AGE_PLAFOND_BAS, c) + ' ans, le coach propose une série de mesure. Tu peux viser ton max si tu le connais.';
+    } else if (raison === 'rate') {
+      cle = null;
+      texte = 'Tu n’as pas encore tenu ' + enKg(o.chargeDuMax, c) + ' : le coach propose une série de mesure plutôt qu’une tentative. Tu peux viser ton max si tu le connais.';
     } else {
       cle = 'test.defaut.reps';
       var k = nombre(o.chargeDuMax), m = nombre(o.max), r = nombre(o.repsDuMax);
@@ -17849,7 +17853,7 @@
   function phraseSansEssai(nom, source, reference) {
     var t = nom + DEUX_POINTS + 'pas d’essai cette semaine.';
     var c = source ? nombre(source.charge) : null, r = source ? nombre(source.reps) : null;
-    if (c === null || r === null || !source.date) return t;
+    if (c === null || r === null || r === 0 || !source.date) return t;
     var d = quand(source.date, reference, false, regle('test.source_le'));
     if (!d) return t;
     return t + ' Ta force estimée vient de ' + chargeFois(c, r, regle('test.source')) + ', ' + d +
@@ -17925,7 +17929,7 @@
   }
   // Le « Pourquoi ». `f` : { mode, max, pariCharge, serie }. Aucun chiffre écrit à la main (I26) : les rangs se disent en mots.
   function pourquoiTest(f) {
-    var t = 'Ton max estimé est d’environ ' + enKg(f.max, regle('test.max')) + '. ' + phraseDuBruit(f.max);
+    var t = 'Ton max estimé du moment est d’environ ' + enKg(f.max, regle('test.max')) + '. ' + phraseDuBruit(f.max);
     if (f.mode === TEST_MODE_MAX) {
       t += 'Le premier essai à ' + nombreFr(TEST_ESSAI_1, regle('test.pct1')) + INSECABLE + '% te met en confiance, le deuxième à ' +
         nombreFr(TEST_ESSAI_2, regle('test.pct2')) + INSECABLE + '% confirme, le troisième va chercher le record.';
@@ -17981,10 +17985,11 @@
   //   1. la fenêtre : les `TEST_FENETRE_JOURS` jours qui finissent à la DERNIÈRE séance de l'exercice (coachs : 2 à 6 semaines, jamais 3 à 4 mois) ;
   //   2. la meilleure preuve de la fenêtre : le calcul d'une série de 3 à 10 reps, ou une série de 1 ou 2 reps lue à sa réserve notée (`maxDuJour`).
   //      Sans effort noté, ou à « 3 ou + », elle ne prouve que ce qui a été fait : réserve 0 ;
-  //   3. une LIMITE borne ce qui la précède, la séance même comprise : une charge ratée (0 rep, essai compris), ou 1 ou 2 reps à fond, plus lourde que tout
-  //      ce qui a été tenu jusque-là. Une série faite après elle compte pour elle-même : la personne a pu progresser.
-  // `seances` : `[{ debut, series }]` de l'exercice ; `avant` : l'instant du début (exclu) ; `exo` : sa fiche.
-  // `{ valeur, serie: { charge, reps, date } }` (`serie` : d'où vient le nombre, `null` quand c'est une charge ratée) ou `null`.
+  //   3. une charge plus lourde que tout ce qui a été tenu, quand elle s'arrête là, passe devant les calculs d'avant :
+  //      · 1 ou 2 reps à fond : le max est MESURÉ. Il tient jusqu'à ce que la personne fasse mieux (un meilleur calcul qu'avant, ou cette charge au moins) ;
+  //      · 0 rep (essai compris) : un raté ne parle que de ce jour-là. Il tient jusqu'à ce qu'elle refasse aussi bien qu'avant.
+  // `seances` : `[{ debut, series }]` de l'exercice, les séries dans leur ordre ; `avant` : l'instant du début (exclu) ; `exo` : sa fiche.
+  // `{ valeur, serie: { charge, reps, date } }` (`serie` : d'où vient le nombre ; `reps` 0 : une charge ratée) ou `null`.
   var TEST_FENETRE_JOURS = 42;
   function forceDuMoment(seances, avant, exo) {
     var M = Modele(), fin = new Date(avant).getTime();
@@ -17993,28 +17998,29 @@
       return { debut: h && h.debut, t: h && h.debut ? new Date(h.debut).getTime() : NaN, series: ((h && h.series) || []).filter(function (q) { return M.estTravailOuEssai(q); }) };
     }).filter(function (x) { return x.t < fin && x.series.length > 0; }).sort(function (a, b) { return a.t - b.t; });
     if (!lues.length) return null;
-    var derniere = lues[lues.length - 1].debut, force = null, lourde = 0;
+    var derniere = lues[lues.length - 1].debut, force = null, preuve = 0, lourde = 0, arret = null;   // `preuve` : le meilleur calcul, arrêts ignorés
     lues.forEach(function (x) {
       if (joursCivilsEntre(x.debut, derniere) > TEST_FENETRE_JOURS) return;
-      var limites = [], avantElle = lourde;
       x.series.forEach(function (serie) {
         var c = nombre(serie.charge_kg), r = nombre(serie.reps);
         if (c === null || c <= 0 || r === null || serie.elastique) return;
-        if (r === 0) { limites.push({ charge: c, valeur: c, serie: null }); return; }
+        var d = { charge: c, reps: r, date: x.debut }, plusLourde = c > lourde + 1e-9, q = M.eligibilite1RM(serie, exo), v = null, aFond = false;
+        if (r === 0) {
+          if (plusLourde && force !== null && force.valeur > c + 1e-9) { force = { valeur: c, serie: d }; arret = { rate: true, charge: c }; }
+          return;
+        }
         lourde = Math.max(lourde, c);
-        var q = M.eligibilite1RM(serie, exo), v = null, d = { charge: c, reps: r, date: x.debut };
         if (q.mode === 'projection') v = q.valeur;
         else if (q.mode === 'plancher') {
           var m = Palier().reserveDeSerie(serie);
           v = maxDuJour(c, r, m === null || m > RECUL_MARGE_VISEE ? 0 : m);
-          if (m === 0) limites.push({ charge: c, valeur: v, serie: d });
+          aFond = m === 0;
         }
-        if (v !== null && (force === null || v > force.valeur + 1e-9)) force = { valeur: v, serie: d };
-      });
-      limites.forEach(function (l) {
-        // Plus lourde que tout ce qui est tenu : une charge ratée strictement au-dessus ; une série à fond, elle-même la plus lourde, jamais faite avant.
-        var limite = l.serie === null ? l.charge > lourde + 1e-9 : l.charge >= lourde - 1e-9 && l.charge > avantElle + 1e-9;
-        if (limite && force !== null && force.valeur > l.valeur + 1e-9) force = { valeur: l.valeur, serie: l.serie };
+        if (v === null) return;
+        if (aFond && plusLourde && force !== null && force.valeur > v + 1e-9) { force = { valeur: v, serie: d }; arret = { rate: false, charge: c }; return; }
+        if (arret !== null && (c >= arret.charge - 1e-9 || v > preuve + 1e-9 || (arret.rate && v >= preuve - 1e-9))) arret = null;
+        if (arret === null && (force === null || v > force.valeur + 1e-9)) force = { valeur: v, serie: d };
+        preuve = Math.max(preuve, v);
       });
     });
     return force;

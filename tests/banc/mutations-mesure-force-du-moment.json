@@ -8,10 +8,10 @@
   "unitaires": ["tests/unit/v2-mesure-force-du-moment.test.js"]
  },
  {
-  "nom": "mfm-sans-limite",
+  "nom": "mfm-single-a-fond-oublie",
   "fichier": "v2/js/moteur.js",
-  "ancien": "if (limite && force !== null && force.valeur",
-  "nouveau": "if (false && force !== null && force.valeur",
+  "ancien": "if (aFond && plusLourde && force !== null",
+  "nouveau": "if (false && force !== null",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-mesure-force-du-moment.test.js"]
  },

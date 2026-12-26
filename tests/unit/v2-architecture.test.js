@@ -2414,7 +2414,7 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'seriesDuMaxDuMoment', lecteurs: ['app.js'],
     raison: '202 (MOTEUR §9.32) : les reps remontent avec le nombre ; le plan et la feuille « Semaine de mesure » du Profil les ' +
       'donnent à la MÊME règle (`Moteur.testModeParDefaut`). Un fait, jamais une règle dans l’écran.' },
-  { notion: 'la force du moment (six semaines finissant à la dernière séance ; la meilleure preuve ; une limite borne ce qui la précède)', pr: 'correctif 26/12/2026',
+  { notion: 'la force du moment (six semaines finissant à la dernière séance ; la meilleure preuve ; à fond tient jusqu’à mieux, un raté jusqu’à aussi bien)', pr: 'correctif 26/12/2026',
     module: 'moteur.js', fonction: 'forceDuMoment', lecteurs: ['faits.js'],
     raison: 'delta 2026-12-26-mesure-force-du-moment : une règle, une fonction. `Modele.recordsDeLExercice(...).unRM` reste le record de toute la vie.' },
   { notion: 'le max mesuré par une semaine de mesure (prioritaire 90 jours sur l’estimation)', pr: '193-U4',

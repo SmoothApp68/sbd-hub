@@ -76,10 +76,10 @@ describe('une limite borne ce qui la précède', () => {
     expect(essai1(v)).toBe(157.5);
     expect(force(v).serie).toMatchObject({ charge: 172.5, reps: 1 });
   });
-  test('100 × 5, puis 112,5 raté, en travail ou en essai : jamais au-dessus de 112,5, et aucune série ne « donne » ce max', () => {
+  test('100 × 5, puis 112,5 raté, en travail ou en essai : jamais au-dessus de 112,5, et le nombre vient de la charge ratée', () => {
     [null, ESSAI].forEach((t) => {
       const f = force(vie([20, [100, 5]], [3, [112.5, 0, null, t]]));
-      expect(f).toEqual({ valeur: 112.5, serie: null });
+      expect(f).toMatchObject({ valeur: 112.5, serie: { charge: 112.5, reps: 0 } });
     });
   });
   test('un raté ou une série à fond à une charge déjà tenue (fatigue, jour sans) ne borne rien', () => {
@@ -88,8 +88,29 @@ describe('une limite borne ce qui la précède', () => {
     expect(kg(vie([20, [100, 5]], [3, [100, 1, 'reste_0']]))).toBe(116.7);
     expect(kg(vie([3, [100, 1, 'reste_0'], [105, 4]]))).toBe(119);
   });
-  test('une série faite APRÈS la limite compte pour elle-même', () => {
+  test('⚠️ DISCRIMINANT : un max mesuré à fond tient quand la personne refait sa séance d’avant ; il cède à mieux', () => {
+    const v = vie([30, [165, 6]], [8, [172.5, 1, 'reste_0']], [2, [165, 6]]);
+    expect(kg(v)).toBe(172.5);
+    expect(essai1(v)).toBe(157.5);
+    expect(kg(vie([30, [80, 8]], [8, [90, 1, 'reste_0']], [2, [80, 8]]))).toBe(90);
+    expect(kg(vie([30, [165, 6]], [8, [172.5, 1, 'reste_0']], [2, [170, 6]]))).toBe(204);
+    expect(kg(vie([30, [165, 6]], [8, [172.5, 1, 'reste_0']], [2, [177.5, 1]]))).toBe(177.5);
+  });
+  test('un raté ne parle que de ce jour-là : refaire aussi bien qu’avant le lève, faire moins bien non', () => {
+    expect(kg(vie([14, [100, 10]], [7, [102.5, 0]]))).toBe(102.5);
+    expect(kg(vie([14, [100, 10]], [7, [102.5, 0]], [2, [100, 10]]))).toBe(133.3);
+    expect(kg(vie([14, [100, 10]], [7, [102.5, 0]], [2, [100, 8]]))).toBe(102.5);
     expect(kg(vie([40, [100, 5]], [35, [112.5, 0]], [2, [110, 5]]))).toBe(128.3);
+  });
+  test('⚠️ DISCRIMINANT (R184-1) : 1 ou 2 reps à fond à une charge déjà tenue plus longtemps juste avant : de la fatigue, pas une mesure', () => {
+    const v = vie([9, [135, 6]], [2, [140, 5], [140, 4], [140, 2, 'reste_0']]);
+    expect(kg(v)).toBe(163.3);
+    expect(essai1(v)).toBe(150);
+  });
+  test('la même lecture dans une séance : une meilleure série après le raté, ou après le single, compte', () => {
+    expect(kg(vie([21, [100, 5]], [5, [112.5, 0], [105, 5], [105, 5]]))).toBe(122.5);
+    expect(kg(vie([5, [140, 1, 'reste_0'], [120, 8], [120, 8]]))).toBe(152);
+    expect(kg(vie([20, [100, 5]], [5, [105, 5], [105, 5], [107.5, 0]]))).toBe(107.5);
   });
   test('un raté seul ne donne pas de max', () => { expect(force(vie([3, [100, 0]]))).toBeNull(); });
 });
@@ -105,6 +126,19 @@ describe('sans rien de récent, pas d’essai', () => {
   });
   test('un vieux record et des séries longues récentes : pas d’essai sur le vieux record', () => {
     expect(force(vie([900, [150, 5]], [3, [60, 15]]))).toBeNull();
+  });
+});
+
+describe('un max borné par un raté : une série de mesure d’office, et sa phrase', () => {
+  test('le défaut est « Série au max », jamais une tentative ; la façon choisie prime toujours', () => {
+    expect(M.testModeParDefaut({ repsDuMax: 0 })).toBe(M.testModeParDefaut({ debutant: true }));
+    expect(M.testModeParDefaut({ repsDuMax: 5 })).not.toBe(M.testModeParDefaut({ repsDuMax: 0 }));
+    const f = M.testPhraseDuDefaut({ repsDuMax: 0, chargeDuMax: 112.5, max: 112.5 });
+    expect(f.raison).toBe('rate');
+    expect(f.texte.replace(/[\u00a0\u202f]/g, ' ')).toMatch(/^Tu n’as pas encore tenu 112,5 kg : le coach propose une série de mesure/);
+  });
+  test('la phrase d’une barre sans essai ne cite jamais « × 0 »', () => {
+    expect(M.phraseSansEssai('Squat', { charge: 112.5, reps: 0, date: '2026-04-18' }, '2026-11-16')).not.toMatch(/0/);
   });
 });
 

@@ -74,7 +74,7 @@ describe('95 — l’année pleine (2026 contre 2025)', () => {
   });
   test('les tonnes, l’objet de l’échelle, mois par mois', () => {
     const ici = PLEINE.filter((s) => s.jour >= '2026-01-01');
-    const kg = Bilan.volumeKg([].concat(...ici.map((s) => s.series)));
+    const kg = Bilan.volumeDetail([].concat(...ici.map((s) => s.series))).kg;
     expect(b.tonnes.kg).toBe(kg);
     // BILANS-V2 §1.2 : `elephants` n'existe plus ; l'objet vient de l'échelle (≈ 4 à 10 exemplaires, jamais moins de 2).
     expect(b.tonnes.elephants).toBeUndefined();

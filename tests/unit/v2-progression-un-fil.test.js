@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // 222 — PROGRESSION, UN SEUL FIL : (1) les tonnes et les séries du bloc « mois » du sommaire sont celles de la story
-// (`faits.bilanDePeriode`, plus `Bilan.bilanDuMois`) ; (2) le radar de Volume lit `faits.fenetreDe`, qui rend les mêmes zones
+// (`faits.bilanDePeriode`) ; (2) le radar de Volume lit `faits.fenetreDe`, qui rend les mêmes zones
 // et le même bilan que l'ancien découpage de `local.*` ; (3) la semaine affichée garde ses chiffres.
 
 process.env.TZ = 'Europe/Paris';
@@ -43,14 +43,16 @@ series.forEach((s) => { (parSeance[s.session_id] = parSeance[s.session_id] || []
 const index = Modele.indexerExercices(CATALOGUE);
 const c = { seances, series, exercices: CATALOGUE, seriesDe: (id) => parSeance[id] || [], catalogue: () => index, journal: [] };
 const f = Faits.creer();
+// La référence : une série suit LA DATE DE SA SÉANCE (jamais `created_at`, la date de l'import) ; une série sans séance n'entre nulle part.
+const decouper = (se, sr, fen) => { const g = se.filter((s) => Periode.dans(s.debut, fen)), ids = new Set(g.map((s) => s.id)); return { seances: g, series: sr.filter((x) => ids.has(x.session_id)) }; };
 
 describe('222 — le bloc du mois du sommaire lit la story', () => {
   ['2026-08', '2026-09', '2026-10'].forEach((mois) => {
     test('tonnes et séries de ' + mois + ' : sommaire = story', () => {
-      const ancien = Bilan.bilanDuMois({ mois, seances: f.seancesAvecSeries(c), exercices: CATALOGUE });
+      const duMois = [].concat(...f.seancesAvecSeries(c).filter((s) => Bilan.cleMois(s.debut) === mois).map((s) => s.series));
       const story = f.bilanDePeriode(c, Bilans.periodeDuMois(mois), new Date(2026, 10, 2, 12), { pesees: [], paris: [] });
-      expect(story.tonnes.kg).toBe(ancien.volume_kg);
-      expect(story.reps.series).toBe(ancien.series);
+      expect(story.tonnes.kg).toBe(Bilan.volumeDetail(duMois).kg);
+      expect(story.reps.series).toBe(Semaine.compteSeriesTravail(duMois, CATALOGUE));
       expect(story.tonnes.kg).toBeGreaterThan(0);
     });
   });
@@ -61,7 +63,7 @@ describe('222 — le radar de Volume lit le fait', () => {
     test('fenêtre de ' + jours + ' jours : mêmes zones et même bilan que l’ancien découpage', () => {
       const fen = Periode.fenetres(jours, new Date(2026, 9, 28, 20));
       ['courante', 'precedente'].forEach((cle) => {
-        const d = Periode.decouper(seances, series, fen[cle]);
+        const d = decouper(seances, series, fen[cle]);
         const fait = f.fenetreDe(c, fen[cle]);
         expect(fait.zones).toEqual(Semaine.volumeParZone(d.series, CATALOGUE));
         expect(fait.bilan).toEqual(Semaine.bilanSemaine(d.seances, d.series, CATALOGUE));

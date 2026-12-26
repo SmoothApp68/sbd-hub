@@ -2794,7 +2794,6 @@
     var slugs = exos.map(function (x) { return x && x.exercise_slug; }).filter(Boolean);
     var muscles = [];
     slugs.forEach(function (s) { ((cat[s] && cat[s].muscles_primaires) || []).forEach(function (m) { if (muscles.indexOf(m) < 0) muscles.push(m); }); });
-    var G = racine.THGenerateur, jour = M.jourCivil(seance.debut);
     var debutee = exos.some(function (x) { return (x.series || []).some(function (sr) { return sr && sr.validee_a; }); });
     var b = M.blocDeMobilite({ zones: zones, faites: e.mobiliteFaite || {}, muscles: muscles, slugs: slugs, debutee: debutee });
     var premier = slugs[0], dernier = slugs[slugs.length - 1];
@@ -2834,7 +2833,7 @@
   // « plus léger » de la douleur) ou qui porte un test : `legereDeLaBarre` rend alors `null` et la barre n'est pas proposée.
   function legereDeLaBarre(e, slug, entree) {
     var k = entree && entree.consigne ? entree.consigne : null;
-    if (!k || k.etat === 'silence' || ETATS_TEST_PLAN[k.etat] === true || k.haut || k.repli || k.plusLegere || k.allegee) return null;
+    if (!k || k.etat === 'silence' || ETATS_TEST_PLAN[k.etat] === true || k.haut || k.repli || k.allegee) return null;
     var l = k.ligne, ch = l ? nombre(l.charge) : null, reps = l ? nombre(l.vise) : null;
     if (ch === null || reps === null) return null;
     var cat = (e.catalogue || {})[slug] || {};
@@ -3104,7 +3103,7 @@
         // 253 (X2, MOTEUR §9.40) — « PLUS LÉGER AUJOURD'HUI » (la veille d'une activité dure) : la ligne de la consigne descend (× 0,95, au cran, mêmes
         // reps), la zone ne change pas, la consigne le dit (`veilleLegere`). Une barre déjà allégée (repli, « plus léger » de la reprise) n'en reçoit pas.
         var legereX = barreLegere && barreLegere.slug === slug && barreLegere.legere && coachee && !sansCoachX && !salleEl && c && c.consigne &&
-          !c.consigne.plusLegere && !c.consigne.repli && !c.consigne.allegee ? barreLegere.legere : null;
+          !c.consigne.repli && !c.consigne.allegee ? barreLegere.legere : null;
         if (legereX) {
           c = avecLaChargeDuJour(c, { charge: legereX.charge, vise: legereX.reps },
             { veilleLegere: { charge: legereX.charge, reps: legereX.reps, reserve: legereX.reserve, plan: legereX.plan } });
@@ -3440,7 +3439,7 @@
     var dansLaSeance = ((seance && seance.exercices) || []).some(function (q) { return !!q && cibles.indexOf(q.exercise_slug) >= 0; });
     return { restantes: restantes, dejaLa: dansLaSeance || (ech && ech.dansLaRoutine === true) };
   }
-  // L'essai sur la marche : `{ depart, nomDepart, nom, n, faitesDepart, texte, annuler, repli, fin }`, ou `null` (pas un essai).
+  // L'essai sur la marche : `{ depart, nomDepart, nom, n, texte, annuler, repli, fin }`, ou `null` (pas un essai).
   //   · `texte` : « C'est fait : … », tant que la marche n'a pas de série faite ; `annuler` : « Annuler » à ce moment-là ;
   //   · `repli` : `{ texte, remettre, continuer, reps }` (`Moteur.repliDeLaMarche`), une fois ;
   //   · `fin` : `{ texte, oui, non, reps, routine }` (`Moteur.finDeLaMarche`) : la marche tenue, une routine manuelle, la
@@ -3460,7 +3459,7 @@
     var prec = exos[i - 1];
     var faitesDepart = prec && !prec.essai_marche && prec.exercise_slug === em.depart
       ? (prec.series || []).filter(function (q) { return !!q && S.partEnBase(q) && Mo.estTravail(q); }).length : 0;
-    var out = { depart: em.depart, nomDepart: nomDepart, nom: nom, n: n, faitesDepart: faitesDepart, bas: nombre(em.bas),
+    var out = { depart: em.depart, nomDepart: nomDepart, nom: nom, n: n, bas: nombre(em.bas),
                 texte: null, annuler: null, repli: null, fin: null };
     if (!faites.length) {
       var cE = cat[exo.exercise_slug];
@@ -3858,8 +3857,6 @@
     var cat = e.catalogue && x.slug && Object.prototype.hasOwnProperty.call(e.catalogue, x.slug) ? e.catalogue[x.slug] : {};
     var cs = e.consignes && x.slug && Object.prototype.hasOwnProperty.call(e.consignes, x.slug) ? e.consignes[x.slug] : null;
     var equip = x.materiel || (cat && cat.equipement) || null;
-    var muscles = { prim: cat.muscles_primaires || [], sec: cat.muscles_secondaires || [], stab: cat.muscles_stabilisateurs || [],
-                    equipement: equip, mesure: x.mesure, slug: x.slug };
     var isolation = x.polyarticulaire === false;
     return {
       reglage: plan.reglage, objectif: plan.objectif,
@@ -3905,7 +3902,7 @@
   // poids du corps (`null` ici). Rend `null` (pas un zéro de cette voix) ou `{ iSerie, Ch, d }` (`d.silence` : un contexte muet).
   //   `x.lignes` : les lignes restantes à la date de cette série = celles qui ne sont pas validées, ou qui viennent après elle.
   function zeroDeLaSerie(plan, x, exo, e, seance, gs, travail, i) {
-    var M = Moteur(), V = Voix(), S = Seance(), T = racine.THModele;
+    var M = Moteur(), S = Seance(), T = racine.THModele;
     var k = x.consigne;
     if (!exo || !k) return null;
     var series = exo.series || [];
@@ -4217,7 +4214,6 @@
     if (x.message) return;
     var pris = prises(iSerie).map(function (g) { return g.bouton; });
     var cap = V.capturer(function () { return M.phraseDeRate(d); });
-    var cap2 = V.capturer(function () { return (d.leviers || []).map(function (cle) { return M.boutonDeRate(cle, d); }); });
     var chiffres = { reps: [], garde: [], charge: [] };
     [d.faites, d.visees, d.avant, d.vise, d.n, d.sur].concat(d.fourchette || []).forEach(function (v) { if (nombre(v) !== null) chiffres.reps.push(v); });
     if (d.garde !== undefined) chiffres.garde.push(d.garde);
@@ -4270,7 +4266,7 @@
   // La charge « un cran dessous » choisie, ou `null` : le geste, le fait des paris manqués, et une consigne qui n'est pas déjà aussi légère.
   function cranDessousChoisi(e, seance, slug, c, materiel) {
     var k = c && c.consigne;
-    if (!k || !k.ligne || k.etat === 'silence' || k.repli || k.allegee || k.plusLegere || nombre(k.ligne.charge) === null) return null;
+    if (!k || !k.ligne || k.etat === 'silence' || k.repli || k.allegee || nombre(k.ligne.charge) === null) return null;
     if (reponseAuxParisRates(gestesDuCoach(seance), slug) !== 'cran') return null;
     var fait = e.parisRates && Object.prototype.hasOwnProperty.call(e.parisRates, slug) ? e.parisRates[slug] : null;
     if (!fait) return null;
@@ -4321,7 +4317,7 @@
   // La forme du jour : UNE carte par séance, en tête du premier exercice pas commencé qui suit les exercices terminés qui flanchent.
   function formeDuJourDuPlan(plan, e, seance, gs, resumes) {
     var M = Moteur(), V = Voix();
-    var xs = plan.exercices, exos = seance.exercices || [];
+    var xs = plan.exercices;
     var rep = null;
     gs.forEach(function (g) { if (g.geste === 'forme_ajustee') rep = 'ajuste'; else if (g.geste === 'forme_gardee' && rep === null) rep = 'garde'; });
     var silence = plan.intention === 'entretien' || !!plan.allegee || !!seance.edition || plan.debutant === true || !!plan.semaineDeTest;
@@ -8651,7 +8647,7 @@
     var M = Moteur();
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       var c = x && x.consigne;
-      if (!c || c.etat !== 'reprise_longue' || !c.ligne || c.allegee || c.repli || c.plusLegere || c.veilleLegere || c.cranChoisi || c.alleger) return;
+      if (!c || c.etat !== 'reprise_longue' || !c.ligne || c.allegee || c.repli || c.veilleLegere || c.cranChoisi || c.alleger) return;
       var nom = ' — exercice ' + i + ' (' + x.slug + ') : ';
       var z = M.zoneParCle(c.zone), ch = nombre(c.ligne.charge), vise = nombre(c.ligne.vise), P = nombre(c.palier);
       var marque = c.fondement && c.fondement.reprisePlancher;
@@ -9389,7 +9385,7 @@
       if (k.allegee || k.repli || k.alleger) {
         var attendu = k.allegee ? 'allege' : k.repli ? 'repli' : 'alleger';
         if (v.verbe !== attendu) erreurs.push('I162' + nom + 'une consigne ' + attendu + ' dit « ' + v.verbe + ' »');
-      } else if (k.veilleLegere || k.plusLegere || k.cranChoisi || M.corpsDe(k)) {   // 23/12/2026 : au poids du corps, des bornes et jamais une cible, aucun verbe
+      } else if (k.veilleLegere || k.cranChoisi || M.corpsDe(k)) {   // 23/12/2026 : au poids du corps, des bornes et jamais une cible, aucun verbe
         if (v.verbe !== 'neutre') erreurs.push('I162' + nom + 'une variante du jour dit « ' + v.verbe + ' »');
       } else if (!l || ch === null || P === null) {
         if (v.verbe !== 'neutre' && v.verbe !== 'garde_charge') erreurs.push('I162' + nom + 'sans ligne chiffrée, le verbe est « ' + v.verbe + ' »');
@@ -9612,7 +9608,7 @@
       var f = k.fondement || {};
       var v = x.verbe || null;
       var vise = nombre(k.ligne.vise), ch = nombre(k.ligne.charge), P = nombre(k.palier), niv = nombre(k.niveau);
-      var variante = !!(k.allegee || k.repli || k.alleger || k.veilleLegere || k.plusLegere || k.cranChoisi);
+      var variante = !!(k.allegee || k.repli || k.alleger || k.veilleLegere || k.cranChoisi);
       [['le gris', x.entete && x.entete.gris], ['la tête courte', x.entete && x.entete.court], ['le « Pourquoi »', x.pourquoi && x.pourquoi.etat]].forEach(function (p) {
         if (/Je ne compte pas la dernière série/i.test(norm(p[1]))) erreurs.push(nom + p[0] + ' dit encore « Je ne compte pas la dernière série » : ' + norm(p[1]));
       });
@@ -9830,7 +9826,6 @@
   // Hors périmètre (PR 5b) : la date (sens 3), les régimes à venir (décharge, bloc, zone suivante, pause).
   function verifierAnnonce(plan, erreurs) {
     var norm = racine.THModele.espacesNormaux;
-    var memeC = function (a, b) { return Math.abs(a - b) < 1e-9; };
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       var c = x && x.constat;
       if (!c || typeof c.suite !== 'string' || c.suite === '') return;
@@ -10197,7 +10192,7 @@
       var gestesZ = e && e.seance && Array.isArray(e.seance.gestes) ? e.seance.gestes : [];
       series.forEach(function (sr, j) {
         if (!S.partEnBase(sr)) return;
-        var ch = nombre(sr.charge_kg), reps = nombre(sr.reps);
+        var ch = nombre(sr.charge_kg);
         var estZero = T.estZeroDeTravail(sr);
         var entree = entrees.filter(function (q) { return q.iSerie === j; })[0] || null;
         if (!estZero || lestOuAide) {
@@ -10370,7 +10365,6 @@
     if (!M.estPolyarticulaire({ prim: f.muscles_primaires || [], sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [] })) {
       erreurs.push('I111 — la puissance sur une isolation : ' + pu.slug);
     }
-    var jour = M.jourCivil(e.seance && e.seance.debut);
     if (/gu[ée]ri|soign|ost[ée]opor|diab[èe]t|thérap|therap|maladie|médic(?!in)/i.test(String(pu.texte) + ' ' + String(pu.pourquoi))) {
       erreurs.push('I112 — une promesse médicale dans la phrase de puissance');
     }
@@ -10799,7 +10793,6 @@
     }
     if (e.raccourci) erreurs.push('I97 — un bloc de mobilité dans une séance raccourcie');
     var interdit = /récupération|recuperation|courbature|prévention|prevention/i;
-    var G = racine.THGenerateur, jour = M.jourCivil(plan && e.seance && e.seance.debut);
     var exercicesDe = function (b) { var l = []; (b.zones || []).forEach(function (z) { (z.exercices || []).forEach(function (x) { l.push(x); }); }); return l; };
     var dit = function (t) { if (t && interdit.test(String(t))) erreurs.push('I98 — un mot que le coach ne dit pas : « ' + t + ' »'); };
     if (mob.avant) {

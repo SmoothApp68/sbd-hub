@@ -164,9 +164,6 @@
   --medaille-reflet:#fff3c4; /* le reflet du disque de la médaille */
   --medaille-bord:rgba(255,255,255,.28); /* le liseré clair de la médaille */
   --pastille-bord:rgba(255,255,255,.18); /* le liseré clair d'une pastille d'élément */
-  /* Le social (niveaux d'activité) */
-  --social-n1:#4a3f22; /* niveau 1 */
-  --social-n2:#8a723a; /* niveau 2 */
   /* Le bonhomme des muscles */
   --bh-fond:#10151c; /* fond du dessin et trait de séparation */
   --bh-corps:#1B222C; /* fond d'une zone non travaillée */
@@ -3275,7 +3272,6 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .s-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px}
 .s-cal .s-j{color:var(--texte-2);font-size:12px;padding:2px 0}
 .s-jour{position:relative;min-height:40px;padding:0;display:grid;place-items:center;border-radius:9px;color:var(--texte-2);border:0;background:transparent;font:inherit;min-width:0}
-.s-n1{background:var(--social-n1);color:var(--texte)}.s-n2{background:var(--social-n2);color:var(--fond)}.s-n3{background:var(--medaille);color:var(--fond);font-weight:700}
 .s-sel{outline:2px solid var(--texte);outline-offset:1px}
 .s-lg{display:flex;gap:6px;align-items:center;justify-content:flex-end;color:var(--texte-2);font-size:12px;margin-top:6px}
 .s-lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
@@ -3302,7 +3298,6 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .s-courbe{display:block;margin-top:12px}
 .s-courbe-lui{stroke:var(--donnees);stroke-width:2.5}
 .s-courbe-moi{stroke:var(--medaille);stroke-width:2.5;stroke-dasharray:5 4}
-.s-courbe-lui-nom{fill:var(--texte-2);font-size:12px}.s-courbe-moi-nom{fill:var(--medaille);font-size:12px}
 .s-duo{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:baseline;font-size:14px}
 .s-duo-h{color:var(--texte-2);font-size:12px;overflow-wrap:anywhere}
 .s-duo-v{text-align:right;font-weight:600}

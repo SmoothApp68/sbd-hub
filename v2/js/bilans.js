@@ -10,7 +10,7 @@
 // la période — sinon les faits seuls.
 //
 // ⚠️ IL APPELLE CE QUI EXISTE, IL NE LE REFAIT PAS : la série de travail (`Modele.estTravail`), le volume soulevé
-// (`Bilan.volumeKg`), le compte des séries de travail (`Semaine.compteSeriesTravail`), les séries par muscle
+// (`Bilan.volumeDetail`), le compte des séries de travail (`Semaine.compteSeriesTravail`), les séries par muscle
 // (`Semaine.volumeParMuscle`), l'objet de comparaison du récap
 // (`Bilan.comparaison`), la règle « moins pratiqué » et la comparaison à reps égales de « Ton parcours »
 // (`Parcours.pratique`, `Parcours.aRepsEgales`). L'entrée est assemblée par le module des faits

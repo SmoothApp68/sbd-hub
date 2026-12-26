@@ -182,11 +182,11 @@ describe('faux-social — les cercles, le compte privé, le blocage (v2_078)', (
     expect(f.etat.abonnements[0].statut).toBe('accepte');
     expect(f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-leo', suivi: 'u-pub' }).status).toBe(403);
   });
-  test('le tonnage = Bilan.volumeKg : travail seul, charge > 0, reps > 0 (ni chauffe, ni dégressive, ni aide)', () => {
+  test('le tonnage = Bilan.volumeDetail : travail seul, charge > 0, reps > 0 (ni chauffe, ni dégressive, ni aide)', () => {
     const f = decor();
     const Bilan = global.THBilan;
     expect(f.tonnage('leo-1')).toBe(400);
-    expect(f.tonnage('leo-1')).toBe(Bilan.volumeKg(f.etat.sets.filter((t) => t.session_id === 'leo-1')));
+    expect(f.tonnage('leo-1')).toBe(Bilan.volumeDetail(f.etat.sets.filter((t) => t.session_id === 'leo-1')).kg);
   });
   test('à sens unique : calendrier oui, détail NON ; mutuel : détail, sans RPE ni ressenti', () => {
     const f = decor();

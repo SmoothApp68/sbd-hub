@@ -4,9 +4,8 @@
  * Ce que ce fichier prouve :
  *   · la comparaison rend, règle pour règle, ce que rend `fixtures/comparaison71.py` : ses dix cas, et 1 000 cas
  *     tirés une fois de la référence (`fixtures/cas-71-comparaison.json`) ; la même séance donne le même objet ;
- *   · le compte des paris, extrait de `bilanDuMois`, rend les mêmes vérifiés et tenus que la boucle d'avant ;
- *     le bilan du mois ne change pas d'un chiffre ;
- *   · `phraseParis` : les chiffres tels quels pour le récap, « ramenée à 10 » pour le bilan, inchangé ;
+ *   · le compte des paris, rend les mêmes vérifiés et tenus que la boucle d'avant son extraction ;
+ *   · `phraseParis` : les chiffres tels quels jusqu'à 9 paris, « ramenée à 10 » ensuite ;
  *   · les faits du récap, sur une séance d'exemple : séries, volume, muscles, records (avec la phrase de la
  *     médaille), paris (« 9, 9, 8, 7 · visé 9 »), lignes par exercice ; un bloc sans matière n'a pas de données.
  */
@@ -75,7 +74,7 @@ describe('71 — la comparaison (règle pour règle `comparaison71.py`)', () => 
 });
 
 describe('71 — les paris : un compte, deux lecteurs', () => {
-  // LA BOUCLE D'AVANT L'EXTRACTION, recopiée de `bilanDuMois` (bilan.js, 69) : la référence.
+  // LA BOUCLE D'AVANT L'EXTRACTION, recopiée de l'ancien bilan du mois (bilan.js, 69) : la référence.
   function avantExtraction(paris, mois) {
     let verifies = 0, tenus = 0;
     (paris || []).forEach((q) => {
@@ -108,26 +107,16 @@ describe('71 — les paris : un compte, deux lecteurs', () => {
     expect(Bilan.compterParis(PARIS, (q) => Bilan.cleMois(q.date) === '2026-09')).toEqual({ verifies: 5, tenus: 3 });
   });
 
-  // 124 (audit du 16/10/2026, 04 #14) — les paris du mois n'ont plus qu'un fil, celui de la période (`bilan.coach`,
-  // `THBilans`) : le bilan du mois ne les compte plus ; la boucle commune rend toujours les chiffres d'avant.
-  test('⚠️ 124 — le bilan du mois ne compte plus les paris ; la boucle commune, les mêmes chiffres qu’avant', () => {
-    const b = Bilan.bilanDuMois({ mois: '2026-09', seances: [], paris: PARIS, exercices: [] });
-    expect(b).not.toHaveProperty('paris_verifies');
-    expect(b).not.toHaveProperty('paris_tenus');
-    expect(Bilan.compterParis(PARIS, (q) => Bilan.cleMois(q.date) === '2026-09')).toEqual(avantExtraction(PARIS, '2026-09'));
-  });
-
   test('⚠️ tenu = observé ≥ prédit (égal compte), pas observé > prédit', () => {
     expect(Bilan.compterParis([{ predite: 10, observee: 10 }])).toEqual({ verifies: 1, tenus: 1 });
     expect(Bilan.compterParis([{ predite: 10, observee: 9 }])).toEqual({ verifies: 1, tenus: 0 });
   });
 
-  test('`phraseParis` : tels quels pour le récap ; le bilan, inchangé (ramené à 10)', () => {
-    expect(Bilan.phraseParis(16, 14, { telsQuels: true })).toBe('Sur 16 paris vérifiés, le coach en a tenu 14.');
+  test('`phraseParis` : tels quels jusqu’à 9, ramenés à 10 ensuite', () => {
     expect(Bilan.phraseParis(16, 14)).toBe('Sur 10 paris vérifiés, le coach en a tenu 9.');
     expect(Bilan.phraseParis(7, 6)).toBe('Sur 7 paris vérifiés, le coach en a tenu 6.');
-    expect(Bilan.phraseParis(1, 1, { telsQuels: true })).toBe('Sur 1 pari vérifié, le coach en a tenu 1.');
-    expect(Bilan.phraseParis(0, 0, { telsQuels: true })).toBeNull();
+    expect(Bilan.phraseParis(1, 1)).toBe('Sur 1 pari vérifié, le coach en a tenu 1.');
+    expect(Bilan.phraseParis(0, 0)).toBeNull();
   });
 });
 

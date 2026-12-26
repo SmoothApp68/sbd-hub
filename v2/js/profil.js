@@ -2906,15 +2906,6 @@
     return nom;
   }
 
-  // L'élastique au cran au-dessus (`sens` = +1, plus dur) ou en dessous (−1) ; `null` au bout de la liste.
-  function cranElastique(fiche, salle, nom, sens) {
-    var cv = chargesVirtuelles(fiche, listeDe(fiche, salle));
-    if (!Object.prototype.hasOwnProperty.call(cv, nom)) return null;
-    var cible = cv[nom] + sens;
-    var noms = Object.keys(cv);
-    for (var i = 0; i < noms.length; i++) if (cv[noms[i]] === cible) return noms[i];
-    return null;
-  }
   // Ce qui part en base pour une série notée par nom : `elastique` = le nom ; `charge_kg` = −kg déclaré d'une aide
   // (un grand élastique), sinon `NULL` — toujours `NULL` en résistance.
   function ecrireSerie(fiche, salle, nom, reps) {
@@ -3285,7 +3276,7 @@
     // 132 (MOTEUR §10 ter) — les élastiques par leur nom (la référence `elastiques132.py`).
     listeDe: listeDe, parNom: parNom, chargesVirtuelles: chargesVirtuelles, rattacherElastique: rattacherElastique,
     elastiqueDeSerie: elastiqueDeSerie, chargePourLeMoteur: chargePourLeMoteur, salleElastique: salleElastique,
-    cranElastique: cranElastique, ecrireSerie: ecrireSerie, meilleurElastique: meilleurElastique,
+    ecrireSerie: ecrireSerie, meilleurElastique: meilleurElastique,
     seriesPourLeMoteur: seriesPourLeMoteur, seancesPourLeMoteur: seancesPourLeMoteur, elastiqueRetireDe: elastiqueRetireDe
   };
 

@@ -425,11 +425,10 @@
   // ══ LES CATÉGORIES D'ACTIVITÉ (17/12/2026, décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ») ══════════
   // UNE seule lecture, ici : la catégorie d'un exercice se déduit de sa `nature` et de sa `mesure` du catalogue (jamais d'une liste
   // de noms) ; ce qui est PRINCIPAL pour une personne se lit dans la fiche de spécialité (`categoriesPrincipales`), pour son objectif
-  // ET pour ses objectifs en entretien. Le bilan lit ces deux fonctions : une catégorie hors objectif a sa page (`faits.activitesHorsObjectif`)
-  // et ne prend pas de place au premier plan des médailles ; aucun cas à part pour le cardio.
+  // ET pour ses objectifs en entretien. Le bilan lit ces deux fonctions : une catégorie hors objectif
+  // ne prend pas de place au premier plan des médailles ; aucun cas à part pour le cardio.
   //   force (nature force) · sorties (cardio, mesure distance_temps : course, vélo, randonnée, natation…) · sports (cardio, mesure temps :
   //   escalade, tennis, boxe…) · figures (habileté : front lever, muscle-up…) · mobilité (yoga, étirements, pilates).
-  var CATEGORIES_D_ACTIVITE = Object.freeze(['force', 'sorties', 'sports', 'figures', 'mobilite']);
   function categorieDActivite(exo) {
     var n = exo && exo.nature;
     if (n === 'cardio') return exo.mesure === 'distance_temps' ? 'sorties' : 'sports';
@@ -5143,7 +5142,7 @@
     specialiteDe: specialiteDe,
     suiteDeLAnnee: suiteDeLAnnee,
     REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, PROPRIETES: PROPRIETES, RELAIS: RELAIS, proprietesDe: proprietesDe, pasDOffice: pasDOffice, listePourElle: listePourElle, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS,
-    CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
+    categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,
     restPauseDe: restPauseDe,

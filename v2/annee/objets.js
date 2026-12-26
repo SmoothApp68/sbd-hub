@@ -1,7 +1,7 @@
 // LES OBJETS EN FONTE ET EN ACIER, communs aux écrans : disque, matière gravée, fonte moulée, acier tourné (vraies proportions : 1 unité = 10 cm)
 var Objets = (function () {
   // kg : [rayon, épaisseur]
-  var TAILLE = { 25: [2.25, .5], 20: [2.25, .44], 15: [2.0, .4], 10: [1.62, .36], 5: [1.25, .32], 2.5: [1.0, .26], 1.25: [.8, .2], 1: [.75, .18], .5: [.65, .15] };
+  var TAILLE = { 25: [2.25, .5], 20: [2.25, .44], 15: [2.0, .4], 10: [1.62, .36], 5: [1.25, .32], 2.5: [1.0, .26], 1.25: [.8, .2], 1: [.75, .18], .5: [.65, .15], .25: [.56, .12] };
   var TROU = .262, moule = {}, corps = {}, relief = {};
   var acier = new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 1, roughness: .2 });
   function nombre(x) { return String(x).replace('.', ','); }

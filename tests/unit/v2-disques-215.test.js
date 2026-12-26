@@ -4,7 +4,7 @@ const Moteur = require('../../v2/js/moteur.js');
 const Profil = require('../../v2/js/profil.js');
 
 describe('215 — Mes disques depuis la feuille « Disques »', () => {
-  const profil = { ma_salle: null };
+  const profil = { ma_salle: { disques_absents: [1, 0.5, 0.25] } };   // une salle qui a des 25 et des 15
   test('griser le 25 : 130 kg se charge en 20 + 20 + 15 par côté', () => {
     const champs = Profil.champsDisque(profil, 25);
     expect(champs).not.toBeNull();

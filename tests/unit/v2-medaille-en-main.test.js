@@ -118,3 +118,16 @@ describe('la fenêtre', () => {
     expect(SHELL).not.toContain("'./js/medaille-scene.js'");
   });
 });
+
+test('⚠️ changer de compte médaille ouverte : le cadre 3D s’arrête et rien du compte d’avant ne reste dans la page', () => {
+  const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const fonction = /\n  var medaillePosee = null;\n  function lacherLaMedaille\(\) \{[\s\S]*?\n  \}/.exec(app)[0];
+  const contenu = { textContent: 'Squat, 130 kg × 4' };
+  let fermee = 0;
+  const lacher = new Function('$', 'fermer', fonction + '\nmedaillePosee = { fermer: fermer }; return lacherLaMedaille;')(() => contenu, () => { fermee++; });
+  lacher(); lacher();
+  expect([fermee, contenu.textContent]).toEqual([1, '']);
+  // `apresVoile` est vidé juste avant : la fermeture de la fenêtre ne peut plus le faire.
+  expect(app).toMatch(/apresVoile = null;[^\n]*lacherLaMedaille\(\);[^\n]*fermerVoile\(\);/);
+  expect(app).toContain('ouvrirVoile(noeud, lacherLaMedaille)');
+});

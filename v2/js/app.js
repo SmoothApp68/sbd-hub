@@ -246,7 +246,7 @@
     // 23/12/2026 — LES ÉCRANS EN COURS : ce que la personne avait ouvert, tapé, choisi ou photographié. L'aperçu d'un import
     // Hevy survivait : le compte suivant le voyait, et pouvait l'importer chez lui. La feuille ouverte se ferme SANS sa suite
     // (`apresVoile` redessinerait un écran dont les données viennent de partir).
-    apresVoile = null; fermerVoile(); feuille = null; feuilleProfil = null;
+    apresVoile = null; lacherLaMedaille(); fermerVoile(); feuille = null; feuilleProfil = null;
     fichierPret = null; etatExport = '';   // l'export préparé contient tout le compte qui part
     importHevy = null; importDuQuestionnaire = null; chargesDeDepartDuQuestionnaire = []; memoMinutesIsolations = null;
     construit = null; retrouver = null; enRoutine = null; propose = null; duplication = null; renommage = null; brouillonLocal = null;
@@ -7020,6 +7020,15 @@
   function medailleDejaPrise() {
     try { return racine.localStorage.getItem(CLE_MEDAILLE_PRISE) === '1'; } catch (e) { return false; }
   }
+  // La médaille ouverte (`Medaille.poser`), ou null. Au changement de compte, `apresVoile` est vidé avant la fermeture : le cadre 3D et les mots
+  // du compte d'avant se retirent donc ici, appelé aux deux endroits.
+  var medaillePosee = null;
+  function lacherLaMedaille() {
+    if (medaillePosee === null) return;
+    medaillePosee.fermer();
+    medaillePosee = null;
+    $('medaille-contenu').textContent = '';
+  }
   function prendreLaMedaille(x) {
     var r = x.record, noeud = $('medaille');
     try { racine.localStorage.setItem(CLE_MEDAILLE_PRISE, '1'); } catch (e) { /* l'indice reviendra */ }
@@ -7031,14 +7040,13 @@
     // Au dos, la valeur seule : « Avant : 142,5 kg × 4, le 3 oct. » se grave « 142,5 kg × 4 ».
     var valeur = /^Avant\s:\s(.+?), /.exec(avant || '');
     noeud.classList.add('voile-page');
-    var posee = null;
-    ouvrirVoile(noeud, function () { if (posee) posee.fermer(); });
+    ouvrirVoile(noeud, lacherLaMedaille);
     var hote = Rendu.rendreMedaille($('medaille-contenu'), { nom: r.nom, mesure: r.mesure, types: x.types, date: x.date, avant: avant }, {
-      surRetourner: function () { posee.retourner(); },
+      surRetourner: function () { medaillePosee.retourner(); },
       surSeance: function () { fermerVoile(); afficherDetail(x.seanceId); },
       surFermer: fermerVoile
     });
-    posee = Medaille.poser(hote, [Medaille.devant(r.mesure),
+    medaillePosee = Medaille.poser(hote, [Medaille.devant(r.mesure),
       Medaille.derriere(r.nom.length < 15 ? [r.nom] : Rendu.enDeuxLignes(r.nom), Modele.jourMois(new Date(r.debut)), valeur ? valeur[1] : null)]);
   }
 

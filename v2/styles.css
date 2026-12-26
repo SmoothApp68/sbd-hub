@@ -2585,7 +2585,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .en-3d .medaille-3d{visibility:visible}
 .en-3d .medaille-plate{visibility:hidden}
 .medaille-tourner{align-self:center;min-height:44px;padding:0 var(--e3);background:none;border:0;color:var(--texte-2);font:400 14px var(--pile);cursor:pointer}
-.medaille-nom{margin:0;font:800 24px/1.1 var(--pile-c)}
+.medaille-nom{margin:0;font:800 22px/1.1 var(--pile-c)}
 .medaille-serie{margin:var(--e1) 0;font-size:16px}
 .medaille-avant{margin:var(--e1) 0 0;font-size:14px;color:var(--texte-2)}
 .medaille-seance{min-height:48px;margin-top:var(--e4);background:none;border:1px solid var(--trait);border-radius:var(--r-bouton);color:var(--texte);font:600 15px var(--pile);cursor:pointer}

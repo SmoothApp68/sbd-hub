@@ -1,6 +1,6 @@
 // LES TRACTIONS SANS AIDE (24/12/2026, specs/deltas/2026-12-24-la-montee-des-tractions.md) : ce que le film de l'année met bout à bout.
 'use strict';
-['semaine', 'palier', 'periode', 'moteur', 'poids', 'bilan', 'profil'].forEach((f) => require('../../v2/js/' + f + '.js'));
+['semaine', 'palier', 'periode', 'moteur', 'poids', 'bilan', 'profil', 'parcours'].forEach((f) => require('../../v2/js/' + f + '.js'));
 const Modele = require('../../v2/js/modele.js'), Bilans = require('../../v2/js/bilans.js');
 const ex = (slug, o) => Object.assign({ slug, nom: slug, equipement: 'aucun', mouvement: 'tirage_vertical', mesure: 'reps', muscles_primaires: ['grand_dorsal'], muscles_secondaires: [] }, o);
 

@@ -1025,8 +1025,8 @@ const NOTIONS = [
       'ligne du repos long au « Pourquoi » la lisent. La carte de l’ordre NE la lit PAS : elle lit « polyarticulaire » (MOTEUR §9.27 bis, ' +
       'delta 191 : deux notions, deux lecteurs).' },
   { notion: 'l’isolation (des muscles au catalogue, moins de trois ; sans muscle connu : ni l’un ni l’autre)', pr: '124-U3',
-    module: 'moteur.js', fonction: 'estIsolation', lecteurs: ['profil.js', 'plan.js', 'app.js', 'generateur.js', 'routines.js', 'construction-par-cibles.js', 'priorite.js', 'ou-ca-lache.js'],
-    parAilleurs: { 'profil.js': ['avecIsolation'], 'plan.js': ['polyarticulaireDe'], 'app.js': ['optionsDeConsigne'], 'generateur.js': ['verifierAssociation'], 'routines.js': ['supersetsHabituels'], 'construction-par-cibles.js': ['servirLesPriorites'] },
+    module: 'moteur.js', fonction: 'estIsolation', lecteurs: ['profil.js', 'plan.js', 'app.js', 'generateur.js', 'routines.js', 'construction-par-cibles.js', 'priorite.js', 'ou-ca-lache.js', 'faits.js'],
+    parAilleurs: { 'faits.js': ['entreeDuBilan'], 'profil.js': ['avecIsolation'], 'plan.js': ['polyarticulaireDe'], 'app.js': ['optionsDeConsigne'], 'generateur.js': ['verifierAssociation'], 'routines.js': ['supersetsHabituels'], 'construction-par-cibles.js': ['servirLesPriorites'] },
     raison: 'audit du 16/10/2026 (01 #15) : pour un exercice sans muscle connu, la salle (`avecIsolation`) n’en faisait pas ' +
       'une isolation, la dégressive du plan si ; une définition, lue aux deux endroits (MOTEUR §10 bis et §14 : « la ' +
       'même définition que la salle »). 175 (MOTEUR §9.7 bis) : le gros cran — le plancher de son test ne descend pas sous 8 reps ' +

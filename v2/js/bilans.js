@@ -575,8 +575,8 @@
     recs.sort(function (a, b) { return b.charge - a.charge || (a.slug < b.slug ? -1 : 1); });
     sortie.records = recs;
 
-    // L'écran `charge` de l'année (BILANS-V2 §8) : le PREMIER exercice de `e.ordre` (l'ordre de la période) qui a PROGRESSÉ sur l'année, sinon
-    // rien (pas d'écran). Un exercice entre s'il a une scène (`varianteDeCharge`) et au moins `SERIES_MIN_CHARGE` séries de travail dans
+    // L'écran `charge` de l'année (BILANS-V2 §8, delta 2026-12-26-la-barre-qui-a-le-plus-progresse) : un exercice qui a PROGRESSÉ sur l'année, sinon
+    // rien (pas d'écran). Dans l'ordre : une priorité de la personne ; la barre d'un gros mouvement (`e.grosMouvements`) au plus grand gain ; sinon le premier de `e.ordre`. Un exercice entre s'il a une scène (`varianteDeCharge`) et au moins `SERIES_MIN_CHARGE` séries de travail dans
     // l'année ; il a progressé quand sa plus lourde charge (ou, au poids du corps, son meilleur enchaînement) de l'année dépasse son record
     // d'AVANT l'année — `Modele.recordsDeLExercice` ancré au 1er janvier (le filtre est strict : le 31/12 compte), dans la fenêtre du
     // tableau des records (12 mois pour une machine). Sans record d'avant, aucun constat : l'exercice passe. `vie` : plus que TOUT ce qui précède
@@ -593,11 +593,11 @@
     };
     sortie.charge = null;
     if (periode.type === 'annee') {
-      (e.ordre || []).some(function (slug) {
+      var progresDe = function (slug) {
         var variante = varianteDeCharge(index[slug]);
-        if (!variante) return false;
+        if (!variante) return null;
         var siennes = travailIci.filter(function (t) { return t.serie.exercise_slug === slug; });
-        if (siennes.length < SERIES_MIN_CHARGE) return false;
+        if (siennes.length < SERIES_MIN_CHARGE) return null;
         var l = lourdeAvant(slug);
         if (variante === 'corps') {
           // Au poids du corps : le meilleur enchaînement d'une série sans charge ; une charge saisie en fait un exercice lesté, sauté.
@@ -608,17 +608,26 @@
             if (c !== null && c > 0) { best = false; return; }
             if (best !== false && (!best || r > best.reps || (r === best.reps && t.jour < best.jour))) best = { reps: r, jour: t.jour };
           });
-          if (!best || !l || l.charge !== 0 || !(l.reps > 0) || best.reps <= l.reps) return false;
-          sortie.charge = { slug: slug, nom: nomDe(slug), variante: variante, kg: null, reps: best.reps, avant: l.reps, vie: true, jour: best.jour };
-          return true;
+          if (!best || !l || l.charge !== 0 || !(l.reps > 0) || best.reps <= l.reps) return null;
+          return { slug: slug, nom: nomDe(slug), variante: variante, kg: null, reps: best.reps, avant: l.reps, vie: true, jour: best.jour };
         }
         var an = lourdeDe(slug, function (j) { return j >= periode.debut; });
-        if (!an || !l || !(l.charge > 0) || an.charge <= l.charge) return false;
+        if (!an || !l || !(l.charge > 0) || an.charge <= l.charge) return null;
         var vie = lourdeDe(slug, function (j) { return j < periode.debut; });
-        sortie.charge = { slug: slug, nom: nomDe(slug), variante: variante, kg: an.charge, reps: null, avant: l.charge,
+        return { slug: slug, nom: nomDe(slug), variante: variante, kg: an.charge, reps: null, avant: l.charge,
                           vie: !vie || an.charge > vie.charge, fenetre: !!vie && vie.charge > l.charge, jour: an.jour };
-        return true;
-      });
+      };
+      var ordre = (e.ordre || []).map(function (slug) { return { slug: slug, x: progresDe(slug) }; }).filter(function (o) { return o.x; });
+      var priorite = ordre.filter(function (o) { return (e.priorites || []).indexOf(o.slug) >= 0; })[0];
+      // La barre se classe sur le gain que l'écran MONTRE (`kg` contre `avant`), jamais compté plus grand que le progrès à reps égales (`gainsDe`, toute la vie d'avant contre l'année) :
+      // un premier essai lourd n'est pas un progrès, et 20 kg de plus au squat passent devant 2,5 kg au couché.
+      var progres = {};
+      gainsDe(travail, { avant: { debut: '0000-01-01', fin: deNumero(numero(periode.debut) - 1) }, apres: periode }, index, nomDe).gains.forEach(function (g) { progres[g.slug] = g.q; });
+      var gain = function (o) { return Math.min(o.x.kg / o.x.avant, progres[o.slug]); };
+      var barre = ordre.filter(function (o) { return o.x.variante === 'barre' && progres[o.slug] && (e.grosMouvements || []).indexOf(o.slug) >= 0; })
+        .reduce(function (m, o) { return !m || gain(o) > gain(m) ? o : m; }, null);
+      var choisie = priorite || barre || ordre[0];
+      sortie.charge = choisie ? choisie.x : null;
     }
 
     // BILANS-V2 delta §3 — L'ÉCRAN `charge` DU MOIS : le PREMIER exercice de `e.ordre` (l'ordre de la période) qui a au moins

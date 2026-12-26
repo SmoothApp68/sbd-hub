@@ -8726,6 +8726,13 @@
     return { jaune: jaune, gris: phraseGrise(consigne, reference) };
   }
 
+  // 26/12/2026 — LA CONSIGNE EST UNE DÉCISION, SA PHRASE EST UNE EXPLICATION : la seconde ne fait jamais tomber la première. Une phrase grise que la règle ne sait
+  // pas rédiger manque (`gris: ''`), la ligne jaune et les charges restent ; la panne se garde (`panne`), le plan la rapporte (`x.pannes`, I26).
+  function panneDe(ex) { return { message: String((ex && ex.message) || ex), pile: String((ex && ex.stack) || '') }; }
+  function libellesSansTomber(consigne, reference) {
+    try { return libellesConsigne(consigne, reference); } catch (ex) { return { jaune: lignesJaunes(consigne), gris: '', panne: panneDe(ex) }; }
+  }
+
   // 21/11/2026 (« Simplifier », pilote 3+1) — LA TÊTE COURTE, écrite par le moteur : la phrase grise sans le fait daté (« Une rep de plus : 90 kg × 9. », « On essaie
   // 92,5 kg. »), ou `null` quand la phrase est déjà ce qu'elle est (aucune forme plus courte). Le plan la rédige sous capture (I26) et I162 la relit ; l'écran ne coupe rien.
   // 09/12/2026 (décision 183, MOTEUR §9.53 delta) — `nonLues` (`seancesNonLues`) : quand une séance de DÉCHARGE plus récente que celle d'où la consigne repart n'est pas lue, la forme courte garde
@@ -15190,8 +15197,11 @@
     }
     // 4. Pas de série de test en plus à une charge faite à fond.
     if (r.haut && aFondA(nombre(r.haut.charge))) {
-      var kMax = Math.max(aCetteCharge(nombre(r.haut.charge)).length,
-                          prudente.haut && nombre(prudente.haut.k) !== null ? nombre(prudente.haut.k) : 0);
+      // 26/12/2026 — « celles du calcul prudent » : ses séries À CETTE CHARGE, celles de sa ligne comprises. Lues sur le seul test, un calcul prudent
+      // qui pose toute la séance à cette charge comptait zéro, et la séance prenait son état sans sa ligne (« ta zone s'étire » d'une ligne vide).
+      var kPrudent = prudente.haut && nombre(prudente.haut.k) !== null ? nombre(prudente.haut.k) : 0;
+      if (prudente.ligne && memeCharge(nombre(prudente.ligne.charge), nombre(r.haut.charge))) kPrudent = nombre(prudente.n);
+      var kMax = Math.max(aCetteCharge(nombre(r.haut.charge)).length, kPrudent);
       if (nombre(r.haut.k) !== null && r.haut.k > kMax) {
         var h = {};
         Object.keys(r.haut).forEach(function (k) { h[k] = r.haut[k]; });
@@ -15199,6 +15209,8 @@
         r.haut = h;
         r.etat = prudente.etat;
         r.fondement = fondementPrudent();
+        // Sans ligne, les séries qui restent seraient à la charge du test : la série de trop reviendrait. Elles prennent la ligne du calcul prudent, bornée comme les autres.
+        if (!r.ligne) r.ligne = borner(prudente.ligne);
       }
     }
     // 180 (A-F-07, 28/10/2026, décision d'Aurélien, MOTEUR §9.7 bis) — UN SEUL PLANCHER, CELUI DE LA ZONE EN VIGUEUR : celle que la
@@ -15499,7 +15511,7 @@
     // traduit la charge virtuelle (`THModele.avecNoms`), au seul endroit de l'affichage.
     var nomsDesCrans = salleDElastiques(o.salle) ? o.salle.noms || null : Modele().nomsDuZero(o.slug);
     var resultat = { consigne: consigne,
-             libelles: Modele().avecNoms(nomsDesCrans, function () { return libellesConsigne(consigne, avant); }),
+             libelles: Modele().avecNoms(nomsDesCrans, function () { return libellesSansTomber(consigne, avant); }),
              etiquette: etiquetteZone(consigne, o.ligneDeZone, plan),
              // La feuille « Pourquoi » n'est PLUS ici (relevé du 01/10, PR 1) :
              // elle décrit la consigne que le plan applique (figée, allégée,
@@ -19137,6 +19149,7 @@
     planDeCouverture: planDeCouverture,
     phraseReaction: phraseReaction,
     libellesConsigne: libellesConsigne,
+    panneDe: panneDe,
     grisCourt: grisCourt,
     pourquoiConsigne: pourquoiConsigne,
     constatDe: constatDe,

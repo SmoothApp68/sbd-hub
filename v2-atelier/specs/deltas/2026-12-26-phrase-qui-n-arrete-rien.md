@@ -15,6 +15,8 @@ charge), elle prenait l'état SANS la ligne. Trois effets, depuis le 12/10/2026 
 **Mesure** (même passé figé, 35 000 consignes, avant et après) : 4 plantages, 0 après ; 313 consignes « attend » dont une série revient à la charge du dessous ; 68 gardent leurs charges et
 retrouvent une phrase juste ; 1 gagne une série à une charge déjà faite (le calcul prudent y mettait toute la séance). Deux des 79 cas de référence du 11/10 retrouvent leur consigne d'origine.
 
+**Avec la 1354** : « 112,5 kg est maintenant ta charge de travail : ta première série passe de 110 kg à 112,5 kg » remplace « 112,5 kg × 7 » dans le « Pourquoi » de son cas : l'état des reps faites, vrai ici.
+
 **L'explication et la décision.** La consigne est une décision, sa phrase une explication. Une phrase que la règle ne sait pas rédiger manque ; les charges et la ligne jaune restent. La panne se
 garde (`libelles.panne`, `x.pannes`), I26 la rapporte (`phrase_en_panne`), l'app la note au journal d'erreurs, une fois par message. Porté par `libellesSansTomber` (moteur) et `rediger` (plan :
 l'en-tête, le « Pourquoi », le compteur, le constat).

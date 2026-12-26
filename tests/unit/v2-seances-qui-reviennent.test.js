@@ -105,7 +105,7 @@ describe('le rendu de la feuille', () => {
   });
 });
 
-describe('la ligne « Retrouver tes séances qui reviennent » de la bibliothèque', () => {
+describe('la ligne « Retrouver mes séances qui reviennent » de la bibliothèque', () => {
   const r = (id, nom, dossier, rang) => ({ id, nom, dossier: dossier || null, rang, exercices: [] });
   const rendre = (routines, vue) => {
     const cible = document.createElement('div');
@@ -124,7 +124,7 @@ describe('la ligne « Retrouver tes séances qui reviennent » de la bibliothèq
   test('bibliothèque vide : juste après « Créer une routine » ; elle ouvre la feuille', () => {
     const { cible, ouvert } = rendre([], { surNouvelle: () => {} });
     const boutons = Array.from(cible.querySelectorAll('button')).map(texte);
-    expect(boutons.slice(0, 2)).toEqual(['Créer une routine', 'Retrouver tes séances qui reviennent']);
+    expect(boutons.slice(0, 2)).toEqual(['Créer une routine', 'Retrouver mes séances qui reviennent']);
     cible.querySelector('.retrouver-seances').click();
     expect(ouvert()).toBe(1);
   });

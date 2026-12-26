@@ -15475,7 +15475,7 @@
       dt.appendChild(el('small', null, 't’invite à t’entraîner ensemble'));
       d.appendChild(dt);
       cible.appendChild(d);
-      cible.appendChild(el('p', 's-gris g-titre-s', 'Ta séance'));
+      cible.appendChild(el('p', 's-gris g-titre-s', 'Ma séance'));
       vue.choix.forEach(function (x) {
         var b = el('button', 's-carte g-option');
         b.type = 'button';

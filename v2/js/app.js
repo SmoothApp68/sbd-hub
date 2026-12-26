@@ -27393,7 +27393,7 @@
       try { jeu = etatDuJeuCourant(); } catch (e) { jeu = null; }
     }
     Rendu.rendreBandeauJeu($('profil-rond'), $('profil-jeu'), jeu, Profil.initiale(p.username), jeu ? nomDuTitrePorte(jeu) : null);
-    $('profil-nom').textContent = p.username || 'Ton profil';
+    $('profil-nom').textContent = p.username || 'Mon profil';
     $('profil-sous').textContent =
       Profil.sousTitre(p, resumePoids ? resumePoids.poids : null, new Date());
 

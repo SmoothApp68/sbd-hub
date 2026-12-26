@@ -3324,14 +3324,27 @@
       });
       return max;
     }
-    // 202 (MOTEUR §9.32) — D'OÙ VIENT CE MAX : la série (charge, reps) dont `maxEstimesAvantLeTest` tire son estimation, par exercice. Les
-    // reps ne sont plus jetées : au-delà de 5, le calcul est moins fiable et le défaut de la semaine de mesure devient « Série au max ».
-    // `null` : aucun max estimé, ou un max sans reps connues (un import, un ancien) — alors aucune condition sur les reps.
-    function seriesDesMaxEstimesAvantLeTest(c, slugs, debut) {
+    // 26/12/2026 — CE QUI RÈGLE LA SEMAINE DE MESURE : la force du moment (`Moteur.forceDuMoment`), figée au premier jour. `maxEstimesAvantLeTest`
+    // (le meilleur de toute la vie) ne sert plus qu'aux chauffes.
+    function forceDuMomentAvantLeTest(c, slug, debut) {
+      var avant = new Date(String(debut) + 'T00:00:00');
+      return isNaN(avant.getTime()) ? null : Moteur.forceDuMoment(seancesDuSlug(c, slug), avant, c.catalogue()[slug] || null);
+    }
+    function maxDuMomentAvantLeTest(c, slugs, debut) {
       var sortie = {};
       (slugs || []).forEach(function (slug) {
-        var u = unRMAvantLeTest(c, slug, debut), r = u ? Number(u.reps) : NaN, k = u ? Number(u.charge) : NaN;
-        sortie[slug] = u && r > 0 ? { charge: k > 0 ? k : null, reps: r, date: u.date ? Moteur.jourCivil(new Date(u.date)) : null } : null;
+        var u = forceDuMomentAvantLeTest(c, slug, debut);
+        sortie[slug] = u ? Math.round(u.valeur * 10) / 10 : null;
+      });
+      return sortie;
+    }
+    // 202 (MOTEUR §9.32) — D'OÙ VIENT CE MAX : la série (charge, reps, jour) dont `maxDuMomentAvantLeTest` tire son nombre. Au-delà de 5 reps, le calcul
+    // est moins fiable et le défaut de la semaine de mesure devient « Série au max ». `null` : aucun max.
+    function seriesDuMaxDuMoment(c, slugs, debut) {
+      var sortie = {};
+      (slugs || []).forEach(function (slug) {
+        var u = forceDuMomentAvantLeTest(c, slug, debut);
+        sortie[slug] = u ? { charge: u.charge, reps: u.reps, date: Moteur.jourCivil(new Date(u.date)) } : null;
       });
       return sortie;
     }
@@ -3558,7 +3571,8 @@
       maxEstimesAvantLeTest: maxEstimesAvantLeTest,
       chargeLaPlusLourde: chargeLaPlusLourde,
       reprisesAvantLeTest: reprisesAvantLeTest,
-      seriesDesMaxEstimesAvantLeTest: seriesDesMaxEstimesAvantLeTest,
+      maxDuMomentAvantLeTest: maxDuMomentAvantLeTest,
+      seriesDuMaxDuMoment: seriesDuMaxDuMoment,
       entreeFatigue: entreeFatigue,
       entreeDuBilan: entreeDuBilan,
       ordreDeLaPeriode: ordreDeLaPeriode,

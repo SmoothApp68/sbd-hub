@@ -17976,6 +17976,49 @@
   function testPari(max, o) {
     return testArrondi(max, o);
   }
+  // 26/12/2026 (delta « la mesure part de la forme du moment ») — LA FORCE DU MOMENT, d'où partent la montée, les essais, la série de mesure et le pari.
+  // Elle remplace `unRM` (le meilleur calcul de toute la vie) pour la semaine de mesure : 180 kg × 5 il y a trois ans proposait 192,5 kg à qui fait 130 × 5.
+  //   1. la fenêtre : les `TEST_FENETRE_JOURS` qui finissent à la DERNIÈRE séance de l'exercice (coachs : 2 à 6 semaines, jamais 3 à 4 mois) ;
+  //   2. une série de 1 ou 2 reps, plus proche du max, passe devant le calcul fait sur 3 à 10 reps : lue à sa réserve (`maxDuJour`). « 3 ou + » ne dit rien.
+  //      Sans effort noté, elle ne compte que si elle est la plus lourde de la fenêtre (sinon une montée), avec `RESERVE_SUPPOSEE_DES_RECULS` en réserve.
+  //      Elle ne tient plus dès qu'une série du même jour ou d'après fait plus de reps à cette charge ou au-dessus ;
+  //   3. une charge ratée (0 rep) plus lourde que tout ce qui est tenu dans la fenêtre : le max n'est jamais au-dessus d'elle.
+  // `seances` : `[{ debut, series }]` de l'exercice ; `avant` : l'instant du début (exclu) ; `exo` : sa fiche. `{ valeur, charge, reps, date }` ou `null`.
+  var TEST_FENETRE_JOURS = 42;
+  function forceDuMoment(seances, avant, exo) {
+    var M = Modele(), fin = new Date(avant).getTime();
+    if (!isFinite(fin)) return null;
+    var lues = (seances || []).map(function (h) { return { t: h && h.debut ? new Date(h.debut).getTime() : NaN, h: h }; })
+      .filter(function (x) { return x.t < fin; });
+    if (!lues.length) return null;
+    var derniere = Math.max.apply(null, lues.map(function (x) { return x.t; }));
+    var tenues = [], ratees = [];
+    lues.forEach(function (x) {
+      if ((derniere - x.t) / 86400000 > TEST_FENETRE_JOURS) return;
+      (x.h.series || []).forEach(function (serie) {
+        var c = nombre(serie && serie.charge_kg), r = nombre(serie && serie.reps);
+        if (c === null || c <= 0 || r === null || !M.estTravail(serie) || serie.elastique || !M.exerciceAUnMax(exo)) return;
+        if (r === 0) { ratees.push(c); return; }
+        tenues.push({ t: x.t, jour: jourCivil(x.h.debut), date: x.h.debut, charge: c, reps: r, serie: serie, q: M.eligibilite1RM(serie, exo) });
+      });
+    });
+    var lourde = tenues.reduce(function (m, x) { return Math.max(m, x.charge); }, 0);
+    var mieux = function (a, b) { return !a || b.valeur > a.valeur + 1e-9 ? b : a; };
+    var calcul = null, mesure = null;
+    tenues.forEach(function (x) {
+      if (x.q.mode === 'projection') { calcul = mieux(calcul, { valeur: x.q.valeur, charge: x.charge, reps: x.reps, date: x.date }); return; }
+      if (x.q.mode !== 'plancher') return;
+      var m = Palier().reserveDeSerie(x.serie);
+      if (m === null ? x.charge < lourde - 1e-9 : m > RECUL_MARGE_VISEE) return;
+      if (tenues.some(function (y) { return y.jour >= x.jour && y.reps > x.reps && y.charge >= x.charge - 1e-9; })) return;
+      var v = { t: x.jour, valeur: maxDuJour(x.charge, x.reps, m === null ? RESERVE_SUPPOSEE_DES_RECULS : m), charge: x.charge, reps: x.reps, date: x.date };
+      if (!mesure || v.t > mesure.t) mesure = v; else if (v.t === mesure.t) mesure = mieux(mesure, v);
+    });
+    var f = mesure || calcul;
+    if (!f) return null;
+    var plafond = ratees.filter(function (c) { return c > lourde + 1e-9; }).reduce(function (m, c) { return Math.min(m, c); }, Infinity);
+    return { valeur: Math.min(f.valeur, plafond), charge: f.charge, reps: f.reps, date: f.date };
+  }
   // Le max mesuré remplace l'estimation 90 jours : `mesures` `[{ valeur, date, charge, reps }]`, `aDate` : Date ou ISO. `null` hors fenêtre.
   function testMesureValable(mesures, aDate) {
     var fin = new Date(aDate).getTime();
@@ -18817,7 +18860,7 @@
     testSerieAuMax: testSerieAuMax, testMesure: testMesure, testBarreDuJour: testBarreDuJour, testBarresEnConflit: testBarresEnConflit, testBarreTestable: testBarreTestable, phraseSansEssai: phraseSansEssai,
     testProposable: testProposable, testConsigneEssai: testConsigneEssai, testConsigneSerie: testConsigneSerie, pourquoiTest: pourquoiTest,
     phraseProposeTest: phraseProposeTest, phraseTestPropose: phraseTestPropose, phraseTestEnCours: phraseTestEnCours, phraseBilanTest: phraseBilanTest, phraseObjectifTest: phraseObjectifTest,
-    testPari: testPari, testMesureValable: testMesureValable, testClasse: testClasse,
+    testPari: testPari, forceDuMoment: forceDuMoment, TEST_FENETRE_JOURS: TEST_FENETRE_JOURS, testMesureValable: testMesureValable, testClasse: testClasse,
     // §10 bis (108) — le matériel de la salle.
     SALLE_BARRES: SALLE_BARRES,
     salleEnVigueur: salleEnVigueur,

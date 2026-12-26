@@ -6127,7 +6127,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // 26/12/2026 — vider les reps d'une série validée puis quitter la case : elle garde ses reps, à l'écran et en base (« 72,5 kg × » partait).
     const reps7 = page.locator('.bloc-seance.superset .serie[data-iexo="0"][data-iserie="0"] [data-champ="reps"] input');
     const avantVide = await reps7.inputValue();
-    await reps7.fill(''); await reps7.evaluate((e) => e.blur()); await attendre(500);
+    await reps7.fill(''); await reps7.evaluate((e) => e.blur());
+    await jusqua(async () => (await reps7.inputValue()) === avantVide, 3000, 'les reps reviennent').catch(() => {});
     ok('cas 7 — vider les reps d’une série faite ne l’enregistre pas sans reps : la case retrouve sa valeur', avantVide !== '' && (await reps7.inputValue()) === avantVide,
       JSON.stringify([avantVide, await reps7.inputValue()]));
     await capturer261('cas7-correction');

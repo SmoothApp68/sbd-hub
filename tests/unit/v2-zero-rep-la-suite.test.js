@@ -46,8 +46,8 @@ describe('la version plus facile que la personne peut faire', () => {
     expect(V('tractions', { hors: hors(['aucun']) }).slug).toBe('traction_negative');
   });
   test('65 ans et plus : jamais de descente freinée', () => {
-    expect(V('tractions', { hors: hors(['aucun']), sansNegative: true })).toBeNull();
-    expect(V('tractions', { hors: hors(['aucun', 'poulie']), sansNegative: true })).toEqual({ slug: 'tirage_poitrine_poulie', origine: 'reglable' });
+    expect(V('tractions', { hors: hors(['aucun']), qui: { plus65: true, habiletes: true } })).toBeNull();
+    expect(V('tractions', { hors: hors(['aucun', 'poulie']), qui: { plus65: true, habiletes: true } })).toEqual({ slug: 'tirage_poitrine_poulie', origine: 'reglable' });
   });
   test('à rang égal, celle que la personne tient déjà ; une version elle-même à 0 (exclue) laisse la suivante', () => {
     expect(V('pompes').slug).toBe('pompes_genoux');

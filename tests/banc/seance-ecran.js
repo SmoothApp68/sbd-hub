@@ -31333,7 +31333,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       Object.keys(localStorage).filter((k) => k.indexOf('th-v2-niveau-annonce-') === 0).forEach((k) => localStorage.removeItem(k));
     }).catch(() => {});
     await effacerAnnonceNiveauCA();
-    base.profiles[0] = Object.assign({}, base.profiles[0], { rythme_progression: 'franc', intention: 'progresser', cartes_semaine: {}, anciennete: 'plus_5_ans', anciennete_choisie_le: null });
+    // 26/12/2026 — la question « un autre sport à côté » passe avant cette carte (delta `questions-a-reposer`) : cette personne y a déjà répondu.
+    const CARTES_CA = { autre_sport: { non: true, le: '2026-01-05' } };
+    base.profiles[0] = Object.assign({}, base.profiles[0], { rythme_progression: 'franc', intention: 'progresser', cartes_semaine: Object.assign({}, CARTES_CA), anciennete: 'plus_5_ans', anciennete_choisie_le: null });
     const EXOS_CA = { 'r-ca-h': [['ca-dev', 3], ['ca-curl', 3]], 'r-ca-b': [['ca-squat', 3], ['ca-curl', 3]] };
     for (let h = 1; h <= 4; h++) {
       // Une séance par semaine, en alternance (la plus récente il y a une heure) ; le tapis retiré à chaque fois.
@@ -31388,7 +31390,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       !!c1.carte && c1.carte.boutons[0].cls === 'oui' && c1.carte.principal === 0 && c1.carte.boutons.every((b) => b.h >= 44), nbCA(c1.carte));
     ok('[CA] à 360 px, la carte tient en peu de place (le détail replié) : ' + (c1.carte ? c1.carte.h : '?') + ' px',
       !!c1.carte && c1.carte.h <= 200 && c1.carte.detailCache !== false, nbCA(c1.carte && c1.carte.h));
-    ok('[CA] le rendu seul n’écrit rien : aucune réponse en base', Object.keys(base.profiles[0].cartes_semaine || {}).length === 0,
+    ok('[CA] le rendu seul n’écrit rien : aucune réponse en base', JSON.stringify(base.profiles[0].cartes_semaine) === JSON.stringify(CARTES_CA),
       nbCA(base.profiles[0].cartes_semaine));
     // « Pas maintenant » : la réponse datée part par la file, la ligne grise dit la date absolue, « Annuler ».
     const cleCA = c1.carte ? c1.carte.cle : null;

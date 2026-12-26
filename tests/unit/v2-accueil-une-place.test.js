@@ -115,11 +115,11 @@ describe('une carte par jour, et trois jours sans réponse', () => {
     expect([1, 1, 1, 8, 8, 20, 21].map((j) => t.ouvrir(le(j)))).toEqual(['questions', 'questions', 'questions', 'questions', 'questions', 'questions', 'equilibres']);
   });
   // « Où ça lâche ? » (delta 2026-12-26-ou-ca-lache-et-la-suite.md) : la question, puis l'exercice à essayer, sur le même sujet.
-  test('⚠️ répondue le troisième jour, sa suite vient sous la note, y est encore app rouverte, le lendemain, et a ses trois jours à elle', () => {
+  test.each([1, 2, 3])('⚠️ répondue le jour %i, sa suite vient sous la note, y est encore app rouverte, le lendemain, et a ses trois jours à elle', (n) => {
     const t = telephone({ piste: 'squat', equilibres: 'jours' }), vues = [];
-    [1, 2, 3].forEach((j) => t.ouvrir(le(j)));
-    expect([t.ouvrir(le(3), { note: true }), t.ouvrir(le(3), { note: true, suite: 'piste' }), t.ouvrir(le(3), { note: true, suite: 'piste' }), t.ouvrir(le(3))]).toEqual([null, 'piste', 'piste', 'piste']);
-    for (let j = 4; j <= 13; j++) vues.push(t.ouvrir(le(j)));
+    for (let j = 1; j <= n; j++) t.ouvrir(le(j));
+    expect([t.ouvrir(le(n), { note: true }), t.ouvrir(le(n), { note: true, suite: 'piste' }), t.ouvrir(le(n), { note: true, suite: 'piste' }), t.ouvrir(le(n))]).toEqual([null, 'piste', 'piste', 'piste']);
+    for (let j = n + 1; j <= n + 10; j++) vues.push(t.ouvrir(le(j)));
     const p = 'piste', e = 'equilibres';
     expect(vues).toEqual([p, p, e, e, e, null, null, null, p, p]);
   });

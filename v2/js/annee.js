@@ -1353,7 +1353,7 @@
     return etat;
   }
 
-  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, ouvrirLeWinterArc: ouvrirLeWinterArc, aUnFilm: aUnFilm, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, porteurDePartage: porteurDePartage, ajuste: ajuste };
+  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, ouvrirLeWinterArc: ouvrirLeWinterArc, aUnFilm: aUnFilm, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, envoyerAvecLeLien: envoyerAvecLeLien, porteurDePartage: porteurDePartage, ajuste: ajuste };
   racine.THAnnee = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

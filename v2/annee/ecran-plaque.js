@@ -190,7 +190,8 @@ Film.ecran({
   },
   tours: { coulee: function (t) { return [0, tourne(t), 0]; } },
   sol: function (t, K) { return t > 43.5 ? [SOL, .97 * K.part(t, 43.9, 44.8)] : null; },
-  mots: function (t, dit, K) { dit(46.7, 50.4, .1, 42, 'Ton année ' + FAITS.an, K.DOUX, 'Barlow', 500); dit(46.9, 50.4, .152, 92, 'Dans un seul disque'); FAITS.fin.forEach(function (l, i) { dit(50.5 + .22 * i, 99, .10 + .064 * i, 124, l[0], l[1] ? '#ffb347' : K.BLANC); }); dit(47.6, 99, .925, 44, 'trainbase.dev', K.DOUX, 'Barlow', 500); }
+  mots: function (t, dit, K) { dit(46.7, 50.4, .1, 42, 'Ton année ' + FAITS.an, K.DOUX, 'Barlow', 500); dit(46.9, 50.4, .152, 92, 'Dans un seul disque'); FAITS.fin.forEach(function (l, i) { dit(50.5 + .22 * i, 99, .10 + .064 * i, 124, l[0], l[1] ? '#ffb347' : K.BLANC); }); },
+  signe: 47.6
 });
 
 })();

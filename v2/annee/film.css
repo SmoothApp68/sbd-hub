@@ -27,6 +27,8 @@ button:focus-visible{outline:2px solid #ffb545;outline-offset:2px}
 .gros{background:#ffb545;color:#15100a}.gros:disabled{opacity:.55;cursor:default}
 .fin{background:rgba(255,255,255,.13);color:#fff}
 .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#feuille{justify-content:flex-start;overflow-y:auto;background:linear-gradient(rgba(3,3,4,.5),rgba(3,3,4,.9) 40%)}
+#feuille>:first-child{margin-top:auto}
 #choix,#envois{display:grid;gap:10px}
 #envois small{text-align:center;margin:-4px 0 4px}
 .discret{min-height:44px;color:#ffb545}

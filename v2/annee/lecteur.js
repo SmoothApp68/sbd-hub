@@ -81,24 +81,27 @@
   function fermer() { if (export_) { stop = true; return; } $('feuille').hidden = true; tailler(); if (aFin) { Film.dessiner(D); finir(); } else lire(); }
   function rendre(quoi) {
     if (export_) return; export_ = true; stop = false; veiller(true); Film.regard.x = 0; tour = elan = 0; $('choix').hidden = true; $('favance').hidden = false; $('ferme').textContent = 'Annuler'; cadre.classList.add('muet'); $('ftitre').textContent = quoi === 'image' ? 'Je prépare ton image' : 'Je filme'; var k = chapitre(t), h0 = performance.now();
-    Film.taille(1080, 1920); var trait = $('favance').firstElementChild; trait.style.transform = 'scaleX(0)';
+    Film.taille(1080, 1920); Signature.partage = true; var trait = $('favance').firstElementChild; trait.style.transform = 'scaleX(0)';
     var travail = quoi === 'image' ? image(k) : video(quoi === 'film' ? 0 : CH[k].de, quoi === 'film' ? D : CH[k].a, quoi === 'film' ? 5e6 : 9e6, function (p) { trait.style.transform = 'scaleX(' + p + ')'; var r = (performance.now() - h0) / 1000 / Math.max(.02, p) * (1 - p); $('fdit').textContent = p > .04 ? 'Encore ' + Math.max(1, Math.round(r)) + ' s environ.' : 'Je calcule chaque image.'; });
     travail.then(function (f) { pret = f; $('ftitre').textContent = quoi === 'image' ? 'Ton image est prête' : 'Ta vidéo est prête'; $('fdit').textContent = '1080 × 1920, ' + (f.data.size / 1048576).toFixed(1).replace('.', ',') + ' Mo, faite en ' + Math.round((performance.now() - h0) / 1000) + ' s.'; $('envois').hidden = false; },
-      function (e) { if (stop) { export_ = false; cadre.classList.remove('muet'); fermer(); return; } $('ftitre').textContent = 'Ça n’a pas marché'; $('fdit').textContent = String(e && e.message || e).slice(0, 160); })
-      .then(function () { export_ = false; veiller(false); $('favance').hidden = true; $('ferme').textContent = 'Fermer'; cadre.classList.remove('muet'); });
+      function (e) { if (stop) { export_ = Signature.partage = false; cadre.classList.remove('muet'); fermer(); return; } $('ftitre').textContent = 'Ça n’a pas marché'; $('fdit').textContent = String(e && e.message || e).slice(0, 160); })
+      .then(function () { export_ = Signature.partage = false; veiller(false); $('favance').hidden = true; $('ferme').textContent = 'Fermer'; cadre.classList.remove('muet'); });
   }
-  function image(k) { Film.dessiner(CH[k].photo); return new Promise(function (ok, non) { C.toBlob(function (b) { b ? ok({ nom: BASE + CH[k].cle + '.png', data: b }) : non(new Error('image vide')); }, 'image/png'); }); }
+  // ce qui se partage : l'image du film, signée. Une seule toile, pour la photo et pour chaque image de la vidéo
+  var toileSignee = null, gc;
+  function signer(x) { if (!toileSignee) { toileSignee = document.createElement('canvas'); gc = toileSignee.getContext('2d', { alpha: false }); } if (toileSignee.width !== C.width || toileSignee.height !== C.height) { toileSignee.width = C.width; toileSignee.height = C.height; } Signature.force = 0; Film.dessiner(x); gc.drawImage(C, 0, 0); Signature.petite(gc, toileSignee.width, toileSignee.height); return toileSignee; }
+  function image(k) { var signee = signer(CH[k].photo); return new Promise(function (ok, non) { signee.toBlob(function (b) { b ? ok({ nom: BASE + CH[k].cle + '.png', data: b }) : non(new Error('image vide')); }, 'image/png'); }); }
   // les encodeurs des téléphones veulent la finesse d'un disque
   function pistePourLaVideo() { return Son.fabriquer().then(function (p) { var O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(p.duration * 44100), 44100), s = O.createBufferSource(); s.buffer = p; s.connect(O.destination); s.start(); return O.startRendering(); }); }
   async function video(de, a, debit, dire) {
     var M = await encoder(), ips = 30, dims = { width: 1080, height: 1920, bitrate: debit }, codec = null, mp4 = true;
     if (typeof VideoEncoder === 'undefined') throw new Error('Ce navigateur ne sait pas faire de vidéo.');
     if (await M.canEncodeVideo('avc', dims)) codec = 'avc'; else { mp4 = false; codec = await M.canEncodeVideo('vp9', dims) ? 'vp9' : await M.canEncodeVideo('vp8', dims) ? 'vp8' : null; } if (!codec) throw new Error('Ce navigateur ne sait pas faire de vidéo.');
-    var out = new M.Output({ format: mp4 ? new M.Mp4OutputFormat({ fastStart: 'in-memory' }) : new M.WebMOutputFormat(), target: new M.BufferTarget() }), src = new M.CanvasSource(C, { codec: codec, bitrate: debit }); out.addVideoTrack(src, { frameRate: ips });
+    var out = new M.Output({ format: mp4 ? new M.Mp4OutputFormat({ fastStart: 'in-memory' }) : new M.WebMOutputFormat(), target: new M.BufferTarget() }), src = new M.CanvasSource(signer(de), { codec: codec, bitrate: debit }); out.addVideoTrack(src, { frameRate: ips });
     var ac = await M.canEncodeAudio('aac') && mp4 ? 'aac' : await M.canEncodeAudio('opus') ? 'opus' : null, as = null, ab = null;
     if (ac) { var p = await pistePourLaVideo(); as = new M.AudioBufferSource({ codec: ac, bitrate: 128000 }); out.addAudioTrack(as); var n0 = Math.floor(de * p.sampleRate), n = Math.floor((a - de) * p.sampleRate); ab = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: p.sampleRate }); for (var c = 0; c < 2; c++) { var d = p.getChannelData(c).slice(n0, n0 + n), q = Math.min(8000, n >> 2); for (var i = 0; i < q; i++) { d[i] *= i / q; d[d.length - 1 - i] *= i / q; } ab.copyToChannel(d, c); } }
     await out.start(); if (as) { as.add(ab); as.close(); } var N = Math.round((a - de) * ips);
-    for (var k = 0; k < N; k++) { if (stop) { await out.cancel(); throw new Error('arrêt'); } Film.dessiner(de + k / ips); await src.add(k / ips, 1 / ips); if (k % 6 === 0) { dire(k / N); await new Promise(function (r) { setTimeout(r, 0); }); } }
+    for (var k = 0; k < N; k++) { if (stop) { await out.cancel(); throw new Error('arrêt'); } signer(de + k / ips); await src.add(k / ips, 1 / ips); if (k % 6 === 0) { dire(k / N); await new Promise(function (r) { setTimeout(r, 0); }); } }
     src.close(); await out.finalize(); return { nom: BASE + (a - de > 20 ? 'film' : CH[chapitre(de)].cle) + (mp4 ? '.mp4' : '.webm'), data: new Blob([out.target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' }) };
   }
   // le fichier part par l'app (`Annee.envoyerLeFichier` : la feuille de partage du téléphone, sinon un téléchargement), dans le toucher
@@ -126,5 +129,5 @@
     if (!calme) { var go = $('go'), mot = go.textContent; go.disabled = true; go.textContent = 'La musique se prépare…'; Son.fabriquer().then(function () { go.disabled = false; go.textContent = mot; }, function () { go.hidden = true; }); }
   }).catch(function (e) { repli(String(e && e.message || e)); });
   // `entree` : où en était l'image quand le son a commencé (0 = ensemble), lu par le banc
-  window.LecteurDuFilm = { video: video, etat: function () { return { t: t, joue: joue, lance: lance, ms: vitesse, echelle: echelle, leger: leger, entree: entree }; } };
+  window.LecteurDuFilm = { video: video, signer: signer, etat: function () { return { t: t, joue: joue, lance: lance, ms: vitesse, echelle: echelle, leger: leger, entree: entree }; } };
 })();

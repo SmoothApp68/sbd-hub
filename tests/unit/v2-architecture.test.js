@@ -721,8 +721,8 @@ const NOTIONS = [
     parAilleurs: { 'routines.js': ['apercu'], 'seance.js': ['compter'], 'app.js': ['rendreCarteSemaine'] },
     raison: '24/12/2026 : la même règle que `compteSeriesTravail`, une ligne « à l’échec » pas encore faite comprise.' },
   { notion: 'le compte des séries de travail (la règle du volume)', pr: 'PR 6',
-    module: 'semaine.js', fonction: 'compteSeriesTravail', lecteurs: ['modele.js', 'seance.js', 'profil.js', 'app.js', 'bilan.js', 'faits.js', 'bilans.js'],
-    parAilleurs: { 'modele.js': ['resumerSeance', 'construireBlocs'], 'seance.js': ['compter'], 'bilan.js': ['bilanDuMois'],
+    module: 'semaine.js', fonction: 'compteSeriesTravail', lecteurs: ['modele.js', 'seance.js', 'profil.js', 'app.js', 'faits.js', 'bilans.js'],
+    parAilleurs: { 'modele.js': ['resumerSeance', 'construireBlocs'], 'seance.js': ['compter'],
                    'profil.js': ['statsDe'], 'app.js': ['rendreExercice'] },
     raison: 'décision du 02/10/2026 : la carte, la barre, la page, le détail (« de travail »), le ' +
       'bandeau, la feuille de fin et le profil disent le même nombre ; le tapis n’y entre pas. 71 : le récap compte ' +
@@ -1206,9 +1206,9 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['bilanDe'] },
     raison: 'la carte de fin de bloc et l’observation du pari de programme lisent le même bilan.' },
   { notion: 'les séries par muscle (un principal la série entière, un secondaire pour moitié, un stabilisateur pour un quart)', pr: '55-U1',
-    module: 'semaine.js', fonction: 'volumeParMuscle', lecteurs: ['bilan.js', 'faits.js', 'bilans.js', 'deraille.js', 'equilibres.js'],
+    module: 'semaine.js', fonction: 'volumeParMuscle', lecteurs: ['faits.js', 'bilans.js', 'deraille.js', 'equilibres.js'],
     par: ['semainesDeVolume', 'volumeParZone'],
-    parAilleurs: { 'bilan.js': ['bilanDuMois'], 'faits.js': ['recapDeLaSeance'] },
+    parAilleurs: { 'faits.js': ['recapDeLaSeance'] },
     raison: 'REGLE-VOLUME et MOTEUR §9.23 (H2, #371) : le bloc Volume et le bilan du mois comptent les séries ' +
       'par muscle par la même fonction — deux définitions d’une même grandeur, c’est ce que UN-SEUL-FIL interdit. ' +
       '71 : le récap de fin de séance aussi (ECRAN-SAISIE §7 septies.4 bis). 99 : le volume que PRÉVOIT le programme ' +
@@ -1466,7 +1466,7 @@ const NOTIONS = [
   { notion: 'le compte des paris vérifiés et tenus (tenu : observé ≥ prédit)', pr: '71-U1',
     module: 'bilan.js', fonction: 'compterParis', lecteurs: ['faits.js'],
     parAilleurs: { 'faits.js': ['parisDuCoach'] },
-    raison: 'MOTEUR §9.22 : une seule boucle compte les paris (extraite de `bilanDuMois`, 71). 29/11/2026 (« Les paris en coulisse ») : ' +
+    raison: 'MOTEUR §9.22 : une seule boucle compte les paris (71). 29/11/2026 (« Les paris en coulisse ») : ' +
       'il n’y a plus qu’UN compte, depuis le début (`faits.parisDuCoach`, Profil › À propos de ton coach) ; ni le récap, ni les bilans de période, ' +
       'ni la story du mois, de la saison ou de l’année n’en portent plus.' },
   { notion: 'le compte du coach, depuis le début, en un seul endroit (la ligne du Profil et sa page)', pr: 'correctif 29/11/2026',
@@ -1555,7 +1555,7 @@ const NOTIONS = [
   { notion: 'mes séries comptées pour le social (travail, charge > 0, reps > 0 : la forme des fonctions de v2_079)', pr: '89-U1',
     module: 'faits.js', fonction: 'seriesComptees', lecteurs: ['app.js'],
     raison: 'SOCIAL-V1 « Étage 2 » : mes chiffres et ceux d’un ami passent par les mêmes fonctions de `social.js` ; ' +
-      'les miens sortent d’ici, sur la règle de `Bilan.volumeKg` et des fonctions de la base.' },
+      'les miens sortent d’ici, sur la règle de `Bilan.volumeDetail` et des fonctions de la base.' },
   { notion: 'mon carnet partagé (mes séries de travail datées, sans mes séances privées : la forme de `social_series_communes`)', pr: 'correctif 23/12/2026',
     module: 'faits.js', fonction: 'carnetPartage', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['chargerComparaison'] },
@@ -2315,17 +2315,17 @@ const NOTIONS = [
       'le moteur ; l’app pose ce qu’elle rend.' },
   // 132 (MOTEUR §10 ter, ECRAN-SAISIE §3 ter.6) — les élastiques par leur nom : une liste de Ma salle est une salle dont
   // les crans sont des noms. Une seule source, portée de `elastiques132.py` (cas-132.json, 0 écart) ; aucun écran ne
-  // recalcule un ordre ou un cran (ni `chargesVirtuelles`, ni `cranElastique`, ni `rattacher` hors du profil).
+  // recalcule un ordre ou un cran (ni `chargesVirtuelles`, ni `rattacher` hors du profil).
   { notion: 'la liste d’élastiques d’un exercice (grands ou mini-bandes, selon `type_elastique`)', pr: '132-U1',
     module: 'profil.js', fonction: 'listeDe', lecteurs: ['app.js'],
-    par: ['parNom', 'elastiqueDeSerie', 'chargePourLeMoteur', 'salleElastique', 'cranElastique'],
+    par: ['parNom', 'elastiqueDeSerie', 'chargePourLeMoteur', 'salleElastique'],
     raison: 'MOTEUR §10 ter : le catalogue dit la liste (`type_elastique`), Ma salle la donne ; la grille ouvre cette liste.' },
   { notion: 'l’exercice noté par le nom de l’élastique (résistance toujours ; aide si « par son nom »)', pr: '132-U1',
     module: 'profil.js', fonction: 'parNom', lecteurs: ['app.js'], par: ['salleElastique'],
     raison: 'MOTEUR §10 ter : une seule définition ; la salle de l’exercice, la grille et l’objectif la lisent.' },
   { notion: 'les charges virtuelles d’une liste (l’ordre, dans le sens où monter est plus dur)', pr: '132-U1',
     module: 'profil.js', fonction: 'chargesVirtuelles', lecteurs: [],
-    par: ['chargePourLeMoteur', 'salleElastique', 'cranElastique'],
+    par: ['chargePourLeMoteur', 'salleElastique'],
     raison: 'MOTEUR §10 ter : aide −3, −2, −1 ; résistance 3, 2, 1. Jamais affichées, jamais écrites ; aucun écran ne les calcule.' },
   { notion: 'le rattachement d’une aide notée en kg (le kg EXACT d’un élastique déclaré)', pr: '132-U1',
     module: 'profil.js', fonction: 'rattacherElastique', lecteurs: [], par: ['elastiqueDeSerie'],
@@ -2339,10 +2339,6 @@ const NOTIONS = [
   { notion: 'la salle d’un exercice noté par nom (ses charges virtuelles et leurs noms)', pr: '132-U1',
     module: 'profil.js', fonction: 'salleElastique', lecteurs: [], par: ['salleDeLExercice'],
     raison: 'MOTEUR §10 ter : `salleDeLExercice`, étendue, la rend au moteur ; tout le §10 bis s’applique tel quel.' },
-  { notion: 'l’élastique au cran au-dessus ou en dessous', pr: '132-U1',
-    module: 'profil.js', fonction: 'cranElastique', lecteurs: [],
-    raison: 'MOTEUR §10 ter : le moteur monte d’un cran sur les charges virtuelles ; cette fonction le dit en nom, pour la ' +
-      'référence ; aucun écran ne recalcule un cran.' },
   { notion: 'ce qui part en base pour une série notée par nom (le nom ; −kg déclaré d’une aide, sinon NULL)', pr: '132-U1',
     module: 'profil.js', fonction: 'ecrireSerie', lecteurs: ['app.js'],
     raison: 'MOTEUR §10 ter : la charge virtuelle n’est jamais écrite ; `sets.elastique` le nom, `sets.charge_kg` le kg déclaré.' },

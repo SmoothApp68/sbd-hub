@@ -52,7 +52,6 @@
   function liste(x) { return Array.isArray(x) ? x : []; }
   function possede(o, c) { return !!o && Object.prototype.hasOwnProperty.call(o, c); }
   function objet(x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
-  function nombre(x) { return x === null || x === undefined || x === '' || !isFinite(Number(x)) ? null : Number(x); }
   function lundiDe(jour) { return Moteur().jourCivil(racine.THSemaine.bornesSemaine(new Date(jour + 'T12:00:00')).lundi); }
 
   // La question d'une des grandes barres (`Modele.BARRES`) : ses choix, ou `null`. Ni un soulevé partiel, ni un squat hack, ni une variante de la table : leurs réponses n'auraient pas de sens.

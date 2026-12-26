@@ -81,7 +81,7 @@ function creer(base, options) {
   const suit = (a, b) => etat.abonnements.some((x) => x.suiveur === a && x.suivi === b && x.statut === 'accepte') && !bloque(a, b);
   const mutuel = (a, b) => suit(a, b) && suit(b, a);
 
-  // Le tonnage de la migration révisée = `Bilan.volumeKg` : séries `travail`, charge > 0, reps > 0, au centième.
+  // Le tonnage de la migration révisée = `Bilan.volumeDetail` : séries `travail`, charge > 0, reps > 0, au centième.
   const tonnage = (sid) => Math.round(sets().filter((t) => t.session_id === sid && (t.type_serie || 'travail') === 'travail' &&
     Number(t.charge_kg) > 0 && Number(t.reps) > 0).reduce((x, t) => x + Number(t.charge_kg) * Number(t.reps), 0) * 100) / 100;
   const niveau = (p) => (p.jeu_actif === false ? null : (p.jeu_niveau === undefined ? null : p.jeu_niveau));
@@ -267,7 +267,7 @@ function creer(base, options) {
     etat.gmessages = etat.gmessages.filter((x) => x.groupe_id !== gid);
     etat.journal.push({ op: 'groupe-eteint' });
   }
-  // `groupe_recap_de` : TOUT ce que chacun a fait dans SA séance (même avant d'avoir rejoint) — tonnage (`Bilan.volumeKg`),
+  // `groupe_recap_de` : TOUT ce que chacun a fait dans SA séance (même avant d'avoir rejoint) — tonnage (`Bilan.volumeDetail`),
   // séries de travail, séries médaillées du journal (une par série), XP (nulle jeu éteint).
   function recapDe(gid, moi) {
     return gmembresDe(gid).map((m) => ({ m, p: profil(m.user_id) })).filter((x) => x.p && !x.p.deleted_at).map((x) => {

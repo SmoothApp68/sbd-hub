@@ -84,7 +84,7 @@
 
     // 89 (SOCIAL-V1 « Étage 2 ») — MES SÉRIES COMPTÉES, la forme des fonctions sociales de la base (v2_079) :
     // `{ session_id, debut, exercise_slug, charge_kg, reps }`, séries `travail`, charge > 0, reps > 0 (la règle de
-    // `Bilan.volumeKg`). `de`, `a` : des jours civils `AAAA-MM-JJ` inclus, ou null ; `slug` : un exercice, ou null.
+    // `Bilan.volumeDetail`). `de`, `a` : des jours civils `AAAA-MM-JJ` inclus, ou null ; `slug` : un exercice, ou null.
     // Le social compare mes chiffres à ceux d'un ami avec les MÊMES fonctions (`social.js`) : la règle est ici, une fois.
     function seriesComptees(c, de, a, slug) {
       var out = [];
@@ -1216,7 +1216,7 @@
     //
     // ⚠️ IL CÂBLE, IL NE RECOPIE RIEN. Chaque chiffre vient de la fonction qui
     // le dit ailleurs : les séries de travail (`Seance.compter`, celle du
-    // bandeau et de la feuille), le volume (`Bilan.volumeKg`, celle du bilan du
+    // bandeau et de la feuille), le volume (`Bilan.volumeDetail`, celle du bilan du
     // mois), les séries par muscle (`Semaine.volumeParMuscle`, celle du bloc
     // Volume), les records (`recordsDuJour`, celle de la médaille), la comparaison (`Bilan.phraseComparaison`). Il n'écrit rien.
     //   `seance` : la séance terminée (le modèle de l'app).
@@ -1306,7 +1306,7 @@
     }
 
     // Carnet (11/12/2026, maquette « Détail d'une séance », écran 6) — CE QUE LE DÉTAIL D'UNE SÉANCE PASSÉE MONTRE EN TÊTE : la durée,
-    // les séries de travail (`Semaine.compteSeriesTravail`, la règle unique), le volume (`Bilan.volumeKg`), les exercices de musculation
+    // les séries de travail (`Semaine.compteSeriesTravail`, la règle unique), le volume (`Bilan.volumeDetail`), les exercices de musculation
     // (`Semaine.exercicesDeMusculation`, comme la tuile du récap) et SES RECORDS, lus par la règle (`recordsDeLaSeance`, 12/12/2026) :
     // une médaille par SÉRIE (`set_id`), comme partout. Rien n'est recalculé ni écrit. `series` : les séries de la séance.
     // Les chauffes FAITES d'une séance : leur nombre et leur volume (charge × reps, sans zéro), en tonnes écrites par le formateur unique.
@@ -1392,7 +1392,7 @@
     // Aucun écran ne calcule : le compte passe par `Bilan.compterParis` (donc `Bilan.compteLe` : un pari de Décharge ou de jour sans n'est pas une
     // vérification), la phrase et la valeur par `Bilan.phraseParis` / `Bilan.valeurParis`. Les lignes sont celles du compte (une ligne par séance et
     // par exercice, la plus récente d'abord) : jamais plus de lignes que de paris comptés. Rien n'est écrit, `predictions` reste immuable.
-    //   `paris` : `[{ date, seance, exercice, emise, predite, observee, charge, allegee, jourSans }]` (`app.js` `parisDeConsigneConnus`).
+    //   `paris` : `[{ date, seance, exercice, predite, observee, charge, allegee, jourSans }]` (`app.js` `parisDeConsigneConnus`).
     // Rend `null` sans pari vérifié, sinon `{ verifies, tenus, phrase, valeur, lignes: [{ nom, tenu, quand, prevu, fait, explication }] }`.
     // Un exercice « pas tenu » dit son écart au « j'avais prévu », jamais un « tu n'as pas réussi » ; « tenu » et « pas tenu » sans jugement.
     var LIGNES_DES_PARIS = 100;
@@ -2767,7 +2767,7 @@
         var r = x.entree;
         if (exclus[r.slug]) return;
         // Une catégorie HORS OBJECTIF (sorties, sports, figures, mobilité quand elles ne sont pas le programme) compte au total mais n'a pas
-        // de place au premier plan : elle a sa page (`activitesHorsObjectif`). Décision d'Aurélien, 17/12/2026.
+        // de place au premier plan. Décision d'Aurélien, 17/12/2026.
         if (index[r.slug] && principales.indexOf(Modele.categorieDActivite(index[r.slug])) < 0) return;
         // Le gain se lit sur le premier type nommé de la médaille (celui que sa phrase dit), sinon sur sa ligne (une durée, une distance).
         var rec = r.types.filter(function (y) { return y.valeur !== undefined; })[0] || r.records[0];
@@ -2788,47 +2788,6 @@
       var out = { total: par.total, exercices: par.parExercice.length, medailles: premier };
       if (m && m.bilan === bilan) m.medailles = out;
       return out;
-    }
-
-    // ── 17/12/2026 — LES PAGES « HORS OBJECTIF » (décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ») ──────────
-    //
-    // Pour chaque catégorie d'activité (`Modele.categorieDActivite`) qui n'est PAS principale pour la personne (`autres.categoriesPrincipales`,
-    // `Modele.categoriesPrincipalesDe` : son objectif et ceux qu'elle entretient), la plus belle chose faite dans la période, avec sa vraie
-    // mesure : sorties = la plus longue durée (à défaut la plus longue distance), toutes activités confondues : une durée se compare, un kilomètre à vélo et à pied non ; sports et mobilité = la plus longue séance ; figures = la
-    // plus longue tenue (à défaut le plus de reps). Un FAIT : aucun mot « record », aucune médaille, aucune allure, aucune comparaison.
-    // Un plancher (20 min, ou 3 km pour une sortie sans durée) écarte les gestes d'échauffement : sous le plancher, pas de page. Une catégorie sans
-    // rien à montrer n'existe pas dans le résultat. Lecture seule. Rend `{ categories: [{ categorie, slug, exercice, jour, duree, distance, reps,
-    // denivele }] }` dans l'ordre de `Modele.CATEGORIES_D_ACTIVITE`.
-    var PLANCHER_DUREE_S = 20 * 60, PLANCHER_SORTIE_M = 3000;
-    function activitesHorsObjectif(c, periode, aujourdhui, autres) {
-      var principales = (autres && autres.categoriesPrincipales) || Modele.categoriesPrincipalesDe(null);
-      var auj = Moteur.jourCivil(aujourdhui), fin = auj && auj < periode.fin ? auj : periode.fin;
-      var index = c.catalogue() || {}, meilleur = {}, encours = {};
-      (c.seances || []).forEach(function (s) { if (s && s.statut === 'en_cours') encours[s.id] = true; });
-      seancesAvecSeries(c).forEach(function (se) {
-        if (!se || encours[se.id]) return;
-        var jour = se.debut ? Moteur.jourCivil(se.debut) : null;
-        if (!jour || jour < periode.debut || jour > fin) return;
-        se.series.forEach(function (x) {
-          var exo = x && index[x.exercise_slug];
-          if (!exo || !Modele.estTravail(x) || Modele.estHorsCalcul(x)) return;
-          var cat = Modele.categorieDActivite(exo);
-          if (cat === 'force' || principales.indexOf(cat) >= 0) return;
-          var d = Number(x.duree_s) > 0 ? Number(x.duree_s) : 0, m = Number(x.distance_m) > 0 ? Number(x.distance_m) : 0, r = Number(x.reps) > 0 ? Number(x.reps) : 0;
-          var rang; // [grandeur, valeur] : on compare d'abord la grandeur (distance avant durée, durée avant reps), puis la valeur
-          if (cat === 'sorties') { if (d >= PLANCHER_DUREE_S) rang = [2, d]; else if (m >= PLANCHER_SORTIE_M) rang = [1, m]; }
-          else if (cat === 'figures') { if (d > 0) rang = [2, d]; else if (r > 0) rang = [1, r]; }
-          else if (d >= PLANCHER_DUREE_S) rang = [1, d];   // sports, mobilité
-          if (!rang) return;
-          var cur = meilleur[cat];
-          if (cur && (cur.rang[0] > rang[0] || (cur.rang[0] === rang[0] && (cur.rang[1] > rang[1] || (cur.rang[1] === rang[1] && cur.jour >= jour))))) return;
-          meilleur[cat] = { rang: rang, categorie: cat, slug: x.exercise_slug, exercice: exo.nom, jour: jour, duree: d || null, distance: m || null,
-                            reps: r || null, denivele: Number(x.denivele_m) > 0 ? Number(x.denivele_m) : null };
-        });
-      });
-      return { categories: Modele.CATEGORIES_D_ACTIVITE.filter(function (k) { return !!meilleur[k]; }).map(function (k) {
-        var o = meilleur[k]; delete o.rang; return o;
-      }) };
     }
 
     // ── BILANS-V2 §8 — LA SALLE DES SCÈNES (écrans `avance` et `charge`) ────────────────────────────────────────────────────
@@ -3056,15 +3015,6 @@
     }
     function seancesFaites(historique) {
       return (historique || []).filter(function (g) { return seriesDeReference(g && g.series).length > 0; }).length;
-    }
-    // L'habitude : la charge la plus lourde de la dernière séance de l'exercice qui a du travail (l'historique arrive de
-    // la plus récente à la plus ancienne, comme `seancesDeLExercice`).
-    function habitudeDeLExercice(historique) {
-      for (var i = 0; i < (historique || []).length; i++) {
-        var l = seriesDeReference(historique[i] && historique[i].series);
-        if (l.length) return Math.max.apply(null, l.map(function (x) { return Number(x.charge_kg); }));
-      }
-      return null;
     }
     // Une correction plausible pour des reps démesurées : le dernier chiffre en trop (100 -> 10, 30 -> 3), tant qu'elle
     // reste dans la fourchette crédible. Sinon, rien : seuls « Oui » et « Corriger » restent.
@@ -3565,7 +3515,7 @@
       tempsALaSalle: tempsALaSalle, heuresParSeance: heuresParSeance,
       lectureDesInsolites: lectureDesInsolites,
       bilanDePeriode: bilanDePeriode,
-      medaillesDeLAnnee: medaillesDeLAnnee, activitesHorsObjectif: activitesHorsObjectif,
+      medaillesDeLAnnee: medaillesDeLAnnee,
       salleDeLaScene: salleDeLaScene,
       faitsDuJeuDeLaPeriode: faitsDuJeuDeLaPeriode,
       entreeDuParcours: entreeDuParcours,

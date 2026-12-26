@@ -105,7 +105,7 @@
     // `du` / `au` (PR 6 des mots) : les dates des DEUX séances que l'écart compare (la 1re et la dernière de la fenêtre) — le texte les dit.
     // `mode` : celui du dernier point (un plancher se dit « au moins », §9.51.6.8).
     return { debut: debut, fin: fin, ecart: l.length > 1 ? fin - debut : null, n: l.length, du: l[0].debut || null, au: l[l.length - 1].debut || null,
-             mode: l[l.length - 1].mode || null, modeDebut: l[0].mode || null };
+             mode: l[l.length - 1].mode || null };
   }
 
   // LE TRAJET (§9.51 bis, I181) — « 87 → 92 kg, du 18 mai au 18 oct. » : le premier et le dernier point PLEIN de la vue, avec leurs deux
@@ -132,7 +132,7 @@
     var court = ecrit && !egaux ? M.nombreTexte(lp.nombre) + ' \u2192 ' + lf.chiffre : lf.texteCourt;
     var plage = '';
     if (ecrit && prem.debut && der.debut) plage = M.plageDeJours(P.jourISO(new Date(prem.debut)), P.jourISO(new Date(der.debut)), aujourdhui);
-    return { n: l.length, debut: prem.valeur, fin: der.valeur, du: prem.debut || null, au: der.debut || null, mode: lf.mode, modeDebut: lp.mode,
+    return { n: l.length, debut: prem.valeur, fin: der.valeur, du: prem.debut || null, au: der.debut || null, mode: lf.mode,
              ecrit: ecrit, ecart: ecrit ? arrondi(lf.nombre - lp.nombre, 1) : null, debutTexte: lp.chiffre, finTexte: lf.chiffre, court: court,
              texte: ecrit ? court + (egaux ? ', inchangé' : '') + (plage ? ', ' + plage : '') : '' };
   }

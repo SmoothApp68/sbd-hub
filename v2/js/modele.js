@@ -1459,6 +1459,22 @@
     return m ? avecNoms(nomsDuZero(slug || serie.exercise_slug), function () { return AFFICHAGE_DES_MESURES[m].valeur(serie); }) : '—';
   }
 
+  // Des séries sur une seule ligne : « 140 kg × 6 · 142,5 × 5 · 140 × 4 ». L'unité se dit une fois.
+  function enUneLigne(textes) {
+    var unite = /\u00a0kg(?=\s\u00d7)/, dite = false;
+    return textes.map(function (t) {
+      if (!/^\d/.test(t) || !unite.test(t)) return t;
+      if (dite) return t.replace(unite, '');
+      dite = true;
+      return t;
+    }).join(' \u00b7 ');
+  }
+  // Les séries de travail d'une séance ; à défaut (des chauffes seules), toutes.
+  function seriesEnLigne(series) {
+    var travail = (series || []).filter(function (s) { return s.estTravail; });
+    return enUneLigne((travail.length ? travail : series || []).map(function (s) { return formatMesure(s); }));
+  }
+
   // ══ LES QUATRE MESURES ═══════════════════════════════════════════════════
   //
   // `exercises.mesure` définit QUATRE façons d'enregistrer une série, et toute
@@ -3921,6 +3937,23 @@
     return lignes;
   }
 
+  // CE QUI SE MONTRE D'UNE TABLE PAR REPS (`tableParReps`, charge × reps) : une ligne part quand une charge aussi lourde a été faite pour plus de reps.
+  // Au-delà de `RECORDS_A_LA_VUE`, on garde la plus lourde, la plus longue et des lignes réparties entre les deux : quelqu'un qui fait du lourd et du long
+  // voit les deux.
+  var RECORDS_A_LA_VUE = 5;
+  function recordsALaVue(table) {
+    var plafond = -Infinity, l = (table || []).slice().sort(function (a, b) { return b.reps - a.reps; }).filter(function (x) {
+      if (x.charge <= plafond + EPS_RECORD) return false;
+      plafond = x.charge;
+      return true;
+    }).reverse(), n = l.length;
+    if (n <= RECORDS_A_LA_VUE) return l;
+    return l.filter(function (x, i) {
+      for (var k = 0; k < RECORDS_A_LA_VUE; k++) if (Math.round(k * (n - 1) / (RECORDS_A_LA_VUE - 1)) === i) return true;
+      return false;
+    });
+  }
+
   // ══ LES RECORDS (MOTEUR §9.23, chantier 55) ═════════════════════════════
   //
   // « Un record est un fait : une série que rien de ton passé ne dépasse. »
@@ -5294,6 +5327,9 @@
     meilleureSerieDe: meilleureSerieDe,
     meilleureSerieDeTout: meilleureSerieDeTout,
     tableParReps: tableParReps,
+    recordsALaVue: recordsALaVue,
+    seriesEnLigne: seriesEnLigne,
+    enUneLigne: enUneLigne,
     recordDeLaTable: recordDeLaTable,
     tableCumulee: tableCumulee,
     auMoinsDe: auMoinsDe,

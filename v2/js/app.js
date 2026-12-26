@@ -18445,7 +18445,6 @@
         assistant: userId() && Profil.accesALIA(profil) ? {
           bouton: Assistant.TEXTES.bouton,
           horsLigne: enLigneAssistant() ? null : Assistant.TEXTES.horsLigne,
-          reste: texteResteAssistant(),
           surDemander: function () {
             feuille.vue = profil && profil.assistant_accord_a ? 'conv' : 'accord';
             rendreFeuille();
@@ -22960,7 +22959,7 @@
     var kVise = xPlan ? xPlan.consigne : (consigneExo ? consigneExo.consigne : null);
     var cibleReps = kVise ? ((kVise.ligne || kVise.haut || {}).vise || null) : null;
     Rendu.rendrePageExercice($('page-exercice'), {
-      slug: slug, nom: exo ? exo.nom : slug,
+      slug: slug, nom: exo ? exo.nom : slug, annee: maintenant.getFullYear(),
       etiquette: consigneExo ? consigneExo.etiquette : null,
       zoneChoisie: !!zoneDe(slug),
       lignesDeRoutine: zonesDeRoutinesDe(slug),
@@ -22986,7 +22985,7 @@
       comment: comment,
       // 271 — la place de la vue 3D, seulement pour un exercice du catalogue des animations (`THMouvement.existe`).
       vue3d: comment && Mouvement && Mouvement.existe(slug) ? { slug: slug } : null,
-      sousTitre: sousTitreExercice(groupes),
+      sousTitre: sousTitreExercice(groupes, Semaine.compteSeriesTravail(toutes, local.exercices)),
       surOnglet: function (o) { afficherExercice(slug, o); },
       surFilmer: essaiFilmer(slug, exo, index),
       // §7 quater.1 — la séance en cours reste visible, et « Reprendre » y
@@ -23012,10 +23011,6 @@
         })()
       } : null,
       surMarche: function (s) { afficherExercice(s); },
-      volume: {
-        nbSeries: Semaine.compteSeriesTravail(toutes, local.exercices),
-        nbSeances: groupes.length
-      },
       courbe: courbe,
       table: table,
       // H3 — la table d'un matériel de salle se lit sur 12 mois, et le dit.
@@ -23301,19 +23296,12 @@
   // « 123 séances depuis janvier 2024 · dernière le 11 sept. » — trois faits
   // lus sur la liste déjà rangée, aucun jugement. Rien du tout quand il n'y a
   // rien : un exercice jamais fait n'a pas d'histoire à résumer.
-  function sousTitreExercice(groupes) {
+  // « 196 séances, 784 séries depuis décembre 2022 » : le nombre et l'ancienneté ; la dernière fois a sa ligne.
+  function sousTitreExercice(groupes, nbSeries) {
     if (!groupes.length) return '';
-    var n = groupes.length;
-    var depuis = new Date(groupes[n - 1].seance.debut);
-    var derniere = new Date(groupes[0].seance.debut);
-    var bouts = [n + ' séance' + (n > 1 ? 's' : '')];
-    if (!isNaN(depuis.getTime())) {
-      bouts[0] += ' depuis ' + Modele.moisAnnee(depuis);
-    }
-    if (!isNaN(derniere.getTime())) {
-      bouts.push('dernière le ' + Modele.jourMois(derniere));
-    }
-    return bouts.join(' \u00b7 ');
+    var n = groupes.length, depuis = new Date(groupes[n - 1].seance.debut);
+    return Modele.nombreTexte(n) + '\u00a0' + Modele.pluriel(n, 'séance') + (nbSeries ? ', ' + Modele.nombreTexte(nbSeries) + '\u00a0' + Modele.pluriel(nbSeries, 'série') : '') +
+      (isNaN(depuis.getTime()) ? '' : ' depuis ' + Modele.moisAnnee(depuis));
   }
 
   function afficherExercice(slug, onglet) {

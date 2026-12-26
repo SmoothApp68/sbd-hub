@@ -132,12 +132,12 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
     'franc|rowing_divergent_un_bras_machine#0': {"etat":"progression","zone":"hypertrophie","palier":73,"niveau":12,"ligne":{"charge":73,"vise":12},"haut":null},
     'franc|rowing_divergent_un_bras_machine#3': {"etat":"progression","zone":"hypertrophie","palier":79,"niveau":12,"ligne":{"charge":79,"vise":12},"haut":null}
   };
+  // 26/12/2026 — deux cas (`developpe_couche_haltere` #10 et #13) en sont sortis : ils y figuraient sans leur ligne (« attend », toute la séance à la charge du test), le trou du
+  // point 4 ; ils retrouvent la référence d'origine, au mot près.
   const ZONES_13_12 = {
     'franc|extension_jambes#7': {etat: 'etend', zone: 'mix', palier: 59, niveau: 8, ligne: {charge: 59, vise: 8}, haut: {charge: 66, vise: 7, k: 2}},
     'normal|squat_barre#9': {etat: 'progression', zone: 'hypertrophie', palier: 80, niveau: 5, ligne: {charge: 80, vise: 6}, haut: null},
     'franc|elevation_laterale_poulie#6': {etat: 'test_propose', zone: 'series_longues', palier: 4.6, niveau: 16, ligne: {charge: 4.6, vise: 17}, haut: {charge: 6.8, vise: 11, k: 1}},
-    'franc|developpe_couche_haltere#10': {etat: 'attend', zone: 'hypertrophie', palier: 88, niveau: 10, ligne: null, haut: {charge: 88, vise: 10, k: 2}},
-    'franc|developpe_couche_haltere#13': {etat: 'attend', zone: 'hypertrophie', palier: 92, niveau: 10, ligne: null, haut: {charge: 92, vise: 10, k: 2}},
     'franc|developpe_couche_haltere#14': {etat: 'garde', zone: 'hypertrophie', palier: 92, niveau: 9, ligne: {charge: 92, vise: 10}, haut: {charge: 100, vise: 9, k: 1}},
     'franc|souleve_de_terre_barre#24': {etat: 'nouvelle_zone', zone: 'hypertrophie', palier: 145, niveau: 10, ligne: {charge: 145, vise: 9}, haut: null},
     'franc|developpe_couche_barre#23': {etat: 'nouvelle_zone', zone: 'mix', palier: 100, niveau: 8, ligne: {charge: 100, vise: 6}, haut: null},

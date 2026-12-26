@@ -50,5 +50,8 @@ test('⚠️ DISCRIMINANT — une consigne qui n’a que sa ligne haute : le « 
   expect(c.ligne).toBe(null);
   expect(c.haut).toMatchObject({ charge: 112.5, vise: 7 });
   const dit = M.pourquoiConsigne(c, 'normal', new Date(DEPART + 14 * 86400000).toISOString());
-  expect(String(dit.etat).replace(/[\u00a0\u202f]/g, ' ')).toMatch(/112,5 kg × 7/);
+  const net = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
+  expect(net(dit.etat)).toMatch(/112,5 kg est maintenant ta charge de travail : ta première série passe de 110 kg à 112,5 kg/);
+  // la même consigne, dans un état dont la phrase dit la charge demandée : c'est la ligne haute qu'elle lit
+  expect(net(M.pourquoiConsigne(Object.assign({}, c, { etat: 'progression' }), 'normal', new Date(DEPART + 14 * 86400000).toISOString()).etat)).toMatch(/112,5 kg × 7/);
 });

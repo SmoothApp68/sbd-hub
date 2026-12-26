@@ -11726,11 +11726,16 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Ta priorité') === 0)[0].click());
       await attendre(500);
       for (const cle of decocher.concat(cocher)) {
-        await page.click('#feuille-contenu .feuille-menu button[data-cle="' + cle + '"]');
+        await page.click('#feuille-contenu .mp-ligne[data-cle="' + cle + '"]');
         await attendre(150);
       }
       await page.click('#feuille-contenu .feuille-pied .pri');
       await attendre(1200);
+      // 26/12/2026 — une séance est ouverte : le choix est gardé, et la feuille dit quand le coach le montre.
+      const attend = await page.textContent('#feuille-contenu');
+      ok('[P60] en pleine séance, « Je te montre tes séances quand celle-ci est finie. »', /Je te montre tes séances quand celle-ci est finie\./.test(attend), attend.slice(0, 200));
+      await page.click('#feuille-contenu .feuille-pied .sec');
+      await attendre(300);
     };
     const violationsP = gardeBanc.violations;
     base.profiles[0].priorites = ['poitrine'];
@@ -17447,17 +17452,22 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[Q60] écran 3d — sans réponse, rien n’est écrit', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
 
     e = await ecranQ();
-    ok('[Q60] écran 6 — « Où veux-tu progresser en priorité ? », « 2 au plus. »',
-      e.ecran === 'priorites' && e.titre === 'Où veux-tu progresser en priorité ?' && e.voix === '2 au plus.', JSON.stringify(e));
-    const puces = await page.evaluate(() => Array.from(document.querySelectorAll('#questionnaire-corps .q-puce')).map((n) => n.dataset.cle));
-    for (const c of puces.slice(0, 4)) await cliquerQ('.q-puce[data-cle="' + c + '"]', 200);
-    e = await ecranQ();
-    ok('[Q60] écran 6 — quatre touchées, DEUX retenues (les suivantes sont sans effet)',
-      e.choisis.length === 2 && JSON.stringify(e.choisis) === JSON.stringify(puces.slice(0, 2)), JSON.stringify([puces.slice(0, 4), e.choisis]));
+    ok('[Q60] écran 6 — « Où veux-tu progresser en priorité ? », un ou deux, dont un seul exercice',
+      e.ecran === 'priorites' && e.titre === 'Où veux-tu progresser en priorité ?' && e.voix === 'Choisis-en un ou deux, dont un seul exercice.', JSON.stringify(e));
+    // 26/12/2026 — « Ma priorité » : des familles à déplier, et les choix en haut.
+    const choisisMP = () => page.evaluate(() => Array.from(document.querySelectorAll('.mp-choisi')).map((n) => n.dataset.cle));
+    await cliquerQ('[data-famille="exercice"]', 200);
+    for (const c of ['developpe_couche_barre', 'squat_barre']) await cliquerQ('.mp-ligne[data-cle="' + c + '"]', 200);
+    ok('[Q60] écran 6 — DISCRIMINANT : un seul exercice, le deuxième touché prend la place du premier', JSON.stringify(await choisisMP()) === '["squat_barre"]', JSON.stringify(await choisisMP()));
+    await cliquerQ('[data-famille="muscle"]', 200);
+    for (const c of ['dos', 'bras']) await cliquerQ('.mp-ligne[data-cle="' + c + '"]', 200);
+    const refusMP = await page.textContent('#questionnaire-corps .mp-refus');
+    ok('[Q60] écran 6 — trois touchées, DEUX retenues, et l’écran le dit',
+      JSON.stringify(await choisisMP()) === '["squat_barre","dos"]' && /^Deux au plus/.test(refusMP), JSON.stringify([await choisisMP(), refusMP]));
     await continuerQ();
     await attendre(500);
     ok('[Q60] écran 6 — écrit : deux priorités, dans l’ordre touché',
-      JSON.stringify(profilBase().priorites) === JSON.stringify(puces.slice(0, 2)), JSON.stringify(profilBase().priorites));
+      JSON.stringify(profilBase().priorites) === '["squat_barre","dos"]', JSON.stringify(profilBase().priorites));
 
     // ── Temps et matériel : la durée montrée n'est pas une réponse.
     e = await ecranQ();
@@ -17604,8 +17614,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         titresRempli.indexOf('TON BUT') === titresRempli.indexOf('TA PHASE') + 1 &&
         titresRempli.indexOf('TA SEMAINE') === titresRempli.indexOf('TON BUT') + 1, JSON.stringify(titresRempli));
     const [pObj, pPri, pTps] = [await ligneP('But d’entraînement'), await ligneP('Ta priorité'), await ligneP('Ton temps')];
-    ok('[Q60] P — les réponses du questionnaire sont là : But d’entraînement Muscle, Priorités Squat · Couché, Ton temps « J’ai de la marge… » ; aucune phrase sous ces lignes (elles sont dans les feuilles)',
-      pObj && pObj.valeur === 'Muscle' && pPri && pPri.valeur === 'Squat, Couché' &&
+    ok('[Q60] P — les réponses du questionnaire sont là : But d’entraînement Muscle, Priorités Squat · Dos, Ton temps « J’ai de la marge… » ; aucune phrase sous ces lignes (elles sont dans les feuilles)',
+      pObj && pObj.valeur === 'Muscle' && pPri && pPri.valeur === 'Squat, Dos' &&
         pTps && pTps.valeur === 'J’ai de la marge pour en faire plus' && !pObj.aide && !pPri.aide && !pTps.aide,
       JSON.stringify([pObj, pPri, pTps]));
     const ecritsP0 = ecritsProfil();
@@ -17633,27 +17643,35 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       profilBase().objectif === 'force' && profilBase().objectif_depuis !== depuisP0 && !!profilBase().objectif_depuis &&
         ecritsProfil() === ecritsP0 + 1 && (await ligneP('But d’entraînement')).valeur === 'Force', JSON.stringify([profilBase().objectif, profilBase().objectif_depuis, depuisP0, ecritsProfil() - ecritsP0]));
     await toucherP('Ta priorité');
-    fp = await feuilleChoixP();
-    ok('[Q60] P — « Ta priorité » : sa phrase d’aide (60-2b), « Un exercice » / « Un muscle », « Rien en particulier », deux cochées → les autres s’éteignent (sans un mot) ; Annuler · Valider',
-      fp.ouverte && fp.titre === 'Ta priorité' && JSON.stringify(fp.groupes) === '["Un exercice","Un muscle"]' &&
-        JSON.stringify(fp.coches) === '["squat_barre","developpe_couche_barre"]' &&
-        fp.options.indexOf('aucune') >= 0 && fp.eteintes.length === fp.options.length - 1 - fp.coches.length &&
-        fp.aide === true && fp.aideTexte === 'Un muscle : environ deux séries de plus par semaine, sauf en sèche. Les tractions : un chemin jusqu’à six d’affilée. Tu vois tes séances avant et après, puis tu décides. Une barre est cochée d’office dans un programme.' &&
-        JSON.stringify(fp.pied) === '["Annuler","Valider"]', JSON.stringify(fp));
-    await cliquerFeuille('.feuille-menu button[data-cle="squat_barre"]');
-    fp = await feuilleChoixP();
-    ok('[Q60] P — une décochée : les lignes se rallument (une cochée, plus rien d’éteint)',
-      fp.coches.length === 1 && fp.eteintes.length === 0, JSON.stringify(fp));
-    await cliquerFeuille('.feuille-menu button[data-cle="aucune"]');
-    fp = await feuilleChoixP();
-    ok('[Q60] P — « Rien en particulier » vide la liste et se coche', JSON.stringify(fp.coches) === '["aucune"]', JSON.stringify(fp));
+    const feuilleMP = () => page.evaluate(() => {
+      const f = document.querySelector('#feuille-contenu'), t = (x) => (f.querySelector(x) || {}).textContent || null;
+      return { texte: f.innerText, choisis: Array.from(f.querySelectorAll('.mp-choisi')).map((n) => n.dataset.cle), coches: Array.from(f.querySelectorAll('.mp-ligne.choisi')).map((n) => n.dataset.cle),
+        familles: Array.from(f.querySelectorAll('[data-famille]')).map((n) => n.dataset.famille), rien: f.querySelector('[data-cle="aucune"]').getAttribute('aria-pressed'),
+        pret: !f.querySelector('.feuille-pied .pri').disabled, refus: t('.mp-refus') };
+    });
+    let mp = await feuilleMP();
+    ok('[Q60] P — « Ma priorité » (26/12/2026) : les choix en haut, leurs familles ouvertes, « Rien en particulier » en bas ; « Valider » attend un changement',
+      /^Ma priorité\s+Choisis-en un ou deux, dont un seul exercice\./.test(mp.texte) && JSON.stringify(mp.choisis) === '["squat_barre","dos"]' && JSON.stringify(mp.coches) === '["squat_barre","dos"]' &&
+        JSON.stringify(mp.familles) === '["exercice","muscle"]' && mp.rien === 'false' && mp.pret === false, JSON.stringify(mp));
+    await cliquerFeuille('.mp-choisi[data-cle="squat_barre"]');
+    mp = await feuilleMP();
+    ok('[Q60] P — un choix se retire d’en haut, et « Valider » s’allume', JSON.stringify(mp.choisis) === '["dos"]' && mp.pret === true, JSON.stringify(mp));
+    await page.fill('#feuille-contenu .mp-champ', 'pecs');
+    await attendre(200);
+    const trouvesMP = await page.evaluate(() => [Array.from(document.querySelectorAll('#feuille-contenu .mp-corps .mp-ligne')).map((n) => n.dataset.cle)[0], document.activeElement === document.querySelector('#feuille-contenu .mp-champ')]);
+    ok('[Q60] P — la recherche trouve « pecs », et le champ garde le clavier', JSON.stringify(trouvesMP) === '["poitrine",true]', JSON.stringify(trouvesMP));
+    await page.fill('#feuille-contenu .mp-champ', '');
+    await cliquerFeuille('[data-cle="aucune"]');
+    mp = await feuilleMP();
+    ok('[Q60] P — « Rien en particulier » vide la liste et se coche', mp.choisis.length === 0 && mp.rien === 'true', JSON.stringify(mp));
     const ecritsP1 = ecritsProfil();
     await cliquerFeuille('.feuille-pied .pri', 1500);
     ok('[Q60] P — « Valider » écrit `priorites = {}` (une RÉPONSE, pas un trou) ; la ligne dit « Rien en particulier »',
       Array.isArray(profilBase().priorites) && profilBase().priorites.length === 0 && ecritsProfil() === ecritsP1 + 1 &&
         (await ligneP('Ta priorité')).valeur === 'Rien en particulier', JSON.stringify([profilBase().priorites, ecritsProfil() - ecritsP1]));
     await toucherP('Ta priorité');
-    await cliquerFeuille('.feuille-menu button[data-cle="tractions"]');
+    await cliquerFeuille('[data-famille="exercice"]');
+    await cliquerFeuille('.mp-ligne[data-cle="tractions"]');
     await cliquerFeuille('.feuille-pied .sec', 600);
     ok('[Q60] P — « Annuler » après avoir coché n’écrit rien', ecritsProfil() === ecritsP1 + 1 && (await ligneP('Ta priorité')).valeur === 'Rien en particulier',
       JSON.stringify([ecritsProfil() - ecritsP1, await ligneP('Ta priorité')]));

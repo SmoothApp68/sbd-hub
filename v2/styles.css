@@ -900,7 +900,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
 .mp-champ{width:100%;height:48px;margin:var(--e3) 0 var(--e1);padding:0 var(--e3);background:transparent;border:1px solid var(--trait-case);border-radius:var(--r-bouton);
   color:var(--texte);font-family:inherit;font-size:var(--police-champ)}
 .mp-champ:focus{outline:none;border-color:var(--texte-2)}
-.mp-champ:focus-visible{outline:2px solid var(--anneau-focus);outline-offset:2px}
+.mp-champ:focus-visible{outline:2px solid var(--anneau-focus);outline-offset:-2px}
 .mp-famille,.mp-ligne{display:flex;align-items:center;gap:var(--e2);width:100%;border:none;background:transparent;color:var(--texte);font-family:inherit;text-align:left}
 .mp-famille{min-height:64px;padding:var(--e2) 0;border-top:1px solid var(--trait)}
 .mp-ligne{min-height:48px;padding:7px 0 7px var(--e3);font-size:16px;font-weight:400}
@@ -4507,6 +4507,7 @@ main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-l
 .pt-moins s{color:var(--texte-3)}
 .pt-etapes,.pt-faits{list-style:none;margin:0 0 var(--e3);padding:14px;background:var(--surface);border:1px solid var(--trait);border-radius:14px}
 .pt-partie{margin:var(--e4) 0 var(--e2);font-size:16px}
+.rl-titre + .pt-faits,.rl-titre + .pt-etapes{margin-top:var(--e3)}
 .pt-etapes li{position:relative;padding:0 0 16px 32px}
 .pt-etapes li:last-child{padding-bottom:0}
 .pt-etapes li::before{content:"";position:absolute;left:0;top:3px;width:12px;height:12px;border-radius:50%;border:2px solid var(--texte-3)}

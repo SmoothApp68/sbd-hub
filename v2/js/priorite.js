@@ -412,7 +412,7 @@
     var a = liste(avant), b = liste(apres), sortie = [];
     b.forEach(function (e, i) {
       var j = indexDe(a, e.exercise_slug), change = j < 0 || fois(a[j]) !== fois(e);
-      if (change) sortie.push({ slug: e.exercise_slug, fois: fois(e), avant: j < 0 ? null : fois(a[j]), sens: 'plus', premier: i === 0 });
+      if (change) sortie.push({ slug: e.exercise_slug, fois: fois(e), avant: j < 0 ? null : fois(a[j]), sens: 'plus', premier: i === 0 && j !== 0 });   // déjà en premier : ce n'est pas un changement
     });
     a.forEach(function (e) { if (indexDe(b, e.exercise_slug) < 0) sortie.push({ slug: e.exercise_slug, fois: fois(e), avant: null, sens: 'moins', premier: false }); });
     return sortie;
@@ -495,8 +495,8 @@
   }
   // Ce que la feuille d'une barre ajoute : ce qui ne bouge pas, et quand on regarde. `autres` : les autres gros mouvements des séances. Aucun kilo promis.
   function phraseDeLaBarre(nom, autres, semaines) {
-    var garde = liste(autres).length ? 'Ton ' + autres.join(' et ton ') + (autres.length > 1 ? ' gardent toutes leurs séries. ' : ' garde toutes ses séries. ') : '';
-    return garde + 'Dans ' + semaines + ' semaines, je regarde avec toi si ton ' + nom + ' a monté.';
+    var siens = liste(autres).map(function (n, i) { return (i ? 'ton ' : 'Ton ') + n; });
+    return (siens.length ? Modele().enumerer(siens) + (siens.length > 1 ? ' gardent toutes leurs séries. ' : ' garde toutes ses séries. ') : '') + 'Dans ' + semaines + ' semaines, je regarde avec toi si ton ' + nom + ' a monté.';
   }
   // LE CHOIX GARDÉ, SES SÉANCES PLUS TARD : `{ non: dossier, attend: 'seche' | 'seance' }`. La raison finie, l'accueil montre ce qu'on peut ajouter, une fois.
   function enAttente(cartes, priorites, finies) {

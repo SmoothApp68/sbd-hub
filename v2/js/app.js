@@ -3670,7 +3670,8 @@
   }
   function faitsDeLaBarre(barre, x, series) {
     var montee = monteeDeLaBarre(barre, x.le, jourDuJour()), fois = routinesDuMuscle(barre).filter(function (r) { return Priorite.seriesDuMuscle([r], barre, catalogueIndexe()) > 0; }).length;
-    return (montee ? [{ libelle: 'Ma série lourde', valeur: montee.valeur }] : []).concat(series, { libelle: 'Séances avec du ' + MaPriorite.enMinuscule(barre), valeur: fois + ' par semaine' });
+    var valeur = montee ? montee.valeur : serieLourdeDe(barre);
+    return (valeur ? [{ libelle: 'Ma série lourde', valeur: valeur }] : []).concat(series, { libelle: 'Séances avec du ' + MaPriorite.enMinuscule(barre), valeur: fois + ' par semaine' });
   }
   function partieDesTractions(e) {
     var n = meilleurDeTractions(), suivi = Priorite.suivi(groupesDuChemin(), e.le), essai = prochainEssaiDeTractions(e);
@@ -27134,17 +27135,27 @@
 
   // « MA PRIORITÉ » (26/12/2026, delta `2026-12-26-ma-priorite.md`). Ce que `THMaPriorite` lit de la personne, ici ou dans les réponses en cours du questionnaire (`p`, un profil).
   function faitsDeMaPriorite(p) {
-    var index = catalogueIndexe(), hors = horsDuMateriel(index, p), rts = routinesPretes() ? routinesDuProgramme().routines : [], c = corpus(), depuis = Moteur.ajouterJours(jourDuJour(), -42), faitsDits = {}, frequences = {};
+    var index = catalogueIndexe(), hors = horsDuMateriel(index, p), rts = routinesPretes() ? routinesDuProgramme().routines : [], faitsDits = {}, frequences = {};
     Profil.EXERCICES_PRIORITAIRES.forEach(function (x) {
       var barre = estUneBarre(x.cle), n = rts.filter(function (r) { return r.exercices.some(function (e) { return e.exercise_slug === x.cle || (barre && racine.THCibles.travaille(e.exercise_slug, x.cle, index)); }); }).length;
-      var series = [].concat.apply([], faits.seancesDeLExercice(c, x.cle).filter(function (g) { return g.seance.debut && Moteur.jourCivil(g.seance.debut) >= depuis; }).map(function (g) { return g.series.filter(Modele.estTravail); }));
-      var haute = barre ? series.filter(function (s) { return Number(s.charge_kg) > 0 && Number(s.reps) > 0; }).sort(function (a, b) { return Number(b.charge_kg) - Number(a.charge_kg) || Number(b.reps) - Number(a.reps); })[0] : null;
       frequences[x.cle] = n;
-      if (rts.length) faitsDits[x.cle] = MaPriorite.fait(haute ? Modele.chargeFois(haute.charge_kg, haute.reps) : null, n);
+      if (rts.length) faitsDits[x.cle] = MaPriorite.fait(barre ? serieLourdeDe(x.cle) : null, n);
     });
     var objectif = Profil.objectifPourConstruire(p), but = Profil.OBJECTIFS.filter(function (o) { return o.cle === objectif; })[0], tractions = nombreDeTractions(Priorite.tient);
     return { objectif: objectif, phase: Profil.phaseDe(p), anciennete: Profil.ancienneteDuCoach(p), but: p.objectif && but ? but.libelle : null, sansBarre: !!hors && hors(Modele.BARRES[0]),
-             tractionsFinies: faitDesLestees() || (tractions !== null && tractions >= Priorite.FIN), catalogue: index, exercices: local.exercices, alias: local.alias, seances: faits.seancesParExercice(c), faits: faitsDits, frequences: frequences };
+             tractionsFinies: faitDesLestees() || (tractions !== null && tractions >= Priorite.FIN), catalogue: index, exercices: local.exercices, alias: local.alias, seances: faits.seancesParExercice(corpus()), faits: faitsDits, frequences: frequences };
+  }
+  // Sa plus lourde série des six dernières semaines, « 100 kg × 4 » ; `null` : aucune.
+  function serieLourdeDe(barre) {
+    var depuis = Moteur.ajouterJours(jourDuJour(), -42), haute = null;
+    faits.seancesDeLExercice(corpus(), barre).forEach(function (g) {
+      if (!g.seance.debut || Moteur.jourCivil(g.seance.debut) < depuis) return;
+      g.series.filter(Modele.estTravail).forEach(function (s) {
+        var ecart = haute ? Number(s.charge_kg) - Number(haute.charge_kg) || Number(s.reps) - Number(haute.reps) : 1;
+        if (Number(s.charge_kg) > 0 && Number(s.reps) > 0 && ecart > 0) haute = s;
+      });
+    });
+    return haute ? Modele.chargeFois(haute.charge_kg, haute.reps) : null;
   }
   // Ce que `blocMaPriorite` reçoit. Les faits sont lus une fois : la recherche redessine à chaque lettre.
   function blocDeMaPriorite(p, etat, surChange, surSport) {

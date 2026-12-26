@@ -15,8 +15,8 @@
  {
   "nom": "261-la-baisse-ouvre-son-propre-tour",
   "fichier": "v2/js/tours.js",
-  "ancien": "return Modele().paqueter((x.series || []).filter(function (s) { return !estChauffe(s); }));",
-  "nouveau": "return (x.series || []).filter(function (s) { return !estChauffe(s); }).map(function (s) { return [s]; });",
+  "ancien": "var paquets = Modele().paqueter(series.filter(function (s) { return !estChauffe(s); }));",
+  "nouveau": "var paquets = series.filter(function (s) { return !estChauffe(s); }).map(function (s) { return [s]; });",
   "unitaires": [
    "tests/unit/v2-tours-261.test.js"
   ],

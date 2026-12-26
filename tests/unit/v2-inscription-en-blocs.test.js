@@ -169,13 +169,13 @@ describe('à l’écran (app.js)', () => {
   test('⚠️ l’accueil : les questions, puis le programme de l’inscription, puis « Tu veux en faire un programme ? » ; son « oui » pose d’abord les questions passées', () => {
     const jouer = (o) => {
       const faits = [];
-      const ctx = { $: () => ({}), seance: null, voileOuvert: false, faitEquilibre: null, placeRepondue: false, profil: {}, repriseDuJour: () => null, figuresDuJour: () => null,
+      const ctx = { Accueil: require('../../v2/js/accueil.js'), $: () => ({}), seance: null, voileOuvert: false, faitEquilibre: null, placeRepondue: false, profil: {}, repriseDuJour: () => null, figuresDuJour: () => null,
         niveauDeLAccueil: () => null, bilanDeLAccueil: () => null, questionsDuJour: () => o.questions || [], accueilDesQuestions: () => ({ carte: { cle: 'questions' } }),
         programmeDeLInscriptionAProposer: () => o.inscription || null, accueilDuProgramme: (quoi) => ({ carte: { cle: 'inscription:' + quoi } }),
         programmeAProposer: () => ({ cle: 'apres-trois', tete: '', fait: '', oui: '', non: '' }), programmeRepondu: () => faits.push('repondu'), aDesRoutinesActivesConnu: () => false,
         refaireMonProgramme: () => faits.push('questions'), ouvrirApercuProgramme: () => faits.push('aperçu'), Questionnaire: { programmeDeLInscription: () => o.reste || null },
         Rendu: { rendreCoachDeLAccueil: (n, v) => v } };
-      const vue = new Function(...Object.keys(ctx), fonction('rendreCoachDeLAccueil') + '\nreturn rendreCoachDeLAccueil();')(...Object.values(ctx));
+      const vue = new Function(...Object.keys(ctx), fonction('cartesDeLAccueil') + '\n' + fonction('rendreCoachDeLAccueil') + '\nreturn rendreCoachDeLAccueil();')(...Object.values(ctx));
       return { cle: vue.accueil.carte.cle, oui: () => { vue.surProposition(); return faits; } };
     };
     expect(jouer({ questions: ['sexe'], inscription: 'construire' }).cle).toBe('questions');

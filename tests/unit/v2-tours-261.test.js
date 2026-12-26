@@ -37,6 +37,14 @@ describe('261 — l’ordre d’affichage d’un superset', () => {
   test('cas 1 — la chauffe a son bloc avant le tour 1, jamais un tour 0 ; les tours partent de 1', () => {
     expect(ordre([['dc', ['C', 'T', 'T']], ['po', ['T', 'T']]])).toEqual(['CHAUFFE:A', 'T1:A1 B1', 'T2:A2 B2']);
   });
+  // 26/12/2026 — « Série d'approche » après une série ratée : la ligne se voit là où la personne regarde, dans le tour qui vient.
+  test('une chauffe posée entre deux séries reste avec la série qu’elle précède ; les tours ne se décalent pas', () => {
+    expect(ordre([['dc', ['T1', 'C', 'T', 'T']], ['po', ['T2', 'T', 'T']]])).toEqual(['T1:A1 B1', 'T2:A A2 B2', 'T3:A3 B3']);
+    expect(ordre([['dc', ['C1', 'T2', 'T']], ['po', ['T3', 'C', 'T']]])).toEqual(['CHAUFFE:A', 'T1:A1 B1', 'T2:A2 B B2']);
+    // Dans un SEUL (A1, A2 d'affilée), elle voyage aussi ; après la dernière série, elle reste dans le dernier tour.
+    expect(ordre([['dc', ['T1', 'C2', 'T3', 'T']], ['po', ['T', 'T']]])).toEqual(['SEUL:A1 A A2', 'T1:A3 B1', 'T2:B2']);
+    expect(ordre([['dc', ['T1', 'C']], ['po', ['T2']]])).toEqual(['T1:A1 A B1']);
+  });
   test('cas 1 — pas de chauffe, pas de bloc CHAUFFE', () => {
     expect(ordre([['dc', ['T']], ['po', ['T']]])).toEqual(['T1:A1 B1']);
   });

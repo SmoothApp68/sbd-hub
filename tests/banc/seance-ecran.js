@@ -23279,6 +23279,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     CATALOGUE.push({ slug: 'e69-roumain', nom: 'E69 Roumain (Barre)', mesure: 'charge_reps', charge: 'externe',
       equipement: 'barre', muscles_primaires: ['ischios'], muscles_secondaires: [] });
+    // 26/12/2026 — quatre exercices à deux haltères, pour la question « Mes haltères » (le i, plus bas).
+    [['eh-couche', 'EH Couché haltères'], ['eh-militaire', 'EH Militaire haltères'], ['eh-curl', 'EH Curl haltères'], ['eh-rowing', 'EH Rowing haltère']].forEach(([slug, nom]) =>
+      CATALOGUE.push({ slug, nom, mesure: 'charge_reps', charge: 'externe', equipement: 'haltere', muscles_primaires: ['pectoraux'], muscles_secondaires: [] }));
     base.aliasCommuns = Object.keys(CAS.alias).map((a) => ({ alias: a, slug: CAS.alias[a], source: 'hevy', created_at: '2026-10-11T00:00:00Z' }));
     base.aliasMiens = [];
     // Une séance de la base, avec une série par exercice de `slugs` (le premier : `premiere`).
@@ -23599,6 +23602,80 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(async () => (await compter('#import-hevy .imp-seance')) === 1, 3000);
     ok('[E269] Strong ancien format, après « Kilos » : l’aperçu (une séance, rien d’écrit avant « Importer »)',
       (await compter('#import-hevy .imp-seance')) === 1 && /1 séance trouvée/.test(await page.textContent('#import-hevy')), nbE(await etat()));
+
+    // ── (i) 26/12/2026 — « MES HALTÈRES » : UN SEUL, OU LES DEUX ENSEMBLE ? (delta 2026-12-26-import-halteres) ─
+    // ⚠️ CONFIGURATION DISCRIMINANTE : douze séances d'une semaine à l'autre ; le couché et le militaire doublent à la septième (16 février 2026), le
+    // curl deux semaines plus tard, le rowing jamais. Une seule date pour tout rangerait mal le curl et le rowing.
+    base.sessions = [];
+    base.sets = [];
+    base.records = [];
+    const cartesAvantEH = base.profiles[0].cartes_semaine;
+    base.profiles[0].cartes_semaine = null;
+    const MOIS_EH = ['janv.', 'févr.', 'mars'];
+    const csvEH = (de, a) => {
+      let t = 'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe\n';
+      for (let i = de; i < a; i++) {
+        const d = new Date(Date.UTC(2026, 0, 5 + 7 * i)), quand = d.getUTCDate() + ' ' + MOIS_EH[d.getUTCMonth()] + ' 2026, ';
+        [['EH Couché haltères', i < 6 ? 22 : 44], ['EH Militaire haltères', i < 6 ? 16 : 32], ['EH Curl haltères', i < 8 ? 12 : 24], ['EH Rowing haltère', 24]].forEach(([nom, kg]) => {
+          t += `EH ${i},"${quand}18:00","${quand}19:00",,${nom},,,0,normal,${kg},10,,,\n`;
+        });
+      }
+      return t;
+    };
+    const lireEH = async (csv) => {
+      await page.setInputFiles('#fichier-hevy', { name: 'workouts.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+      await jusqua(async () => /trouvée/.test((await etat()).titre), 6000);
+    };
+    const halt = () => page.evaluate(() => {
+      const r = document.querySelector('#import-hevy .imp-halteres');
+      if (!r) return null;
+      const t = (x) => (x ? x.textContent.replace(/[\u00a0\u202f]/g, ' ') : null);
+      return { question: t(r.querySelector('.imp-h-question')), options: Array.from(r.querySelectorAll('[role=radio]')).map((b) => [t(b.querySelector('.oz-nom')), b.getAttribute('aria-checked') === 'true']),
+        dates: Array.from(r.querySelectorAll('.imp-h-date')).map(t), repli: t(r.querySelector('.lr-resume')),
+        lignes: Array.from(r.querySelectorAll('.imp-h-exo')).map((b) => [t(b.querySelector('.imp-h-nom')), b.getAttribute('aria-checked') === 'true', t(b.querySelector('.imp-e') || b.querySelector('.imp-h-kg'))]),
+        avantLesNoms: !document.querySelector('.imp-rattacher') || !!(r.compareDocumentPosition(document.querySelector('.imp-rattacher')) & 4), texte: t(r) };
+    });
+    const kilosEH = (slug) => base.sets.filter((x) => x.exercise_slug === slug).sort((x, y) => (x.created_at < y.created_at ? -1 : 1))
+      .map((x) => [base.sessions.filter((k) => k.id === x.session_id)[0].debut, x.charge_kg]).sort().map((x) => x[1]);
+    await aller('/profil/import');
+    await lireEH(csvEH(0, 12));
+    const i1 = await halt(), i1e = await etat();
+    ok('[IHAL] (i) la question porte une série de la personne ; trois réponses, aucune cochée ; « Réponds pour tes haltères », inactif',
+      !!i1 && i1.question === 'EH Couché haltères, 44 kg × 10. Tu tenais combien dans chaque main ?' &&
+      nbE(i1.options) === nbE([['22 kg', false], ['44 kg', false], ['Ça dépend de la période', false]]) && nbE(i1e.bouton) === nbE({ libelle: 'Réponds pour tes haltères', actif: false }), nbE({ i1, b: i1e.bouton }));
+    await page.click('#import-hevy .imp-halteres [data-cle="un"]');
+    const i2 = await halt();
+    ok('[IHAL] (i) « un seul » : quatre exercices, « 44 devient 88 kg » ; le changement visible est rappelé ; le bouton s’ouvre',
+      nbE(i2.lignes) === nbE([['EH Couché haltères', true, '44 devient 88 kg'], ['EH Curl haltères', true, '24 devient 48 kg'], ['EH Militaire haltères', true, '32 devient 64 kg'], ['EH Rowing haltère', true, '24 devient 48 kg']]) &&
+      /tes kilos doublent sur 3 exercices autour du 16 février 2026/.test(i2.texte) && nbE((await etat()).bouton) === nbE({ libelle: 'Importer 12 séances', actif: true }), nbE(i2));
+    await page.click('#import-hevy .imp-h-exo[data-slug="eh-rowing"]');
+    ok('[IHAL] (i) décoché, un exercice garde ses kilos', nbE((await halt()).lignes[3]) === nbE(['EH Rowing haltère', false, '24 kg']), nbE((await halt()).lignes));
+    // Ce qui se décoche sous une réponse ne suit pas dans une autre : le couché, décoché ici, revient coché sous « ça dépend ».
+    await page.click('#import-hevy .imp-h-exo[data-slug="eh-couche"]');
+    await page.click('#import-hevy .imp-halteres [data-cle="periode"]');
+    const i3 = await halt();
+    ok('[IHAL] (i) DISCRIMINANT — « ça dépend » : une date, et à part le curl (plus tard) et le rowing (gardé tel quel)',
+      nbE(i3.dates) === nbE(['Avant le 16 février 2026 un seul haltère', 'Après les deux ensemble']) && i3.repli === 'Voir les 4 exercices, dont 2 à part' &&
+      nbE(i3.lignes) === nbE([['EH Curl haltères', true, 'Change plus tard. 12 kg devient 24 kg avant le 2 mars 2026'], ['EH Rowing haltère', false, '24 kg avant comme après : gardé tel quel'],
+        ['EH Couché haltères', true, '22 kg devient 44 kg avant cette date'], ['EH Militaire haltères', true, '16 kg devient 32 kg avant cette date']]), nbE(i3));
+    await page.click('#import-hevy .imp-importer');
+    await jusqua(async () => /importée/.test((await etat()).titre), 12000);
+    await fileVide(null, 10000, 'file vide après l’import des haltères');
+    const FOIS = (n, v) => Array.from({ length: n }, () => v);
+    ok('[IHAL] (i) DISCRIMINANT — en base : la paire partout, le rowing intact, aucun doublement resté',
+      nbE(kilosEH('eh-couche')) === nbE(FOIS(12, 44)) && nbE(kilosEH('eh-militaire')) === nbE(FOIS(12, 32)) && nbE(kilosEH('eh-curl')) === nbE(FOIS(12, 24)) && nbE(kilosEH('eh-rowing')) === nbE(FOIS(12, 24)),
+      nbE(['eh-couche', 'eh-militaire', 'eh-curl', 'eh-rowing'].map(kilosEH)));
+    ok('[IHAL] (i) la fin dit comment noter la suite ; la réponse et sa date sont au profil',
+      (await etat()).ok.some((t) => t.replace(/[\u00a0\u202f]/g, ' ') === 'Haltères : les deux ensemble. 22 kg dans chaque main, c’est 44 kg. Note-les comme ça en séance aussi.') &&
+      nbE((({ r, avant }) => ({ r, avant }))((base.profiles[0].cartes_semaine || {}).halteres_import || {})) === nbE({ r: 'periode', avant: '2026-02-16' }),
+      nbE([(await etat()).ok, base.profiles[0].cartes_semaine]));
+    await aller('/profil/import');
+    await lireEH(csvEH(8, 13));
+    const i4 = await halt();
+    ok('[IHAL] (i) l’import suivant : la réponse gardée, repliée, avec « Changer » ; le bouton n’attend pas',
+      !!i4 && !i4.question && /^Un seul haltère avant le 16 février 2026, les deux après, comme la dernière fois\. Rien à changer\./.test(i4.texte) && /Changer$/.test(i4.texte) &&
+      nbE((await etat()).bouton) === nbE({ libelle: 'Importer 1 séance', actif: true }), nbE({ i4, b: (await etat()).bouton }));
+    base.profiles[0].cartes_semaine = cartesAvantEH;
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.
     await cdp.send('Emulation.setTimezoneOverride', { timezoneId: '' }).catch(() => {});

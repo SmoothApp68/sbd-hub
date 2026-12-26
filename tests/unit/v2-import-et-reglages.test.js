@@ -81,7 +81,8 @@ function banc(csv, o) {
     SEANCES_PAR_PAQUET: 25, ATTENTE_ENVOI_MS: 1, generation: 1, generationValide: () => true, importDuQuestionnaire: null,
     ecranCourant: 'import', userId: () => '00000000-0000-0000-0000-0000000000a1',
     enLigne: true, fenetre: false, empechementDImport: () => (!ctx.enLigne ? 'connexion' : ctx.fenetre ? 'fenetre' : null), local: { seances: [], series: [] }, attente: [],
-    corpus: () => ({}), faits: {}, niveauDeFinDImport: () => null, indexDeLImport: () => I.indexDesNoms(SOURCES), adopterImportees: () => {},
+    corpus: () => ({}), faits: {}, niveauDeFinDImport: () => null, catalogueIndexe: () => ({}), reglageDe: () => null, reponsesDesCartes: () => ({}), jourDuJour: () => '2026-12-26',
+    indexDeLImport: () => I.indexDesNoms(SOURCES), adopterImportees: () => {},
     Donnees: { seancesDejaEnBase: async () => { if (opt.aChaquePaquet) opt.aChaquePaquet(ctx, base); return []; } },
     poserPaquet: async (ops) => { ops.forEach((x) => { ctx.attente = Attente.poser(ctx.attente, x); }); ctx.vidanger(); },
     vidanger: () => {
@@ -101,7 +102,7 @@ function banc(csv, o) {
   };
   ctx.importHevy = { etape: 'apercu', ignores: {}, sources: SOURCES, lignes: I.apercu(I.lireCsv(csv), { sources: SOURCES, base: [], fuseau: 'Europe/Paris' }) };
   vm.createContext(ctx);
-  ['serieParRang', 'attendreEnvoi', 'importerHevy', 'vueImport', 'rendreImportEcran', 'importNeuf', 'ouvrirImport']
+  ['serieParRang', 'attendreEnvoi', 'halteresDeLImport', 'importerHevy', 'vueImport', 'rendreImportEcran', 'importNeuf', 'ouvrirImport']
     .concat(/function rafraichirImport/.test(APP) ? ['rafraichirImport', 'importAGarder'] : [])
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   return { ctx, base, importer: () => vm.runInContext('importerHevy()', ctx), vue: () => vm.runInContext('vueImport()', ctx) };

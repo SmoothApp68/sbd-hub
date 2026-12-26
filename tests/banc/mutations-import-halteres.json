@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "ih-paire-nette-a-la-fin-seulement",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "return [avec.slice(0, moitie), avec.slice(-moitie), face]",
+  "nouveau": "return [avec.slice(-moitie)]",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-une-semaine-allegee-est-un-changement",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "      if (Math.pow(medianeDesPoints(apres) / connu, sens) < DOUBLE_PROBABLE) return 0;\n",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-le-jour-du-changement-double",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "(!e.jusqua || jour < e.jusqua) ? 2 : 1",
+  "nouveau": "(!e.jusqua || jour <= e.jusqua) ? 2 : 1",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-un-seul-exercice-suffit",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "if (n > 1 && (!mieux",
+  "nouveau": "if (n > 0 && (!mieux",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-importer-sans-reponse",
+  "fichier": "v2/js/app.js",
+  "ancien": "    if (!Import.halteresRepondus(h.constat, h.etat)) return;\n",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-double-une-paire-nette-en-silence",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "return double ? { r: null, avant: null, exos: {} } : null;",
+  "nouveau": "return double ? g : null;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-un-progres-tardif-est-converti",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": " && rapportAutour(e.points, jour) < DOUBLE_PROBABLE));",
+  "nouveau": "));",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-une-variante-deja-en-paire-est-doublee",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "return rapports.length > 0 && Mo().mediane(rapports) >= SAUT_DES_HALTERES;",
+  "nouveau": "return false;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ }
+]

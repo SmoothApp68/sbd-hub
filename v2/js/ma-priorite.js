@@ -3,7 +3,7 @@
 // Module PUR : ce que l'écran propose, dans quel ordre, et ce que la recherche trouve. Un seul écran pour le Profil, la création du programme et « Changer » ; `rendu.js` le dessine.
 // Ce qu'un choix change dans les séances : `priorite.js`. Deux au plus, un seul exercice : `Profil.basculerPriorite`.
 //   · `vueDe(etat, f)` : `etat` = `{ liste, ouvertes: { famille: bool }, texte, refus }` ; `f` : les faits de la personne (voir `vueDe`) ;
-//   · `etatDepart(liste, objectif)`, `toucher(etat, cle)`.
+//   · `etatDepart(liste)`, `toucher(etat, cle)`.
 (function (racine) {
   'use strict';
 

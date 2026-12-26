@@ -1,0 +1,5 @@
+[
+ { "nom": "mp-barre-en-seche", "fichier": "v2/js/construction-par-cibles.js", "ancien": "return racine.THProfil.estDebutant(e) ? 'debutant' : e.phase === 'seche' ? 'seche' : null;", "nouveau": "return racine.THProfil.estDebutant(e) ? 'debutant' : null;", "banc": "aucun", "unitaires": ["tests/unit/v2-ma-priorite.test.js"] },
+ { "nom": "mp-triceps-du-couche", "fichier": "v2/js/generateur.js", "ancien": "return !contient(liste(priorites), COUCHE) ? exemptes : exemptes.concat(", "nouveau": "return true ? exemptes : exemptes.concat(", "banc": "aucun", "unitaires": ["tests/unit/v2-ma-priorite.test.js"] },
+ { "nom": "mp-un-seul-exercice", "fichier": "v2/js/profil.js", "ancien": "var garde = estUnExercicePrioritaire(cle) ? l.filter(function (c) { return !estUnExercicePrioritaire(c); }) : l;", "nouveau": "var garde = l;", "banc": "aucun", "unitaires": ["tests/unit/v2-ma-priorite.test.js"] }
+]

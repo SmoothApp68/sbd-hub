@@ -22,6 +22,9 @@ rien. Aucun export lu ne porte l'indication : l'app ne peut pas le savoir sans d
    retrouve un niveau connu. À défaut, l'exercice qui double ; à défaut, elle la demande (un vrai jour, entre la première et la dernière séance). Sont montrés à part : celui qui double à une
    autre date (dans les trois semaines, ou plus tard s'il n'avait pas bougé à la date commune), et celui qui était là des deux côtés sans bouger (gardé tel quel). Un exercice arrêté avant la
    date est doublé ; un exercice commencé après ne l'est jamais.
+   Une variante déjà notée en paire quand le reste ne l'était pas (elle vaut 1,8 fois son exercice de base ou plus, dans les mêmes 120 jours) n'est pas doublée d'office, pour
+   « un seul » comme pour « ça dépend » : elle passe en tête de liste, avec la raison (« 44 kg, bien plus que Développé Couché (Haltère) : gardé tel quel »). Vu une fois sur deux vrais
+   changements : un décliné à 44 kg serait entré à 88, et en record.
 5. Un changement visible est écrit sous la troisième réponse, et rappelé si la personne répond autre chose. Il n'est jamais choisi à sa place.
 6. La réponse se garde au profil (`cartes_semaine.halteres_import` : `r`, `le`, `avant`, `exos`) avant le premier paquet, pour qu'un import coupé puis relancé ne mélange pas les deux façons
    de noter. À l'import suivant, elle revient en une ligne, avec un exemple (« 22 kg devient 44 kg ») et « Changer ».

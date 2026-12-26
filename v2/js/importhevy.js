@@ -877,7 +877,11 @@
           if (entre) par[slug].series += point.series;
         });
       });
-    var tous = Object.keys(par).map(function (s) { par[s].sauts = sautsDe(par[s].points); return par[s]; });
+    var tous = Object.keys(par).map(function (s) {
+      par[s].sauts = sautsDe(par[s].points);
+      par[s].base = par[(outils.exo(s) || {}).parent] || null;           // l'exercice dont celui-ci est une variante, s'il est dans le fichier
+      return par[s];
+    });
     var exos = tous.filter(function (e) { return e.series > 0; }).sort(function (a, b) {
       return (b.slug === COUCHE_HALTERES) - (a.slug === COUCHE_HALTERES) || b.series - a.series || (a.nom < b.nom ? -1 : 1);
     });
@@ -905,6 +909,20 @@
     return jours.sort().pop() || null;
   }
 
+  // Une VARIANTE qui était déjà notée en paire quand le reste ne l'était pas : avant `jusqua` (`null` : partout), elle vaut près du double de son exercice de
+  // base fait dans les mêmes mois. La doubler écrirait des kilos jamais soulevés (un décliné à 44 kg deviendrait 88), et un record. Seulement dans ce sens : une
+  // variante légère (les élévations en Y) ne dit rien de sa base.
+  function dejaEnPaire(e, jusqua) {
+    if (!e.base) return false;
+    var retenus = function (points) { return points.filter(function (p) { return !jusqua || p.jour < jusqua; }); };
+    var base = retenus(e.base.points), rapports = [];
+    retenus(e.points).forEach(function (p) {
+      var proches = base.filter(function (b) { return Math.abs(b.numero - p.numero) <= REPERE_JOURS; });
+      if (proches.length) rapports.push(p.valeur / Math.max.apply(null, proches.map(function (b) { return b.valeur; })));
+    });
+    return rapports.length > 0 && Mo().mediane(rapports) >= SAUT_DES_HALTERES;
+  }
+
   // Ce que devient chaque exercice pour une réponse : `{ slug, nom, charge, double, jusqua, aPart, telQuel }`. `jusqua` : le premier jour NON doublé
   // (`null` : tout l'est). `etat` : `{ r: 'deux' | 'un' | 'periode', avant: la date choisie, exos: { slug: vrai | faux } (décoché, recoché) }`.
   function planDesHalteres(constat, etat) {
@@ -912,9 +930,11 @@
     if (!constat || !etat || (etat.r !== 'un' && etat.r !== 'periode')) return vide;
     var dit = function (e, defaut) { var x = etat.exos && etat.exos[e.slug]; return typeof x === 'boolean' ? x : defaut; };
     if (etat.r === 'un') {
-      return { jour: null, exos: constat.exos.map(function (e) {
-        return { slug: e.slug, nom: e.nom, charge: dernierQuiEntre(e.points).charge, double: dit(e, true), jusqua: null, aPart: false, telQuel: null };
-      }) };
+      var tous = constat.exos.map(function (e) {
+        var charge = dernierQuiEntre(e.points).charge, deja = dejaEnPaire(e, null);
+        return { slug: e.slug, nom: e.nom, charge: charge, double: dit(e, !deja), jusqua: null, aPart: false, telQuel: deja ? { avant: charge, apres: null, base: e.base.nom } : null };
+      });
+      return { jour: null, exos: tous.sort(function (a, b) { return !!b.telQuel - !!a.telQuel; }) };
     }
     var proposee = dateProposee(constat), jour = etat.avant || proposee;
     if (!jour) return vide;
@@ -932,9 +952,9 @@
       var avant = e.points.filter(function (p) { return p.jour < jusqua; }), apres = e.points.filter(function (p) { return p.jour >= jusqua; });
       var dernier = dernierQuiEntre(avant);
       if (!dernier) return;                                              // rien n'entre avant la date : rien à doubler
-      var defaut = aPart || (!!saut && loin(saut) <= CHANGEMENT_JOURS) || !apres.length || rapportAutour(e.points, jusqua) >= DOUBLE_PROBABLE;
+      var defaut = aPart || (!!saut && loin(saut) <= CHANGEMENT_JOURS) || (apres.length ? rapportAutour(e.points, jusqua) >= DOUBLE_PROBABLE : !dejaEnPaire(e, jusqua));
       exos.push({ slug: e.slug, nom: e.nom, charge: dernier.charge, double: dit(e, defaut), jusqua: jusqua, aPart: aPart,
-                  telQuel: defaut ? null : { avant: dernier.charge, apres: apres.slice(0, SEANCES_COMPAREES).pop().charge } });
+                  telQuel: defaut ? null : apres.length ? { avant: dernier.charge, apres: apres.slice(0, SEANCES_COMPAREES).pop().charge } : { avant: dernier.charge, apres: null, base: e.base.nom } });
     });
     exos.sort(function (a, b) { return (b.aPart || !!b.telQuel) - (a.aPart || !!a.telQuel); });
     return { jour: jour, exos: exos };
@@ -1027,12 +1047,14 @@
     }
     v.lignes = plan.exos.map(function (e) {
       var deviendra = kilos(e.charge) + ' devient ' + kilos(2 * e.charge), sous = null;
+      var deja = e.telQuel && e.telQuel.base && !e.double ? kilos(e.telQuel.avant) + ', bien plus que ' + e.telQuel.base + ' : gardé tel quel' : null;
       if (etat.r === 'periode') {
         var date = e.aPart ? 'le ' + jourLong(e.jusqua) : 'cette date';
         sous = e.double ? (e.aPart ? 'Change plus ' + (e.jusqua > plan.jour ? 'tard' : 'tôt') + '. ' : '') + deviendra + ' avant ' + date
+          : deja ? deja
           : e.telQuel ? (e.telQuel.avant === e.telQuel.apres ? kilos(e.telQuel.avant) + ' avant comme après' : kilos(e.telQuel.avant) + ' avant, ' + kilos(e.telQuel.apres) + ' après') + ' : gardé tel quel'
           : 'Gardé tel quel';
-      }
+      } else sous = deja;
       return { slug: e.slug, nom: e.nom, coche: e.double, sous: sous, de: Mo().nombreTexte(e.charge), vers: kilos(2 * e.charge), tel: kilos(e.charge) };
     });
     var n = v.lignes.length, part = plan.exos.filter(function (e) { return e.aPart || e.telQuel; }).length;

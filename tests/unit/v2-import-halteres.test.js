@@ -14,6 +14,7 @@ const nb = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
 
 const FICHES = {
   developpe_couche_haltere: { slug: 'developpe_couche_haltere', nom: 'Couché haltères', equipement: 'haltere' },
+  developpe_couche_decline_haltere: { slug: 'developpe_couche_decline_haltere', nom: 'Décliné haltères', equipement: 'haltere', parent: 'developpe_couche_haltere' },
   developpe_militaire_haltere: { slug: 'developpe_militaire_haltere', nom: 'Militaire haltères', equipement: 'haltere' },
   curl_biceps_haltere: { slug: 'curl_biceps_haltere', nom: 'Curl haltères', equipement: 'haltere' },
   rowing_haltere: { slug: 'rowing_haltere', nom: 'Rowing haltère', equipement: 'haltere' },
@@ -36,6 +37,7 @@ function lignes(exos, autres) {
 }
 // Une séance tous les 7 jours, de `de` à `a` (exclu), à `kilos`.
 const suite = (de, a, kilos) => { const o = {}; for (let j = de; j < a; j += 7) o[j] = kilos; return o; };
+const puis = (...l) => Object.assign({}, ...l);
 const constat = (exos, autres) => I.constatDesHalteres(lignes(exos, autres), INDEX, OUTILS);
 const plan = (c, etat) => { const o = {}; I.planDesHalteres(c, Object.assign({ avant: null, exos: {} }, etat)).exos.forEach((e) => { o[e.slug] = e; }); return o; };
 const facteur = (c, etat) => I.facteurDesHalteres(I.planDesHalteres(c, Object.assign({ avant: null, exos: {} }, etat)));
@@ -117,7 +119,6 @@ describe('le jour où la façon de noter change', () => {
 
 // Ce que le contradicteur a trouvé (26/12/2026) : 4 500 historiques tirés au hasard, une vérité connue. Les cas qui trompaient la première version.
 describe('ce qui ressemble à un changement, et n’en est pas un', () => {
-  const puis = (...l) => Object.assign({}, ...l);
   test('⚠️ la paire toujours, et deux semaines allégées à moitié : ni changement, ni date', () => {
     const allege = (k) => puis(suite(0, 56, k), suite(56, 70, k / 2), suite(70, 126, k));
     const c = constat({ 'Couché haltères': allege(60), 'Militaire haltères': allege(40) });
@@ -284,6 +285,29 @@ describe('la réponse gardée, pour les imports suivants', () => {
   test('ce que la personne touche l’emporte sur la réponse gardée', () => {
     const e = { r: 'deux', avant: null, exos: {} };
     expect(I.etatDesHalteres(c(), e, { r: 'un', le: '2026-12-01' })).toBe(e);
+  });
+});
+
+describe('une variante déjà notée en paire quand le reste ne l’était pas', () => {
+  const decline = (exos, etat) => I.planDesHalteres(constat(exos), Object.assign({ exos: {} }, etat)).exos.find((e) => e.nom === 'Décliné haltères');
+  const passage = puis(suite(0, 98, 20), suite(98, 196, 40));
+  test('⚠️ un décliné à 44 kg à côté d’un couché à 20 : gardé tel quel, dit, et en tête de liste, pour « un seul » comme pour « ça dépend »', () => {
+    const seul = { 'Couché haltères': suite(0, 98, 20), 'Militaire haltères': suite(0, 98, 14), 'Décliné haltères': { 42: 44 } };
+    const change = { 'Couché haltères': passage, 'Militaire haltères': puis(suite(0, 98, 14), suite(98, 196, 28)), 'Décliné haltères': { 42: 44 } };
+    [[seul, { r: 'un' }], [change, { r: 'periode' }]].forEach(([exos, etat]) => {
+      const c = constat(exos), complet = Object.assign({ exos: {} }, etat);
+      expect(I.facteurDesHalteres(I.planDesHalteres(c, complet))('developpe_couche_decline_haltere', jour(42))).toBe(1);
+      expect(nb(I.vueDesHalteres(c, complet).lignes[0].sous)).toBe('44 kg, bien plus que Couché haltères : gardé tel quel');
+      expect(decline(exos, Object.assign({ exos: { developpe_couche_decline_haltere: true } }, etat)).double).toBe(true);
+    });
+  });
+  test('une variante au niveau de sa base est doublée comme le reste, même un peu plus lourde ; sans base proche dans le temps, elle l’est aussi', () => {
+    expect(decline({ 'Couché haltères': suite(0, 98, 20), 'Décliné haltères': { 42: 26 } }, { r: 'un' }).double).toBe(true);
+    expect(decline({ 'Couché haltères': puis({ 0: 8, 7: 8 }, suite(210, 280, 24)), 'Décliné haltères': { 140: 22, 147: 22 } }, { r: 'un' }).double).toBe(true);
+  });
+  test('la base ne se juge pas sur sa variante : 20 kg au couché et 8 au décliné, tout est doublé', () => {
+    const c = constat({ 'Couché haltères': suite(0, 98, 20), 'Décliné haltères': suite(0, 98, 8) });
+    expect(I.planDesHalteres(c, { r: 'un', exos: {} }).exos.map((e) => e.double)).toEqual([true, true]);
   });
 });
 

@@ -68,5 +68,15 @@
   "unitaires": [
    "tests/unit/v2-import-halteres.test.js"
   ]
+ },
+ {
+  "nom": "ih-une-variante-deja-en-paire-est-doublee",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "return rapports.length > 0 && Mo().mediane(rapports) >= SAUT_DES_HALTERES;",
+  "nouveau": "return false;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
  }
 ]

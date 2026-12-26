@@ -54,7 +54,7 @@ var Film = (function () {
       else if (m.genre === 'halteres') {
         var hh = hautDe(m);
         // les deux paires tiennent entières sous les mots, celle d'avant derrière ; plus les haltères sont gros, plus on recule
-        var q = Math.max(1, corpsDHaltere(m.kg) / 1.6); if (m.gain === 'charge') { var au = function (z) { return [8.6 * q, 16.4 * q, 31 * q + z, -.4, 6, z, 43]; }; P(d, au(-1.6)); P(m.leve - .1, au(-.9)); P(m.leve + 1.15, [9.6 * q, 9 * q, 35 * q, -.6, hh + 3.8, 1, 44]); P(m.lache, [9.3 * q, 9.2 * q, 35 * q, -.6, hh + 3.9, 1, 44]); P(m.choc + .3, au(-.9)); }
+        var q = 1 + .6 * Math.max(0, corpsDHaltere(m.kg) / 1.6 - 1); if (m.gain === 'charge') { var au = function (z) { return [8.6 * q, 16.4 * q, 31 * q + z, -.4, 6, z, 43]; }; P(d, au(-1.6)); P(m.leve - .1, au(-.9)); P(m.leve + 1.15, [9.6 * q, 9 * q, 35 * q, -.6, hh + 3.8, 1, 44]); P(m.lache, [9.3 * q, 9.2 * q, 35 * q, -.6, hh + 3.9, 1, 44]); P(m.choc + .3, au(-.9)); }
         else { P(d, [10.6 * q, 9.5 * q, 33 * q, 0, 8.6, 0, 40]); P(m.lache, [9.8 * q, 9.7 * q, 33 * q, 0, 9, 0, 40]); }
       } else if (m.genre === 'machine') {   // toute la pile soulevée tient sous les mots, jusqu'à la goupille
         var pq = plaque(m), ds = Math.max(23, (13.4 - (pq.y1 - 1)) / .37) / 22.4; P(d, [10.6 * ds, 9, 21 * ds, 0, 12.6, 0, 42]); P(m.leve, [9.2 * ds, 8.6, 19.8 * ds, 0, 12.6, 0, 42]); P(m.lache, [9.8 * ds, 8.2, 20 * ds, 0, 12.9, 0, 42]); P(m.choc + .3, [10 * ds, 8.2, 20.2 * ds, 0, 12.9, 0, 42]);

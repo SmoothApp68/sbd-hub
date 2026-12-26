@@ -10,5 +10,7 @@ qui s'y montre, `etapesDe` porte les textes : aucun écran n'en écrit. Une fich
   (`v2-atelier/specs/deltas/2026-12-25-presse-sans-disque.md`). Un texte qui dit une charge de cet exercice passe par `formatMesure(serie, slug)` ou `avecNoms(nomsDuZero(slug), …)`.
 - « Ta première séance, comment ça se passe » (`premiereSeance`) : tout exercice que le générateur peut poser dans la première séance d'un débutant en salle a sa ligne dans `GESTES`
   (`v2-atelier/specs/deltas/2026-12-25-ta-premiere-seance.md`).
+- « Ça ne va pas avec cet exercice » (`2026-12-26-ca-ne-va-pas.md`) : une fiche neuve a sa ligne dans `A_LA_PLACE` (jamais un modèle de la même machine, jamais une barre) et chaque remplaçant sa
+  ligne dans `GESTES`. On ne demande jamais pourquoi ; le programme ne change que si la case est cochée. Remplacer dans toutes les routines : `remplacerDansLesRoutines`, nulle part ailleurs.
 
-Tests : `tests/unit/v2-ta-premiere-seance.test.js`, `tests/unit/v2-fiche-machines.test.js`, `tests/banc/fiche-machines.js`.
+Tests : `tests/unit/v2-ca-ne-va-pas.test.js`, `tests/unit/v2-ta-premiere-seance.test.js`, `tests/unit/v2-fiche-machines.test.js`, `tests/banc/fiche-machines.js`.

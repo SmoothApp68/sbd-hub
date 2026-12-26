@@ -4,5 +4,5 @@
 - `reponseDuSport()` lit la réponse ; `sportDeLaPersonne()` rend le sport que la muscu aide, `null` quand c'est la muscu. Un sport inconnu se demande, il ne se devine jamais.
 - Une séance de jambes se décale une fois, jamais deux de suite : ne pas retirer cette limite.
 - Un changement de séances passe par l'avant / après (ou l'aperçu des 2 séances) et son oui. Ce qu'il a changé s'écrit et se rend par `journal-seances.js` (`.claude/rules/journal-des-seances.md`) ; l'ancien dossier des 2 séances se retient dans `deux`.
-- Le renfort sert un geste du sport : jamais une prévention de blessure, jamais une promesse, jamais des séries en plus.
+- Le renfort sert un geste du sport : jamais une prévention de blessure, jamais une promesse, jamais des séries en plus. Séances pleines : il échange sa place avec un petit exercice doublon ; dans des séances gardées, seulement une ligne écrite par le coach, jamais un gros exercice (delta `2026-12-26-renfort-seances-gardees.md`).
 Tests : `tests/unit/v2-autre-sport.test.js`, `tests/unit/v2-autre-sport-ecran.test.js`.

@@ -196,6 +196,45 @@ describe('le renfort', () => {
     expect(x.manque).toEqual([]);
     expect(x.lignes.map((l) => [l.slug, l.neuf, l.valeur])).toEqual([['split_squat_bulgare', false, 'Déjà là'], [c.poses[0], true, '2\u00a0×\u00a010']]);
   });
+  describe('⚠️ ses séances gardées sont pleines : le renfort échange sa place avec un petit exercice du coach', () => {
+    const COACH = { chauffes_du_coach: true };
+    // Rien ne part des jambes : la place ne vient que de l'échange. Le triceps reste travaillé par le développé couché.
+    const plein = (plus, dernier) => [routine('A', [ligne('squat_barre', 3, 8, COACH), ligne('developpe_couche_barre', 3, 8, COACH), ligne('split_squat_bulgare', 3, 10, COACH), ligne(dernier || 'extension_triceps_poulie_haute', 3, 12, Object.assign({}, COACH, plus))]),
+      routine('B', [ligne('souleve_de_terre_barre', 3, 6, COACH), ligne('tirage_vertical_large', 3, 10, COACH), ligne('developpe_couche_barre', 3, 8, COACH)])];
+    const parts = (rts, f, o) => { const c = A.changements(rts, avec(o, f)), l = slugs(poser(rts, c)); return [c.poses.length, slugs(rts).filter((x) => l.indexOf(x) < 0)]; };
+    test('le triceps du coach cède la sienne, et « la muscu redevient » le rend', () => {
+      const rts = plein(), c = A.changements(rts, avec()), apres = poser(rts, c);
+      expect(parts(rts)).toEqual([1, ['extension_triceps_poulie_haute']]);
+      expect(c.seances.find((x) => x.routine_id === 'A').op.avant.map((x) => x.e.exercise_slug)).toEqual(['extension_triceps_poulie_haute']);
+      expect(J.defaire(apres, c.seances.map((x) => x.op), []).routines.map((r) => R.signatureDesExercices(r.exercices))).toEqual(rts.map((r) => R.signatureDesExercices(r.exercices)));
+    });
+    test('en superset, son voisin se fait à part, et le lien revient', () => {
+      const rts = plein({ groupe_superset: 1 });
+      rts[0].exercices[2].groupe_superset = 1;
+      const c = A.changements(rts, avec()), apres = poser(rts, c);
+      expect([c.poses.length, apres[0].exercices.map((e) => e.groupe_superset)]).toEqual([1, [null, null, null, null]]);
+      expect(J.defaire(apres, c.seances.map((x) => x.op), []).routines.map((r) => R.signatureDesExercices(r.exercices))).toEqual(rts.map((r) => R.signatureDesExercices(r.exercices)));
+    });
+    test('ce que la personne a écrit ou noté, sa priorité, un gros exercice : rien ne part', () => {
+      expect(parts(plein({ chauffes_du_coach: null }))).toEqual([0, []]);
+      expect(parts(plein({ note: 'coude serré' }))).toEqual([0, []]);
+      expect(parts(plein(), { priorites: ['bras'] })).toEqual([0, []]);
+      expect(parts(plein({}, 'souleve_de_terre_roumain_barre'))).toEqual([0, []]);
+    });
+    test('jamais plus d’un tiers des séries de jambes en moins, l’allègement compris', () => {
+      // Trois exercices : l'allègement n'en retire aucun. Le pont fessier du coach peut partir s'il pèse au plus un tiers des séries de jambes.
+      const jouer = (pont) => { const c = A.changements([routine('A', [ligne('squat_barre', 2, 8, COACH), ligne('split_squat_bulgare', 2, 10, COACH), ligne('pont_fessier', pont, 12, COACH)])], avec()); return [c.poses.length, c.avant, c.apres]; };
+      expect(jouer(2)).toEqual([1, 6, 4]);
+      expect(jouer(3)).toEqual([0, 7, 7]);
+    });
+    test('jamais plus de séries de jambes qu’avant ; une séance sans jambes ne reçoit rien', () => {
+      const fentes = plein().map((r) => Object.assign(r, { exercices: r.exercices.filter((e) => e.exercise_slug !== 'split_squat_bulgare').concat(r.id === 'A' ? [ligne('extension_mollets_debout_machine', 3, 10, COACH)] : []) }));
+      expect(parts(fentes)).toEqual([0, []]);                        // une jambe à la fois ajouterait deux séries de jambes
+      const rts = plein(), t = rts[0].exercices.pop();
+      rts.push(routine('C', [ligne('developpe_couche_barre', 3, 8, COACH), ligne('tirage_vertical_large', 3, 10, COACH), t]));
+      expect(parts(rts)).toEqual([0, []]);
+    });
+  });
   test('le haut du corps, ou une personne protégée : aucun renfort', () => {
     [avec({ sport: 'escalade' }), avec({}, { protegee: true })].forEach((f) => expect(A.changements(PROG(), f).poses).toEqual([]));
   });

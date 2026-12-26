@@ -4084,7 +4084,7 @@
   //   · `sous` (« d'après 73,5 kg × 8 »), `quand` (« le 1er oct. » : date absolue, l'année hors de celle de `aujourdhui`), `dit`.
   // Les mots ne s'écrivent QU'ICI (`MOTS_DE_FORCE`) : la garde (NOTIONS) refuse un « Force estimée » ou un « au moins » recopiés ailleurs.
   var MOTS_DE_FORCE = Object.freeze({ force: 'Force estimée', mesure: 'Max mesuré', parSeance: 'Force estimée par séance', devant: 'au moins',
-                                  ordinaire: 'ce que tu fais d\u2019ordinaire', meilleur: 'Ton meilleur jour' });
+                                  ordinaire: 'ce que je fais d\u2019ordinaire', meilleur: 'Mon meilleur jour' });
   function libelleDeForce(f, aujourdhui) {
     if (!f || f.valeur === null || f.valeur === undefined || f.valeur === '' || !isFinite(Number(f.valeur))) return null;
     var mode = f.mesure === true || f.mode === 'mesure' ? 'mesure' : f.mode === 'plancher' ? 'plancher' : 'projection';

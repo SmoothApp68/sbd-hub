@@ -17289,7 +17289,7 @@
   // du plan (cible du jour, I26) ; le mot « premier » est dit par l'écran seulement quand le compte n'a pas encore de pari.
   function phrasePremierPari(charge, reps, role) {
     return 'Mon premier pari' + DEUX_POINTS + chargeFois(charge, reps, cite(CIBLE, { role: role || 'ligne' })) +
-      '. Tu verras si j\u2019avais vu juste dans Profil \u203a \u00c0 propos de ton coach.';
+      '. Tu verras si j\u2019avais vu juste dans Profil \u203a \u00c0 propos de mon coach.';
   }
 
   // ── 194-1 — LA MOBILITÉ EN FIN DE SÉANCE (MOTEUR §9.31) ───────────────────────────────────────────────────────────────

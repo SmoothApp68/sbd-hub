@@ -1765,7 +1765,7 @@ function ok(nom, cond, detail) {
       const sans = await page.evaluate(() => ({
         reglages: Array.from(document.querySelectorAll('#feuille-contenu [data-reglage]')).map((x) => x.dataset.reglage),
         listes: document.querySelectorAll('#feuille-contenu [data-liste]').length }));
-      ok('[190] la feuille ne porte que « Les haltères », « Mes disques », « Ta barre » et « Une barre de traction » (pas d’élastique)',
+      ok('[190] la feuille ne porte que « Les haltères », « Mes disques », « Ma barre » et « Une barre de traction » (pas d’élastique)',
         JSON.stringify(sans.reglages) === JSON.stringify(['halteres', 'disques', 'barre_kg', 'barre_traction']) && sans.listes === 0, JSON.stringify(sans));
       // 23/12/2026 — les haltères de la salle : un modèle de départ, l'aperçu (l'haltère et sa paire), une plage de plus, « Je ne sais pas ».
       const toucherHa = (texte) => page.evaluate((t) => Array.from(document.querySelectorAll('#feuille-contenu [data-reglage="halteres"] .q-puce, #feuille-contenu [data-reglage="halteres"] .el-ajout'))

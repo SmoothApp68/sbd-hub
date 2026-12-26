@@ -1,6 +1,6 @@
 /**
  * « Les paris en coulisse » (29/11/2026, maquette paris-en-coulisse validée) — le compte « le coach en a tenu N sur M »
- * quitte le récap de fin de séance, le mois et l'année ; il vit à UN endroit : Profil › À propos › À propos de ton coach.
+ * quitte le récap de fin de séance, le mois et l'année ; il vit à UN endroit : Profil › À propos › À propos de mon coach.
  *   · la page lit `faits.parisDuCoach` (un compte depuis le début, jamais par période) et ne calcule rien ;
  *   · « Pas tenu » en ambre, jamais en rouge, une ligne pas tenue se déplie sur « J'avais prévu… » ; 10 lignes, « Voir plus anciens » ;
  *   · sans pari vérifié : « Je n'ai encore vérifié aucun pari. », jamais « 0 sur 0 » ;
@@ -28,10 +28,10 @@ const rendre = (paris) => {
   return c;
 };
 
-describe('la page « À propos de ton coach »', () => {
+describe('la page « À propos de mon coach »', () => {
   test('le compte, la phrase, ce que je compte, puis les dix derniers paris', () => {
     const c = rendre(PARIS(14));
-    expect(c.querySelector('.feuille-t').textContent).toBe('À propos de ton coach');
+    expect(c.querySelector('.feuille-t').textContent).toBe('À propos de mon coach');
     expect(c.querySelector('.paris-intro').textContent).toBe(P.intro);
     expect(c.querySelector('.paris-valeur').textContent).toBe('9 sur 10');
     expect(c.querySelector('.paris-phrase').textContent).toBe('Sur 10 paris vérifiés, le coach en a tenu 9.');

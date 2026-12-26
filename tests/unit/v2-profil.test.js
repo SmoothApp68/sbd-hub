@@ -402,9 +402,9 @@ describe('le réglage de rythme — une seule table, et la garde d’écriture',
     expect(Profil.sectionRythme({ intention: 'entretien', rythme_progression: 'franc' }, () => {}))
       .toBeNull();
     // Et elle existe partout ailleurs, y compris sans intention du tout.
-    expect(Profil.sectionRythme({ intention: 'progresser' }, () => {}).titre).toBe('TON RYTHME');
-    expect(Profil.sectionRythme({}, () => {}).titre).toBe('TON RYTHME');
-    expect(Profil.sectionRythme(null, () => {}).titre).toBe('TON RYTHME');
+    expect(Profil.sectionRythme({ intention: 'progresser' }, () => {}).titre).toBe('MON RYTHME');
+    expect(Profil.sectionRythme({}, () => {}).titre).toBe('MON RYTHME');
+    expect(Profil.sectionRythme(null, () => {}).titre).toBe('MON RYTHME');
   });
 
   test('DISCRIMINANT — la section écrit `rythme_progression`, et cette clé-là', () => {
@@ -426,7 +426,7 @@ describe('le réglage de rythme — une seule table, et la garde d’écriture',
     expect(neuf.note.fort).toBe(Profil.phraseRythme('normal'));
   });
 
-  test('T02 Q2 — « À quoi t’attendre » : le rythme de progrès est dit dans « Ton rythme », quel que soit le réglage', () => {
+  test('T02 Q2 — « À quoi t’attendre » : le rythme de progrès est dit dans « Mon rythme », quel que soit le réglage', () => {
     const textes = ['prudent', 'normal', 'franc'].map((r) => Profil.sectionRythme({ rythme_progression: r }, () => {}).pourquoi);
     textes.forEach((p) => {
       expect(p.resume).toBe('À quoi t’attendre');

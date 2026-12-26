@@ -189,7 +189,7 @@
     return c && Moteur().corpsDe(c) ? Moteur().pourquoiDuCorps(c) : null;
   }
 
-  var TITRE = 'Comment ton coach décide';
+  var TITRE = 'Comment mon coach décide';
   // LA PAGE : ce que l'écran pose, dans l'ordre. Aucune décision dans l'écran.
   function page(p) {
     var sp = Modele().specialiteDe(p.objectif), x = exerciceCharge(p), ex = x ? exempleEnCharge(p, x) : exempleEnReps(p), regles = [];

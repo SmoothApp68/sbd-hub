@@ -1166,7 +1166,7 @@ describe('l’étiquette se touche, et le menu (ECRAN-SAISIE §3.8)', () => {
     const revenir = (c) => textes(c, 'button').filter((x) => /Revenir/.test(x));
     expect(revenir(menu())).toEqual([]);
     expect(revenir(menu({ choisie: 'mix' })))
-      .toEqual(['Revenir à celle d\'après tes séances']);
+      .toEqual(['Revenir à celle d\'après mes séances']);
   });
 
   test('choisir rend la clé ; « Revenir » rend null ; « Fermer » est celui de la feuille commune', () => {

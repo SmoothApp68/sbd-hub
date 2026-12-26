@@ -112,7 +112,7 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
     await page.locator('#feuille-contenu .premiere-exo').first().waitFor({ timeout: 5000 });
     await page.waitForFunction(() => Array.from(document.querySelectorAll('.premiere-exo img')).every((i) => i.complete && i.naturalWidth), null, { timeout: 10000 });
     const t = sain(await page.locator('#feuille-contenu').textContent());
-    verifier(/Ta première séance.*sans compter le vestiaire.*Dans ton sac.*En arrivant.*Tes exercices.*Presse à Cuisses.*tu pousses un plateau.*ce que tu as fait est gardé/.test(t), nom + 'la feuille dit le sac, l’arrivée et chaque exercice, dans l’ordre', t);
+    verifier(/Ma première séance.*sans compter le vestiaire.*Dans ton sac.*En arrivant.*Mes exercices.*Presse à Cuisses.*tu pousses un plateau.*ce que tu as fait est gardé/.test(t), nom + 'la feuille dit le sac, l’arrivée et chaque exercice, dans l’ordre', t);
     if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'premiere-' + innerNom(nom) + '.png') });
     verifier(await page.evaluate(() => { const f = document.querySelector('#feuille-contenu'); return f.scrollWidth <= f.clientWidth && Array.from(document.querySelectorAll('#feuille-seance button')).filter((b) => b.textContent.trim() === 'Fermer').length === 1; }), nom + 'la feuille ne déborde pas, un seul « Fermer »');
     await page.locator('#feuille-seance button', { hasText: 'Fermer' }).click();
@@ -147,9 +147,9 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
       await page.locator('.fiche-choix', { hasText: 'Assise' }).click();
       await calme(page);
       await o.valider();
-      verifier((await o.etats()).indexOf('presse_a_cuisses_horizontal:noter') === 0, o.nom + 'après la première série : « Note ton réglage »', await o.etats());
-      await o.ecran('Note ton réglage');
-      await page.locator('.fiche-machine button', { hasText: 'Note ton réglage' }).first().click();
+      verifier((await o.etats()).indexOf('presse_a_cuisses_horizontal:noter') === 0, o.nom + 'après la première série : « Noter mon réglage »', await o.etats());
+      await o.ecran('Noter mon réglage');
+      await page.locator('.fiche-machine button', { hasText: 'Noter mon réglage' }).first().click();
       await page.locator('#feuille-contenu input').fill('  Cran 4 ');
       await o.ecran('Feuille du réglage');
       await page.locator('#feuille-contenu button', { hasText: 'Garder' }).click();

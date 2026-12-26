@@ -113,7 +113,7 @@ test('la feuille de fin : la phrase, la série, la case ; taper l’écrit ; san
   expect(sans.querySelector('.manque-fin')).toBeNull();
 });
 
-// ── Point 3 — la carte « Ce qui manque à tes séances » (écran 5) ─────────────────────────────
+// ── Point 3 — la carte « Ce qui manque à mes séances » (écran 5) ─────────────────────────────
 test('la carte : le titre, les groupes, 2 lignes et « Voir les N autres », « Je ne sais plus », « Enregistrer », « Plus tard »', () => {
   const appels = [];
   const cible = document.createElement('div');
@@ -127,7 +127,7 @@ test('la carte : le titre, les groupes, 2 lignes et « Voir les N autres », « 
     surPlusTard: () => appels.push(['tard'])
   });
   expect(cible.hidden).toBe(false);
-  expect(cible.querySelector('.manque-titre').textContent).toBe('Ce qui manque à tes séances');
+  expect(cible.querySelector('.manque-titre').textContent).toBe('Ce qui manque à mes séances');
   expect(cible.querySelector('.manque-tete').textContent).toBe('RANDONNÉE · D+ · 29 SÉANCES');
   expect(cible.querySelectorAll('.manque-ligne').length).toBe(2);
   expect(cible.querySelector('.manque-voir').textContent).toBe('Voir les 27 autres');

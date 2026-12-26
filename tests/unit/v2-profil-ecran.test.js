@@ -77,7 +77,7 @@ function vueProfil(p, options) {
         { libelle: 'Date de naissance', valeur: p.date_naissance || null, surChoix: () => {} },
         { libelle: 'Sexe', valeur: lib(Profil.SEXES, 'sexe'), surChoix: () => {} }
       ] },
-      { titre: 'TA SEMAINE', lignes: [
+      { titre: 'MA SEMAINE', lignes: [
         { libelle: 'Séances par semaine', valeur: p.seances_par_semaine || null, surChoix: () => {} },
         { libelle: 'Durée d’une séance',
           valeur: p.duree_seance_min ? p.duree_seance_min + ' min' : null, surChoix: () => {} }
@@ -257,7 +257,7 @@ describe('test 7 — le questionnaire accueille ; le profil n’a plus de bandea
 describe('test 9 — l’intention se règle, et ce qui part est la clé de la base', () => {
   // ⚠️ PORTÉ SUR SON GROUPE LE 19/09/2026 (48b-4). Ces trois tests
   // interrogeaient `.p-seg button` sur TOUT l'écran, ce qui était sans
-  // ambiguïté tant que l'intention était le seul sélecteur. « Ton rythme » en
+  // ambiguïté tant que l'intention était le seul sélecteur. « Mon rythme » en
   // ajoute un second, de trois boutons : un sélecteur global lirait désormais
   // cinq boutons et mélangerait les deux réglages. Les assertions, elles, sont
   // exactement celles d'avant.
@@ -281,7 +281,7 @@ describe('test 9 — l’intention se règle, et ce qui part est la clé de la b
   // ⚠️ CE QUI PART EST « entretien », PAS « Juste un carnet ». `profiles_intention_ok`
   // n'accepte que `progresser` et `entretien` — envoyer le libellé partirait en
   // 23514, code que la file classe DÉFINITIF. `ecrire` reçoit l'objet COMPLET,
-  // comme pour « Ton rythme ».
+  // comme pour « Mon rythme ».
   test('choisir « Juste un carnet » enregistre la clé, pas le libellé', () => {
     const c = cible();
     let ecrit = null;
@@ -578,7 +578,7 @@ describe('l’écran d’entrée : un écran, deux modes', () => {
 
 
 // ════════════════════════════════════════════════════════════════════════════
-// 48b-4 — « TON RYTHME » (MOTEUR §9.8 · ECRAN-PROFIL §2.3)
+// 48b-4 — « MON RYTHME » (MOTEUR §9.8 · ECRAN-PROFIL §2.3)
 // ════════════════════════════════════════════════════════════════════════════
 //
 // ⚠️ CONFIGURATION DISCRIMINANTE (`CADRAGE-V2` §2 quater) : les TROIS valeurs,
@@ -597,10 +597,10 @@ describe('48b-4 — le réglage de rythme, dans Profil', () => {
   };
   const avec = (o) => Object.assign({}, BASE, o);
   const titres = (c) => Array.from(c.querySelectorAll('.p-sect')).map((n) => n.textContent);
-  // Le groupe qui suit le titre « TON RYTHME » — c'est lui qui porte le
+  // Le groupe qui suit le titre « MON RYTHME » — c'est lui qui porte le
   // sélecteur et la note.
   const groupeRythme = (c) => {
-    const t = Array.from(c.querySelectorAll('.p-sect')).find((n) => n.textContent === 'TON RYTHME');
+    const t = Array.from(c.querySelectorAll('.p-sect')).find((n) => n.textContent === 'MON RYTHME');
     return t ? t.nextElementSibling : null;
   };
   const boutons = (g) => Array.from(g.querySelectorAll('.p-seg button'));
@@ -621,7 +621,7 @@ describe('48b-4 — le réglage de rythme, dans Profil', () => {
     expect(note(g)).toContain('La prochaine consigne en tient compte.');
   });
 
-  test('T02 Q2 — « À quoi t’attendre » est replié sous la note, dans « Ton rythme » seulement', () => {
+  test('T02 Q2 — « À quoi t’attendre » est replié sous la note, dans « Mon rythme » seulement', () => {
     const c = cible();
     R().rendreProfil(c, vueProfil(avec({ rythme_progression: 'normal' })));
     const d = groupeRythme(c).querySelector('details.p-pourquoi');
@@ -655,14 +655,14 @@ describe('48b-4 — le réglage de rythme, dans Profil', () => {
   test('DISCRIMINANT — en Entretenir, la section N’EXISTE PAS', () => {
     const c = cible();
     R().rendreProfil(c, vueProfil(avec({ intention: 'entretien', rythme_progression: 'franc' })));
-    expect(titres(c)).not.toContain('TON RYTHME');
+    expect(titres(c)).not.toContain('MON RYTHME');
     expect(groupeRythme(c)).toBeNull();
     // Elle ne se grise pas : aucun bouton de rythme nulle part sur l'écran.
     expect(c.textContent).not.toContain('Me ménager');
     // Contre-épreuve : en Progresser, elle est là.
     const c2 = cible();
     R().rendreProfil(c2, vueProfil(avec({ intention: 'progresser' })));
-    expect(titres(c2)).toContain('TON RYTHME');
+    expect(titres(c2)).toContain('MON RYTHME');
   });
 
   test('DISCRIMINANT — un toucher sur Prudent écrit `rythme_progression`, et rien d’autre', () => {
@@ -682,32 +682,32 @@ describe('48b-4 — le réglage de rythme, dans Profil', () => {
   // l'écran reçoit. Remettre « RYTHME VISÉ », retirer la section du rythme, ou
   // la brancher sur autre chose qu'`ecrireProfil` fait tomber ce test — y
   // compris quand la ligne de code existe encore, morte.
-  test('GARDE — l’écran reçoit « TA SEMAINE », et la section du rythme écrit par `ecrireProfil`', () => {
+  test('GARDE — l’écran reçoit « MA SEMAINE », et la section du rythme écrit par `ecrireProfil`', () => {
     const { profilEcran } = require('./aide-profil-ecran.js');
     const e = profilEcran({ intention: 'progresser', rythme_progression: 'normal' });
     const titres = e.vue.sections.filter(Boolean).map((x) => x.titre);
     // Le renommage — sans quoi l'écran porte de nouveau deux « rythme ».
-    expect(titres).toContain('TA SEMAINE');
+    expect(titres).toContain('MA SEMAINE');
     expect(titres).not.toContain('RYTHME VISÉ');
     // Et le BRANCHEMENT : la section existe, et son choix part par l'écriture
     // du profil (passée `null`, elle afficherait Normal pour tout le monde).
-    const rythme = e.section('TON RYTHME');
+    const rythme = e.section('MON RYTHME');
     expect(rythme).not.toBe(null);
     expect(rythme.segment.valeur).toBe('normal');
     rythme.segment.surChoix('prudent');
     expect(e.ecrits).toEqual([{ rythme_progression: 'prudent' }]);
     // En Entretenir, elle n'est pas là (la règle vit dans `profil.js`).
-    expect(profilEcran({ intention: 'entretien' }).section('TON RYTHME')).toBe(null);
+    expect(profilEcran({ intention: 'entretien' }).section('MON RYTHME')).toBe(null);
   });
 
-  test('l’écran dit « TA SEMAINE », et plus jamais « RYTHME VISÉ »', () => {
+  test('l’écran dit « MA SEMAINE », et plus jamais « RYTHME VISÉ »', () => {
     const c = cible();
     R().rendreProfil(c, vueProfil(avec({})));
-    expect(titres(c)).toContain('TA SEMAINE');
+    expect(titres(c)).toContain('MA SEMAINE');
     expect(titres(c)).not.toContain('RYTHME VISÉ');
     expect(c.textContent).not.toContain('Rythme visé');
     // Les deux sections coexistent sans se confondre.
-    expect(titres(c)).toContain('TON RYTHME');
+    expect(titres(c)).toContain('MON RYTHME');
   });
 
   test('DISCRIMINANT — `rendreProfil` saute une section absente sans broncher', () => {

@@ -730,7 +730,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     const cont = () => b.actions().surContinuer();
     const choix = (c, v) => b.actions().surChoix(c, v);
     choix('depuis', '1_a_3_ans'); choix('notees', 'non'); cont();
-    // 15/12 (voie tôt) : « Ton programme » peut venir tôt ; on y prend « Garder ce que je fais » (ou `tot`).
+    // 15/12 (voie tôt) : « Mon programme » peut venir tôt ; on y prend « Garder ce que je fais » (ou `tot`).
     const pas = () => { if (b.ecran() === 'programme') choix('programme', tot); cont(); };
     for (let n = 0; b.ecran() !== 'but' && n < 12; n++) pas();
     choix('objectif', 'force'); choix('phase', 'maintien'); cont();
@@ -747,7 +747,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     expect(lue.journal.chargements).toBeUndefined();
   });
 
-  test('voie tôt : des séances et aucune routine, « Ton programme » vient juste après « Ce que je sais »', () => {
+  test('voie tôt : des séances et aucune routine, « Mon programme » vient juste après « Ce que je sais »', () => {
     const b = bac({ routines: [] });
     b.appel('ouvrirQuestionnaire()');
     b.actions().surChoix('depuis', '1_a_3_ans'); b.actions().surChoix('notees', 'non'); b.actions().surContinuer();
@@ -764,7 +764,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     b.appel('ouvrirQuestionnaire()');
     const { cont, choix } = jusquAuTemps(b);
     expect(b.journal.profil.some((c) => c.programme_choix === 'deduit')).toBe(true);
-    expect(b.vueCourante().progression.total).toBe(10);              // « Ton programme » compté, les priorités retirées
+    expect(b.vueCourante().progression.total).toBe(10);              // « Mon programme » compté, les priorités retirées
     cont();                                                          // pas de jours à demander : « Garder » les saute
     expect(b.ecran()).toBe('coach');
     choix('coach', 'normal'); cont();
@@ -982,7 +982,7 @@ describe('25/12/2026 — l’inscription en trois blocs, jouée', () => {
     expect(b.vueCourante().bouton.actif).toBe(false);
     choix(b, 'duree', 60); cont(b);
     expect(b.journal.profil.pop()).toEqual({ seances_par_semaine: 3, duree_seance_min: 60, temps_reponse: 'max', programme_choix: 'construis' });
-    expect(b.vueCourante()).toMatchObject({ id: 'pret', bouton: { libelle: 'Voir ton programme', actif: true } });
+    expect(b.vueCourante()).toMatchObject({ id: 'pret', bouton: { libelle: 'Voir mon programme', actif: true } });
     await cont(b);
     expect([b.ctx.questionnaire, b.journal.apercu]).toEqual([null, 1]);
   });

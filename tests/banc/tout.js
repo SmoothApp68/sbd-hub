@@ -81,6 +81,7 @@ if (require.main === module) (async () => {
     // 24/12/2026 — les essais guidés : la première séance d'un débutant, jouée au doigt jusqu'à la charge trouvée, et la barre vide trop lourde
     lancer('banc des essais guidés', [path.join(__dirname, 'essais-guides.js')]),
     lancer('banc de la séance proposée', [path.join(__dirname, 'seance-proposee.js')]),
+    lancer('banc des étirements', [path.join(__dirname, 'etirements.js')]),
     lancer('banc de la fiche des machines', [path.join(__dirname, 'fiche-machines.js')]),
     // 215 / 225 — deux bancs écrits puis jamais joués : feuilles (un seul « Fermer », la barre des disques) et activités ; les captures vont hors du dépôt
     lancer('banc des feuilles (215)', [path.join(__dirname, 'feuilles-215.js')]),

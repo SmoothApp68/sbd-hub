@@ -7907,7 +7907,7 @@
     if (enEdition() || !Seance.estDesEtirements(seance) || !seance.exercices.every(function (e) { return Etirements.montre(e.exercise_slug); })) return;
     var faitsDuJour = seance.exercices.map(function (e) { return { slug: e.exercise_slug, n: e.series.filter(function (q) { return !!q.validee_a; }).length }; }).filter(function (x) { return x.n > 0; });
     if (faitsDuJour.length) await terminerSeance(null, null, { sansRecap: true }); else await abandonnerSeance();
-    if (seance) return;   // l'autre fenêtre a la main : rien n'a été terminé ici
+    if (seance || questionnaire) return;   // l'autre fenêtre a la main (rien n'a été terminé ici), ou la question qui manquait à l'inscription tient déjà l'écran
     var prochaine = faitsDuJour.length && !Deraille.seanceFaiteLe(faits.seancesDEntrainement(corpus()), jourDuJour()) ? laSeanceDAujourdhui() : null;
     Rendu.rendreEtirementsFinis($('feuille-contenu'), { titre: faitsDuJour.length ? 'Terminé' : Etirements.MOTS.titre,
       lignes: faitsDuJour.map(function (x) { return { nom: Etirements.guideDe(x.slug).nom, dose: Etirements.dose(x.slug, x.n) }; }),

@@ -15,17 +15,17 @@
   base-uri 'none';
   form-action 'none';
   object-src 'none'">
-<title>Trainbase</title>
+<title>TrainBase</title>
 <!-- 26/12/2026 — l'aperçu du lien dans une messagerie. L'image et l'adresse y sont ABSOLUES : les messageries ne suivent pas un chemin. -->
 <meta name="description" content="Ton carnet de musculation, avec un coach qui s’explique.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Trainbase">
-<meta property="og:title" content="Trainbase">
+<meta property="og:site_name" content="TrainBase">
+<meta property="og:title" content="TrainBase">
 <meta property="og:description" content="Ton carnet de musculation, avec un coach qui s’explique.">
 <meta property="og:image" content="https://trainbase.dev/arrivee/apercu.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Trainbase, le coach qui s’explique">
+<meta property="og:image:alt" content="TrainBase, le coach qui s’explique">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
@@ -36,11 +36,11 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Trainbase">
+<meta name="apple-mobile-web-app-title" content="TrainBase">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<noscript><p>Trainbase a besoin de JavaScript pour fonctionner. Active-le dans les réglages de ton navigateur, puis recharge la page.</p></noscript>
+<noscript><p>TrainBase a besoin de JavaScript pour fonctionner. Active-le dans les réglages de ton navigateur, puis recharge la page.</p></noscript>
 
 <main class="tel">
 
@@ -53,7 +53,7 @@
     <div id="arrivee" class="arrivee" hidden></div>
     <div id="entree" class="entree">
       <div class="entree-logo">
-        <div class="entree-marque">Train<b>base</b></div>
+        <div class="entree-marque">Train<b>Base</b></div>
         <div id="entree-phrase" class="entree-phrase"></div>
       </div>
       <div id="entree-invitation" class="s-demande" hidden></div>
@@ -117,7 +117,7 @@
         <div id="captcha-conteneur" role="group" aria-label="Vérification anti-robot"></div>
         <button id="btn-captcha-reessayer" type="button" class="entree-captcha-reessayer" hidden>Réessayer</button>
       </div>
-      <!-- 138 (ECRAN-PROFIL §3.5) — sur iPhone, hors de l'app installée : « installe Trainbase d'abord ». Le composant du
+      <!-- 138 (ECRAN-PROFIL §3.5) — sur iPhone, hors de l'app installée : « installe TrainBase d'abord ». Le composant du
            bandeau de reprise, rempli par l'app ; vide et caché partout ailleurs (Android compris). -->
       <div id="encart-installer" hidden></div>
       <!-- Le bandeau RASSURE, il ne bloque pas : la connexion demande le réseau,
@@ -240,7 +240,7 @@
     </div>
     <div id="liste-routines"></div>
     <!-- C · en bas, discret. 60-2a : « Ton questionnaire n'est pas terminé » (il ne se ferme qu'en le remplissant) ;
-         138 (ECRAN-PROFIL §3.5) : « Tu utilises Trainbase dans Safari » (« Plus tard » le cache 7 jours). -->
+         138 (ECRAN-PROFIL §3.5) : « Tu utilises TrainBase dans Safari » (« Plus tard » le cache 7 jours). -->
     <div id="bandeau-questionnaire" hidden></div>
     <div id="bandeau-installer" hidden></div>
   </section>
@@ -281,41 +281,25 @@
       <div class="actions">
         <!-- §7 vicies.1 — même entrée que la bibliothèque, même mode. -->
         <button id="btn-ranger-routine" type="button" class="discret" hidden>Ranger</button>
-        <!-- §7 quindecies.4 (52-1) — une copie complète, par le chemin de création. -->
-        <button id="btn-dupliquer-routine" type="button" class="discret" hidden>Dupliquer</button>
+        <!-- Dupliquer (§7 quindecies.4) et Supprimer, derrière « ⋯ » (26/12/2026). -->
+        <button id="btn-menu-routine" type="button" class="menu-pts" aria-label="Actions de la routine" hidden>⋯</button>
       </div>
     </header>
-    <div class="carte">
-      <label for="champ-nom-routine">Nom</label>
-      <input id="champ-nom-routine" type="text" maxlength="60" autocomplete="off"
-             enterkeyhint="done" placeholder="Push, Jambes, Haut du corps…">
-      <!-- §7 duodecies.3 (52-1) — le dossier, une étiquette. -->
-      <div id="dossier-routine"></div>
-    </div>
+    <input id="champ-nom-routine" type="text" maxlength="60" autocomplete="off" aria-label="Nom de la routine"
+           enterkeyhint="done" placeholder="Nom : Push, Jambes, Haut du corps…">
+    <!-- §7 duodecies.3 (52-1) — le dossier, une étiquette. -->
+    <div id="dossier-routine"></div>
     <!-- 60-4 (ES §7 quindecies.9) — la voix du coach après « Je n'en veux pas » : « {ancien} est remplacé par
          {nouveau}. Je ne te le proposerai plus. » Au-dessus des exercices et COLLANTE : sous une longue routine, elle
          serait restée hors de l'écran (revue adverse). -->
     <p id="voix-routine" class="q-voix voix-collante" role="status" aria-live="polite" hidden></p>
     <div id="exos-routine"></div>
     <button id="btn-ajouter-exo" type="button" class="discret bloc-large">Ajouter un exercice</button>
-    <!-- ⚠️ CE TEXTE NE PROMET RIEN QUE LE CODE NE FASSE (chantier 47, réécrit
-         au chantier 52). Il annonçait « le moteur recalcule la cible séance
-         après séance » quand aucun moteur n'existait ; puis « la séance ne te
-         proposera que ce que tu as déjà fait », devenu faux dès que le coach a
-         pris le rang 2 de la cascade (§7 septendecies.3). Ce qui est vrai
-         aujourd'hui : les reps de la routine sont des repères que rien ne
-         réécrit dans la routine, le coach propose les siennes en séance, et
-         la charge est une CHARGE DE DÉPART, lue la première fois seulement
-         (§7 quindecies.3). -->
-    <p id="note-routine" class="note">Une ligne par série, comme en séance. Les reps
-      visées sont des repères : rien ne les recalcule dans la routine, et en séance
-      le coach propose les siennes dès qu'il a tes séances.
-      La charge de départ ne sert que la première fois qu'un exercice est fait ;
-      ensuite, le coach décide d'après tes séances.</p>
+    <!-- ⚠️ CE TEXTE NE PROMET RIEN QUE LE CODE NE FASSE : les reps de la routine sont des repères que rien ne réécrit, le coach propose les siennes en
+         séance. La charge de départ se dit dans l'exercice qui en a une (« Charge de départ : je pars d'ici la première fois. »). -->
+    <p id="note-routine" class="note">Les reps sont des repères : en séance, le coach propose les siennes.</p>
     <p id="erreur-routine" class="erreur" role="alert" aria-live="polite"></p>
     <button id="btn-enregistrer-routine" type="button" class="principal">Enregistrer</button>
-    <!-- 19/12/2026 (revue de l'app, A19) — « Supprimer » loin de « Retour » : en bas, après « Enregistrer », jamais dans l'en-tête. -->
-    <button id="btn-supprimer-routine" type="button" class="discret danger bloc-large" hidden>Supprimer</button>
   </section>
 
   <!-- La séance en cours. Elle vit DANS l'onglet S’entraîner : s'il y en a une, c'est
@@ -532,7 +516,12 @@
        corps est construit en JS : quinze champs déclarés une fois dans app.js,
        dessinés par `rendreProfil`. Un champ de plus ne touche pas ce fichier. -->
   <section id="vue-profil" hidden>
-    <div class="p-bandeau">
+    <!-- 26/12/2026 — « Mon coach » et « Mon programme » s'ouvrent en page : le retour et le titre prennent la place du bandeau. -->
+    <div id="profil-page" hidden>
+      <header class="entete"><button id="btn-retour-profil" type="button" class="discret retour">← Retour</button></header>
+      <h2 id="profil-page-titre" class="titre-vue"></h2>
+    </div>
+    <div id="profil-bandeau" class="p-bandeau">
       <div id="profil-rond" class="p-rond"></div>
       <div class="p-ident">
         <div id="profil-nom" class="p-nom"></div>

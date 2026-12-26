@@ -108,10 +108,9 @@ describe('l\'écran lit la bande', () => {
 });
 
 describe('« REPS SEULES » quitte la tête (n° 5)', () => {
-  test('un exercice en reps seules en séance n\'écrit plus le type de mesure ; l\'éditeur le garde', () => {
+  test('un exercice en reps seules n\'écrit plus le type de mesure, ni en séance ni dans l\'éditeur', () => {
     expect(rendre(seance('tr', 2), () => null).querySelector('.type-mesure')).toBeNull();
-    const e = rendre(seance('tr', 2), () => null, true).querySelector('.type-mesure');
-    expect(e && e.textContent).toBe('REPS SEULES');
+    expect(rendre(seance('tr', 2), () => null, true).querySelector('.type-mesure')).toBeNull();
   });
 });
 

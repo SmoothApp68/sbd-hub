@@ -36,5 +36,6 @@ button:focus-visible{outline:2px solid #ffb545;outline-offset:2px}
 .jauge .trait{background:#ffb545}
 #fin{background:linear-gradient(transparent 78%,rgba(3,3,4,.86) 92%);pointer-events:none}
 #fin>*{pointer-events:auto}
+#mesure{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 5px);text-align:center;font-size:12px}
 .muet #barres,.muet .coin,.muet #note{opacity:0}
 small{color:rgba(255,255,255,.7);font-size:14px}

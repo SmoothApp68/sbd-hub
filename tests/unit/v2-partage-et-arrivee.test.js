@@ -18,7 +18,7 @@ describe('la page d’arrivée', () => {
   });
   test('une invitation valable nomme qui invite et ouvre la porte ; inscription ouverte, tout le monde entre', () => {
     const v = Arrivee.vue(false, { etat: 'valide', pseudo: 'camille' });
-    expect(v.titre).toBe('camille t’invite sur Trainbase.'); expect(v.creer).toBe(true); expect(v.mot).toBeNull();
+    expect(v.titre).toBe('camille t’invite sur TrainBase.'); expect(v.creer).toBe(true); expect(v.mot).toBeNull();
     [null, { etat: 'morte' }].forEach((i) => expect(Arrivee.vue(true, i).creer).toBe(true));
   });
   test('elle s’ouvre à qui découvre, jamais à qui a l’app ou une adresse de l’app', () => {
@@ -54,7 +54,7 @@ describe('ce qui part avec le fichier', () => {
     expect(partages[0].text).toBe('Mon année 2026 en film.\nhttps://app.test'); expect(demandes).toBe(0);
   });
   test('à un ami : son invitation, dite partie une fois le fichier parti', async () => {
-    await envoyer('ami', liens()); expect(partages[0].text).toMatch(/Je t’invite sur Trainbase :\nhttps:\/\/app\.test\/i\/J$/); expect(parties).toBe(1);
+    await envoyer('ami', liens()); expect(partages[0].text).toMatch(/Je t’invite sur TrainBase :\nhttps:\/\/app\.test\/i\/J$/); expect(parties).toBe(1);
   });
   test('feuille fermée : l’invitation n’est pas partie, elle resservira', async () => {
     reponses = ['AbortError']; expect((await envoyer('ami', liens())).issue).toBe('annule'); expect(parties).toBe(0);

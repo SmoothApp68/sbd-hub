@@ -44,12 +44,12 @@ describe('I-15, I-16, I-19 — l’icône, la barre d’état, le nom', () => {
   test('la barre d’état opaque et sombre (`black`, jamais `black-translucent`), le mode installé, le nom', () => {
     expect(meta('apple-mobile-web-app-capable')).toBe('yes');
     expect(meta('apple-mobile-web-app-status-bar-style')).toBe('black');
-    expect(meta('apple-mobile-web-app-title')).toBe('Trainbase');
+    expect(meta('apple-mobile-web-app-title')).toBe('TrainBase');
   });
 
-  test('le manifeste s’appelle « Trainbase », sans le jalon « v2 »', () => {
-    expect(manifeste.name).toBe('Trainbase');
-    expect(manifeste.short_name).toBe('Trainbase');
+  test('le manifeste s’appelle « TrainBase », sans le jalon « v2 »', () => {
+    expect(manifeste.name).toBe('TrainBase');
+    expect(manifeste.short_name).toBe('TrainBase');
     expect(manifeste.description).not.toMatch(/v2|Socle/);
   });
 

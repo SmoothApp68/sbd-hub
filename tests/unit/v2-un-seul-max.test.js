@@ -447,14 +447,15 @@ describe('§9.51.6.3 — la ligne de fenêtre : un lexique fermé', () => {
 
 // ── 7. LE COACH NE LIT PAS LE PLANCHER ; PROGRESSION PERD LE LESTÉ ET L'ASSISTÉ ──
 describe('I172-I173 — maxEstimesAvantLeTest ne lit que `unRM` ; Progression', () => {
-  test('un single de 150 kg ne bouge ni le max estimé ni la série dont il vient (semaine de mesure, pari, chauffes)', () => {
+  test('un single de 150 kg ne bouge ni le max estimé des chauffes ; il règle la semaine de mesure (26/12/2026)', () => {
     const avec = corpus([{ debut: jourLocal('2026-11-03'), series: [S('squat_barre', 150, 1), S('squat_barre', 120, 5)] }]);
     const sans = corpus([{ debut: jourLocal('2026-11-03'), series: [S('squat_barre', 120, 5)] }]);
     const f = () => Faits.creer();   // un mémo par corpus (la clé du mémo est le nombre de séances et de séries)
     expect(f().maxEstimesAvantLeTest(avec, ['squat_barre'], '2026-11-10')).toEqual(f().maxEstimesAvantLeTest(sans, ['squat_barre'], '2026-11-10'));
     expect(f().maxEstimesAvantLeTest(avec, ['squat_barre'], '2026-11-10').squat_barre).toBe(140);
-    expect(f().seriesDesMaxEstimesAvantLeTest(avec, ['squat_barre'], '2026-11-10')).toEqual(f().seriesDesMaxEstimesAvantLeTest(sans, ['squat_barre'], '2026-11-10'));
-    // Un single seul : la semaine de mesure l'ignore, comme avant.
+    // 150 kg tenus prouvent plus que 120 kg × 5 (140) : la semaine de mesure part de la force du moment.
+    expect(f().maxDuMomentAvantLeTest(avec, ['squat_barre'], '2026-11-10').squat_barre).toBe(150);
+    expect(f().maxDuMomentAvantLeTest(sans, ['squat_barre'], '2026-11-10').squat_barre).toBe(140);
     const single = corpus([{ debut: jourLocal('2026-11-03'), series: [S('squat_barre', 150, 1)] }]);
     expect(f().maxEstimesAvantLeTest(single, ['squat_barre'], '2026-11-10').squat_barre).toBeNull();
   });

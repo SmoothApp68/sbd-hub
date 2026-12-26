@@ -74,7 +74,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await b.attendre(/Bientôt ouvert/, '/inscription tapée à la main : la page aussi');
   });
   await scenario('B — une invitation', { adresse: '/i/' + JETON, reponse: [{ pseudo: 'nage', valide: true }] }, async (b, page) => {
-    await b.attendre(/nage t’invite sur Trainbase[\s\S]*Créer un compte/i, 'qui invite, et « Créer un compte »');
+    await b.attendre(/nage t’invite sur TrainBase[\s\S]*Créer un compte/i, 'qui invite, et « Créer un compte »');
     await b.photo('invitation');
     await page.click('#arrivee .principal');
     await b.attendre(/^CONNEXION Se connecter/, 'le formulaire d’inscription');
@@ -82,6 +82,20 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await page.click('#btn-connexion');
     for (let i = 0; i < 100 && !b.inscrits.length; i++) await page.waitForTimeout(100);
     verifier(b.inscrits.length === 1 && b.inscrits[0].data.invitation === JETON && b.inscrits[0].data.pseudo === 'barre_42', 'le compte part avec son invitation', JSON.stringify(b.inscrits.map((x) => x.data)));
+  });
+  // Un petit téléphone, l'app installée rouverte à son adresse : l'écran de connexion, le bouton du bas hors de vue. Le bandeau porte le sien.
+  await scenario('B — l’app installée rouverte avant d’avoir fini', { adresse: '/i/' + JETON, installee: true, reponse: [{ pseudo: 'nage', valide: true }] }, async (b, page) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await b.attendre(/Créer un compte/i, 'l’invitation est lue');
+    await page.goto(new URL('/', page.url()).href, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#btn-invite-creer', { state: 'visible' });
+    verifier(/^nage t’invite/.test(await page.textContent('#entree-invitation .s-t')), 'la connexion dit qui invite');
+    const vu = await page.locator('#btn-invite-creer').boundingBox();
+    verifier(!!vu && vu.height >= 44 && vu.y + vu.height <= 640, '« Créer un compte » se voit sans défiler', JSON.stringify(vu));
+    await b.photo('invitation-connexion');
+    await page.click('#btn-invite-creer');
+    await page.waitForSelector('#champ-pseudo', { state: 'visible' });
+    verifier(await page.evaluate(() => !document.querySelector('#btn-invite-creer') && !/crée ton compte/.test(document.querySelector('#entree-invitation').textContent)), 'au formulaire d’inscription, le bandeau ne le propose plus');
   });
   await scenario('C — une invitation déjà servie', { adresse: '/i/' + JETON, reponse: [] }, async (b, page) => {
     const d = await b.attendre(/ne marche plus/, 'elle le dit');

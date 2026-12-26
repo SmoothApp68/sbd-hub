@@ -5432,8 +5432,8 @@
 
   // 174 (MOTEUR §14.5, §14.7) — LES ALLÈGEMENTS EN COURS : la 4e marche, acceptée, pas de progrès depuis — à chaque séance de
   // l'exercice jusqu'à son prochain progrès. Jamais pendant une semaine allégée, jamais en sèche, jamais en Édition, jamais au
-  // plafond de la salle (son escalier est le sien). Rend `{ [slug]: proposition }` (la proposition du moteur, recalculée sur
-  // les crans figés avec la consigne et les séries de la routine : la même qu'à l'acceptation).
+  // plafond de la salle (son escalier est le sien). Rend `{ [slug]: proposition }`. 26/12/2026 : une série de moins dure jusqu'au
+  // progrès ; une charge plus légère est celle de l'acceptation, faite une fois (`Moteur.allegementDuJour`).
   function allegementsActifs(e, seance, consignes, esc, phase) {
     var sortie = {};
     var E = e.escalier;
@@ -5445,9 +5445,10 @@
     Object.keys(consignes).forEach(function (slug) {
       var c = consignes[slug];
       if (!c || !c.consigne || !c.compteur || typeof c.compteur.compteur !== 'number' || auPlafond(c)) return;
-      if (!M.allegerActive(slug, jour, c.compteur.compteur, E.marches || [], E.compteurs || [])) return;
+      var active = M.allegerActive(slug, jour, c.compteur.compteur, E.marches || [], E.compteurs || []);
+      if (!active) return;
       var n = Object.prototype.hasOwnProperty.call(routine, slug) ? Number(routine[slug]) : NaN;
-      var prop = isFinite(n) ? M.propositionAlleger(c.consigne, c.alleger, n) : null;
+      var prop = isFinite(n) ? M.allegementDuJour(active, c.consigne, n) : null;
       if (prop) sortie[slug] = prop;
     });
     return sortie;

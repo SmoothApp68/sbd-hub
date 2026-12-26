@@ -82,8 +82,8 @@
  {
   "nom": "dessin-avant-la-reponse",
   "fichier": "v2/js/app.js",
-  "ancien": "    var ecriture = reponses.ecrire(function () { return poserProfil({ cartes_semaine: toutes }); });\n    repeindreLesEquilibres();\n",
-  "nouveau": "    repeindreLesEquilibres();\n    var ecriture = reponses.ecrire(function () { return poserProfil({ cartes_semaine: toutes }); });\n",
+  "ancien": "    var ecriture = reponses.ecrire(function () { return poserProfil(Object.assign({}, champs, { cartes_semaine: toutes })); });\n    repeindreLesEquilibres();\n",
+  "nouveau": "    repeindreLesEquilibres();\n    var ecriture = reponses.ecrire(function () { return poserProfil(Object.assign({}, champs, { cartes_semaine: toutes })); });\n",
   "banc": "seance",
   "sections": [
    "reprise-accueil"

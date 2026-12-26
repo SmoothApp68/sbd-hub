@@ -142,7 +142,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'gardeMesReculs', 'seriesFois', 'ouvrirSeancesQuiReviennent', 'carteDeduite',
+const FONCTIONS = ['brouillonDeStructure', 'routineArrivee', 'userId', 'creerDansUnDossier', 'gardeMesReculs', 'seriesFois', 'ouvrirSeancesQuiReviennent', 'carteDeduite',
   'rendreFeuilleRetrouver', 'creerRoutinesDeduites', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict'];
 

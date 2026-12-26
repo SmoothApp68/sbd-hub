@@ -1,4 +1,4 @@
-# L'app Android de Trainbase
+# L'app Android de TrainBase
 
 Une enveloppe (Trusted Web Activity) autour de https://trainbase.dev : elle ouvre l'app web en plein écran. Une mise à jour de
 `v2/` arrive donc toute seule ; on ne redépose un fichier dans la Play Console que si ce dossier-ci change.
@@ -49,9 +49,9 @@ disque), sinon le texte seul. Le grand texte est une image dans la police de l'a
 ## La série à faire, le repos en haut de l'écran, le partage (23/12/2026)
 
 Entre deux repos, `Repos` montre la série à faire (« Squat · série 3 sur 5 ») ; une seule carte à la fois. À partir d'Android 16, le décompte reste
-en haut de l'écran (`POST_PROMOTED_NOTIFICATIONS`). `share_target` (strings.xml) et le filtre `SEND` du manifeste proposent Trainbase dans le menu
+en haut de l'écran (`POST_PROMOTED_NOTIFICATIONS`). `share_target` (strings.xml) et le filtre `SEND` du manifeste proposent TrainBase dans le menu
 « Partager » pour un export de Hevy ou de Strong. Détail : `v2-atelier/specs/deltas/2026-12-23-ecran-verrouille-et-partage.md`.
-**À vérifier sur le téléphone** : l'export de Hevy propose bien Trainbase ; la carte de la série écran verrouillé ; le décompte en haut de l'écran
+**À vérifier sur le téléphone** : l'export de Hevy propose bien TrainBase ; la carte de la série écran verrouillé ; le décompte en haut de l'écran
 (Android 16, et selon la marque) ; la montre Bluetooth.
 
 ## La montre (23/12/2026, enveloppe 5)

@@ -26,6 +26,7 @@ const LIGNES_D_AVANT = [
   'Les mots du coach',   // 201
   'Mentions légales', 'Confidentialité', 'Santé',   // 212
   'Crédits',   // 218 : le crédit et la licence des silhouettes
+  'Le coach', 'Mon rythme', 'Ma phase', 'Mon niveau et mes succès',   // 26/12/2026 : des boutons et une tuile devenus des lignes
   'Écrire à l’équipe'   // 18/12/2026 : le canal des retours de la bêta (Profil › À propos)
 ];
 
@@ -56,7 +57,7 @@ describe('le Profil rangé par fréquence (173)', () => {
     const groupes = Array.from(cible.querySelectorAll('.p-gr')).map((n) => n.dataset.groupe);
     expect(groupes).toEqual(['Mon coach', 'Mon programme', 'Moi', 'Mon compte', 'À propos']);
     const sections = (g) => Array.from(cible.querySelectorAll('.p-gr[data-groupe="' + g + '"] .p-sect')).map((n) => n.textContent);
-    expect(sections('Mon coach')).toEqual(['POURQUOI', 'MON RYTHME', 'MA PHASE', 'MON BUT', 'MA SEMAINE']);
+    expect(sections('Mon coach')).toEqual(['MON BUT', 'CE QUE FAIT LE COACH', 'MA SEMAINE']);
     // Navigation PR 2 : « Tous mes exercices » n'est plus une ligne d'ici (la tuile « Exercices » ouvre le même écran).
     expect(sections('Mon programme')).toEqual(['CE QUE JE FAIS']);
     expect(sections('Moi')).toEqual(['MON POIDS', 'MON PROFIL', 'MA SALLE', 'MON CORPS', 'DEPUIS QUAND', 'JALONS']);
@@ -99,15 +100,10 @@ describe('213 — les groupes se déplient un à un', () => {
     expect(dits).toEqual(['Mon coach', 'Moi', null]);
   });
 
-  test('`ouvert` rouvre le groupe d\'où l\'on vient ; la carte « À compléter » ouvre le groupe et la feuille', () => {
+  test('`ouvert` rouvre le groupe d\'où l\'on vient', () => {
     const e = profilEcran(PROFIL);
     const cible = document.createElement('div');
     window.THRendu.rendreProfil(cible, Object.assign({}, e.vue, { ouvert: 'Moi' }));
     expect(cible.querySelector('.p-gr[data-groupe="Moi"] .p-gr-corps').hidden).toBe(false);
-    const titre = cible.querySelector('.p-ac-titre');
-    expect(titre.textContent).toMatch(/^À compléter \(\d+\)$/);
-    const libelles = Array.from(cible.querySelectorAll('.p-ac-ligne .p-lib')).map((n) => n.textContent);
-    expect(libelles).not.toContain('Bio');
-    expect(libelles).not.toContain('Pseudo');
   });
 });

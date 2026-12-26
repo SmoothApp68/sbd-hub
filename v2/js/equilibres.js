@@ -631,6 +631,7 @@
     var a = { routine_id: choisie.id, nomRoutine: choisie.nom, slug: slug, series: SERIES_D_AJOUT, reps: reps, apres: place.apres, avant: place.avant,
               minutes: choix.d ? Math.max(1, Math.round(choix.d.ajoute_s / 60)) : null };
     a.libelle = libelleDAjout(prep, a);
+    a.demande = demandeDAjout(prep, a);
     return a;
   }
   // Ce que le geste fera, dit avant le geste (voix du coach, I26) : l'exercice, ses séries et ses reps, la routine, la place.
@@ -641,6 +642,12 @@
     var duree = a.minutes ? ' (+' + Modele().dureeEnMinutes(a.minutes) + ')' : '';
     return 'Ajouter ' + nom(a.slug) + ', ' + a.series + ' × ' + a.reps + ', à « ' + a.nomRoutine + ' »' + lieuDAjout(nom, a) + duree + '.';
   }
+  // La même chose, demandée par le coach au-dessus du bouton « Ajouter » (« Mon parcours », 26/12/2026).
+  function demandeDAjout(prep, a) {
+    var nom = function (sl) { return nomDe(prep.e, sl); };
+    return 'J’ajoute ' + nom(a.slug) + ', ' + a.series + ' × ' + a.reps + ', à «\u00a0' + a.nomRoutine + '\u00a0»' + lieuDAjout(nom, a) + '\u00a0?' +
+      (a.minutes ? ' ' + Modele().dureeEnMinutes(a.minutes) + ' de plus.' : '');
+  }
   // Le « Fait : … » dit la même chose, au présent (`catalogue` : le catalogue indexé par slug).
   function faitDAjout(catalogue, a) {
     var nom = function (sl) { return Modele().nommer(catalogue, sl); };
@@ -648,7 +655,7 @@
   }
   // Une proposition `ajouter` complète, dans la forme que les cartes et l'écriture lisent.
   function propositionAjouter(a) {
-    return { type: 'ajouter', libelle: a.libelle, routine_id: a.routine_id, nomRoutine: a.nomRoutine, slug: a.slug, series: a.series,
+    return { type: 'ajouter', libelle: a.libelle, demande: a.demande, routine_id: a.routine_id, nomRoutine: a.nomRoutine, slug: a.slug, series: a.series,
              reps: a.reps, apres: a.apres, avant: a.avant, minutes: a.minutes };
   }
 

@@ -23,9 +23,9 @@ Application Android seulement (enveloppe 4). Décisions d'Aurélien du 23/12/202
   Ailleurs, l'écran verrouillé montre la carte REPLIÉE, et Android y cache tous les boutons : `repos_replie.xml` y dessine le décompte, la
   suite et « Passer » ; −15 s et +15 s viennent en dépliant. Le choix se lit sur le téléphone (`canPostPromotedNotifications`).
 
-## Partager un export vers Trainbase
+## Partager un export vers TrainBase
 
-Dans Hevy ou Strong, la personne exporte ses séances, le menu « Partager » s'ouvre, elle touche Trainbase : l'import s'ouvre sur son aperçu.
+Dans Hevy ou Strong, la personne exporte ses séances, le menu « Partager » s'ouvre, elle touche TrainBase : l'import s'ouvre sur son aperçu.
 
 - Android poste le fichier sur `/partage` ; le service worker le range sur le téléphone (`trainhub-partage`) ; `fichier-recu.js` le donne à l'import
   existant. Rien ne s'enregistre avant « Importer » ; le même fichier deux fois ne double rien (l'anti-doublon de l'import).

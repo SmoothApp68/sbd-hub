@@ -473,7 +473,7 @@ final class Repos {
 
     /**
      * Le temps, lui, est tenu par Android à la seconde. Rien n'est reposé quand personne ne peut voir la carte : écran éteint (elle se remet à
-     * l'heure quand il s'allume), ou Trainbase devant (la page donne la série à faire en se cachant ; après la dernière série, elle n'en a pas).
+     * l'heure quand il s'allume), ou TrainBase devant (la page donne la série à faire en se cachant ; après la dernière série, elle n'en a pas).
      */
     private void avancerLaJauge() {
         fil.removeCallbacks(jauge);

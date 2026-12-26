@@ -45,6 +45,22 @@ test('une séance réécrite sort de tous les journaux ; un muscle qui n’a plu
   const c = CARTES();
   expect(J.sansLesSeances(c, ['z'])).toBe(c);
 });
+test('un programme neuf puis le retour de celui d’avant : ce qui s’était vidé se remet, à la suite de ce qui a été fait depuis', () => {
+  const c = CARTES(), retenus = J.retenir(c, 'sport'), vide = J.sansLesSeances(c, null);
+  expect(Object.keys(retenus)).toEqual(['tractions', 'muscle:bras']);
+  const neuf = Object.assign(op(1, 2, 3), { r: 'neuf' }), s = J.remettre(J.poser(vide, 'tractions', [neuf]), retenus);
+  expect([J.lire(s, 'tractions'), J.lire(s, 'muscle:bras'), J.lire(s, 'sport')]).toEqual([[neuf, op(1, 2, 3)], [op(2, 3, 4)], []]);
+  expect(J.remettre(c, undefined)).toBe(c);
+});
+test('⚠️ DISCRIMINANT — la réponse revient entière : le début, le nombre de départ, les étapes ; pas ceux du programme neuf', () => {
+  const c = CARTES();
+  c.ta_priorite_muscles.bras.n = 6;
+  c.ta_priorite.etapes = ['x'];
+  const vide = J.sansLesSeances(c, null), neuf = Object.assign(op(1, 2, 3), { r: 'neuf' });
+  const s = J.remettre(Object.assign({}, vide, { ta_priorite_muscles: { bras: { le: 'k', n: 8, ops: [neuf] }, dos: { non: 'Prog' } } }), J.retenir(c, 'sport'));
+  expect(s.ta_priorite).toEqual(c.ta_priorite);
+  expect(s.ta_priorite_muscles).toEqual({ dos: { non: 'Prog' }, bras: { le: 'j', n: 6, ops: [neuf, op(2, 3, 4)] } });
+});
 // 26/12/2026 — une figure prend la ligne d'un muscle, puis le muscle s'arrête.
 const semaineDe = (...l) => [{ id: 'a', nom: 'a', exercices: R.renumeroter(l.map(([slug, n]) => ({ exercise_slug: slug, groupe_superset: null, note: null, zone: null, repos_cible_s: 90, series: Array.from({ length: n }, () => serie(10)) }))) }];
 const lignes = (rts) => rts[0].exercices.map((e) => e.exercise_slug + ' ' + e.series.length);

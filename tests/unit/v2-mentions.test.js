@@ -46,7 +46,7 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
     expect(t).toMatch(/Dans l’Union européenne \(Irlande\), sauf les e-mails \(juste en dessous\) et les mots d’entraînement de ce que tu écris à « Demander au coach » et à « Parler au coach »/);
     expect(t).toMatch(/par Resend, aux États-Unis/);
   });
-  test('ce que Trainbase garde se dit dans les deux états, avec les mots de l’accord, jamais « sans ton nom »', () => {
+  test('ce que TrainBase garde se dit dans les deux états, avec les mots de l’accord, jamais « sans ton nom »', () => {
     const A = require('../../v2/js/assistant.js');
     [false, true].forEach((ouvert) => {
       config.NOTES_IA_OUVERTE = ouvert;
@@ -55,7 +55,7 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
       expect(t).toContain(A.CONSERVATION.compteur);
       expect(t).not.toMatch(/sans ton nom/);
     });
-    expect(A.TEXTES.accord.flat().join('')).toContain('Tes questions sont gardées 30 jours chez Trainbase, sans lien avec ton compte, pour améliorer les réponses.');
+    expect(A.TEXTES.accord.flat().join('')).toContain('Tes questions sont gardées 30 jours chez TrainBase, sans lien avec ton compte, pour améliorer les réponses.');
     expect(JSON.stringify(M.page('suppression'))).toContain('le compteur de tes messages au coach');
   });
   test('interrupteur allumé : le bloc de l’IA (ce qui part, à qui, combien de temps, jamais pour entraîner, base) et le retrait', () => {
@@ -91,7 +91,7 @@ describe('271 — les crédits du mouvement en 3D (Profil › À propos › Cré
   const t = JSON.stringify(M.page('credits'));
   test('Z-Anatomy : attribution, lien, licence CC BY-SA 4.0 et son lien, modifications, partage à l’identique', () => {
     ['Z-Anatomy', 'Gauthier Kervyn', 'https://www.z-anatomy.com', 'BodyParts3D', 'CC BY-SA 4.0',
-      'https://creativecommons.org/licenses/by-sa/4.0/', 'Modifications faites pour Trainbase', 'sous la même licence'].forEach((m) => expect([m, t.indexOf(m) >= 0]).toEqual([m, true]));
+      'https://creativecommons.org/licenses/by-sa/4.0/', 'Modifications faites pour TrainBase', 'sous la même licence'].forEach((m) => expect([m, t.indexOf(m) >= 0]).toEqual([m, true]));
   });
   test('three.js : MIT, son avis de copyright et le texte de la licence (le même que vendor/LICENSE-three.txt)', () => {
     expect(t).toMatch(/three\.js \(r128 et r160\)/);

@@ -985,7 +985,7 @@ describe('25/12/2026 — l’inscription en trois blocs, jouée', () => {
     expect(b.vueCourante().bouton.actif).toBe(false);
     choix(b, 'duree', 60); cont(b);
     expect(b.journal.profil.pop()).toEqual({ seances_par_semaine: 3, duree_seance_min: 60, temps_reponse: 'max', programme_choix: 'construis',
-      cartes_semaine: { inscription: { ou: 'programme' }, 'question:autre_sport': { vu: MAINTENANT_FIGE } } });   // « Un autre sport à côté ? » était à l'écran : pas répondu, on ne la repose pas
+      cartes_semaine: { inscription: { ou: 'programme' }, 'question:sport_principal': { vu: MAINTENANT_FIGE } } });   // « La muscu est ton sport principal ? » était à l'écran : pas répondu, on ne la repose pas
     expect(b.vueCourante()).toMatchObject({ id: 'pret', bouton: { libelle: 'Voir mon programme', actif: true } });
     await cont(b);
     expect([b.ctx.questionnaire, b.journal.apercu]).toEqual([null, 1]);

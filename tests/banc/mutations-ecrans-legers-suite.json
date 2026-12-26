@@ -1,0 +1,23 @@
+[
+ {
+  "nom": "legers-suite-editeur-tout-ouvert",
+  "fichier": "v2/js/rendu.js",
+  "ancien": "if (!bloc.exercices.some(function (x) { return x._iExo === vue.exoOuvert; })) {",
+  "nouveau": "if (false) {",
+  "unitaires": ["tests/unit/v2-ecrans-legers-suite.test.js"]
+ },
+ {
+  "nom": "legers-suite-pages-toutes-ouvertes",
+  "fichier": "v2/js/rendu.js",
+  "ancien": "var ouvert = (enPages ? vue.page : vue.ouvert) === gr.nom;",
+  "nouveau": "var ouvert = enPages || vue.ouvert === gr.nom;",
+  "unitaires": ["tests/unit/v2-profil-reglages.test.js"]
+ },
+ {
+  "nom": "legers-suite-reps-vides-dites-zero",
+  "fichier": "v2/js/rendu.js",
+  "ancien": "travail.push(r === undefined || r === null || r === '' ? null : Number(r));",
+  "nouveau": "travail.push(r === undefined ? null : Number(r));",
+  "unitaires": ["tests/unit/v2-ecrans-legers-suite.test.js"]
+ }
+]

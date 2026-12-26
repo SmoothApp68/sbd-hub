@@ -1,7 +1,7 @@
 // LE JOURNAL DES SÉANCES CHANGÉES (26/12/2026, v2-atelier/specs/deltas/2026-12-26-un-seul-journal.md).
 //
 // Module PUR. Un « oui » qui change des séances y écrit ce qu'il a fait ; « Arrêter » le défait ; ce qui a été changé après reste, à sa nouvelle place. Les priorités (`priorite.js`)
-// le sport à côté (`autre-sport.js`) et l'essai de « Où ça lâche ? » (`ou-ca-lache.js`) décident QUOI changer ; comment on l'écrit et comment on le rend ne vit qu'ici.
+// le sport principal (`autre-sport.js`) et l'essai de « Où ça lâche ? » (`ou-ca-lache.js`) décident QUOI changer ; comment on l'écrit et comment on le rend ne vit qu'ici.
 //   · `lire(cartes, qui)`, `poser(cartes, qui, ops)` : les changements d'un propriétaire (`qui` : 'tractions', 'muscle:dos', 'sport', 'piste:squat_barre') ;
 //   · `arreter(routines, cartes, qui)` : ses changements sont rendus, ceux de TOUS les autres suivent ;
 //   · `rangSuivant(cartes)`, `sansLesSeances(cartes, ids)`, `reporter(cartes, changees)` ;
@@ -81,6 +81,20 @@
       var sortie = poser(c, q, restent);
       if (l.cle !== null && !l.reponse && !restent.length) delete sortie[l.carte][l.cle];
       return sortie;
+    }, cartes);
+  }
+
+  // Un programme neuf vide les journaux ; si celui d'avant doit pouvoir revenir entier, la réponse de chacun se retient (`{ qui: sa réponse entière }`, sauf `sauf`)
+  // et se remet entière : son début et ses étapes avec ses changements. Ceux faits entre-temps dans le programme neuf restent au journal.
+  function retenir(cartes, sauf) {
+    return proprietaires(cartes).filter(function (q) { return q !== sauf; }).reduce(function (s, q) { s[q] = contenu(cartes, lieu(q)); return s; }, {});
+  }
+  function remettre(cartes, retenus) {
+    return Object.keys(retenus || {}).reduce(function (c, q) {
+      var l = lieu(q), ops = lire(c, q), sortie = Object.assign({}, c), siens = Object.assign({}, l.cle === null ? null : sortie[l.carte]);
+      if (l.cle === null) siens = retenus[q]; else siens[l.cle] = retenus[q];
+      sortie[l.carte] = siens;
+      return poser(sortie, q, ops.concat(liste((retenus[q] || {}).ops)));
     }, cartes);
   }
 
@@ -253,7 +267,7 @@
     RIEN_A_RENDRE: RIEN_A_RENDRE,
     lire: lire, poser: poser, reporter: reporter, enService: enService, touche: touche, arreter: arreter, rangSuivant: rangSuivant, sansLesSeances: sansLesSeances,
     nouvelOp: nouvelOp, retirerUneLigne: retirerUneLigne, baisserLesReps: baisserLesReps, sansVide: sansVide,
-    defaire: defaire, changees: changees
+    defaire: defaire, changees: changees, retenir: retenir, remettre: remettre
   };
   racine.THJournalSeances = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

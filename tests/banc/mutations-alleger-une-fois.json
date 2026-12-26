@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "alleger-recalcule",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (m.faite === true || (m.zone",
+  "nouveau": "if ((m.zone",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-alleger.test.js"
+  ]
+ },
+ {
+  "nom": "alleger-reprise",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "return nombre(consigne.ligne.charge) < fixe - 1e-9 ? null : prop;",
+  "nouveau": "return prop;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-alleger.test.js"
+  ]
+ },
+ {
+  "nom": "alleger-decharge",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "return !s.neutre && s.charges.length > 0",
+  "nouveau": "return s.charges.length > 0",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-alleger.test.js"
+  ]
+ }
+]

@@ -1,8 +1,10 @@
 /** @jest-environment node */
 //
 // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — UNE SÉRIE À MOINS D'UNE MARCHE DE SA LIGNE EST UN AJUSTEMENT, PAS UN CHOIX.
-// Sur du matériel à crans irréguliers (pile, poulie, machine), la charge tapée à moins d'un cran de la charge de travail veut dire « ma machine n'a pas
-// cette charge » : ni élan, ni « plus léger », ni proposition ; la suite part de la charge tapée, la phrase le dit une fois.
+// Sur du matériel à crans irréguliers (pile, poulie, machine), quand la charge demandée n'a JAMAIS été faite, la charge tapée à moins d'un cran d'elle est
+// la plus proche : ni élan, ni « plus léger », ni proposition ; la suite part de la charge tapée, la phrase le dit une fois.
+// 26/12/2026 (Aurélien : « S'il n'existait pas, je l'aurais pas fait la dernière fois ») : une charge déjà faite existe, dans quelque salle que ce soit ;
+// en prendre une autre est un choix, et l'app n'affirme jamais ce qu'une machine n'a pas.
 require('../../v2/js/palier.js');
 require('../../v2/js/modele.js');
 require('../../v2/js/profil.js');
@@ -19,10 +21,10 @@ const apres = (c, faites) => M.reactionPour(c, faites, null, null);
 describe('ajustement à moins d\'une marche', () => {
   test('62 kg sur une ligne à 60 (marche 5) : ni élan ni proposition, la suite part de 62, une phrase', () => {
     const r = apres(consigne(), [serie(62, 10)]);
-    expect(r.message).toMatchObject({ type: 'ajuste', charge: 62, prevue: 60 });
+    expect(r.message).toMatchObject({ type: 'ajuste', charge: 62 });
     expect(r.plan.map((l) => l.charge)).toEqual([60, 62, 62]);
     expect(r.plan.map((l) => l.source)).toEqual(['consigne', 'consigne', 'consigne']);
-    expect(nb(M.phraseReaction(r.message, 'hypertrophie'))).toBe('62 kg × 10 : je note que ta machine n\'a pas 60 kg. La suite part de 62 kg.');
+    expect(nb(M.phraseReaction(r.message, 'hypertrophie'))).toBe('62 kg × 10 : la suite part de 62 kg.');
   });
   test('58 kg : pas de « plus léger », la suite part de 58', () => {
     const r = apres(consigne(), [serie(58, 10)]);
@@ -83,18 +85,23 @@ describe('ajustement dans le plan de la séance', () => {
       reglage: 'normal', paris: [], objectif: 'muscle', catalogue: CAT };
     return { e, p: T.planDeSeance(e) };
   };
-  test('la consigne d\'une machine porte sa marche ; celle d\'une barre n\'en porte pas', () => {
+  test('une charge de travail déjà faite ne porte pas de marche : en prendre une autre est un choix', () => {
     const k = consigneReelle();
-    expect(k.fondement.marche).toMatchObject({ haut: 5 });
-    const b = M.consigneDExercice(groupes, undefined, '2026-11-04T10:00:00+00:00',
-      { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', edition: false, reglage: 'normal', famille: null }).consigne;
-    expect(b.fondement.marche).toBeUndefined();
+    expect(k.ligne.charge).toBe(60);
+    expect(k.fondement.marche).toBeUndefined();
   });
-  test('62 kg sur la charge de travail : la phrase, les lignes et les invariants', () => {
-    const k = consigneReelle();
-    const { e, p } = jouer([Math.round((k.ligne.charge + 2) * 10) / 10]);
+  test.each([[58, /plus léger que prévu. La suite reste à 60 kg/, 60], [62, /au-dessus de ta charge de travail/, 62]])('%s kg quand 60 est prévu et déjà fait : un choix, jamais « ta machine n\'a pas »', (kg, dit, suite) => {
+    const { e, p } = jouer([kg]);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     expect(T.verifierPhrases(p)).toEqual([]);
-    expect(nb(JSON.stringify(p))).toMatch(/je note que ta machine n'a pas/);
+    expect(nb(p.exercices[0].message.phrase)).toMatch(dit);
+    expect(p.exercices[0].lignes[1].charge).toBe(suite);
+    expect(nb(JSON.stringify(p))).not.toMatch(/machine n'a pas/);
+  });
+  test('faite dans une AUTRE salle : elle ne se dit pas absente non plus', () => {
+    groupes.forEach((g) => { g.seance.salle = 'Salle A'; });
+    const { p } = jouer([58]);
+    expect(p.exercices[0].message.type).toBe('plus_leger');
+    expect(nb(JSON.stringify(p))).not.toMatch(/machine n'a pas/);
   });
 });

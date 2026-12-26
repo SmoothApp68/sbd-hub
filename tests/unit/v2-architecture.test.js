@@ -2472,10 +2472,10 @@ const NOTIONS = [
     raison: 'Le cran de la consigne, du test, de la réaction, de la reprise, du calage, du dépassement, du hors-palier et des ' +
       'chauffes est LE MÊME pas de barre ; l’écran du questionnaire l’appelle pour la charge de départ au lieu d’un 2,5 écrit à ' +
       'part. Un nombre de plus (un 2,5 dans un autre fichier) dirait deux crans pour la même barre.' },
-  { notion: 'la lecture du plus petit disque par le moteur (branchée par l’app au démarrage)', pr: '190-U1',
-    module: 'moteur.js', fonction: 'brancherPlusPetitDisque', lecteurs: ['app.js'],
-    raison: 'Le moteur ne lit pas le profil : l’app lui branche UNE lecture (`Profil.plusPetitDisqueDe`), appelée à chaque calcul, ' +
-      'si bien que le profil à jour est toujours celui qui décide du pas de la barre.' },
+  { notion: 'la lecture des disques de la salle par le moteur (branchée par l’app au démarrage)', pr: '190-U1',
+    module: 'moteur.js', fonction: 'brancherDisquesDeLaSalle', lecteurs: ['app.js'],
+    raison: 'Le moteur ne lit pas le profil : l’app lui branche UNE lecture (`Profil.salleDe`), appelée à chaque calcul : le pas de la barre ' +
+      '(`plusPetitDisquePresent`) et la dégressive (`disquesPresentsDe`) lisent la même salle que la feuille « Disques » (26/12/2026).' },
   { notion: 'la lecture de la barre de la salle par le moteur (branchée par l’app au démarrage)', pr: 'correctif 20/11/2026',
     module: 'moteur.js', fonction: 'brancherBarreDeLaSalle', lecteurs: ['app.js'],
     raison: 'La barre vide des chauffes est celle de la salle (`ma_salle.barre_kg`) : le moteur ne lit pas le profil, l’app lui branche ' +
@@ -2489,13 +2489,13 @@ const NOTIONS = [
   // ── 205 — « MES DISQUES » : LE PLUS PETIT DISQUE PRÉSENT donne le cran de la barre (MOTEUR §10.2) ──
   { notion: 'le plus petit disque PRÉSENT de la salle (disques_absents, à défaut l’ancien plus_petit_disque)', pr: '205-U1',
     module: 'moteur.js', fonction: 'plusPetitDisquePresent', lecteurs: ['profil.js', 'questionnaire.js'],
-    raison: 'Le cran de la barre (190) a UNE source : `Profil.plusPetitDisqueDe` (branchée au moteur) et le questionnaire (charge de ' +
+    raison: 'Le cran de la barre (190) a UNE source : le moteur (salle branchée) et le questionnaire (charge de ' +
       'départ, récapitulatif) l’appellent toutes deux ici ; aucun autre fichier ne relit `ma_salle.plus_petit_disque` ni `disques_absents` ' +
       'pour décider.' },
   { notion: 'les disques présents d’une salle (les 10 disques standard moins ceux qu’elle n’a pas)', pr: '205-U1',
     module: 'moteur.js', fonction: 'disquesPresentsDe', lecteurs: ['profil.js'],
     raison: 'La feuille « Disques » et les puces de Ma salle lisent la même liste de disques présents.' },
-  { notion: 'les disques absents d’une salle (déclarés, déduits de l’ancien disque, ou le défaut 1 / 0,5 / 0,25)', pr: '205-U1',
+  { notion: 'les disques absents d’une salle (déclarés, déduits de l’ancien disque, ou le défaut 25 / 15 / 1 / 0,5 / 0,25)', pr: '205-U1',
     module: 'moteur.js', fonction: 'disquesAbsentsDe', lecteurs: ['profil.js'],
     raison: 'Le geste d’une puce (griser, rendre) part de la même lecture que le cran de la barre.' },
   { notion: 'le poids de la barre de la salle (20 kg sans réponse)', pr: '205-U1',

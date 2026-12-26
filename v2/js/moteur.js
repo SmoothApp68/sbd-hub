@@ -1159,7 +1159,7 @@
   // la barre (`pasDeLaBarre`) : le cran de la consigne, du test, de la réaction, de la reprise, du calage de la première séance,
   // du dépassement (qui compte en crans), l'arrondi des chauffes, le garde-fou du single hors palier et la dégressive à la barre
   // (les disques qu'on retire) la lisent ; l'écran du questionnaire l'appelle pour la charge de départ. Le moteur ne lit pas le
-  // profil : l'app lui BRANCHE la lecture (`brancherPlusPetitDisque`, une fois, au démarrage) ; sans branchement, le repli.
+  // profil : l'app lui BRANCHE la lecture (`brancherDisquesDeLaSalle`, une fois, au démarrage) ; sans branchement, le repli.
   // Le Smith garde son pas : son poids n'est pas celui de la barre de la salle (voir le rapport du 190).
   function pasDeLaBarre(plusPetitDisque) {
     var d = nombre(plusPetitDisque);
@@ -1167,18 +1167,21 @@
   }
   // 205 (MOTEUR §10.2, décision d'Aurélien du 01/11/2026) — LES DISQUES PRÉSENTS. `ma_salle.disques_absents` (les disques que la salle
   // n'a pas, tableau ⊂ DISQUES_STANDARD) remplace la ligne « Le plus petit disque » : le plus petit disque PRÉSENT donne le cran de
-  // la barre (`plusPetitDisquePresent`, UNE fonction, lue par `Profil.plusPetitDisqueDe` qui alimente `brancherPlusPetitDisque`).
+  // la barre (`plusPetitDisquePresent`, UNE fonction).
   // À défaut de `disques_absents`, l'ancien `plus_petit_disque` (kg par côté) : tous les disques plus petits sont absents. Rien de
-  // déclaré : `null` (le repli de 2,5 kg, soit l'hypothèse « 1,25 »), et les disques 1, 0,5 et 0,25 sont supposés absents.
+  // déclaré : `null` (le repli de 2,5 kg, soit l'hypothèse « 1,25 »).
+  // 26/12/2026 (delta « les disques qu'on ne connaît pas ») — ce qui n'est pas déclaré n'est supposé là que s'il SERT : 20, 10, 5, 2,5 et 1,25 posent toutes
+  // les charges. Un 25 ou un 15 supposé à tort fait une consigne impossible. L'ancien `plus_petit_disque` ne dit rien du 25 ni du 15 : supposés absents aussi.
   var DISQUES_STANDARD = [25, 20, 15, 10, 5, 2.5, 1.25, 1, 0.5, 0.25];
-  var DISQUES_ABSENTS_DEFAUT = [1, 0.5, 0.25];
+  var DISQUES_ABSENTS_DEFAUT = [25, 15, 1, 0.5, 0.25];
+  var DISQUES_GROS_FACULTATIFS = [25, 15];
   var BARRES_PROPOSEES = [25, 20, 15, 10];
   var BARRE_DEFAUT = 20;
   function disquesDeclares(salle) {
     var s = salle || {};
     if (Array.isArray(s.disques_absents)) return s.disques_absents;
     var d = nombre(s.plus_petit_disque);
-    return d !== null && d > 0 ? DISQUES_STANDARD.filter(function (k) { return k < d - 1e-9; }) : null;
+    return d !== null && d > 0 ? DISQUES_STANDARD.filter(function (k) { return k < d - 1e-9 || DISQUES_GROS_FACULTATIFS.indexOf(k) >= 0; }) : null;
   }
   function disquesAbsentsDe(salle) {
     var dec = disquesDeclares(salle);
@@ -1226,13 +1229,14 @@
     var r = chercher(reste, 0);
     return r === null ? { ok: false } : { ok: true, parCote: r };
   }
-  var sourceDuDisque = null;
-  function brancherPlusPetitDisque(lecture) {
-    sourceDuDisque = typeof lecture === 'function' ? lecture : null;
+  // UN branchement, la salle (`ma_salle`) : le cran de la barre et la dégressive en lisent les disques par les mêmes fonctions que les écrans.
+  var sourceDeLaSalle = null;
+  function brancherDisquesDeLaSalle(lecture) {
+    sourceDeLaSalle = typeof lecture === 'function' ? lecture : null;
   }
+  function salleBranchee() { return sourceDeLaSalle ? sourceDeLaSalle() : null; }
   function plusPetitDisqueConnu() {
-    if (!sourceDuDisque) return null;
-    var d = nombre(sourceDuDisque());
+    var d = nombre(plusPetitDisquePresent(salleBranchee()));
     return d !== null && d > 0 ? d : null;
   }
 
@@ -16657,13 +16661,8 @@
     var bas = der * BAISSE_MIN_BARRE / 2 - 1e-9, haut = der * BAISSE_MAX_BARRE / 2 + 1e-9;
     var cible = der * (baisse || BAISSE_DEGRESSIVE) / 2;
     var dans = function (v) { return v >= bas && v <= haut; };
-    // 190 — jamais un disque plus petit que le plus petit de la salle.
-    // b2 (3) — la liste standard (`DISQUES_STANDARD`, jusqu'à 0,25 kg) filtrée par la salle : une salle qui a des disques de 1 kg ou moins les voit. Salle inconnue : les disques
-    // de 1 kg et moins sont supposés absents (`DISQUES_ABSENTS_DEFAUT`), comme pour le cran de la barre.
-    var plusPetit = plusPetitDisqueConnu();
-    var disques = DISQUES_STANDARD.filter(function (d) {
-      return plusPetit === null ? DISQUES_ABSENTS_DEFAUT.indexOf(d) < 0 : d >= plusPetit - 1e-9;
-    });
+    // 26/12/2026 — les disques PRÉSENTS de la salle, la même liste que la feuille « Disques » : jamais un disque qu'elle n'a pas.
+    var disques = disquesPresentsDe(salleBranchee());
     var seul = disques.filter(dans).sort(function (a, b) {
       var da = Math.abs(a - cible), db = Math.abs(b - cible);
       return da !== db ? da - db : a - b;
@@ -19150,7 +19149,7 @@
     REPLI_MATERIEL: REPLI_MATERIEL,
     degressiveLaPlusProche: degressiveLaPlusProche,
     pasDeLaBarre: pasDeLaBarre,
-    brancherPlusPetitDisque: brancherPlusPetitDisque,
+    brancherDisquesDeLaSalle: brancherDisquesDeLaSalle,
     DISQUES_STANDARD: DISQUES_STANDARD, DISQUES_ABSENTS_DEFAUT: DISQUES_ABSENTS_DEFAUT, BARRES_PROPOSEES: BARRES_PROPOSEES,
     disquesAbsentsDe: disquesAbsentsDe, disquesPresentsDe: disquesPresentsDe, plusPetitDisquePresent: plusPetitDisquePresent,
     barreDeLaSalle: barreDeLaSalle, decomposerCharge: decomposerCharge,

@@ -798,11 +798,11 @@
     var rep = etat.rep;
     if (etat.court || etat.refaire) {
       var suite = etat.refaire || !rep.depuis || rep.depuis === COMMENCE ? [] : [{ type: 'options', cle: 'importer', titre: 'Facultatif', valeur: rep.notees === NOTEES_IMPORT,
-        options: [{ cle: true, libelle: 'Importer tes séances Hevy ou Strong', sous: 'Tes charges sont connues dès la première séance.' }] }];
+        options: [{ cle: true, libelle: 'Importer mes séances Hevy ou Strong', sous: 'Tes charges sont connues dès la première séance.' }] }];
       return {
         id: ANCIENNETE, etape: 'Ton programme', titre: 'Tu t’entraînes depuis combien de temps ?', voix: 'Ça règle la taille de tes montées de charge.',
         blocs: [{ type: 'puces', cle: 'depuis', valeur: rep.depuis,
-                  options: DEPUIS.map(function (o) { return { cle: o.cle, libelle: o.cle === COMMENCE ? 'Tu commences' : o.libelle }; }) }].concat(suite)
+                  options: DEPUIS.map(function (o) { return { cle: o.cle, libelle: o.cle === COMMENCE ? 'Je commence' : o.libelle }; }) }].concat(suite)
       };
     }
     var blocs = [{ type: 'puces', cle: 'depuis', valeur: rep.depuis, options: DEPUIS }];
@@ -1400,7 +1400,7 @@
   // autrement (`vue.gestes` ; le rendu les pose, `app.js` les joue). `e.blocs`, `e.premier` (aucun écran avant celui-ci) viennent de l'appelant.
   function vueDInscription(vue, id, e) {
     var blocs = e.blocs, ici = blocDeLEcran(blocs, id), dernier = blocs[blocs.length - 1];
-    var fin = dernier.ecrans[dernier.ecrans.length - 1] === id, voir = 'Voir ton programme';
+    var fin = dernier.ecrans[dernier.ecrans.length - 1] === id, voir = 'Voir mon programme';
     vue.etape = blocs[ici].nom;
     vue.progression = null;
     vue.barre = barreDesBlocs(blocs, id);
@@ -1501,9 +1501,9 @@
     duree: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
     temps: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
     dureeMoins: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
-    entretien: { quand: 'jamais', pourquoi: 'Facultative, dans « Ton but » du Profil.' },
+    entretien: { quand: 'jamais', pourquoi: 'Facultative, dans « Mon but » du Profil.' },
     phase: { quand: 'jamais', pourquoi: 'Elle a déjà son rappel (la phase se reconfirme).' },
-    priorite: { quand: 'jamais', pourquoi: 'Facultative, dans « Ton but » du Profil.' },
+    priorite: { quand: 'jamais', pourquoi: 'Facultative, dans « Mon but » du Profil.' },
     coach: { quand: 'jamais', pourquoi: 'Un défaut existe (« Normal ») ; le réglage est en tête du Profil.' },
     disques: { quand: 'jamais', pourquoi: 'Facultative, dans « Ma salle ».' },
     barre_kg: { quand: 'jamais', pourquoi: 'Facultative, dans « Ma salle ».' },

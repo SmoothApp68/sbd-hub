@@ -1,6 +1,6 @@
 // tests/unit/v2-ta-priorite.test.js
 //
-// « Ta priorité », les tractions (25/12/2026, v2-atelier/specs/deltas/2026-12-25-ta-priorite.md) : ce que « oui » change dans les séances, ce qu'« Arrêter » rend, les reps
+// « Ma priorité », les tractions (25/12/2026, v2-atelier/specs/deltas/2026-12-25-ta-priorite.md) : ce que « oui » change dans les séances, ce qu'« Arrêter » rend, les reps
 // du chemin, et ce que l'écran dit.
 //
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
@@ -511,7 +511,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
     test('un muscle sort, celui qui le remplace ne peut pas être servi : rien n’est annoncé pour lui, et il reste noté', () => {
       const c = bac({ bras: true }, ['bras']);
       vm.runInContext("ouvrirLesMuscles(['mollets'])", c);
-      expect([c.vue.titre, c.vue.oui]).toEqual(['Changer ta priorité', 'Changer cette séance']);
+      expect([c.vue.titre, c.vue.oui]).toEqual(['Changer ma priorité', 'Changer cette séance']);
       c.vue.surOui();
       expect([c.ecrit.texte, c.ecrit.muscles]).toEqual(['Fait\u00a0: Bras, plus en priorité.', { mollets: NON }]);
     });

@@ -271,7 +271,7 @@
     var plein = reglageSansEffet(finie, cibles, aRemplir, catalogue, entree, ctx);
     if (plein) faits = Object.assign({}, faits, { reglage: plein });
     // En dernier : il prend la place qui reste, il n'en prend à aucun exercice.
-    finie = avecLeCardio(finie, Generateur.cardioDuProgramme(catalogue, e), aRemplir, ctx);
+    finie = avecLeCardio(finie, Generateur.cardioDuProgramme(catalogue, e), aRemplir, ctx, catalogue);
     return { routines: finie, faits: faits, paires: natifs ? [] : Generateur.pairesDuCoach(finie) };
   }
   // 26/12/2026 (maquette validée par Aurélien) — LE CARDIO FACULTATIF : à la fin de chaque séance où il tient dans la durée déclarée, chauffes comprises
@@ -281,17 +281,13 @@
   function placesDuCardio(avec, minutes, dureeDe) {
     return avec.map(function (_, i) { return i; }).filter(function (i) { return !!avec[i] && (minutes === null || Math.round(dureeDe(avec[i]) / 60) <= minutes); });
   }
-  // S'il ne tient nulle part, une place facultative (les épaules du but Forme) lui laisse la sienne, sauf un muscle en priorité : ce cardio n'est proposé qu'à qui n'en fait pas.
-  function avecLeCardio(routines, ligne, minutes, ctx) {
+  // Jamais à la place d'un exercice, ni quand une séance porte déjà du cardio (les siennes, gardées).
+  function avecLeCardio(routines, ligne, minutes, ctx, catalogue) {
     var structure = ctx.structureDite || ctx.structureDe;
     if (!ligne || (minutes !== null && typeof structure !== 'function')) return routines;
-    var duree = function (rt) { return (ctx.Moteur || racine.THMoteur).dureeEstimee(structure(rt), ctx.parSerie); };
-    var completer = function (rt) { return rt.exercices.length ? Object.assign({}, rt, { exercices: rt.exercices.concat(Object.assign({}, ligne)) }) : null; };
-    var avec = routines.map(completer), places = placesDuCardio(avec, minutes, duree);
-    if (!places.length) {
-      avec = sansLesFacultatives(routines, function (rt, l) { return !zonesPrioritaires(ctx, l.exercise_slug).length; }).map(completer);
-      places = placesDuCardio(avec, minutes, duree);
-    }
+    if (routines.some(function (rt) { return rt.exercices.some(function (l) { return racine.THModele.estExerciceSortie(catalogue[l.exercise_slug]); }); })) return routines;
+    var avec = routines.map(function (rt) { return rt.exercices.length ? Object.assign({}, rt, { exercices: rt.exercices.concat(Object.assign({}, ligne)) }) : null; });
+    var places = placesDuCardio(avec, minutes, function (rt) { return (ctx.Moteur || racine.THMoteur).dureeEstimee(structure(rt), ctx.parSerie); });
     return routines.map(function (rt, i) { return places.indexOf(i) >= 0 ? avec[i] : rt; });
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
@@ -736,7 +732,7 @@
     construireLeProgramme: construireLeProgramme,
     sertMieuxLaPriorite: sertMieuxLaPriorite,
     comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedesAEssayer: remedesAEssayer, dureesAEssayer: dureesAEssayer, phraseDesPriorites: phraseDesPriorites, phrasesDesPrioritesAvecHistorique: phrasesDesPrioritesAvecHistorique, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
-    volumeDe: volumeDe, placesDuCardio: placesDuCardio,
+    volumeDe: volumeDe, placesDuCardio: placesDuCardio, avecLeCardio: avecLeCardio,
     valider: valider
   };
 

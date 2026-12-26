@@ -11693,9 +11693,10 @@
     return i < 1 || aProgresse(paire(l[0]), paire(l[i])) ? l : l.slice(i);
   }
   // 27/12/2026 (specs/deltas/2026-12-27-lot-du-programme.md) — PAS MONTÉ DEPUIS PLUSIEURS PHASES. `lues` : les séances d'une barre dans UNE zone, phase par phase, la plus récente d'abord. Chaque phase a
-  // de quoi se comparer, aucune n'est en montée, et aucune séance n'a dépassé la première de la plus ancienne. Rend `{ phases, memes }` (`memes` : depuis combien de phases la charge et les reps sont
-  // exactement les mêmes, ou `null`), ou `null` sous deux phases.
-  function sansMonterDepuis(lues) {
+  // de quoi se comparer, aucune n'est en montée, et aucune séance n'a dépassé la première de la plus ancienne. `toutes` : toutes ses séances jusqu'à la fin de la dernière phase, dans l'ordre. Une
+  // séance faite hors des phases (entre deux, ou dans une décharge passée) où elle a levé plus sans perdre de reps compte aussi, et une vraie coupure arrête la suite : on ne compare pas une reprise à
+  // l'avant-coupure (comme `point.js`). Rend `{ phases, memes }` (`memes` : depuis combien de phases la charge et les reps sont exactement les mêmes, ou `null`), ou `null` sous deux phases.
+  function sansMonterDepuis(lues, toutes, zone) {
     var faites = [], sortie = null, paire = function (s) { return [nombre(s.palier), nombre(s.niveau)]; };
     for (var i = 0; i < lues.length; i++) {
       var l = departDuBloc(lues[i]), depart = l.length ? paire(l[0]) : null;
@@ -11703,6 +11704,9 @@
       faites = l.concat(faites);
       if (faites.some(function (s) { return aProgresse(depart, paire(s)); })) break;
       if (!i) continue;
+      var depuis = toutes.filter(function (s) { return numeroDuJour(jourCivil(s.date)) >= numeroDuJour(jourCivil(l[0].date)); });
+      if (depuis.some(function (s, k) { return k > 0 && numeroDuJour(jourCivil(s.date)) - numeroDuJour(jourCivil(depuis[k - 1].date)) > SEUIL_DE_LA_COUPURE; })) break;
+      if (depuis.some(function (s) { return zoneDeLaLecture(s) === zone && nombre(s.niveau) >= depart[1] && aProgresse(depart, paire(s)); })) break;
       var fin = paire(faites[faites.length - 1]), meme = memeCharge(depart[0], fin[0]) && depart[1] === fin[1];
       sortie = { phases: i + 1, memes: meme ? i + 1 : sortie ? sortie.memes : null };
     }
@@ -11733,6 +11737,14 @@
       return j !== null && fen !== null && j >= d && j <= numeroDuJour(fen.fin);
     };
     var exos = bloc.exercices || [], barres = Modele().BARRES;
+    // Toutes les séances d'une barre jusqu'à la fin de la phase ; sa carte encore ouverte, jusqu'à aujourd'hui.
+    var jusquIci = function (slug) {
+      var max = bloc.statut === BLOC_EN_COURS ? null : numeroDuJour(finDuBloc(bloc));
+      return ((seances || {})[slug] || []).filter(function (s) {
+        var j = s && s.cherchee !== true && nombre(s.palier) !== null && nombre(s.niveau) !== null ? numeroDuJour(jourCivil(s.date)) : null;
+        return j !== null && (max === null || j <= max);
+      }).slice().sort(function (a, b) { return numeroDuJour(jourCivil(a.date)) - numeroDuJour(jourCivil(b.date)); });
+    };
     exos.forEach(function (slug) {
       var comparables = function (b) { return seancesDeTravailDuBloc(b, seances, slug).filter(function (s) { return s.cherchee !== true; }); };   // une recherche sans charge trouvée ne se compare pas
       var l = comparables(bloc);
@@ -11754,7 +11766,7 @@
         else if (barres.indexOf(slug) >= 0) {
           var laZone = lecture.zone || zoneDeLaLecture(b), depuis = sansMonterDepuis([lecture.seances].concat((phasesDAvant || []).map(function (p) {
             return comparables(p).filter(function (s) { return zoneDeLaLecture(s) === laZone; });
-          })));
+          })), jusquIci(slug), laZone);
           if (depuis) x.sansMonter = depuis;
         }
         return x;
@@ -17902,7 +17914,7 @@
 
   // LA PROPOSITION. `e` : { programme: bool, phasesFaites, allegeeTerminee (la semaine allégée qui suit la 2ᵉ phase est finie), maillonManquant,
   // semainesEntrainement, semainePrecedenteAllegee, dechargeDansJours, deja (une semaine de mesure est posée ou refusée cette semaine) }.
-  // `{ propose, voie: 'programme' | 'bibliotheque' | 'alleger' | null, raison }`.
+  // `{ propose, voie: 'programme' | 'bibliotheque' | 'alleger' | null, raison, phases }` (`phases` : combien sont faites, dans un programme).
   //   · programme : toutes les 2 phases (la 2ᵉ, la 4ᵉ…), la semaine allégée qui les suit terminée : allégée → test → phase suivante (le test SUIT l'allégée) ;
   //     un maillon manquant dans la chaîne des phases : rien ; la décharge passée par la personne (`dechargePassee`, « Continuer ») : la semaine de mesure se propose encore, et la phrase dit ce qui a été fait ;
   //   · hors programme : 4 semaines d'entraînement au moins ; la semaine précédente allégée, sinon on propose d'alléger d'abord ; pas dans
@@ -17918,9 +17930,9 @@
       if (x.maillonManquant === true) return non('maillon');
       var faites = nombre(x.phasesFaites);
       if (!(faites >= TEST_PHASES_AVANT) || faites % TEST_PHASES_AVANT !== 0) return non('phases');
-      if (x.dechargePassee === true) return { propose: true, voie: 'programme', raison: 'sans_allegee' };
+      if (x.dechargePassee === true) return { propose: true, voie: 'programme', raison: 'sans_allegee', phases: faites };
       if (x.allegeeTerminee !== true) return non('allegee_a_venir');
-      return { propose: true, voie: 'programme', raison: null };
+      return { propose: true, voie: 'programme', raison: null, phases: faites };
     }
     if (!(nombre(x.semainesEntrainement) >= TEST_SEMAINES_MIN)) return non('semaines');
     var d = nombre(x.dechargeDansJours);
@@ -17981,12 +17993,13 @@
   function phraseProposeTest(e, barres) {
     if (!e) return null;
     var plates = barres && barres.noms.length && e.voie === 'programme' && !e.raison ? barres : null;
-    if (plates) return 'Deux phases sont faites, la décharge aussi. ' + Modele().majuscule(Modele().enumerer(plates.noms.map(function (n) { return 'ton ' + n; }))) +
+    var faites = nombre(e.phases) > TEST_PHASES_AVANT ? 'Deux phases de plus sont faites' : 'Deux phases sont faites';   // la 4ᵉ, la 6ᵉ : deux de plus depuis la dernière proposition
+    if (plates) return faites + ', la décharge aussi. ' + Modele().majuscule(Modele().enumerer(plates.noms.map(function (n) { return 'ton ' + n; }))) +
       (plates.noms.length > 1 ? ' n’ont pas ' : ' n’a pas ') + (plates.memes ? 'bougé' : 'monté') + DEUX_POINTS + 'je te propose de mesurer tes quatre barres, une par jour.';
     if (e.voie === 'alleger') return 'Pour tester, tu peux d’abord alléger une semaine. Tu peux quand même la faire.';
     if (e.voie === 'bibliotheque') return 'Tes quatre barres, un mouvement par jour, sur une semaine. Tu choisis, barre par barre, de viser ton max ou de faire une série de mesure.';
-    if (e.raison === 'sans_allegee') return 'Deux phases sont faites, sans décharge. Tu peux alléger une semaine d’abord, ou tester tes quatre barres maintenant, un mouvement par jour.';
-    return 'Deux phases sont faites, la décharge aussi. Je te propose de tester tes quatre barres, un mouvement par jour.';
+    if (e.raison === 'sans_allegee') return faites + ', sans décharge. Tu peux alléger une semaine d’abord, ou tester tes quatre barres maintenant, un mouvement par jour.';
+    return faites + ', la décharge aussi. Je te propose de tester tes quatre barres, un mouvement par jour.';
   }
   // La feuille du Profil : pourquoi pas encore, ou la proposition.
   function phraseTestPropose(prop) {

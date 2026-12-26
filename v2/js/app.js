@@ -16201,12 +16201,12 @@
   function noteSousLeNom(slug) {
     return faits.noteDeLExercice(faitDeLaNote(slug), profil && profil.notes_exercices, slug);
   }
-  // 26/12/2026 (maquette validée par Aurélien) — LE CARDIO FACULTATIF EN SÉANCE : « Si tu veux : 10 min, à une allure où tu peux parler. », à la place de « Durée · Distance ». Aucune
-  // colonne ne le marque : c'est, pour un but dont la fiche porte `programme.cardio`, une série de cardio en minutes, sans distance visée, après la musculation, pas encore faite.
+  // 26/12/2026 (maquette validée par Aurélien) — LE CARDIO FACULTATIF EN SÉANCE : « Si tu veux : 10 min, à une allure où tu peux parler. », à la place de « Durée · Distance » : une
+  // seule série, celle que le coach pose (`Generateur.estLeCardioDuCoach`), sans distance visée, après la musculation, pas encore faite.
   function motsDuCardio(iExo) {
-    if (!seance || enEdition() || Moteur.coachSeTait(profil && profil.intention) || !Modele.specialiteDe(Profil.objectifDe(profil)).programme.cardio) return null;
+    if (!seance || enEdition() || Moteur.coachSeTait(profil && profil.intention)) return null;
     var index = catalogueIndexe(), exo = seance.exercices[iExo], s = exo && exo.series.length === 1 ? exo.series[0] : null;
-    if (!s || !(s.duree_cible_s >= 60) || s.distance_cible_m > 0 || Seance.partEnBase(s) || !Modele.estExerciceSortie(index[exo.exercise_slug])) return null;
+    if (!s || !Generateur.estLeCardioDuCoach(Profil.objectifDe(profil), exo.exercise_slug, s.duree_cible_s) || s.distance_cible_m > 0 || Seance.partEnBase(s)) return null;
     if (!seance.exercices.slice(0, iExo).some(function (e) { return Semaine.porteDuVolume(index[e.exercise_slug]); })) return null;
     return 'Si tu veux\u00a0: ' + Modele.dureeEnMinutes(s.duree_cible_s / 60).replace(' ', '\u00a0') + ', ' + Generateur.ALLURE_FACILE + '.';
   }

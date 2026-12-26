@@ -56,11 +56,17 @@ describe('elle ne prend la place de rien', () => {
     }))));
     expect(poses).toBeGreaterThan(20);
   });
-  test('⚠️ un exercice de musculation ne cède jamais, sauf la place facultative des épaules', () => {
-    [30, 45, 60, 75].forEach((cible) => [2, 3, 4].forEach((jours) => {
-      const avec = batir({ jours }, cible), sans = batir({ jours, cardio: false }, cible);
-      avec.forEach((rt, i) => expect(rt.exercices.filter((l) => !estCardio(l) && !estEpaule(l))).toEqual(sans[i].exercices.filter((l) => !estEpaule(l))));
-    }));
+  test('⚠️ aucun exercice ne cède jamais, les épaules facultatives comprises : le vélo prend la place qui reste, ou rien', () => {
+    [30, 45, 50, 55, 60, 75].forEach((cible) => [2, 3, 4].forEach((jours) => ['moins_1_an', '1_a_3_ans'].forEach((anciennete) => [null, true].forEach((plus65) => {
+      const avec = batir({ jours, anciennete, plus65 }, cible), sans = batir({ jours, anciennete, plus65, cardio: false }, cible);
+      avec.forEach((rt, i) => expect(rt.exercices.filter((l) => !estCardio(l))).toEqual(sans[i].exercices));
+    }))));
+  });
+  test('⚠️ ses séances gardées portent déjà du cardio : aucun vélo de plus, nulle part', () => {
+    const muscu = { exercise_slug: 'developpe_couche_barre' }, ligne = G.cardioDuProgramme(cat, FORME);
+    const siennes = [{ exercices: [muscu, { exercise_slug: 'rameur', duree_s: 1800 }] }, { exercices: [muscu] }];
+    expect(C.avecLeCardio(siennes, ligne, null, { structureDe: () => [] }, cat)).toBe(siennes);
+    expect(C.avecLeCardio([{ exercices: [muscu] }], ligne, null, { structureDe: () => [] }, cat)[0].exercices[1].exercise_slug).toBe('velo_machine');
   });
   test('places : partout sans durée, à la minute arrondie avec', () => {
     const d = [3599, 3629, 3631, 4000];
@@ -121,6 +127,8 @@ describe('dans la séance', () => {
     expect(faireLire([muscu, velo], { Profil: { objectifDe: () => 'muscle' } }).motsDuCardio(1)).toBeNull();
     expect(faireLire([muscu, exo('velo_machine', [{ duree_cible_s: 600, distance_cible_m: 5000 }])]).motsDuCardio(1)).toBeNull();
     expect(faireLire([muscu, exo('velo_machine', [{ duree_cible_s: 600 }, { duree_cible_s: 600 }])]).motsDuCardio(1)).toBeNull();   // des intervalles à elle
+    expect(faireLire([muscu, exo('rameur', [{ duree_cible_s: 1800 }])]).motsDuCardio(1)).toBeNull();                       // le sien : « Si tu veux » serait faux
+    expect(faireLire([muscu, exo('rameur', [{ duree_cible_s: 600 }])]).motsDuCardio(1)).toContain('Si tu veux');
   });
   test('⚠️ en Forme, une série de cardio au temps n\'est jamais « incomplète » faute de distance ; ailleurs elle le reste', () => {
     const faite = { exercices: [exo('velo_machine', [{ type_serie: 'travail', duree_s: 600, distance_m: null, validee_a: '2026-12-27T10:00:00Z' }])] }, liste = [cat.velo_machine];

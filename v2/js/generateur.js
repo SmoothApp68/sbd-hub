@@ -1155,6 +1155,11 @@
     var l = ligneDeCardio(catalogue, 'cardio', dose.minutes * 60, faisable(catalogue, p.materiel, p.faits || {}, p.barre_traction), liste(p.ecartes));
     return l && Object.assign(l, { facultatif: true });
   }
+  // Dans une séance déjà là, rien ne marque ce cardio : c'est l'appareil et la durée que le coach pose pour ce but. Trente minutes de rameur mises par la personne sont à elle.
+  function estLeCardioDuCoach(objectif, slug, secondes) {
+    var dose = specialite(objectif).programme.cardio;
+    return !!dose && secondes === dose.minutes * 60 && APPAREILS_DE_CARDIO.some(function (a) { return a.slug === slug; });
+  }
   function specEntretienForce(catalogue, slug, motif, role, p, gardees, debutant) {
     if (!specialite(p.objectif).programme.entretienForce || debutant) return null;
     if (!contient(racine.THProfil.objectifsDe(p), 'force') || !contient(ENTRETIEN_BARRES, motif) || possede(gardees, motif)) return null;
@@ -3347,7 +3352,7 @@
     MOTIFS: MOTIFS, PLACES_FACULTATIVES: PLACES_FACULTATIVES,
     GABARITS: GABARITS,
     FAMILLES: FAMILLES,
-    familleApplicable: familleApplicable, assistanceDe: assistanceDe, cardioDuProgramme: cardioDuProgramme, ALLURE_FACILE: ALLURE_FACILE, rangDe: rangDe, ROLES: ROLES, chargeLeBasDuDos: chargeLeBasDuDos,
+    familleApplicable: familleApplicable, assistanceDe: assistanceDe, cardioDuProgramme: cardioDuProgramme, estLeCardioDuCoach: estLeCardioDuCoach, ALLURE_FACILE: ALLURE_FACILE, rangDe: rangDe, ROLES: ROLES, chargeLeBasDuDos: chargeLeBasDuDos,
     VOISIN: VOISIN,
     demandeUneBarreFixe: demandeUneBarreFixe,
     REPS: REPS,

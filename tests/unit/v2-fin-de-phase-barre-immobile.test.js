@@ -50,9 +50,28 @@ describe('depuis combien de phases', () => {
     expect(lire(seances(0, [[100, 4], [100, 4]], { montee: true }).concat(stable(1, 100, 4))).plates).toEqual([]);
     expect(lire(seances(0, [[100, 4], [100, 4]], { zone: 'mix' }).concat(stable(1, 100, 4))).plates).toEqual([]);
   });
-  test('la semaine de décharge ne compte pas, dans un sens comme dans l\'autre', () => {
-    const legere = (i) => ({ date: jour(35 * i + 29), palier: 110, niveau: 4, zone: 'lourd' });
-    expect(lire(stable(0, 100, 4).concat(legere(0), stable(1, 100, 4), legere(1))).plates).toEqual([{ slug: COUCHE, memes: true }]);
+  const le = (n, kg, reps, extra) => Object.assign({ date: jour(n), palier: kg, niveau: reps, zone: 'lourd' }, extra);
+  test('une décharge faite (plus léger, ou moins de reps) ne change rien', () => {
+    expect(lire(stable(0, 100, 4).concat(le(29, 80, 4), stable(1, 100, 4), le(64, 80, 4))).plates).toEqual([{ slug: COUCHE, memes: true }]);
+  });
+  test('⚠️ elle a levé plus pendant la semaine de décharge passée, ou après la phase, carte encore ouverte : on ne dit pas qu\'elle n\'a pas monté', () => {
+    [29, 64].forEach((n) => expect(lire(stable(0, 100, 4).concat(stable(1, 100, 4), le(n, 105, 4))).plates).toEqual([]));
+    const ouverte = (n) => { const b = Object.assign(phase(1), { statut: 'en_cours' });
+      return M.barresSansMonter(b, M.bilanDuBloc(b, { [COUCHE]: stable(0, 100, 4).concat(stable(1, 100, 4), le(n, 100, 5)) }, [], null, [phase(0)])); };
+    expect(ouverte(71)).toEqual([]);
+    expect(lire(stable(0, 100, 4).concat(stable(1, 100, 4), le(71, 100, 5))).plates).toEqual([{ slug: COUCHE, memes: true }]);   // la phase rangée se lit jusqu'à sa fin, pas après
+  });
+  test('un essai à une rep pendant la semaine de mesure, une recherche sans charge trouvée : pas une montée', () => {
+    [le(36, 115, 1), le(36, 105, 4, { cherchee: true })].forEach((s) => {
+      const bloc = Object.assign(phase(1), { debut: civil(42) }), l = stable(0, 100, 4).concat(s, stable(1, 100, 4).map((x, i) => le(43 + 7 * i, 100, 4)));
+      expect(M.barresSansMonter(bloc, M.bilanDuBloc(bloc, { [COUCHE]: l }, [], null, [phase(0)]))).toEqual([{ slug: COUCHE, memes: true }]);
+    });
+  });
+  test('⚠️ une vraie coupure entre deux phases (plus de 28 jours sans la barre) : la suite repart de zéro', () => {
+    const apres = (trou) => { const d = 23 + trou, bloc = Object.assign(phase(1), { debut: civil(d - 1) });
+      return M.barresSansMonter(bloc, M.bilanDuBloc(bloc, { [COUCHE]: stable(0, 100, 4).slice(0, 4).concat([0, 7, 14, 21].map((n) => le(d + n - 1, 100, 4))) }, [], null, [phase(0)])); };
+    expect(apres(28)).toEqual([{ slug: COUCHE, memes: true }]);
+    expect(apres(29)).toEqual([]);
   });
   test('⚠️ deux zones : si l\'une a monté, la barre a bougé', () => {
     const mix = (i, kg) => seances(i, [[kg, 6], [kg, 6]], { zone: 'mix' });
@@ -71,6 +90,12 @@ describe('les mots', () => {
   test('la mesure dit pourquoi elle est proposée', () => {
     expect(M.phraseProposeTest(prop, { noms: ['couché'], memes: true })).toBe('Deux phases sont faites, la décharge aussi. Ton couché n’a pas bougé\u00a0: je te propose de mesurer tes quatre barres, une par jour.');
     expect(texte(M.phraseProposeTest(prop, { noms: ['squat', 'couché'], memes: false }))).toContain('Ton squat et ton couché n’ont pas monté : je te propose');
+  });
+  test('⚠️ à la quatrième phase, « deux phases de plus » : la ligne au-dessus peut dire « depuis quatre phases »', () => {
+    const quatre = (o) => M.phraseProposeTest(M.testProposable(Object.assign({ programme: true, phasesFaites: 4, allegeeTerminee: true }, o)), { noms: ['couché'], memes: true });
+    expect(quatre()).toContain('Deux phases de plus sont faites, la décharge aussi. Ton couché');
+    expect(quatre({ allegeeTerminee: false, dechargePassee: true })).toContain('Deux phases de plus sont faites, sans décharge.');
+    expect(quatre({ phasesFaites: 2 })).toContain('Deux phases sont faites, la décharge aussi. Ton couché');
   });
   test('sans barre immobile, ou sans décharge faite : la phrase d\'avant', () => {
     expect(M.phraseProposeTest(prop, { noms: [], memes: true })).toBe(M.phraseProposeTest(prop));

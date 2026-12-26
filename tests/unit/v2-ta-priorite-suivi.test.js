@@ -232,6 +232,7 @@ describe('le point des 8 semaines', () => {
     test('tractions et muscle ensemble : une seule carte, deux faits ; la page répond à l’un sans l’autre', () => {
       const c = bac({ jours: semaines(8), joursM: semaines(8), muscles: { dos: { le: ilYA(70), n: 10, ops: [] } }, cartes: { ta_priorite: { r: 'oui' }, ta_priorite_muscles: { dos: { le: ilYA(70), n: 10, ops: ['y'] } } } });
       expect(Object.keys(lire(c).phrases)).toEqual(['tractions', 'dos']);
+      expect(lire(c).id.split('+')).toHaveLength(2);   // R167-3 : les deux faits font le sujet, l'un ne cache pas l'autre
       vm.runInContext("continuerLaPriorite(pointDeLaPriorite(), 'dos')", c);
       expect([c.cartes.ta_priorite, c.cartes.ta_priorite_muscles.dos]).toEqual([{ r: 'oui' }, { le: ilYA(70), n: 10, ops: ['y'], point: expect.any(String) }]);
     });

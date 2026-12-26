@@ -224,7 +224,7 @@
     compteTitres = null; visiteInsolites = null;   // le compte des titres en cours s'arrête, celui du suivant repart de rien
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
     maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
-    jourDesAnnonces = null; bilanAAnnoncer = null; bilansCherches = false; memoireDeLaPlace = null;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
+    jourDesAnnonces = null; bilanAAnnoncer = null; bilansCherchesLe = null; memoireDeLaPlace = null;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; lectureDesRoutines = null; derniereLectureRoutines = 0; routinesDuTelephone = false;
@@ -3237,7 +3237,7 @@
   }
   // La carte du jour se choisit une fois, quand tout ce qu'elle lit est arrivé (routines, séances, profil du serveur, bilans cherchés) : sinon une carte arrivée la première
   // prendrait le jour d'une carte plus importante.
-  function accueilPret() { return etatRoutines.code === 'ok' && niveauSeancesCompletes && niveauProfilLu && bilansCherches; }
+  function accueilPret() { return etatRoutines.code === 'ok' && niveauSeancesCompletes && niveauProfilLu && bilansCherchesLe === jourDuJour(); }
   // La mémoire de la place (`THAccueil.montree`), par compte, sur cet appareil. En mémoire vive aussi : le stockage peut être refusé.
   var CLE_ACCUEIL = 'th-v2-accueil-', memoireDeLaPlace = null;   // la clé : + l'identifiant du compte
   function placeEnMemoire() {
@@ -3709,7 +3709,7 @@
       ids.push(p.fin);
     });
     if (!fins.length) return null;
-    return { fin: fins.sort().pop(), id: ids.sort().pop(), phrases: phrases, texte: Object.keys(phrases).map(function (k) { return phrases[k]; }).join(' '), continuer: Priorite.continuer(phrases.tractions ? n : Priorite.FIN) };
+    return { fin: fins.sort().pop(), id: ids.sort().join('+'), phrases: phrases, texte: Object.keys(phrases).map(function (k) { return phrases[k]; }).join(' '), continuer: Priorite.continuer(phrases.tractions ? n : Priorite.FIN) };
   }
   // « 2 exercices sur 3 avancent » : la lecture du point général, sur les exercices de ce muscle.
   function compteDuMuscle(zone, bornes) {
@@ -4310,7 +4310,7 @@
   // séance : elle flottait au-dessus des onglets et couvrait les séries. Elle est notée vue quand la personne RÉPOND (« Voir », « Plus tard », ou le
   // bilan ouvert d'ailleurs), plus à l'affichage : derrière la question d'une reprise ou une séance, elle attend sans se perdre.
   var bilanAAnnoncer = null;    // { periode, texte, avec: les périodes notées avec elle }
-  var bilansCherches = false;   // la recherche a eu lieu : avant elle, la place de l'accueil attend
+  var bilansCherchesLe = null;  // le jour de la dernière recherche FINIE : avant celle d'aujourd'hui, la place de l'accueil attend (l'app rouverte le 1er janvier)
   function proposerLeBilan(periode, texte, avec) {
     bilanAAnnoncer = { periode: periode, texte: texte, avec: avec };
     return true;
@@ -4341,7 +4341,7 @@
   function apresSynchroAnnee(uid, profilLu) {
     var an = anneeDemandee(), p = an ? Bilans.periodeDeLAnnee(an) : periodeDemandee();
     // Un bilan se lit avec le profil (le but choisit les écrans) : sur un appareil neuf, la demande l'attend, comme l'annonce.
-    if (p) { bilansCherches = true; if (profil) ouvrirBilan(p); else return quandLeProfilEstLu(uid, profilLu, function () { ouvrirBilan(p); }); return; }
+    if (p) { jourDesAnnonces = bilansCherchesLe = jourDuJour(); if (profil) ouvrirBilan(p); else return quandLeProfilEstLu(uid, profilLu, function () { ouvrirBilan(p); }); return; }
     return annoncerLesBilans(uid, profilLu);
   }
   // Le jour civil où l'app a cherché quoi annoncer : après la synchronisation, puis au retour au premier plan un autre jour (`suivreLeJour`),
@@ -4351,7 +4351,7 @@
     var jour = Moteur.jourCivil(Date.now());
     jourDesAnnonces = jour;
     bilanAAnnoncer = null;   // le mois d'une app restée ouverte cesse d'être annoncé après ses 7 jours
-    return quandLeProfilEstLu(uid, profilLu, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); bilansCherches = true; if (ecranCourant === 'liste') rendreCoachDeLAccueil(); });
+    return quandLeProfilEstLu(uid, profilLu, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); bilansCherchesLe = jour; if (ecranCourant === 'liste') rendreCoachDeLAccueil(); });
   }
   // La suite, une fois le profil lu (ou l'attente passée), et seulement si c'est toujours la même personne.
   function quandLeProfilEstLu(uid, profilLu, suite) {
@@ -25782,9 +25782,11 @@
     var a = annonceDeNiveauPosee();
     if (!a) return null;
     if (a.annulee && !niveauAnnonceEnMemoire) { poserAnnonceDeNiveau(null); return null; }
-    if (a.annulee) return { annulee: Profil.annonceDeNiveau(a).annule };
+    var id = a.precoce ? 'debutant' : a.vers;   // un autre niveau est un autre sujet : la pause du précédent ne le retient pas
+    if (a.annulee) return { id: id, annulee: Profil.annonceDeNiveau(a).annule };
     if (!a.vue) { a = Object.assign({}, a, { vue: true }); poserAnnonceDeNiveau(a); }
     return {
+      id: id,
       annonce: Profil.annonceDeNiveau(a),
       surCompris: function () { poserAnnonceDeNiveau(null); rendreCoachDeLAccueil(); },
       surVoir: function () { ouvrirCeQuiChangeDuNiveau(a); },

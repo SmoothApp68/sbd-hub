@@ -24390,11 +24390,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const ferme = await page.evaluate(() => document.getElementById('annee').hidden);
     await aller('/progression/bilans');
     await page.waitForFunction(() => Array.from(document.querySelectorAll('#bilans .bloc-quoi'))
-      .some((b) => /^Mon année/.test(b.textContent)), null, { timeout: 15000 }).catch(() => {});
+      .some((b) => /^Mon année en détail/.test(b.textContent)), null, { timeout: 15000 }).catch(() => {});   // posé après l'autre : le film se cherche une fois Bilans peint
     const blocAn = await page.evaluate(() => Array.from(document.querySelectorAll('#bilans .bloc-quoi')).map((b) => b.textContent)
       .filter((t) => /^Mon année/.test(t)));
     const attendu = 'Mon année ' + (AN - 1 >= 2026 ? AN - 1 : AN);
-    ok('[A95] fermé, et Bilans porte le bloc « ' + attendu + ' »', ferme && blocAn.length === 1 && blocAn[0] === attendu,
+    ok('[A95] fermé, et Bilans porte « ' + attendu + ' » (le film), puis « Mon année en détail »', ferme && blocAn.join('|') === attendu + '|Mon année en détail',
       JSON.stringify([ferme, blocAn]));
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.

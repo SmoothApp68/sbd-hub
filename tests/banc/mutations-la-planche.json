@@ -1,5 +1,5 @@
 [
- {"nom": "pla-une-seule-seance", "fichier": "v2/js/tenues.js", "ancien": "(base.franc || (!!a && tenue(a.durees, n, seuil) && fraiche(a, b.debut)))", "nouveau": "true", "banc": "aucun", "unitaires": ["tests/unit/v2-tenues.test.js"]},
+ {"nom": "pla-une-seule-seance", "fichier": "v2/js/tenues.js", "ancien": "(base.franc || (!!a && tenue(a.durees, seuil) && fraiche(a, b.debut)))", "nouveau": "true", "banc": "aucun", "unitaires": ["tests/unit/v2-tenues.test.js"]},
  {"nom": "pla-65-ans-d-office", "fichier": "v2/js/tenues.js", "ancien": "e.plus65 !== true && ", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-tenues.test.js"]},
  {"nom": "pla-promet-sans-suite", "fichier": "v2/js/moteur.js", "ancien": "if (o.ouvrePlusDur === true) c.ouvre =", "nouveau": "if (true) c.ouvre =", "banc": "aucun", "unitaires": ["tests/unit/v2-poids-du-corps-bornes.test.js"]}
 ]

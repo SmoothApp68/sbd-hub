@@ -12550,10 +12550,16 @@
     return { le: faits.seancesDeLExercice(corpus(), d.slug).map(function (g) { return String(g.seance.debut); }).sort().pop() || null };
   }
   // 26/12/2026 — le haut de la fourchette ouvre-t-il encore quelque chose pour cette personne : le lest, ou la marche `m` ? Les mêmes refus que les cartes
-  // (`Moteur.carteMarcheDecidee`) : une réponse déjà donnée, la marche faite il y a peu.
+  // (`Moteur.carteMarcheDecidee`) : une réponse déjà donnée, la marche faite il y a peu,
+  // déjà dans la séance ou la routine, ou moins de deux séries à remplacer.
   function ouvreEncorePlusDur(index, slug, m, instant) {
     if (index[slug] && Modele.lesteDe(index, slug) !== null && lestReponseDeLExercice(slug) === null) return true;
     if (!m) return false;
+    var lignes = seance ? (seance.exercices || []).filter(function (x) { return x && x.exercise_slug === slug; }) : [], ici = seance ? (seance.exercices || []).map(function (x) { return x && x.exercise_slug; }) : [];
+    var r = routineDeLaSeance();
+    ici = ici.concat(((r && r.exercices) || []).map(function (l) { return l && l.exercise_slug; }));
+    if (m.cible.some(function (t) { return ici.indexOf(t) >= 0; })) return false;
+    if (lignes.length && lignes.every(function (x) { return (x.series || []).filter(function (q) { return q && Modele.estTravail(q); }).length < Moteur.SERIES_ESSAI_MIN; })) return false;
     if (marcheReponsesDe()[slug] && faits.essaiAZero(corpus(), m.cible[0], index) === null) return false;
     return !Moteur.marcheFaiteIlYAPeu(faits.datesDesExercices(corpus())[m.cible[0]] || null, instant);
   }
@@ -23277,9 +23283,9 @@
       phraseDe: function (e) { return actifs[e.depart] === false || (e.tenues && !plusDurDOffice(index, e.depart)) ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); },
       rondsDe: function (slug, e) {
         // 149 — une FIGURE : les tenues max des séances (un fait de `faits.js`) contre le seuil du catalogue.
-        if (e.tenues) {   // le gainage : la plus courte des séries de chaque séance
+        if (e.tenues) {   // le gainage : la plus courte des séries de chaque séance ; une seule série n'ouvre rien (`Tenues`)
           if (!plusDurDOffice(index, slug)) return null;
-          var tg = faits.tenuesParSeance(corpus(), slug).map(function (t) { return { niveau: Math.min.apply(null, t.durees), charge: 0 }; });
+          var tg = faits.tenuesParSeance(corpus(), slug).map(function (t) { return { niveau: t.durees.length > 1 ? Math.min.apply(null, t.durees) : 0, charge: 0 }; });
           return tg.length ? Moteur.rondsDeLaSuivante({ seuil: e.seuil, seances: tg, reglage: Profil.rythmeDe(profil) }) : null;
         }
         if (e.seuil) {

@@ -3472,7 +3472,7 @@
                 texte: null, annuler: null, repli: null, fin: null };
     if (!faites.length) {
       var cE = cat[exo.exercise_slug];
-      out.texte = em.secondes === true ? Tenues().phraseEssai({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart }) : M.phraseEssaiDeMarche({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart, charge: em.dessous === true && !!cE && cE.mesure === 'charge_reps' });
+      out.texte = em.secondes === true ? Tenues().phraseEssai({ duree: x.tenir ? x.tenir.vises[0] : Tenues().DEPART_S, nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart }) : M.phraseEssaiDeMarche({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart, charge: em.dessous === true && !!cE && cE.mesure === 'charge_reps' });
       out.annuler = M.ANNULER_ESSAI_MARCHE;
     }
     // Vers une version plus facile, aucun repli : le départ est à 0 rep, y revenir ne donnerait rien.
@@ -3612,17 +3612,18 @@
     });
   }
   // LES TENUES DE FORCE : `x.tenir` = ce que le coach demande (`THTenues.duJour`) et ses mots ; le fantôme de chaque série de travail ; la carte « plus dur ».
-  function jourDeTenue(exo, faits, o) {
+  // `n` : les lignes de travail du plan, celles qui portent la durée (une série de recul n'en porte pas). La carte ne vient pas si la version plus dure est déjà là : la ligne non plus.
+  function jourDeTenue(exo, n, dejaLa, faits, o) {
     var em = exo.essai_marche, ech = o.echelle, travail = (exo.series || []).filter(function (s) { return !!s && racine.THModele.estTravail(s); });
     var routine = travail.map(function (s) { return nombre(s.duree_cible_s); }).filter(function (v) { return v > 0; })[0] || null;
-    return Tenues().duJour({ passees: faits.passees, aujourdHui: o.seance.debut, n: travail.length, seuil: nombre(faits.seuil), routine: routine, repart: !!em || faits.repart === true, reglage: o.reglage, cote: faits.cote === true,
-      ouvre: faits.dOffice === true && !!ech && ech.marche.proposable === true && ech.dansLaRoutine !== true && !o.reponse && !Moteur().marcheFaiteIlYAPeu(ech.cibleFaiteLe, o.seance.debut) });
+    return Tenues().duJour({ passees: faits.passees, aujourdHui: o.seance.debut, n: n, seuil: nombre(faits.seuil), routine: routine, repart: !!em || faits.repart === true, reglage: o.reglage, cote: faits.cote === true,
+      ouvre: faits.dOffice === true && !!ech && ech.marche.proposable === true && !dejaLa && !o.reponse && !Moteur().marcheFaiteIlYAPeu(ech.cibleFaiteLe, o.seance.debut) });
   }
   function poserLaTenue(x, exo, faits, o) {
-    var T = Tenues(), V = Voix(), d = jourDeTenue(exo, faits, o);
+    var T = Tenues(), V = Voix(), travail = (x.lignes || []).filter(function (l) { return l.type === 'travail'; });
+    var essai = faitsDeLEssai(o.e, o.seance, exo, x.slug, o.echelle), d = jourDeTenue(exo, travail.length, essai.dejaLa, faits, o);
     if (!d) return;
-    (x.lignes || []).filter(function (l) { return l.type === 'travail'; }).forEach(function (l, k) { l.prerempli = Object.assign({}, l.prerempli || {}, { duree_s: d.vises[k] }); });
-    var essai = faitsDeLEssai(o.e, o.seance, exo, x.slug, o.echelle);
+    travail.forEach(function (l, k) { l.prerempli = Object.assign({}, l.prerempli || {}, { duree_s: d.vises[k] }); });
     var carte = exo.essai_marche ? null : T.carteDecidee({ jour: d, marche: o.echelle && o.echelle.marche, nomCible: o.echelle && o.echelle.nomCible, nomDepart: o.nom, reponse: o.reponse,
       cibleFaiteLe: o.echelle && o.echelle.cibleFaiteLe, aujourdHui: o.seance.debut, restantes: essai.restantes, dejaLa: essai.dejaLa });
     var ecrire = function (ou, f, y) { var cap = V.capturer(function () { return f(y); }); if (cap.texte) x.phrases.push({ ou: ou, texte: cap.texte, citations: cap.citations }); return cap.texte; };

@@ -35,8 +35,9 @@
     return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 86400000);
   }
 
-  // Une séance a tenu : au moins les `n` séries prévues, chacune au seuil.
-  function tenue(durees, n, seuil) { return durees.length >= n && durees.every(function (d) { return d >= seuil; }); }
+  // Chaque série au seuil. Pour ouvrir la suite, il en faut deux au moins : le nombre prévu AUJOURD'HUI ne juge pas une séance passée (« + Série » effaçait ce qui était tenu).
+  function auSeuil(durees, seuil) { return durees.length > 0 && durees.every(function (d) { return d >= seuil; }); }
+  function tenue(durees, seuil) { return durees.length >= SERIES_ESSAI && auSeuil(durees, seuil); }
 
   // La version plus dure se propose-t-elle D'OFFICE à cette personne ? 65 ans et plus : jamais. Débutant, but Forme : seulement vers le gainage normal (depuis le
   // premier rang). « Pas d'office » ne cache rien : la page de l'exercice montre l'échelle entière.
@@ -46,23 +47,29 @@
 
   // CE QUE LE COACH DEMANDE. `e` : `{ passees: [{ debut, durees }] (la plus récente en dernier), aujourdHui, n (séries de travail du jour), seuil, routine (la
   // durée de la routine), repart (la version d'en dessous a déjà été faite, ou un essai), ouvre (une version plus dure reste à proposer), reglage, cote }`.
-  // Rend `{ vises, premiere, tenue, acquise, n, seuil, dernieres }`, ou `null` sans série ou sans seuil.
+  // Rend `{ vises, premiere, tenue, acquise, coupure, toutes, monte, n, seuil, dernieres }`, ou `null` sans série ou sans seuil.
   function duJour(e) {
     var x = e || {}, n = nombre(x.n), seuil = nombre(x.seuil);
     if (!(n > 0) || !(seuil > 0)) return null;
     var passees = (Array.isArray(x.passees) ? x.passees : []).filter(function (p) { return p && p.durees && p.durees.length; });
     var b = passees[passees.length - 1] || null, a = passees[passees.length - 2] || null, vises = [], i;
-    var base = { n: n, seuil: seuil, premiere: !b, tenue: false, acquise: false, dernieres: b ? b.durees.slice() : [], franc: x.reglage === 'franc', ouvre: x.ouvre === true, cote: x.cote === true };
+    // `ouvre` : la carte demande deux séries à remplacer ; à une seule série, elle ne viendrait jamais, et la ligne ne la promet pas. `toutes` : les séances qui la portent ont fait `n` séries.
+    var base = { n: n, seuil: seuil, premiere: !b, tenue: false, acquise: false, coupure: false, toutes: false, dernieres: b ? b.durees.slice() : [], franc: x.reglage === 'franc',
+      ouvre: x.ouvre === true && n >= SERIES_ESSAI, cote: x.cote === true };
     if (!b) {
       var depart = x.repart !== true && nombre(x.routine) > 0 ? x.routine : DEPART_S;
       for (i = 0; i < n; i++) vises.push(depart);
       return Object.assign(base, { vises: vises });
     }
-    base.tenue = tenue(b.durees, n, seuil);
     var fraiche = function (p, jour) { var j = jours(p.debut, jour); return j !== null && j <= COUPURE_J; };
-    base.acquise = base.tenue && fraiche(b, x.aujourdHui) && (base.franc || (!!a && tenue(a.durees, n, seuil) && fraiche(a, b.debut)));
-    var moyenne = b.durees.reduce(function (s, d) { return s + d; }, 0) / b.durees.length;
-    var vise = Math.min(seuil, (Math.floor(moyenne / PAS_S) + 1) * PAS_S);
+    base.coupure = !fraiche(b, x.aujourdHui);
+    base.tenue = !base.coupure && auSeuil(b.durees, seuil);
+    base.acquise = base.tenue && tenue(b.durees, seuil) && (base.franc || (!!a && tenue(a.durees, seuil) && fraiche(a, b.debut)));
+    base.toutes = b.durees.length === n && (base.franc || !!a && a.durees.length === n);
+    var moyenne = b.durees.reduce(function (s, d) { return s + d; }, 0) / b.durees.length, courte = Math.min.apply(null, b.durees);
+    // après une coupure, on repart de la plus courte, au pas du dessous, jamais au-dessus du seuil ; sinon le premier pas au-dessus de la moyenne
+    var vise = Math.min(seuil, base.coupure ? Math.max(DEPART_S, Math.floor(courte / PAS_S) * PAS_S) : (Math.floor(moyenne / PAS_S) + 1) * PAS_S);
+    base.monte = !base.coupure && vise > moyenne;
     for (i = 0; i < n; i++) vises.push(base.tenue ? b.durees[Math.min(i, b.durees.length - 1)] : vise);
     return Object.assign(base, { vises: vises });
   }
@@ -82,6 +89,8 @@
     if (d.premiere) return 'Une tenue courte et bien droite d\'abord. Je partirai ensuite de ce que tu auras tenu.';
     var avant = 'La dernière fois' + '\u00a0: ' + Modele().enumerer(d.dernieres.map(function (v) { return secondes(v, cite('tenue_derniere')); })) + '. ';
     if (d.tenue) return avant + 'Tu refais au moins pareil. ' + limite;
+    if (d.coupure) return avant + 'Je repars de ta tenue la plus courte, ' + secondes(d.seuil, regle()) + ' au plus. ' + limite;
+    if (!d.monte) return avant + 'Je vise ' + secondes(d.seuil, regle()) + ' sur chaque série. ' + limite;
     return avant + 'Je vise un peu plus que ta moyenne, ' + secondes(d.seuil, regle()) + ' au plus. ' + limite;
   }
 
@@ -91,10 +100,10 @@
     var x = e || {}, d = x.jour, m = x.marche;
     if (!d || !d.acquise || !d.ouvre || !m || !m.proposable || !(m.cible || []).length || x.reponse || x.dejaLa === true) return null;
     if (!(x.restantes >= Moteur().SERIES_ESSAI_MIN) || Moteur().marcheFaiteIlYAPeu(x.cibleFaiteLe, x.aujourdHui)) return null;
-    return { cible: m.cible[0], nom: x.nomCible || m.cible[0], nomDepart: x.nomDepart, n: d.n, seuil: d.seuil, franc: d.franc };
+    return { cible: m.cible[0], nom: x.nomCible || m.cible[0], nomDepart: x.nomDepart, n: d.n, toutes: d.toutes, seuil: d.seuil, franc: d.franc };
   }
   function carteTitre(c) {
-    return secondes(c.seuil, regle()) + ' ' + surTesSeries(c.n) + (c.franc ? ' à ta dernière séance.' : ', deux séances de suite.');
+    return secondes(c.seuil, regle()) + ' ' + (c.toutes ? surTesSeries(c.n) : 'sur toutes tes séries') + (c.franc ? ' à ta dernière séance.' : ', deux séances de suite.');
   }
   function carteDetail(c) {
     var v = version(c.cible);
@@ -122,7 +131,7 @@
   }
   function phraseEssai(e) {
     var f = nombre(e.faites);
-    return 'C\'est fait\u00a0: ' + e.nom + ', ' + Modele().nombre(e.n) + (e.n > 1 ? ' séries' : ' série') + ' de ' + secondes(DEPART_S) + ' pour commencer.' +
+    return 'C\'est fait\u00a0: ' + e.nom + ', ' + Modele().nombre(e.n) + (e.n > 1 ? ' séries' : ' série') + ' de ' + secondes(e.duree) + ' pour commencer.' +
       (f === 1 ? ' Ta série de ' + e.nomDepart + ' déjà faite reste notée.' : f > 1 ? ' Tes ' + Modele().nombre(f) + ' séries de ' + e.nomDepart + ' déjà faites restent notées.' : '');
   }
   function phraseRepli(e) { return e.nom + '\u00a0: ' + secondes(e.duree) + '. Pour la suite, je remets ' + e.nomDepart + '.'; }

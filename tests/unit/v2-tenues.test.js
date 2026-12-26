@@ -40,14 +40,30 @@ describe('ce que le coach demande', () => {
     expect(jour([], { repart: true }).vises).toEqual([10, 10, 10]);
     expect(jour([], { routine: null }).vises).toEqual([10, 10, 10]);
   });
-  test('« deux séances de suite » : une seule ne suffit pas, sauf en Franc ; une coupure de plus de 28 jours remet à zéro ; moins de séries que prévu ne compte pas', () => {
+  test('« deux séances de suite » : une seule ne suffit pas, sauf en Franc ; une coupure de plus de 28 jours remet à zéro ; une seule série n’ouvre rien', () => {
     expect(jour(passees([4, 32, 31, 30])).acquise).toBe(false);
     expect(jour(passees([4, 32, 31, 30]), { reglage: 'franc' }).acquise).toBe(true);
     expect(jour(passees([8, 30, 30, 30], [4, 32, 31, 30])).acquise).toBe(true);
     expect(jour(passees([8, 30, 30, 29], [4, 32, 31, 30])).acquise).toBe(false);
     expect(jour(passees([44, 30, 30, 30], [4, 32, 31, 30])).acquise).toBe(false);
     expect(jour(passees([44, 30, 30, 30], [40, 32, 31, 30])).acquise).toBe(false);
-    expect(jour(passees([8, 30, 30, 30], [4, 40, 40])).acquise).toBe(false);
+    expect(jour(passees([8, 30, 30, 30], [4, 40])).acquise).toBe(false);
+  });
+  test('« + Série » : ni la demande ni la carte ne tombent (relecture du 26/12)', () => {
+    const d = jour(passees([8, 35, 32, 30], [4, 45, 40, 35]), { n: 4 });
+    expect([d.vises, d.acquise]).toEqual([[45, 40, 35, 35], true]);
+    expect(sp(Te.carteTitre(d))).toBe('30 s sur toutes tes séries, deux séances de suite.');
+  });
+  test('après une coupure : la plus courte tenue, seuil au plus, et le « Pourquoi » le dit', () => {
+    const d = jour(passees([200, 60, 60, 60]));
+    expect([d.vises, d.acquise, sp(Te.titre(d))]).toEqual([[30, 30, 30], false, '30 s par série']);
+    expect(jour(passees([40, 25, 22, 18])).vises).toEqual([15, 15, 15]);
+    expect(sp(Te.pourquoi(d))).toContain('Je repars de ta tenue la plus courte, 30 s au plus.');
+  });
+  test('« un peu plus que ta moyenne » seulement quand c’est vrai ; une routine à une série ne promet pas la carte', () => {
+    expect(sp(Te.pourquoi(jour(passees([4, 45, 45, 29]))))).toContain('Je vise 30 s sur chaque série.');
+    expect(sp(Te.pourquoi(jour(passees([4, 20, 18, 15]))))).toContain('Je vise un peu plus que ta moyenne');
+    expect(Te.dit(jour(passees([4, 20]), { n: 1 }))).toBeNull();
   });
   test('d’office ou non : 65 ans et plus jamais ; débutant et Forme seulement depuis la version facile', () => {
     expect(Te.plusDurDOffice({ premierRang: true, plus65: true, protegee: true })).toBe(false);
@@ -110,6 +126,18 @@ describe('dans le plan (I325)', () => {
     expect(p.exercices[0].tenir.dit).toBeNull();      // ni carte, ni promesse de carte
     expect(erreurs(p, e)).toEqual([]);
   });
+  test('la version plus dure est déjà dans la séance : ni carte, ni promesse', () => {
+    const se = S.ajouterExercice(seanceDe('planche'), 'gainage_coudes_en_avant', () => 'l' + (++nId), { series: 3 });
+    const e = entrees(se, 'planche', passees([4, 20, 18, 15])), x = T.planDeSeance(e).exercices[0];
+    expect([x.carteMarche, x.tenir.dit]).toEqual([null, null]);
+  });
+  test('une série de recul ne porte pas la durée, et la garde reste muette', () => {
+    const se = seanceDe('planche');
+    se.exercices[0].series[1].type_serie = 'recul';
+    const e = entrees(se, 'planche', ACQUIS), p = T.planDeSeance(e);
+    expect(p.exercices[0].tenir.vises.length).toBe(p.exercices[0].lignes.filter((l) => l.type === 'travail').length);
+    expect(erreurs(p, e)).toEqual([]);
+  });
   test('l’entretien : aucune durée demandée', () => {
     const e = entrees(seanceDe('planche'), 'planche', ACQUIS, { intention: 'entretien' }), p = T.planDeSeance(e);
     expect([p.exercices[0].tenir, p.exercices[0].carteMarche]).toEqual([null, null]);
@@ -134,6 +162,11 @@ describe('l’essai, à la place des séries restantes', () => {
     expect(x.tenir.vises).toEqual([10, 10, 10]);
     expect(sp(x.essaiMarche.texte)).toBe('C\'est fait : Gainage Coudes en Avant, 3 séries de 10 s pour commencer.');
     expect(erreurs(p, e)).toEqual([]);
+  });
+  test('la version plus dure déjà faite il y a longtemps : la phrase dit la durée demandée', () => {
+    const se = essai(), e = entrees(se, 'gainage_coudes_en_avant', passees([40, 25, 22, 20])), x = T.planDeSeance(e).exercices[0];
+    expect(x.tenir.vises).toEqual([20, 20, 20]);
+    expect(sp(x.essaiMarche.texte)).toContain('3 séries de 20 s pour commencer');
   });
   test('8 s à la première : remettre le gainage se propose', () => {
     const { e, p } = planDe(tenir(essai(), 0, 8));

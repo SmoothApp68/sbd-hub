@@ -22,8 +22,8 @@ describe('la lecture des reps', () => {
     expect(s.charge).toBeGreaterThanOrEqual(35 * 1.25 - 1e-9);
     expect(s.crans).toBeGreaterThanOrEqual(2);
   });
-  test('sous la fourchette (4 reps pour 9 à 12) : on descend de deux crans, jamais sous le plus petit', () => {
-    expect(cal({ series: [faite(60, 4)] }).suivante).toMatchObject({ charge: 55, pourquoi: 'trop_lourd', crans: 2 });
+  test('sous la fourchette (4 reps pour 9 à 12) : on descend franchement, là où le bas de la fourchette est faisable, jamais sous le plus petit', () => {
+    expect(cal({ series: [faite(60, 4)] }).suivante).toMatchObject({ charge: 50, pourquoi: 'trop_lourd', crans: 2 });
     expect(cal({ series: [faite(20, 4)] }).suivante.charge).toBeGreaterThanOrEqual(20);
   });
   test('un zéro rep ne se lit pas ici (Z1/Z2 et la borne)', () => {

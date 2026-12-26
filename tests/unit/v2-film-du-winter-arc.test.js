@@ -4,9 +4,9 @@
 // Des personnes inventées (`tests/banc/fixtures/winter-personnes.js`) ; le film lui-même se joue au navigateur (`tests/banc/film-annee.js`).
 process.env.TZ = 'Europe/Paris';
 const fs = require('fs'), path = require('path');
-const { PERSONNES, filmDe, Film } = require('../banc/fixtures/winter-personnes.js');
+const { PERSONNES, corpus, filmDe, Faits, Film } = require('../banc/fixtures/winter-personnes.js');
 const film = (avant, depuis, sur) => { const w = filmDe(Object.assign({ avant, depuis }, sur)); return w && Film.faitsDuWinterArc(w); };
-const court = (avant, depuis, sur) => film(avant, depuis, sur).court;
+const court = (avant, depuis, sur) => !!film(avant, depuis, sur).court;
 
 describe('ce qui a avancé depuis le départ', () => {
   test('même charge et plus de reps, ou plus lourd sans que la série vaille moins', () => {
@@ -60,10 +60,22 @@ describe('une scène par mouvement, sur son matériel', () => {
 });
 
 describe('rien n’a avancé, rien avant, rien depuis', () => {
-  test('la plus lourde série depuis le départ, seule : aucune comparaison', () => {
-    ['rien n’a avancé', 'rien avant'].forEach((nom) => { const f = PERSONNES.find((p) => p.nom === nom).faits; expect(f.mouvements).toHaveLength(1); expect(f.mouvements[0]).toMatchObject({ nom: 'Squat', gain: null, avant: '' }); expect(f.courtDit.replace(/\u00a0/g, ' ')).toBe('Ta plus lourde série depuis le 9 décembre'); });
-    expect(PERSONNES.find((p) => p.nom === 'rien avant, au poids du corps').faits.courtDit).toMatch(/^Ta plus longue série/);
+  const de = (nom) => { const f = PERSONNES.find((p) => p.nom === nom).faits; return { serie: f.mouvements.map((m) => m.nom + ' ' + m.apres).join().replace(/\u00a0/g, ' '), dit: f.courtDit.replace(/\u00a0/g, ' '), dates: f.dates.replace(/\u00a0/g, ' '), f }; };
+  test('moins lourd qu’avant : la plus lourde série depuis le départ, sans comparaison', () => {
+    const x = de('rien n’a avancé'); expect(x).toMatchObject({ serie: 'Squat 95 kg × 5', dit: 'Ta plus lourde série depuis le 9 décembre' }); expect(x.f.mouvements[0]).toMatchObject({ gain: null, avant: '' });
   });
+  test('un mouvement tenu passe devant un plus lourd qui a baissé', () => { expect(de('une barre tenue, l’autre pas')).toMatchObject({ serie: 'Développé couché 80 kg × 5', dit: 'Tu les avais. Tu les as toujours.' }); });
+  test('« point de départ » : seulement si le mouvement n’a aucune série avant, pas seulement en novembre', () => {
+    expect(de('rien avant').dit).toBe('Ton point de départ');
+    const c = corpus([['squat', 140, 5]], [['squat', 60, 8]]); c.seances[1].debut = '2026-06-12T17:00:00Z';
+    expect(Faits.creer().filmDeWinterArc(c, {}, { debut: '2026-12-09', mouvements: ['squat'] }, '2027-01-02').court).toMatchObject({ tenu: false, premiere: false });
+  });
+  test('le total : dès trois séances, la charge effective, ou les reps au poids du corps', () => {
+    expect(de('une barre tenue, l’autre pas').dates).toMatch(/· 3,5 t$/); expect(de('rien avant, au poids du corps').dates).toMatch(/· 45 reps$/); expect(de('rien avant').dates).not.toContain('·');
+    expect(filmDe({ avant: [], depuis: [['tractions_lestees', 10, 5]], fois: 3 }).court.total).toEqual({ kg: 1350 });
+    expect(filmDe({ avant: [], depuis: [['tractions_lestees', 10, 5]], fois: 3, pesees: [] }).court.total).toBeNull();
+  });
+  test('la dernière phrase : ces films-là seulement', () => { PERSONNES.forEach((p) => expect(p.faits.suite.join(' ')).toBe(p.faits.court ? 'Ce n’était que l’échauffement.' : '')); });
   test('aucune série depuis : pas de film', () => { expect(film([['squat', 100, 5]], [])).toBeNull(); });
 });
 

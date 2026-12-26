@@ -35,7 +35,7 @@ var Film = (function () {
     CHAPITRES[CHAPITRES.length - 1].a = de; CHAPITRES.push({ cle: 'mouvement' + (k + 1), nom: m.nom, de: de, photo: m.gain === 'charge' ? m.leve - .5 : m.saute + .3 });
   });
   function tombe(m) { return (m.genre === 'barre' || m.genre === 'halteres') && (m.place === 'sol' || m.place === 'tete'); }
-  var AUBE = ici - .6, LISTE = COURT ? 0 : AUBE + 3.3, PHRASE = FAITS.phrase ? (COURT ? AUBE + 2.8 : LISTE + 1.4 + M.length * .55 + 1.6) : 0, DUREE = PHRASE ? PHRASE + 4 : COURT ? AUBE + 5 : LISTE + 3.6 + M.length * .55;
+  var AUBE = ici - .6, LISTE = COURT ? 0 : AUBE + 3.3, PHRASE = FAITS.phrase ? (COURT ? AUBE + 2.8 : LISTE + 1.4 + M.length * .55 + 1.6) : 0, SUITE = COURT ? (PHRASE ? PHRASE + 1.8 : AUBE + 3.6) : 0, DUREE = COURT ? SUITE + 3.2 : PHRASE ? PHRASE + 4 : LISTE + 3.6 + M.length * .55;
   CHAPITRES[CHAPITRES.length - 1].a = AUBE + .6; CHAPITRES.push({ cle: 'aube', nom: 'Le 1er janvier', de: AUBE + .6, a: DUREE, photo: DUREE - .9 }); CHOCS.sort(function (a, b) { return a[0] - b[0]; });
 
   // ── LA CAMÉRA ── [heure, d'où (x, y, z), vers où (x, y, z), focale] : chaque mouvement pose ses points autour de sa place, une courbe douce les relie
@@ -109,6 +109,8 @@ var Film = (function () {
   function neigeSur(p, x0, x1, y, z, l, e, g) { return N.bourrelet(p, function (s) { return [lerp(x0, x1, s), y, z, 0, 1, 0, 0, 0, 1]; }, l, e, Math.max(12, Math.round(Math.abs(x1 - x0) * 6)), g || .3); }
   // la braise suit la pièce brûlante, et retombe avec l'aube
   function braise(m, t, A) { return 1.12 - .5 * part(t, m.coups[0] + 1, m.coups[0] + 12) - .3 * A; }
+  // rien n'a monté : ce qui a été soulevé rougit au lever du soleil, juste avant la dernière phrase
+  function rougir(t) { return COURT ? .92 * doux(part(t, AUBE + 1.6, AUBE + 3.4)) : 0; }
   function gelDe(L, v) { L.forEach(function (x) { if (x.gel) x.gel.uGel.value = v; }); }
   function groupe(m) { var g = new THREE.Group(); g.position.set(m.x, 0, m.z); S.add(g); return g; }
   function saute(m, t) { return part(t, m.saute - .04, m.saute + .14); }
@@ -142,7 +144,7 @@ var Film = (function () {
       B.position.set(m.x, y, m.z + z); flechir(B, m.froids.length ? f : f * .3);
       B.caps.forEach(function (x) { x.visible = b < .3; }); gelDe(B.mats.concat(B.froids.map(function (x) { return x.m; })), lerp(1, .1, b));
       if (date) { date.material.opacity = 1 - part(t, m.saute - .02, m.saute + .1); date.visible = b < .95; }
-      if (m.gain !== 'charge') return null;
+      if (m.gain !== 'charge') { B.froids.forEach(function (x) { x.m.gel.uChaud.value = rougir(t); }); return null; }
       B.froids.forEach(function (o) { if (o.sort < 0) return; var u = part(t, m.retrait + PAS_SORTIE * o.sort, m.retrait + PAS_SORTIE * o.sort + SORTIE), x = 24 * u * u; o.T.visible = u < 1; o.T.position.x = o.x + o.c * x; o.T.rotation.x = .35 + o.i * .8 - 2 * u * u; });
       B.caps.forEach(function (q) { if (q.f && q.f.sort >= 0) { q.visible = q.visible && q.f.T.visible; q.position.x = q.f.T.position.x - q.f.x; } });
       B.chauds.forEach(function (o) { var H = m.coups[Math.min(o.i, m.coups.length - 1)], u = part(t, H - 1.05, H), e = 1 - Math.pow(u, 2.1), x = t > H ? .07 * Math.exp(-9 * (t - H)) * Math.abs(Math.sin(26 * (t - H))) : 0; o.T.visible = t > H - 1.05; o.T.position.x = o.x + o.c * (24 * e + x); o.T.rotation.x = o.i * 1.1 + 6 * e; if (!o.revient) o.m.gel.uChaud.value = braise(m, t, A); });
@@ -185,7 +187,7 @@ var Film = (function () {
     if (gagne) { etincelles(m, terre, m.coups[0]); eclater(m, terre, 700, m.coups[0], 9, 38, 1.8); vap = vapeur(m, function () { var p = terre(); p[1] = .3 + 1.6 * h(); return p; }); }
     return function (t, A) {
       var b = saute(m, t), y = hauteur(m, t, bas, haut), c0 = m.coups[0];
-      if (!gagne) { F.forEach(function (o, i) { o.position.y = y; o.rotation.z = .05 * (i ? -1 : 1) * part(y, bas, haut); o.cap.forEach(function (x) { x.visible = b < .3; }); gelDe(o.mats, lerp(1, .12, b)); }); return null; }
+      if (!gagne) { F.forEach(function (o, i) { o.position.y = y; o.rotation.z = .05 * (i ? -1 : 1) * part(y, bas, haut); o.cap.forEach(function (x) { x.visible = b < .3; }); gelDe(o.mats, lerp(1, .12, b)); o.chaud.gel.uChaud.value = rougir(t); }); return null; }
       var ch = braise(m, t, A), e = t < c0 ? 26 * (1 - Math.pow(part(t, c0 - .9, c0), 2)) : 0, sec = t > c0 && t < c0 + .3 ? 12 * (t - c0) * (c0 + .3 - t) : 0;
       C.forEach(function (o) { o.visible = t > c0 - .9; o.position.set(o.x0, y + e + sec, o.z0); o.rotation.x = e * .05; o.chaud.gel.uChaud.value = ch * .8; });
       vap.material.uniforms.f.value = .13 * part(t, c0, c0 + .6) * (1 - part(t, m.leve + .8, m.leve + 2)) * (1 - A);
@@ -208,7 +210,7 @@ var Film = (function () {
       var gagne = m.gain === 'charge', c0 = m.coups[0], b = saute(m, t), l, haut = 4.6, nb = m.heures.length;
       if (gagne) l = t < m.lache ? haut * doux(part(t, m.leve, m.leve + 1)) : haut * (1 - Math.pow(part(t, m.lache, m.choc), 2)); else l = t > m.heures[nb - 1] ? haut * (1 - doux(part(t, m.lache, m.a))) : t > (nb > 1 ? m.heures[nb - 2] : m.leve) ? haut * Math.pow(doux(part(t, nb > 1 ? m.heures[nb - 2] : m.leve, m.heures[nb - 1])), .85) : haut * geste(m, t); l += tremble(m, t);
       var ou1 = gagne ? doux(part(t, c0 - .35, c0)) : 0, ys = lerp(L[i0].y0, L[i1].y0, ou1), sort = gagne ? Math.sin(Math.PI * part(t, c0 - .6, c0)) * 2.4 : 0; goup.position.set(0, ys + l, 1 + sort); chaudG.gel.uChaud.value = gagne ? braise(m, t, A) * part(t, c0 - 1.1, c0 - .5) : .0 + .7 * b * (1 - A);
-      L.forEach(function (o, i) { var pris = i <= i1; o.position.y = o.y0 + (pris ? l : 0); if (o.ch) { var v = part(t, c0 + .06 * (i - i0), c0 + .06 * (i - i0) + .35); o.m.gel.uChaud.value = v * braise(m, t, A) * .72; o.m.gel.uGel.value = .9 * (1 - v); o.e.material.color.setHex(v > .3 ? 0x2a0d04 : 0x9fb0c8); } else o.m.gel.uGel.value = pris ? lerp(1, .12, b) : 1; });
+      L.forEach(function (o, i) { var pris = i <= i1; o.position.y = o.y0 + (pris ? l : 0); if (o.ch) { var v = part(t, c0 + .06 * (i - i0), c0 + .06 * (i - i0) + .35); o.m.gel.uChaud.value = v * braise(m, t, A) * .72; o.m.gel.uGel.value = .9 * (1 - v); o.e.material.color.setHex(v > .3 ? 0x2a0d04 : 0x9fb0c8); } else { o.m.gel.uGel.value = pris ? lerp(1, .12, b) : 1; o.m.gel.uChaud.value = pris ? rougir(t) : 0; } });
       caps[0].visible = b < .3; caps[0].position.y = l; tige.position.y = sommet + l + .8; var yc = sommet + l + 1.6; cable.position.y = (yc + 21) / 2; cable.scale.y = 21 - yc;
       if (!gagne) return null; vap.material.uniforms.f.value = .13 * part(t, c0, c0 + .6) * (1 - part(t, m.leve + .8, m.leve + 2)) * (1 - A); return { on: t > c0 - .6, x: m.x + 2, y: ys + l, z: m.z + 5.4, x2: m.x - 2, f: Math.pow(braise(m, t, A), 2) * .8, a: c0 };
     };
@@ -258,7 +260,7 @@ var Film = (function () {
       var b = saute(m, t), q = geste(m, t), c0 = m.coups[0], cou = 0; m.heures.forEach(function (x) { if (t > x) cou += .09 * Math.exp(-7 * (t - x)) * Math.sin(38 * (t - x)); }); g.position.y = gommes ? 0 : cou + tremble(m, t) - .1 * q; g.rotation.z = gommes ? 0 : .004 * Math.sin(t * 5) * q;
       // sous le tapis, chaque rep chasse un peu de neige
       var faites = m.heures.filter(function (x) { return t >= x; }).length / m.heures.length; caps.forEach(function (c, i) { c.visible = b < .3; if (gommes) c.scale.y = 1 - .75 * faites; }); glacons.forEach(function (c) { c.visible = b < .3; }); gelDe([gommes || mb], marques ? .12 : lerp(1, .15, Math.max(b, gommes ? faites * .9 : 0)));
-      if (marques) marques.visible = b > .3; if (!lest) return null; if (!gommes) lest.rotation.z = .1 * Math.sin(t * 3.1) * Math.exp(-.2 * Math.max(0, t - m.saute)); lest.p.forEach(function (o) { if (!o.ch) { o.m.gel.uGel.value = lerp(1, .12, b); return; } var H = m.coups[Math.min(o.j, m.coups.length - 1)]; o.visible = t > H - 1; o.position.z = o.zf + 22 * (1 - Math.pow(part(t, H - 1, H), 2.1)); o.m.gel.uChaud.value = braise(m, t, A); }); if (m.gain !== 'charge') return null;
+      if (marques) marques.visible = b > .3; if (!lest) return null; if (!gommes) lest.rotation.z = .1 * Math.sin(t * 3.1) * Math.exp(-.2 * Math.max(0, t - m.saute)); lest.p.forEach(function (o) { if (!o.ch) { o.m.gel.uGel.value = lerp(1, .12, b); o.m.gel.uChaud.value = rougir(t); return; } var H = m.coups[Math.min(o.j, m.coups.length - 1)]; o.visible = t > H - 1; o.position.z = o.zf + 22 * (1 - Math.pow(part(t, H - 1, H), 2.1)); o.m.gel.uChaud.value = braise(m, t, A); }); if (m.gain !== 'charge') return null;
       vap.material.uniforms.f.value = .13 * part(t, c0, c0 + .6) * (1 - part(t, m.leve + .8, m.leve + 2)) * (1 - A); return { on: t > c0 - 1, x: m.x + 1.5, y: yl + .2 + (gommes ? 2 : 0), z: m.z + 4 + 22 * (1 - Math.pow(part(t, c0 - 1, c0), 2.1)), x2: m.x - 1.5, f: Math.pow(braise(m, t, A), 2) * .8, a: c0 };
     };
   }
@@ -313,6 +315,8 @@ var Film = (function () {
     });
     var f = PHRASE ? PHRASE : 0; o = doux(part(t, AUBE + 2.6, AUBE + 3.1)); mot('Winter Arc', 27, 17, 1, o); mot(FAITS.dates, 34, 4.8, 0, o);
     if (!COURT) { var pas = M.length > 2 ? 15 : 20, g = M.length > 2 ? 8.4 : 11; M.forEach(function (m, k) { var v = doux(part(t, LISTE + k * .55, LISTE + k * .55 + .4)) * (f ? 1 - doux(part(t, f - .3, f)) : 1), y = 45 + k * pas; mot(m.nom, y, M.length > 2 ? 4.8 : 5.4, 0, v); mot(m.apres, y + g * .92, g, 1, v); }); }
+    // au-dessus des boutons à l'écran, et de la petite signature sur ce qui se partage
+    FAITS.suite.forEach(function (l, i) { mot(l, Math.min(146, LH / LW * 72 - 14) + i * 14, 15, 1, doux(part(t, SUITE, SUITE + .5))); });
     if (f) couper('« ' + FAITS.phrase + ' »', 86, 7.4).forEach(function (l, i) { mot(l, 47 + i * 8.6, 7.4, 1, doux(part(t, f + i * .12, f + i * .12 + .5))); });
     var cle = LW + '|' + JSON.stringify(P); if (cle === dit) return; dit = cle; var x = TX.getContext('2d'); x.clearRect(0, 0, TX.width, TX.height); x.textBaseline = 'alphabetic'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 3 * u;
     P.forEach(function (p) {

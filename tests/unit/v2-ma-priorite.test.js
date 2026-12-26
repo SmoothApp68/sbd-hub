@@ -165,9 +165,9 @@ describe('les mots de la barre', () => {
   });
   test('⚠️ DISCRIMINANT — la série lourde ne se lit pas sur 10 reps ; en sèche, tenir est le but', () => {
     const serie = (jour, charge_kg, reps) => ({ jour, charge_kg, reps }), avant = '2026-10-05', apres = '2026-11-23';
-    const lire = (series) => Point.comparer({ mesure: 'charge_reps' }, Point.lourdes(series.filter((s) => s.jour === avant), 4), Point.lourdes(series.filter((s) => s.jour === apres), 4));
+    const lire = (series) => Point.comparer({ mesure: 'charge_reps', porte: 0 }, Point.lourdes(series.filter((s) => s.jour === avant), 4), Point.lourdes(series.filter((s) => s.jour === apres), 4));
     expect(lire([serie(avant, 100, 4), serie(avant, 60, 10), serie(apres, 100, 4), serie(apres, 65, 10)]).etat).toBe('egal');
-    expect(lire([serie(avant, 100, 4), serie(apres, 105, 2)])).toBeTruthy();
+    expect(lire([serie(avant, 100, 4), serie(apres, 105, 4), serie(apres, 60, 10)]).etat).toBe('avance');
     expect(lire([serie(avant, 60, 10), serie(apres, 65, 10)])).toBeNull();
     expect(P.repsLourdes([{ exercices: [l(COUCHE, 3, 9)] }, { exercices: [l(COUCHE, 4, 4), l('squat_barre', 3, 3)] }], COUCHE)).toBe(4);
     expect(net(P.pointDeLaBarre({ nom: 'couché', etat: 'egal', valeur: '100 kg × 4', seche: true }, 8))).toMatch(/tient, 100 kg × 4\. En sèche, c’est le but\.$/);

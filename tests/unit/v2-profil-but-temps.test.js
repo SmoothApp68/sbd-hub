@@ -180,6 +180,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       // 25/12/2026 — « Ta priorité » : ce que `Valider` lit pour savoir s'il faut montrer un avant / après.
       Priorite: require('../../v2/js/priorite.js'), prioriteEnCours: () => (decor && decor.chemin) || null, routinesPretes: () => true,
       MaPriorite: M, Modele: global.THModele, Parler: { PHRASE_PRE: 'pré' }, racine: { THCibles: C }, entreeDuProgramme: () => ({ objectif: 'force', anciennete: '3_a_5_ans' }),
+      poserLesMuscles: () => ({ manques: (decor && decor.manques) || [] }), phraseDesManques: (m) => m.map((x) => x.zone + ' : ' + x.cause).join(' '),
       blocDeMaPriorite: (p, etat) => ({ etat }), mesurerMaPriorite: () => {}, rendreLaHauteurDeMaPriorite: () => {}, finirLaSeanceDAbord: (titre, aide) => { ouvertures.push(['seance', titre, aide]); },
       routines: [], reponsesDesCartes: () => (ctx.profil && ctx.profil.cartes_semaine) || {}, Routines: { enService: () => (decor && decor.routines) || [], dossierPropre: (d) => d },
       ouvrirLesMuscles: (l) => { ouvertures.push(['muscles', l]); },
@@ -194,7 +195,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       }
     };
     vm.createContext(ctx);
-    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'validerLesPriorites', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'validerLesPriorites', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, ecrits, refaits, ouvertures, vues, ouvrir: (cle) => vm.runInContext('ouvrirReponseProfil(' + JSON.stringify(cle) + ')', ctx),
              ecrire: (e) => { ctx.e = e; vm.runInContext('ecrireReponse(e)', ctx); }, rendus: () => rendus };
   }
@@ -344,10 +345,10 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     const b = bac({ id: 'u1', priorites: ['squat_barre'], programme_construit_dossier: 'Ailleurs' });
     valider(b);
     expect(b.ouvertures).toEqual([['muscles', ['squat_barre']]]);
-    // La création du programme lui a déjà donné ses séries.
+    // La création du programme a pu lui donner ses séries, sans journal : la feuille ne dit pas « pas changé », et « Valider » reste ouvert.
     const d = bac({ id: 'u1', priorites: ['squat_barre'], programme_construit_dossier: 'Force' }, { suivi: 'Force' });
     valider(d);
-    expect(d.ouvertures).toEqual([]);
+    expect(d.ouvertures).toEqual([['muscles', ['squat_barre']]]);   // le programme du coach a pu la servir, ou pas : l'avant / après le dit
   });
 
   test('⚠️ DISCRIMINANT — deux exercices d’un ancien compte : « Valider » attend qu’il n’en reste qu’un', () => {
@@ -366,6 +367,14 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     const t = bac({ id: 'u1', priorites: null }, { seance: { id: 's' } });
     valider(t, 'tractions');
     expect([t.ecrits[0].cartes_semaine.ta_priorite_muscles, t.ouvertures.length]).toEqual([{ tractions: { non: '', attend: 'seance' } }, 1]);
+    // En sèche, ce qui ne reçoit rien attend la fin de la sèche, pas celle de la séance ; un but qui la refuse n'attend rien.
+    const s = bac({ id: 'u1', priorites: null }, { seance: { id: 's' }, manques: [{ zone: 'squat_barre', cause: 'seche' }] });
+    valider(s, 'squat_barre', 'dos');
+    expect(s.ecrits[0].cartes_semaine.ta_priorite_muscles).toEqual({ squat_barre: { non: '', attend: 'seche' }, dos: { non: '', attend: 'seance' } });
+    expect(s.ouvertures[0][2]).toBe('squat_barre : seche C’est noté. Je te montre tes séances quand celle-ci est finie.');
+    const n = bac({ id: 'u1', priorites: null }, { seance: { id: 's' }, manques: [{ zone: 'squat_barre', cause: 'but' }] });
+    valider(n, 'squat_barre');
+    expect([n.ecrits[0].cartes_semaine.ta_priorite_muscles, n.ouvertures[0][2]]).toEqual([{ squat_barre: { non: '' } }, 'squat_barre : but']);
   });
 });
 

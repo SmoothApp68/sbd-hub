@@ -3018,6 +3018,26 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .imp-nom:first-child{border-top:0}
 .imp-lien{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;min-height:44px;padding:0 4px}
 .imp-attend{margin-top:var(--e2)}
+/* 26/12/2026 — « Tes haltères » dans l'aperçu : la question, les trois réponses (les lignes de `.option-zone`), et ce que chaque exercice devient. */
+.imp-halteres{background:var(--panneau);border:1px solid var(--trait);border-radius:var(--r-grand);padding:12px}
+.imp-h-question{margin:0 0 var(--e2);font-weight:600;line-height:1.4}
+.imp-halteres .option-zone{min-height:44px}
+.imp-h-aide{margin:var(--e2) 0 0;color:var(--texte-2);font-size:13px;line-height:1.4}
+.imp-h-aide:first-child{margin-top:0}
+.imp-h-choix + .imp-h-aide{padding-top:var(--e2);border-top:1px solid var(--trait)}
+.imp-h-alerte{color:var(--texte)}
+.imp-h-date{margin:6px 0 0;color:var(--texte-2);font-size:14px}
+.imp-h-date b{color:var(--texte)}
+.imp-halteres .champ-texte{margin-top:var(--e2)}
+.imp-halteres > .imp-h-exos{margin-top:var(--e2)}
+.imp-h-exo{display:flex;gap:10px;width:100%;min-height:44px;padding:9px 0;align-items:flex-start;text-align:left;
+  background:none;border:0;border-top:1px solid var(--trait);color:var(--texte);font:inherit;font-size:14px}
+.imp-h-exo .imp-g{flex:1 1 auto}
+.imp-h-nom{line-height:1.4}
+.imp-h-kg{flex:none;color:var(--texte-3);font-size:13px;line-height:1.55;white-space:nowrap}
+.imp-h-kg b{color:var(--texte)}
+.imp-halteres-liste .imp-h-exo:first-child{border-top:0}
+.imp-halteres .imp-lien{padding-left:0}
 .imp-barre{height:6px;background:var(--panneau-2);border-radius:3px;overflow:hidden;margin:10px 0}
 .imp-barre i{display:block;height:100%;background:var(--accent)}
 .titre-catalogue{font-weight:600;margin:0 0 var(--e2)}
@@ -3859,7 +3879,7 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .ligne-repliee[open]>summary{border-bottom:1px solid var(--trait)}
 .ligne-repliee.ap-construit,.ligne-repliee.imp-liste{border-style:solid;margin:var(--e3) 0}
 .ligne-repliee.ap-construit .lr-contenu{padding:var(--e3) 12px 0}
-.ligne-repliee.imp-liste .lr-contenu{padding:0 12px}
+.ligne-repliee.imp-liste .lr-contenu,.ligne-repliee.imp-halteres-liste .lr-contenu{padding:0 12px}
 .ligne-repliee .lr-contenu>.proposition-exercice,.ligne-repliee .lr-contenu>.cm-corps{margin:0;border:0}
 .carte-mobilite:has(>.ligne-repliee){padding:0;border:0}
 .ligne-repliee.lr-mobilite{border-style:solid}
@@ -4032,7 +4052,7 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
    Un contrôle lit `--trait` (et les deux jetons de case) à la valeur du contour de contrôle : on redéfinit les trois SUR
    l'élément, ses règles d'origine n'ont pas à changer. Les boutons qui ne sont que des lignes de liste (filet en haut ou en bas,
    pas de cadre) restent à la valeur du filet : leur séparation n'est pas un contrôle. */
-button:not(.bloc-tous,.imp-seance,.el-choisir,.dq-ligne,.dq-item,.j-porte,.pc-tous-ligne,.retrouver-carte,.case-programme,.ap-ex,.resultat,.sous-onglet,.onglet-exo,.bandeau-reprise,.toast-annuler button,.p-ac-ligne,.p-ac-tout,.exo-jour-s),
+button:not(.bloc-tous,.imp-seance,.imp-h-exo,.el-choisir,.dq-ligne,.dq-item,.j-porte,.pc-tous-ligne,.retrouver-carte,.case-programme,.ap-ex,.resultat,.sous-onglet,.onglet-exo,.bandeau-reprise,.toast-annuler button,.p-ac-ligne,.p-ac-tout,.exo-jour-s),
 input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
   --trait:var(--trait-controle);--trait-case:var(--trait-controle)}
 /* L'anneau de focus (WCAG 2.4.7) : 2 px d'ambre à 2 px du contrôle, sur tout ce qui prend le focus — y compris les champs et les

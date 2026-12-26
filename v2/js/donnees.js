@@ -1384,7 +1384,6 @@
     var r = await client().rpc('invitation_revoquer', { p_code: jeton });
     if (r.error) throw r.error;
   }
-  // Ce que l'invité voit avant de répondre : le pseudo de l'invitant et si le lien est encore bon (`null` : lien inconnu).
   // La liste d'attente (`liste-attente.js`, v2_200) : sans session. La base ne rend jamais une ligne ; le cle de l'écran permet seul de
   // corriger ou de retirer.
   async function listeInscrire(cle, r) {
@@ -1397,6 +1396,7 @@
     if (x.error) throw x.error;
   }
 
+  // Ce que l'invité voit avant de répondre : le pseudo de l'invitant et si le lien est encore bon (`null` : lien inconnu).
   async function invitationLire(jeton) {
     var l = (await rpc('invitation_lire', { p_code: jeton })) || [];
     return l.length ? { pseudo: l[0].pseudo, valide: !!l[0].valide } : null;

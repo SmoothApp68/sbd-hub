@@ -91,7 +91,11 @@
       b.disabled = true; b.textContent = 'Envoi…'; dit.textContent = '';
       action().then(puis, function (e) { b.disabled = false; b.textContent = texte; dit.textContent = phraseDErreur(e); });
     }
-    var inscrire = function () { return gestes.inscrire(cle, Object.assign({}, r, { email: r.email.trim().toLowerCase() })); };
+    var envoyee = '';   // l'adresse que la base a reçue : un « Retour » depuis la correction ne garde pas ce qui n'est pas parti
+    var inscrire = function () {
+      var email = r.email.trim().toLowerCase();
+      return gestes.inscrire(cle, Object.assign({}, r, { email: email })).then(function () { envoyee = email; });
+    };
 
     function formulaire() {
       vider(); erreurs = {};
@@ -136,7 +140,7 @@
       entete('Tu es sur la liste.');
       var carte = el('div', 'arr-mot');
       carte.appendChild(el('p', null, 'On t’écrira à'));
-      carte.appendChild(el('b', 'la-adresse', r.email.trim().toLowerCase()));
+      carte.appendChild(el('b', 'la-adresse', envoyee));
       carte.appendChild(bouton('la-lien la-corriger', 'La corriger', corriger));
       cible.appendChild(carte);
       cible.appendChild(el('p', 'la-intro', 'Pas d’e-mail maintenant : tu recevras un message seulement si on t’invite.'));
@@ -152,6 +156,7 @@
     // La correction ne rouvre que l'adresse ; le reste part tel quel, sous le même cle.
     function corriger() {
       vider(); erreurs = {};
+      cible.appendChild(bouton('la-lien la-retour', '‹ Retour', function () { r.email = envoyee; merci(); }));
       entete('Ton adresse');
       var email = champEmail();
       cible.appendChild(email.bloc);

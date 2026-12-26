@@ -100,6 +100,8 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     const envoi = b.liste[b.liste.length - 1];
     verifier(envoi.f === 'liste_attente_inscrire' && envoi.args.p_email === 'neuf@exemple.fr' && envoi.args.p_telephone === 'android' && envoi.args.p_depuis === 'moins_1_an' && envoi.args.p_frequence === '3' && envoi.args.p_outil === 'papier' && envoi.args.p_majeur === true && envoi.args.p_piege === '', 'ce qui part', JSON.stringify(envoi));
     await b.photo('liste-merci');
+    await page.click('.la-corriger'); await page.fill('#la-email', 'pas-envoyee@gmail.com'); await page.click('#arrivee .la-retour');
+    await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, '« Retour » de la correction : l’adresse envoyée reste');
     await page.click('.la-corriger'); await page.fill('#la-email', 'autre@gmail.com'); await page.click('#arrivee .principal');
     await b.attendre(/Tu es sur la liste[\s\S]*autre@gmail\.com/, 'corrigée');
     verifier(b.liste[b.liste.length - 1].args.p_cle === envoi.args.p_cle, 'sous la même clé');

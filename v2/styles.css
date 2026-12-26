@@ -4417,6 +4417,7 @@ main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-l
 .pt-faits .pt-change{padding:4px 0}
 .pt-point{margin:0 0 var(--e3);font-size:15px;line-height:1.5}
 .pt-texte{margin:var(--e1) 0 0;font-size:15px;line-height:1.5}
+#autre-sport .rl-titre{margin-bottom:var(--e3)}
 .pt-texte+.pt-texte{color:var(--texte-2);font-size:14px}
 .pt-lien,.prochaine-quand-meme{display:block;min-height:44px;margin:0 0 -12px;padding:0;border:0;background:none;color:var(--texte-2);font-size:13px;font-weight:600;text-align:left}
 .prochaine-attend{margin:var(--e2) 0 0;font-size:15px;line-height:1.4}
@@ -4427,7 +4428,9 @@ main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-l
 #questionnaire-corps .q-puces.jours .q-puce:last-child{grid-column:1/span 3;padding:0 14px}
 .q-champ.texte{display:block;padding:0;border:0;background:none;margin-top:var(--e2)}
 .q-champ.texte .q-champ-lib{display:block;margin-bottom:var(--e1);color:var(--texte-2);font-size:14px;font-weight:500}
+.q-champ.texte .q-champ-saisie{display:block;justify-self:stretch}
 .q-champ.texte .q-champ-in{width:100%;min-height:48px;padding:0 14px;font-family:inherit;font-size:16px;font-weight:500;text-align:left}
 .q-compris{display:flex;align-items:center;justify-content:space-between;gap:var(--e3)}
+.q-note+.q-options,.q-note+.q-puces{margin-top:var(--e2)}
 .q-compris .q-note{margin:0;color:var(--texte);font-size:15px}
 .q-compris .q-mod{flex:none;min-height:44px;min-width:44px;text-decoration:none}

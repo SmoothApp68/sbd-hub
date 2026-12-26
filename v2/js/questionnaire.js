@@ -520,7 +520,7 @@
     }
     if (c.finDuProgramme) entrees = Object.assign(entrees || {}, { programme_choix: aUnHistorique(c) ? r.programme : 'construis' });
     return {
-      champs: entrees ? Object.assign(Profil().preparerChamps(profil, entrees, c.maintenant), extra) : {},
+      champs: Object.assign(entrees ? Profil().preparerChamps(profil, entrees, c.maintenant) : {}, extra),
       pesee: pesee
     };
   }

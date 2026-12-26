@@ -127,6 +127,12 @@ describe('« Mon trail d’abord »', () => {
     expect(dites(apres[3])).toEqual(['hip_thrust_barre 9/9/9', 'split_squat_bulgare 6/6/6', 'presse_a_cuisses 5/5']);
     expect(A.phraseDeLaFeuille(c, sport())).toBe('Deux séances changent\u00a0: plus lourd, 17 séries de jambes par semaine au lieu de 23. Le coach recalcule tes charges.');
   });
+  test('⚠️ le dernier leg curl reste, même avec un soulevé qui travaille les ischios', () => {
+    const bas = (id, curl) => routine(id, [ligne('souleve_de_terre_barre', 3, 8), ligne('presse_a_cuisses', 3, 9), ligne('extension_jambes', 3, 12), ligne(curl, 2, 12)]);
+    const slugs = (rts) => [].concat(...poser(rts, A.changements(rts, faits())).map((r) => r.exercices.map((e) => e.exercise_slug))).filter((x) => /leg_curl/.test(x));
+    expect(slugs([bas('a', 'leg_curl_assis'), bas('b', 'leg_curl_allonge_machine')])).toEqual(['leg_curl_assis']);
+    expect(slugs([bas('a', 'leg_curl_assis')])).toEqual(['leg_curl_assis']);
+  });
   test('débutant, 65 ans et plus : rien ; pas de jambes : rien ; déjà fait : rien', () => {
     expect(A.changements(PROG(), faits({ protegee: true }))).toMatchObject({ manque: 'protegee', seances: [] });
     expect(A.changements([HAUT_A()], faits())).toMatchObject({ manque: 'seances', seances: [] });

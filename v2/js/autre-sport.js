@@ -221,12 +221,12 @@
 
   // ── « Mon sport d'abord » ────────────────────────────────────────────────
   // Coachs : lourd, peu, sans aller au bout. Les gros mouvements de jambes gardent leurs séries et passent à 5 reps (barre, presse) ou 6 (le reste) ; des petits exercices de jambes partent,
-  // en commençant par la fin de la semaine. Jamais plus d'un tiers des séries de jambes en moins, jamais le dernier exercice direct d'un muscle, jamais sous trois exercices dans une
+  // en commençant par la fin de la semaine. Jamais plus d'un tiers des séries de jambes en moins, jamais le dernier exercice direct d'un muscle ni le dernier leg curl (un soulevé ne plie pas le genou), jamais sous trois exercices dans une
   // séance. Le haut, les mollets, le hip thrust et les exercices en priorité ne bougent pas. 5, 6, un tiers et trois sont des CONVENTIONS.
   var REPS_LOURDES = 5, REPS_AUTRES = 6, PART_GARDEE = 2 / 3, EXERCICES_MIN = 3;
   // Squats, soulevés, presse, fentes : gros par nature, même là où le catalogue ne leur donne qu'un muscle. Le hip thrust ne bouge pas : le gros exercice des fessiers, qui ne se fait
   // pas en séries de 5 (maquette validée).
-  var GROS = /squat|souleve_de_terre|presse_a_cuisses|fente|step_up/, INTACTS = /hip_thrust/;
+  var GROS = /squat|souleve_de_terre|presse_a_cuisses|fente|step_up/, INTACTS = /hip_thrust/, CURL = /leg_curl/;
   function estGros(slug, fiche) {
     return GROS.test(slug) || racine.THMoteur.estPolyarticulaire({ slug: slug, prim: liste(fiche.muscles_primaires), sec: liste(fiche.muscles_secondaires), equipement: fiche.equipement });
   }
@@ -244,7 +244,7 @@
     var plans = rts.map(function (r) { return { id: r.id, ex: liste(r.exercices).slice(), op: P.nouvelOp(r.id, f.rang) }; });
     var seulPour = function (e) {
       return liste(cat[e.exercise_slug].muscles_primaires).some(function (m) {
-        return MUSCLES_DES_JAMBES.indexOf(m) >= 0 && !plans.some(function (p) { return p.ex.some(function (x) { return x !== e && liste((cat[x.exercise_slug] || {}).muscles_primaires).indexOf(m) >= 0; }); });
+        return MUSCLES_DES_JAMBES.indexOf(m) >= 0 && !plans.some(function (p) { return p.ex.some(function (x) { return x !== e && (!CURL.test(e.exercise_slug) || CURL.test(x.exercise_slug)) && liste((cat[x.exercise_slug] || {}).muscles_primaires).indexOf(m) >= 0; }); });
       });
     };
     plans.slice().reverse().forEach(function (p) {

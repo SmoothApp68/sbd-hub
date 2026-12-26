@@ -12,8 +12,8 @@
  {
   "nom": "lest-sans-plafond",
   "fichier": "v2/js/moteur.js",
-  "ancien": "var part = Math.min(plafondDuCalage(o.prudence), partDuSaut(",
-  "nouveau": "var part = Math.max(0, partDuSaut(",
+  "ancien": "Math.min(plafondDuCalage(o.prudence), partDuSaut(capacite",
+  "nouveau": "Math.max(0, partDuSaut(capacite",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-premier-lest.test.js"

@@ -14214,31 +14214,32 @@
     var epley = (1 + Math.min(r, CALAGE_EPLEY_REPS_MAX) / 30) / (1 + haut / 30) - 1;
     return bornee === true ? Math.max(0, epley) : Math.max(CALAGE_SAUT_RECHERCHE, epley);
   }
-  function sautDeRecherche(o, charge, part, cransMin) {
-    var cible = charge * (1 + (part === undefined || part === null ? CALAGE_SAUT_RECHERCHE : part)) - 1e-9, auMoins = cransMin === undefined ? CALAGE_SAUT_CRANS_MIN : cransMin;
+  // `jamaisAuDela` : la charge s'arrête au dernier cran sous la cible (un lest), au lieu du premier qui l'atteint ; un cran au moins dans les deux cas. La part se lit sur ce qui est vraiment soulevé
+  // (`chargePortee` : `o.corps`, la part du corps qu'un lest porte avec lui ; absente partout ailleurs).
+  function sautDeRecherche(o, charge, part, cransMin, jamaisAuDela) {
+    var corps = (o.equipement === EQUIPEMENT_LEST && nombre(o.corps)) || 0;
+    var cible = chargePortee(charge, corps) * (1 + (part === undefined || part === null ? CALAGE_SAUT_RECHERCHE : part)) - corps - 1e-9, auMoins = cransMin === undefined ? CALAGE_SAUT_CRANS_MIN : cransMin;
     var c = charge, precedente = charge, pris = 0;
     while (pris < CALAGE_GARDE_DE_CRANS) {
       var n = cranDuCalage(o.equipement, o.salle, c);
-      if (n === null) break;
+      if (n === null || (jamaisAuDela === true && pris >= auMoins && n > cible + 2e-9)) break;
       precedente = c; c = n; pris++;
-      if (c >= cible && pris >= auMoins) break;
+      if (jamaisAuDela !== true && c >= cible && pris >= auMoins) break;
     }
-    return { charge: c, crans: pris, precedente: precedente, cible: auCentieme(cible) };
+    return { charge: c, crans: pris, precedente: precedente, cible: auCentieme(jamaisAuDela === true ? Math.max(cible, c) : cible) };
   }
   // 26/12/2026 — UN LEST SE CHERCHE CORPS COMPRIS (`chargePortee`) : +25 % de 2,5 kg ne monte presque pas, +25 % du corps et du lest monterait de 19 kg d'un coup. L'estimation par les reps
   // seule, vers le milieu de la fourchette AVEC la marge d'une charge trouvée (« 2 » en réserve, `calageUnCran`), sans dépasser le plafond d'un saut de plusieurs crans ni la charge estimée.
   // Un cran au moins. Corps inconnu : aucun pourcentage, les crans seulement.
   function sautDuLest(o, charge, capacite, bande, bornee) {
-    var corps = nombre(o.corps);
-    if (!(corps > 0)) return sautDeRecherche(o, charge, 0, bornee ? 1 : undefined);
-    var part = Math.min(plafondDuCalage(o.prudence), partDuSaut(capacite, cibleDuSaut(bande) + PRUDENCE.reserve.calageUnCran, true));
-    var cible = chargePortee(charge, corps) * (1 + part) - corps, c = charge, precedente = charge, pris = 0;
-    while (pris < CALAGE_GARDE_DE_CRANS) {
-      var n = cranDuCalage(o.equipement, o.salle, c);
-      if (n === null || (pris > 0 && n > cible + 1e-9)) break;
-      precedente = c; c = n; pris++;
-    }
-    return { charge: c, crans: pris, precedente: precedente, cible: auCentieme(Math.max(cible, c)) };
+    if (!(nombre(o.corps) > 0)) return sautDeRecherche(o, charge, 0, bornee ? 1 : undefined);
+    return sautDeRecherche(o, charge, Math.min(plafondDuCalage(o.prudence), partDuSaut(capacite, cibleDuSaut(bande) + PRUDENCE.reserve.calageUnCran, true)), 1, true);
+  }
+  // Les reps d'un premier lest que la routine n'écrit pas (la carte « Ajouter du lest », un remplaçant) : le milieu de la zone que la personne ou son plan a choisie pour cet exercice, sinon celui de
+  // la fourchette de son but. Jamais les reps faites sans lest : 20 dips n'annoncent pas 20 dips lestés.
+  function repsDuPremierLest(o) {
+    var b = zoneParCle(o.zonePlan) || zoneParCle(o.correction) || Modele().specialiteDe(o.objectif).repsDuCorps;
+    return Math.floor((b.bas + b.haut) / 2);
   }
   // Le saut d'après une série : ses reps faites, sa réserve fine (`null` : aucune), la fourchette de la ligne. UNE fonction, pour la série d'avant et pour la charge connue d'une recherche rouverte.
   function sautApres(o, charge, reps, fine, bande, connue) {
@@ -15585,6 +15586,7 @@
     if (plan !== null) resultat.plan = plan;
     // 25/12/2026 — la part du corps d'un exercice lesté, figée avec la consigne : les séries plus légères du plan se calculent corps compris (`reculsDuPlan`). Clé absente hors lest et sans pesée.
     if (corpsDuCalcul(o) > 0) resultat.corps = corpsDuCalcul(o);
+    if (o.equipement === EQUIPEMENT_LEST && consigne && consigne.etat === 'silence' && consigne.raison === 'premiere_fois') resultat.repsDuPremierLest = repsDuPremierLest(o);
     // MOTEUR §9.54 — les séances plus récentes que celle que la consigne lit, et pourquoi elles ne sont pas lues. Clé absente quand la consigne lit la dernière séance.
     var nonLues = seancesNonLues(groupesTous, contratTous, horsZone, consigne, avant, o.zonesDeRoutine || null, jugees, zp);
     if (nonLues !== null) resultat.nonLues = nonLues;

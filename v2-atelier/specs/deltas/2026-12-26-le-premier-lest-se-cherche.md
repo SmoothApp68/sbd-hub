@@ -8,8 +8,10 @@ Complète : MOTEUR-PROGRESSION-V2.md (remplace le départ de la version lestée 
 
 **La règle : un premier lest est une charge inconnue comme une autre** (`calagePremiereFois`).
 1. La première série part du plus petit lest (2,5 kg), sans série d'approche. La personne peut taper le sien : on part de là. Aucune question avant la première série.
-2. Les reps sont celles de la routine. Sans reps écrites (la carte « Ajouter du lest », un remplaçant) : le milieu de la fourchette du but (`repsDuCorps`), jamais celles faites sans lest.
-3. « Il t'en restait combien ? » règle la série suivante. Le saut se lit CORPS COMPRIS (`sautDuLest`) : la charge estimée par les reps pour le milieu de la fourchette avec 2 en réserve, 10 % de la charge
+2. Les reps sont celles de la routine. Sans reps écrites (la carte « Ajouter du lest », un remplaçant) : le milieu de la zone choisie pour l'exercice, sinon celui de la fourchette du but
+   (`repsDuPremierLest`), jamais celles faites sans lest. En séance, la carte ne recopie pas les 20 reps écrites pour la version sans lest
+   (`Seance.remplacerExercice`). Dans l'éditeur de routine, « Remplacer » garde les reps que la personne voit et peut changer : elles comptent.
+3. « Il t'en restait combien ? » règle la série suivante. Le saut se lit CORPS COMPRIS (`sautDuLest`, la même boucle que toute recherche, `sautDeRecherche`) : la charge estimée par les reps pour le milieu de la fourchette avec 2 en réserve, 10 % de la charge
    soulevée au plus (`plafondDuCalage`), un cran au moins. +25 % du seul lest ne montait presque pas ; +25 % du corps et du lest aurait ajouté 19 kg d'un coup.
 4. Corps inconnu (aucune pesée) : aucun pourcentage, les crans seulement.
 

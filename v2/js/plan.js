@@ -1192,9 +1192,7 @@
       var v = nombre(series[j].reps_visees);
       if (reps === null && v !== null && v >= 1) reps = v;
     });
-    // 26/12/2026 — un lest sans reps écrites (la carte « Ajouter du lest », un remplaçant) vise le milieu de la fourchette du but, jamais les reps faites sans lest (20 dips n'annoncent pas 20 dips lestés).
-    var bCorps = racine.THModele.specialiteDe(objectifDuPlan(e.objectif)).repsDuCorps;
-    if (reps === null && cat.equipement === M.EQUIPEMENT_LEST) reps = Math.floor((bCorps.bas + bCorps.haut) / 2);
+    if (reps === null && nombre(c.repsDuPremierLest) !== null) reps = c.repsDuPremierLest;   // un lest sans reps écrites (`Moteur.repsDuPremierLest`, figées avec la consigne)
     // 23/12/2026 — UNE RECHERCHE ROUVERTE CHERCHE DANS LA ZONE QUI L'A ROUVERTE : la routine peut écrire 5 reps quand la zone est passée à 6-8 (« trop lourd » à 5 reps, sans fin). Les reps de la routine restent si elles y sont.
     var rouvertZ = cs.fondement && cs.fondement.rouvert ? cs.fondement.rouvert : null, zR = rouvertZ && rouvertZ.zone ? M.zoneParCle(rouvertZ.zone) : null;
     if (zR && (reps === null || reps < zR.bas || reps > zR.haut)) reps = rouvertZ.vise;

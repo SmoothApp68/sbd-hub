@@ -57,12 +57,25 @@ describe('le moteur ne pose plus de départ figé', () => {
     expect(r.consigne).toMatchObject({ etat: 'silence', raison: 'premiere_fois' });
     expect(r.corps).toBe(75);
   });
+  test('sans reps écrites : la zone choisie pour l’exercice d’abord, sinon le milieu du but', () => {
+    const reps = (o) => M.consigneDExercice([], undefined, '2026-12-26T18:00:00Z', Object.assign({ mesure: 'charge_reps', equipement: M.EQUIPEMENT_LEST, corps: 75, intention: 'progresser', reglage: 'normal' }, o)).repsDuPremierLest;
+    expect(reps({ objectif: 'prendre_du_muscle' })).toBe(8);
+    expect(reps({ objectif: 'prendre_du_muscle', correction: 'lourd' })).toBe(4);
+    expect(reps({ objectif: 'prendre_du_muscle', equipement: 'machine' })).toBeUndefined();
+  });
   test('la carte ne promet plus les reps faites sans lest', () => {
     [{}, { variante: 'Pompes Déclinées' }].forEach((e) => {
       const t = M.carteLestDetail(Object.assign({ niveau: 20, bas: 13 }, e));
       expect(t).not.toMatch(/13|revenant/);
       expect(t.replace(/[\u00a0\u202f]/g, ' ')).toMatch(/2,5 kg/);
     });
+  });
+  test('« Ajouter du lest » en séance : les 20 reps écrites pour la version sans lest ne suivent pas', () => {
+    const S = globalThis.THSeance, ligne = () => ({ id: 'a', type_serie: 'travail', reps_visees: 20, charge_kg: null, reps: null, validee_a: null });
+    let n = 0;
+    const apres = S.remplacerExercice({ exercices: [{ exercise_slug: 'dips_torse', series: [ligne(), ligne(), ligne()] }] }, 0, 'dips_torse_lestes', () => 'n' + (n++));
+    expect(apres.exercices[0].exercise_slug).toBe('dips_torse_lestes');
+    expect(apres.exercices[0].series.map((x) => x.reps_visees)).toEqual([null, null, null]);
   });
   test('aucun `depart_leste` ne reste dans l’app', () => {
     ['moteur.js', 'plan.js', 'app.js', 'assistant.js', 'modele.js'].forEach((f) => expect(fs.readFileSync(path.join(__dirname, '../../v2/js', f), 'utf8')).not.toMatch(/depart_?leste/i));

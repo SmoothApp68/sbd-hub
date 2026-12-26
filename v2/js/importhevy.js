@@ -775,7 +775,7 @@
   var COUCHE_HALTERES = 'developpe_couche_haltere', COUCHE_BARRE = 'developpe_couche_barre';   // le seul rapport que nous ayons mesuré
 
   function jourDuFichier(seance) { return String((seance && seance.debut_local) || '').slice(0, 10); }
-  function ecartEnJours(a, b) { return Mo().joursEntre(racine.THPoids.depuisJour(a), racine.THPoids.depuisJour(b)); }
+  function numero(jour) { return Mo().numeroDuJourDe(racine.THPoids.depuisJour(jour)); }                                   // un jour compté, pour les écarts
   function aDesKilos(x) { return typeof x.charge_kg === 'number' && x.charge_kg > 0; }
   // La meilleure série d'un exercice ce jour-là, à reps comparables ; un portage n'a pas de reps : ses kilos.
   function meilleurDesSeries(series) {
@@ -799,12 +799,12 @@
   function sautsDe(points) {
     var sauts = [], enCours = null;
     for (var i = 2; i < points.length - 1; i++) {                        // deux séances au moins de chaque côté
-      var r = rapportAutour(points, points[i].jour);
+      var r = medianeDesPoints(points.slice(i, i + SEANCES_COMPAREES)) / medianeDesPoints(points.slice(Math.max(0, i - SEANCES_COMPAREES), i));
       var sens = r >= SAUT_DES_HALTERES ? 1 : r <= 1 / SAUT_DES_HALTERES ? -1 : 0;
       if (!sens) { enCours = null; continue; }
       var marche = Math.pow(points[i].valeur / points[i - 1].valeur, sens);
       if (!enCours || enCours.sens !== sens) { enCours = { sens: sens, marche: 0 }; sauts.push(enCours); }
-      if (marche > enCours.marche) Object.assign(enCours, { marche: marche, jour: points[i].jour, attente: ecartEnJours(points[i - 1].jour, points[i].jour) });
+      if (marche > enCours.marche) Object.assign(enCours, { marche: marche, jour: points[i].jour, attente: points[i].numero - points[i - 1].numero, numero: points[i].numero });
     }
     return sauts.filter(function (s) { return s.marche >= DOUBLE_PROBABLE && s.attente <= SAUT_JOURS_MAX; });
   }
@@ -812,10 +812,10 @@
   // Un CHANGEMENT DE FAÇON DE NOTER : au moins deux exercices qui sautent dans le même sens en moins de trois semaines. Un seul peut progresser vite.
   function changementGroupe(exos, sens) {
     var tous = [], mieux = null;
-    exos.forEach(function (e) { e.sauts.forEach(function (s) { if (s.sens === sens) tous.push({ slug: e.slug, jour: s.jour }); }); });
+    exos.forEach(function (e) { e.sauts.forEach(function (s) { if (s.sens === sens) tous.push({ slug: e.slug, jour: s.jour, numero: s.numero }); }); });
     tous.forEach(function (a) {
       var vus = {};
-      tous.forEach(function (b) { var d = ecartEnJours(a.jour, b.jour); if (d >= 0 && d <= CHANGEMENT_JOURS) vus[b.slug] = true; });
+      tous.forEach(function (b) { var d = b.numero - a.numero; if (d >= 0 && d <= CHANGEMENT_JOURS) vus[b.slug] = true; });
       var n = Object.keys(vus).length;
       if (n > 1 && (!mieux || n > mieux.exercices || (n === mieux.exercices && a.jour > mieux.jour))) mieux = { jour: a.jour, exercices: n };
     });
@@ -828,7 +828,7 @@
     if (!couche || couche.sauts.length || hausse || baisse) return false;
     var rapports = [];
     couche.points.forEach(function (p) {
-      var proches = barre.filter(function (b) { return Math.abs(ecartEnJours(b.jour, p.jour)) <= REPERE_JOURS; });
+      var proches = barre.filter(function (b) { return Math.abs(b.numero - p.numero) <= REPERE_JOURS; });
       if (proches.length) rapports.push({ valeur: p.valeur / medianeDesPoints(proches) });
     });
     if (rapports.length < SEANCES_COMPAREES) return false;
@@ -840,20 +840,21 @@
   // haltère, il n'est plus concerné). Les séances déjà là éclairent la lecture ; seules celles qui ENTRENT (cochées) seront converties. `null` : aucun
   // exercice à deux haltères n'entre, il n'y a rien à demander.
   function constatDesHalteres(lignes, index, outils) {
-    var par = {}, barre = [];
+    var par = {}, barre = [], slugs = {};
+    var slugDe = function (nom) { if (!Object.prototype.hasOwnProperty.call(slugs, nom)) slugs[nom] = slugDuNom(index, nom); return slugs[nom]; };
     (lignes || []).filter(function (l) { return l.verdict !== 'doublon' && jourDuFichier(l.seance); })
       .sort(function (a, b) { return a.seance.debut_local < b.seance.debut_local ? -1 : a.seance.debut_local > b.seance.debut_local ? 1 : 0; })
       .forEach(function (l) {
         var entre = !!l.coche && !intouchable(l), jour = jourDuFichier(l.seance), duJour = {};
         l.seance.exercices.forEach(function (e) {
-          var slug = slugDuNom(index, e.nom);
+          var slug = slugDe(e.nom);
           if (!slug || (slug !== COUCHE_BARRE && !Mo().chargeEstLaPaire(outils.exo(slug), outils.reglage(slug)))) return;
           duJour[slug] = (duJour[slug] || []).concat(e.series.filter(aDesKilos));
         });
         Object.keys(duJour).forEach(function (slug) {
           var m = meilleurDesSeries(duJour[slug]);
           if (!m) return;
-          var point = { jour: jour, valeur: m.valeur, charge: m.charge, reps: m.reps, entre: entre, series: duJour[slug].length };
+          var point = { jour: jour, numero: numero(jour), valeur: m.valeur, charge: m.charge, reps: m.reps, entre: entre, series: duJour[slug].length };
           if (slug === COUCHE_BARRE) { barre.push(point); return; }
           if (!par[slug]) par[slug] = { slug: slug, nom: (outils.exo(slug) || {}).nom || slug, points: [], series: 0 };
           par[slug].points.push(point);
@@ -895,7 +896,7 @@
     constat.exos.forEach(function (e) {
       // Son propre saut, le plus proche de la date : il est « à part » si une séance tombe entre les deux (la date commune la rangerait mal). Un saut d'AVANT
       // ne vaut plus s'il double encore à la date commune : le premier était un progrès.
-      var loin = function (s) { return Math.abs(ecartEnJours(repere, s.jour)); };
+      var loin = function (s) { return Math.abs(s.numero - numero(repere)); };
       var saut = e.sauts.filter(function (s) { return s.sens > 0; }).sort(function (a, b) { return loin(a) - loin(b); })[0] || null;
       var aPart = !!saut && e.points.some(function (p) { return (p.jour >= repere) !== (p.jour >= saut.jour); }) &&
         !(saut.jour < repere && rapportAutour(e.points, repere) >= DOUBLE_PROBABLE);

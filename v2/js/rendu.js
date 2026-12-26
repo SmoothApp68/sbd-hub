@@ -9323,6 +9323,8 @@
     }
     if (r.pesee_loin) cible.appendChild(el('p', 'recap-comp', M().phraseDeLaPesee(r.pesee_loin)));
     if (o && o.accord) placeDuPouls(cible, vue.surPlacePouls);
+    // La séance d'après, dite à un débutant (`THFichesMachines.phraseDeLaSuite`) : jamais sur un partage.
+    if (o && o.accord && vue.suite) cible.appendChild(el('p', 'recap-comp recap-suite', vue.suite));
     // La phrase des premiers gains (Profil.phraseDesPremiersGains) : le récap d'une première séance de débutant seulement, jamais sur un partage.
     if (o && o.accord && vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 

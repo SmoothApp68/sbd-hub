@@ -322,7 +322,7 @@
     if (!A) return { routines: rts, groupes: null };
     var ajoutees = rts.map(function () { return 0; }), zones = choisisPar(ctx.entree);
     // Le couché en priorité : les triceps qui le poussent se posent d'abord, et les séries de plus du couché ne leur prennent pas leur place.
-    var couche = liste((ctx.entree || {}).priorites).indexOf(racine.THModele.BARRES[1]) >= 0, choisi = function (g) { return zones(g) || (couche && g === 'triceps'); };
+    var aides = racine.THGenerateur.musclesQuiAident((ctx.entree || {}).priorites), choisi = function (g) { return zones(g) || aides.indexOf(g) >= 0; };
     var groupeDe = function (place) { return Object.keys(MOTIFS_DU_GROUPE).filter(function (g) { return MOTIFS_DU_GROUPE[g].indexOf(place[0]) >= 0; })[0]; };
     // `n` séries de plus d'une ligne de poids `w` : aucun muscle ne passe le haut de sa plage.
     var dansLesPlages = function (w, n) {

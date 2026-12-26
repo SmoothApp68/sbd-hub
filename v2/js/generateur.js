@@ -1453,10 +1453,14 @@
   // Ce qu'une coupe pour tenir la durée ne prend jamais : les exercices des priorités et, pour le couché, les triceps qui le poussent [coachs].
   function protegesDesPriorites(slugs, priorites, cat) {
     var exemptes = exemptsDesPriorites(slugs, priorites, cat);
-    return !contient(liste(priorites), COUCHE) ? exemptes : exemptes.concat(liste(slugs).filter(function (sl) {
-      return !contient(exemptes, sl) && contient(liste((ficheDu(cat, sl) || {}).muscles_primaires), 'triceps');
+    var aides = musclesQuiAident(priorites);
+    return !aides.length ? exemptes : exemptes.concat(liste(slugs).filter(function (sl) {
+      return !contient(exemptes, sl) && liste((ficheDu(cat, sl) || {}).muscles_primaires).some(function (m) { return contient(aides, m); });
     }));
   }
+  // Le muscle qu'une barre en priorité ne laisse pas couper (coachs) : une donnée, lue aussi par la construction.
+  var AIDE_DE_LA_BARRE = { developpe_couche_barre: 'triceps' };
+  function musclesQuiAident(priorites) { return liste(priorites).filter(function (b) { return possede(AIDE_DE_LA_BARRE, b); }).map(function (b) { return AIDE_DE_LA_BARRE[b]; }); }
 
   // ── La carte « Passer en cycles » ────────────────────────────────────────────────
   // MOTEUR §9.22 (décidée le 08/10/2026, question 4) : Force ou Les deux, 21 jours après la création du dossier et au
@@ -3304,7 +3308,7 @@
     placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS, NOMS_DE_SEANCE: NOMS_DE_SEANCE, nomDeSeance: nomDeSeance, estNomDuCoach: estNomDuCoach, nomAvecAccent: nomAvecAccent,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDesPriorites: exemptsDesPriorites,
-    protegesDesPriorites: protegesDesPriorites,
+    protegesDesPriorites: protegesDesPriorites, musclesQuiAident: musclesQuiAident,
     barreDeLaPause: barreDeLaPause,
     sansPaireInterdite: sansPaireInterdite,
     carteCycles: carteCycles, CARTE_FENETRE_JOURS: CARTE_FENETRE_JOURS,

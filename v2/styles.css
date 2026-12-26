@@ -905,7 +905,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
 .mp-ligne{min-height:48px;padding:7px 0 7px var(--e3);font-size:16px;font-weight:400}
 .mp-ligne.choisi .mp-nom{font-weight:600}
 .mp-titre,.mp-nom{flex:1;min-width:0;line-height:1.3}
-.mp-titre{font-size:17px;font-weight:600}
+.mp-titre{font-size:16px;font-weight:600}
 .mp-titre small,.mp-nom small{display:block;font-size:13px;line-height:1.35;font-weight:400;color:var(--texte-3)}
 .mp-vers{font-size:14px;text-align:right}
 .mp-note{margin:var(--e1) 0;padding:var(--e2) 0 var(--e2) var(--e3);font-size:14px;line-height:1.4;color:var(--texte-2)}

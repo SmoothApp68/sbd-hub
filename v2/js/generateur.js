@@ -644,22 +644,23 @@
     });
     return sortie;
   }
-  // `{ candidats(slugs), version(slug, motif, ok, ecartes, session) }` pour cette personne. `candidats` : en salle, un élastique laisse sa place à une charge faisable du même mouvement.
+  // `{ candidats(libres), version(slug, motif, ok, ecartes, session) }` pour cette personne. `candidats` : en salle, un élastique laisse sa place à une charge du même mouvement, parmi ce qui
+  // reste possible (une charge écartée ne chasse pas l'élastique). Une marche n'est acquise que TENUE (`marches_tenues`), comme en calisthénie : un essai raté ne décide pas du départ.
   function departDeLaPersonne(catalogue, p) {
     var cat = catalogue || {}, Mo = racine.THModele, Pr = racine.THProfil, faits = p.faits || {}, qui = Pr.quiPourLeCoach(p), debutant = Pr.estDebutant(p);
-    var d = Pr.departCalisthenieValide(p.depart_calisthenie), salle = Pr.enSalle(p.materiel), peut = faisable(cat, p.materiel, faits, p.barre_traction);
+    var d = Pr.departCalisthenieValide(p.depart_calisthenie), salle = Pr.enSalle(p.materiel), tenues = p.marches_tenues || faits;
     var fait = function (s) { return faitsDe(faits, s) > 0; };
     return {
       candidats: function (slugs) {
         if (!salle) return slugs;
-        var charge = function (s) { return Mo.freresDe(cat, s).some(function (x) { return contient(slugs, x) && contient(Mo.MATERIEL_QUI_CHARGE, cat[x].equipement) && peut(x); }); };
+        var charge = function (s) { return Mo.freresDe(cat, s).some(function (x) { return contient(slugs, x) && contient(Mo.MATERIEL_QUI_CHARGE, cat[x].equipement); }); };
         return slugs.filter(function (s) { return !possede(cat, s) || cat[s].equipement !== 'elastique' || fait(s) || !charge(s); });
       },
       version: function (slug, motif, ok, ecartes, session) {
         var geste = gesteDeDepart(slug, motif);
         if (geste === null || fait(slug)) return slug;
         var libre = function (s) { return ok(s) && !contient(ecartes, s) && !possede(session, s); }, echelle = Mo.echelleDe(cat[slug]);
-        var faites = Object.keys(faits).filter(function (s) { return fait(s) && possede(cat, s) && echelle !== null && Mo.echelleDe(cat[s]) === echelle; });
+        var faites = Object.keys(tenues).filter(function (s) { return faitsDe(tenues, s) > 0 && possede(cat, s) && echelle !== null && Mo.echelleDe(cat[s]) === echelle; });
         if (faites.length) return faites.filter(libre).sort(function (a, b) { return Mo.rangDeLEchelle(cat[b]) - Mo.rangDeLEchelle(cat[a]) || (a < b ? -1 : 1); })[0] || slug;
         var versions = VERSIONS_DE_DEPART[geste][geste === 'jambes' ? (debutant ? 'bas' : 'moyen') : niveauDePousser(d ? d.pompes : null, debutant)];
         if (motif === 'incline') versions = versions.slice().reverse();
@@ -683,10 +684,9 @@
   }
 
   // `tirage` : la liste de tirage vertical de CETTE personne (`tirageDeLaPersonne`), ou `null` : celle de la table.
-  function candidatsDe(motif, tirage, depart) {
+  function candidatsDe(motif, tirage) {
     if (tirage && contient(TIRAGES_VERTICAUX, motif)) return tirage;
-    var slugs = liste(possede(MOTIFS, motif) ? MOTIFS[motif] : VARIANTES[motif]);
-    return depart ? depart.candidats(slugs) : slugs;
+    return liste(possede(MOTIFS, motif) ? MOTIFS[motif] : VARIANTES[motif]);
   }
 
   // ── COMBIEN DE TRACTIONS (23/12/2026, « Oui, on demande », specs/deltas/2026-12-23-combien-de-tractions.md) ────────────────────────
@@ -736,11 +736,10 @@
 
   function choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle, tirage, pourElle, depart) {
     function candidats(src, sansPris) {
-      return src.filter(function (s) {
-        return !contient(ecartes, s) && ok(s) && !(sansPris && possede(pris, s)) && !possede(session, s);
-      });
+      var libres = src.filter(function (s) { return !contient(ecartes, s) && ok(s) && !possede(session, s); });
+      return (depart ? depart.candidats(libres) : libres).filter(function (s) { return !(sansPris && possede(pris, s)); });
     }
-    var listeDe = function (m) { var l = candidatsDe(m, tirage, depart); return pourElle ? pourElle(l) : l; };
+    var listeDe = function (m) { var l = candidatsDe(m, tirage); return pourElle ? pourElle(l) : l; };
     // Un exercice hors de tout motif (une ligne déduite habillée, 66D : `motif` nul) n'a pas de candidat : la place disparaît.
     var src = listeDe(motif);
     var cand = candidats(src, true);

@@ -45,6 +45,11 @@ describe('la version, geste par geste', () => {
     expect(version('pompes', 'couche', Object.assign({ faits: { pompes_declinees: 10 } }, DEBUTANT))).toBe('pompes_declinees');
     expect(version('pompes', 'couche', { faits: { pompes: 3, pompes_declinees: 1 } })).toBe('pompes');   // l'exercice choisi, déjà fait, ne bouge pas
   });
+  test('un essai raté d’une marche haute ne décide pas du départ', () => {
+    const rate = { faits: { pompes_une_main: 1 } };
+    expect(version('pompes', 'couche', Object.assign({ marches_tenues: {} }, DEBUTANT, rate))).toBe('pompes_inclinees');
+    expect(version('pompes', 'couche', Object.assign({ marches_tenues: { pompes_declinees: 2 } }, DEBUTANT, rate))).toBe('pompes_declinees');
+  });
   test('65 ans et plus : jamais la tête en bas ni la bulgare d’office ; déjà faites, elles restent', () => {
     const o = { plus65: true };
     expect(version('pompes_pike', 'militaire', o)).toBe('developpe_epaules_elastique');
@@ -73,6 +78,11 @@ describe('les programmes', () => {
     expect(c).toEqual(['elevation_laterale_haltere']);
     expect(G.departDeLaPersonne(cat, entree({})).candidats(['elevation_laterale_haltere', 'elevation_laterale_elastique'])).toHaveLength(2);
     expect(G.departDeLaPersonne(cat, entree({ materiel: 'salle_complete', faits: { elevation_laterale_elastique: 2 } })).candidats(['elevation_laterale_haltere', 'elevation_laterale_elastique'])).toHaveLength(2);
+  });
+  test('« Je n’en veux pas » jusqu’à la dernière charge : l’élastique prend la place, elle ne disparaît pas', () => {
+    const charges = Object.keys(cat).filter((s) => /^elevation_laterale/.test(s) && cat[s].equipement !== 'elastique');
+    expect(slugs(entree({ materiel: 'salle_complete', jours: 5, ecartes: charges }))).toContain('elevation_laterale_elastique');
+    expect(slugs(entree({ materiel: 'salle_complete', jours: 5 }))).not.toContain('elevation_laterale_elastique');
   });
   test('en salle, des pompes déjà faites ne prennent pas la place de l’incliné chargé', () => {
     const s = slugs(entree({ materiel: 'salle_complete', jours: 5, faits: { pompes: 8 } }));

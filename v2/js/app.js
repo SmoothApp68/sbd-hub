@@ -23502,7 +23502,7 @@
   function rendreApercuDeLaCopie() {
     if (enRoutine.coach) return rendreLaSeanceProposee();
     var copie = routineDeLaCopie(), muet = Moteur.coachSeTait(profil && profil.intention);
-    var t = tempsDeLaRoutine(copie), hors = horsDuMateriel(Modele.indexerExercices(local.exercices));
+    var t = tempsDeLaRoutine(copie), fiches = Modele.indexerExercices(local.exercices);
     var q = questionDeMaCopie(copie);
     var aLaPlace = q ? (enRoutine.place === null ? q.conseil === 'place' : enRoutine.place) : false;
     var reponse = function (cle, place) {
@@ -23516,7 +23516,7 @@
       lignes: lignesDeLApercu(copie, muet).map(function (l, i) {
         return { nom: l.nom, series: l.n + ' ' + Modele.pluriel(l.n, 'série') + (l.superset ? ' · superset' : ''),
                  visee: l.neuf ? 'première fois' : l.visee,
-                 manque: hors && hors(l.slug) ? manqueDeMaSalle(l.slug) : null,
+                 manque: manqueDeMaSalle(l.slug, fiches[l.slug]),
                  surChanger: function () { changerExerciceDeLApercu(i); } };
       }),
       question: q ? { texte: q.texte, choix: [reponse('place', true), reponse('plus', false)] } : null,
@@ -23530,12 +23530,11 @@
       surAnnuler: function () { enRoutine = null; fermerVoile(); }
     });
   }
-  // Ce qui manque à MA salle pour cet exercice, en deux mots : le matériel, ou la barre de traction (la règle du prédicat `horsDuMateriel`).
-  function manqueDeMaSalle(slug) {
-    var fiche = Modele.indexerExercices(local.exercices)[slug];
+  // Ce qui manque à MA salle pour cet exercice, en deux mots : le matériel, ou la barre de traction (`Profil.estHorsDeMaSalle`) ; `null` : rien.
+  function manqueDeMaSalle(slug, fiche) {
     var autorises = Profil.equipementsDe(profil && profil.materiel);
     if (autorises && fiche && Profil.estHorsMateriel(fiche.equipement, autorises)) return String(Profil.libelleEquipement(fiche.equipement)).toLowerCase();
-    return 'une barre de traction';
+    return Profil.estHorsDeMaSalle(slug, fiche, autorises, Profil.sansBarreDeTraction(profil)) ? 'une barre de traction' : null;
   }
   // « Changer » : les frères et la famille de l'exercice (la feuille de « Remplacer »), jamais un remplacement en silence.
   function changerExerciceDeLApercu(i) {

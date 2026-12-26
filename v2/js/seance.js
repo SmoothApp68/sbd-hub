@@ -1389,6 +1389,7 @@
     // La place qu'un exercice de la séance tient pour ce jour-là : seulement l'exercice ARRIVÉ PAR UN GESTE (la table se lit par ici, jamais par le nom seul). Celui de
     // la routine qui porte le même nom tient sa propre ligne, et celui que la personne a ajouté (« Ajouter ») n'en tient aucune : la fin le dit « ajouté ».
     var placeDe = function (e) {
+      if (e.essai_remis) return e.essai_remis;   // la variante essayée, rendue pendant la séance : la routine a déjà repris l'ancien exercice
       return arriveParUnGeste(e) && Object.prototype.hasOwnProperty.call(places, e.exercise_slug) ? places[e.exercise_slug] : null;
     };
     // `depannes` : les exercices dont la place est tenue ce jour-là (par un autre, ou par eux-mêmes une fois revenus : ceux-là se reconnaissent plus bas à leur `origine`).
@@ -1472,6 +1473,14 @@
   // Les exercices que « Machine prise » a touchés ce jour-là (repoussé à « Plus tard », ou dépanné) : leur place dans la séance n'est pas un choix d'ordre.
   function exercicesDeMachinePrise(seance) {
     return gestesPropres(seance && seance.gestes).filter(function (g) { return g.geste === 'machine_prise'; }).map(function (g) { return g.slug; });
+  }
+
+  // 26/12/2026 (« Où ça lâche ? ») — L'ESSAI RENDU PENDANT LA SÉANCE : la routine reprend `de` tout de suite. L'exercice `iExo` (la variante avec ses séries faites, ou `de` revenu)
+  // tient sa ligne : la fin de séance n'a rien à demander.
+  function essaiRemis(seance, iExo, de) {
+    var exos = seance.exercices.slice();
+    exos[iExo] = Object.assign({}, exos[iExo], { essai_remis: de, routine_exercise_id: null });
+    return avecExercices(seance, exos);
   }
 
   // Ajouter un exercice APRÈS un bloc (§5 bis). L'ajout en fin de séance reste
@@ -4325,7 +4334,7 @@
     exercicesProposes: exercicesProposes,
     COUSINS_PROPOSES: COUSINS_PROPOSES,
     remplacerExercice: remplacerExercice, gesteDesChauffes: gesteDesChauffes, chauffesPoseesParLeCoach: chauffesPoseesParLeCoach,
-    insererExercice: insererExercice,
+    insererExercice: insererExercice, essaiRemis: essaiRemis,
     essayerMarche: essayerMarche, finirEnPlusFacile: finirEnPlusFacile,
     annulerEssaiMarche: annulerEssaiMarche,
     remettreDepartApresMarche: remettreDepartApresMarche,

@@ -3853,6 +3853,17 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .coach-accueil .eq-actions .discret{font-size:13px;padding:6px 9px}
 .oui{background:none;border:1px solid var(--accent);color:var(--accent);border-radius:var(--r-bouton);padding:6px 10px;font-size:13px;font-weight:700;min-height:44px}
 .oui:active{background:var(--accent-fond)}
+/* 26/12/2026 — « Où ça lâche ? » : des réponses de même poids, une par ligne, et l'exercice proposé avec son image. */
+.coach-accueil .coach-liste{flex-direction:column;align-items:stretch}
+.coach-choix{background:none;border:1px solid var(--trait-controle);color:var(--texte);border-radius:var(--r-bouton);padding:8px 12px;font-size:15px;font-weight:600;text-align:left;min-height:44px}
+.coach-accueil .coach-liste .discret{border:0;background:none;align-self:center}
+.coach-geste{display:flex;width:100%;gap:12px;align-items:center;margin:8px 0;padding:6px 10px 6px 6px;border:1px solid var(--trait);border-radius:var(--r-bouton);background:none;color:var(--texte);font:14px/1.4 var(--pile);text-align:left;cursor:pointer}
+.coach-geste-image{display:grid;place-items:center;flex:none;width:84px;height:84px;border-radius:var(--r-petit);overflow:hidden;background:var(--bh-fond)}
+.coach-geste-image img,.coach-geste-image svg{display:block;width:84px;height:84px;object-fit:contain}
+.coach-geste-texte u{display:block;margin-top:4px;font-weight:600;text-underline-offset:3px}
+.essai-place{display:block;min-height:44px;margin:-6px 0;padding:0;background:none;border:0;color:var(--texte-2);font:13px var(--pile);text-align:left;text-decoration:underline dotted;text-underline-offset:4px;cursor:pointer}
+.essai-dit{margin:var(--e2) 0 0;font-size:15px;line-height:1.45}
+.essai-remettre{width:100%;margin-top:var(--e3)}
 .coach-pose{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--accent-fond);border-left:3px solid var(--accent);
   border-radius:0 var(--r-grand) var(--r-grand) 0;padding:9px 10px;margin:0 0 var(--e3);font-size:14px;line-height:1.4}
 .coach-pose.calme{background:var(--panneau);border-left-color:var(--trait-controle);color:var(--texte-2)}

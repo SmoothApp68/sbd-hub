@@ -1,0 +1,189 @@
+/** @jest-environment node */
+/**
+ * « Où ça lâche ? » et sa suite (26/12/2026, specs/deltas/2026-12-26-ou-ca-lache-et-la-suite.md) : une barre qui cale encore, une question, un échange dans la séance
+ * de cette barre, six semaines, deux chiffres, un choix.
+ */
+const fs = require('fs');
+const path = require('path');
+const ROWS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/catalogue-reel-extrait.json'), 'utf8'));
+let O, M, S, cat;
+const copie = (slug, neuf, plus) => Object.assign({}, ROWS.find((r) => r.slug === slug), { slug: neuf, nom: neuf }, plus);
+
+beforeAll(() => {
+  ['modele', 'profil', 'palier', 'moteur', 'semaine', 'periode', 'routines', 'generateur', 'equilibres', 'cibles', 'seance', 'construction-par-cibles', 'priorite', 'point', 'ou-ca-lache']
+    .forEach((f) => { const p = path.join(__dirname, '../../v2/js/' + f + '.js'); if (fs.existsSync(p)) require(p); });
+  O = global.THOuCaLache; M = global.THModele; S = global.THSeance || require('../../v2/js/seance.js');
+  cat = M.indexerExercices(ROWS.concat([
+    copie('squat_barre', 'squat_avant', { muscles_primaires: ['quadriceps'], muscles_secondaires: ['fessiers', 'adducteurs'] }),
+    copie('souleve_de_terre_barre', 'souleve_de_terre_deficit_barre'), copie('souleve_de_terre_barre', 'souleve_de_terre_avec_pause'),
+    { slug: 'marche_du_fermier_halteres', nom: 'Marche du fermier', mesure: 'charge_distance', charge: 'absolue', equipement: 'haltere', mouvement: null, habilete: false,
+      muscles_primaires: ['avant_bras', 'trapezes'], muscles_secondaires: ['fessiers', 'quadriceps'], muscles_stabilisateurs: [], hors_salle: false, champs_series: [] }
+  ].filter((x) => !ROWS.some((r) => r.slug === x.slug))));
+});
+
+const ligne = (slug, n = 3, reps = 12, plus) => Object.assign({ id: 'l-' + slug, exercise_slug: slug, repos_cible_s: 75, note: 'coudes serrés', groupe_superset: null, zone: null, chauffes_du_coach: null,
+  series: Array.from({ length: n }, () => ({ type_serie: 'travail', reps, charge_kg: null, duree_s: null, distance_m: null })) }, plus);
+const routine = (id, ...slugs) => ({ id, nom: 'Séance ' + id, dossier: 'P', exercices: slugs.map((s) => (typeof s === 'string' ? ligne(s) : s)).map((l, rang) => Object.assign(l, { rang })) });
+const HAUT = () => routine('H', ligne('developpe_couche_barre', 4, 6), 'tirage_poitrine_poulie', 'curl_biceps_haltere', 'extension_triceps_poulie_haute');
+const PROFIL = (plus) => Object.assign({ objectif: 'les_deux', materiel: 'salle_complete' }, plus);
+const demander = (barre, ou, routines, plus) => O.echange(Object.assign({ barre, choix: O.choixDe(O.table(cat, barre, 'les_deux', false), ou), routines, catalogue: cat, profil: PROFIL(), cartes: {}, gardes: {} }, plus));
+
+describe('à qui la question se pose', () => {
+  test.each(['force', 'muscle', 'les_deux'])('%s : les trois barres ont leurs choix', (but) => {
+    expect(O.table(cat, 'developpe_couche_barre', but, false).map((c) => c.cle)).toEqual(['bas', 'milieu', 'haut']);
+    expect(O.table(cat, 'squat_barre', but, false).map((c) => c.cle)).toEqual(['hanches', 'bas']);
+    expect(O.table(cat, 'souleve_de_terre_barre', but, false).map((c) => c.cle)).toEqual(['sol', 'genoux', 'verrouillage', 'prise']);
+  });
+  test.each(['forme', 'calisthenie', 'sans_reponse', 'inconnu'])('%s : la fiche du but ne l’ouvre pas', (but) => expect(O.table(cat, 'souleve_de_terre_barre', but, false)).toBeNull());
+  test('une personne protégée, un haltère, une machine, un autre mouvement, ou une variante de la table : rien', () => {
+    expect(O.table(cat, 'developpe_couche_barre', 'force', true)).toBeNull();
+    const poses = Object.keys(cat).filter((s) => O.table(cat, s, 'force', false));
+    poses.forEach((s) => expect(cat[s].equipement).toBe('barre'));
+    Object.values(O.TABLE).flat().forEach((c) => expect(poses).not.toContain(c.vers));
+    expect(poses).toContain('developpe_couche_barre');
+  });
+  test('chaque variante existe au catalogue des tests, et dit d’où vient l’idée', () => {
+    Object.values(O.TABLE).flat().forEach((c) => {
+      expect(['coachs', 'nous']).toContain(c.source);
+      if (c.vers !== 'squat_avec_pause_barre') expect(cat[c.vers]).toBeTruthy();
+      expect(O.precision(c, 3)).toMatch(/aucune étude ne l[ea] prouve\.$/);
+    });
+  });
+});
+
+describe('l’échange', () => {
+  test('couché, « en haut » : la prise serrée prend la place de l’extension triceps, avec autant de séries, dans la séance du couché', () => {
+    const e = demander('developpe_couche_barre', 'haut', [routine('B', 'squat_barre', 'extension_triceps_poulie_haute'), HAUT()]);
+    expect([e.de, e.vers, e.routine, e.series]).toEqual(['extension_triceps_poulie_haute', 'developpe_couche_prise_serree', 'H', 3]);
+    expect(e.voulues.map((l) => l.exercise_slug)).toEqual(['developpe_couche_barre', 'tirage_poitrine_poulie', 'curl_biceps_haltere', 'developpe_couche_prise_serree']);
+    const neuve = e.voulues[3];
+    expect(neuve.series.map((s) => [s.type_serie, s.reps, s.charge_kg])).toEqual([1, 2, 3].map(() => ['travail', M.specialiteDe('les_deux').programme.reps[1], null]));
+    // Les autres lignes sont celles d'avant, pas des copies refaites.
+    expect(e.voulues[0].series).toHaveLength(4);
+  });
+  test('« Remettre » rend la ligne telle qu’elle était : séries, reps, repos et note', () => {
+    const h = HAUT(), e = demander('developpe_couche_barre', 'haut', [h]);
+    const rendue = O.remise(Object.assign({ barre: 'developpe_couche_barre' }, e), Object.assign({}, h, { exercices: e.voulues }))[3];
+    expect([rendue.exercise_slug, rendue.repos_cible_s, rendue.note, rendue.series.map((s) => s.reps)]).toEqual(['extension_triceps_poulie_haute', 75, 'coudes serrés', [12, 12, 12]]);
+  });
+  test('la variante déjà enlevée : rien à remettre ; l’ancien exercice déjà revenu : la variante seule part', () => {
+    const h = HAUT(), e = demander('developpe_couche_barre', 'haut', [h]);
+    expect(O.remise(e, h)).toBeNull();
+    expect(O.remise(e, Object.assign({}, h, { exercices: e.voulues.concat([ligne('extension_triceps_poulie_haute')]) })).map((l) => l.exercise_slug))
+      .toEqual(['developpe_couche_barre', 'tirage_poitrine_poulie', 'curl_biceps_haltere', 'extension_triceps_poulie_haute']);
+  });
+  test('ce qui ne bouge jamais : un superset, une priorité, un exercice gardé, le journal de « Ta priorité », une variante déjà au programme', () => {
+    const autre = (l) => routine('H', 'developpe_couche_barre', l);
+    expect(demander('developpe_couche_barre', 'haut', [autre(ligne('extension_triceps_poulie_haute', 3, 12, { groupe_superset: 1 }))])).toBeNull();
+    expect(demander('developpe_couche_barre', 'haut', [HAUT()], { gardes: { extension_triceps_poulie_haute: true } })).toBeNull();
+    expect(demander('developpe_couche_barre', 'haut', [HAUT()], { profil: PROFIL({ priorites: ['bras'] }) })).toBeNull();
+    expect(demander('developpe_couche_barre', 'haut', [HAUT()], { cartes: { ta_priorite: { ops: [{ r: 'H', slug: 'extension_triceps_poulie_haute' }] } } })).toBeNull();
+    expect(demander('developpe_couche_barre', 'haut', [HAUT(), routine('X', 'developpe_couche_prise_serree')])).toBeNull();
+    // Témoin : sans ces raisons, l'échange se fait.
+    expect(demander('developpe_couche_barre', 'haut', [autre('extension_triceps_poulie_haute')])).not.toBeNull();
+  });
+  test('le dernier exercice d’un muscle ne part pas : le soulevé avec la marche du fermier garde un exercice pour les ischios', () => {
+    const seul = routine('T', 'developpe_couche_barre', 'extension_mollets_assis');
+    expect(demander('developpe_couche_barre', 'bas', [seul])).toBeNull();   // les mollets ne sont pas l'affaire du couché
+    const tire = routine('T', 'souleve_de_terre_barre', 'leg_curl_allonge_machine');
+    const e = demander('souleve_de_terre_barre', 'prise', [tire]);
+    expect(e.de).toBe('leg_curl_allonge_machine');
+    expect(e.voulues[1].series.every((s) => s.distance_m === 30 && s.reps === null)).toBe(true);
+    // Le squat seul vise les quadriceps ailleurs : l'extension de jambes peut partir pour la marche ; sans lui, non.
+    const q = (autre) => demander('souleve_de_terre_barre', 'prise', [routine('T', 'souleve_de_terre_barre', 'extension_jambes')].concat(autre));
+    expect(q([])).toBeNull();
+    expect(q([routine('S', 'squat_barre')]).de).toBe('extension_jambes');
+  });
+});
+
+describe('où en est l’essai', () => {
+  const essai = { depuis: '2026-11-04' };   // un mercredi
+  const sem = (n, d = 0) => global.THMoteur.ajouterJours('2026-11-04', 7 * n + d);
+  const jours = (n) => Array.from({ length: n }, (_, i) => sem(i));
+  test('une semaine compte quand la barre ET la variante ont été faites ; celle d’aujourd’hui, seulement finie', () => {
+    expect(O.compte(essai, [], [], '2026-11-04')).toMatchObject({ faites: 0, semaine: 1, dort: false });
+    expect(O.compte(essai, jours(2), jours(2), sem(1))).toMatchObject({ faites: 1, semaine: 2 });
+    expect(O.compte(essai, jours(1), jours(3), sem(3))).toMatchObject({ faites: 1 });
+    expect(O.compte(essai, jours(6), jours(6), sem(5))).toMatchObject({ faites: 5, semaine: 6 });
+    expect(O.compte(essai, jours(6), jours(6), sem(5, 5))).toMatchObject({ faites: 6, semaine: 6 });
+  });
+  test('la variante qu’on ne fait plus laisse l’essai dormir ; une vraie coupure fait repartir le compte', () => {
+    expect(O.compte(essai, jours(8), jours(1), sem(8)).dort).toBe(true);
+    const apres = [sem(0), sem(1), sem(9), sem(10)];
+    expect(O.compte(essai, apres, apres, sem(11))).toMatchObject({ faites: 2, depuis: sem(9), dort: false });
+  });
+  test('en cours : « oui », sans fin, et la variante encore dans la séance', () => {
+    const e = demander('developpe_couche_barre', 'haut', [HAUT()]), avec = Object.assign(HAUT(), { exercices: e.voulues });
+    const c = (plus) => ({ pistes: { developpe_couche_barre: Object.assign({ ou: 'haut', r: 'oui', de: e.de, vers: e.vers, routine: 'H', ligne: e.ligne, depuis: '2026-11-04' }, plus) } });
+    expect(O.enCours(c(), [avec])).toHaveLength(1);
+    expect(O.enCours(c(), [HAUT()])).toEqual([]);
+    expect(O.enCours(c({ fin: '2026-12-20' }), [avec])).toEqual([]);
+    expect(O.enCours(c({ r: 'non' }), [avec])).toEqual([]);
+    expect(O.enCours({}, [avec])).toEqual([]);
+  });
+});
+
+describe('ce que le coach dit', () => {
+  const c = () => O.choixDe(O.TABLE.developpe_couche, 'haut');
+  const series = (d, kg, reps) => Array.from({ length: 6 }, (_, i) => ({ jour: global.THMoteur.ajouterJours(d, 7 * i), charge_kg: kg, reps }));
+  const essai = { depuis: '2026-11-04' };
+  const dit = (kg, reps, seche) => O.retour(c(), O.bilan(essai, series('2026-09-23', 80, 6).concat(series('2026-11-04', kg, reps))), 'Extension Triceps (Poulie Haute)', 'couché', seche);
+  const net = (t) => t.replace(/[\u00a0\u202f]/g, ' ');
+  test('la barre a avancé : les deux chiffres, garder d’abord, et jamais « grâce à »', () => {
+    const r = dit(82.5, 6);
+    expect(net(r.fait)).toBe('Couché : 80 kg × 6 avant, 82,5 kg × 6 après 6 semaines de prise serrée. Tu la gardes ?');
+    expect(r.propositions.map((p) => p.type)).toEqual(['piste:garder', 'piste:remettre']);
+    expect(r.detail.join(' ')).toMatch(/Je ne sais pas si c’est elle/);
+  });
+  test('rien n’a bougé : remettre d’abord ; en sèche, tenir est le but, aucun conseil', () => {
+    const r = dit(80, 6);
+    expect(net(r.fait)).toBe('Couché : toujours 80 kg × 6 après 6 semaines de prise serrée. Je remettrais l’extension triceps.');
+    expect(r.propositions[0].type).toBe('piste:remettre');
+    expect(dit(80, 6, true)).toMatchObject({ egales: true });
+    expect(dit(80, 6, true).fait).not.toMatch(/Je remettrais/);
+  });
+  test('rien de comparable : le coach le dit et laisse choisir', () => {
+    const r = O.retour(c(), O.bilan(essai, []), 'Extension Triceps', 'couché', false);
+    expect(r.egales).toBe(true);
+    expect(r.fait).toMatch(/pas de quoi comparer/);
+  });
+  test('la feuille en séance dit quand le coach revient', () => {
+    const quand = (faites) => net(O.feuille({ avant: { charge_kg: 80, reps: 6 } }, c(), { faites, semaine: faites + 1 }, 'Extension Triceps', 'couché').lignes[1]);
+    expect(quand(1)).toMatch(/Dans 4 semaines, je te montre/);
+    expect(quand(4)).toMatch(/À la fin de la semaine prochaine/);
+    expect(quand(5)).toMatch(/À la fin de la semaine, /);
+  });
+  test('la question cite les essais déjà acceptés, et seulement eux', () => {
+    expect(net(O.question('développé couché', 9, ['plus de repos', 'une série en plus']))).toBe('Ton développé couché n’a pas bougé depuis 9 séances, même avec plus de repos et une série en plus. Où ça lâche ?');
+    expect(O.question('squat', 8, [])).not.toMatch(/même avec/);
+  });
+  test('une réponse n’efface pas celle d’une autre barre', () => {
+    const cartes = { pistes: { squat_barre: { ou: null, le: '2026-12-01' } } };
+    expect(O.avecReponse(cartes, 'developpe_couche_barre', { ou: 'bas' })).toEqual({ squat_barre: { ou: null, le: '2026-12-01' }, developpe_couche_barre: { ou: 'bas' } });
+    expect(cartes.pistes.developpe_couche_barre).toBeUndefined();
+  });
+});
+
+describe('« Remettre » pendant la séance', () => {
+  test('la fin de séance n’a rien à demander, que des séries soient faites ou non', () => {
+    let n = 0;
+    const id = () => 'q' + (++n);
+    const avant = HAUT(), e = demander('developpe_couche_barre', 'haut', [avant]), avec = Object.assign({}, avant, { exercices: e.voulues.map((l, rang) => Object.assign({}, l, { rang, id: l.id || 'neuve' })) });
+    const seance = S.creer({ id: 's', userId: 'U', routine: avec, routineDepart: avec, idSerie: id });
+    const rendue = HAUT();
+    const finie = (s) => Object.assign({}, s, { exercices: s.exercices.map((x) => Object.assign({}, x, { series: x.series.map((q) => Object.assign({}, q, { reps: 8, charge_kg: 20, validee_a: '2026-12-26T10:00:00Z' })) })) });
+    // Séries faites : la variante reste (un fait), et tient la ligne de l'extension.
+    expect(S.ecartsRoutine(finie(S.essaiRemis(seance, 3, e.de)), rendue).ecarts).toEqual([]);
+    // Rien de fait : l'extension revient dans la séance.
+    expect(S.ecartsRoutine(finie(S.essaiRemis(S.remplacerExercice(seance, 3, e.de, id), 3, e.de)), rendue).ecarts).toEqual([]);
+    // Témoin : sans la marque, un vrai « Remplacer » par un autre exercice demande.
+    expect(S.ecartsRoutine(finie(S.remplacerExercice(seance, 3, 'extension_mollets_assis', id)), rendue).ecarts.length).toBeGreaterThan(0);
+    // Un vrai écart à côté : « Reporter » écrit l'ajout, et garde l'extension revenue, jamais la variante.
+    [S.essaiRemis(seance, 3, e.de), S.essaiRemis(S.remplacerExercice(seance, 3, e.de, id), 3, e.de)].forEach((s) => {
+      const v = S.ecartsRoutine(finie(S.ajouterExercice(s, 'extension_mollets_assis', id)), rendue);
+      expect(v.ecarts.map((x) => x.type)).toEqual(['ajoute']);
+      expect(v.voulues.map((l) => l.exercise_slug)).toEqual(['developpe_couche_barre', 'tirage_poitrine_poulie', 'curl_biceps_haltere', 'extension_triceps_poulie_haute', 'extension_mollets_assis']);
+      expect(v.voulues[3].repos_cible_s).toBe(75);
+    });
+  });
+});

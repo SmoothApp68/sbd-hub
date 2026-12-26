@@ -245,7 +245,7 @@
     // 23/12/2026 — LES ÉCRANS EN COURS : ce que la personne avait ouvert, tapé, choisi ou photographié. L'aperçu d'un import
     // Hevy survivait : le compte suivant le voyait, et pouvait l'importer chez lui. La feuille ouverte se ferme SANS sa suite
     // (`apresVoile` redessinerait un écran dont les données viennent de partir).
-    apresVoile = null; fermerVoile(); feuille = null; feuilleProfil = null;
+    apresVoile = null; quitterLeGeste(); fermerVoile(); feuille = null; feuilleProfil = null;
     fichierPret = null; etatExport = '';   // l'export préparé contient tout le compte qui part
     importHevy = null; importDuQuestionnaire = null; chargesDeDepartDuQuestionnaire = []; memoMinutesIsolations = null;
     construit = null; retrouver = null; enRoutine = null; propose = null; duplication = null; renommage = null; brouillonLocal = null;
@@ -20917,7 +20917,7 @@
     $('choix-filtre-exo').hidden = true;
     $('resultats-exo').hidden = false;
     rendreCatalogue();
-    ouvrirVoile($('catalogue'), apercu ? apercu.retour : undefined);
+    ouvrirVoile($('catalogue'), function () { quitterLeGeste(); if (apercu) apercu.retour(); });
     $('champ-recherche-exo').focus();
   }
 
@@ -21132,6 +21132,7 @@
       apresEditeur();
     };
     var mentions = mentionsExo(o, ctx);
+    var voir = voirDuCatalogue(pourSeance, o, choisir, mentions);
     // 126 (ES §7 quindecies.11) — LE CHAMP VIDE, SANS FILTRE : les suggestions du contexte, puis la phrase. Un filtre
     // actif : pas de sections, la liste filtrée dans l'ordre de la recherche.
     if (!Routines.replier(requete) && !actif) {
@@ -21156,23 +21157,23 @@
         : 'Tape pour chercher dans les ' + local.exercices.length + ' exercices.';
       return Rendu.rendreSuggestionsExo($('resultats-exo'), {
         sections: sections.filter(function (sec) { return sec.lignes.length; }),
-        pied: pied, surChoix: choisir, ecartes: o.ecartes, decrire: descriptionExo
+        pied: pied, surChoix: choisir, ecartes: o.ecartes, decrire: descriptionExo, voir: voir
       });
     }
     // 268 (E) — l'onglet « Nouveaux » reste une liste d'exercices exacts.
     if (surNouveaux) {
       return Rendu.rendreResultatsExo($('resultats-exo'),
         Routines.chercher(local.exercices, requete, Object.assign({}, o, { filtres: filtresDeRecherche })),
-        choisir, o.ecartes, descriptionExo, mentions);
+        choisir, o.ecartes, descriptionExo, mentions, voir);
     }
     // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — l'exercice d'abord, sa variante et son matériel au toucher.
     var oR = Object.assign({}, o, { filtres: filtresDeRecherche });
-    if (regroupementOuvert !== null) return rendreFicheDuRegroupement(regroupementOuvert, oR, choisir, mentions);
+    if (regroupementOuvert !== null) return rendreFicheDuRegroupement(regroupementOuvert, oR, choisir, mentions, voir);
     Rendu.rendreRegroupementsExo($('resultats-exo'), {
       lignes: Routines.chercherParRegroupement(local.exercices, requete, oR).map(function (g) {
         return ligneDeRegroupement(g, oR, mentions);
       }),
-      surChoix: choisir, ecartes: o.ecartes,
+      surChoix: choisir, ecartes: o.ecartes, voir: voir,
       surOuvrir: function (nom) { regroupementOuvert = nom; ficheEnEntier = false; rendreCatalogue(); }
     });
   }
@@ -21218,13 +21219,78 @@
     var sous = sousDuRegroupement(g);
     var montres = g.deplier ? g.trouves.slice(0, 3) : [];
     return {
-      type: 'regroupement', nom: g.nom, sous: sous, aria: g.nom + ', ' + sous + ', ouvrir la fiche',
+      type: 'regroupement', nom: g.nom, exemple: g.trouves[0] || g.membres[0], sous: sous, aria: g.nom + ', ' + sous + ', ouvrir la fiche',
       puces: g.deplier ? [] : g.faites.map(function (e) { return puceDe(g.nom, e, o, mentions, true); }),
       deplies: montres.map(function (e) { return { exo: e, sous: descriptionExo(e), mentions: mentions(e) }; }),
       plus: g.deplier && g.membres.length > montres.length ? g.membres.length : 0
     };
   }
-  function rendreFicheDuRegroupement(nomG, o, choisir, mentions) {
+  // VOIR LE GESTE AVANT DE CHOISIR (26/12/2026, delta `2026-12-26-voir-le-geste.md`) — dans PROGRAMME seulement : l'éditeur d'une routine et
+  // l'aperçu du programme construit. Jamais pendant une séance (décision d'Aurélien, 26/12), ni en rattachant un nom d'import.
+  // `gesteOuvert` : l'exercice regardé, dans la fenêtre du catalogue ; « ‹ Retour » rend la liste où on l'a laissée.
+  var gesteOuvert = null, mouvementDejaCharge = false;
+  var HAUTEUR_DU_GESTE = 232;   // px, la hauteur de `.geste-scene` (styles.css)
+  function imageDuGeste(slug, dossier) { return Mouvement && Mouvement.existe(slug) ? '/' + dossier + '/' + slug + '.webp' : null; }
+  function voirDuCatalogue(pourSeance, o, choisir, mentions) {
+    if (pourSeance || intentionCatalogue.rattacher) return null;
+    return {
+      sexe: lireSilhouette(),
+      image: function (slug) { return imageDuGeste(slug, 'vignettes'); },
+      surVoir: function (exo) { ouvrirLeGeste(exo, o, choisir, mentions); }
+    };
+  }
+  // Les mêmes gestes sur un autre matériel (« Machine », « Élastique ») : sous le même nom, sauf ce qu'on a écarté ou qu'on n'a pas dans sa salle.
+  function memeGesteAilleurs(exo, o) {
+    var t = Modele.teteDuNom(exo.nom);
+    return local.exercices.filter(function (e) {
+      return e.slug !== exo.slug && e.slug !== o.exclu && Modele.teteDuNom(e.nom) === t && o.ecartes.indexOf(e.slug) < 0 &&
+        (o.faits[e.slug] > 0 || !Profil.estHorsDeMaSalle(e.slug, e, o.equipements, o.sansBarre));
+    }).slice(0, 4).map(function (e) { return { exo: e, libelle: libelleDePuce('', e, false) }; });
+  }
+  function ouvrirLeGeste(exo, o, choisir, mentions) {
+    var liste = $('resultats-exo');
+    var depuis = gesteOuvert ? gesteOuvert.depuis : { slug: exo.slug, haut: liste.scrollTop };
+    quitterLeGeste();
+    gesteOuvert = { slug: exo.slug, depuis: depuis };
+    $('catalogue').classList.add('voit-geste');
+    var aussi = memeGesteAilleurs(exo, o);
+    var comment = vueCommentFaire(exo);
+    var retour = function () {
+      quitterLeGeste();
+      rendreCatalogue();
+      liste.scrollTop = depuis.haut;
+      var b = liste.querySelector('.geste-vignette[data-geste="' + depuis.slug + '"]');
+      if (b) b.focus({ preventScroll: true });
+    };
+    poserCran(retour);
+    var scene = Rendu.rendreGeste(liste, {
+      exo: exo, nom: exo.nom, sexe: lireSilhouette(), image: imageDuGeste(exo.slug, 'widget'),
+      mentions: mentions(exo), muscles: [['Travaille', comment.travaille, 'thm-prim'], ['Aide', comment.aussi, 'thm-sec']], aussi: aussi,
+      // Les muscles et le matériel sont dits au-dessus : il reste les étapes et les consignes.
+      comment: exo.description ? Object.assign({}, comment, { materiel: '', travaille: '', aussi: '' }) : null,
+      choisir: aussi.length ? 'Choisir\u00a0: ' + libelleDePuce('', exo, false) : 'Choisir cet exercice',
+      surChoisir: function () { choisir(exo); },
+      surVoir: function (e) { ouvrirLeGeste(e, o, choisir, mentions); },
+      surRetour: retour
+    });
+    if (!scene || !Mouvement || !Mouvement.existe(exo.slug)) return;
+    var reseau = racine.navigator && racine.navigator.connection;
+    if (reseau && reseau.saveData && !mouvementDejaCharge) {
+      return Rendu.proposerLeMouvement(scene, '1,1 Mo', function () { monterLeGeste(scene, exo); });
+    }
+    monterLeGeste(scene, exo);
+  }
+  function monterLeGeste(scene, exo) {
+    monterLaVue(scene, exo, function () { return gesteOuvert !== null && gesteOuvert.slug === exo.slug; },
+      { commandes: false, legende: false, hauteur: HAUTEUR_DU_GESTE }, function () { mouvementDejaCharge = true; scene.classList.add('bouge'); });
+  }
+  function quitterLeGeste() {
+    if (gesteOuvert === null) return;
+    gesteOuvert = null;
+    arreterMouvement();
+    $('catalogue').classList.remove('voit-geste');
+  }
+  function rendreFicheDuRegroupement(nomG, o, choisir, mentions, voir) {
     var f = Routines.ficheDuRegroupement(local.exercices, nomG, o);
     var sections = [];
     if (f.faites.length) {
@@ -21265,7 +21331,7 @@
     poserCran(retour);
     Rendu.rendreFicheExo($('resultats-exo'), {
       nom: nomG, sous: f.membres.length + ' ' + Modele.pluriel(f.membres.length, 'exercice'),
-      sections: sections, toutes: toutes, ecartes: o.ecartes, surChoix: choisir,
+      sections: sections, toutes: toutes, ecartes: o.ecartes, surChoix: choisir, voir: voir,
       surToutes: function () { ficheEnEntier = true; rendreCatalogue(); },
       surRetour: retour
     });
@@ -21958,15 +22024,18 @@
   function monterMouvement(slug, exo) {
     var place = $('page-exercice') && $('page-exercice').querySelector('.exo-mouvement');
     if (!place || !Mouvement || !Mouvement.existe(slug)) return;
+    monterLaVue(place, Object.assign({}, exo, { slug: slug }), function () { return ecranCourant === 'exercice'; }, { libelles: Semaine.LIBELLES_MUSCLE });
+  }
+  // La vue 3D d'un exercice, pour ses deux places : la fiche et la vue du geste dans Programme. `encore()` : l'écran la veut-il toujours ?
+  function monterLaVue(place, exo, encore, options, surPret) {
     var jeton = ++jetonMouvement;
     var raf = racine.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
     raf(function () { raf(function () {
-      if (jeton !== jetonMouvement || !place.isConnected || ecranCourant !== 'exercice') return;
-      mouvementEnCours = Mouvement.monter(place, Mouvement.url(slug), {
-        muscles: { primaires: (exo && exo.muscles_primaires) || [], secondaires: (exo && exo.muscles_secondaires) || [],
-                   stabilisateurs: (exo && exo.muscles_stabilisateurs) || [] },
-        libelles: Semaine.LIBELLES_MUSCLE
-      });
+      if (jeton !== jetonMouvement || !place.isConnected || !encore()) return;
+      var vue = mouvementEnCours = Mouvement.monter(place, Mouvement.url(exo.slug), Object.assign({
+        muscles: { primaires: exo.muscles_primaires || [], secondaires: exo.muscles_secondaires || [], stabilisateurs: exo.muscles_stabilisateurs || [] }
+      }, options));
+      if (surPret) vue.pret.then(function () { if (vue === mouvementEnCours && vue.monte) surPret(); });
     }); });
   }
 

@@ -1199,7 +1199,10 @@
       if (A !== atelier) return echec(new Error('atelier remplacé'));
       var cat = Commun.rolesDuCatalogue(options.muscles);
       if (attente.parentNode) attente.parentNode.removeChild(attente);
-      var w = hote.clientWidth || Commun.LARGEUR, hh = Math.round(w * Commun.hauteurDe(D) / Commun.LARGEUR);
+      // 26/12/2026 — `hauteur` : la vue tient dans une hauteur donnée (la fiche d'un choix), elle se rétrécit au lieu d'être coupée.
+      var w = (options.hauteur ? racineVue.clientWidth : hote.clientWidth) || Commun.LARGEUR;
+      if (options.hauteur) w = Math.min(w, Math.floor(options.hauteur * Commun.LARGEUR / Commun.hauteurDe(D)));
+      var hh = Math.round(w * Commun.hauteurDe(D) / Commun.LARGEUR);
       carte = A.carte(hote, D, cat.roles, w, hh, annonce); hote.appendChild(annonce);
       var lab = el('span', 'thm-lab', 'GLISSE POUR TOURNER'); hote.appendChild(lab);
       var bt = [], bv = [];

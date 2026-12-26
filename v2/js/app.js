@@ -764,12 +764,14 @@
   function bilanDe(bloc) {
     var index = catalogueIndexe();
     var instantBilan = instantDuCalcul();
-    var parSlug = {};
+    var parSlug = {}, corps = {};
     (bloc.exercices || []).forEach(function (slug) {
-      parSlug[slug] = Moteur.chargesDeTravailDe(faits.seancesDeLExercice(corpus(), slug), etatsExercices[slug],
-        optionsDeConsigne(slug, index[slug], instantBilan));
+      var options = optionsDeConsigne(slug, index[slug], instantBilan);
+      corps[slug] = options.corps;
+      parSlug[slug] = Moteur.chargesDeTravailDe(faits.seancesDeLExercice(corpus(), slug), etatsExercices[slug], options);
     });
-    return Moteur.bilanDuBloc(bloc, parSlug, parisDeConsigneConnus(), comparaisonDeMontee(bloc));
+    // `corps` : la part du corps portée avec un lest (`Modele.corpsPorte`), pour dire ce qui a le plus avancé (`avanceDuBloc`).
+    return Object.assign(Moteur.bilanDuBloc(bloc, parSlug, parisDeConsigneConnus(), comparaisonDeMontee(bloc)), { corps: corps });
   }
   // 25/12/2026 — un bloc fait en montée se lit contre le bloc d'avant (`Moteur.bilanDuBloc`) ; `null` pour les autres.
   function comparaisonDeMontee(bloc) {

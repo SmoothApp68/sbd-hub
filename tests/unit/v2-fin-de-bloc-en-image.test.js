@@ -21,8 +21,8 @@ const norm = (s) => String(s).replace(/[\u00a0\u202f]/g, ' ');
 const BLOC = { id: 'b1', dossier: 'Force', zone: 'hypertrophie', semaines: 4, decharge: true, debut: '2026-11-23', statut: 'en_cours', exercices: ['squat', 'couche', 'pompe'] };
 const NOMS = { squat: 'Squat (Barre)', couche: 'Développé Couché (Barre)', pompe: 'Pompe' };
 const x = (a, b, plus) => Object.assign({ premiere: a, derniere: b, change: a[0] !== b[0] || a[1] !== b[1] }, plus);
-const carte = (exercices, phases) => M.carteFinDeBloc(BLOC, { exercices, paris: 0, tenus: 0 }, NOMS, null, phases);
-const dit = (exercices) => { const a = carte(exercices).avance; return a && [a.slug, norm(a.valeur), norm(a.gain), a.ligne]; };
+const carte = (exercices, phases, corps) => M.carteFinDeBloc(BLOC, { exercices, paris: 0, tenus: 0, corps }, NOMS, null, phases);
+const dit = (exercices, corps) => { const a = carte(exercices, false, corps).avance; return a && [a.slug, norm(a.valeur), norm(a.gain), a.ligne]; };
 
 describe('ce qui a le plus avancé', () => {
   test('la plus grande part gagnée, aux mêmes reps', () => {
@@ -40,6 +40,16 @@ describe('ce qui a le plus avancé', () => {
     expect(dit({ squat: x([140, 5], [145, 5], { montee: true, progres: true }) })).toBeNull();
     expect(dit({ squat: x([-20, 5], [-10, 5]) })).toBeNull();
     expect(dit({ squat: x([140, 5], [140, 5]) })).toBeNull();
+  });
+  test('⚠️ un lest se mesure avec le corps : +2,5 kg aux dips ne passe pas devant +15 kg au couché ; du poids du corps à 5 kg, c’est un progrès', () => {
+    const dips = x([5, 6], [7.5, 6]), couche = x([100, 5], [115, 5]);
+    expect(dit({ pompe: dips, couche }, { pompe: 80, couche: 0 })).toEqual(['couche', '115 kg × 5', '+15 kg', 0]);
+    expect(dit({ pompe: x([0, 6], [5, 6]) }, { pompe: 80 }).slice(0, 3)).toEqual(['pompe', '5 kg × 6', '+5 kg']);
+    // Sans pesée, aucune part ne se lit : il passe après tout autre progrès, mais il se dit s'il est seul.
+    expect(dit({ pompe: dips, couche: x([100, 5], [100, 6]) }, { pompe: null })[0]).toBe('couche');
+    expect(dit({ pompe: dips }, { pompe: null })[2]).toBe('+2,5 kg');
+    // Une barre notée 0 n'a pas de départ.
+    expect(dit({ squat: x([0, 5], [60, 5]) }, { squat: 0 })).toBeNull();
   });
   test('les mots d’un bloc et d’une phase', () => {
     const e = { couche: x([100, 5], [107.5, 5]) };

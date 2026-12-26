@@ -11870,19 +11870,21 @@
   // `noms` : `{ [slug]: nom }` ; `pari` : `{ predite, observee }` ou `null`.
   // 26/12/2026 (delta `2026-12-26-fin-de-bloc-en-image.md`) — CE QUI A LE PLUS AVANCÉ PENDANT LE BLOC : plus lourd aux MÊMES reps, sinon plus de reps à la
   // MÊME charge, chez un même exercice. Une hausse à des reps différentes ne se résume pas en un chiffre : elle se tait ici, la liste la dit.
-  // Un kilo gagné passe devant une rep gagnée ; entre deux, la plus grande part de la charge de départ. Un bloc fait en montée se compare
+  // Un kilo gagné passe devant une rep gagnée ; entre deux, la plus grande part de la charge RÉELLE de départ (`partDuCran` : le corps compte avec le lest,
+  // `bilan.corps[slug]`). Un lest sans corps connu n'a pas de part : il passe après tous les autres. Un bloc fait en montée se compare
   // au bloc d'avant, pas à lui-même : rien. `null` : aucune image, la carte d'avant.
   function avanceDuBloc(bloc, bilan) {
-    var meilleure = null;
+    var meilleure = null, corpsDe = bilan.corps || {};
     (bloc.exercices || []).forEach(function (slug) {
-      var x = bilan.exercices[slug];
+      var x = bilan.exercices[slug], corps = corpsDe[slug] === undefined ? 0 : corpsDe[slug];
       if (!x) return;
       lecturesAMontrer(x).forEach(function (y) {
         if (y.montee === true || y.seanceUnique) return;
-        var a = y.premiere, b = y.derniere, kg = b[1] === a[1] && a[0] > 0 && aProgresse(a, b), reps = !kg && memeCharge(a[0], b[0]) && a[0] >= 0 && b[1] > a[1];
+        var a = y.premiere, b = y.derniere, kg = b[1] === a[1] && (a[0] > 0 || (a[0] === 0 && corps !== 0)) && aProgresse(a, b), reps = !kg && memeCharge(a[0], b[0]) && a[0] >= 0 && b[1] > a[1];
         if (!kg && !reps) return;
-        var ici = { slug: slug, lecture: y, kg: kg, gain: kg ? b[0] - a[0] : b[1] - a[1], part: kg ? b[0] / a[0] : b[1] / a[1] };
-        if (!meilleure || (ici.kg !== meilleure.kg ? ici.kg : ici.part > meilleure.part)) meilleure = ici;
+        var part = kg ? partDuCran(a[0], b[0], corps) : (b[1] - a[1]) / a[1];
+        var ici = { slug: slug, lecture: y, kg: kg, gain: kg ? b[0] - a[0] : b[1] - a[1], part: part, rang: part === null ? 0 : kg ? 2 : 1 };
+        if (!meilleure || (ici.rang !== meilleure.rang ? ici.rang > meilleure.rang : ici.part > meilleure.part)) meilleure = ici;
       });
     });
     return meilleure;

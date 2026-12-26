@@ -4192,7 +4192,7 @@
   // `siUtile` : personne ne l'a demandé, une feuille qui n'a rien à changer ne s'ouvre pas.
   function reglerLesSeancesDuSport(s, siUtile) {
     if (seance) return finirLaSeanceDAbord(titreDuSport(s));
-    var prog = routinesDuProgramme().routines, choix = AutreSport.choixDesSeances(s, { protegee: seancesProtegees(), dossier: dossierDeLaPriorite(), nombre: prog.length, priorites: Profil.prioritesDe(profil) });
+    var prog = routinesDuProgramme().routines, choix = AutreSport.choixDesSeances(s, { protegee: seancesProtegees(), dossier: dossierDeLaPriorite(), nombre: prog.length, priorites: Profil.choixDe(profil) });
     var aide = choix ? aideDuSport(s) : null, batie = aide ? construireLAide(entreeDeLAide(aide), aide) : null;
     if (!batie || batie.routines.length !== AutreSport.SEANCES_CONSEILLEES) return siUtile && changementsDuSport(s).manque ? undefined : ouvrirLeSport();
     var avant = seancesDAvantLeSport().programme, c = changementsDuSport(s), cat = catalogueIndexe(), valeur = choix.conseille || c.manque ? 'deux' : 'alleger';

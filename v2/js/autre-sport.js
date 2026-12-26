@@ -434,7 +434,7 @@
     var total = routines.reduce(function (n, r) { return n + r.exercices.reduce(function (t, l) { return t + (l.series || 0) + (l.reculs || 0); }, 0); }, 0);
     return { routines: routines, poses: c.poses, jambes: c.apres, series: total };
   }
-  // DEUX SÉANCES POUR TOUT LE CORPS : proposées à qui en a quatre ou plus, quand son sport prend les jambes. `conseille` : pas avec un seul jour de sport, ni un muscle en priorité.
+  // DEUX SÉANCES POUR TOUT LE CORPS : proposées à qui en a quatre ou plus, quand son sport prend les jambes. `conseille` : pas avec un seul jour de sport, ni une priorité (un muscle, une barre, une figure).
   var SEANCES_CONSEILLEES = 2, MINUTES_CONSEILLEES = 45, SEANCES_POUR_CHOISIR = 4;
   function choixDesSeances(sport, f) {
     if (!sport || sport.non || f.protegee || !f.dossier || !chargeLesJambes(sport.zone) || f.nombre < SEANCES_POUR_CHOISIR) return null;

@@ -125,6 +125,24 @@ describe('après la réponse, ou sur un programme neuf', () => {
   });
 });
 
+test('⚠️ DISCRIMINANT — une figure en priorité, seule, compte : les deux séances se proposent, sans être conseillées', () => {
+  const conseillee = (de) => {
+    let vue = null;
+    const quatre = ['a', 'b', 'c', 'd'].map((id) => ({ id, exercices: [] })), rien = () => {};
+    const ctx = { AutreSport: A, Modele, Profil, profil: PROFIL(de), seance: null, routinesDuProgramme: () => ({ routines: quatre }), seancesProtegees: () => false, dossierDeLaPriorite: () => 'Prog',
+      aideDuSport: () => ({}), entreeDeLAide: () => ({}), construireLAide: () => ({ routines: [{}, {}], minutes: [45, 45], jambes: 8, series: 20 }), seancesDAvantLeSport: () => ({ programme: quatre }),
+      changementsDuSport: () => ({ manque: null, seances: [], apres: 12 }), catalogueIndexe: () => CAT, minutesDites: () => '45', dureeEnMinutesDe: () => 45, titreDuSport: () => '', $: rien, fermerVoile: rien, montrerLaFeuille: rien,
+      Rendu: { rendreChoixDesSeances: (_, v) => { vue = v; } } };
+    vm.createContext(ctx);
+    vm.runInContext(extraire('reglerLesSeancesDuSport'), ctx);
+    ctx.reglerLesSeancesDuSport(A.reponse(TRAIL()));
+    return [vue.options[0].cle, vue.options[0].conseille, vue.valeur];
+  };
+  expect(conseillee({})).toEqual(['deux', true, 'deux']);
+  expect(conseillee({ figure_visee: 'muscle_up' })).toEqual(['deux', false, 'alleger']);
+  expect(conseillee({ priorites: ['dos'] })).toEqual(['deux', false, 'alleger']);
+});
+
 test('rendre un journal : les autres journaux gardent leurs changements, celui-ci se vide', () => {
   const cartes = Object.assign({ ta_priorite: { r: 'oui', cle: 'tractions', n: 1, le: JOUR, ops: [{ r: 'z', o: 1, plus: [], avant: [], moins: [], monte: [] }] } }, TRAIL({ ops: [{ r: 'a', o: 2, plus: [], avant: [], moins: [], reps: [{ s: 'squat_barre', a: 5, avant: [8, 8] }] }] }));
   const a = { id: 'a', nom: 'a', exercices: Routines.renumeroter([{ exercise_slug: 'squat_barre', series: [5, 5].map((r) => Routines.enSaisie({ type_serie: 'travail', reps_visees: r })) }]) };

@@ -6124,6 +6124,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const apres7 = await placeDe261(0, 0);
     ok('cas 7 — corriger une valeur d’un tour fait : la ligne ne bouge pas, elle reste cochée', memeY261(avant7, apres7) && avant7.haut === apres7.haut && avant7.tour === apres7.tour &&
       (await tours261())[0].lignes[0].faite, JSON.stringify([avant7, apres7]));
+    // 26/12/2026 — vider les reps d'une série validée puis quitter la case : elle garde ses reps, à l'écran et en base (« 72,5 kg × » partait).
+    const reps7 = page.locator('.bloc-seance.superset .serie[data-iexo="0"][data-iserie="0"] [data-champ="reps"] input');
+    const avantVide = await reps7.inputValue();
+    await reps7.fill(''); await reps7.evaluate((e) => e.blur()); await attendre(500);
+    ok('cas 7 — vider les reps d’une série faite ne l’enregistre pas sans reps : la case retrouve sa valeur', avantVide !== '' && (await reps7.inputValue()) === avantVide,
+      JSON.stringify([avantVide, await reps7.inputValue()]));
     await capturer261('cas7-correction');
     await finir261();
     // ── cas 8 : le triset ──

@@ -38,4 +38,8 @@ Aucune charge, aucune consigne et aucune médaille ne change : seule la place de
   « Pourquoi ? » passe à la ligne. Un superset garde sa grille.
 - Une ligne de Records qui ouvre sa séance est un vrai bouton.
 
+## Une série validée reste complète
+- Vider une case obligatoire (reps, charge, durée) d'une série validée puis quitter la case ne l'écrit plus vide : la série garde sa valeur. Pour la retirer, on la
+  décoche. La règle est celle de la validation (`Seance.casesManquantes`, lue par `casesPerdues`). Test : `tests/unit/v2-carnet-saisie-sure.test.js`.
+
 Test : `tests/unit/v2-ecrans-legers-quatre.test.js`.

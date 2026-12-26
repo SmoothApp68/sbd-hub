@@ -11375,10 +11375,17 @@
     return champs;
   }
   var correctionsRelues = false;   // des corrections viennent du disque : elles se règlent au premier dessin de la séance
+  // Les cases obligatoires que ces champs videraient sur une série validée (`Seance.casesPerdues`) : elles gardent leur valeur.
+  function casesPerduesPar(iExo, iSerie, champs) {
+    var exo = seance.exercices[iExo], g = Modele.gabaritDe(catalogueIndexe()[exo.exercise_slug]);
+    if (elastiqueDeLaGrille(exo.exercise_slug)) g = Modele.grilleElastique(g);
+    return Seance.casesPerdues(g, exo.series[iSerie], Seance.modifierSerie(seance, iExo, iSerie, champs).exercices[iExo].series[iSerie]);
+  }
   // LA SEULE SORTIE D'UNE CORRECTION RETENUE : elle pose sa question et attend, ou elle s'écrit dans la série. Rend `true` si elle s'est écrite.
   function reglerLaCorrection(iExo, iSerie) {
     var s = seance.exercices[iExo].series[iSerie], retenue = s && s.id ? correctionsRetenues[s.id] : null;
     if (!retenue) return false;
+    casesPerduesPar(iExo, iSerie, retenue).forEach(function (nom) { delete retenue[nom]; });
     // C47-1 — sa question est déjà posée (retapée, elle se retire) : elle attend sa réponse, quoi que dise l'historique d'à présent.
     if (questionsDesCorrections()[s.id]) return false;
     var q = Object.keys(retenue).length ? questionDeCorrection(iExo, iSerie, retenue) : null;
@@ -16621,6 +16628,8 @@
           await sauverSeance();
           return;
         }
+        // Une durée ou une distance vidée sur une série validée : rien ne s'écrit, la case retrouve sa valeur quand on la quitte.
+        if (enBase && casesPerduesPar(i, j, defObjet(champ, valeur)).length) { reactionPerimee = true; return; }
         seance = Seance.modifierSerie(seance, i, j, defObjet(champ, valeur));
         rafraichirConstats();
         await apresGeste({ rendre: false });

@@ -49,7 +49,7 @@ function rendre(seance, extra) {
 
 
 const vueDisques = (charge, extra) => {
-  const presents = Moteur.disquesPresentsDe({});
+  const presents = Moteur.disquesPresentsDe({ disques_absents: [1, 0.5, 0.25] });   // une salle qui a dit avoir des 25 et des 15
   const dec = (kg) => Moteur.decomposerCharge(kg, 20, presents);
   return Object.assign({
     nom: 'Squat', charge, barre: 20, decomposition: dec(charge),

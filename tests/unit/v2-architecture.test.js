@@ -1257,7 +1257,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.23 et ECRAN §7 quater.3 (H3, #371) : le tableau des records, le record de charge et la ' +
       'table par reps d’une page lisent le même périmètre — une page n’en montre jamais deux.' },
   { notion: 'l’éligibilité d’une série au max estimé (l’exercice, la série, les reps : plancher à 1 ou 2 reps, projection de 3 à 10)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'eligibilite1RM', lecteurs: ['faits.js', 'parcours.js'],
+    module: 'modele.js', fonction: 'eligibilite1RM', lecteurs: ['faits.js', 'parcours.js', 'moteur.js'],
     par: ['recordsDeLExercice'],
     parAilleurs: { 'faits.js': ['pointsDeLExercice'] },
     interditAilleurs: {
@@ -2405,26 +2405,29 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'questionDuRecord', lecteurs: ['app.js'],
     raison: 'ECRAN-SAISIE (185, cas 5) : le journal des records est immuable ; une hausse confirmée de plus de 20 % demande ' +
       'un mot de plus avant d’y entrer. La règle vit avec la vraisemblance, l’écran n’en lit que la question.' },
-  { notion: 'le max estimé d’avant la semaine de mesure (la force estimée, figée avant le premier jour)', pr: '193-U4',
-    module: 'faits.js', fonction: 'maxEstimesAvantLeTest', lecteurs: ['app.js'],
-    raison: '193-4 (MOTEUR §9.32) : la montée et les essais se calent sur le max estimé ; il se fige AVANT la semaine (sinon un essai ' +
-      'déplacerait le suivant). Un fait, une lecture de `Modele.recordsDeLExercice` ; l’écran le passe au plan, il ne calcule rien.' },
-  { notion: 'la série d’où vient le max estimé d’avant la semaine de mesure (ses reps : le défaut prudent au-delà de 5)', pr: '202-U1',
-    module: 'faits.js', fonction: 'seriesDesMaxEstimesAvantLeTest', lecteurs: ['app.js'],
-    raison: '202 (MOTEUR §9.32) : les reps de `unRM` remontent au lieu d’être jetées ; le plan et la feuille « Semaine de mesure » du Profil les ' +
+  { notion: 'le max qui règle la semaine de mesure (la force du moment, figée avant le premier jour)', pr: 'correctif 26/12/2026',
+    module: 'faits.js', fonction: 'maxDuMomentAvantLeTest', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['semaineDeTestDesEntrees', 'barresTestablesLe', 'poserLesParisDeTest', 'ouvrirSemaineDeTest'] },
+    raison: 'delta 2026-12-26-mesure-force-du-moment : la montée, les essais, la série de mesure et le pari partent de la force du moment, jamais ' +
+      'du meilleur calcul de toute la vie. Il se fige AVANT la semaine (sinon un essai déplacerait le suivant). Un fait, l’écran ne calcule rien.' },
+  { notion: 'la série d’où vient le max qui règle la semaine de mesure (ses reps : le défaut prudent au-delà de 5)', pr: 'correctif 26/12/2026',
+    module: 'faits.js', fonction: 'seriesDuMaxDuMoment', lecteurs: ['app.js'],
+    raison: '202 (MOTEUR §9.32) : les reps remontent avec le nombre ; le plan et la feuille « Semaine de mesure » du Profil les ' +
       'donnent à la MÊME règle (`Moteur.testModeParDefaut`). Un fait, jamais une règle dans l’écran.' },
+  { notion: 'la force du moment (six semaines finissant à la dernière séance ; la meilleure preuve ; à fond tient jusqu’à mieux, un raté jusqu’à aussi bien)', pr: 'correctif 26/12/2026',
+    module: 'moteur.js', fonction: 'forceDuMoment', lecteurs: ['faits.js'],
+    raison: 'delta 2026-12-26-mesure-force-du-moment : une règle, une fonction. `Modele.recordsDeLExercice(...).unRM` reste le record de toute la vie.' },
   { notion: 'le max mesuré par une semaine de mesure (prioritaire 90 jours sur l’estimation)', pr: '193-U4',
     module: 'moteur.js', fonction: 'testMesureValable', lecteurs: ['modele.js', 'faits.js'],
     parAilleurs: { 'faits.js': ['pointsDeLExercice'] },
     raison: '193-4 (MOTEUR §9.32) : `recordsDeLExercice` expose le max mesuré comme `unRM` daté « mesuré » pendant 90 jours ; la règle de ' +
       'validité est au moteur, `modele.js` la lit, l’écran montre « Max mesuré ». Jamais une ligne du journal des records. ' +
       '275 (§9.51.6.7) : la courbe montre ce même max mesuré, à part de ses points (`pointsDeLExercice`), par la même règle des 90 jours.' },
-  { notion: 'le max estimé d’avant la semaine de mesure (ce que lisent la montée, le pari et les chauffes : `unRM`, jamais le plancher)', pr: 'correctif 15/11/2026',
+  { notion: 'le meilleur max estimé d’avant la séance (ce que lisent les chauffes : `unRM`, jamais le plancher)', pr: 'correctif 15/11/2026',
     module: 'faits.js', fonction: 'maxEstimesAvantLeTest', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['e1rmsDesExercices', 'semaineDeTestDesEntrees', 'poserLesParisDeTest', 'ouvrirSemaineDeTest'] },
-    raison: 'MOTEUR §9.51.4 : le coach lit `unRM` (la meilleure projection de 3 à 10 reps, ou le max mesuré) et jamais `force` : un single ' +
-      'ou un double lourd ne pilote ni la semaine de mesure, ni le pari, ni les chauffes (I172). Les chauffes (`e1rms` du plan), la semaine de ' +
-      'test et les paris la lisent par cette seule fonction.' },
+    parAilleurs: { 'app.js': ['e1rmsDesExercices'] },
+    raison: 'MOTEUR §9.51.4 : les chauffes (`e1rms` du plan) lisent `unRM` (la meilleure projection de 3 à 10 reps, ou le max mesuré) et jamais `force` ' +
+      '(I172). Depuis le 26/12/2026, la semaine de mesure et ses paris lisent `maxDuMomentAvantLeTest`.' },
   // ── 188-1 — « TA SEMAINE ET TES ÉQUILIBRES » (MOTEUR §9.27) ──
   { notion: 'le sens d’un tirage ou d’une poussée (horizontal, vertical : le `schema_mouvement` du catalogue)', pr: '188-U1',
     module: 'modele.js', fonction: 'sensDuMouvement', lecteurs: ['equilibres.js'],
@@ -2472,10 +2475,10 @@ const NOTIONS = [
     raison: 'Le cran de la consigne, du test, de la réaction, de la reprise, du calage, du dépassement, du hors-palier et des ' +
       'chauffes est LE MÊME pas de barre ; l’écran du questionnaire l’appelle pour la charge de départ au lieu d’un 2,5 écrit à ' +
       'part. Un nombre de plus (un 2,5 dans un autre fichier) dirait deux crans pour la même barre.' },
-  { notion: 'la lecture du plus petit disque par le moteur (branchée par l’app au démarrage)', pr: '190-U1',
-    module: 'moteur.js', fonction: 'brancherPlusPetitDisque', lecteurs: ['app.js'],
-    raison: 'Le moteur ne lit pas le profil : l’app lui branche UNE lecture (`Profil.plusPetitDisqueDe`), appelée à chaque calcul, ' +
-      'si bien que le profil à jour est toujours celui qui décide du pas de la barre.' },
+  { notion: 'la lecture des disques de la salle par le moteur (branchée par l’app au démarrage)', pr: '190-U1',
+    module: 'moteur.js', fonction: 'brancherDisquesDeLaSalle', lecteurs: ['app.js'],
+    raison: 'Le moteur ne lit pas le profil : l’app lui branche UNE lecture (`Profil.salleDe`), appelée à chaque calcul : le pas de la barre ' +
+      '(`plusPetitDisquePresent`) et la dégressive (`disquesPresentsDe`) lisent la même salle que la feuille « Disques » (26/12/2026).' },
   { notion: 'la lecture de la barre de la salle par le moteur (branchée par l’app au démarrage)', pr: 'correctif 20/11/2026',
     module: 'moteur.js', fonction: 'brancherBarreDeLaSalle', lecteurs: ['app.js'],
     raison: 'La barre vide des chauffes est celle de la salle (`ma_salle.barre_kg`) : le moteur ne lit pas le profil, l’app lui branche ' +
@@ -2489,13 +2492,13 @@ const NOTIONS = [
   // ── 205 — « MES DISQUES » : LE PLUS PETIT DISQUE PRÉSENT donne le cran de la barre (MOTEUR §10.2) ──
   { notion: 'le plus petit disque PRÉSENT de la salle (disques_absents, à défaut l’ancien plus_petit_disque)', pr: '205-U1',
     module: 'moteur.js', fonction: 'plusPetitDisquePresent', lecteurs: ['profil.js', 'questionnaire.js'],
-    raison: 'Le cran de la barre (190) a UNE source : `Profil.plusPetitDisqueDe` (branchée au moteur) et le questionnaire (charge de ' +
+    raison: 'Le cran de la barre (190) a UNE source : le moteur (salle branchée) et le questionnaire (charge de ' +
       'départ, récapitulatif) l’appellent toutes deux ici ; aucun autre fichier ne relit `ma_salle.plus_petit_disque` ni `disques_absents` ' +
       'pour décider.' },
   { notion: 'les disques présents d’une salle (les 10 disques standard moins ceux qu’elle n’a pas)', pr: '205-U1',
     module: 'moteur.js', fonction: 'disquesPresentsDe', lecteurs: ['profil.js'],
     raison: 'La feuille « Disques » et les puces de Ma salle lisent la même liste de disques présents.' },
-  { notion: 'les disques absents d’une salle (déclarés, déduits de l’ancien disque, ou le défaut 1 / 0,5 / 0,25)', pr: '205-U1',
+  { notion: 'les disques absents d’une salle (déclarés, déduits de l’ancien disque, ou le défaut 25 / 15 / 1 / 0,5 / 0,25)', pr: '205-U1',
     module: 'moteur.js', fonction: 'disquesAbsentsDe', lecteurs: ['profil.js'],
     raison: 'Le geste d’une puce (griser, rendre) part de la même lecture que le cran de la barre.' },
   { notion: 'le poids de la barre de la salle (20 kg sans réponse)', pr: '205-U1',

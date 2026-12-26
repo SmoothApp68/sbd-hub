@@ -142,7 +142,7 @@
   function sectionIntention(profil, ecrire) {
     var intention = (profil && profil.intention) === 'entretien' ? 'entretien' : 'progresser';
     return {
-      titre: 'POURQUOI',
+      titre: 'Le coach',
       segment: {
         options: INTENTIONS,
         valeur: intention,
@@ -238,7 +238,7 @@
     if (intention === 'entretien') return null;
     var cle = rythmeDe(profil);
     return {
-      titre: 'MON RYTHME',
+      titre: 'Mon rythme',
       segment: {
         options: RYTHMES,
         valeur: cle,
@@ -736,7 +736,7 @@
     var p = profil || {};
     var valeur = PHASES_EN_BASE.indexOf(p.phase) >= 0 ? p.phase : 'inconnue';
     return {
-      titre: 'MA PHASE',
+      titre: 'Ma phase',
       aide: 'Ce que tu vises en ce moment. Je l’enregistre avec chaque séance.',
       segment: {
         options: PHASES,
@@ -757,6 +757,11 @@
       // 256 (D5) — une phase posée sans date de début n'a pas de « Depuis… » : jamais le mot « null », et pas de pied du tout s'il est vide.
       pied: [PHASES_EN_BASE.indexOf(p.phase) >= 0 ? depuisPhase(p) : LIBELLE_PHASE_VIDE, note].filter(Boolean).join(' ') || null
     };
+  }
+
+  // La ligne d'un réglage à choix (le coach, mon rythme, ma phase) : son titre, le choix du moment. Toucher ouvre la section entière.
+  function ligneDuReglage(section, ouvrir) {
+    return { libelle: section.titre, valeur: libelleDe(section.segment.options, section.segment.valeur), facultatif: true, surChoix: ouvrir };
   }
 
   // `profiles_rythme_borne` : 1 à 14 séances, 10 à 300 minutes. Les durées
@@ -2405,7 +2410,10 @@
   // « Je ne sais pas » (`inconnu`) quand rien n'est déclaré.
   var LIGNES_MATERIEL = {
     disques: { titre: 'Mes disques', multiple: true,
-      aide: 'Touche un disque que ta salle n’a pas pour le griser. Le plus petit qui reste donne le cran de ta barre ; sans réponse, je suppose 1,25 kg.' },
+      // Ce que je suppose sans réponse se lit dans le moteur (`disquesPresentsDe`), jamais recopié.
+      aide: function () {
+        return 'Allume les disques de ta salle, grise les autres. Le plus petit donne le cran de ta barre. Sans réponse, je suppose ' + racine.THModele.kgListe(racine.THMoteur.disquesPresentsDe(null)) + '.';
+      } },
     barre_kg: { titre: 'Ma barre', unite: 'kg',
       aide: 'Le poids de la barre sert à la feuille « Disques » ; 20 kg sans réponse.' },
     barre_traction: { titre: 'Une barre de traction',
@@ -2434,7 +2442,7 @@
   function lignesMateriel(brouillon) {
     return ['disques', 'barre_kg', 'barre_traction'].map(function (cle) {
       var l = LIGNES_MATERIEL[cle];
-      var r = { cle: cle, titre: l.titre, aide: l.aide, options: optionsDeLaLigne(cle) };
+      var r = { cle: cle, titre: l.titre, aide: typeof l.aide === 'function' ? l.aide() : l.aide, options: optionsDeLaLigne(cle) };
       // 205 — les disques : des puces à choix multiple, allumées = PRÉSENTS (un disque gris est un disque que la salle n'a pas).
       if (cle === 'disques') { r.multiple = true; r.absence = true; r.valeurs = racine.THMoteur.disquesPresentsDe(brouillon); }   // 215 : une puce éteinte dit « absent »
       else r.valeur = valeurDeLaLigne(brouillon, cle);
@@ -2464,11 +2472,7 @@
     }
     return b;
   }
-  // Les lecteurs : le plus petit disque (kg par côté) ou `null` ; la barre de traction (`true`, `false`) ou `null` (inconnue).
-  function plusPetitDisqueDe(profil) {
-    // 205 — LE PLUS PETIT DISQUE PRÉSENT : la fonction unique est celle du moteur (`plusPetitDisquePresent`).
-    return racine.THMoteur.plusPetitDisquePresent(salleDe(profil));
-  }
+  // La barre de traction (`true`, `false`) ou `null` (inconnue) : `barreTractionDe`. Le plus petit disque se lit dans le moteur (`plusPetitDisquePresent`).
   // 205 — le poids de la barre (20 kg sans réponse) et les disques présents, lus sur la salle du profil.
   function barreDe(profil) { return racine.THMoteur.barreDeLaSalle(salleDe(profil)); }
   function disquesPresentsDuProfil(profil) { return racine.THMoteur.disquesPresentsDe(salleDe(profil)); }
@@ -3131,7 +3135,7 @@
     if (v.code !== 'libre' && v.code !== 'inconnu') manques.pseudo = v.message || 'Choisis un pseudo.';
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) manques.email = email ? 'Cette adresse n’est pas complète.' : 'Écris ton e-mail.';
     if (!mdpValide(e.mdp)) manques.mdp = AIDE_MDP;
-    if (e.age18 !== true) manques.age18 = 'Coche la case : Trainbase est réservé aux 18 ans et plus.';   // 212 : obligatoire à l'inscription seulement
+    if (e.age18 !== true) manques.age18 = 'Coche la case : TrainBase est réservé aux 18 ans et plus.';   // 212 : obligatoire à l'inscription seulement
     return manques;
   }
 
@@ -3220,7 +3224,7 @@
     initiale: initiale,
     age: age,
     sousTitre: sousTitre,
-    apercuDeMonProfil: apercuDeMonProfil, vueDesChiffres: vueDesChiffres, SEMAINES_DU_GRAPHIQUE: SEMAINES_DU_GRAPHIQUE, MODES_DU_GRAPHIQUE: MODES_DU_GRAPHIQUE,
+    apercuDeMonProfil: apercuDeMonProfil, ligneDuReglage: ligneDuReglage, vueDesChiffres: vueDesChiffres, SEMAINES_DU_GRAPHIQUE: SEMAINES_DU_GRAPHIQUE, MODES_DU_GRAPHIQUE: MODES_DU_GRAPHIQUE,
     statsDe: statsDe,
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
@@ -3261,7 +3265,7 @@
     PHRASE_SALLE: PHRASE_SALLE,
     salleValide: salleValide, salleDe: salleDe, brouillonSalle: brouillonSalle, // 190 — le plus petit disque et la barre de traction.
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
-    lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, plusPetitDisqueDe: plusPetitDisqueDe, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
+    lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
     demandeDesBarresParalleles: demandeDesBarresParalleles, enSalle: enSalle,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.

@@ -5315,7 +5315,7 @@
     phraseDuMeilleur: phraseDuMeilleur,
     optionsDeRecord: optionsDeRecord,
     recordsDeLExercice: recordsDeLExercice,
-    eligibilite1RM: eligibilite1RM,
+    eligibilite1RM: eligibilite1RM, exerciceAUnMax: exerciceAUnMax,
     modeDeReps: modeDeReps,
     phraseDeFenetre: phraseDeFenetre,
     libelleDeForce: libelleDeForce,

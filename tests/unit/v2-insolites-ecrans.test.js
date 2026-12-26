@@ -13,7 +13,7 @@ const T = require('../../v2/js/insolites-textes.js');
 const { bac } = require('./aide-bac-app.js');
 
 const FONCTIONS = ['relireInsolites', 'garderInsolites', 'insolitesEnFile', 'envoyerInsolites', 'poserInsolites', 'marquerLus', 'gagnerLesInsolites', 'texteInsolite', 'insoliteDuRecap',
-  'insoliteDuGroupe', 'ouvrirInsolites', 'insolitesPermis', 'collectionDesInsolites', 'motDeLaPorteInsolites', 'motDeLaTuileNiveau', 'rendreInsolites', 'dessinerInsolites', 'retournerLaCarte', 'ouvrirLaCarte',
+  'insoliteDuGroupe', 'ouvrirInsolites', 'insolitesPermis', 'collectionDesInsolites', 'motDeLaPorteInsolites', 'cartesARetourner', 'rendreInsolites', 'dessinerInsolites', 'retournerLaCarte', 'ouvrirLaCarte',
   'ouvrirFicheInsolite', 'rendreCompteur', 'nomsDesTitres', 'nomDuTitrePorte', 'motDeLaPorteTitres', 'compterLesTitres', 'poserLesTitres', 'rendreTitres', 'dessinerTitres',
   'choisirLeTitre', 'publierJeu', 'horsDuMateriel'];
 const FICHES = require('./fixtures/catalogue-insolites.json'), INDEX = {};   // le vrai catalogue, les colonnes que les règles lisent
@@ -237,9 +237,9 @@ describe('la collection', () => {
   test('les mots des portes de l’accueil', () => {
     expect(ouvrir().api.motDeLaPorteInsolites()).toBe('4 à retourner');
     // 25/12/2026 — la tuile « Niveau » du Profil le dit aussi, dès le premier écran.
-    expect(ouvrir().api.motDeLaTuileNiveau()).toBe('4 cartes à retourner');
-    expect(app({ local: { insolites: [ligne('bof')] } }).api.motDeLaTuileNiveau()).toBe('1 carte à retourner');
-    expect(app({ local: { insolites: [ligne('bof', true)] } }).api.motDeLaTuileNiveau()).toBe('Mon niveau, mes succès');
+    expect(ouvrir().api.cartesARetourner()).toBe('4 cartes à retourner');
+    expect(app({ local: { insolites: [ligne('bof')] } }).api.cartesARetourner()).toBe('1 carte à retourner');
+    expect(app({ local: { insolites: [ligne('bof', true)] } }).api.cartesARetourner()).toBe(null);
     expect(app({ local: { insolites: [ligne('bof', true)], insolitesLus: true, sallesPerso: [] }, corpus: () => ({ catalogue: () => ({}) }) }).api.motDeLaPorteInsolites()).toBe('1 sur 35');   // pas de catalogue : tout
     expect(app({ local: { insolites: [ligne('titre_lourde'), ligne('bof')] } }).api.motDeLaPorteTitres(ETAT)).toBe('1 nouveau');
     expect(app({ local: { insolites: [ligne('titre_lourde'), ligne('titre_reps')] } }).api.motDeLaPorteTitres(ETAT)).toBe('2 nouveaux');

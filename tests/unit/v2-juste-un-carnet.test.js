@@ -183,7 +183,7 @@ describe('60-1 — le profil : « Juste un carnet »', () => {
 
   test('l’aide dit ce que fait le carnet, et seulement ça', () => {
     const s = Profil.sectionIntention({ intention: 'entretien' }, () => {});
-    expect(s.titre).toBe('POURQUOI');
+    expect(s.titre).toBe('Le coach');
     expect(s.segment.valeur).toBe('entretien');
     expect(s.note.fort + ' ' + s.note.reste).toBe(
       'Je me tais : aucune proposition, aucune phrase. Tes séries restent pré-remplies avec ta routine et ta dernière séance.');

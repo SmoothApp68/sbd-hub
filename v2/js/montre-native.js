@@ -17,7 +17,7 @@
   var QUESTION = 'intent://montre#Intent;scheme=trainbase;package=app.trainbase;end';   // `PermissionMontre.java`
   var ETATS = { eteint: 'eteint', recherche: 'connexion', direct: 'direct', coupe: 'coupe' };
   var RAISONS = {
-    permission: 'Android n’autorise pas Trainbase à chercher ta montre. Tu peux l’autoriser dans les réglages du téléphone, « Appareils à proximité ».',
+    permission: 'Android n’autorise pas TrainBase à chercher ta montre. Tu peux l’autoriser dans les réglages du téléphone, « Appareils à proximité ».',
     bluetooth: 'Le Bluetooth du téléphone est éteint.'
   };
 

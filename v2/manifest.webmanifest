@@ -1,7 +1,7 @@
 {
-  "name": "Trainbase",
-  "short_name": "Trainbase",
-  "description": "Trainbase — ton carnet de musculation",
+  "name": "TrainBase",
+  "short_name": "TrainBase",
+  "description": "TrainBase — ton carnet de musculation",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -3,10 +3,10 @@
   var $ = function (i) { return document.getElementById(i); }, C = $('c'), zone = $('zone'), cadre = $('cadre'), CH = Film.CHAPITRES, D = Film.DUREE;
   var t = 0, joue = false, lance = false, export_ = false, echelle = Math.min(window.devicePixelRatio || 1, 2), avant = 0, tour = 0, elan = 0, raf = 0;
   var calme = matchMedia('(prefers-reduced-motion: reduce)').matches, ici = -1, traits = [];
-  var ctx = null, piste = null, source = null, son = false, gain = null, debut = 0, verrou = null, images = 0, temps = 0, lents = 0, tranche = [], chocs = 0, leger = false, fondu = 0, entree = null;
+  var ctx = null, piste = null, source = null, son = false, gain = null, debut = 0, verrou = null, images = 0, temps = 0, lents = 0, tranche = [], chocs = 0, leger = false, baisse = false, aise = false, vu = 0, fondu = 0, entree = null;
   CH.forEach(function () { var i = document.createElement('i'), b = document.createElement('b'); i.appendChild(b); $('barres').appendChild(i); b.className = 'trait'; traits.push(b); });
   function chapitre(x) { for (var k = CH.length - 1; k > 0; k--) if (x >= CH[k].de) return k; return 0; }
-  function tailler() { var r = cadre.getBoundingClientRect(); Film.taille(r.width * echelle, r.height * echelle); }
+  function tailler() { var r = cadre.getBoundingClientRect(); Signature.boutons = (parseFloat(getComputedStyle($('fin')).paddingBottom) + 54 + 20) / r.height; Film.taille(r.width * echelle, r.height * echelle); }
   // les séries hors du tonnage (`FAITS.tete.note`) : dites par l'écran des tonnes, jamais dans l'image ni la vidéo partagées
   var TONNES = CH.filter(function (c) { return c.cle === 'tonnes'; })[0]; $('note').textContent = FAITS.tete.note || '';
   function traitsDe(x) { $('note').hidden = !FAITS.tete.note || !TONNES || x < TONNES.de + .6 || x >= TONNES.a; CH.forEach(function (c, k) { traits[k].style.transform = 'scaleX(' + Math.max(0, Math.min(1, (x - c.de) / (c.a - c.de))) + ')'; }); }
@@ -14,25 +14,38 @@
   // ── L'ESSAI DE VITESSE, toile cachée (film.css) : ses images clignotaient sur le téléphone avant le bouton « Lancer » (Aurélien, 25/12/2026). La toile ne se montre qu'avec la première
   //    image du film (`montrer`). Avant de montrer quoi que ce soit, quelques images des scènes les plus lourdes, vraiment dessinées. Trop lent : l'image se réduit, puis
   //    les disques s'allègent ; toujours trop lent, l'app joue le bilan d'avant (`repli`). En cours de film, la même porte (`mesurer`).
+  //    On mesure un DÉBIT, comme pendant le film : plusieurs images de suite, une seule attente à la fin, moins une image seule. Attendre après chaque image laisse la carte graphique s'endormir entre deux : un vrai
+  //    téléphone y mettait 48 ms, et jouait le même film à 59 images par seconde (Aurélien, 26/12/2026).
   //    Chaque image rend la main (« Fermer » répond), et un appareil que ni la finesse ni l'allègement ne peuvent sauver s'arrête à la première mesure.
   function montrer() { Film.dessiner(CH[0].photo); C.style.visibility = 'visible'; }
-  var ESSAI = REGLAGES.essai === true, PLANCHER = .9, VISE = 26, LIMITE = 42, GAIN_ALLEGE = 3, perdu = false, repliDit = false, vitesse = 0;
+  var ESSAI = REGLAGES.essai === true, PLANCHER = .9, NETTE = 1.3, VISE = 17, LIMITE = 42, lourdes = null, GAIN_ALLEGE = 3, perdu = false, repliDit = false, vitesse = 0;
   function repli(raison) { if (repliDit) return; repliDit = true; joue = false; taire(); versLApp('repli', { raison: raison, cle: lance ? CH[chapitre(t)].cle : null }); }
   function souffler() { return new Promise(function (ok) { setTimeout(ok, 0); }); }
   async function coutDUneImage() {
-    var px = new Uint8Array(4), T = Film.ESSAI, durees = [], lire = function () { var gl = Film.K.R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
-    Film.dessiner(T[0]); lire();   // la première prépare les textures et les programmes : elle ne compte pas
-    for (var i = 0; i < T.length; i++) { await souffler(); var h = performance.now(); Film.dessiner(T[i]); lire(); durees.push(performance.now() - h);
-      // la même scène, déjà préparée : son coût est le vrai. Au-delà de tout ce que la finesse et l'allègement peuvent rendre, inutile de mesurer le reste
-      if (!i && durees[0] > LIMITE * GAIN_ALLEGE * Math.pow(Math.max(1, echelle / PLANCHER), 2)) { perdu = true; return durees[0]; } }
-    return durees.sort(function (a, b) { return a - b; })[durees.length - 2];   // l'avant-dernière : le film doit tenir dans ses moments lourds
+    var px = new Uint8Array(4), suite = function (de, n) { var h = performance.now(), gl = Film.K.R.getContext(); for (var k = 0; k < n; k++) Film.dessiner(de + k / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - h; };
+    // une image, réveil compris ; celle d'avant prépare les textures et les programmes de la scène : elle ne compte pas
+    var seule = async function (x) { await souffler(); suite(x, 1); await souffler(); return suite(x, 1); };
+    if (!lourdes) {   // le premier tour classe les scènes ; les deux plus lourdes suffisent ensuite
+      for (var T = Film.ESSAI, s = [], i = 0; i < T.length; i++) { var c = await seule(T[i]); s.push([c, T[i]]);
+        // au-delà de tout ce que la finesse et l'allègement peuvent rendre, inutile de mesurer le reste
+        if (c > LIMITE * GAIN_ALLEGE * Math.pow(Math.max(1, echelle / PLANCHER), 2)) { perdu = true; return c; } }
+      s.sort(function (a, b) { return b[0] - a[0]; }); lourdes = [s[0][1], s[1][1]]; }
+    // le débit : la suite moins l'image seule, le réveil ne compte donc plus
+    var debits = []; for (var k = 0; k < 2; k++) { var un = await seule(lourdes[k]), n = Math.max(3, Math.min(10, Math.round(300 / un))); await souffler(); debits.push(Math.max(0, suite(lourdes[k], n) - un) / (n - 1)); }
+    return Math.min(debits[0], debits[1]);   // le moins lourd des deux : un à-coup sur une seule scène ne décide de rien
+  }
+  // UN CRAN DE MOINS, le même avant et pendant le film : l'image se réduit tant qu'elle reste nette, puis les disques s'allègent, et la finesse ne descend plus bas qu'en dernier. `false` : plus rien à rendre
+  function rendreUnCran(part) {
+    var bas = leger ? PLANCHER : NETTE;
+    if (echelle > bas) { echelle = Math.max(bas, echelle * part); tailler(); return true; }
+    if (!leger) { leger = true; Film.alleger(); return true; }
+    return false;
   }
   async function eprouver() {
     if (calme) return true; vitesse = await coutDUneImage();
-    while (!perdu && vitesse > VISE && echelle > PLANCHER) { echelle = Math.max(PLANCHER, echelle * .8); tailler(); vitesse = await coutDUneImage(); }
-    if (!perdu && vitesse > VISE) { leger = true; Film.alleger(); vitesse = await coutDUneImage(); }
+    while (!perdu && vitesse > VISE && rendreUnCran(Math.max(.6, Math.min(.9, Math.sqrt(VISE / vitesse))))) vitesse = await coutDUneImage();
     if (perdu && ESSAI) { echelle = Math.min(echelle, PLANCHER); tailler(); leger = true; Film.alleger(); }
-    return vitesse <= LIMITE || ESSAI;
+    return (!perdu && vitesse <= LIMITE) || ESSAI;
   }
 
   // ── le son suit l'horloge du film ──
@@ -46,13 +59,17 @@
     raf = 0; if (!joue || export_) return; var dt = Math.min(.1, (n - avant) / 1000); avant = n;
     if (calme) { images = 0; t += dt * 1.35; var k = chapitre(t); if (k !== ici) { ici = k; C.style.opacity = 0; fondu = setTimeout(function () { Film.dessiner(CH[k].photo); C.style.opacity = 1; }, 300); } traitsDe(t); if (t >= D) return finir(); return demander(); }
     if (source && ctx.state === 'running') t = Math.max(t, ctx.currentTime - debut); else t += dt; if (Math.abs(elan) > .0005) { tour += elan; elan *= .93; } if (!doigt) tour *= .975; Film.regard.x = tour; Film.regard.y = 0;
-    var x = Math.min(t, D); Film.dessiner(x); traitsDe(x); vibrer(x); mesurer(dt); if (t >= D) return finir(); demander();
+    var x = Math.min(t, D); affiner(x); mesurer(dt); Film.dessiner(x); traitsDe(x); vibrer(x); if (t >= D) return finir(); demander();
   }
   function demander() { if (!raf) raf = requestAnimationFrame(boucle); }
+  // toujours AVANT le dessin : retailler vide la toile
   function mesurer(dt) {
     images++; temps += dt; tranche.push(dt); if (tranche.length < 45) return; var m = tranche.slice().sort(function (a, b) { return a - b; })[30]; tranche = [];
-    if (m > .0215 && echelle > .9) { echelle = Math.max(.9, echelle * .84); tailler(); } else if (m > .03 && !leger) { leger = true; Film.alleger(); } else if (m > .045 && ++lents >= 3 && !ESSAI) repli('lent');
+    if (m > .0215) { baisse = true; if (!rendreUnCran(.84) && m > .045 && ++lents >= 3 && !ESSAI) repli('lent'); }
+    else aise = m < .0185;
   }
+  // l'essai s'est trompé dans l'autre sens : l'image est floue alors que tout tient. Elle remonte d'un cran au changement d'écran, jamais après une seule baisse
+  function affiner(x) { var k = chapitre(x); if (k === vu) return; vu = k; if (aise && !baisse && echelle < NETTE) { echelle = Math.min(NETTE, echelle * 1.25); tailler(); tranche = []; aise = false; } }
   function vibrer(x) { var c = Film.CHOCS[chocs]; if (c && x > c[0]) { chocs++; if (x < c[0] + .2) try { navigator.vibrate && navigator.vibrate(c[1] > .3 ? 45 : 25); } catch (e) { /* refusé par le navigateur */ } } }
   function lire() { if (joue || export_) return; joue = true; avant = performance.now(); veiller(true); demander(); jouerLeSon(); }
   function pause() { joue = false; taire(); clearTimeout(fondu); veiller(false); }
@@ -60,7 +77,7 @@
   function veiller(oui) { if (!oui) { if (verrou) { verrou.release().catch(function () { /* déjà rendu */ }); verrou = null; } return; } if (verrou || !navigator.wakeLock) return; navigator.wakeLock.request('screen').then(function (v) { if (joue || export_) { verrou = v; v.addEventListener('release', function () { verrou = null; }); } else v.release(); }).catch(function () { /* refusé */ }); }
   function aller(x) { t = Math.max(0, Math.min(D - .05, x)); ici = -1; tranche = []; chocs = Film.CHOCS.filter(function (c) { return c[0] < t; }).length; $('fin').hidden = true; $('haut').hidden = false; if (joue) jouerLeSon(); else lire(); }
   function finir() { joue = false; taire(); veiller(false); traitsDe(D); $('haut').hidden = true; $('fin').hidden = false;
-    if (!ESSAI) return; var ips = temps ? Math.round(images / temps) : 0, L = Film.L(); $('mesure').textContent = 'Essai : ' + ips + ' images par seconde, ' + L[0] + ' × ' + L[1] + ', ' + Math.round(vitesse) + ' ms au départ.' + (vitesse > LIMITE || lents >= 3 ? ' Trop lent : l’app montrerait l’ancien bilan.' : ''); }
+    if (!ESSAI) return; var ips = temps ? Math.round(images / temps) : 0, L = Film.L(); $('mesure').textContent = ips + ' images/s · ' + L[0] + ' × ' + L[1] + (leger ? ' allégé' : '') + ' · ' + Math.round(vitesse) + ' ms' + (perdu || vitesse > LIMITE || lents >= 3 ? ' · trop lent' : ''); }
 
   // ── les gestes : toucher, maintenir, glisser ──
   var doigt = null, minuteur = 0;

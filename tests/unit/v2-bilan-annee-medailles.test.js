@@ -219,7 +219,7 @@ describe('faits.salleDeLaScene — la salle d’une scène (barre, disques prés
       .toEqual({ kind: 'barre', barre: 15, disques: [10, 5, 2.5, 1.25] });
     const defaut = f.salleDeLaScene(vide, {}, 'squat_barre', [100], AUJ);
     expect(defaut.barre).toBe(20);
-    expect(defaut.disques).toEqual([25, 20, 15, 10, 5, 2.5, 1.25]);
+    expect(defaut.disques).toEqual([20, 10, 5, 2.5, 1.25]);
   });
   test('le lest : les disques présents, sans barre', () => {
     expect(f.salleDeLaScene(vide, BASIC_FIT, 'dips_lestes', [20, 30], AUJ)).toEqual({ kind: 'lest', disques: [20, 10, 5, 2.5, 1.25] });

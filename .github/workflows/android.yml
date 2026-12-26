@@ -1,6 +1,6 @@
 name: App Android
 
-# Construit le fichier Android de Trainbase (dossier android/), NON signé : aucune clé, aucun secret ici.
+# Construit le fichier Android de TrainBase (dossier android/), NON signé : aucune clé, aucun secret ici.
 # La signature se fait chez Aurélien (android/LISEZ-MOI.md).
 on:
   pull_request:

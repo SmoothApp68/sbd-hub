@@ -123,7 +123,7 @@ async function reposDirect(ctx, base) {
   await page.waitForTimeout(1500);
   verifier((await ordres('poser')).length === 1, '+15 s sur la carte : la page suit, sans renvoyer l’heure', JSON.stringify(await ordres('poser')));
   await page.evaluate(() => { window.__enveloppe.raison = 'interdit'; window.__enveloppe.dire(); });
-  verifier(await attendre(page, '#repos-seance', 'Android bloque les notifications de Trainbase.*Régler.*Fermer'), 'Android refuse : la séance dit pourquoi, avec « Régler »', await texte(page, '#repos-seance'));
+  verifier(await attendre(page, '#repos-seance', 'Android bloque les notifications de TrainBase.*Régler.*Fermer'), 'Android refuse : la séance dit pourquoi, avec « Régler »', await texte(page, '#repos-seance'));
   if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, '7-repos-explique.png') });
   await page.locator('#repos-seance button', { hasText: 'Fermer' }).click();
   await page.waitForTimeout(1500);

@@ -236,7 +236,7 @@
     if (vue.bilan.periode.type === 'mois') return ecransDuMois(vue);
     var b = vue.bilan, p = b.periode, out = [];
     var cmp = b.versus;
-    out.push({ cle: 'ouverture', d: 4480, lab: 'Trainbase', chiffre: { v: p.libelle, craie: true },
+    out.push({ cle: 'ouverture', d: 4480, lab: 'TrainBase', chiffre: { v: p.libelle, craie: true },
                titre: titreDeLAnnee(vue), note: 'Ça défile seul. Garde le doigt posé pour lire.' });
     if (b.vide) {
       out.push({ cle: 'vide', d: 0, lab: 'Ton année ' + p.libelle, titre: 'Aucune série de travail ' + nommee(vue) + '.' });
@@ -393,7 +393,7 @@
     };
     var out = { contenu: [], ouverture: null, corps: [], winter: null, plaque: null, sousPlancher: false };
     if (b.vide) return out;
-    out.ouverture = de('ouverture', { phrase: titreDeLAnnee(vue) }, { lab: 'Trainbase', chiffre: { v: an, craie: true }, titre: titreDeLAnnee(vue) });
+    out.ouverture = de('ouverture', { phrase: titreDeLAnnee(vue) }, { lab: 'TrainBase', chiffre: { v: an, craie: true }, titre: titreDeLAnnee(vue) });
 
     // Le fait de tête. tonnes : l'objet de l'échelle (BILANS-V2 §1.2) ; sous 2 t, pas d'objet, pas d'écran. Au poids du corps : les reps enchaînées
     // (§2.1), un écran de texte.
@@ -622,7 +622,7 @@
         pl.appendChild(lg);
       }
       var pied = el('div', 'pied');
-      pied.appendChild(el('span', null, 'Trainbase'));
+      pied.appendChild(el('span', null, 'TrainBase'));
       pied.appendChild(el('span', null, e.plaque.pied || 'Ton année ' + e.plaque.an));
       pl.appendChild(pied);
       s.appendChild(pl);
@@ -954,9 +954,9 @@
         ecrire(e.pdc.map(function (x) { return x.n + ' ' + x.v; }).join(' · '), 800, 50, PALETTE.craie, 1.4);
       }
     }
-    // 226 — la marque se lit : Trainbase en clair, la période en gris.
+    // 226 — la marque se lit : TrainBase en clair, la période en gris.
     ctx.font = police(800, 46); ctx.fillStyle = PALETTE.craie;
-    ctx.fillText('Trainbase', X, IMG_H - 110);
+    ctx.fillText('TrainBase', X, IMG_H - 110);
     ctx.font = police(600, 36); ctx.fillStyle = PALETTE.cendre;
     ctx.textAlign = 'right'; ctx.fillText(an, X + L, IMG_H - 110); ctx.textAlign = 'left';
   }
@@ -1047,7 +1047,7 @@
     if (!liens) return envoyerLeFichier(blob, nom, titre);
     var invite = false, manque = false, seul = phrase + '\n' + liens.general;
     var mot = pour !== 'ami' ? seul : function () {
-      return liens.inviter().then(function (l) { invite = true; return phrase + ' Je t’invite sur Trainbase :\n' + l; }, function () { manque = true; return seul; });
+      return liens.inviter().then(function (l) { invite = true; return phrase + ' Je t’invite sur TrainBase :\n' + l; }, function () { manque = true; return seul; });
     };
     var suivre = function (r) {
       if (invite && r.issue === 'partage') liens.partie();

@@ -668,7 +668,7 @@ Maquette : `maquette-demander-au-coach-v1.html` (elle fait foi pour les textes).
   éteint et la ligne dit « Demande le réseau ».
 - **L'accord**, la première fois seulement : ce qui part (la question et la consigne de l'exercice, chez Anthropic, aux États-Unis),
   ce qui ne part pas (nom, pseudo, date ; une douleur), « La réponse explique la consigne ; elle ne la change jamais », et
-  « Tes questions sont gardées 30 jours chez Trainbase, sans lien avec ton compte, pour améliorer les réponses. » « J'ai compris, continuer » écrit
+  « Tes questions sont gardées 30 jours chez TrainBase, sans lien avec ton compte, pour améliorer les réponses. » « J'ai compris, continuer » écrit
   `profiles.assistant_accord_a` (par le chemin du profil) ; « Pas maintenant » ne fait rien.
 - **La conversation** : trois questions toutes prêtes selon l'état de la ligne (un test, une garde, une reprise, `salle_max`…),
   ou la sienne (500 caractères) ; une réponse de trois phrases au plus, avec la mention « Rédigé par une IA à partir de la
@@ -4152,7 +4152,7 @@ Aucune décision du coach ne change, aucun invariant.
 - **La réponse ne ramène plus l'écran du chat** (APP3-3) : elle rejoint toujours le fil, l'écran ne se dessine que si le chat est encore affiché.
 - **Ce qui part** (IA-2) : la phrase épurée et, des exercices faits, SEULEMENT ceux qu'elle cite (`exercicesCites` : la recherche du catalogue, noms alternatifs communs
   compris ; un mot de matériel ne cite rien). L'historique entier ne part plus. L'accord devient : « Tes phrases partent chez un service d’IA (Anthropic) pour être comprises,
-  avec les exercices que tu cites, sans ton nom ni ton compte. Rien n’est gardé dans Trainbase, Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé. »
+  avec les exercices que tu cites, sans ton nom ni ton compte. Rien n’est gardé dans TrainBase, Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé. »
   La page Confidentialité nomme les deux fonctions, ce qui part et la durée.
 - **Le réseau** (REN1-8, IA-6) : le champ s'éteint et se rallume avec le réseau ; sans réseau, la phrase reste dans le champ. Un réseau qui se tait est abandonné après 30 s
   (`Assistant.DELAI_MS`, plus que les 20 s du modèle), pour « Demander » comme pour « Parler ».

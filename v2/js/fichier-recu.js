@@ -1,4 +1,4 @@
-// Le fichier reçu du menu « Partager » d'Android (23/12/2026) : Hevy exporte, la personne touche Trainbase, l'import s'ouvre.
+// Le fichier reçu du menu « Partager » d'Android (23/12/2026) : Hevy exporte, la personne touche TrainBase, l'import s'ouvre.
 //
 // Android poste le fichier sur `/partage` ; le service worker (`recevoirPartage`) le range dans SON cache, puis ouvre l'app. Ce module le
 // lit et l'oublie. Il ne décide rien : l'import et son aperçu sont ceux de `importhevy.js`, rien ne s'enregistre sans la personne.

@@ -92,6 +92,7 @@ function motsDeLaPhrase(attendu) {
   a.phrase = a.phrase.replace(/^Tes six derniers mois/, 'Tes 6 derniers mois');
   const lev = a.zones.filter((z) => z.zone === a.levier)[0];
   if (lev && lev.verdict !== '↑' && lev.verdict !== '↗') a.phrase = a.phrase.replace(' : ce qui avance le plus lentement.', ' : le moins bien des groupes.');
+  delete a.levier;   // 26/12/2026 : la phrase le dit, plus rien d'autre ne le lit
   return a;
 }
 
@@ -169,12 +170,12 @@ describe('75 — le levier suit l’ordre des priorités', () => {
   const m = SYNTHETIQUES.filter((c) => c.nom === 'm-levier-egalite')[0];
 
   test('à égalité, la première priorité dans SON ordre (la référence : « bras » pour [bras, dos])', () => {
-    expect(Parcours.parcours(Object.assign({}, m.entree, { priorites: ['bras', 'dos'] })).levier).toBe('bras');
-    expect(Parcours.parcours(Object.assign({}, m.entree, { priorites: ['dos', 'bras'] })).levier).toBe('dos');
+    expect(Parcours.parcours(Object.assign({}, m.entree, { priorites: ['bras', 'dos'] })).phrase).toMatch(/ Bras : /);
+    expect(Parcours.parcours(Object.assign({}, m.entree, { priorites: ['dos', 'bras'] })).phrase).toMatch(/ Dos : /);
   });
 
   test('sans priorité, tous les groupes à verdict, dans l’ordre des zones (la référence : « dos »)', () => {
-    expect(Parcours.parcours(Object.assign({}, m.entree, { priorites: [] })).levier).toBe('dos');
+    expect(Parcours.parcours(Object.assign({}, m.entree, { priorites: [] })).phrase).toMatch(/ Dos : /);
   });
 });
 

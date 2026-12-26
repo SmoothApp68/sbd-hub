@@ -12,8 +12,8 @@
  {
   "nom": "244-p75-parcours-ecrit-au-rendu",
   "fichier": "v2/js/app.js",
-  "ancien": "    profilDuParcours = cleDuParcoursDuProfil(profil);\n    var libelles = {};",
-  "nouveau": "    profilDuParcours = cleDuParcoursDuProfil(profil); poserProfil({ bilans_annonces: (profil && profil.bilans_annonces) || [] }); \n    var libelles = {};",
+  "ancien": "    profilDuParcours = cleDuParcoursDuProfil(profil);\n    Rendu.rendreParcours($('parcours'), {",
+  "nouveau": "    profilDuParcours = cleDuParcoursDuProfil(profil); poserProfil({ bilans_annonces: (profil && profil.bilans_annonces) || [] }); \n    Rendu.rendreParcours($('parcours'), {",
   "banc": "seance",
   "sections": [
    "parcours"

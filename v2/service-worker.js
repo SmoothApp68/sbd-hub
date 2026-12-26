@@ -275,7 +275,7 @@ const LIGNE = (t) => '<li>' + t + '</li>';
 const PAGE = (titre, corps) =>
   '<!doctype html><html lang="fr"><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-  '<title>Trainbase — ' + titre + '</title>' +
+  '<title>TrainBase — ' + titre + '</title>' +
   '<style>body{background:#15171A;color:#E8EAED;font:16px/1.6 system-ui,sans-serif;' +
   'margin:0;padding:32px 20px}h1{font-size:19px;margin:0 0 12px}' +
   'p{color:#959BA5;margin:0 0 12px}code{color:#E8EAED}' +
@@ -288,7 +288,7 @@ const CE_QUI_RESTE = '<p>Tes photos de progression et ton pouls, gardés seuleme
 // CPT-6 (23/12/2026) — OUVRIR LE LIEN N'EFFACE RIEN. Un lien reçu dans un message suffisait à tout effacer. La trappe demande d'abord ;
 // seul le bouton de CETTE page efface (`sortieConfirmee`).
 const PAGE_CONFIRMATION = () => PAGE('réparer l’app',
-  '<h1>Réparer Trainbase ?</h1>' +
+  '<h1>Réparer TrainBase ?</h1>' +
   '<p>À faire seulement si l’app ne s’ouvre plus. Sa copie sur ce téléphone est effacée, puis tout ce qui est en ligne revient à la prochaine connexion.</p>' +
   '<p class="avert">Ce qui n’est pas encore envoyé sera perdu, une séance en cours aussi.</p>' + CE_QUI_RESTE +
   '<form method="post" action="' + CHEMIN_SORTIE + '"><button type="submit">Effacer et réparer</button></form>' +
@@ -302,7 +302,7 @@ const PAGE_SORTIE = (items, avertir) => PAGE('données effacées',
       'Le reste redescendra à la prochaine connexion.</p>'
     : '') + CE_QUI_RESTE +
   '<p>Recharge l’application. Elle réinstallera une version propre.</p>' +
-  '<a href="/">Ouvrir Trainbase</a>');
+  '<a href="/">Ouvrir TrainBase</a>');
 const enPage = (html) => new Response(html, {
   status: 200,
   headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' }
@@ -389,7 +389,7 @@ async function seDesinstaller() {
     // même mur en pensant avoir tout nettoyé.
     if (restantes.length) {
       items.push('données locales NON effacées (' + restantes.join(', ') +
-        ') : ferme les autres onglets de Trainbase et recharge cette page');
+        ') : ferme les autres onglets de TrainBase et recharge cette page');
     }
   } catch (e) {
     items.push('données locales : effacement partiel (' +
@@ -686,7 +686,7 @@ function lireLaNotification(texte) {
   var coupe = function (v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; };
   var url = coupe(d.url, 200);
   return {
-    titre: coupe(d.titre, 60) || 'Trainbase',
+    titre: coupe(d.titre, 60) || 'TrainBase',
     corps: coupe(d.corps, 200),
     tag: coupe(d.tag, 40) || 'trainbase',
     url: /^\/(?!\/)/.test(url) ? url : '/'

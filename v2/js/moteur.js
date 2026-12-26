@@ -1159,7 +1159,7 @@
   // la barre (`pasDeLaBarre`) : le cran de la consigne, du test, de la réaction, de la reprise, du calage de la première séance,
   // du dépassement (qui compte en crans), l'arrondi des chauffes, le garde-fou du single hors palier et la dégressive à la barre
   // (les disques qu'on retire) la lisent ; l'écran du questionnaire l'appelle pour la charge de départ. Le moteur ne lit pas le
-  // profil : l'app lui BRANCHE la lecture (`brancherPlusPetitDisque`, une fois, au démarrage) ; sans branchement, le repli.
+  // profil : l'app lui BRANCHE la lecture (`brancherDisquesDeLaSalle`, une fois, au démarrage) ; sans branchement, le repli.
   // Le Smith garde son pas : son poids n'est pas celui de la barre de la salle (voir le rapport du 190).
   function pasDeLaBarre(plusPetitDisque) {
     var d = nombre(plusPetitDisque);
@@ -1167,18 +1167,21 @@
   }
   // 205 (MOTEUR §10.2, décision d'Aurélien du 01/11/2026) — LES DISQUES PRÉSENTS. `ma_salle.disques_absents` (les disques que la salle
   // n'a pas, tableau ⊂ DISQUES_STANDARD) remplace la ligne « Le plus petit disque » : le plus petit disque PRÉSENT donne le cran de
-  // la barre (`plusPetitDisquePresent`, UNE fonction, lue par `Profil.plusPetitDisqueDe` qui alimente `brancherPlusPetitDisque`).
+  // la barre (`plusPetitDisquePresent`, UNE fonction).
   // À défaut de `disques_absents`, l'ancien `plus_petit_disque` (kg par côté) : tous les disques plus petits sont absents. Rien de
-  // déclaré : `null` (le repli de 2,5 kg, soit l'hypothèse « 1,25 »), et les disques 1, 0,5 et 0,25 sont supposés absents.
+  // déclaré : `null` (le repli de 2,5 kg, soit l'hypothèse « 1,25 »).
+  // 26/12/2026 (delta « les disques qu'on ne connaît pas ») — ce qui n'est pas déclaré n'est supposé là que s'il SERT : 20, 10, 5, 2,5 et 1,25 posent toutes
+  // les charges. Un 25 ou un 15 supposé à tort fait une consigne impossible. L'ancien `plus_petit_disque` ne dit rien du 25 ni du 15 : supposés absents aussi.
   var DISQUES_STANDARD = [25, 20, 15, 10, 5, 2.5, 1.25, 1, 0.5, 0.25];
-  var DISQUES_ABSENTS_DEFAUT = [1, 0.5, 0.25];
+  var DISQUES_ABSENTS_DEFAUT = [25, 15, 1, 0.5, 0.25];
+  var DISQUES_GROS_FACULTATIFS = [25, 15];
   var BARRES_PROPOSEES = [25, 20, 15, 10];
   var BARRE_DEFAUT = 20;
   function disquesDeclares(salle) {
     var s = salle || {};
     if (Array.isArray(s.disques_absents)) return s.disques_absents;
     var d = nombre(s.plus_petit_disque);
-    return d !== null && d > 0 ? DISQUES_STANDARD.filter(function (k) { return k < d - 1e-9; }) : null;
+    return d !== null && d > 0 ? DISQUES_STANDARD.filter(function (k) { return k < d - 1e-9 || DISQUES_GROS_FACULTATIFS.indexOf(k) >= 0; }) : null;
   }
   function disquesAbsentsDe(salle) {
     var dec = disquesDeclares(salle);
@@ -1226,13 +1229,14 @@
     var r = chercher(reste, 0);
     return r === null ? { ok: false } : { ok: true, parCote: r };
   }
-  var sourceDuDisque = null;
-  function brancherPlusPetitDisque(lecture) {
-    sourceDuDisque = typeof lecture === 'function' ? lecture : null;
+  // UN branchement, la salle (`ma_salle`) : le cran de la barre et la dégressive en lisent les disques par les mêmes fonctions que les écrans.
+  var sourceDeLaSalle = null;
+  function brancherDisquesDeLaSalle(lecture) {
+    sourceDeLaSalle = typeof lecture === 'function' ? lecture : null;
   }
+  function salleBranchee() { return sourceDeLaSalle ? sourceDeLaSalle() : null; }
   function plusPetitDisqueConnu() {
-    if (!sourceDuDisque) return null;
-    var d = nombre(sourceDuDisque());
+    var d = nombre(plusPetitDisquePresent(salleBranchee()));
     return d !== null && d > 0 ? d : null;
   }
 
@@ -1694,13 +1698,13 @@
     var c = nombre(charge);
     if (c === null || c <= 0 || instant(avant) === null) return false;
     if (!Object.prototype.hasOwnProperty.call(REPLI_MATERIEL, equipement)) return false;
-    var ant = anterieures(seances, avant);
-    for (var i = 0; i < ant.length; i++) {
-      var cs = chargesDe(ant[i]);
-      for (var j = 0; j < cs.length; j++) if (memeCharge(cs[j], c)) return false;
-    }
+    if (chargeDejaFaite(seances, avant, c)) return false;
     var pas = pasDeSalle(seances, avant, equipement, c, -1);
     return !(pas && pas.nature === 'exact');
+  }
+  // La charge a-t-elle déjà été faite sur cet exercice, dans n'importe quelle salle ? Lue par `estApprochee` et par la marche de la consigne (`fondement.marche`).
+  function chargeDejaFaite(seances, avant, charge) {
+    return anterieures(seances, avant).some(function (se) { return chargesDe(se).some(function (c) { return memeCharge(c, charge); }); });
   }
   // La phrase sous la ligne, par matériel (maquette `maquette-cran-suivant-v3`, validée le 24/10/2026).
   var PHRASES_APPROCHEE = {
@@ -3569,13 +3573,15 @@
       // que si elle a un sens.
       var hp = horsPalierDeLaDerniere(L, ant);
       if (hp !== null) f.horsPalier = hp;
-      // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — LA MARCHE : l'écart de la charge de travail à celle d'au-dessus et d'en dessous sur
-      // du matériel à crans irréguliers (pile, poulie, machine). Une série à moins d'une marche de sa ligne est un AJUSTEMENT, pas un choix
+      // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — LA MARCHE : l'écart de la charge demandée à celle d'au-dessus et d'en dessous sur
+      // du matériel à crans irréguliers (pile, poulie, machine), quand elle n'a JAMAIS été faite (26/12/2026 : une charge déjà faite existe, en prendre une
+      // autre est un choix). Une série à moins d'une marche de sa ligne est alors un AJUSTEMENT, pas un choix
       // (`dansLaMarche`) : la réaction ne l'écrit ni en élan ni en « plus léger ». Jamais à la barre ni aux haltères (pas connu), ni au poids du corps, ni avec une salle.
-      if (!salle && !poidsDuCorps && !elastique && !MATERIEL_AU_PAS_CONNU[equipement]) {
-        var vMh = voisine(P, 1), vMb = voisine(P, -1);
-        var mh = vMh !== null && vMh > P ? auCentieme(vMh - P) : null;
-        var mb = vMb !== null && vMb < P ? auCentieme(P - vMb) : null;
+      var dem = ligne ? nombre(ligne.charge) : null;
+      if (dem !== null && !salle && !poidsDuCorps && !elastique && !MATERIEL_AU_PAS_CONNU[equipement] && !chargeDejaFaite(vues, avant, dem)) {
+        var vMh = voisine(dem, 1), vMb = voisine(dem, -1);
+        var mh = vMh !== null && vMh > dem ? auCentieme(vMh - dem) : null;
+        var mb = vMb !== null && vMb < dem ? auCentieme(dem - vMb) : null;
         if (mh !== null || mb !== null) f.marche = { haut: mh, bas: mb };
       }
       // 163 — UNE CHARGE JAMAIS FAITE SE DIT APPROCHÉE : la ligne ou le test dont la charge sort du repli du matériel
@@ -4591,7 +4597,8 @@
   // `planInitial` (49-C) : le plan de la séance en cours (`planDeCouverture`).
   // Absent, c'est le plan de la consigne seule, sur ses `n` séries — la forme
   // que rejoue le fichier de cas de 49-R1, qui ne change pas.
-  // 14/12/2026 — UNE SÉRIE À MOINS D'UNE MARCHE DE SA LIGNE est un ajustement : la machine n'a pas la charge proposée. `marche` = `{ haut, bas }`
+  // 14/12/2026 — UNE SÉRIE À MOINS D'UNE MARCHE D'UNE LIGNE JAMAIS FAITE est un ajustement : la charge la plus proche. 26/12/2026 — une
+  // charge déjà faite, dans n'importe quelle salle, existe : en prendre une autre est un choix (élan, « plus léger »). `marche` = `{ haut, bas }`
   // (`fondement.marche`) ; sans marche connue, ou au-delà, ce n'est pas un ajustement. Un seul prédicat, lu par `reactionPour`.
   function dansLaMarche(charge, prevue, marche) {
     var c = nombre(charge), p = nombre(prevue);
@@ -4804,7 +4811,7 @@
         lig = lignePlanDe(i);
       }
       var prevue = lig.charge === undefined ? null : nombre(lig.charge);
-      // 14/12/2026 — UN AJUSTEMENT (moins d'une marche de la charge de travail, sur du matériel à crans irréguliers) : ni élan, ni « plus léger », ni
+      // 14/12/2026 — UN AJUSTEMENT (moins d'une marche d'une charge de travail jamais faite, sur du matériel à crans irréguliers) : ni élan, ni « plus léger », ni
       // proposition ; les séries qui suivent à cette charge partent de la charge tapée, et la phrase le dit une fois.
       if (charge !== null && prevue !== null && memeCharge(prevue, P) && dansLaMarche(charge, prevue, c.fondement ? c.fondement.marche : null)) {
         var suivies = 0;
@@ -4815,7 +4822,7 @@
           suivies++;
         }
         if (suivies > 0) revision += 1;
-        if (!derniere && !ajusteDit && suivies > 0) message = { type: 'ajuste', rang: i + 1, charge: charge, reps: reps, prevue: prevue };
+        if (!derniere && !ajusteDit && suivies > 0) message = { type: 'ajuste', rang: i + 1, charge: charge, reps: reps };
         ajusteDit = true;
         continue;
       }
@@ -5632,7 +5639,7 @@
           : fait + DEUX_POINTS + 'pas encore. La suite reste ' + laSuite(m.suite, z) + '.';
       // 14/12/2026 — un ajustement : le fait et la suite, une phrase, aucun conseil.
       case 'ajuste':
-        return fait + DEUX_POINTS + 'je note que ta machine n\'a pas ' + enKg(m.prevue, cite(CIBLE, { role: 'ligne' })) + '. La suite part de ' +
+        return fait + DEUX_POINTS + 'la suite part de ' +
           enKg(m.charge, cite(FAIT, { quoi: 'du_jour' })) + '.';
       case 'plus_leger': {
         var cF = cite(FAIT, { quoi: 'du_jour' });
@@ -16657,13 +16664,8 @@
     var bas = der * BAISSE_MIN_BARRE / 2 - 1e-9, haut = der * BAISSE_MAX_BARRE / 2 + 1e-9;
     var cible = der * (baisse || BAISSE_DEGRESSIVE) / 2;
     var dans = function (v) { return v >= bas && v <= haut; };
-    // 190 — jamais un disque plus petit que le plus petit de la salle.
-    // b2 (3) — la liste standard (`DISQUES_STANDARD`, jusqu'à 0,25 kg) filtrée par la salle : une salle qui a des disques de 1 kg ou moins les voit. Salle inconnue : les disques
-    // de 1 kg et moins sont supposés absents (`DISQUES_ABSENTS_DEFAUT`), comme pour le cran de la barre.
-    var plusPetit = plusPetitDisqueConnu();
-    var disques = DISQUES_STANDARD.filter(function (d) {
-      return plusPetit === null ? DISQUES_ABSENTS_DEFAUT.indexOf(d) < 0 : d >= plusPetit - 1e-9;
-    });
+    // 26/12/2026 — les disques PRÉSENTS de la salle, la même liste que la feuille « Disques » : jamais un disque qu'elle n'a pas.
+    var disques = disquesPresentsDe(salleBranchee());
     var seul = disques.filter(dans).sort(function (a, b) {
       var da = Math.abs(a - cible), db = Math.abs(b - cible);
       return da !== db ? da - db : a - b;
@@ -17672,7 +17674,7 @@
   // 202 (MOTEUR §9.32) — LE DÉFAUT PRUDENT : « Série au max » quand le ressenti d'un essai est le moins fiable ou que le max est mal connu —
   // un débutant (moins d'un an), 65 ans ou plus (`plus65`, le fait existant, pas un seuil de plus), ou un max estimé tiré d'une série de
   // plus de 5 reps (au-delà, le calcul est moins fiable : Reynolds 2006). Sinon « Viser mon max ». `f` : `{ debutant, plus65, repsDuMax }` ;
-  // un fait inconnu (`null`, un max sans reps connues) ne compte pas. La façon choisie prime toujours (`testModeValide`).
+  // un fait inconnu (`null`, un max sans reps connues) ne compte pas. `repsDuMax` 0 (26/12/2026) : le max est borné par une charge ratée, pas de tentative d'office. La façon choisie prime toujours (`testModeValide`).
   // 27/11/2026 — le BUT lit la fiche : `f.objectif` dont `Modele.specialiteDe(objectif).testParDefaut` vaut `serie` (Forme, population protégée : aucune source
   // ne soutient un max tenté par défaut) donne la série de mesure ; un but inconnu ou absent, la fiche neutre (« Viser mon max »). Seul le défaut change.
   var TEST_REPS_FIABLES_MAX = 5;
@@ -17682,6 +17684,7 @@
     if (o.plus65 === true) return 'plus65';
     if (Modele().specialiteDe(o.objectif).testParDefaut === TEST_MODE_SERIE) return 'but';
     var r = nombre(o.repsDuMax);
+    if (r === 0) return 'rate';
     if (r !== null && r > TEST_REPS_FIABLES_MAX) return 'reps';
     return null;
   }
@@ -17703,6 +17706,9 @@
     } else if (raison === 'plus65') {
       cle = 'test.defaut.age';
       texte = 'À partir de ' + nombreFr(AGE_PLAFOND_BAS, c) + ' ans, le coach propose une série de mesure. Tu peux viser ton max si tu le connais.';
+    } else if (raison === 'rate') {
+      cle = null;
+      texte = 'Tu as raté ' + enKg(o.chargeDuMax, c) + ' récemment : le coach propose une série de mesure plutôt qu’une tentative. Tu peux viser ton max si tu le connais.';
     } else {
       cle = 'test.defaut.reps';
       var k = nombre(o.chargeDuMax), m = nombre(o.max), r = nombre(o.repsDuMax);
@@ -17834,10 +17840,10 @@
     return liste.length ? liste[0].slug : null;
   }
   // 19/11/2026 (MOTEUR §9.32, « Pas d'essai sur un vieux max ») — UNE BARRE SE TESTE-T-ELLE CETTE SEMAINE ? `o` : { max (le max estimé figé d'avant la
-  // semaine, `unRM`, ou null), reprise (`repriseDe` de la barre au premier jour de la semaine : la notion existante, aucune fenêtre de plus) }.
+  // semaine : `forceDuMoment`, ou null), reprise (`repriseDe` de la barre au premier jour de la semaine : la notion existante, aucune fenêtre de plus) }.
   // Sans max : rien à régler ; en reprise longue (plus de 12 semaines sans la barre) : le max est trop vieux pour régler un essai. La
   // condition est la reprise, jamais la mesure : un max mesuré encore « valable » (90 jours) n'y change rien. `{ testable, raison }`,
-  // `raison` : null · 'sans_max' · 'reprise_longue'. Le max d'une barre testable reste `unRM`, sans décote.
+  // `raison` : null · 'sans_max' · 'reprise_longue'. Le max d'une barre testable est `forceDuMoment` (26/12/2026).
   function testBarreTestable(o) {
     var x = o || {}, m = nombre(x.max);
     if (m === null || m <= 0) return { testable: false, raison: 'sans_max' };
@@ -17849,7 +17855,7 @@
   function phraseSansEssai(nom, source, reference) {
     var t = nom + DEUX_POINTS + 'pas d’essai cette semaine.';
     var c = source ? nombre(source.charge) : null, r = source ? nombre(source.reps) : null;
-    if (c === null || r === null || !source.date) return t;
+    if (c === null || r === null || r === 0 || !source.date) return t;
     var d = quand(source.date, reference, false, regle('test.source_le'));
     if (!d) return t;
     return t + ' Ta force estimée vient de ' + chargeFois(c, r, regle('test.source')) + ', ' + d +
@@ -17925,7 +17931,7 @@
   }
   // Le « Pourquoi ». `f` : { mode, max, pariCharge, serie }. Aucun chiffre écrit à la main (I26) : les rangs se disent en mots.
   function pourquoiTest(f) {
-    var t = 'Ton max estimé est d’environ ' + enKg(f.max, regle('test.max')) + '. ' + phraseDuBruit(f.max);
+    var t = 'Ton max estimé du moment est d’environ ' + enKg(f.max, regle('test.max')) + '. ' + phraseDuBruit(f.max);
     if (f.mode === TEST_MODE_MAX) {
       t += 'Le premier essai à ' + nombreFr(TEST_ESSAI_1, regle('test.pct1')) + INSECABLE + '% te met en confiance, le deuxième à ' +
         nombreFr(TEST_ESSAI_2, regle('test.pct2')) + INSECABLE + '% confirme, le troisième va chercher le record.';
@@ -17954,7 +17960,7 @@
     if (prop.raison === 'semaines') return 'Pas encore : il faut quatre semaines d’entraînement avant de tester.';
     if (prop.raison === 'decharge') return 'Pas maintenant : ta décharge arrive dans moins de deux semaines.';
     if (prop.raison === 'deja') return 'Une semaine de mesure est déjà posée.';
-    if (prop.raison === 'aucune_barre') return 'Pas maintenant : aucune de tes quatre barres n’a de série assez récente pour régler un essai.';
+    if (prop.raison === 'aucune_barre') return 'Pas maintenant : aucune de tes quatre barres n’a de série récente de 10 reps ou moins pour régler un essai.';
     return 'Pas maintenant.';
   }
   function phraseTestEnCours() {
@@ -17975,6 +17981,65 @@
   // Le pari par barre : la charge du max attendu (le max estimé, au cran), module `test`.
   function testPari(max, o) {
     return testArrondi(max, o);
+  }
+  // 26/12/2026 (delta « la mesure part de la forme du moment ») — LA FORCE DU MOMENT, d'où partent la montée, les essais, la série de mesure et le pari.
+  // Elle remplace `unRM` (le meilleur calcul de toute la vie) pour la semaine de mesure : 180 kg × 5 il y a trois ans proposait 192,5 kg à qui fait 130 × 5.
+  //   1. la fenêtre : les `TEST_FENETRE_JOURS` jours qui finissent à la DERNIÈRE séance de l'exercice (coachs : 2 à 6 semaines, jamais 3 à 4 mois) ;
+  //   2. la meilleure preuve de la fenêtre : le calcul d'une série de 3 à 10 reps, ou une série de 1 ou 2 reps lue à sa réserve notée (`maxDuJour`).
+  //      Sans effort noté, ou à « 3 ou + », elle ne prouve que ce qui a été fait : réserve 0 ;
+  //   3. MESURÉ : 1 ou 2 reps à fond, à une charge jamais tenue dans la fenêtre, remplacent les calculs d'avant. Seul un calcul meilleur qu'eux tous les
+  //      rouvre ; refaire cette charge ou une plus lourde peut monter la mesure, jamais la rouvrir ;
+  //   4. PLAFONNÉ : 0 rep (essai compris) à une charge jamais tenue borne le nombre, quel qu'il soit. Un raté ne parle que de ce jour-là : refaire aussi bien
+  //      qu'avant UN AUTRE JOUR le lève, faire mieux aussi ; la charge ratée enfin tenue devient le plafond, à sa propre valeur.
+  // `seances` : `[{ debut, series }]` de l'exercice, les séries dans leur ordre ; `avant` : l'instant du début (exclu) ; `exo` : sa fiche.
+  // `{ valeur, serie: { charge, reps, date } }` (`serie` : d'où vient le nombre ; `reps` 0 : une charge ratée) ou `null`.
+  var TEST_FENETRE_JOURS = 42;
+  function forceDuMoment(seances, avant, exo) {
+    var M = Modele(), fin = new Date(avant).getTime();
+    if (!isFinite(fin) || !M.exerciceAUnMax(exo)) return null;
+    var lues = (seances || []).map(function (h) {
+      return { debut: h && h.debut, t: h && h.debut ? new Date(h.debut).getTime() : NaN, series: ((h && h.series) || []).filter(function (q) { return M.estTravailOuEssai(q); }) };
+    }).filter(function (x) { return x.t < fin && x.series.length > 0; }).sort(function (a, b) { return a.t - b.t; });
+    if (!lues.length) return null;
+    // `preuve` : le meilleur calcul, sans mesure ni plafond ; `lourde` : la charge la plus lourde tenue ; `mesure` : la charge mesurée à fond, ou `null`.
+    var derniere = lues[lues.length - 1].debut, force = null, preuve = 0, lourde = 0, mesure = null, plafond = null;
+    lues.forEach(function (x) {
+      if (joursCivilsEntre(x.debut, derniere) > TEST_FENETRE_JOURS) return;
+      var avantElle = preuve;
+      x.series.forEach(function (serie) {
+        var c = nombre(serie.charge_kg), r = nombre(serie.reps);
+        if (c === null || c <= 0 || r === null || serie.elastique) return;
+        var d = { charge: c, reps: r, date: x.debut }, jamaisTenue = c > lourde + 1e-9;
+        if (r === 0) {
+          // Le plus bas des ratés, la séance du dernier : rater deux fois ne raccourcit pas le premier.
+          if (jamaisTenue) plafond = plafond === null || c < plafond.valeur ? { valeur: c, serie: d, seance: x } : { valeur: plafond.valeur, serie: plafond.serie, seance: x };
+          return;
+        }
+        lourde = Math.max(lourde, c);
+        var q = M.eligibilite1RM(serie, exo), v = null, aFond = false;
+        if (q.mode === 'projection') v = q.valeur;
+        else if (q.mode === 'plancher') {
+          var m = Palier().reserveDeSerie(serie);
+          v = maxDuJour(c, r, m === null || m > RECUL_MARGE_VISEE ? 0 : m);
+          aFond = m === 0;
+        }
+        if (v === null) return;
+        var mieux = v > preuve + 1e-9;
+        if (plafond !== null) {
+          // Le jour même, « mieux » n'a de sens que s'il y avait un avant : 110 kg raté puis 100 × 5 dans la première séance lue ne lève rien.
+          if (plafond.seance === x ? mieux && avantElle > 0 : v >= preuve - 1e-9) plafond = null;
+          else if (c >= plafond.serie.charge - 1e-9 && (plafond.serie.reps === 0 || v >= plafond.valeur)) plafond = { valeur: v, serie: d, seance: x };
+        }
+        if (aFond && jamaisTenue && !mieux) { force = { valeur: v, serie: d }; mesure = c; }
+        else {
+          if (mieux) mesure = null;
+          if (force === null || (v > force.valeur + 1e-9 && (mesure === null || c >= mesure - 1e-9))) force = { valeur: v, serie: d };
+        }
+        preuve = Math.max(preuve, v);
+      });
+    });
+    if (force !== null && plafond !== null && plafond.valeur < force.valeur - 1e-9) force = { valeur: plafond.valeur, serie: plafond.serie };
+    return force;
   }
   // Le max mesuré remplace l'estimation 90 jours : `mesures` `[{ valeur, date, charge, reps }]`, `aDate` : Date ou ISO. `null` hors fenêtre.
   function testMesureValable(mesures, aDate) {
@@ -18817,7 +18882,7 @@
     testSerieAuMax: testSerieAuMax, testMesure: testMesure, testBarreDuJour: testBarreDuJour, testBarresEnConflit: testBarresEnConflit, testBarreTestable: testBarreTestable, phraseSansEssai: phraseSansEssai,
     testProposable: testProposable, testConsigneEssai: testConsigneEssai, testConsigneSerie: testConsigneSerie, pourquoiTest: pourquoiTest,
     phraseProposeTest: phraseProposeTest, phraseTestPropose: phraseTestPropose, phraseTestEnCours: phraseTestEnCours, phraseBilanTest: phraseBilanTest, phraseObjectifTest: phraseObjectifTest,
-    testPari: testPari, testMesureValable: testMesureValable, testClasse: testClasse,
+    testPari: testPari, forceDuMoment: forceDuMoment, TEST_FENETRE_JOURS: TEST_FENETRE_JOURS, testMesureValable: testMesureValable, testClasse: testClasse,
     // §10 bis (108) — le matériel de la salle.
     SALLE_BARRES: SALLE_BARRES,
     salleEnVigueur: salleEnVigueur,
@@ -19150,7 +19215,7 @@
     REPLI_MATERIEL: REPLI_MATERIEL,
     degressiveLaPlusProche: degressiveLaPlusProche,
     pasDeLaBarre: pasDeLaBarre,
-    brancherPlusPetitDisque: brancherPlusPetitDisque,
+    brancherDisquesDeLaSalle: brancherDisquesDeLaSalle,
     DISQUES_STANDARD: DISQUES_STANDARD, DISQUES_ABSENTS_DEFAUT: DISQUES_ABSENTS_DEFAUT, BARRES_PROPOSEES: BARRES_PROPOSEES,
     disquesAbsentsDe: disquesAbsentsDe, disquesPresentsDe: disquesPresentsDe, plusPetitDisquePresent: plusPetitDisquePresent,
     barreDeLaSalle: barreDeLaSalle, decomposerCharge: decomposerCharge,

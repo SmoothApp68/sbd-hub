@@ -47,14 +47,14 @@ function fabriquer(chemin) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     '<meta name="theme-color" content="#0A0C10">\n' +
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'self\'; font-src \'self\'; img-src \'self\'; base-uri \'none\'; form-action \'none\'">\n' +
-    '<title>' + echapper(page.titre) + ' — Trainbase</title>\n' +
+    '<title>' + echapper(page.titre) + ' — TrainBase</title>\n' +
     '<link rel="canonical" href="' + RACINE + '/' + p.chemin + '">\n' +
     '<link rel="icon" href="/icons/icon-192.png">\n<link rel="stylesheet" href="/styles.css">\n</head>\n' +
     '<body class="page-publique">\n<main class="page-publique-corps">\n' +
-    '  <div class="entree-marque">Train<b>base</b></div>\n' +
+    '  <div class="entree-marque">Train<b>Base</b></div>\n' +
     '  <h1>' + echapper(page.titre) + '</h1>\n  <div class="mentions-page">\n' + blocs + '\n  </div>\n' +
     '  <p class="page-publique-pied">' + autres + '</p>\n' +
-    '  <p class="page-publique-pied"><a href="/">Ouvrir Trainbase</a></p>\n</main>\n</body>\n</html>\n';
+    '  <p class="page-publique-pied"><a href="/">Ouvrir TrainBase</a></p>\n</main>\n</body>\n</html>\n';
 }
 
 if (require.main === module) {

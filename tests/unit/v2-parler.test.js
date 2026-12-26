@@ -164,7 +164,7 @@ describe('actionDe : « J’ai compris » et une puce qui ouvre la feuille exist
   });
   test('les phrases fixes : mention, accord, quota, réseau', () => {
     expect(P.TEXTES.mention).toBe('Tu parles à une IA : elle comprend ta demande, le coach calcule. Rien ne change sans ton accord.');
-    expect(P.TEXTES.accord[0].join('')).toBe('Tes phrases partent chez un service d’IA (Anthropic) pour être comprises, avec les exercices que tu cites, sans ton nom ni ton compte. Rien n’est gardé dans Trainbase, Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé.');
+    expect(P.TEXTES.accord[0].join('')).toBe('Tes phrases partent chez un service d’IA (Anthropic) pour être comprises, avec les exercices que tu cites, sans ton nom ni ton compte. Rien n’est gardé dans TrainBase, Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé.');
     expect(P.TEXTES.accordOk).toBe('J’ai compris, continuer');
     expect(P.TEXTES.quota).toBeUndefined();   // un seul compteur, un seul texte : `Assistant.TEXTES.quota`
     expect(A.TEXTES.quota).toBe('Tu as envoyé tes 20 messages au coach pour aujourd’hui. Le compteur repart demain.');

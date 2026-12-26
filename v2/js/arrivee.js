@@ -19,7 +19,7 @@
 
   function vue(ouverte, invitation) {
     var valide = !!(invitation && invitation.etat === 'valide');
-    var v = { titre: valide && invitation.pseudo ? invitation.pseudo + ' t’invite sur Trainbase.' : PROMESSE, lignes: LIGNES, creer: peutCreer(ouverte, invitation), mot: null, reessayer: false };
+    var v = { titre: valide && invitation.pseudo ? invitation.pseudo + ' t’invite sur TrainBase.' : PROMESSE, lignes: LIGNES, creer: peutCreer(ouverte, invitation), mot: null, reessayer: false };
     if (v.creer) return v;
     var etat = invitation ? invitation.etat : null;
     v.mot = etat === 'morte' ? LIEN_MORT : etat === 'panne' ? PAS_LUE : etat === 'lecture' ? LECTURE : SUR_INVITATION;
@@ -48,7 +48,7 @@
     haut.appendChild(image);
     haut.appendChild(bouton('arr-connexion', 'Se connecter', gestes.surConnexion));
     cible.appendChild(haut);
-    var marque = el('div', 'entree-marque', 'Train'); marque.appendChild(el('b', null, 'base'));
+    var marque = el('div', 'entree-marque', 'Train'); marque.appendChild(el('b', null, 'Base'));
     cible.appendChild(marque);
     cible.appendChild(el('h1', 'arr-titre', v.titre));
     var liste = el('ul', 'arr-lignes');

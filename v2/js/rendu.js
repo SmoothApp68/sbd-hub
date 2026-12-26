@@ -3020,8 +3020,10 @@
     if (titre) c.appendChild(el('h3', null, titre));
     return c;
   }
-  function ligneMois(gauche, droite, classe) {
-    var l = el('div', 'ligne-mois' + (classe ? ' ' + classe : ''));
+  // Une ligne qui s'ouvre (`surOuvrir`) est un vrai bouton : un lecteur d'écran l'annonce, le clavier l'atteint.
+  function ligneMois(gauche, droite, surOuvrir) {
+    var l = el(surOuvrir ? 'button' : 'div', 'ligne-mois' + (surOuvrir ? ' lien' : ''));
+    if (surOuvrir) { l.type = 'button'; l.addEventListener('click', surOuvrir); }
     l.appendChild(typeof gauche === 'string' ? el('span', null, gauche) : gauche);
     l.appendChild(typeof droite === 'string' ? el('span', null, droite) : droite);
     return l;
@@ -3053,9 +3055,7 @@
       m.addEventListener('click', function () { vue.surPrendre(x); });
       r.appendChild(m);
       quoi.appendChild(typesDeMedaille(x.types));
-      var l = ligneMois(quoi, el('span', 'gris', x.date), 'lien');
-      l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
-      r.appendChild(l);
+      r.appendChild(ligneMois(quoi, el('span', 'gris', x.date), function () { vue.surSeance(x.seanceId); }));
       c.appendChild(r);
     });
     cible.appendChild(c);

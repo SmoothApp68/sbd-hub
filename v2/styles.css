@@ -1339,6 +1339,13 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .ligne-gris.ligne-heros{flex-wrap:nowrap;align-items:center;margin-top:8px}
 .ligne-gris.ligne-heros .consigne-heros{margin-top:0;flex:0 1 auto;min-width:0}
 .ligne-gris.ligne-heros .lien-pourquoi{margin-left:auto}
+/* Écran étroit (l'affichage agrandi dans le téléphone ou dans Chrome) : sous 350 px, la case des kilos tombait à 18 px puis à 0. « PRÉC. » s'efface et lui laisse
+   sa place ; « Pourquoi ? » passe à la ligne au lieu de couvrir les reps. Un superset a sa propre grille, à largeurs fixes. */
+@media (max-width:350px){
+  .g-charge_reps:not(.sans-prec):not(.programme):not(.en-tours){grid-template-columns:30px 1fr 44px 44px 48px}
+  .serie.grille.g-charge_reps:not(.sans-prec):not(.en-tours) .prec,.cols-seance.g-charge_reps:not(.sans-prec):not(.programme):not(.en-tours)>.droite{display:none}
+  .ligne-gris.ligne-heros{flex-wrap:wrap}
+}
 .g-reps{grid-template-columns:30px 58px 1fr 44px 48px}              /* 260-a : 112 px */
 .g-temps{grid-template-columns:30px 62px 1fr 44px}                  /* 260-a : 169 px, pas d'effort */
 .g-distance_temps,.g-charge_distance,.g-charge_temps{grid-template-columns:30px 66px 1fr 1fr 44px}     /* 260-a : 80 px chacune */
@@ -2661,7 +2668,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .ligne-mois{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--trait);
   font-size:14px;font-variant-numeric:tabular-nums}
 .ligne-mois:last-child{border-bottom:0}
-.ligne-mois.lien{cursor:pointer}
+.ligne-mois.lien{background:none;border-width:0 0 1px;border-radius:0;color:inherit;text-align:left}
 /* 26/12/2026 (delta `2026-12-26-medaille-en-main.md`) — une médaille de Records se prend en main : la petite médaille (28 px, une zone de 46 × 52 px)
    à gauche de la ligne, puis la fenêtre pleine. L'or est celui des bilans, le brun est la gravure. */
 .medailles-indice{margin:0 0 var(--e2);font-size:14px;color:var(--texte-2)}

@@ -96,3 +96,20 @@ describe('Volume par muscle', () => {
     expect(app).toMatch(/return choisie \|\| \(profil && profil\.sexe\);/);
   });
 });
+
+describe('Un affichage agrandi, un lecteur d’écran', () => {
+  test('une ligne de Records qui ouvre sa séance est un bouton', () => {
+    const c = document.createElement('div'), ouvertes = [];
+    Rendu.rendreRecordsDuMois(c, { titre: 'décembre', records: [{ texte: 'Couché 100 kg × 5', types: [], date: '12 déc.', seanceId: 's1' }], surSeance: (id) => ouvertes.push(id), surPrendre: rien });
+    const l = c.querySelector('.ligne-mois.lien');
+    expect(l.tagName).toBe('BUTTON');
+    l.click();
+    expect(ouvertes).toEqual(['s1']);
+  });
+  test('sous 350 px, « PRÉC. » laisse sa place aux kilos', () => {
+    const css = fs.readFileSync(path.join(__dirname, '../../v2/styles.css'), 'utf8');
+    const etroit = css.slice(css.indexOf('@media (max-width:350px)')).split('\n}')[0];
+    expect(etroit).toMatch(/grid-template-columns:30px 1fr 44px 44px 48px/);
+    expect(etroit).toMatch(/\.prec,.*display:none/);
+  });
+});

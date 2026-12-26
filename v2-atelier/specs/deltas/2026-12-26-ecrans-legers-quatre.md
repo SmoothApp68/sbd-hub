@@ -33,4 +33,9 @@ Aucune charge, aucune consigne et aucune médaille ne change : seule la place de
 ## Profil
 - Les totaux passent sous le graphique, comme sur la maquette du deuxième lot.
 
+## Un affichage agrandi
+- Sous 350 px de large (affichage agrandi dans le téléphone, zoom des pages), « PRÉC. » s'efface pendant la séance : la case des kilos tombait à 18 px à 320, 0 à 300.
+  « Pourquoi ? » passe à la ligne. Un superset garde sa grille.
+- Une ligne de Records qui ouvre sa séance est un vrai bouton.
+
 Test : `tests/unit/v2-ecrans-legers-quatre.test.js`.

@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "lest-saut-sans-le-corps",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "    if (o.equipement === EQUIPEMENT_LEST) return sautDuLest(o, charge, capacite, bande, bornee);\n",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-premier-lest.test.js"
+  ]
+ },
+ {
+  "nom": "lest-sans-plafond",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var part = Math.min(plafondDuCalage(o.prudence), partDuSaut(",
+  "nouveau": "var part = Math.max(0, partDuSaut(",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-premier-lest.test.js"
+  ]
+ },
+ {
+  "nom": "lest-avec-approche",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "departConnu = hab !== null || departLu || premierLest;",
+  "nouveau": "departConnu = hab !== null || departLu;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-premier-lest.test.js"
+  ]
+ }
+]

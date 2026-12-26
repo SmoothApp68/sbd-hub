@@ -13382,7 +13382,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // Le poids du corps (`mesure = reps`) est COACHÉ : la charge vaut 0, l'en-tête
   // dit quoi viser (« 9 reps ou plus », 24/12/2026). Au haut de ses bornes deux séances de suite, une
   // CARTE DU LEST (une fois, sans point d'interrogation) ; « J'ai du lest » met
-  // la version lestée à la place, à 2,5 kg au bas de la zone ; « Pas de lest »
+  // la version lestée à la place, dont la charge se cherche à partir de 2,5 kg ; « Pas de lest »
   // laisse la première série ouverte, et la carte ne revient plus. Une aide est coachée aussi, sans
   // chauffes, et se tape en positif. Entretenir se choisit par exercice, depuis
   // la même feuille que la zone. La démonstration (`?escalier=lest`) montre la
@@ -13391,8 +13391,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // ⚠️ CONFIGURATION DISCRIMINANTE : le banc lit le PLAN que l'app calcule
   // (`THPlan.dernier`) ET l'écran, et compare au moteur réel — jamais à une
   // valeur écrite à la main. La zone du poids du corps est CHOISIE (Mix, 6 à 8) :
-  // une habitude de 8 reps se rangerait en Hypertrophie, et l'exemple de la
-  // spec (« en revenant à 6 reps ») est celui de Mix.
+  // une habitude de 8 reps se rangerait en Hypertrophie.
   {
     const tP = Date.now();
     require(path.join(R, 'v2/js/modele.js'));
@@ -13442,6 +13441,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       // Sans consigne (Entretenir, mesure sans charge), le plan n'a pas d'en-tête.
       return x ? { jaune: x.entete ? x.entete.jaune : [], gris: x.entete ? x.entete.gris : null,
         etat: x.consigne ? x.consigne.etat : null, mode: x.mode, intention: x.intention, mesure: x.mesure,
+        essai: x.calage && x.calage.libelles ? x.calage.libelles.titre : null, reps: x.calage ? x.calage.n : null,
         carte: x.carteLest ? { titre: x.carteLest.titre, detail: x.carteLest.detail, oui: x.carteLest.oui,
           non: x.carteLest.non, leste: x.carteLest.leste } : null,
         chauffes: !!(x.chauffes || x.proposition), degressive: !!x.degressive,
@@ -13459,8 +13459,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const profilBase = () => base.profiles[0];
     const violationsAvant = gardeBanc.violations;
     const lestJournal = () => base.journal.filter((j) => j.op === 'profil' && j.champs && j.champs.lest_reponse !== undefined);
-    const titreAttendu = MoteurP.carteLestTitre({ corps: true, niveau: 8, bas: 6 });
-    const detailAttendu = MoteurP.carteLestDetail({ niveau: 8, bas: 6 });
+    const titreAttendu = MoteurP.carteLestTitre({ corps: true, niveau: 8 });
+    const detailAttendu = MoteurP.carteLestDetail({ niveau: 8 });
     const repsSeul = async (i, reps) => {
       const l = await ligne(i);
       const champs = await l.$$('input');
@@ -13529,20 +13529,23 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const c1 = await rendu('pdc-u50-l');
     ok('[P50] « J’ai du lest » s’écrit au profil : `lest_reponse = oui`',
       profilBase().lest_reponse === 'oui' && !!profilBase().lest_reponse_le, JSON.stringify(profilBase().lest_reponse));
-    ok('[P50] DISCRIMINANT — l’exercice libre est REMPLACÉ par sa version lestée, qui part de 2,5 kg au bas de la zone (« 2,5 kg × 6 »)',
-      !!c1 && sp(c1.jaune[0]) === '2,5 kg × 6' && /Corps Lesté U50/.test(await blocSeance()) &&
+    // 26/12/2026 — le premier lest se cherche : 2,5 kg au premier essai, aux reps du but (la routine n'en écrit pas pour le lesté), jamais celles faites sans lest.
+    const bornesU50 = require(path.join(R, 'v2/js/modele.js')).specialiteDe(profilBase().objectif).repsDuCorps;
+    const repsU50 = Math.floor((bornesU50.bas + bornesU50.haut) / 2);
+    ok('[P50] DISCRIMINANT — l’exercice libre est REMPLACÉ par sa version lestée, dont la charge se cherche (« Essai 1 : 2,5 kg » aux reps du but)',
+      !!c1 && sp(c1.essai) === 'Essai 1 : 2,5 kg × ' + repsU50 && c1.reps === repsU50 && /Corps Lesté U50/.test(await blocSeance()) &&
         !/Corps Libre U50/.test(await blocSeance()),
       JSON.stringify([c1, await jauneDom()]));
-    // 20/11/2026 (MOTEUR §9.17 delta, I249) — le lesté a sa chauffe : la série au poids du corps, à ⌈6 / 3⌉ = 2 reps (sous 20 kg de lest,
+    // 20/11/2026 (MOTEUR §9.17 delta, I249) — le lesté a sa chauffe : la série au poids du corps, au tiers des reps (sous 20 kg de lest,
     // pas de 2e ligne) ; une PROPOSITION (aucune ligne posée d'office), et toujours aucune dégressive (avant : ni chauffes ni dégressive).
-    ok('[P50] la colonne s’appelle « LEST (KG) » ; le lesté a sa chauffe au poids du corps (× 2, proposée) et aucune dégressive',
-      (await entetesCols()).indexOf('LEST (KG)') >= 0 && !!c1 && !c1.lignesDeChauffe && JSON.stringify(c1.proposition) === '[[0,2]]' && !c1.degressive,
+    ok('[P50] la colonne s’appelle « LEST (KG) » ; le lesté a sa chauffe au poids du corps (le tiers des reps, proposée) et aucune dégressive',
+      (await entetesCols()).indexOf('LEST (KG)') >= 0 && !!c1 && !c1.lignesDeChauffe && JSON.stringify(c1.proposition) === JSON.stringify([[0, Math.ceil(repsU50 / 3)]]) && !c1.degressive,
       JSON.stringify([await entetesCols(), c1 && c1.proposition, c1 && c1.lignesDeChauffe, c1 && c1.degressive]));
     await page.evaluate(() => document.querySelector('.ok-serie').click());
     await attendre(1500);
     const serieLeste = base.sets.filter((x) => x.exercise_slug === 'pdc-u50-l' && x.rang === 1)[0];
-    ok('[P50] la première série lestée, validée à vide, s’écrit 2,5 kg × 6 en base',
-      !!serieLeste && serieLeste.charge_kg === 2.5 && serieLeste.reps === 6,
+    ok('[P50] la première série lestée, validée à vide, s’écrit 2,5 kg aux reps proposées',
+      !!serieLeste && serieLeste.charge_kg === 2.5 && serieLeste.reps === repsU50,
       JSON.stringify(serieLeste && [serieLeste.charge_kg, serieLeste.reps]));
     await abandonner();
     await aller('/saisie');

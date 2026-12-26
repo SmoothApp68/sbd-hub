@@ -1085,8 +1085,8 @@
   // s'ajoute au corps, et `equipement` (« aucun », « disque », « machine »…) ne
   // dit rien de son cran. L'app lui donne donc, comme matériel EFFECTIF,
   // `EQUIPEMENT_LEST` (`equipementEffectif`) — la seule clé que cette table
-  // lit pour lui. Le départ de la version lestée (`departLeste`) et la carte du
-  // lest (`carteLest`) disent la même valeur : ils la lisent ici, jamais en dur.
+  // lit pour lui. La recherche d'un premier lest (`plancherDuCalage`) et la carte du
+  // lest (`carteLest`) disent la même valeur : elles la lisent ici, jamais en dur.
   var EQUIPEMENT_LEST = 'lest';
   // 16/11/2026 — le matériel EFFECTIF d'un exercice où l'on ne tient qu'un haltère (`Modele.unSeulHaltere`) : la charge notée est UN haltère.
   var EQUIPEMENT_HALTERE_SEUL = 'haltere_seul';
@@ -3134,7 +3134,7 @@
   }
   // Les états que le plafond ne touche jamais (leur charge est déjà au palier ou n'est pas une proposition) : ils portent le drapeau (`mord: false`).
   var ETATS_SANS_PLAFOND = { zero_rep: true, reprise_courte: true, reprise_longue: true, silence: true, fini: true, arret: true,
-                             depart_routine: true, depart_leste: true, tenue_apres_zero: true, retour_jour_sans: true };
+                             depart_routine: true, tenue_apres_zero: true, retour_jour_sans: true };
   // Ce qu'une consigne porte pour la SUITE, non énumérable (ni le fondement ni les cas de fichier ne le voient) : le compte long de la règle de bord, les séances lues (I152), les ratés de suite.
   var CHAMPS_DE_SUITE = ['_bord', '_lues', '_rates'];
   function copieDeConsigne(r, ajout) {
@@ -4641,9 +4641,7 @@
     // §9.17 — AU POIDS DU CORPS, LA RÉACTION SE TAIT : « 3 reps de plus que visé,
     // je passe ta série 2 au cran au-dessus » n'aurait aucun cran à proposer, et
     // une charge proposée à un corps serait une ligne haute avec une charge
-    // (I28). Rien à dire, rien à proposer : à cette marche, le silence. (Le
-    // départ de la version lestée, §8.4, n'a pas de charge de travail : son
-    // `palier` est nul, et la réaction s'y tait déjà.)
+    // (I28). Rien à dire, rien à proposer : à cette marche, le silence.
     if (chargeAuCorps(c, P)) return sortie;
 
     var ctx = contexte || {};
@@ -6748,7 +6746,7 @@
     zero_rep: 'zero', tenue_apres_zero: 'zero', retour_jour_sans: 'zero',
     test_propose: 'test', retest: 'test', retest_un_cran: 'test', etirement: 'test',
     garde: 'echelle', etend: 'echelle', rejoint: 'echelle', attend: 'echelle', tout_passe: 'echelle',
-    corps_reps: 'corps', nouvelle_zone: 'depart', montee: 'depart', depart_leste: 'depart', depart_routine: 'depart', carte_lest: 'depart', salle_max: 'salle',
+    corps_reps: 'corps', nouvelle_zone: 'depart', montee: 'depart', depart_routine: 'depart', carte_lest: 'depart', salle_max: 'salle',
     silence: 'silence' });
   // « Trois séances » : le nombre de séances du bord se lit sur `BORD_SEANCES_SANS_MONTER`, jamais recopié dans la phrase (27/11/2026, revue des chiffres).
   function motsDeSeances(n) { var m = Modele().enLettres(n, 'f'); return m.charAt(0).toUpperCase() + m.slice(1) + ' séances'; }
@@ -7484,12 +7482,6 @@
         }
         return enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) + bout + DEUX_POINTS + 'on monte en reps.';
 
-      // §8.4 / §9.17 — la version lestée démarre de l'exercice libre : le saut
-      // de lest, au bas de la zone. Aucune séance à raconter : elle n'existe pas.
-      case 'depart_leste':
-        return 'Première fois avec du lest' + DEUX_POINTS + 'on commence à ' +
-               enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) + ', au bas de ta zone.';
-
       // §9.21 (52-1) — la charge de départ de la routine, la première fois.
       case 'depart_routine':
         // 180 (A-F-09) — au poids du corps, les reps de la routine : « Première fois ici : on part des reps de ta routine, 12. »
@@ -7992,10 +7984,6 @@
                (f.salle && f.salle.maintien === true
                  ? 'Tu es au haut de ta fourchette' + DEUX_POINTS + 'je garde la charge.'
                  : 'Tu gagnes des reps, une de plus que la dernière fois.');
-
-      case 'depart_leste':
-        return 'Première séance avec du lest' + DEUX_POINTS + 'on part de ' + enKg(c.ligne.charge, cL) +
-               ', au bas de ta zone.';
 
       case 'depart_routine':
         if (f.departRoutine && nombre(f.departRoutine.reps) !== null) {
@@ -11313,7 +11301,7 @@
     return z !== null && m.suites[z] ? { m: m, zone: z, suite: m.suites[z] } : null;
   }
   // Ce que la consigne ordinaire garde pour elle, montée ou pas : une première fois, une reprise longue, un zéro et ses suites, un départ.
-  var ETATS_AVANT_LA_MONTEE = { silence: true, reprise_longue: true, zero_rep: true, tenue_apres_zero: true, retour_jour_sans: true, depart_leste: true, depart_routine: true, carte_lest: true };
+  var ETATS_AVANT_LA_MONTEE = { silence: true, reprise_longue: true, zero_rep: true, tenue_apres_zero: true, retour_jour_sans: true, depart_routine: true, carte_lest: true };
   function consigneDeLaMontee(consigne, avant, o) {
     var j = monteeDuJour(o);
     if (j === null || !consigne || ETATS_AVANT_LA_MONTEE[consigne.etat] === true || enRepriseLongue(consigne)) return null;
@@ -13409,11 +13397,10 @@
     var x = e || {};
     if (typeof x.variante === 'string' && x.variante) {
       return 'Le haut de ta zone tient. Une variante plus dure : du lest (' + enKg(SAUT_LEST, regle('lest.saut')) +
-             ', en revenant à ' + repsCitees(x.bas, regle('zone.bas')) + '), ou ' + x.variante + ', sans matériel.';
+             ' pour commencer, et on cherche ta charge ensemble), ou ' + x.variante + ', sans matériel.';
     }
     return 'Au haut de ta zone, un lest te fait continuer en force. Avec une ceinture ou un gilet, ' +
-           'je te propose de commencer à ' + enKg(SAUT_LEST, regle('lest.saut')) +
-           ', en revenant à ' + repsCitees(x.bas, regle('zone.bas')) + '.';
+           'on commence à ' + enKg(SAUT_LEST, regle('lest.saut')) + ' et on cherche ta charge pendant la séance.';
   }
   function carteLest(e) {
     return { titre: carteLestTitre(e), detail: carteLestDetail(e), oui: OUI_LEST, non: NON_LEST };
@@ -13874,24 +13861,6 @@
   // Le bouton sous cette phrase : la personne reprend sa figure d'elle-même, quand elle veut.
   var REPRENDRE_MA_FIGURE = 'Reprendre ma figure';
 
-  // §8.4 (exception étroite, 03/10/2026) — LE DÉPART DE LA VERSION LESTÉE : sa
-  // première ligne vient de la dernière séance de l'exercice libre — le saut de
-  // lest, au BAS de la zone — au lieu de « Première fois ici ». Elle n'en hérite
-  // NI le palier, NI le compteur, NI le modèle : `palier` et `niveau` restent
-  // nuls, le compteur de la version lestée part de zéro, et dès sa première
-  // séance elle a sa propre histoire. `zone` : la clé de la zone de l'exercice
-  // libre ; `n` : ses séries de travail (la consigne ne couvre que celles-là).
-  function consigneDepartLeste(zone, n, date) {
-    var z = zoneParCle(zone);
-    if (z === null) return null;
-    return {
-      etat: 'depart_leste', zone: z.cle, palier: null, niveau: null,
-      n: nombre(n) !== null && nombre(n) >= 1 ? nombre(n) : 1,
-      ligne: { charge: SAUT_LEST, vise: z.bas }, haut: null,
-      fondement: { departLeste: { date: date === undefined ? null : date } }
-    };
-  }
-
   // §9.21 (52-1) — LA CHARGE DE DÉPART, LA PREMIÈRE FOIS. Un exercice JAMAIS
   // FAIT (« Première fois ici ») dont la routine porte une charge de départ
   // (`routine_sets.charge_cible_kg`) : la consigne part de cette charge, aux
@@ -13903,7 +13872,7 @@
   // `depart` : `{ charge, reps, n }`, lu par l'app sur la première série de
   // travail de l'exercice (`charge_cible_kg`, `reps_visees`) et ses séries de
   // travail. La charge en kg, sur un exercice en `charge_reps` seulement : le
-  // poids du corps a sa propre première fois (le départ lesté, §8.4).
+  // poids du corps a sa propre première fois (`premiereAuCorps`).
   function consigneDepartRoutine(depart) {
     var charge = nombre(depart && depart.charge);
     if (charge === null || charge <= 0) return null;
@@ -13942,7 +13911,7 @@
   // demandée), deux séances de suite dans les deux sens (en Franc, une seule pour monter : décision 149) ; tout de suite quand la réponse est nette.
   // PETIT MAX (la 1re série et sa réserve ne dépassent pas `bas` + 1) : la moitié du max par série, 1 au moins, sans réserve à garder ; le coach propose de finir en version
   // plus facile. Tout est une CONVENTION appuyée sur des coachs : aucune étude trouvée sur ce cas, la feuille « Pourquoi » le dit.
-  var ETATS_SANS_LE_CORPS = { silence: true, zero_rep: true, tenue_apres_zero: true, retour_jour_sans: true, depart_routine: true, depart_leste: true };
+  var ETATS_SANS_LE_CORPS = { silence: true, zero_rep: true, tenue_apres_zero: true, retour_jour_sans: true, depart_routine: true };
   var CORPS_TOUT_DE_SUITE_FACILE = 2;   // 0 à 2 reps, sans marge
   var CORPS_TOUT_DE_SUITE_DUR = 3;      // au haut, « 3 ou plus » en réserve
   var CORPS_JOURS_APRES_UN_RATE = 28;   // une rep de plus ratée se retente quatre semaines plus tard
@@ -14256,10 +14225,26 @@
     }
     return { charge: c, crans: pris, precedente: precedente, cible: auCentieme(cible) };
   }
+  // 26/12/2026 — UN LEST SE CHERCHE CORPS COMPRIS (`chargePortee`) : +25 % de 2,5 kg ne monte presque pas, +25 % du corps et du lest monterait de 19 kg d'un coup. L'estimation par les reps
+  // seule, vers le milieu de la fourchette AVEC la marge d'une charge trouvée (« 2 » en réserve, `calageUnCran`), sans dépasser le plafond d'un saut de plusieurs crans ni la charge estimée.
+  // Un cran au moins. Corps inconnu : aucun pourcentage, les crans seulement.
+  function sautDuLest(o, charge, capacite, bande, bornee) {
+    var corps = nombre(o.corps);
+    if (!(corps > 0)) return sautDeRecherche(o, charge, 0, bornee ? 1 : undefined);
+    var part = Math.min(plafondDuCalage(o.prudence), partDuSaut(capacite, cibleDuSaut(bande) + PRUDENCE.reserve.calageUnCran, true));
+    var cible = chargePortee(charge, corps) * (1 + part) - corps, c = charge, precedente = charge, pris = 0;
+    while (pris < CALAGE_GARDE_DE_CRANS) {
+      var n = cranDuCalage(o.equipement, o.salle, c);
+      if (n === null || (pris > 0 && n > cible + 1e-9)) break;
+      precedente = c; c = n; pris++;
+    }
+    return { charge: c, crans: pris, precedente: precedente, cible: auCentieme(Math.max(cible, c)) };
+  }
   // Le saut d'après une série : ses reps faites, sa réserve fine (`null` : aucune), la fourchette de la ligne. UNE fonction, pour la série d'avant et pour la charge connue d'une recherche rouverte.
   function sautApres(o, charge, reps, fine, bande, connue) {
-    var bornee = reponseBornee(fine, connue);
-    return sautDeRecherche(o, charge, partDuSaut(reps + (nombre(fine) !== null ? nombre(fine) : 0), cibleDuSaut(bande), bornee), bornee ? 1 : undefined);
+    var bornee = reponseBornee(fine, connue), capacite = reps + (nombre(fine) !== null ? nombre(fine) : 0);
+    if (o.equipement === EQUIPEMENT_LEST) return sautDuLest(o, charge, capacite, bande, bornee);
+    return sautDeRecherche(o, charge, partDuSaut(capacite, cibleDuSaut(bande), bornee), bornee ? 1 : undefined);
   }
   function unCranDuCalage(o, charge) {
     var n = cranDuCalage(o.equipement, o.salle, charge);
@@ -14596,7 +14581,9 @@
     var reps = chauffeProchaine ? CALAGE_REPS_APPROCHE : n;
     // 23/12/2026 — LA CHARGE DE DÉPART EST CONNUE (tapée, déclarée, ou celle d'une recherche rouverte) : une chauffe validée ne l'efface pas. La première série de travail part d'elle,
     // et la montée vers elle est celle de toutes les chauffes (`monteeDeChauffe`, posée par le plan) : le calage ne propose rien sur une ligne de chauffe.
-    var departConnu = hab !== null || !!(o.depart && (nombre(o.depart.charge) > 0 || (nombre(o.depart.charge) === 0 && o.departVide === true)) && nombre(o.depart.reps) > 0);
+    var departLu = !!(o.depart && (nombre(o.depart.charge) > 0 || (nombre(o.depart.charge) === 0 && o.departVide === true)) && nombre(o.depart.reps) > 0);
+    // 26/12/2026 — un premier lest n'a pas de série d'approche : le corps seul en tient lieu (`chauffesDe`, nature « lest »). Il part du plus petit lest, et la question le fait monter.
+    var premierLest = o.equipement === EQUIPEMENT_LEST, departConnu = hab !== null || departLu || premierLest;
     r.departConnu = departConnu;
     if (!travaillees.length && departConnu && chauffeProchaine) return r;
     if (!travaillees.length && (k === 0 || departConnu)) {
@@ -14606,7 +14593,7 @@
       if (hab !== null) r.suivante = habPose && habPose.crans === 1
         ? { charge: habPose.charge, reps: reps, role: CALAGE_ROLE_HABITUELLE, pourquoi: 'habituelle_bas', declaree: hab }
         : { charge: hab, reps: reps, role: CALAGE_ROLE_HABITUELLE, pourquoi: 'habituelle' };
-      else if (departConnu) {
+      else if (departLu) {
         // 23/12/2026 — LA RECHERCHE ROUVERTE : l'exercice a déjà une charge connue, trop légère ou trop lourde. La première série part de LÀ (jamais du plus petit cran),
         // lue comme n'importe quelle série du calage : les reps d'abord, la réserve fine affine (`lectureDesRepsDuCalage`, `partDuSaut`, `descenteDuCalage`).
         // La DIRECTION est celle du verdict (lu sur la zone de la consigne) : la visée de la routine peut en différer, elle ne la renverse jamais.
@@ -14629,7 +14616,7 @@
       }
       // 25/12/2026 (fiche des machines) — un plateau qui pèse déjà lourd sans disque (`o.departVide`) : le débutant commence à vide, la case KG ne compte que les disques.
       else if (debutant && o.departVide === true) r.suivante = nombre(o.borne) === 0 ? null : { charge: 0, reps: reps, role: role, pourquoi: 'vide' };   // 0 rep à vide la dernière fois : rien de plus léger, rien à proposer
-      else r.suivante = { charge: o.plancher, reps: reps, role: role, pourquoi: 'plancher' };
+      else r.suivante = { charge: o.plancher, reps: reps, role: role, pourquoi: premierLest ? 'premier_lest' : 'plancher' };
       return bornerLeCalage(o, r, borne);
     }
     // La série qui parle : la dernière de TRAVAIL ; une chauffe seulement tant qu'il n'y en a aucune.
@@ -14743,6 +14730,7 @@
       // `vide` : la machine qui pèse déjà sans disque (26/12/2026 : sans son cas, la première proposition lisait « Sans ta réponse », avant toute question).
       case 'vide': case 'plancher': return (s.pourquoi === 'vide' ? 'Sans disque, pour commencer.' : c.equipement === 'barre' ? 'La barre vide, pour commencer.' : 'La charge la plus légère, pour commencer.') +
         (c.mode === 'debutant' ? ' Tu connais déjà une charge facile ? Tape-la, je pars de là.' : '');
+      case 'premier_lest': return 'Le plus petit lest, pour commencer. Tu connais déjà le tien ? Tape-le, je pars de là.';
       case 'habituelle': return 'Je pars de là, et je m’ajuste à ce que tu fais.';
       case 'habituelle_bas': return 'Tu as dit ' + enKg(s.declaree) + ' : je pars d’un cran en dessous, et je corrige dès la première série.';
       case 'rouvert':
@@ -15144,26 +15132,6 @@
     };
   }
 
-  // `o.libre` : une fonction que l'app fournit pour une version lestée —
-  // `{ groupes, etat, options }`, les MÊMES entrées que la consigne de l'exercice
-  // libre (comme `o.freres`) — ou `null`. Le départ n'existe que pour la toute
-  // première fois (aucune séance à elle) et si l'exercice libre a une zone : un
-  // exercice libre muet (première fois, sous 3 reps d'habitude) n'en donne
-  // aucune, et la version lestée reste alors « Première fois ici ».
-  function departDuLeste(consigne, o, avant) {
-    if (!consigne || consigne.etat !== 'silence' || consigne.raison !== 'premiere_fois') return null;
-    if (consigne.fondement && consigne.fondement.zeroRep) return null;   // PR 2 (§9.42) : idem, rien n'est repris d'un exercice libre.
-    if (typeof o.libre !== 'function') return null;
-    var p = o.libre();
-    var po = p && p.options ? p.options : null;
-    if (!po || po.mesure !== 'reps') return null;
-    var opts = { reglage: po.reglage, equipement: po.equipement, correction: po.correction || null,
-                 periodesAllegees: o.periodesAllegees, lestReponse: o.lestReponse };
-    var kp = consignePour(contratDe(p.groupes, p.etat, 'reps', opts), avant, opts);
-    if (!kp || kp.etat === 'silence' || !zoneParCle(kp.zone)) return null;
-    return consigneDepartLeste(kp.zone, kp.n, kp.fondement ? kp.fondement.date : null);
-  }
-
   // §17.4 (74) — LA DERNIÈRE SÉANCE, SI ELLE A UNE SÉRIE À FOND : ses séries de
   // travail (les votantes — palier, travail, exploration : celles qui font la
   // consigne), ou `null` si aucune n'est à fond (RPE 10 ou « reste 0 », lu par
@@ -15533,11 +15501,6 @@
     // 23/12/2026 — la charge d'un débutant n'est pas trouvée : la recherche se rouvre (`chargeARechercher`).
     var rouverte = enMontee !== null ? null : chargeARechercher(consigne, groupes, avant, o, seances);
     if (rouverte !== null) consigne = rouverte;
-    // §8.4 / §9.17 — LE DÉPART DE LA VERSION LESTÉE : la première fois qu'un
-    // exercice lesté se fait, il part de l'exercice libre au lieu de « Première
-    // fois ici ».
-    var depart = departDuLeste(consigne, o, avant);
-    if (depart !== null) consigne = depart;
     // §9.21 (52-1) — la charge de départ de la routine, la toute première fois.
     var departRoutine = departDeRoutine(consigne, o);
     if (departRoutine !== null) consigne = departRoutine;
@@ -19389,7 +19352,7 @@
     ZONES: ZONES,
     zoneEnVigueur: zoneEnVigueur,
     // §9.17 (50-1) — le poids du corps, l'aide et le lest : le mode d'un
-    // exercice (`modes_exercice`), son départ lesté, la carte qui y mène, le
+    // exercice (`modes_exercice`), la carte qui mène au lest, le
     // saut de lest et le matériel effectif d'une charge ajoutée.
     MODES: MODES,
     modeEnVigueur: modeEnVigueur,
@@ -19447,7 +19410,6 @@
     JOURS_ENTRE_TENUES_MAX: JOURS_ENTRE_TENUES_MAX, tenueMaxDue: tenueMaxDue, phraseSansTenueMax: phraseSansTenueMax, TESTER_MON_MAX: TESTER_MON_MAX, PAS_DE_MAX: PAS_DE_MAX,
     phraseDesTenues: phraseDesTenues,
     carteMarcheEnSecondes: carteMarcheEnSecondes,
-    consigneDepartLeste: consigneDepartLeste,
     seanceDuContrat: seanceDuContrat,
     consigneDExercice: consigneDExercice,
     viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,

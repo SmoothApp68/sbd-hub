@@ -74,12 +74,11 @@ const GARDEES = [
   { fn: 'habitudeDe', module: 'moteur.js' },
   { fn: 'zoneRetenue', module: 'moteur.js' },
   { fn: 'zoneEnVigueur', module: 'moteur.js' },
-  // moteur.js — le mode d'un exercice, la carte du lest, le départ lesté (§9.17, 50-1)
+  // moteur.js — le mode d'un exercice, la carte du lest (§9.17, 50-1)
   { fn: 'modeEnVigueur', module: 'moteur.js' },
   { fn: 'intentionDe', module: 'moteur.js' },
   { fn: 'carteLestTitre', module: 'moteur.js' },
   { fn: 'carteLestDetail', module: 'moteur.js' },
-  { fn: 'consigneDepartLeste', module: 'moteur.js' },
   { fn: 'niveauValide', module: 'moteur.js' },
   { fn: 'chargeVoisine', module: 'moteur.js' },
   { fn: 'pasDeSalle', module: 'moteur.js' },
@@ -885,14 +884,9 @@ const NOTIONS = [
     module: 'modele.js', fonction: 'lesteDe', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['optionsDeConsigne', 'entreesDuPlan'] },
     interditAilleurs: { motif: /\.\s*parent\b|\[\s*(['"`])parent\1\s*\]/,
-                        raison: '`parent` lu ailleurs que dans `lesteDe`, `parentDe` et `baseDeVariante` : une seconde définition du lesté' },
+                        raison: '`parent` lu ailleurs que dans `lesteDe` et `baseDeVariante` : une seconde définition du lesté' },
     raison: '« J’ai du lest » met la version lestée à la place de l’exercice libre : la carte ne ' +
       'promet que ce que le catalogue sait livrer, et une seule lecture de la colonne le dit.' },
-  { notion: 'l’exercice libre d’une version lestée (le départ à 2,5 kg, MOTEUR §8.4)', pr: '50-U1',
-    module: 'modele.js', fonction: 'parentDe', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['optionsDeConsigne'] },
-    raison: 'la première fois qu’un exercice lesté se fait, il part de la zone de l’exercice libre ; ' +
-      'l’app donne au moteur cet exercice, par la même lecture du catalogue que la carte.' },
   { notion: 'l’exercice dont un autre est la variante (`parent` au catalogue, hors lest)', pr: 'correctif 26/12/2026',
     module: 'modele.js', fonction: 'baseDeVariante', lecteurs: ['importhevy.js'],
     parAilleurs: { 'importhevy.js': ['constatDesHalteres'] },

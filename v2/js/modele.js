@@ -2334,7 +2334,7 @@
   // exercice, avec son histoire, son palier et son compteur (§8.4) : « J'ai du
   // lest » le met à la place de l'exercice libre. `null` quand le catalogue n'en
   // a pas — la carte du lest ne promet alors pas ce qu'elle ne sait pas livrer.
-  // Avec `parentDe` et `baseDeVariante`, la seule lecture de `parent` de l'app (registre NOTIONS). Triée par
+  // Avec `baseDeVariante`, la seule lecture de `parent` de l'app (registre NOTIONS). Triée par
   // slug : la même version à chaque calcul.
   function lesteDe(index, slug) {
     if (!index || !slug) return null;
@@ -2345,14 +2345,6 @@
     return versions.length ? versions[0] : null;
   }
 
-  // L'INVERSE : l'exercice libre dont un exercice lesté est la version (`parent`),
-  // quand le catalogue le connaît. `null` pour tout autre exercice — un
-  // exercice dont `parent` existe mais dont la charge n'est pas ajoutée (une
-  // variante, pas un lest) n'a pas de départ lesté : `baseDeVariante`.
-  function parentDe(index, slug) {
-    var x = index && slug ? index[slug] : null;
-    return x && x.charge === 'ajoutee' && x.parent && index[x.parent] ? x.parent : null;
-  }
   // L'exercice dont celui-ci est une VARIANTE (le couché aux haltères pour le décliné) : `parent`, quand la charge n'est pas un lest. `null` sinon. Il dit un
   // ordre de grandeur (l'import, 26/12/2026), jamais une charge ni une consigne.
   function baseDeVariante(fiche) { return fiche && fiche.charge !== 'ajoutee' && fiche.parent || null; }
@@ -5254,7 +5246,6 @@
     exceptionsOrphelines: exceptionsOrphelines,
     REGROUPEMENTS_RELUS: REGROUPEMENTS_RELUS,
     lesteDe: lesteDe,
-    parentDe: parentDe,
     baseDeVariante: baseDeVariante,
     // MOTEUR §9.17 bis (127) — l'échelle des variantes.
     echelleDe: echelleDe,

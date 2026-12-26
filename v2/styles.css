@@ -948,11 +948,49 @@ button.bloc-exo:active{background:var(--panneau-2)}
 .regroupement-tout{min-height:44px;padding:0 var(--e1);background:none;border:0;color:var(--texte-2);font:600 14px var(--pile);
   cursor:pointer;text-align:left}
 .fiche-exo-tete{display:flex;align-items:center;gap:var(--e3);margin-bottom:var(--e1)}
-.fiche-exo-retour{min-height:44px;padding:0 12px;background:var(--panneau);border:1px solid var(--trait);border-radius:var(--r-bouton);
+.fiche-exo-retour{flex:none;white-space:nowrap;min-height:44px;padding:0 12px;background:var(--panneau);border:1px solid var(--trait);border-radius:var(--r-bouton);
   color:var(--texte-2);font:600 14px var(--pile);cursor:pointer}
 .fiche-exo-nom{margin:0;font:700 22px/1.15 var(--pile-c)}
 .variante-exo{border-bottom:1px solid var(--trait);padding:10px 0 var(--e2)}
 .variante-exo-nom{display:block;padding:0 var(--e1);font-size:14px}
+/* 26/12/2026 (delta `2026-12-26-voir-le-geste.md`) — VOIR LE GESTE AVANT DE CHOISIR, dans Programme : la petite image à gauche de chaque ligne
+   (48 px, une zone au doigt de 60 px, séparée du nom qui choisit), puis la vue du geste dans la même fenêtre. */
+.resultat-ligne{display:flex;align-items:center;border-bottom:1px solid var(--trait)}
+.resultat-ligne .resultat{flex:1;min-width:0;min-height:60px;border-bottom:0}
+.regroupement-exo > .resultat-ligne,.regroupement-deplie .resultat-ligne:last-child{border-bottom:0}
+.resultat-ligne .resultat-regroupement,.variante-exo-corps{flex:1;min-width:0}
+.geste-vignette{position:relative;flex:none;align-self:center;width:60px;height:60px;padding:6px 12px 6px 0;background:none;border:0;cursor:pointer}
+.geste-cadre{display:grid;place-items:center;width:48px;height:48px;border-radius:var(--r-petit);overflow:hidden;background:var(--bh-fond);box-shadow:inset 0 0 0 1px var(--trait)}
+.geste-cadre img,.geste-cadre svg{display:block;width:48px;height:48px;object-fit:contain}
+.geste-vide path{fill:none;stroke:var(--texte-3);stroke-width:2;stroke-linecap:round}
+/* le petit triangle : ce geste bouge */
+.geste-vignette.bouge::before{content:"";position:absolute;left:31px;top:37px;width:17px;height:17px;border-radius:6px 0 var(--r-petit) 0;background:var(--texte)}
+.geste-vignette.bouge::after{content:"";position:absolute;left:37px;top:41px;border:4.5px solid transparent;border-left:7px solid var(--fond);border-right:0}
+.bh .geste-m{fill:var(--bh-corps);stroke:var(--bh-fond);stroke-width:1;vector-effect:non-scaling-stroke}
+.geste-cadre .bh .geste-m{fill:var(--trait)}
+.bh .geste-prim,.geste-cadre .bh .geste-prim{fill:var(--teinte)}
+.bh .geste-sec,.geste-cadre .bh .geste-sec{fill:#3786DA}
+.voit-geste :is(#champ-recherche-exo,#onglets-exo,#filtres-exo,#compte-exo,.fermer){display:none}
+.voit-geste .resultats{max-height:none;overflow:visible;margin-top:0}
+.voit-geste .fiche-exo-nom{min-width:0;overflow-wrap:anywhere}
+.geste-defile{max-height:calc(100dvh - 230px);overflow-y:auto;overscroll-behavior:contain}
+.geste-scene{position:relative;height:232px;margin-top:var(--e2);border-radius:var(--r-grand);overflow:hidden;background:var(--bh-fond)}
+.geste-muscles{position:absolute;inset:10px 0;display:flex;justify-content:center;gap:26px}
+.geste-muscles svg{height:100%;width:auto}
+.geste-image{position:absolute;inset:0;margin:auto;height:100%;opacity:0}
+.geste-scene.vue .geste-image{opacity:1}
+.geste-scene.vue .geste-muscles,.geste-scene.bouge :is(.geste-image,.geste-muscles){visibility:hidden}
+.geste-scene .thm{position:absolute;inset:0;display:grid;place-items:center;visibility:hidden}
+.geste-scene.bouge .thm{visibility:visible}
+.geste-scene .thm-vue{min-height:0;border-radius:0}
+.geste-scene .thm-canevas{width:auto;max-width:100%;max-height:232px}
+.geste-scene :is(.thm-attente,.thm-lab){display:none}
+.geste-scene.bouge::after{content:"Glisse pour tourner";position:absolute;left:10px;top:8px;width:66px;font-size:12px;line-height:1.3;font-weight:600;color:var(--texte-3);pointer-events:none}
+.geste-bouge{display:block;width:100%;min-height:48px;margin-top:var(--e2);background:none;border:1px solid var(--trait);border-radius:var(--r-bouton);color:var(--texte);font:600 15px/1.25 var(--pile);cursor:pointer}
+.geste-bouge small{display:block;font-size:12px;font-weight:400;color:var(--texte-2)}
+.geste-aussi{margin:var(--e1) 0 0;font-size:14px;color:var(--texte-2)}
+.geste-lien{min-height:44px;padding:0 4px;background:none;border:0;color:var(--texte);font:600 14px var(--pile);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.geste-choisir{width:100%;margin-top:var(--e3)}
 
 /* ══ LA SÉANCE EN COURS (chantier 22) ════════════════════════════════════════
    Six colonnes, vérifiées à 360 px : 30 · 62 · 1fr · 44 · 40 · 40 plus les

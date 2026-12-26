@@ -79,6 +79,10 @@ describe('« Première fois ici » : seulement un exercice jamais fait', () => {
     expect(r.consigne.fondement.rouvert).toBeUndefined();
     expect(sain(r.libelles.gris)).toBe('Lundi, aucune rep n\'est passée : ce que tu notes aujourd\'hui servira de départ.');
   });
+  test('⚠️ DISCRIMINANT — sans zone connue : le coach dit le jour, jamais « Première fois »', () => {
+    const r = lire([{ kg: [[22.5, 4], [25, 0], [27.5, 0]] }], { zonePlan: null });
+    expect(sain(r.libelles.gris)).toMatch(/^Déjà fait (lundi|le 2 mars) : ce que tu notes aujourd'hui servira de départ\.$/);
+  });
   test('⚠️ DISCRIMINANT — une décharge ne sert pas de repère : aucune charge, la phrase la nomme', () => {
     const r = lire([{ kg: [[20, 10], [22.5, 10]] }], { periodesAllegees: [{ debut: '2026-03-02', fin: '2026-03-04' }] });
     expect(r.consigne.fondement.rouvert).toBeUndefined();

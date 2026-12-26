@@ -7563,8 +7563,9 @@
   }
   // Un exercice déjà fait dont aucune séance ne donne de charge de départ (`dejaFaitDe`) : le fait, daté, jamais « Première fois ici ».
   function phraseDuDejaFait(d, reference) {
-    var le = quand(d.date, reference, true, cite(FAIT, { quoi: 'deja_fait' }));
-    return d.quoi === 'decharge' ? le + ', c\'était ta décharge' : d.quoi === 'zero' ? le + ', aucune rep n\'est passée' : 'Déjà fait ' + quand(d.date, reference, false, cite(FAIT, { quoi: 'deja_fait' }));
+    var sens = cite(FAIT, { quoi: 'deja_fait' });   // la date ne s'écrit qu'une fois : une date citée et pas dite est une faute (I26)
+    if (d.quoi === 'faite') return 'Déjà fait ' + quand(d.date, reference, false, sens);
+    return quand(d.date, reference, true, sens) + (d.quoi === 'decharge' ? ', c\'était ta décharge' : ', aucune rep n\'est passée');
   }
   function phraseNouvelleZone(c, reference) {
     var r = (c.fondement || {}).report || {};
@@ -15338,7 +15339,7 @@
     var f = Object.assign({}, consigne.fondement), der = faites.length ? faites[faites.length - 1] : null;
     if (f.habitude && f.habitude.depuis !== undefined) {
       var depuis = f.habitude.depuis, premiere = faites.filter(function (x) { return x.t === depuis; })[0];
-      var sur = faites.filter(function (x) { return x.t >= depuis; }).length;
+      var sur = faites.filter(function (x) { return x.t >= depuis && x.quoi !== 'decharge'; }).length;   // une décharge ne compte dans aucun repère
       f.habitude = Object.assign({}, f.habitude);
       if (sur > f.habitude.seances) f.habitude.sur = sur;
       if (f.habitude.seances === 1 && premiere) f.habitude.le = jourCivil(premiere.date);

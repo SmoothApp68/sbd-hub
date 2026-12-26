@@ -362,9 +362,9 @@ async function jouer(code, sc, port) {
           await page.locator('#vue-seance .bloc-seance').first().locator('.lien-pourquoi').first().click();
           await calme(page);
           const f = await feuilleOuverte(page);
-          verifier(!!f && /^.*Pourquoi .*90 kg/.test(f.texte) && /La dernière fois/.test(f.texte), 'la feuille pose la question du jour et répond par la dernière fois', f && f.texte.slice(0, 200));
+          verifier(!!f && /^.*Pourquoi .*90 kg/.test(f.texte) && /Tu es à 10 reps\. À 12 partout, j’essaie 92,5\s*kg/.test(f.texte), 'la feuille pose la question du jour et y répond : où tu en es, et à combien le poids suivant', f && f.texte.slice(0, 200));
           const courbe = await page.evaluate(() => { const s = document.querySelector('#feuille-contenu .pq-courbe'); return s ? { points: s.querySelectorAll('circle').length, jour: s.querySelectorAll('.pq-point-jour').length, dite: s.getAttribute('aria-label') } : null; });
-          verifier(!!courbe && courbe.points >= 2 && courbe.jour === 1 && /aujourd’hui : 90\s*kg × 11/.test(courbe.dite), 'la courbe : les séances faites, puis aujourd’hui en ambre, à la charge du jour', JSON.stringify(courbe));
+          verifier(!!courbe && courbe.points >= 2 && courbe.jour === 1 && /aujourd’hui : 90\s*kg\s×\s11/.test(courbe.dite), 'la courbe : les séances faites, puis aujourd’hui en ambre, à la charge du jour', JSON.stringify(courbe));
           verifier(!!f && f.sections.some((s) => /^chauffe : Pourquoi cette chauffe ?.*premier exercice de la séance sur ce muscle.*échauffe-toi avec 20 kg × 10, 45 kg × 6 et 65 kg × 3/.test(s)), 'le détail répond à « Pourquoi cette chauffe ? », avec la dose de la carte', JSON.stringify(f && f.sections));
           if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'apres-a-pourquoi.png') });
           await fermerFeuille(page);

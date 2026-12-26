@@ -70,7 +70,8 @@ describe('2 — les mots', () => {
     expect(f.courbe.points.map((p) => p.dire !== null)).toEqual([true, false, false, true, false]);
   });
   test('bien trop peu de reps la dernière fois : moins lourd aujourd’hui, et la personne peut garder sa charge', () => {
-    const { f, k } = jouer([seance('a', jour(14), [[60, 9], [60, 9], [60, 9]]), seance('b', jour(7), [[60, 5], [60, 4], [60, 4]])]);
+    const { f, k } = jouer([seance('a', jour(14), [[60, 9], [60, 9], [60, 9]]), seance('b', jour(7), [[60, 5], [60, 4], [60, 4]])],
+      { seancesSousConsigne: ['a', 'b'], zonesRecues: { a: ['hypertrophie'], b: ['hypertrophie'] } });
     expect(k.ligne.charge).toBeLessThan(60);
     expect(n(f.question)).toMatch(/^Pourquoi (≈ )?[\d,]+ kg, moins lourd \?$/);
     expect(n(f.raison)).toMatch(/^La dernière fois, .* à 60 kg, et je vise 9 à 12 : un peu trop lourd\. Je baisse pour que tu y sois\.$/);
@@ -104,7 +105,7 @@ describe('2 — les mots', () => {
     reponses.forEach((r) => expect(r).toMatch(/Ça se change dans Profil\.$/));
   });
   test('la chauffe : le muscle et la dose de la carte, dite comme un repère', () => {
-    const { f } = jouer(MONTE(), {}, { exercice: { proposition: { lignes: [{ charge: 20, reps: 10 }, { charge: 45, reps: 5 }], muscle: 'quadriceps' } } });
+    const { f } = jouer(MONTE(), {}, { exercice: { proposition: { dites: ['20 kg × 10', '45 kg × 5'], muscle: 'quadriceps' } } });
     const q = f.detail.questions.find((x) => x.cle === 'chauffe');
     expect(n(q.reponse)).toBe('C’est ton premier exercice de la séance sur ce muscle (quadriceps) : échauffe-toi avec 20 kg × 10 et 45 kg × 5. C’est un repère de coach, pas une règle prouvée.');
     expect(f.detail.titre).toBe('9 à 12 reps, chauffe, réglage');

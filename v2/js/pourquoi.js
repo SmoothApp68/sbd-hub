@@ -196,8 +196,8 @@
   }
   function pourquoiCetteChauffe(e) {
     var x = e.exercice, p = e.pourquoi || {}, prop = x && x.proposition, t = [];
-    if (prop && prop.lignes.length) {
-      var l = prop.lignes.map(function (c) { return c.corps ? 'poids du corps ×\u00a0' + c.reps : Mo().chargeFois(c.charge, c.reps); });
+    if (prop && prop.dites.length) {
+      var l = prop.dites;   // les mots de la carte de chauffe, mot pour mot
       var dose = l.length === 1 ? 'une série d’échauffement suffit, ' + l[0] : 'échauffe-toi avec ' + liste(l);
       t.push(prop.muscle ? 'C’est ton premier exercice de la séance sur ce muscle (' + prop.muscle + ') : ' + dose + '.' : maj(dose) + '.');
     } else if (p.chauffesPhrase) t.push(p.chauffesPhrase);

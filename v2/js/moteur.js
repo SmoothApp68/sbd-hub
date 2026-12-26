@@ -16665,13 +16665,13 @@
       if (nature !== 'charge' && i === 0) return 'poids du corps × ' + nombreFr(x[1], regle('chauffe.reps'));
       return (nature === 'lest' ? enKgDeLest(x[0]) : Modele().charge(x[0], undefined, regle('chauffe'))) + ' × ' + nombreFr(x[1], regle('chauffe.reps'));
     };
-    var phrase = 'Chauffe : ' + lignes.map(texteLigne).join(' · ') + '.';
+    var dites = lignes.map(texteLigne), phrase = 'Chauffe : ' + dites.join(' · ') + '.';
     var auto = !demande && (raison === 'programme' || (nombre(e.ajoutees) !== null && e.ajoutees >= CHAUFFE_AUTO_APRES));
     // 15/11/2026 — « Calée sur ta 1re série, 100 kg. Le plan disait 90 kg. » : seulement quand la référence saisie diffère de celle du plan.
     var planRef = nombre(e.referencePlan);
     var calee = nature === 'charge' && e.referenceSource === 'saisie' && planRef !== null && planRef > 0 && Math.abs(planRef - ref) > 1e-9 ? { saisie: ref, plan: planRef } : null;
     var derniere = situation === 'paliers' && lignes.length ? lignes[lignes.length - 1][0] : null;
-    return { mode: demande ? 'demande' : (auto ? 'auto' : 'proposer'), raison: raison, situation: situation, reference: ref, lignes: lignes,
+    return { mode: demande ? 'demande' : (auto ? 'auto' : 'proposer'), raison: raison, situation: situation, reference: ref, lignes: lignes, dites: dites,
              phrase: phrase, annulable: auto || demande, peuDeTemps: seule, programme: raison === 'programme', pas: nature === 'charge' ? m.pas : null,
              pourquoiSur: { raison: raison, situation: situation, peuDeTemps: seule, tempsMax: tempsMax, auto: auto && raison !== 'programme', corps: nature !== 'charge',
                             nature: nature, max: nature === 'charge' && !(e1 === null || e1 <= 0), muscle: e.muscle || null, calee: calee,

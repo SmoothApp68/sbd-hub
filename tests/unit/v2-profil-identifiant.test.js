@@ -421,7 +421,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       arreterMinuteur: () => {}, arreterDuree: () => {}, arreterMinuteurTenue: () => {},
       lireDossiersReplies: () => ({}), lireAvisVus: () => ({}), Assistant: null,
       // 23/12/2026 — les écrans en cours du compte qui part (`v2-rien-du-compte-qui-part.test.js`) : hors du sujet ici.
-      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), annuaireNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {}, reposNatif: { toutRetirer: () => {} }, oublierLePouls: () => {}, oublierLaMontre: () => {},
+      lacherLaMedaille: () => {}, fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), annuaireNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {}, reposNatif: { toutRetirer: () => {} }, oublierLePouls: () => {}, oublierLaMontre: () => {},
       cacherToastRecap: () => {}, quitterLeGeste: () => {}, oublierRecap: () => {},
       notifsNeuves: () => ({}), quitterLesNotifications: () => Promise.resolve(),
       Donnees: {
@@ -573,13 +573,15 @@ describe('`soumettreEntree` : le pseudo est posé AVANT l’inscription, et une 
       // 16/11/2026 — sans session, l'écran du code s'ouvre (genre, e-mail, phrase) au lieu de la seule phrase.
       ouvrirCode: (genre, email, phrase) => { ctx.__code = [genre, email, phrase]; },
       etatEntree: () => ({ pseudo: 'Test 0710', email: 'b@banc.test', mdp: opt.mdp || 'motdepasse123', age18: true, pseudoPris: null }),
+      invitationEnAttente: () => opt.invitation || null,   // 26/12/2026
       direLesManques: (m) => { ctx.__manques = m; return Object.keys(m).length > 0; },
       texteErreur: (e) => String(e && e.message || e),
       direCaptcha: () => false, jetonCaptcha: async () => null,   // 247 — captcha désactivé
       Profil,
       Auth: {
         // Ce que `pseudoAInscrire` valait AU MOMENT de l'appel : c'est l'ordre qui compte.
-        inscrire: async (email, mdp, retour, pseudo) => {
+        inscrire: async (email, mdp, retour, pseudo, captcha, invitation) => {
+          ctx.__invitation = invitation;
           appels.push(['inscrire', ctx.pseudoAInscrire]);
           ctx.__args = [email, mdp, retour, pseudo];
           return opt.sansSession ? { session: null, user: { id: 'B' } } : { session: { user: { id: 'B' } } };
@@ -628,6 +630,12 @@ describe('`soumettreEntree` : le pseudo est posé AVANT l’inscription, et une 
     const b = bac('inscription');
     await b.soumettre();
     expect(b.ctx.__args).toEqual(['b@banc.test', 'motdepasse123', 'https://exemple.test/', 'test_0710']);
+  });
+
+  test('26/12/2026 — le jeton de l’invitation part avec le compte', async () => {
+    const b = bac('inscription', undefined, { invitation: 'JETON' });
+    await b.soumettre();
+    expect(b.ctx.__invitation).toBe('JETON');
   });
 
   test('60-3b — confirmation d’e-mail requise (pas de session) : le message le dit, le pseudo reste en mémoire de CETTE page', async () => {

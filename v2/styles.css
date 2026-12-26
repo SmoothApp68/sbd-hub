@@ -2201,6 +2201,20 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .entree-bas button{background:none;border:none;font-family:inherit;font-size:13px;
   font-weight:600;color:var(--texte-2);padding:2px}
 
+/* La page d'arrivée (26/12/2026, `arrivee.js`). */
+.arrivee{display:flex;flex-direction:column;min-height:calc(100dvh - var(--e5));padding-bottom:var(--e5)}
+.arr-haut{position:relative;height:240px;display:flex;justify-content:center;overflow:hidden}
+.arr-image{height:100%;width:auto;-webkit-mask-image:radial-gradient(closest-side,#000 62%,transparent);mask-image:radial-gradient(closest-side,#000 62%,transparent)}
+.arr-connexion{position:absolute;right:0;top:0;min-height:44px;padding:0 var(--e3);border:1px solid var(--trait);border-radius:var(--r-petit);
+  background:var(--panneau);color:var(--texte);font:inherit;font-size:14px;font-weight:600}
+.arr-titre{margin:var(--e3) 0;font-size:22px;font-weight:600;line-height:1.3;color:var(--texte)}
+.arr-lignes{margin:0 0 var(--e5);padding:0;list-style:none;font-size:15px;line-height:1.5;color:var(--texte-2)}
+.arr-lignes li{padding:10px 0;border-top:1px solid var(--trait)}
+.arr-mot{padding:var(--e3);border:1px solid var(--trait);border-radius:var(--r-petit);background:var(--panneau);text-align:center;font-size:15px;line-height:1.45;color:var(--texte-2)}
+.arr-mot b{color:var(--texte)}
+.arr-mot p{margin:4px 0 0}
+.arr-reessayer{min-height:44px;margin-top:var(--e2);padding:0 var(--e4);border:1px solid var(--trait);border-radius:var(--r-petit);background:none;color:var(--texte);font:inherit}
+
 /* ══ LE PROFIL (chantier 46 §2) ═════════════════════════════════════════════
    Six blocs de lignes, une valeur à droite, un chevron. Rien n'est rouge : un
    champ vide est un état, pas une erreur, et « à renseigner » se lit en gris
@@ -2426,6 +2440,18 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .carte-fin-bloc .cfb-gestes{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .carte-fin-bloc button{width:100%;min-height:44px;padding:0 14px;border-radius:var(--r-bouton);font:inherit;font-size:15px;font-weight:620}
 .carte-fin-bloc .cfb-avant{display:block;font-size:13px}
+/* 26/12/2026 (delta `2026-12-26-fin-de-bloc-en-image.md`) — l'image touche les bords de la carte ; sa place est réservée (780 × 500). */
+.carte-fin-bloc:has(.cfb-image){overflow:hidden}
+.cfb-image{position:relative;margin:-10px -12px 0;aspect-ratio:780/500;background:var(--panneau)}
+.cfb-image img{display:block;width:100%;height:100%;object-fit:cover}
+.cfb-image-mots{position:absolute;inset:auto 0 0;padding:44px 12px 4px;background:linear-gradient(transparent,rgba(10,12,16,.8) 40%,var(--fond))}
+.cfb-image-mots p{margin:0}
+.carte-fin-bloc .cfb-image .cfb-titre{font-size:14px;font-weight:600;color:var(--texte)}
+.cfb-avance-nom{font:700 22px/1.15 var(--pile-c)}
+.cfb-avance b{font:800 34px/1.1 var(--pile-c)}
+.cfb-avance strong{margin-left:var(--e1);font:700 22px/1.1 var(--pile-c);color:var(--accent)}
+.cfb-avance span{font-size:13px;color:var(--texte-2)}
+.cfb-premiere,.cfb-premiere .cfb-valeur{font-weight:600}
 .effort-bloc{margin:0 0 var(--e3)}
 .effort-bloc .effort-choix,.carte-fin-bloc .effort-choix{display:block;width:100%;min-height:44px;margin:6px 0 0;padding:8px 12px;border:1px solid var(--trait);border-radius:var(--r-bouton);
   background:transparent;color:var(--texte);font:inherit;font-size:14px;text-align:left}
@@ -2602,6 +2628,32 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
   font-size:14px;font-variant-numeric:tabular-nums}
 .ligne-mois:last-child{border-bottom:0}
 .ligne-mois.lien{cursor:pointer}
+/* 26/12/2026 (delta `2026-12-26-medaille-en-main.md`) — une médaille de Records se prend en main : la petite médaille (28 px, une zone de 46 × 52 px)
+   à gauche de la ligne, puis la fenêtre pleine. L'or est celui des bilans, le brun est la gravure. */
+.medailles-indice{margin:0 0 var(--e2);font-size:14px;color:var(--texte-2)}
+.medailles-liste{padding-left:var(--e1)}
+.medaille-rang{display:flex;align-items:center;border-bottom:1px solid var(--trait)}
+.medaille-rang:last-child{border-bottom:0}
+.medaille-rang .ligne-mois{flex:1;min-width:0;align-items:center;min-height:52px;border-bottom:0}
+.medaille-rang .gris{white-space:nowrap}
+.medaille-prendre{flex:none;display:grid;place-items:center;width:46px;height:52px;padding:0;background:none;border:0;cursor:pointer}
+.medaille-gravee{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(135deg,transparent 34%,rgba(255,255,255,.5) 44%,transparent 54%),radial-gradient(circle at 35% 30%,#ffe9ae,#d9a441 55%,#8a5e17);
+  box-shadow:inset 0 0 0 2px #f0cf85,inset 0 0 0 3px rgba(138,94,23,.5)}
+.medaille-gravee svg{width:18px;height:18px;fill:none;stroke:#5a3b0b;stroke-width:2;stroke-linecap:round}
+.voile-page .medaille-fen{display:flex;flex-direction:column;height:100%;text-align:center}
+.medaille-scene{position:relative;flex:1;min-height:200px}
+.medaille-plate{position:absolute;inset:0;display:grid;place-items:center;cursor:pointer}
+.medaille-plate canvas{width:min(270px,70vw,38vh);height:auto;border-radius:50%}
+.medaille-3d{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;visibility:hidden}
+.en-3d .medaille-3d{visibility:visible}
+.en-3d .medaille-plate{visibility:hidden}
+.medaille-tourner{align-self:center;min-height:44px;padding:0 var(--e3);background:none;border:0;color:var(--texte-2);font:400 14px var(--pile);cursor:pointer}
+.medaille-nom{margin:0;font:800 22px/1.1 var(--pile-c)}
+.medaille-serie{margin:var(--e1) 0;font-size:16px}
+.medaille-avant{margin:var(--e1) 0 0;font-size:14px;color:var(--texte-2)}
+.medaille-seance{min-height:48px;margin-top:var(--e4);background:none;border:1px solid var(--trait);border-radius:var(--r-bouton);color:var(--texte);font:600 15px var(--pile);cursor:pointer}
+.medaille-fen .fermer{min-height:46px;margin-top:var(--e2)}
 .ligne-mois .gris,.carte-mois .gris{color:var(--texte-2)}
 /* MOTEUR §9.23 (55-1), ECRAN §7 bis.15 — les records en tête de la vue d'un
    exercice (maquette « Un exercice ») : le tableau à reps égales, son recul, et

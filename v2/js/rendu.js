@@ -2158,12 +2158,13 @@
   var RECORDS_MONTRES_DU_BLOC = 3;
   // Le bilan d'un bloc, écrit une fois pour la carte de fin de bloc et pour « Blocs terminés » : l'en-tête, une rangée par exercice (le nom, puis
   // sa première et sa dernière charge de travail), et « Charges tenues sur 3 semaines. » quand rien n'a changé (Q66, 23/12/2026).
-  function poserLeBilanDuBloc(c, k) {
+  function poserLeBilanDuBloc(c, k, premiere) {
     if (!k.lignes.length) return;
     c.appendChild(el('p', 'cfb-entete', k.entete));
     var l = el('div', 'cfb-bilan');
-    k.lignes.forEach(function (x) {
-      var rg = el('div', 'cfb-ligne');
+    // `premiere` : la ligne que l'image vient de dire, en tête et en gras.
+    (premiere ? [premiere].concat(k.lignes.filter(function (x) { return x !== premiere; })) : k.lignes).forEach(function (x) {
+      var rg = el('div', 'cfb-ligne' + (x === premiere ? ' cfb-premiere' : ''));
       rg.appendChild(el('span', 'cfb-nom', x.nom));
       var valeur = el('span', 'cfb-valeur num', x.valeur);
       if (x.avant) valeur.appendChild(el('span', 'cfb-avant', x.avant));   // 25/12/2026 — un bloc fait en montée se compare au bloc d'avant
@@ -3153,16 +3154,59 @@
     }
     // Le total, puis une seule liste, dans l'ordre reçu (`faits.recordsDuMois`) : rien n'est recompté.
     cible.appendChild(el('p', 'medailles-total', vue.records.length + (vue.records.length > 1 ? ' médailles' : ' médaille')));
+    if (vue.indice) cible.appendChild(el('p', 'medailles-indice', 'Touche une médaille pour la prendre en main.'));
     var c = carteMois(null);
     c.classList.add('medailles-liste');
     vue.records.forEach(function (x) {
-      var quoi = el('span', null, x.texte);
+      // 26/12/2026 — la médaille se prend en main (`surPrendre`) ; la ligne ouvre la séance, comme avant.
+      var r = el('div', 'medaille-rang'), m = el('button', 'medaille-prendre'), quoi = el('span', null, x.texte);
+      m.type = 'button';
+      m.setAttribute('aria-label', 'Prendre la médaille en main\u00a0: ' + x.texte);
+      m.appendChild(medailleGravee());
+      m.addEventListener('click', function () { vue.surPrendre(x); });
+      r.appendChild(m);
       quoi.appendChild(typesDeMedaille(x.types));
       var l = ligneMois(quoi, el('span', 'gris', x.date), 'lien');
       l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
-      c.appendChild(l);
+      r.appendChild(l);
+      c.appendChild(r);
     });
     cible.appendChild(c);
+  }
+  // La petite médaille d'une ligne : une barre gravée dans l'or, décorative.
+  function medailleGravee() {
+    var m = el('span', 'medaille-gravee'), d = svg('svg', null, { viewBox: '0 0 18 18', focusable: 'false' });
+    m.setAttribute('aria-hidden', 'true');
+    d.appendChild(svg('path', null, { d: 'M6 9h6M5 5.5v7M13 5.5v7M2.5 7.5v3M15.5 7.5v3' }));
+    m.appendChild(d);
+    return m;
+  }
+  // UNE MÉDAILLE EN MAIN (26/12/2026, delta `2026-12-26-medaille-en-main.md`). `x` : { nom, mesure, types, date, avant, dos } ; `surRetourner` agit sur la
+  // médaille que l'app pose dans l'hôte rendu.
+  function rendreMedaille(cible, x, gestes) {
+    vider(cible);
+    var hote = el('div', 'medaille-scene');
+    cible.appendChild(hote);
+    var tourner = el('button', 'medaille-tourner', 'Touche pour la retourner');
+    tourner.type = 'button';
+    tourner.addEventListener('click', gestes.surRetourner);
+    cible.appendChild(tourner);
+    var nom = el('h3', 'medaille-nom', x.nom);
+    nom.id = 'medaille-nom';
+    cible.appendChild(nom);
+    cible.appendChild(el('p', 'medaille-serie', x.mesure + ' \u00b7 ' + x.date));
+    cible.appendChild(typesDeMedaille(x.types));
+    if (x.avant) cible.appendChild(el('p', 'medaille-avant', x.avant));
+    var s = el('button', 'medaille-seance', 'Voir la séance');
+    s.type = 'button';
+    s.addEventListener('click', gestes.surSeance);
+    cible.appendChild(s);
+    var f = el('button', 'fermer', 'Fermer');
+    f.type = 'button';
+    f.addEventListener('click', gestes.surFermer);
+    cible.appendChild(f);
+    f.focus({ preventScroll: true });
+    return hote;
   }
 
   // ── Sélecteur de période, en pastilles ──────────────────────────────────
@@ -7064,8 +7108,8 @@
       b.appendChild(el('span', 'oz-reps', z.bas + ' à ' + z.haut + ' reps'));
       // La raison ne vit que sous la zone DÉDUITE : c'est elle qu'elle explique.
       if (d && d.zone === z.cle) {
-        b.appendChild(el('span', 'oz-sous', 'D\'après ' + (d.sur ? M().tantDeTesSeances(d.seances, d.sur) : M().tesDernieresSeances(d.seances)) +
-          '\u00a0: ' + d.habitude + ' reps d\'habitude' + (d.precision || '') + '.'));
+        b.appendChild(el('span', 'oz-sous', 'D\'après ' + (d.le ? 'ta séance du ' + M().jourCourt(d.le) : d.sur ? M().tantDeTesSeances(d.seances, d.sur) : M().tesDernieresSeances(d.seances)) +
+          '\u00a0: ' + d.habitude + ' reps' + (d.le ? '' : ' d\'habitude') + (d.precision || '') + '.'));
       }
       b.addEventListener('click', function () { vue.surChoix(z.cle); });
       cible.appendChild(b);
@@ -10777,11 +10821,33 @@
   // ce bloc », une rangée par exercice (le nom, puis sa première et sa dernière
   // charge de travail), les paris, le bloc suivant (sa zone en gras), et trois
   // gestes pleine largeur. Aucune phrase n'est écrite ici : le moteur les rédige.
+  // 26/12/2026 — ce qui a le plus avancé, sur une image du matériel. Le texte est du vrai texte, posé dessus ; sans l'image (hors ligne), il reste lisible,
+  // et la place est la même : rien ne saute quand elle arrive.
+  function imageDeFinDeBloc(a) {
+    var f = el('div', 'cfb-image'), i = el('img'), t = el('div', 'cfb-image-mots');
+    i.alt = '';
+    i.decoding = 'async';
+    i.addEventListener('error', function () { i.remove(); });
+    i.src = '/blocs/' + a.image + '.webp';
+    f.appendChild(i);
+    t.appendChild(el('p', 'cfb-titre', a.titre));
+    t.appendChild(el('p', 'cfb-avance-nom', a.nom));
+    var v = el('p', 'cfb-avance');
+    v.appendChild(el('b', null, a.valeur));
+    v.appendChild(doc.createTextNode(' '));
+    v.appendChild(el('strong', null, a.gain));
+    v.appendChild(doc.createTextNode(' '));
+    v.appendChild(el('span', null, a.quand));
+    t.appendChild(v);
+    f.appendChild(t);
+    return f;
+  }
   function carteFinDeBloc(dossier, k, v) {
     var c = el('div', 'carte-fin-bloc');
     c.setAttribute('data-dossier', dossier);
-    c.appendChild(el('p', 'cfb-titre', k.titre));
-    poserLeBilanDuBloc(c, k);
+    var a = k.avance && k.avance.image ? k.avance : null;
+    c.appendChild(a ? imageDeFinDeBloc(a) : el('p', 'cfb-titre', k.titre));
+    poserLeBilanDuBloc(c, k, a ? k.lignes[a.ligne] : null);
     if (k.pourquoi) c.appendChild(el('p', 'cfb-paris cfb-pourquoi', k.pourquoi));
     c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
@@ -13686,7 +13752,7 @@
     // 247 — la zone du captcha n'existe que si la clé de site est posée (l'app le dit ; le rendu ne décide rien).
     if (vue.captcha) vue.captcha.hidden = !vue.captchaActif;
     if (vue.bouton) vue.bouton.textContent = inscription ? 'Créer mon compte' : 'Se connecter';
-    if (vue.bascule) vue.bascule.textContent = inscription ? 'Se connecter' : 'Créer un compte';
+    if (vue.bascule) vue.bascule.textContent = inscription ? 'Se connecter' : vue.creer ? 'Créer un compte' : 'On entre sur invitation';
     if (vue.basculeAvant) {
       vue.basculeAvant.textContent = inscription ? 'Déjà un compte ? ' : 'Pas encore de compte ? ';
     }
@@ -15999,7 +16065,7 @@
     rendreCalendrier: rendreCalendrier,
     rendreSommaire: rendreSommaire, rendreBilans: rendreBilans,
     rendreParcours: rendreParcours,
-    rendreRecordsDuMois: rendreRecordsDuMois,
+    rendreRecordsDuMois: rendreRecordsDuMois, rendreMedaille: rendreMedaille, enDeuxLignes: enDeuxLignes,
     rendrePeriodes: rendrePeriodes,
     rendreRadar: rendreRadar,
     rendreCartesPeriode: rendreCartesPeriode,

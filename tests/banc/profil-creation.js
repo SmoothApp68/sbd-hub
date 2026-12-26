@@ -191,7 +191,7 @@ async function contexte(nav, bd, o) {
   const opt = o || {};
   // 138 — `agent` : l'agent du navigateur (l'iPhone se simule par l'agent et `maxTouchPoints`, jamais autrement) ;
   // `script` : un script posé avant la page (`navigator.standalone`, la plateforme d'un iPad qui se dit Mac).
-  const ctx = await nav.newContext(Object.assign({ viewport: { width: 380, height: 760 }, serviceWorkers: 'block' },
+  const ctx = await nav.newContext(Object.assign({ viewport: { width: 380, height: 760 }, serviceWorkers: 'block', entreeReelle: !!opt.entreeReelle },
     opt.agent ? { userAgent: opt.agent } : {}));
   if (opt.script) await ctx.addInitScript(opt.script);
   // Le stockage de départ — posé UNE fois par onglet (le rechargement ne le repose pas).
@@ -207,7 +207,7 @@ async function contexte(nav, bd, o) {
   const cap = opt.captcha || {};
   // 267 — le dépôt porte maintenant la VRAIE clé : le banc sert TOUJOURS sa clé à lui (vide sans `opt.captcha`), jamais celle du dépôt.
   {
-    const config = require('fs').readFileSync(path.join(R, 'v2/js/config.js'), 'utf8')
+    const lu = require('fs').readFileSync(path.join(R, 'v2/js/config.js'), 'utf8'), config = (opt.entreeReelle ? lu : Garde.entreeDesBancs(lu))
       .replace(/TURNSTILE_SITE_KEY\s*:\s*'[^']*'/, "TURNSTILE_SITE_KEY: '" + (cap.cle || '') + "'");
     await ctx.route(/\/js\/config\.js(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: config }));
   }
@@ -378,6 +378,7 @@ async function contexte(nav, bd, o) {
       return json(objet ? corps : [corps], 201);
     }
     // ── Le reste : de quoi démarrer ───────────────────────────────────────
+    if (chemin === '/rest/v1/rpc/invitation_lire') return json([{ pseudo: 'nage', valide: true }]);
     if (chemin.indexOf('/rest/v1/rpc/pseudo_libre') === 0) {
       // 60-5 — comme la vraie fonction (SECURITY DEFINER) : « libre » si AUCUNE ligne, la sienne comprise, ne le tient.
       const nom = String((JSON.parse(req.postData() || '{}')).nom || '').toLowerCase();
@@ -594,10 +595,12 @@ function ok(nom, cond, detail) {
   const nav = await Garde.lancer(chromium, { executablePath: CHROME, args: ['--no-sandbox'] });
   try {
     // ══ 1. COMPTE A, « QUITTER », INSCRIPTION DU COMPTE B ════════════════════
-    console.log('\n══ 1. compte A, « Quitter », inscription du compte B ══');
-    {
+    // Deux fois (26/12/2026) : l'inscription ouverte, dans la même page ; puis avec les réglages du dépôt, par une invitation ouverte sur ce téléphone.
+    for (const invite of [false, true]) {
+      console.log('\n══ 1. compte A, « Quitter », inscription du compte B' + (invite ? ', par une invitation' : '') + ' ══');
+      const jeton = '0123456789abcdef0123456789abcdef';
       const bd = neuveBase();
-      const ctx = await contexte(nav, bd, { stockage: sessionDe(A) });
+      const ctx = await contexte(nav, bd, { stockage: sessionDe(A), entreeReelle: invite });
       const page = await ctx.newPage();
       const erreurs = [];
       page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
@@ -611,7 +614,11 @@ function ok(nom, cond, detail) {
       const surConnexion = await attendreQue(page, () => page.evaluate(() => !document.querySelector('#vue-connexion').hidden), 10000);
       ok('« Quitter » ramène sur l’écran de connexion', surConnexion);
       const avantB = bd.requetes.length;
-      await page.click('#btn-bascule-entree');
+      if (invite) {
+        ok('« Quitter » : aucun compte à créer sans invitation', await page.evaluate(() => document.querySelector('#btn-bascule-entree').textContent) === 'On entre sur invitation');
+        await page.goto(BASE + '/i/' + jeton, { waitUntil: 'domcontentloaded' });
+        await page.click('#arrivee .principal');
+      } else await page.click('#btn-bascule-entree');
       await versInscription(page);
       await page.fill('#champ-pseudo', 'test_0710');
       await page.fill('#champ-email', 'b@banc.test');
@@ -620,6 +627,7 @@ function ok(nom, cond, detail) {
       await attendreQue(page, () => page.evaluate(() => !document.querySelector('#btn-connexion').disabled), 5000);
       await page.click('#btn-connexion');
       const cree = await attendreQue(page, () => !!bd.profils[B], 15000);
+      if (invite) ok('l’invitation part avec le compte de B', bd.inscriptions.length === 1 && bd.inscriptions[0].data.invitation === jeton, JSON.stringify(bd.inscriptions));
       ok('non-régression — la ligne de B est créée', cree, JSON.stringify(Object.keys(bd.profils)));
       ok('non-régression — du PREMIER coup : aucune écriture de profil refusée par la base',
         bd.refus.length === 0, JSON.stringify(bd.refus));

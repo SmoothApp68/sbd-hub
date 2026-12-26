@@ -499,6 +499,7 @@
     var avant = (carte.choix || []).filter(function (c) { return c.avant; })[0];
     return avant && avant.cle === 'decaler' ? carte.manquee.routine : carte.duJour;
   }
+  // `seances` : celles d'entraînement (`faits.seancesDEntrainement`), un sport ou un cours noté ne prend pas la place de la séance du jour.
   // Une séance a-t-elle commencé ce jour civil ? UNE lecture : le planning décalé (ci-dessus) et le mot de la carte de l'accueil
   // (« AUJOURD'HUI » ou « PROCHAINE SÉANCE », 23/12/2026).
   function seanceFaiteLe(seances, jour) {

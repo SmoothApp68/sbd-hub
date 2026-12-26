@@ -34171,6 +34171,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       muscles_primaires: ['quadriceps'], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: 'squat' });
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
       cartes_semaine: null, priorites: null });
+    CATALOGUE.push({ slug: 'ae-foot', nom: 'Football AE', mesure: 'temps', charge: 'aucune', equipement: 'aucun', nature: 'cardio', hors_salle: true, famille: 'sport',
+      muscles_primaires: [], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: null });
     const EXOS_AE = { 'r-ae-h': [['ae-dev', 3]], 'r-ae-b': [['ae-squat', 4], ['ae-dev', 2]] };
     [['r-ae-h', 'Haut AE', 1], ['r-ae-b', 'Bas AE', 2]].forEach(([rid, nom, rang0]) => {
       ROUTINES.push({ id: rid, nom, note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
@@ -34198,6 +34200,24 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const hors = await lireCarte();
       ok('[AE] hors séance : « AUJOURD’HUI », « Bas AE », « Démarrer » et le « ⋯ » (Navigation PR 2)',
         hors.eti === 'AUJOURD’HUI' && hors.nom === 'Bas AE' && hors.go === 'Démarrer' && hors.autre === true, nb(hors));
+      // 26/12/2026 — UNE ACTIVITÉ N'EST PAS LA SÉANCE DU JOUR : un football noté aujourd'hui, par le vrai chemin (« ＋ », « Ajouter une activité »). La séance de
+      // musculation reste celle d'aujourd'hui, sur l'accueil et dans « Séance libre ».
+      await aller('/saisie');
+      await page.click('#btn-ajouter-programme');
+      await page.click('.ajouter-activite');
+      await page.selectOption('.activite-select', 'ae-foot');
+      await page.fill('#feuille-contenu input', '30');
+      await page.locator('#feuille-contenu button', { hasText: 'Enregistrer' }).click();
+      await attendreQue(async () => base.sessions.some((s) => s.titre === 'Football AE' && s.statut === 'terminee'), 15000, 'activiteEnBaseAE');
+      await aller('/');
+      await attendreQue(async () => (await lireCarte()).nom === 'Bas AE', 15000, 'carteApresActiviteAE');
+      const apresFoot = await lireCarte();
+      ok('[AE] un sport noté aujourd’hui : la carte dit toujours « AUJOURD’HUI », « Bas AE »', apresFoot.eti === 'AUJOURD’HUI', nb(apresFoot));
+      await aller('/saisie');
+      await page.locator('button:visible', { hasText: /séance libre/i }).first().click();
+      const libreAE = await page.evaluate(() => (document.querySelector('#feuille-contenu .libre-suivante') || {}).textContent || '');
+      ok('[AE] …et « Séance libre » propose encore « Bas AE, ta prochaine séance »', /Bas AE, ta prochaine séance/.test(libreAE), nb(libreAE));
+      await page.click('#btn-fermer-feuille');
       await aller('/saisie');
       await demarrerRoutine('Haut AE');
       await aller('/');

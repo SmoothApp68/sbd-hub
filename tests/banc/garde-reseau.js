@@ -97,7 +97,7 @@ async function garderContexte(ctx) {
       try {
         // CI-1 (16/11/2026) : « Response has been disposed » (r.text() après la fermeture du navigateur) est la même fermeture en vol.
         const r = await route.fetch();
-        const corps = (await r.text()).replace(/TURNSTILE_SITE_KEY\s*:\s*'[^']*'/, "TURNSTILE_SITE_KEY: ''");
+        const lu = (await r.text()).replace(/TURNSTILE_SITE_KEY\s*:\s*'[^']*'/, "TURNSTILE_SITE_KEY: ''"), corps = ctx.__entreeReelle ? lu : entreeDesBancs(lu);
         return await route.fulfill({ response: r, body: corps });
       } catch (e) {
         const m = String(e && e.message);
@@ -136,11 +136,20 @@ function surveillerLaSortie() {
   });
 }
 
+// 26/12/2026 — les bancs jouent l'inscription ouverte à tous et la connexion pour porte ; l'invitation et la page d'arrivée ont leur banc
+// (`arrivee-ecran.js`, `nav.newContext({ entreeReelle: true })`). Un banc qui sert lui-même `config.js` passe aussi par ici.
+function entreeDesBancs(config) { return config.replace(/INSCRIPTION_OUVERTE\s*:\s*false/, 'INSCRIPTION_OUVERTE: true').replace(/PAGE_D_ARRIVEE\s*:\s*true/, 'PAGE_D_ARRIVEE: false'); }
+
 async function lancer(chromium, options) {
   surveillerLaSortie();
   const nav = await chromium.launch(options);
   const creer = nav.newContext.bind(nav);
-  nav.newContext = async (o) => garderContexte(await creer(o));
+  nav.newContext = async (o) => {
+    const { entreeReelle, ...reste } = o || {};
+    const ctx = await creer(reste);
+    ctx.__entreeReelle = !!entreeReelle;
+    return garderContexte(ctx);
+  };
   nav.newPage = async (o) => {
     const ctx = await nav.newContext(o);
     const page = await ctx.newPage();
@@ -150,4 +159,4 @@ async function lancer(chromium, options) {
   return nav;
 }
 
-module.exports = { lancer, garderContexte, versSupabase, versCloudflare, aCouper, fuites, HOTE };
+module.exports = { lancer, entreeDesBancs, garderContexte, versSupabase, versCloudflare, aCouper, fuites, HOTE };

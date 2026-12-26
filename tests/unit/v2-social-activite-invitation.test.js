@@ -84,7 +84,7 @@ describe('Invitation à l’entrée — une seule porte, avant le questionnaire'
     const d = corps('demarrerApp'), sansSession = d.slice(d.indexOf('Routeur.analyser(racine.location.pathname)'));
     expect(sansSession.indexOf('garderLInvitation(entree)')).toBeGreaterThan(-1);
     expect(sansSession.indexOf('garderLInvitation(entree)')).toBeLessThan(sansSession.indexOf('allerA('));
-    expect(corps('rendreRoute')).toMatch(/garderLInvitation\(route\); allerA\(Routeur\.CONNEXION/);
+    expect(corps('rendreRoute')).toMatch(/garderLInvitation\(route\);[\s\S]{0,200}allerA\(Routeur\.CONNEXION/);
   });
   test('le questionnaire ne prend pas l’écran tant que la page d’invitation est ouverte, et la sortie le rend', () => {
     expect(corps('ouvrirQuestionnaireSiDu')).toMatch(/ecranCourant === 'invitation' && invitation/);

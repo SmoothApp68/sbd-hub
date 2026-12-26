@@ -2101,6 +2101,8 @@
     voulues = aLeurPlaceDeRoutine(voulues, reference, exercicesDeMachinePrise(seance));
     // Ce qui s'écrirait : les changements de la séance, posés sur la routine d'aujourd'hui. Les écarts se lisent dessus.
     if (depart) voulues = poseesSurLaRoutine(depart, lignes, voulues);
+    // L'essai rendu pendant la séance (`essaiRemis`) : l'exercice revenu a son rang dans la routine d'aujourd'hui, pas celui de la variante.
+    voulues = aLeurPlaceDeRoutine(voulues, lignes, (seance.exercices || []).map(function (e) { return e && e.essai_remis; }).filter(Boolean));
 
     var parId = {}, ecarts = [];
     lignes.forEach(function (e) { if (e && e.id) parId[e.id] = e; });

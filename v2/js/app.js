@@ -2973,7 +2973,7 @@
         carte: { cle: cle, sansRefus: true, egales: piste.mots.egales, propositions: piste.mots.propositions } };
     }
     var vers = catalogueIndexe()[piste.choix.vers];
-    return { tete: 'Le coach te dit', fait: OuCaLache.proposition(piste.choix, catalogueIndexe()[piste.echange.de].nom), detail: [OuCaLache.DETAIL_PROPOSITION], autres: 0,
+    return { tete: 'Le coach te dit', fait: OuCaLache.proposition(piste.choix, catalogueIndexe()[piste.echange.de].nom, piste.echange.ailleurs ? piste.echange.nom : null), detail: [OuCaLache.DETAIL_PROPOSITION], autres: 0,
       geste: { exo: vers, sexe: lireSilhouette(), image: imageDuGeste(vers.slug, 'widget'), texte: piste.choix.difference, surVoir: function () { ouvrirLeGesteDeLAccueil(vers); } },
       precision: OuCaLache.precision(piste.choix, piste.echange.series),
       carte: { cle: cle, libelleRefus: 'Garder ma séance', propositions: [{ type: 'piste:essayer', libelle: 'Essayer ' + OuCaLache.SEMAINES + ' semaines' }] } };
@@ -3042,9 +3042,9 @@
   function commencerLEssai(piste) {
     var e = piste.echange, jour = jourDuJour(), routine = routines.filter(function (r) { return r.id === e.routine; })[0];
     if (!routine) return;
-    var b = OuCaLache.bilan({ depuis: Moteur.ajouterJours(jour, 1) }, seriesHorsAllege(piste.slug), '');
-    var quoi = { r: 'oui', de: e.de, vers: e.vers, routine: e.routine, depuis: jour, ligne: e.ligne };
-    if (b) quoi.avant = { charge_kg: b.avant.charge_kg, reps: b.avant.reps };
+    var quoi = { r: 'oui', de: e.de, vers: e.vers, routine: e.routine, depuis: jour, ligne: e.ligne, rang: e.rang };
+    var repere = OuCaLache.repere(seriesHorsAllege(piste.slug), jour);
+    if (repere) quoi.avant = repere;
     return ecrireLaPiste(routine, e.voulues, OuCaLache.avecReponse(reponsesDesCartes(), piste.slug, quoi, true),
       'Fait\u00a0: ' + OuCaLache.auCas(piste.choix) + ' remplace ' + nomDuCatalogueAvecArticle(e.de) + ' dans «\u00a0' + routine.nom + '\u00a0».');
   }

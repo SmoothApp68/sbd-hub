@@ -23,8 +23,9 @@
   // LA TABLE, par mouvement. Un choix : `cle` et `libelle` (le bouton), `dit` (la phrase « Tu as dit que… »), `vers` (la variante), `plein` (son nom la première fois),
   // `court` et `article` (son nom ensuite), `difference` (ce qui change par rapport à la barre), `source` : `coachs` (des coachs lus proposent cette variante pour ce point-là) ou `nous` (déduit, dit comme tel).
   // Aucune étude ne prouve qu'une variante débloque une barre : ne jamais l'écrire.
-  function choix(cle, libelle, dit, vers, court, article, difference, source, plein) {
-    return Object.freeze({ cle: cle, libelle: libelle, dit: dit, vers: vers, court: court, plein: plein || court, article: article, difference: difference, source: source });
+  // `memePlace` : la variante n'aide la barre que par ses propres muscles (la prise) ; elle ne prend que la place d'un exercice de ces muscles-là.
+  function choix(cle, libelle, dit, vers, court, article, difference, source, plein, memePlace) {
+    return Object.freeze({ memePlace: memePlace === true, cle: cle, libelle: libelle, dit: dit, vers: vers, court: court, plein: plein || court, article: article, difference: difference, source: source });
   }
   var TABLE = Object.freeze({
     developpe_couche: Object.freeze([
@@ -40,7 +41,7 @@
       choix('sol', 'Au décollage', 'ça lâche au décollage', 'souleve_de_terre_deficit_barre', 'soulevé en déficit', 'le', 'Comme ton soulevé, mais les pieds sur une cale de 3 à 5 cm.', COACHS),
       choix('genoux', 'Aux genoux', 'ça lâche aux genoux', 'souleve_de_terre_avec_pause', 'soulevé avec pause', 'le', 'Comme ton soulevé, mais tu arrêtes la barre un instant sous les genoux.', COACHS),
       choix('verrouillage', 'En haut', 'ça lâche en haut', 'hip_thrust_barre', 'hip thrust', 'le', 'Le haut du dos sur un banc, la barre sur les hanches\u00a0: tu montes le bassin.', NOUS),
-      choix('prise', 'C’est la prise', 'c’est la prise qui lâche', 'marche_du_fermier_halteres', 'marche du fermier', 'la', 'Tu marches avec un haltère lourd dans chaque main.', NOUS)
+      choix('prise', 'C’est la prise', 'c’est la prise qui lâche', 'marche_du_fermier_halteres', 'marche du fermier', 'la', 'Tu marches avec un haltère lourd dans chaque main.', NOUS, null, true)
     ])
   });
   // Le premier mot des exercices féminins : « l'extension » se lit sur la voyelle, « la presse » ici. Tout le reste est masculin.
@@ -80,8 +81,15 @@
     })(objet(cartes));
     return trouve;
   }
+  // Le bas du dos est pris : un soulevé (ou un mouvement qui le vise) est là, ou déjà deux exercices qui le chargent. La prudence de `THCibles.poserUnePlace`, sur des séances écrites.
+  function dosPris(cat, exercices) {
+    return exercices.some(function (l) { return contient(principaux(cat, l.exercise_slug), 'bas_du_dos'); }) ||
+      exercices.filter(function (l) { return racine.THGenerateur.chargeLeBasDuDos(l.exercise_slug, cat); }).length >= 2;
+  }
+  // Plier le genou (les leg curls) : aucune variante de la table ne le fait, même celles qui visent les ischios.
+  function plieLeGenou(cat, slug) { return objet(cat[slug]).schema_mouvement === 'ischios'; }
   // `e` : `{ barre, choix, routines, catalogue, profil, cartes, faits, gardes: { slug: true } }`. `gardes` : ce que l'appelant interdit (un exercice du bloc, sous un essai du coach, sur
-  // « Entretenir », gardé par la personne). Rend `{ de, vers, routine, nom, voulues, ligne }`, ou `null` : rien à échanger sans rien abîmer.
+  // « Entretenir », gardé par la personne). Rend `{ de, vers, routine, nom, ailleurs, voulues, ligne, rang }`, ou `null` : rien à échanger sans rien abîmer.
   function echange(e) {
     var c = e.choix, cat = e.catalogue, Profil = racine.THProfil, vers = c && cat[c.vers], rts = liste(e.routines);
     if (!vers || contient(Profil.ecartesDe(e.profil), c.vers)) return null;
@@ -91,7 +99,7 @@
     if (lignes.some(function (x) { return x.l.exercise_slug === c.vers; })) return null;
     var priorites = Profil.prioritesDe(e.profil);
     // D'abord un exercice du muscle que la variante travaille le plus, puis ceux qu'elle aide, puis ceux de la barre.
-    var rangs = [liste(vers.muscles_primaires), liste(vers.muscles_secondaires), principaux(cat, e.barre)];
+    var rangs = c.memePlace ? [liste(vers.muscles_primaires)] : [liste(vers.muscles_primaires), liste(vers.muscles_secondaires), principaux(cat, e.barre)];
     var rangDe = function (slug) {
       var p = principaux(cat, slug);
       for (var i = 0; i < rangs.length; i++) if (p.some(function (m) { return contient(rangs[i], m); })) return i;
@@ -99,29 +107,40 @@
     };
     // Son muscle garde un exercice qui le vise dans la semaine, la variante comprise.
     var resteVise = function (slug, rt) {
+      if (plieLeGenou(cat, slug) && !lignes.some(function (x) { return !(x.rt === rt && x.l.exercise_slug === slug) && plieLeGenou(cat, x.l.exercise_slug); })) return false;
       return principaux(cat, slug).every(function (m) {
         return contient(rangs[0], m) || lignes.some(function (x) { return !(x.rt === rt && x.l.exercise_slug === slug) && contient(principaux(cat, x.l.exercise_slug), m); });
       });
     };
-    var candidats = [];
+    // Dans la séance de la barre ; une variante qui charge un bas du dos déjà pris va dans une autre séance, ou nulle part.
+    var dos = racine.THGenerateur.chargeLeBasDuDos(c.vers, cat), candidats = [];
     rts.forEach(function (rt, r) {
       var ex = liste(rt.exercices);
-      if (!ex.some(function (l) { return l.exercise_slug === e.barre; })) return;
+      var tient = ex.some(function (l) { return l.exercise_slug === e.barre; });
+      if (dos ? dosPris(cat, ex) : !tient) return;
       ex.forEach(function (l, i) {
         var slug = l.exercise_slug, f = objet(cat[slug]), rang = rangDe(slug), n = deTravail(l).length;
         if (rang < 0 || !n || !isolation(f) || racine.THGenerateur.familleDeBarre(slug, cat) !== null) return;
         if (l.groupe_superset !== null && l.groupe_superset !== undefined) return;
         if (contient(priorites, slug) || principaux(cat, slug).some(function (m) { var z = racine.THSemaine.zoneDuMuscle(m); return !!z && contient(priorites, z.cle); })) return;
         if (possede(e.gardes, slug) || dansUnJournal(e.cartes, rt.id, slug) || !resteVise(slug, rt)) return;
-        candidats.push({ rt: rt, r: r, l: l, i: i, rang: rang, n: n });
+        candidats.push({ rt: rt, r: r, l: l, i: i, rang: rang, n: n, tient: tient });
       });
     });
-    var x = candidats.sort(function (a, b) { return a.rang - b.rang || a.r - b.r || b.i - a.i; })[0];
+    var x = candidats.sort(function (a, b) { return b.tient - a.tient || a.rang - b.rang || a.r - b.r || b.i - a.i; })[0];
     if (!x) return null;
     var neuve = ligneDeLaVariante(vers, x.n, Modele().specialiteDe(racine.THProfil.objectifDe(e.profil)).programme.reps[1]);
     if (possede(x.l, 'chauffes_du_coach')) neuve.chauffes_du_coach = x.l.chauffes_du_coach;
-    return { de: x.l.exercise_slug, vers: c.vers, routine: x.rt.id, nom: x.rt.nom, series: x.n, ligne: racine.THPriorite.garderLaLigne(x.l),
-             voulues: liste(x.rt.exercices).map(function (l, i) { return i === x.i ? neuve : l; }) };
+    return { de: x.l.exercise_slug, vers: c.vers, routine: x.rt.id, nom: x.rt.nom, ailleurs: !x.tient, series: x.n, ligne: racine.THPriorite.garderLaLigne(x.l), rang: x.i,
+             voulues: placer(sans(x.rt.exercices, x.i), neuve, premierPetit(cat, x.rt.exercices)) };
+  }
+  function sans(l, i) { return liste(l).filter(function (_, j) { return j !== i; }); }
+  // Une barre se fait avant les petits exercices : la variante prend le rang du premier d'entre eux, et l'exercice rendu retrouve le sien. Jamais au milieu d'un superset.
+  function premierPetit(cat, exercices) { return exercices.findIndex(function (l) { return isolation(objet(cat[l.exercise_slug])); }); }
+  function placer(exercices, ligne, rang) {
+    var i = Math.min(rang, exercices.length), g = function (l) { return l && l.groupe_superset !== null && l.groupe_superset !== undefined ? l.groupe_superset : null; };
+    while (i > 0 && i < exercices.length && g(exercices[i]) !== null && g(exercices[i]) === g(exercices[i - 1])) i--;
+    return exercices.slice(0, i).concat([ligne], exercices.slice(i));
   }
   function contient(l, x) { return liste(l).indexOf(x) >= 0; }
   // Le même nombre de séries, aux reps que le but donne à un second exercice de barre ; la charge se trouve à la première séance.
@@ -134,28 +153,24 @@
   function remise(essai, routine) {
     var ex = liste(routine && routine.exercices);
     if (!ex.some(function (l) { return l.exercise_slug === essai.vers; })) return null;
-    if (ex.some(function (l) { return l.exercise_slug === essai.de; })) return ex.filter(function (l) { return l.exercise_slug !== essai.vers; });
-    var faite = false;
-    return ex.map(function (l) {
-      if (faite || l.exercise_slug !== essai.vers) return l;
-      faite = true;
-      return Object.assign(racine.THPriorite.rendreLaLigne(essai.ligne), { groupe_superset: l.groupe_superset === undefined ? null : l.groupe_superset });
-    });
+    var reste = ex.filter(function (l) { return l.exercise_slug !== essai.vers; });
+    return ex.some(function (l) { return l.exercise_slug === essai.de; }) ? reste : placer(reste, racine.THPriorite.rendreLaLigne(essai.ligne), essai.rang);
   }
 
   // ── L'essai, lu ──────────────────────────────────────────────────────────
   function pistes(cartes) { return objet(objet(cartes)[CLE]); }
-  // Les essais acceptés et pas encore conclus dont la séance porte toujours la variante : l'enlever de sa routine (ou refaire son programme) l'arrête, sans rien écrire.
+  // Les essais acceptés et pas encore conclus dont la séance porte toujours la variante, la barre encore au programme : enlever l'une ou l'autre (ou refaire son programme) l'arrête, sans rien écrire.
   function enCours(cartes, routines) {
     var p = pistes(cartes);
     return Object.keys(p).map(function (barre) { return Object.assign({ barre: barre }, p[barre]); }).filter(function (x) {
       return x.r === 'oui' && !x.fin && !!x.ligne && liste(routines).some(function (r) {
-        return r.id === x.routine && liste(r.exercices).some(function (l) { return l.exercise_slug === x.vers; });
-      });
+        return r.id === x.routine && porte(r, x.vers);
+      }) && liste(routines).some(function (r) { return porte(r, x.barre); });
     });
   }
+  function porte(routine, slug) { return liste(routine.exercices).some(function (l) { return l.exercise_slug === slug; }); }
   // OÙ EN EST-ELLE. `joursBarre`, `joursVariante` : les jours où chacune a été faite depuis le début, semaines légères exclues. Une semaine compte quand les DEUX ont été faites ; la semaine
-  // d'aujourd'hui, seulement une fois finie. Une vraie coupure fait repartir le compte. Rend `{ faites, semaine, depuis, dort }` ; `dort` : la variante n'est plus faite, l'essai ne retient plus rien.
+  // d'aujourd'hui, seulement une fois finie. Une vraie coupure fait repartir le compte. Rend `{ faites, semaine, depuis, dort }` ; `dort` : la variante ou la barre n'est plus faite, l'essai ne retient plus rien.
   function compte(essai, joursBarre, joursVariante, jour) {
     var M = Moteur(), seuil = M.SEUIL_DE_LA_COUPURE, depuis = essai.depuis;
     var utiles = function (l) { return liste(l).filter(function (j) { return j >= depuis && j <= jour; }).sort(); };
@@ -163,18 +178,31 @@
     v.forEach(function (j, i) { if (i && M.ajouterJours(v[i - 1], seuil) < j) depart = j; });
     var lundis = {}, ici = lundiDe(jour);
     v.forEach(function (j) { if (j >= depart) lundis[lundiDe(j)] = true; });
-    var deux = {};
-    utiles(joursBarre).forEach(function (j) { var l = lundiDe(j); if (j >= depart && lundis[l] && l < ici) deux[l] = true; });
+    var deux = {}, b = utiles(joursBarre), vieux = function (l) { return M.ajouterJours(l[l.length - 1] || depuis, seuil) < jour; };
+    b.forEach(function (j) { var l = lundiDe(j); if (j >= depart && lundis[l] && l < ici) deux[l] = true; });
     var faites = Object.keys(deux).length;
-    return { faites: faites, semaine: Math.min(SEMAINES, faites + 1), depuis: depart, dort: M.ajouterJours(v[v.length - 1] || depuis, seuil) < jour };
+    return { faites: faites, semaine: Math.min(SEMAINES, faites + 1), depuis: depart, dort: vieux(v) || vieux(b) };
   }
-  // CE QUE LA BARRE A FAIT : ses six dernières semaines d'avant, contre celles de l'essai. `series` : `[{ jour, charge_kg, reps }]`, séries de travail hors semaines légères. `null` : pas comparable.
-  function bilan(essai, series, depuis) {
-    var avant = liste(series).filter(function (s) { return s.jour < essai.depuis; }), semaines = [];
+  // Les six dernières semaines faites avant `jour`. `series` : `[{ jour, charge_kg, reps }]`, séries de travail hors semaines légères.
+  function dAvant(series, jour) {
+    var avant = liste(series).filter(function (s) { return s.jour < jour; }), semaines = [];
     avant.forEach(function (s) { var l = lundiDe(s.jour); if (semaines.indexOf(l) < 0) semaines.push(l); });
     var gardees = semaines.sort().slice(-SEMAINES);
-    return racine.THPoint.comparer({ mesure: 'charge_reps', porte: 0 }, avant.filter(function (s) { return gardees.indexOf(lundiDe(s.jour)) >= 0; }),
-      liste(series).filter(function (s) { return s.jour >= (depuis || essai.depuis); }));
+    return avant.filter(function (s) { return gardees.indexOf(lundiDe(s.jour)) >= 0; });
+  }
+  function comparer(avant, apres) { return racine.THPoint.comparer({ mesure: 'charge_reps', porte: 0 }, avant, apres); }
+  // SON REPÈRE au départ : sa meilleure série de ces six semaines (`{ charge_kg, reps }`), ou `null`.
+  function repere(series, jour) {
+    var a = dAvant(series, jour), c = comparer(a, a);
+    return c ? { charge_kg: c.avant.charge_kg, reps: c.avant.reps } : null;
+  }
+  // CE QUE LA BARRE A FAIT : ces semaines-là contre celles de l'essai, dans la fourchette de reps du repère : un jour léger qui monte ne dit pas que la barre lourde a bougé.
+  // Cette fourchette n'est plus faite : toutes ses séries. `null` : pas comparable.
+  function bilan(essai, series, depuis) {
+    var a = dAvant(series, essai.depuis), z = liste(series).filter(function (s) { return s.jour >= (depuis || essai.depuis); }), r = repere(series, essai.depuis);
+    if (!r) return null;
+    var M = Moteur(), k = M.zoneDesReps(r.reps), meme = function (l) { return l.filter(function (s) { return M.zoneDesReps(s.reps) === k; }); };
+    return comparer(meme(a), meme(z)) || comparer(a, z);
   }
 
   // ── Les réponses ─────────────────────────────────────────────────────────
@@ -199,7 +227,8 @@
     return 'Ton ' + nomDeLaBarre + ' n’a pas bougé depuis ' + seances + ' séances' + (liste(essayes).length ? ', même avec ' + Modele().enumerer(essayes) : '') + '. Où ça lâche\u00a0?';
   }
   var DETAIL_QUESTION = 'Facultatif\u00a0: je ne pose la question qu’une fois par exercice.';
-  function proposition(c, nomDe) { return 'Essaie ' + SEMAINES + ' semaines de ' + c.plein + ', à la place ' + duNom(nomDe) + '.'; }
+  // `seance` : le nom de la séance, quand ce n'est pas celle de la barre.
+  function proposition(c, nomDe, seance) { return 'Essaie ' + SEMAINES + ' semaines de ' + c.plein + ', à la place ' + duNom(nomDe) + (seance ? ' de «\u00a0' + seance + '\u00a0»' : '') + '.'; }
   function precision(c, n) {
     return n + ' ' + Modele().pluriel(n, 'série') + ', comme avant. ' + (c.source === COACHS ? 'Des coachs font ça, aucune étude ne le prouve.' : 'C’est mon idée, aucune étude ne la prouve.');
   }
@@ -235,7 +264,7 @@
 
   var api = {
     CLE: CLE, SEMAINES: SEMAINES, TABLE: TABLE, DETAIL_QUESTION: DETAIL_QUESTION, DETAIL_PROPOSITION: DETAIL_PROPOSITION, RIEN: RIEN, SANS_REPONSE: SANS_REPONSE, GARDEE: GARDEE,
-    table: table, choixDe: choixDe, echange: echange, remise: remise, pistes: pistes, enCours: enCours, compte: compte, bilan: bilan, avecReponse: avecReponse,
+    table: table, choixDe: choixDe, echange: echange, remise: remise, pistes: pistes, enCours: enCours, compte: compte, repere: repere, bilan: bilan, avecReponse: avecReponse,
     avecArticle: avecArticle, question: question, proposition: proposition, precision: precision, note: note, ligne: ligne, feuille: feuille, retour: retour, auCas: auCas
   };
   racine.THOuCaLache = api;

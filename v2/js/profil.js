@@ -2410,7 +2410,10 @@
   // « Je ne sais pas » (`inconnu`) quand rien n'est déclaré.
   var LIGNES_MATERIEL = {
     disques: { titre: 'Mes disques', multiple: true,
-      aide: 'Touche un disque que ta salle n’a pas pour le griser. Le plus petit qui reste donne le cran de ta barre ; sans réponse, je suppose 1,25 kg.' },
+      // Ce que je suppose sans réponse se lit dans le moteur (`disquesPresentsDe`), jamais recopié.
+      aide: function () {
+        return 'Allume les disques de ta salle, grise les autres. Le plus petit donne le cran de ta barre. Sans réponse, je suppose ' + racine.THModele.kgListe(racine.THMoteur.disquesPresentsDe(null)) + '.';
+      } },
     barre_kg: { titre: 'Ma barre', unite: 'kg',
       aide: 'Le poids de la barre sert à la feuille « Disques » ; 20 kg sans réponse.' },
     barre_traction: { titre: 'Une barre de traction',
@@ -2439,7 +2442,7 @@
   function lignesMateriel(brouillon) {
     return ['disques', 'barre_kg', 'barre_traction'].map(function (cle) {
       var l = LIGNES_MATERIEL[cle];
-      var r = { cle: cle, titre: l.titre, aide: l.aide, options: optionsDeLaLigne(cle) };
+      var r = { cle: cle, titre: l.titre, aide: typeof l.aide === 'function' ? l.aide() : l.aide, options: optionsDeLaLigne(cle) };
       // 205 — les disques : des puces à choix multiple, allumées = PRÉSENTS (un disque gris est un disque que la salle n'a pas).
       if (cle === 'disques') { r.multiple = true; r.absence = true; r.valeurs = racine.THMoteur.disquesPresentsDe(brouillon); }   // 215 : une puce éteinte dit « absent »
       else r.valeur = valeurDeLaLigne(brouillon, cle);
@@ -2469,11 +2472,7 @@
     }
     return b;
   }
-  // Les lecteurs : le plus petit disque (kg par côté) ou `null` ; la barre de traction (`true`, `false`) ou `null` (inconnue).
-  function plusPetitDisqueDe(profil) {
-    // 205 — LE PLUS PETIT DISQUE PRÉSENT : la fonction unique est celle du moteur (`plusPetitDisquePresent`).
-    return racine.THMoteur.plusPetitDisquePresent(salleDe(profil));
-  }
+  // La barre de traction (`true`, `false`) ou `null` (inconnue) : `barreTractionDe`. Le plus petit disque se lit dans le moteur (`plusPetitDisquePresent`).
   // 205 — le poids de la barre (20 kg sans réponse) et les disques présents, lus sur la salle du profil.
   function barreDe(profil) { return racine.THMoteur.barreDeLaSalle(salleDe(profil)); }
   function disquesPresentsDuProfil(profil) { return racine.THMoteur.disquesPresentsDe(salleDe(profil)); }
@@ -3266,7 +3265,7 @@
     PHRASE_SALLE: PHRASE_SALLE,
     salleValide: salleValide, salleDe: salleDe, brouillonSalle: brouillonSalle, // 190 — le plus petit disque et la barre de traction.
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
-    lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, plusPetitDisqueDe: plusPetitDisqueDe, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
+    lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
     demandeDesBarresParalleles: demandeDesBarresParalleles, enSalle: enSalle,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.

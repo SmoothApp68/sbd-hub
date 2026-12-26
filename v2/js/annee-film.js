@@ -195,11 +195,16 @@
     if (m.equipement === 'kettlebell') return { genre: 'halteres', boule: true, place: 'sol', kgAvant: d, kg: a };
     return enDisques(m, d, a);
   }
+  // RIEN N'A MONTÉ (26/12/2026, specs/deltas/2026-12-26-winter-arc-rien-n-a-monte.md) : un fait vrai sous la série, le total avec les dates, et la phrase d'Aurélien. Jamais « rien n'a bougé »,
+  // jamais le nombre de séances.
+  var FIN_COURTE = ['Ce n’était que', 'l’échauffement.'];
+  function ditDeLaSerie(court, au, depuis) { return court.tenu ? 'Tu les avais. Tu les as toujours.' : court.premiere ? 'Ton point de départ' : 'Ta plus ' + (au ? 'longue' : 'lourde') + ' série depuis le ' + depuis; }
+  function totalDit(t) { return !t ? '' : ' · ' + (t.kg ? M().tonnesTexte(t.kg) : M().repsTexte(t.reps)); }
   function faitsDuWinterArc(w) {
     if (!w) return null;
     var Mo = M(), long = function (j) { return Mo.jourDit(j, { mois: 'long' }); }, une = w.mouvements[0];
-    return { genre: 'hiver', an: w.an, attente: 'Je prépare ton Winter Arc.', tete: { note: '' }, jour: long(w.debut), dates: Mo.majuscule(Mo.depuisOuPlage(w.debut, w.fin, w.jour)), phrase: w.phrase, court: w.court,
-      courtDit: w.court ? 'Ta plus ' + (une.arrivee.charge === null ? 'longue' : 'lourde') + ' série depuis le ' + long(w.debut) : '',
+    return { genre: 'hiver', an: w.an, attente: 'Je prépare ton Winter Arc.', tete: { note: '' }, jour: long(w.debut), dates: Mo.majuscule(Mo.depuisOuPlage(w.debut, w.fin, w.jour)) + totalDit(w.court && w.court.total), phrase: w.phrase, court: !!w.court,
+      courtDit: w.court ? ditDeLaSerie(w.court, une.arrivee.charge === null, long(w.debut)) : '', suite: w.court ? FIN_COURTE : [],
       mouvements: w.mouvements.map(function (m) {
         var plusLourd = !!m.depart && m.arrivee.charge !== null && m.arrivee.charge > m.depart.charge, corps = m.arrivee.charge === null;
         return Object.assign({ nom: enTitre(Mo.nomParle(m.nom)), gain: !m.depart ? null : plusLourd ? 'charge' : 'reps', avant: m.depart ? m.depart.mesure : '', apres: m.arrivee.mesure,

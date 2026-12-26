@@ -95,7 +95,7 @@ const PAGE = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta n
       ok(largeur + ' px — aucun défilement horizontal de la page', mesure.sw <= mesure.iw, mesure.sw + ' / ' + mesure.iw);
       ok(largeur + ' px — une puce de disque absente se lit « absent », barrée', mesure.puces.length === 2 && mesure.puces[0][0].includes('absent') && mesure.puces[0][2].includes('line-through') && !mesure.puces[1][0].includes('absent'), JSON.stringify(mesure.puces));
       ok(largeur + ' px — un petit disque garde son chiffre (title), sans le dessiner dedans', mesure.disques.filter((d) => d.petit).length >= 2 && mesure.disques.filter((d) => d.petit).every((d) => d.titre && !d.txt && d.vu));
-      // 3. LE CÂBLAGE DE LA FEUILLE (comme `rendreFeuilleDisques` d'app.js) : griser le 25 depuis la feuille la RECALCULE.
+      // 3. LE CÂBLAGE DE LA FEUILLE (comme `rendreFeuilleDisques` d'app.js) : allumer puis griser le 25 depuis la feuille la RECALCULE (salle inconnue : ni 25 ni 15, 26/12/2026).
       const cycle = await page.evaluate(() => {
         const R = window.THRendu, M = window.THMoteur, P = window.THProfil, c = document.getElementById('feuille-contenu');
         let profil = {}; const charge = 130;
@@ -109,12 +109,16 @@ const PAGE = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta n
         dessiner();
         const avant = c.querySelector('.dq-texte').textContent;
         const libelles = [...c.querySelectorAll('.dq-disques-puces .q-puce')].map((p) => p.textContent);
-        c.querySelector('.dq-disques-puces .q-puce[data-cle="25"]').click();
-        return { avant, apres: c.querySelector('.dq-texte') ? c.querySelector('.dq-texte').textContent : '(rien)', libelles,
+        const toucher25 = () => c.querySelector('.dq-disques-puces .q-puce[data-cle="25"]').click();
+        toucher25();
+        const allume = c.querySelector('.dq-texte').textContent, resumeAllume = c.querySelector('.dq-disques-choix .dq-val').textContent;
+        toucher25();
+        return { avant, allume, resumeAllume, apres: c.querySelector('.dq-texte') ? c.querySelector('.dq-texte').textContent : '(rien)', libelles,
                  absent25: c.querySelector('.dq-disques-puces .q-puce[data-cle="25"]').textContent, resume: c.querySelector('.dq-disques-choix .dq-val').textContent };
       });
-      ok(largeur + ' px — avant : 130 kg passe par le 25 (' + cycle.avant + ')', /25/.test(cycle.avant), cycle.avant);
-      ok(largeur + ' px — griser le 25 depuis la feuille : la décomposition ne contient plus « 25 » et dit 20 + 20 + 15', !/25/.test(cycle.apres) && cycle.apres === '20 + 20 + 15', cycle.apres);
+      ok(largeur + ' px — salle inconnue : 130 kg ne suppose ni 25 ni 15', cycle.avant === '20 + 20 + 10 + 5', cycle.avant);
+      ok(largeur + ' px — allumer le 25 depuis la feuille : la décomposition et le résumé le prennent', cycle.allume === '25 + 25 + 5' && /^25 /.test(cycle.resumeAllume), cycle.allume + ' | ' + cycle.resumeAllume);
+      ok(largeur + ' px — griser le 25 depuis la feuille : la décomposition revient à 20 + 20 + 10 + 5', cycle.apres === '20 + 20 + 10 + 5', cycle.apres);
       ok(largeur + ' px — la puce du 25 dit « absent », le résumé n’a plus le 25', /absent/.test(cycle.absent25) && !/^25 /.test(cycle.resume), cycle.absent25 + ' | ' + cycle.resume);
       ok(largeur + ' px — les puces utilisent la virgule française (2,5 · 1,25), jamais le point', cycle.libelles.some((l) => /2,5/.test(l)) && cycle.libelles.every((l) => !/\d\.\d/.test(l)), cycle.libelles.join(' | '));
       await page.close();

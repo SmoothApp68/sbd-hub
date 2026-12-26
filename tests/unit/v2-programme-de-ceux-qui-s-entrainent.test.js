@@ -129,7 +129,7 @@ describe('ce que le programme ne sait pas construire se dit', () => {
 describe('les phrases disent vrai', () => {
   test('la semaine de mesure ne dit pas faite une décharge passée', () => {
     const passee = M.testProposable({ programme: true, phasesFaites: 2, allegeeTerminee: false, dechargePassee: true });
-    expect(passee).toEqual({ propose: true, voie: 'programme', raison: 'sans_allegee' });
+    expect(passee).toEqual({ propose: true, voie: 'programme', raison: 'sans_allegee', phases: 2 });
     expect(M.phraseProposeTest(passee)).not.toMatch(/décharge aussi/);
     expect(M.phraseProposeTest(M.testProposable({ programme: true, phasesFaites: 2, allegeeTerminee: true }))).toMatch(/la décharge aussi/);
     expect(M.testProposable({ programme: true, phasesFaites: 3, dechargePassee: true }).propose).toBe(false);

@@ -2328,7 +2328,7 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .dossier-tete{display:flex;flex-wrap:wrap;gap:0 var(--e3);justify-content:space-between;align-items:center;width:100%;
   background:none;border:none;color:var(--texte-2);font:inherit;font-size:13px;font-weight:700;
   padding:var(--e3) 2px var(--e1);text-align:left;cursor:pointer}
-.dossier-tete .dossier-compte{font-weight:600}
+.dossier-tete .dossier-compte,.dossier-suivi{font-weight:600}
 /* Le champ « Dossier » de l'éditeur et de l'aperçu : il ouvre le choix. */
 .champ-dossier{display:flex;justify-content:space-between;align-items:center;width:100%;
   margin-top:10px;padding:9px 10px;background:var(--panneau-2);border:1px solid var(--trait);

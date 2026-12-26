@@ -152,7 +152,7 @@ describe('à l’écran', () => {
   test('Programme : « Suivi par le coach » à côté du bon nom, avec ou sans cycle', () => {
     const compte = (vue) => { const c = document.createElement('div');
       Rendu.rendreListeRoutines(c, LISTE.slice(0, 4), Object.assign({ replies: {}, catalogue: [], temps: () => null }, vue));
-      return [...c.querySelectorAll('.dossier-ligne')].map((l) => (l.querySelector('.dossier-compte') || {}).textContent); };
+      return [...c.querySelectorAll('.dossier-ligne')].map((l) => (l.querySelector('.dossier-compte,.dossier-suivi') || {}).textContent); };
     expect(compte({ suivi: 'Force' })).toEqual(['Suivi par le coach · 2', '2']);
     expect(compte({ suivi: null })).toEqual(['2', '2']);
     expect(compte({ suivi: 'Force', programme: (d) => (d === 'Force' ? { badge: 'Bloc Mix' } : null) })).toEqual(['Suivi par le coach', '2']);

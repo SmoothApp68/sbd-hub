@@ -10192,9 +10192,9 @@
     tete.setAttribute('aria-expanded', replie ? 'false' : 'true');
     tete.appendChild(el('span', 'dossier-nom',
       (replie ? '\u25b8 ' : '\u25be ') + (g.dossier === null ? 'Sans dossier' : g.dossier)));
-    // 26/12/2026 — le dossier que le coach suit (`v.suivi`, donné seulement quand il y en a plusieurs).
+    // 26/12/2026 — le dossier que le coach suit (`v.suivi`, donné seulement quand il y en a plusieurs) ; avec un badge, le compte s'en va et le repère reste.
     var suivi = g.dossier !== null && v.suivi === g.dossier ? 'Suivi par le coach' : null, compte = pr && pr.badge ? null : String(g.routines.length);
-    if (suivi || compte) tete.appendChild(el('span', 'dossier-compte num', [suivi, compte].filter(Boolean).join(' \u00b7 ')));
+    if (suivi || compte) tete.appendChild(el('span', compte ? 'dossier-compte num' : 'dossier-suivi', [suivi, compte].filter(Boolean).join(' \u00b7 ')));
     tete.addEventListener('click', function () { if (v.surReplier) v.surReplier(cle); });
     ligne.appendChild(tete);
     if (pr && pr.badge) {

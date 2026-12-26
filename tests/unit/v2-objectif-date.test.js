@@ -8,7 +8,7 @@
 
 process.env.TZ = 'Europe/Paris';
 global.self = global;
-require('../../v2/js/modele.js');
+const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/periode.js');   // MOTEUR §9.51 ter : le moteur lit `THPeriode` (comme index.html, qui le charge avant lui)
@@ -225,7 +225,7 @@ describe('la date figée, et ce que la page montre', () => {
     const ligne = O.ligneDe('squat', 150, 1, MAINTENANT.toISOString(), p, 'u', 'pari-1');
     const s = HISTOIRE().concat([seance('2027-02-12', [[150, 1]])]);
     const v = O.vue({ objectif: ligne, seances: s, options: BARRE, maintenant: new Date(2027, 1, 20), carnet: true });
-    expect(v.ligne).toBe('Atteint le 12\u00a0février.');
+    expect(v.ligne).toBe('Atteint le 12\u00a0février. Tu partais de ' + Modele.chargeFois(144, 1) + '.');
     expect(v.jauge).toBe(1);
     expect(v.atteint).toBe(true);
   });
@@ -420,7 +420,7 @@ describe('150 — le pari figé, et « Au rythme d\u2019aujourd\u2019hui » (sec
   test('atteint : « Atteint le … » seul ; carnet : rien ; hors salle : rien ; sans pari : la carte reste comme avant', () => {
     const atteint = HISTOIRE().concat([seance('2027-02-12', [[150, 1]])]);
     const a = vue({ seances: atteint, maintenant: new Date(2027, 1, 20) });
-    expect([a.ligne, a.pari, a.rythme]).toEqual(['Atteint le 12\u00a0février.', null, null]);
+    expect([a.ligne, a.pari, a.rythme]).toEqual(['Atteint le 12\u00a0février. Tu partais de ' + Modele.chargeFois(144, 1) + '.', null, null]);
     const c = vue({ carnet: true });
     expect([c.ligne, c.pari, c.rythme]).toEqual([null, null, null]);
     const EZ = { materiel: 'barre_ez', charges: [10, 15, 20, 25, 30] };
@@ -516,10 +516,13 @@ describe('l’échéance passée (Q52)', () => {
     expect(vueA(pose(), MAINTENANT).ligne).toBe('Le pari du coach : fin avril.');
     expect(vueA(pose(), new Date(2027, 3, 30, 12)).ligne).toBe('Le pari du coach : fin avril.');   // le jour même : pas encore passée
   });
-  test('échéance passée : le mois et l’année, « pas encore » ; jamais « raté »', () => {
+  test('échéance passée : le mois et l’année, le coach prend la date à son compte ; jamais « raté »', () => {
     const l = vueA(pose(), new Date(2027, 4, 2, 12)).ligne;
-    expect(l).toBe('Fin avril 2027 est passée : pas encore.');
-    expect(l).not.toMatch(/rat|retard|échec/i);
+    expect(l).toBe('Le coach misait sur fin avril 2027. Pas encore atteint.');
+    expect(l).not.toMatch(/\brat|retard|échec/i);
+    // « On verra s’il tombe juste » serait faux : on a vu.
+    expect(vueA(pose(), new Date(2027, 4, 2, 12)).pari).toBeNull();
+    expect(vueA(pose(), new Date(2027, 3, 30, 12)).pari).toMatch(/^Posé le 16.oct/);
   });
   test('le pari reste celui de la pose (immuable) : seule la lecture change', () => {
     const l = pose();

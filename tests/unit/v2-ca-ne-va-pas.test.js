@@ -19,7 +19,7 @@ test('⚠️ toute fiche a un remplaçant, avec sa ligne « comment ça se passe
 });
 test('le premier de libre ; aucun : `null`, la liste s’ouvre', () => {
   expect(F.aLaPlace('presse_a_cuisses', () => true)).toBe('squat_goblet_haltere');
-  expect(F.aLaPlace('presse_cuisses_verticale_machine', (s) => s !== 'squat_goblet_haltere')).toBe('fente_arriere_haltere');
+  expect(F.aLaPlace('presse_cuisses_verticale_machine', (s) => s !== 'squat_goblet_haltere')).toBe('squat_poids_du_corps');
   expect(F.aLaPlace('presse_a_cuisses', () => false)).toBeNull();
   expect(F.aLaPlace('curl_haltere', () => true)).toBeNull();
 });

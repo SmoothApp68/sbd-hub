@@ -7648,6 +7648,7 @@
   // Un seul chemin, pour qu'aucun geste ne puisse oublier l'un des trois.
   async function apresGeste(options) {
     var o = options || {};
+    if (remplacementFait && !remplacementFait.dit && !remplacementTient(remplacementFait)) fermerLeRemplacement();
     await sauverSeance();
     if (o.structure !== false) await poserSeries();
     if (o.rendre !== false) rendreSeance();
@@ -14008,7 +14009,7 @@
     // F2 (MOTEUR §9.49) — des routines pas encore lues : une lecture d'abord.
     if (seance.routine_id && !routineDeLaSeance() && etatRoutines.code !== 'ok') await chargerRoutines().catch(function () { return false; });
     if (!seance || !seance.exercices[iExo] || seance.exercices[iExo].exercise_slug !== slug) return reponse;
-    var partout = remplacerDansLesRoutines(slug, function (lignes) { return lignes.indexOf(vers) < 0 ? vers : null; }, true), idLigne = partout.idLigne;   // sa note reste : la même machine, un autre modèle
+    var partout = remplacerDansLesRoutines([slug], function (lignes) { return lignes.indexOf(vers) < 0 ? vers : null; }, true), idLigne = partout.idLigne;   // sa note reste : la même machine, un autre modèle
     await partout.geste.ecriture;
     if (!seance.exercices.some(function (e) { return e.exercise_slug === vers; })) {
       var visee = seance.exercices[iExo].series.filter(function (q) { return Modele.estTravail(q) && q.reps_visees >= 1; })[0];
@@ -14020,23 +14021,28 @@
     }
     return reponse;
   }
-  function routinesQuiPortent(slug) {
-    return Routines.enService(routines).filter(function (rt) { return (rt.exercices || []).some(function (l) { return l.exercise_slug === slug; }); });
+  function routinesQuiPortent(slugs) {
+    return Routines.enService(routines).filter(function (rt) { return (rt.exercices || []).some(function (l) { return slugs.indexOf(l.exercise_slug) >= 0; }); });
   }
   var slugsDeLaRoutine = function (rt) { return (rt.exercices || []).map(function (l) { return l.exercise_slug; }); };
-  // REMPLACER UN EXERCICE DANS CHAQUE ROUTINE EN SERVICE QUI LE PORTE : même rang, mêmes séries (`Routines.exerciceRemplace`). `versDe(slugs de la routine)` : le remplaçant, ou `null`
-  // (la routine reste comme elle est). `garderLaNote` : faux quand la note parlait de l'ancien exercice. Rend le geste, qui s'annule, et la ligne neuve de la routine de la séance.
-  function remplacerDansLesRoutines(slug, versDe, garderLaNote) {
+  // REMPLACER UN EXERCICE (`slugs` : lui et, pour une machine, ses autres modèles) DANS CHAQUE ROUTINE EN SERVICE QUI LE PORTE : même rang, mêmes séries (`Routines.exerciceRemplace`).
+  // `versDe(slugs de la routine)` : le remplaçant, ou `null` (la ligne reste comme elle est) ; deux modèles dans une routine reçoivent deux remplaçants. `garderLaNote` : faux quand la note
+  // parlait de l'ancien exercice. Rend le geste, qui s'annule, et la ligne neuve de la routine de la séance.
+  function remplacerDansLesRoutines(slugs, versDe, garderLaNote) {
     var deLaSeance = routineDeLaSeance(), idLigne = null, ecrites = [];
-    routinesQuiPortent(slug).forEach(function (rt) {
-      var vers = versDe(slugsDeLaRoutine(rt));
-      if (!vers) return;
-      ecrites.push({ rt: rt, voulues: rt.exercices.map(function (l) {
-        if (l.exercise_slug !== slug) return l;
-        var neuve = Object.assign(Routines.exerciceRemplace(l, vers, mesuresDuRemplacement(slug, vers)), { id: uuid() }, garderLaNote ? null : { note: null });
+    routinesQuiPortent(slugs).forEach(function (rt) {
+      var presents = slugsDeLaRoutine(rt), choisis = {}, change = false;
+      var voulues = rt.exercices.map(function (l) {
+        var s = l.exercise_slug;
+        if (slugs.indexOf(s) < 0) return l;
+        if (choisis[s] === undefined) { choisis[s] = versDe(presents); if (choisis[s]) presents.push(choisis[s]); }
+        if (!choisis[s]) return l;
+        change = true;
+        var neuve = Object.assign(Routines.exerciceRemplace(l, choisis[s], mesuresDuRemplacement(s, choisis[s])), { id: uuid() }, garderLaNote ? null : { note: null });
         if (deLaSeance && rt.id === deLaSeance.id && idLigne === null) idLigne = neuve.id;
         return neuve;
-      }) });
+      });
+      if (change) ecrites.push({ rt: rt, voulues: voulues });
     });
     return { geste: ecrireDesRoutines(ecrites), idLigne: idLigne };
   }
@@ -14045,11 +14051,12 @@
   // Le lien vit dans la fiche et part avec elle. « Prise » : la feuille « Machine prise ». Le reste : le remplaçant du coach, montré avant tout geste, et la case du programme.
   var remplacementFait = null;   // { slug, vers, exo, geste, ecartes, texte, minuteur } — « … remplace … · Annuler »
   function rangDansLaSeance(slug) { return seance && !enEdition() ? seance.exercices.findIndex(function (e) { return e.exercise_slug === slug; }) : -1; }
-  // Ce que la personne a déjà fait d'abord (la liste de « Changer d'exercice »), sinon ce que la fiche met à la place.
+  // Ce que la personne a déjà fait d'abord (le même mouvement, l'ordre de « Remplacer »), sinon ce que la fiche met à la place. Jamais une barre, ni une variante de la même machine.
   function remplacantDeLaFiche(slug, presents) {
     var index = catalogueIndexe(), ecartes = Profil.ecartesDe(profil), machines = FichesMachines.memesMachines(slug), hors = horsDuMateriel(index);
     var libre = function (s) { return !!index[s] && presents.indexOf(s) < 0 && ecartes.indexOf(s) < 0 && machines.indexOf(s) < 0; };
-    var fait = freresDe(slug, presents, false).concat(cousinsDe(slug, presents, false)).filter(function (f) { return f.fait && libre(f.slug); })[0];
+    var autrePoste = function (s) { return index[s].equipement !== 'barre' && !(index[s].equipement === index[slug].equipement && Modele.regroupementDe(index, s) === Modele.regroupementDe(index, slug)); };
+    var fait = freresDe(slug, presents, false).filter(function (f) { return f.fait && libre(f.slug) && autrePoste(f.slug); })[0];
     return fait ? fait.slug : FichesMachines.aLaPlace(slug, function (s) { return libre(s) && !(hors && hors(s)); });
   }
   function ouvrirNeVaPas(slug, modele) {
@@ -14073,10 +14080,11 @@
     if (etatRoutines.code !== 'ok') await chargerRoutines().catch(function () { return false; });
     if (!feuilleProfil || rangDansLaSeance(slug) !== iExo) return;
     var index = catalogueIndexe(), nommer = function (s) { return Modele.nommer(index, s); };
-    var vers = remplacantDeLaFiche(slug, seance.exercices.map(function (e) { return e.exercise_slug; }));
+    // Ni un exercice de la séance, ni un exercice de sa routine retiré aujourd'hui : il y tient déjà sa propre ligne.
+    var vers = remplacantDeLaFiche(slug, seance.exercices.map(function (e) { return e.exercise_slug; }).concat(slugsDeLaRoutine(routineDeLaSeance() || {})));
     if (!vers) return demanderRemplacement(iExo);
     var versDe = function (slugs) { return slugs.indexOf(vers) < 0 ? vers : remplacantDeLaFiche(slug, slugs); };
-    var seances = routinesQuiPortent(slug).map(function (rt) { return { nom: rt.nom, vers: versDe(slugsDeLaRoutine(rt)) }; });
+    var seances = routinesQuiPortent(FichesMachines.memesMachines(slug)).map(function (rt) { return { nom: rt.nom, vers: versDe(slugsDeLaRoutine(rt)) }; });
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleALaPlace(cible, { nom: nommer(slug), vers: nommer(vers), commentaire: FichesMachines.gesteEnMots(vers),
         programme: seances.some(function (x) { return !!x.vers; }) ? FichesMachines.motsDuProgramme(seances, vers, nommer) : null,
@@ -14095,7 +14103,7 @@
     var index = catalogueIndexe(), p = { slug: slug, vers: vers, exo: seance.exercices[i], geste: null, ecartes: [], minuteur: null,
       texte: Modele.nommer(index, vers) + ' remplace ' + Modele.nommer(index, slug) + '.' }, idLigne = null;
     if (versDe) {
-      var deja = Profil.ecartesDe(profil), partout = remplacerDansLesRoutines(slug, versDe, false);
+      var deja = Profil.ecartesDe(profil), partout = remplacerDansLesRoutines(FichesMachines.memesMachines(slug), versDe, false);
       p.ecartes = FichesMachines.memesMachines(slug).filter(function (s) { return deja.indexOf(s) < 0; });
       p.geste = partout.geste; idLigne = partout.idLigne;
       await Promise.all([p.geste.ecriture, poserProfil({ exercices_ecartes: Profil.ecartesValides(deja.concat(p.ecartes)) })]);
@@ -14104,24 +14112,33 @@
     }
     await remplacerDansLaSeance(i, vers, 'remplacement');
     await rattacherALaRoutine(vers, idLigne);
-    if (remplacementFait) clearTimeout(remplacementFait.minuteur);
+    fermerLeRemplacement();
     remplacementFait = p;
-    p.minuteur = setTimeout(function () { if (remplacementFait === p) { remplacementFait = null; rendreToastAnnuler(); } }, DELAI_ANNULER_MS);
+    p.minuteur = setTimeout(fermerLeRemplacement, DELAI_ANNULER_MS);
     rendreToastAnnuler();
   }
-  // « Annuler » : les routines, l'exercice de la séance et le geste noté, comme avant. Une série déjà faite sur le remplaçant le garde dans la séance.
+  // « Annuler » : les routines, l'exercice de la séance et le geste noté, comme avant.
+  // Tant que rien n'a bougé : une série faite, un autre remplaçant, un superset défait, et « Annuler » s'en va (il ne rendrait que la moitié).
+  function remplacementTient(p) {
+    var i = rangDansLaSeance(p.vers), e = i < 0 ? null : seance.exercices[i];
+    return !!e && rangDansLaSeance(p.slug) < 0 && (e.groupe_superset || null) === (p.exo.groupe_superset || null) && !e.series.some(function (q) { return !!q.validee_a; });
+  }
+  function fermerLeRemplacement() {
+    if (remplacementFait) clearTimeout(remplacementFait.minuteur);
+    remplacementFait = null;
+    rendreToastAnnuler();
+  }
   async function annulerLeRemplacement() {
     var p = remplacementFait;
-    if (!p) return;
-    remplacementFait = null;
-    clearTimeout(p.minuteur);
-    rendreToastAnnuler();
-    if (p.geste) await p.geste.annuler();
+    fermerLeRemplacement();
+    if (!p || p.dit || !remplacementTient(p)) return;
+    var laissees = p.geste ? await p.geste.annuler() : '';
     if (p.ecartes.length) await poserProfil({ exercices_ecartes: Profil.ecartesDe(profil).filter(function (s) { return p.ecartes.indexOf(s) < 0; }) });
-    var i = rangDansLaSeance(p.vers);
-    if (i < 0 || rangDansLaSeance(p.slug) >= 0 || seance.exercices[i].series.some(function (q) { return !!q.validee_a; })) return;
-    seance = Seance.defaireLeRemplacement(seance, i, p.exo);
-    await apresStructure();
+    if (remplacementTient(p)) {
+      seance = Seance.defaireLeRemplacement(seance, rangDansLaSeance(p.vers), p.exo);
+      await apresStructure();
+    }
+    if (laissees) { remplacementFait = { dit: true, texte: laissees, minuteur: setTimeout(fermerLeRemplacement, DELAI_ANNULER_MS) }; rendreToastAnnuler(); }   // une routine changée entre-temps : on le dit
   }
   // À la salle, le réseau manque souvent : les images des fiches se rangent dans le cache de l'app dès que les routines sont lues.
   var fichesPretes = {};   // les images déjà demandées depuis l'ouverture de l'app
@@ -15205,7 +15222,7 @@
       ? { texte: 'Série supprimée', libelle: 'Annuler', surAnnuler: annulerSuppression }
       : (noteRetiree ? { texte: 'Note retirée de cet exercice.', libelle: 'Annuler', surAnnuler: annulerNoteRetiree }
         : (egalesRetablies ? { texte: egalesRetablies.mots.retabli, libelle: egalesRetablies.mots.annuler, surAnnuler: annulerLeRetourAuxEgales }
-          : remplacementFait ? { texte: remplacementFait.texte, libelle: 'Annuler', surAnnuler: annulerLeRemplacement }
+          : remplacementFait ? { texte: remplacementFait.texte, libelle: remplacementFait.dit ? 'Compris' : 'Annuler', surAnnuler: annulerLeRemplacement }
           : (exercicesRetires ? { texte: exercicesRetires.indices.length > 1 ? 'Exercices supprimés' : 'Exercice supprimé', libelle: 'Annuler', surAnnuler: annulerLeRetrait } : null))));
     mesurerBarres();
   }

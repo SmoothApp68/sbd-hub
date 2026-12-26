@@ -229,6 +229,8 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
       verifier(await jusqua(async () => await premier() === 'squat_goblet_haltere'), x.nom + 'sans la case : la séance change');
       await calme(pg);
       verifier(/^presse_a_cuisses chest/.test(routine()) && await ecartes() === 0, x.nom + 'et le programme ne bouge pas', routine());
+      const annule = pg.locator('#toast-seance button', { hasText: 'Annuler' });
+      if (await annule.count()) { await x.valider(); verifier(await annule.count() === 0, x.nom + 'une série faite : « Annuler » s’en va'); }
       await x.fermer();
     }
     const m = await ouvrir('maison', 390, { materiel: 'maison_equipee' }, premiere(false));

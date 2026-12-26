@@ -18,14 +18,15 @@ Quelqu'un qui débute, devant une machine jamais faite, et qui ne peut pas ou ne
 - Les deux autres montrent UN remplaçant avant tout geste. « Remplacer » change la séance du jour. « Garder la machine » ne change rien. « Un autre exercice » ouvre le catalogue.
 - La case « Remplacer aussi dans ton programme » n'est jamais cochée d'avance. Elle dit ce que chaque séance recevra : si le remplaçant y est déjà, un autre est pris, et la case le dit.
   Cochée, la machine et ses autres modèles rejoignent les exercices écartés, sinon « Refaire mon programme » les ramènerait. La case le dit. On les reprend dans Profil, « Exercices écartés ».
-- « Annuler » (quelques secondes) rend la séance, les routines, les écartés, et retire le geste noté.
+- « Annuler » (quelques secondes) rend la séance, les routines, les écartés, et retire le geste noté. Il s'en va
+  dès que quelque chose a bougé (une série faite, un autre remplaçant) : il n'en rendrait que la moitié.
 - « Juste un carnet » : le coach ne propose rien. Le catalogue s'ouvre.
 - Case non cochée : c'est un « Remplacer » ordinaire, la fin de séance propose de le reporter sur la routine.
 
 ## Quel remplaçant
 
-1. Ce que la personne a déjà fait, le plus récent d'abord : l'ordre de « Remplacer ».
-2. Sinon la table `A_LA_PLACE` de la fiche, le premier qui est libre : au catalogue, avec son matériel, ni écarté, ni déjà dans la séance.
+1. Ce que la personne a déjà fait du même mouvement, le plus récent d'abord : l'ordre de « Remplacer ». Jamais une barre, ni une variante de la même machine.
+2. Sinon la table `A_LA_PLACE` de la fiche, le premier qui est libre : au catalogue, avec son matériel, ni écarté, ni déjà dans la séance ou dans sa routine (retiré aujourd'hui, il y a déjà sa ligne).
 3. Sinon le catalogue s'ouvre.
 
 Pourquoi une table et pas l'ordre de « Remplacer » : essayé sur le vrai catalogue, il met en tête d'autres modèles de la même machine (presse pieds bas à la place de la presse, une jambe

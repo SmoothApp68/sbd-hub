@@ -99,11 +99,11 @@
     chest_press_machine: ['developpe_couche_haltere', 'pompes_genoux'],
     chest_press_incline_machine: ['developpe_couche_incline_haltere', 'chest_press_machine'],
     presse_epaules_assis_machine: ['developpe_militaire_assis_haltere'],
-    tirage_poitrine_poulie: ['tirage_poitrine_machine', 'traction_assistee'],
-    tirage_poitrine_machine: ['tirage_poitrine_poulie', 'traction_assistee'],
+    tirage_poitrine_poulie: ['tirage_poitrine_machine', 'traction_assistee', 'rowing_haltere'],   // une salle sans ces machines : le dos, par un autre geste
+    tirage_poitrine_machine: ['tirage_poitrine_poulie', 'traction_assistee', 'rowing_haltere'],
     rowing_poulie_assis: ['rowing_assis_machine', 'rowing_haltere'],
-    leg_curl_assis: ['leg_curl_allonge_machine', 'souleve_de_terre_roumain_haltere', 'pont_fessier'],
-    extension_jambes: ['squat_goblet_haltere', 'fente_arriere_haltere', 'squat_poids_du_corps'],
+    leg_curl_assis: ['leg_curl_allonge_machine', 'souleve_de_terre_roumain_haltere'],
+    extension_jambes: ['squat_goblet_haltere', 'squat_poids_du_corps', 'fente_arriere_haltere'],
     hip_thrust_machine: ['pont_fessier', 'hip_thrust_haltere'],
     extension_mollets_debout_machine: ['presse_mollets_machine', 'extension_mollets_debout_haltere'],
     extension_mollets_assis: ['extension_mollets_debout_machine', 'extension_mollets_debout_haltere'],
@@ -112,7 +112,7 @@
     tirage_vers_visage: ['oiseau_machine', 'oiseau_haltere'],
     elevation_laterale_poulie: ['elevation_laterale_haltere', 'elevation_laterale_machine'],
     crunch_poulie: ['crunch_machine', 'crunch'],
-    presse: ['squat_goblet_haltere', 'fente_arriere_haltere', 'squat_poids_du_corps']
+    presse: ['squat_goblet_haltere', 'squat_poids_du_corps', 'fente_arriere_haltere']
   };
   // Le premier que `libre` accepte (au catalogue, avec son matériel, ni écarté ni déjà là), ou `null`.
   function aLaPlace(slug, libre) { return (A_LA_PLACE[familleDe(slug) || slug] || []).filter(libre)[0] || null; }

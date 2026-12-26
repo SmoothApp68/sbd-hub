@@ -11773,7 +11773,7 @@
   function marcheAProposer(index, slug) {
     // 175 — « Pas de lest » (le profil, ou la réponse de l'exercice) : la variante sans matériel devient la marche.
     var dates = null;
-    var m = Modele.marcheSuivante(index, slug, { lestRefuse: lestReponseDeLExercice(slug) === 'non', objectif: objectifDeLEchelle(),
+    var m = Modele.marcheSuivante(index, slug, { lestRefuse: lestReponseDeLExercice(slug) === 'non', objectif: objectifDeLEchelle(), qui: quiPourUneMarche(),
       fait: function (s) { dates = dates || faits.datesDesExercices(corpus()); return !!dates[s]; } });   // 23/12/2026 : l'autre colonne d'une échelle qui en a deux
     if (!m || !m.proposable) return null;
     // 190 — Ma salle dit « pas de barre de traction » : une marche qui en demande une (la stricte, l'archer, le muscle-up…) ne se
@@ -11954,10 +11954,12 @@
   }
   // 23/12/2026 — LA VERSION PLUS FACILE que la personne peut faire (`Modele.versionPlusFacile`) : les faits, une fois pour la consigne et la carte.
   // `presents` : les exercices déjà dans la séance ; `aZero` : l'exercice est à 0 rep, un exercice hors de son échelle peut le remplacer.
+  // Une marche (plus haut ou plus bas) se gagne sur SON échelle : seul l'âge y compte, ni « débutant » (il l'a gagnée) ni l'habileté (`Modele.marcheSuivante` la juge).
+  function quiPourUneMarche() { return Object.assign(Profil.quiPourLeCoach(profil), { debutant: false, habiletes: true }); }
   function versionPlusFacileDe(index, slug, presents, aZero) {
     var ecartes = Profil.ecartesDe(profil);
     return Modele.versionPlusFacile(index, slug, {
-      hors: horsDuMateriel(index), sansNegative: Profil.plus65DuProfil(profil, new Date()) === true, sansEchelle: aZero === true,
+      hors: horsDuMateriel(index), qui: quiPourUneMarche(), sansEchelle: aZero === true,
       tenus: faits.marchesTenues(corpus()),
       exclus: function (s) { return ecartes.indexOf(s) >= 0 || (presents || []).indexOf(s) >= 0 || faits.essaiAZero(corpus(), s, index) !== null; }
     });
@@ -13323,7 +13325,7 @@
     var sortie = {};
     if (!seance) return sortie;
     var presents = (seance.exercices || []).map(function (x) { return x && x.exercise_slug; });
-    var hors = horsDuMateriel(index);
+    var hors = horsDuMateriel(index), qui = Profil.quiPourLeCoach(profil);
     Object.keys(cs || {}).forEach(function (s) {
       var k = cs[s] && cs[s].consigne;
       var f = k && k.fondement;
@@ -13333,7 +13335,7 @@
         var g = Modele.gabaritDe(fiche);
         return { slug: fr.slug, nom: Modele.nommer(index, fr.slug), mesure: g.inconnue ? null : g.mesure,
                  salle: Profil.salleDeLExercice(profil, fr.slug, index), ecarte: !!fr.ecarte,
-                 hors: typeof hors === 'function' ? !!hors(fr.slug) : false, deja: !!fr.deja_dans_la_seance };
+                 hors: (typeof hors === 'function' && !!hors(fr.slug)) || Modele.pasDOffice(fr.slug, qui, fiche, !!fr.fait) !== null, deja: !!fr.deja_dans_la_seance };
       });
     });
     return sortie;
@@ -14345,7 +14347,7 @@
     var libre = function (s) { return !!index[s] && presents.indexOf(s) < 0 && ecartes.indexOf(s) < 0 && machines.indexOf(s) < 0; };
     var autrePoste = function (s) { return index[s].equipement !== 'barre' && !(index[s].equipement === index[slug].equipement && Modele.regroupementDe(index, s) === Modele.regroupementDe(index, slug)); };
     var fait = freresDe(slug, presents, false).filter(function (f) { return f.fait && libre(f.slug) && autrePoste(f.slug); })[0];
-    return fait ? fait.slug : FichesMachines.aLaPlace(slug, function (s) { return libre(s) && !(hors && hors(s)); });
+    return fait ? fait.slug : FichesMachines.aLaPlace(slug, function (s) { return libre(s) && !(hors && hors(s)) && !Modele.pasDOffice(s, Profil.quiPourLeCoach(profil), index[s]); });
   }
   function ouvrirNeVaPas(slug, modele) {
     var nom = Modele.nommer(catalogueIndexe(), slug), carnet = Moteur.coachSeTait(profil && profil.intention);
@@ -17086,7 +17088,7 @@
   function frereAuxHalteres(iExo) {
     var index = catalogueIndexe(), presents = seance.exercices.map(function (e) { return e.exercise_slug; });
     var f = freresDe(presents[iExo], presents, false).filter(function (q) {
-      return !q.ecarte && !q.deja_dans_la_seance && index[q.slug] && index[q.slug].equipement === 'haltere';
+      return !q.ecarte && !q.deja_dans_la_seance && index[q.slug] && index[q.slug].equipement === 'haltere' && !Modele.pasDOffice(q.slug, Profil.quiPourLeCoach(profil), index[q.slug], !!q.fait);
     })[0];
     return f ? f.slug : null;
   }

@@ -1021,7 +1021,9 @@
   function ecranDepart(etat) {
     var rep = etat.rep;
     var champ = function (cle, libelle) { return champDeDepart(etat, cle, libelle); };
-    var marches = Generateur().departDeCalisthenie({ tractions: rep.dep_tractions, pompes: rep.dep_pompes, dips: rep.dep_dips, pistol: rep.dep_pistol });
+    var marches = Generateur().departDeCalisthenie({ tractions: rep.dep_tractions, pompes: rep.dep_pompes, dips: rep.dep_dips, pistol: rep.dep_pistol },
+      { qui: Profil().quiPourLeCoach(Reco().profilDesReponses(rep)),
+        ok: function (s) { var e = Profil().equipementsDe(rep.materiel), f = etat.catalogue && etat.catalogue[s]; return !f || e === null || e.indexOf(f.equipement) >= 0; } });
     var nom = function (s) { return (etat.catalogue && etat.catalogue[s] && etat.catalogue[s].nom) || s; };
     return {
       id: DEPART, etape: 'Où tu en es · facultatif',

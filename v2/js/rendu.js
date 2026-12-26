@@ -10261,7 +10261,7 @@
   // reviennent » : à côté de « Créer une routine » quand la bibliothèque est vide ;
   // sinon, dans le « ＋ » de l'en-tête. Elle ouvre la feuille « Tes séances qui reviennent ».
   function ligneRetrouver(v) {
-    var b = el('button', 'discret bloc-large retrouver-seances', 'Retrouver tes séances qui reviennent');
+    var b = el('button', 'discret bloc-large retrouver-seances', 'Retrouver mes séances qui reviennent');
     b.type = 'button';
     b.addEventListener('click', function () { v.surRetrouver(); });
     return b;

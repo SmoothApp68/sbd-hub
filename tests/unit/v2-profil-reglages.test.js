@@ -52,7 +52,7 @@ describe('deux écrans, une seule construction', () => {
     expect(cible.querySelector('#btn-supprimer-compte')).toBeNull();
     expect(cible.querySelector('.p-gr[data-groupe="Moi"]')).toBeNull();
     expect(cible.querySelector('.p-gr[data-groupe="Mon coach"]')).not.toBeNull();
-    expect(cible.querySelector('.p-voir-comme').textContent).toBe('Voir comme les autres me voient');
+    expect(cible.querySelector('.p-devant').textContent).toContain('Voir comme les autres me voient');
     expect(cible.querySelector('.p-mes-chiffres .p-graphique')).not.toBeNull();
   });
 
@@ -60,7 +60,7 @@ describe('deux écrans, une seule construction', () => {
     const e = profilEcran(PROFIL);
     const cible = document.createElement('div');
     window.THRendu.rendreProfil(cible, {
-      sections: e.vue.sections.filter((s) => s && !['Mon coach', 'Mon programme'].includes(s.groupe)), sansAComplete: true,
+      sections: e.vue.sections.filter((s) => s && !['Mon coach', 'Mon programme'].includes(s.groupe)),
       groupeCompte: e.vue.groupeCompte, resumes: e.vue.resumes, jeu: e.vue.jeu, surQuitter: () => {}, surSupprimer: () => {}
     });
     expect(Array.from(cible.querySelectorAll('.p-gr')).map((n) => n.dataset.groupe)).toEqual(['Moi', 'Mon compte', 'À propos']);
@@ -72,14 +72,39 @@ describe('deux écrans, une seule construction', () => {
 
   test('« À compléter » compte aussi les réglages vides de Réglages et y renvoie', () => {
     const e = profilEcran(PROFIL);
-    const dits = [];
+    let manque = null;
     const cible = document.createElement('div');
-    window.THRendu.rendreProfil(cible, Object.assign({}, e.partielle, { surAilleurs: (g, l) => dits.push([g, l.libelle]) }));
-    const lignes = Array.from(cible.querySelectorAll('.p-ac-ligne')).map((b) => b.querySelector('.p-lib').textContent);
-    expect(lignes).toEqual(expect.arrayContaining(['Date de naissance']));   // un réglage de « Moi », vide : il est dans la carte du Profil
-    const b = Array.from(cible.querySelectorAll('.p-ac-ligne')).filter((x) => x.querySelector('.p-lib').textContent === 'Date de naissance')[0];
-    b.click();
-    expect(dits).toEqual([['Moi', 'Date de naissance']]);
+    window.THRendu.rendreProfil(cible, Object.assign({}, e.partielle, { surACompleter: (l) => { manque = l; } }));
+    const porte = cible.querySelector('.p-acompleter');
+    porte.click();
+    expect(porte.querySelector('.p-val').textContent).toBe(manque.length + ' questions');
+    const libelles = manque.map((l) => l.libelle);
+    expect(libelles).toContain('Date de naissance');   // un réglage de « Moi », vide : il compte dans la ligne du Profil
+    ['Bio', 'Pseudo', 'Ma salle'].forEach((l) => expect(libelles).not.toContain(l));   // facultatifs
+    // La feuille : une ligne par réponse, qui ouvre la sienne.
+    const feuille = document.createElement('div'), dits = [];
+    window.THRendu.rendreFeuilleACompleter(feuille, { lignes: manque, surChoix: (l) => dits.push(l.libelle), surFermer: () => {} });
+    Array.from(feuille.querySelectorAll('.p-ligne')).forEach((b) => b.click());
+    expect(dits).toEqual(libelles);
+  });
+
+  test('« Mon coach » et « Mon programme » sont des pages : fermées, une ligne chacune ; ouverte, elle seule se voit', () => {
+    const e = profilEcran(PROFIL);
+    const dessiner = (page) => {
+      const cible = document.createElement('div');
+      window.THRendu.rendreProfil(cible, Object.assign({}, e.partielle, { page, niveau: { libelle: 'Mon niveau et mes succès', surChoix: () => {} } }));
+      return cible;
+    };
+    const ferme = dessiner(null);
+    expect(Array.from(ferme.querySelectorAll('.p-gr-corps')).every((c) => c.hidden)).toBe(true);
+    ferme.querySelector('.p-gr[data-groupe="Mon coach"] .p-gr-tete').click();
+    expect(e.pages).toEqual(['Mon coach']);
+    const page = dessiner('Mon coach');
+    const visible = (n) => { for (let x = n; x && x !== page; x = x.parentNode) if (x.hidden) return false; return true; };
+    expect(visible(page.querySelector('.p-gr[data-groupe="Mon coach"] .p-ligne'))).toBe(true);
+    expect(visible(page.querySelector('.p-gr[data-groupe="Mon programme"]'))).toBe(false);
+    expect(visible(page.querySelector('.p-mes-chiffres'))).toBe(false);
+    expect(visible(page.querySelector('.p-devant'))).toBe(false);
   });
 
   test('app.js : la roue, le retour et la route sont câblés ; un rafraîchissement ne tire pas de Réglages vers le Profil', () => {

@@ -31,8 +31,8 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
   await Verrou.prendre();
   const serveur = creer({ racine: path.join(R, 'v2') }), port = await Verrou.ecouter(serveur);
   const nav = await Garde.lancer(chromium, { executablePath: fs.existsSync(CHROME) ? CHROME : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ouvrir = async (vue, casse, muet, essai) => {   // `essai` : donné, `vue` est `faits.filmDeWinterArc`
-    const ctx = await nav.newContext({ viewport: { width: 240, height: 520 }, serviceWorkers: 'block', hasTouch: true, acceptDownloads: true });
+  const ouvrir = async (vue, casse, muet, essai, lecteur) => {   // `essai` : donné, `vue` est `faits.filmDeWinterArc`
+    const ctx = await nav.newContext({ viewport: { width: 240, height: 520 }, deviceScaleFactor: lecteur ? 2 : 1, serviceWorkers: 'block', hasTouch: true, acceptDownloads: true });
     // ce que l'œil voit pendant la préparation : la toile du film, tant que la barre d'avance est là. Elle a clignoté sur un vrai téléphone (25/12/2026)
     await ctx.addInitScript(() => { window.TOILE = { images: 0, vues: 0 }; (function voir() { const c = document.getElementById('c'), a = document.getElementById('avance'); if (c && a && window.LecteurDuFilm && !a.hidden) { window.TOILE.images++; if (getComputedStyle(c).visibility !== 'hidden') window.TOILE.vues++; } setTimeout(voir, 4); })(); });
     const page = await ctx.newPage(), erreurs = [], lus = [];
@@ -41,6 +41,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     page.on('request', (q) => { if (/\/annee\/|annee-film/.test(q.url())) lus.push(q.url().replace(/.*\//, '')); });
     await page.route('**/film-banc', (r) => r.fulfill({ contentType: 'text/html', body: PAGE }));
     if (casse) await page.route('**/annee/' + casse, (r) => r.abort());
+    if (lecteur) await page.route('**/annee/lecteur.js', lecteur);
     if (muet) await page.route(muet, () => {});   // le réseau pend : ni réponse, ni échec
     await page.goto('http://localhost:' + port + '/film-banc');
     if (essai !== undefined) await page.evaluate(([w, e]) => { window.FERME = 0; window.ET = window.THAnnee.ouvrirLeWinterArc(document.getElementById('annee'), { faits: w, essai: e, surSortie: () => { window.FERME++; }, surRepli: (r) => { window.REPLI = r; } }); }, [vue, essai]);
@@ -169,6 +170,24 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     verifier(await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false) && b.lus.includes('statue-femme.js') && await b.page.evaluate(() => window.CHOIX.join() === 'femme') && await b.film().evaluate(() => !document.getElementById('silhouette')), '« Femme » : le choix est gardé, le film repart avec sa statue et ne redemande pas', b.lus.join(' '));
     verifier(!b.erreurs.length, 'aucune erreur', b.erreurs.join(' | '));
     await b.ctx.close();
+
+    // DES TÉLÉPHONES SIMULÉS (26/12/2026) : une image coûte `cout` ms à la finesse 2 (selon ses pixels), et la carte graphique qu'on attend met `reveil` ms de plus à se réveiller. Un vrai
+    // téléphone jouait le film à 59 images par seconde, mais l'essai, qui attendait après chaque image, le disait trop lent.
+    console.log('\n══ L’ESSAI DE VITESSE, SUR DES TÉLÉPHONES SIMULÉS');
+    const simule = async (cout, reveil) => {
+      const joue = await ouvrir(F.vue({ film: '1' }), null, null, undefined, (r) => r.fetch().then(async (x) => r.fulfill({ response: x, body: '(' + ((c, v) => {
+        const creer = Film.creer; let h = 0, file = 0; performance.now = () => h;
+        Film.creer = (toile, etape) => creer(toile, etape).then(() => { const large = toile.getBoundingClientRect().width * 2; Film.K.R.getContext().readPixels = () => { h += v + file; file = 0; };
+          Film.dessiner = () => { file += c * (window.ALLEGE ? .8 : 1) * Math.pow(Film.L()[0] / large, 2); }; const a = Film.alleger; Film.alleger = () => { window.ALLEGE = true; a(); }; });
+      }).toString() + ')(' + cout + ',' + reveil + ');' + await x.text() })));
+      const pret = await joue.page.waitForFunction(() => document.getElementById('annee').dataset.film || document.getElementById('annee').dataset.repli, null, { timeout: 100000 }).then(() => joue.page.evaluate(() => document.getElementById('annee').dataset.repli || ''), () => 'rien');
+      const e = pret ? { repli: pret } : await joue.film().evaluate(() => LecteurDuFilm.etat()); await joue.ctx.close(); return e;
+    };
+    const honor = await simule(14, 32), moyen = await simule(110, 32), endormi = await simule(130, 90), lent = await simule(700, 32), dits = JSON.stringify([honor, moyen, endormi, lent]);
+    verifier(honor.echelle >= 1.3 && !honor.leger, 'un bon téléphone que l’attente endort : le film, en image nette, disques entiers', dits);
+    verifier(moyen.echelle >= .9 && moyen.leger && moyen.ms <= 42, 'un téléphone moyen : le film, image réduite et disques allégés', dits);
+    verifier(!endormi.repli && endormi.ms <= 42, 'un téléphone moyen dont la carte graphique est longue à se réveiller : le film aussi, le réveil ne compte pas', dits);
+    verifier(lent.repli === 'lent', 'un téléphone trop lent même au plus bas : les écrans d’avant', dits);
 
     console.log('\n══ LE SECOURS : LES ÉCRANS D’AVANT');
     b = await ouvrir(F.vue({ film: '1' })); const h0 = Date.now();

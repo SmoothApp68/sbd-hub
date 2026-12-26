@@ -103,7 +103,7 @@ describe('I32 — une séance raccourcie, et un geste du jour qui change la char
   const i32 = (p, e) => T.verifierPlan(p, e).erreurs.filter((m) => /^I32/.test(m));
   const BLOC = { id: 'b1', dossier: 'Force', zone: 'lourd', grosse_serie: false, debut: '2026-10-12', semaines: 4, decharge: true, statut: 'en_cours', exercices: ['squat_barre'], precedent: null };
   const escalier = (slug, marches) => ({ cartes: [], compteurs: [], noms: {}, seriesRoutine: { [slug]: 4 }, marches: marches || [] });
-  const OUI = (slug) => ({ seance: 'S0', jour: '2026-10-29', exercice: slug, marche: 'alleger', reponse: 'acceptee', compteur: 12, debut: '2026-10-29T10:00:00+00:00', n: 3 });
+  const OUI = (slug) => ({ seance: 'S0', jour: '2026-10-29', exercice: slug, marche: 'alleger', reponse: 'acceptee', compteur: 12, debut: '2026-10-29T10:00:00+00:00', n: 3, charge: 95, faite: false });
   const CAS = {
     'la semaine allégée d’une barre (−10 %)': () => jouer('squat_barre', consigne('lourd', 100, 5),
       { escalier: escalier('squat_barre'), programme: { blocs: [BLOC], lignes: [], familles: { squat_barre: 'squat_barre' } } }),

@@ -475,6 +475,16 @@
     return sortie;
   }
 
+  // Le programme d'avant revient : les priorités qui y couraient reprennent où elles en étaient (`JournalSeances.retenir`), et le jour de fin posé par `sansLesSeances` ne vaut plus.
+  function reprendre(cartes, retenus) {
+    var sortie = JournalSeances().remettre(cartes, retenus), siennes = Object.keys(retenus || {}).some(function (q) { return q === TRACTIONS || q.indexOf(MUSCLE) === 0; });
+    if (!siennes || !possede(reponse(sortie), 'fin')) return sortie;
+    if (sortie === cartes) sortie = Object.assign({}, cartes);
+    sortie[CARTE] = Object.assign({}, sortie[CARTE]);
+    delete sortie[CARTE].fin;
+    return sortie;
+  }
+
   // Les jours des séances qui portent un exercice du chemin. `parExercice` : `[{ slug, groupes }]`.
   function joursDuChemin(parExercice) {
     var vus = {};
@@ -614,8 +624,7 @@
     changements: changements, muscles: muscles, ligneNeuve: ligneNeuve, autant: autant, touche: touche, enTete: enTete, seancesDuChemin: seancesDuChemin, tenirLaDuree: tenirLaDuree, enleverUneSerie: enleverUneSerie, journalDuProgramme: journalDuProgramme,
     prochainEssai: prochainEssai, essaiOuvert: essaiOuvert, essaiRate: essaiRate, descentes: descentes, faitDesDescentes: faitDesDescentes, joursDuChemin: joursDuChemin,
     pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, pointDeLaBarre: pointDeLaBarre, phraseDeLaBarre: phraseDeLaBarre, repsLourdes: repsLourdes, enAttente: enAttente, sansAttente: sansAttente, faitDeLAttente: faitDeLAttente, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,
-    musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, fois: fois, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,
-    ligneNeuve: ligneNeuve,
+    musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, fois: fois, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, reprendre: reprendre, suivi: suivi,
     faitDeLaCarte: faitDeLaCarte, phraseDuTemps: phraseDuTemps, ligneDuProgramme: ligneDuProgramme, etapes: etapes
   };
   racine.THPriorite = api;

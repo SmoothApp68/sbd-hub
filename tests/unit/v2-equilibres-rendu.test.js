@@ -37,7 +37,7 @@ describe('188-1 — le rendu des équilibres', () => {
     expect(a.cartes.length).toBeGreaterThan(0);
     const { c } = rendre(a);
     const t = texte(c);
-    expect(t).toMatch(/Ma semaine et mes équilibres/);
+    expect(t).toMatch(/Mes équilibres/);
     expect(t).toMatch(/Repère de l’app, non démontré|Repère de pratique/);
     expect(c.querySelectorAll('[data-pas-maintenant]').length).toBe(a.cartes.length);
   });

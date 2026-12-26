@@ -755,16 +755,22 @@
     var n = nombreFini(v);
     return n === null ? '' : nombreTexte(n, decimales === undefined ? 0 : decimales) + NBSP_FORMAT + '%';
   }
-  // Un volume soulevé : en tonnes, TOUJOURS au dixième (« 12,3 t »), les milliers séparés (« 1 234,5 t »). `tonnesValeur` : le
-  // nombre arrondi, pour un compteur qui défile.
+  // Un volume soulevé : en tonnes au dixième (« 12,3 t »), les milliers séparés (« 1 234,5 t ») ; SOUS UNE TONNE, en kilos entiers
+  // (26/12/2026 : une première séance à 45 kg s'écrivait « 0 t »). `tonnesValeur` : le nombre de tonnes arrondi, pour un compteur
+  // qui défile ; `tonnesNombre` : ce nombre écrit SANS unité, pour un compteur qui pose la sienne à part.
   function tonnesValeur(kg) {
     var n = nombreFini(kg);
     return arrondi(n === null ? 0 : n / 1000, 1);
   }
-  function tonnesTexte(kg) {
+  function tonnesNombre(kg) {
     var v = tonnesValeur(kg);
     var t = nombreTexte(Math.abs(v), 1), i = t.indexOf(',');
-    return (v < 0 ? MOINS_FORMAT : '') + nombreGroupe(i < 0 ? t : t.slice(0, i)) + (i < 0 ? '' : t.slice(i)) + NBSP_FORMAT + 't';
+    return (v < 0 ? MOINS_FORMAT : '') + nombreGroupe(i < 0 ? t : t.slice(0, i)) + (i < 0 ? '' : t.slice(i));
+  }
+  function tonnesTexte(kg) {
+    var n = nombreFini(kg);
+    if (Math.abs(Math.round(n === null ? 0 : n)) < 1000) return kgTexte(n === null ? 0 : n, 0);
+    return tonnesNombre(n) + NBSP_FORMAT + 't';
   }
   // Le quantième d'un jour : « 1er » le premier du mois, « 2 » ensuite. Jamais « 01 », jamais « 1 ».
   function quantieme(n) { return Number(n) === 1 ? '1er' : String(Number(n)); }
@@ -2409,6 +2415,8 @@
   var NOTE_SANS_SEUIL = 'de 5 à 15 reps selon l\u2019auteur, aucun seuil commun';
   // Le bas de la fourchette lue (5 à 15) : la base d'un lien sans repère chiffré.
   var SOCLE_SANS_REPERE = 5;
+  // Les reps qu'un lien demande à sa base, qu'il ait un repère chiffré ou non. Le chemin et la séance lisent celle-ci.
+  function seuilDuLien(l) { return l.repere ? l.repere.n : SOCLE_SANS_REPERE; }
   var LIEN_TRACTIONS = { echelle: 'tractions', voie: 'tirer', titre: 'Tractions', un: 'traction complète', depart: 'tractions', marche: 'tractions', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL };
   var LIEN_DIPS = { echelle: 'dips_torse', voie: 'pousser', titre: 'Dips', un: 'dip complet', depart: 'dips', marche: 'dips_torse', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL };
   function lienAvecRepere(lien, n, unite) { return Object.assign({}, lien, { repere: { n: n, unite: unite }, note: 'FitnessVolt' }); }
@@ -2440,6 +2448,11 @@
     var def = LIENS_DE_FIGURES[figure];
     if (!def) return [];
     return (def.propres || [figure]).filter(function (E) { return marchesDe(index, E).length > 0; });
+  }
+  // Cet exercice est-il une étape de cette figure, ou de ce dont elle part (les tractions, les dips) ? Faux pour une priorité qui n'est pas une figure.
+  function estDeLaFigure(index, figure, slug) {
+    var E = echelleDe(index[slug]);
+    return E !== null && figureAViser(figure) && propresDeLaFigure(index, figure).concat(LIENS_DE_FIGURES[figure].liens.map(function (l) { return l.echelle; })).indexOf(E) >= 0;
   }
   // Les figures que la personne peut viser : celles dont l'échelle est au catalogue (la liste que « Parler au coach » envoie au modèle).
   function figuresVisables(index) {
@@ -2491,7 +2504,7 @@
       var colonnes = (k === 0 ? def.liens : []).map(function (l) {
         var cle = marchesDe(index, l.echelle).filter(function (x) { return x.slug === l.marche; })[0] || null;
         var marches = toutes.filter(function (x) { return voieDe(x) === l.voie; }).map(vue);
-        var seuil = l.repere ? l.repere.n : SOCLE_SANS_REPERE;
+        var seuil = seuilDuLien(l);
         var dit = l.depart && typeof depart[l.depart] === 'number' ? depart[l.depart] : null;
         var f = cle ? lire(cle.slug) : null;
         var connue = marchesDe(index, l.echelle).filter(function (x) { return !!lire(x.slug); });
@@ -5200,6 +5213,7 @@
     pourcentTexte: pourcentTexte,
     tonnesTexte: tonnesTexte,
     tonnesValeur: tonnesValeur,
+    tonnesNombre: tonnesNombre,
     quantieme: quantieme,
     jourDit: jourDit, moisDit: moisDit,
     numeroDuJourDe: numeroDuJourDe, joursEntre: joursEntre,
@@ -5248,7 +5262,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
-    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, figureAViser: figureAViser, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
+    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, seuilDuLien: seuilDuLien, figureAViser: figureAViser, estDeLaFigure: estDeLaFigure, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,

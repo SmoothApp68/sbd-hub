@@ -210,6 +210,7 @@ const GARDEES = [
   { fn: 'derniereMarcheVecue', module: 'moteur.js' },
   { fn: 'marcheEnVie', module: 'moteur.js' },
   { fn: 'arretDeLaMarche', module: 'moteur.js' },
+  { fn: 'chargeAllegeeFaite', module: 'moteur.js' },
   { fn: 'repartDuPari', module: 'moteur.js' },
   { fn: 'phraseDeLEssai', module: 'moteur.js' },
   { fn: 'phraseDuRetrait', module: 'moteur.js' },
@@ -437,6 +438,10 @@ const AUTORISATIONS = {
   arretDeLaMarche: {
     'app.js': 'calcule l’ENTRÉE `escalier.marches[].arret` du plan : les séances faites sans la série du coach, la routine qui a gagné une série — l’historique et les routines, ' +
       'que le plan n’a pas (app.js, `marcheAvecSonHistoire`, 25/12/2026).'
+  },
+  chargeAllegeeFaite: {
+    'app.js': 'calcule l’ENTRÉE `escalier.marches[].faite` du plan : la charge allégée a-t-elle été faite depuis l’acceptation — l’historique, que le plan n’a pas ' +
+      '(app.js, `marcheAvecSonHistoire`, 26/12/2026).'
   },
   periodesSerieDePlus: {
     'app.js': 'calcule l’ENTRÉE `periodesSerieDePlus` de `consigneDExercice` (les séances où une ' +
@@ -790,7 +795,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I197) : six helpers `kg()` écrivaient une charge à 0, 1 ou 2 décimales, avec l’espace sécable ou insécable (127,25 kg : « 127,25 » au journal, ' +
       '« 127,3 » dans la story et l’image de partage). Un formateur ; les arrondis de CALCUL ne sont pas touchés.' },
   { notion: 'un volume soulevé en tonnes : « 12,3 t » (toujours au dixième, les milliers séparés)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-tonnes.js', 'bilan.js', 'bilans.js', 'faits.js', 'profil.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan.js', 'bilans.js', 'faits.js', 'profil.js', 'rendu.js'],
     interditAilleurs: { motif: /(['"`])(?:[  ]|\\u00a0)t\1|\btonnesDuRecap\b/,
       raison: 'une unité « t » écrite à la main : les tonnes passent par `Modele.tonnesTexte` (I198)' },
     raison: 'MOTEUR §9.51 quater (I198, F-01) : trois formateurs de tonnes (`rendu.tonnes` : « 12 t » ; `Bilan.tonnesDuRecap` : « 12,3 t » ; `annee.tonnes` : « 123 t ») ' +

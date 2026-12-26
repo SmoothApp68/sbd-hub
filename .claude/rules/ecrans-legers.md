@@ -9,6 +9,9 @@
    aujourd'hui reste sous les yeux.
 5. Un cadre pour une carte, un champ, une feuille, ou plusieurs réponses de même poids. Un geste secondaire est un texte d'au moins 44 px.
 6. Rien sous 13 px (hors étiquettes en capitales), et aucune taille nouvelle.
-7. Un ajout dit ce qu'il retire (`placer-un-ajout.md`).
+7. **Fermé d'abord.** Un écran montre l'essentiel en lignes ; le détail s'ouvre sous sa ligne, un seul à la fois dans l'éditeur, ou dans sa page quand c'est un groupe de réglages
+   (« Mon coach »). Un détail replié dit en une ligne ce qu'il contient ; rien ne disparaît sans qu'on sache où le retrouver.
+8. Un ajout dit ce qu'il retire (`placer-un-ajout.md`).
 
-Test : `tests/unit/v2-ecrans-legers.test.js`.
+Mon parcours, Profil, éditeur de routine : `v2-atelier/specs/deltas/2026-12-26-ecrans-legers-suite.md`.
+Tests : `tests/unit/v2-ecrans-legers.test.js`, `tests/unit/v2-ecrans-legers-suite.test.js`.

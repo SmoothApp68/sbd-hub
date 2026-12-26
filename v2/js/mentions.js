@@ -148,10 +148,14 @@
         out.push({ titre: 'Notifications',
           texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla, Apple ou Microsoft) voit l’adresse, pas le texte. Tu les éteins dans ' + REGLAGES + ' › Mon compte › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
       }
-      if (b.titre === 'Où' && ouvert) b = { titre: b.titre, texte: 'Dans l’Union européenne (Irlande), sauf les textes envoyés à l’IA (ci-dessous).' };
+      if (b.titre === 'Où' && ouvert) b = { titre: b.titre, texte: 'Dans l’Union européenne (Irlande), sauf les e-mails et les textes envoyés à l’IA (ci-dessous).' };
       if (b.seances) { quiVoitTesSeances().forEach(function (x) { out.push(x); }); return; }
       if (b.garmin) { blocsGarmin().forEach(function (x) { out.push(x); }); return; }
       out.push(b);
+      // 26/12/2026 — le prestataire des e-mails, d'après https://resend.com/security/gdpr et https://resend.com/legal/dpa (lus ce
+      // jour) : les données restent aux États-Unis, même envoyées depuis l'Irlande ; gardées 30 jours ; clauses types.
+      if (b.titre === 'Où') out.push({ titre: 'Tes e-mails',
+        texte: 'Le code pour créer ton compte ou changer ton mot de passe part par Resend, aux États-Unis. Il reçoit ton adresse e-mail et le texte de l’e-mail, rien de tes séances, et les garde 30 jours. Il agit comme sous-traitant, avec les clauses contractuelles types de la Commission européenne.' });
       if (b.titre === 'Où' && ouvert) blocsIA().forEach(function (x) { out.push(x); });
       if (b.titre === 'Où' && !ouvert) out.push({ titre: 'Tes messages au coach', texte: dureesIA('Parler au coach') });
     });
@@ -179,6 +183,7 @@
     mentions.push(
       { titre: 'Hébergement de l’app', texte: 'Cloudflare, Inc. (Cloudflare Pages).' },
       { titre: 'Base de données', texte: 'Supabase, région UE (Irlande, eu-west-1).' },
+      { titre: 'Envoi des e-mails', texte: 'Resend, Inc. (États-Unis).' },
       // 247 — sous-traitant de la vérification anti-robot (connexion, inscription, mot de passe oublié). Phrase courte,
       // fidèle à la page de Cloudflare https://www.cloudflare.com/turnstile-privacy-policy/ (relue le 05/11/2026 : signaux
       // techniques — IP, empreinte TLS, User-Agent —, finalité unique la détection des robots, intérêt légitime ; rien sur la
@@ -191,7 +196,7 @@
         { titre: 'Ce qui est enregistré',
           texte: 'Ton compte, tes séances et leurs séries, ta salle si tu la choisis, et les salles que tu ajoutes ou signales, tes routines, tes réponses au questionnaire, tes objectifs, tes records, tes succès et ce que le coach a prévu pour toi, tes pesées et tes mesures du corps si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu, la guilde et le groupe de séance, les réglages de tes notifications, l’aperçu de la séance qui t’attend si tu poses le widget, les retours que tu nous envoies, les erreurs techniques que l’app rencontre (l’écran, le message d’erreur, la version : pour la corriger), et ce que tu choisis de publier : légendes, photos, selfies et vidéos de séance, commentaires, réactions, messages au groupe de séance, signalements et blocages.' },
         { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer.' },
-        { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf les mots d’entraînement de ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans lien avec ton compte. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
+        { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf les e-mails (juste en dessous) et les mots d’entraînement de ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans lien avec ton compte. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
         // 250 — l'IA : ajoutée plus bas (`blocsIA`), seulement quand « Lire mes notes » est ouverte (THConfig.NOTES_IA_OUVERTE).
         { titre: 'Qui le voit', texte: 'Toi. Tes pesées, tes mesures, tes notes et les réglages du coach ne sont montrés à aucun autre utilisateur ; tes séances, si (juste en dessous). L’éditeur lit les retours, les signalements et les erreurs techniques, pour y répondre. Le lien du widget montre la séance qui t’attend à qui l’a : garde-le pour toi, tu peux le retirer. Un lien d’invitation que tu crées montre ton pseudo à qui l’ouvre, même sans compte, tant qu’il est valable (7 jours au plus). Tes photos et tes vidéos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même. Avant l’envoi, elles sont réduites sur ton téléphone, qui en retire le lieu et la date de prise de vue ; une vidéo part sans le son. Chacun peut signaler une photo ou une vidéo : nous la regardons et nous pouvons la retirer.' },
         { titre: 'Qui voit tes séances', seances: true },

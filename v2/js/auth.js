@@ -262,12 +262,20 @@
     return secondes > 0 ? 'Renvoyer le code (dans ' + secondes + ' s)' : 'Renvoyer le code';
   }
 
+  // 26/12/2026 — la limite d'e-mails par HEURE, pour toute l'app, n'est pas le délai d'une minute entre deux demandes d'une
+  // même personne. Supabase donne le même code aux deux (`over_email_send_rate_limit`) : seul le message les distingue.
+  var PHRASE_TROP_D_EMAILS = 'Trop d’e-mails sont partis en même temps. Réessaie dans une heure.';
+  function estLimiteDEmails(e) {
+    return !!e && /email rate limit exceeded/i.test(String(e.message || e));
+  }
+
   // La phrase d'une erreur de code, ou null (réseau, inconnue : l'appelant dit alors `texteErreur`, la phrase hors ligne
   // existante). Trop de demandes (429) → l'attente ; un code refusé ou périmé (400-422, `otp_expired`) → la phrase du code.
   function phraseDeCode(e) {
     if (!e) return null;
     var m = String(e.message || e), st = e.status;
     if (racine.THModele.estErreurReseau(m) || e.name === 'AuthRetryableFetchError' || st === 0) return null;
+    if (estLimiteDEmails(e)) return PHRASE_TROP_D_EMAILS;
     if (st === 429 || /rate.?limit|too many|after \d+ seconds/i.test(m + ' ' + (e.code || ''))) return PHRASE_CODE_TROP;
     if (e.code === 'captcha_failed' || /captcha/i.test(m)) return null;
     if (st === 400 || st === 401 || st === 403 || st === 404 || st === 422 || /otp|token|expired|invalid/i.test(m + ' ' + (e.code || ''))) return PHRASE_CODE_FAUX;
@@ -308,6 +316,7 @@
     var m = String(e.message || e), code = e.code || '', st = e.status, tout = m + ' ' + code;
     if (estNonConfirme(e)) return PHRASE_NON_CONFIRME;
     if (/captcha/i.test(tout)) return null;
+    if (estLimiteDEmails(e)) return PHRASE_TROP_D_EMAILS;
     if (st === 429 || /rate.?limit|too many|only request this after|after \d+ seconds/i.test(tout)) return PHRASE_TROP_DE_DEMANDES;
     if (/same_password|different from the old/i.test(tout)) return 'Choisis un mot de passe différent de l’ancien.';
     if (/weak_password|password should be|password is too|least \d+ characters/i.test(tout)) return 'Ce mot de passe est trop court ou trop simple. Choisis-en un autre.';
@@ -528,6 +537,7 @@
     DELAI_RENVOI_S: DELAI_RENVOI_S,
     PHRASE_CODE_ENVOYE: PHRASE_CODE_ENVOYE,
     PHRASE_CODE_FAUX: PHRASE_CODE_FAUX,
-    PHRASE_CODE_TROP: PHRASE_CODE_TROP
+    PHRASE_CODE_TROP: PHRASE_CODE_TROP,
+    PHRASE_TROP_D_EMAILS: PHRASE_TROP_D_EMAILS
   };
 })(typeof self !== 'undefined' ? self : globalThis);

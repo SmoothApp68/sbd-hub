@@ -9,8 +9,8 @@ var ERR='';function oops(where,e){ERR='Souci '+where+' : '+String(e&&e.message||
 window.addEventListener('error',function(ev){oops('page',ev.message);});
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var renderer=null;if(THBilanEcran.webgl()&&typeof THREE!=='undefined')try{renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});}catch(e){renderer=null;}
-/* le nombre du compteur : `Modele.tonnesTexte`, la seule écriture d'un tonnage (l'unité est à part, plus petite) */
-function nombreDeTonnes(t){return M.tonnesTexte(t*1000).replace(/\s*t$/,'');}
+/* le nombre du compteur : `Modele.tonnesNombre`, la seule écriture d'un nombre de tonnes (l'unité est à part, plus petite) */
+function nombreDeTonnes(t){return M.tonnesNombre(t*1000);}
 /* le texte final, sans la scène (pas de WebGL, ou une scène qui ne se construit pas) : le total et l'objet, tout faits par l'hôte */
 function texteFinal(){
   $('.ex').textContent=D.sans3d;$('#n0').textContent=nombreDeTonnes(D.tonnes);$('#p0').textContent=D.note||'';$('#p0').style.display=D.note?'':'none';$('#p0').style.opacity=0.55;

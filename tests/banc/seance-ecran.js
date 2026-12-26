@@ -106,17 +106,8 @@ let dernierControle = '(aucun contrôle encore)';
 // c'est ce que lit le lanceur parallèle (`seance-rapide.js`) pour fusionner
 // les groupes et prouver qu'aucun contrôle ne manque. Sans la variable, rien
 // ne change à la sortie du banc.
-// 213 — le Profil est en groupes repliés : on OUVRE le groupe de l'élément (un vrai toucher sur sa tête), puis on clique comme un utilisateur.
-const ouvrirGroupeDe = async (page, sel) => {
-  // Navigation PR 2 : « Moi », « Mon compte » et « À propos » sont derrière la roue ⚙ (/profil/reglages) : un élément que le Profil ne porte pas
-  // s'atteint comme l'utilisateur, en touchant la roue d'abord.
-  const ailleurs = await page.evaluate((s) => !document.querySelector(s) && !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages'), sel);
-  if (ailleurs) await page.click('#btn-reglages');
-  const nom = await page.evaluate((s) => { const n = document.querySelector(s); const g = n && n.closest('.p-gr');
-    return g && g.querySelector('.p-gr-tete').getAttribute('aria-expanded') !== 'true' ? g.dataset.groupe : null; }, sel);
-  if (nom) await page.click('.p-gr[data-groupe="' + nom + '"] .p-gr-tete');
-};
-const cliquerDansGroupe = async (page, sel) => { await ouvrirGroupeDe(page, sel); await page.click(sel); };
+const { nomsDeLEditeur, ouvrirExo, toucherDansExo, menuDeLaRoutine } = require(path.join(R, 'tests/banc/editeur-gestes.js'));
+const { ouvrirGroupeDe, cliquerDansGroupe, ouvrirReglageDuCoach, fermerReglage, choisirReglage } = require(path.join(R, 'tests/banc/profil-gestes.js'));
 
 const rapport = { debut: Date.now(), sections: [], controles: [] };
 let sectionRapport = '(préambule)';
@@ -4843,7 +4834,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // d'elle qui ferait autre chose est un piège, et le bloc SOURCE ne se propose
   // pas à lui-même — se grouper avec soi-même rendrait le geste muet.
   ok('aucun menu « ⋯ » ne reste tapable pendant la sélection',
-    (await compter('.menu-pts')) === 0, (await compter('.menu-pts')) + ' menu(s)');
+    (await compter('#vue-seance .menu-pts')) === 0, (await compter('#vue-seance .menu-pts')) + ' menu(s)');
   ok('et le bloc qui a lancé le geste n’est pas sa propre cible',
     (await compter('.bloc-seance.source-groupe')) === 1 &&
     (await compter('.bloc-seance.cible-groupe')) === 2 &&
@@ -5871,7 +5862,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // (`cleConsignes`), et l'écrire en base à la main ne le ferait pas bouger.
   const choisirIntention = async (cle) => {
     await onglet('profil');
-    await cliquerDansGroupe(page, '.p-seg button[data-cle="' + cle + '"]');
+    await choisirReglage(page, 'Le coach', cle);
     // 96 — l'écriture locale, puis l'aller-retour serveur : on attend que la base l'ait (plafond 8 s),
     // au lieu de 1 200 ms fixes.
     await jusqua(async () => base.profiles[0].intention === cle, 8000);
@@ -11525,19 +11516,24 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     };
     const choisirPhase = async (cle) => {
       await onglet('profil');
-      await cliquerDansGroupe(page, '.p-seg button[data-cle="' + cle + '"]');
+      await choisirReglage(page, 'Ma phase', cle);
       await attendre(1200);
+      // La feuille dit la phase, et depuis quand.
+      await ouvrirReglageDuCoach(page, 'Ma phase');
+      const lu = { choix: await texte('#feuille-contenu .p-seg button.on'), pied: esp(await texte('#feuille-contenu .p-pied')) };
+      await fermerReglage(page);
+      return lu;
     };
     const violationsAvant = gardeBanc.violations;
     const avantProfil = base.journal.length;
 
     // 1. Profil : Sèche, et la date du jour sous le réglage.
     await aller('/saisie');
-    await choisirPhase('seche');
-    const pied = esp(await texte('.p-pied'));
+    const luSeche = await choisirPhase('seche');
+    const pied = luSeche.pied;
     const aujourdHui = await page.evaluate(() => window.THModele.quand(new Date().toISOString()));
     ok('[U11] Profil : Sèche est sélectionnée, sans attendre le serveur',
-      (await texte('.p-seg button.on[data-cle="seche"]')) === 'Sèche', esp(await texte('.p-seg.deux')));
+      luSeche.choix === 'Sèche', JSON.stringify(luSeche));
     ok('[U11] « Depuis le … » : la date de la déclaration', pied === esp('Depuis ' + aujourdHui), pied);
     const envoi = base.journal.slice(avantProfil).filter((j) => j.op === 'profil').slice(-1)[0];
     ok('[U11] `phase` et `phase_depuis` partent au serveur (par la file du profil)',
@@ -13126,6 +13122,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await ouvrirFiche('Écrans U5');
     await page.click('#feuille-contenu .fiche-modifier');
     await attendre(900);
+    await ouvrirExo(page, 0);
     const editeurE = await texte('#exos-routine .charge-programme');
     const dansEditeur = (/Dernière fois : (.*)\.$/.exec(sp(editeurE)) || [])[1];
     ok('[E] 52-1 — l’éditeur de routine dit la même dernière fois que la page', ck(dansEditeur) !== null &&
@@ -13235,7 +13232,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const sansMuscle = new Set(CATALOGUE.filter((e) => !(e.muscles_primaires || []).length).map((e) => e.slug));
     const attendu = base.sets.filter((x) => (x.type_serie || 'travail') === 'travail' && !sansMuscle.has(x.exercise_slug)).length;
     await aller('/profil');
-    const kpis = await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-kpi')).map((k) => k.textContent));
+    const kpis = (await page.evaluate(() => (document.querySelector('#profil-corps .p-totaux') || {}).textContent || '')).split(' · ');
     const nKpi = parseInt(String(kpis[1] || '').replace(/[^\d]/g, ''), 10);
     ok('[E] PR 6 — DISCRIMINANT : le profil compte les séries de travail (pas toutes les lignes)',
       nKpi === attendu && attendu < base.sets.length, JSON.stringify({ kpi: kpis[1], attendu, lignes: base.sets.length }));
@@ -14937,8 +14934,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         JSON.stringify(fb.lignes.map((l) => [l[0], sp(l[1])])) === JSON.stringify([
           ['Cardio Rangé U52', '9 min'],
           ['Gros Rangé U52 (Barre)', '1 chauffe · 3 × 5 · repos 2:30 (ta routine « Rangée Deux U52 »)'],
-          ['Isolé Un Rangé U52', '2 séries'],
-          ['Isolé Deux Rangé U52', '2 séries · repos 1:30 (par défaut)']]) &&
+          ['Isolé Un Rangé U52', '12, 10 reps'],
+          ['Isolé Deux Rangé U52', '12, 10 reps · repos 1:30 (par défaut)']]) &&
         !/kg/.test(JSON.stringify(fb.lignes)),
       JSON.stringify(fb));
     ok('[O52] l’aperçu dit que les reps sont des repères et que le coach propose les charges',
@@ -14974,9 +14971,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify(fc.lignes.map((l) => [sp(l[0]), sp(l[1])])) === JSON.stringify([
         ['– Retiré Rangé U52', 'retiré'],
         ['+ Cardio Rangé U52', '9 min'],
-        ['+ Isolé Un Rangé U52', '2 séries'],
+        ['+ Isolé Un Rangé U52', '12, 10 reps'],
         // Son repos vient maintenant de la routine créée en B, la plus récemment modifiée qui le contient.
-        ['+ Isolé Deux Rangé U52', '2 séries · repos 1:30 (ta routine « Import Rangé U52 »)'],
+        ['+ Isolé Deux Rangé U52', '12, 10 reps · repos 1:30 (ta routine « Import Rangé U52 »)'],
         ['Gros Rangé U52 (Barre)', '2 → 3 séries · 0 → 1 chauffe']]) &&
         fc.aide.some((a) => /restent ceux de ta routine/.test(a) && /Aucune charge/.test(a)),
       JSON.stringify(fc));
@@ -15000,9 +14997,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // ── D. DUPLIQUER, depuis l'en-tête de l'éditeur.
     const avantUn = JSON.stringify(forme(routineEnBase('Rangée Un U52')));
     await ouvrirEditeur(ID_UN);
-    ok('[O52] « Dupliquer » est dans l’en-tête, à côté de « Ranger » et « Supprimer »',
-      await page.evaluate(() => !document.getElementById('btn-dupliquer-routine').hidden), '');
-    await page.click('#btn-dupliquer-routine');
+    await menuDeLaRoutine(page, '.menu-dupliquer');
     await attendre(500);
     const fdup = await feuille();
     ok('[O52] la copie se nomme « … (copie) »', fdup.champs[0] === 'Rangée Un U52 (copie)' &&
@@ -15016,7 +15011,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[O52] DISCRIMINANT — l’originale est intacte, et garde son nom', JSON.stringify(forme(routineEnBase('Rangée Un U52'))) === avantUn &&
       routineEnBase('Rangée Un U52').id === ID_UN, '');
     ok('[O52] la copie s’ouvre dans l’éditeur', (await page.inputValue('#champ-nom-routine')) === 'Rangée Un U52 (copie)', '');
-    await page.click('#btn-dupliquer-routine');
+    await menuDeLaRoutine(page, '.menu-dupliquer');
     await attendre(500);
     ok('[O52] dupliquer la copie : un nom libre de plus, « (copie) (copie) »',
       (await feuille()).champs[0] === 'Rangée Un U52 (copie) (copie)', JSON.stringify((await feuille()).champs));
@@ -15024,11 +15019,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // ── E. LA CHARGE DE DÉPART.
     await ouvrirEditeur(ID_TROIS);
-    const ed = await page.evaluate(() => Array.from(document.querySelectorAll('#exos-routine .bloc-seance')).map((b) => ({
+    const lireOuvert = async (i) => { await ouvrirExo(page, i); return page.evaluate(() => Array.from(document.querySelectorAll('#exos-routine .bloc-seance')).map((b) => ({
       nom: (b.querySelector('.nom-exo, .lien-exo') || {}).textContent || '',
       entetes: Array.from(b.querySelectorAll('.cols-seance span')).map((s) => s.textContent).filter(Boolean),
       gris: (b.querySelector('.charge-programme') || {}).textContent || '',
-      champs: b.querySelector('.ligne-serie') ? b.querySelector('.ligne-serie').querySelectorAll('input').length : 0 })));
+      champs: b.querySelector('.ligne-serie') ? b.querySelector('.ligne-serie').querySelectorAll('input').length : 0 }))[0]); };
+    const ed = [await lireOuvert(0), await lireOuvert(1)];
     ok('[O52] DISCRIMINANT — l’éditeur : « DÉPART (KG) » et sa phrase sur l’exercice jamais fait',
       ed[0] && JSON.stringify(ed[0].entetes) === JSON.stringify(['DÉPART (KG)', 'REPS']) && ed[0].champs === 2 &&
         sp(ed[0].gris) === 'Charge de départ : je pars d’ici la première fois.',
@@ -17609,11 +17605,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // (60-2b) sont dans les FEUILLES, pas sous les lignes.
     await onglet('profil');
     const titresRempli = await titresP();
-    // 173 (« Mon coach ») : MON RYTHME, MON POIDS, MA PHASE, MON BUT, MA SEMAINE se suivent dans cet ordre.
-    ok('[Q60] P — plus de ligne en tête ; « MON BUT » vient après « MON RYTHME » (le réglage du coach), le poids et « MA PHASE » ; « MA SEMAINE » le suit',
-      (await enTeteP()) === null && titresRempli.indexOf('MA PHASE') === titresRempli.indexOf('MON RYTHME') + 1   /* 213 : « MON POIDS » est dans « Moi » */ &&
-        titresRempli.indexOf('MON BUT') === titresRempli.indexOf('MA PHASE') + 1 &&
-        titresRempli.indexOf('MA SEMAINE') === titresRempli.indexOf('MON BUT') + 1, JSON.stringify(titresRempli));
+    ok('[Q60] P — plus de ligne en tête ; « Mon coach » s’ouvre sur « MON BUT », puis ses réglages, puis « MA SEMAINE »',
+      (await enTeteP()) === null && titresRempli.indexOf('CE QUE FAIT LE COACH') === titresRempli.indexOf('MON BUT') + 1 &&
+        titresRempli.indexOf('MA SEMAINE') > titresRempli.indexOf('CE QUE FAIT LE COACH'), JSON.stringify(titresRempli));
     const [pObj, pPri, pTps] = [await ligneP('But d’entraînement'), await ligneP('Ma priorité'), await ligneP('Mon temps')];
     ok('[Q60] P — les réponses du questionnaire sont là : But d’entraînement Muscle, Priorités Squat · Dos, Mon temps « J’ai de la marge… » ; aucune phrase sous ces lignes (elles sont dans les feuilles)',
       pObj && pObj.valeur === 'Muscle' && pPri && pPri.valeur === 'Squat, Dos' &&
@@ -18022,7 +18016,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await rouvrir({ phase: 'maintien', phase_depuis: iso(60), phase_confirmee_le: iso(50) });
     ok('[PH60] prémisse : maintien confirmé il y a 50 jours, le bandeau est dû', (await bandeauPh()).visible, JSON.stringify(await bandeauPh()));
     await onglet('profil');
-    await cliquerDansGroupe(page, '.p-seg button[data-cle="prise_de_masse"]');
+    await choisirReglage(page, 'Ma phase', 'prise_de_masse');
     await attendre(1200);
     ok('[PH60] DISCRIMINANT — le segment « MA PHASE » du Profil écrit aussi `phase_confirmee_le` (maintenant)',
       profilBase().phase === 'prise_de_masse' && recent(profilBase().phase_depuis) && recent(profilBase().phase_confirmee_le),
@@ -18036,13 +18030,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await rouvrir({ phase: 'seche', phase_depuis: iso(60), phase_confirmee_le: iso(50) });
     ok('[PH60c] prémisse : sèche confirmée il y a 50 jours, le bandeau est dû', (await bandeauPh()).visible, JSON.stringify(await bandeauPh()));
     await onglet('profil');
-    await cliquerDansGroupe(page, '.p-seg button[data-cle="inconnue"]');
+    await choisirReglage(page, 'Ma phase', 'inconnue');
     await attendre(1200);
-    const piedVide = await page.evaluate(() => {
-      const t = Array.from(document.querySelectorAll('#profil-corps .p-sect')).filter((n) => n.textContent === 'MA PHASE')[0];
-      const p = t && t.nextElementSibling && t.nextElementSibling.querySelector('.p-pied');
-      return p ? p.textContent : null;
-    });
+    await ouvrirReglageDuCoach(page, 'Ma phase');
+    const piedVide = await texte('#feuille-contenu .p-pied');
+    await fermerReglage(page);
     ok('[PH60c] DISCRIMINANT — « Je ne sais pas » au Profil écrit une phase VIDE (`null`, jamais `maintien`), datée de sa confirmation ; le pied dit « Maintien (par défaut) »',
       profilBase().phase === null && recent(profilBase().phase_confirmee_le) && esp(piedVide) === 'Maintien (par défaut)',
       JSON.stringify([profilBase().phase, profilBase().phase_confirmee_le, piedVide]));
@@ -18570,8 +18562,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Les lignes se lisent PAR LIBELLÉ, jamais par position (30/10/2026, 190 : « Ma salle » est toujours là et décale tout).
     const lh = (rows, lib) => (rows || []).filter((l) => l.lib === lib)[0] || {};
     // 108 — « Ma salle » (ECRAN-PROFIL 2.4 quinquies) ; 190 : toujours visible ; 213 : elle est dans « Moi », plus sous « Matériel ».
-    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Enchaîner des exercices et Un autre sport à côté (à renseigner), Exercices écartés (1), Refaire mon programme, Zones raides ; plus de ligne « À ménager »',
-      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Un autre sport à côté|Exercices écartés|Refaire mon programme|Zones raides' &&
+    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Enchaîner des exercices et Mon sport principal (à renseigner), Exercices écartés (1), Refaire mon programme, Zones raides ; plus de ligne « À ménager »',
+      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Mon sport principal|Exercices écartés|Refaire mon programme|Zones raides' &&
         lh(sh, 'Enchaîner des exercices').val === 'à renseigner' && lh(sh, 'Exercices écartés').val === '1' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
     ok('[R60] H — les phrases de la spec (G10), au mot près',
       !!sh && lh(sh, 'Exercices écartés').sous === 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.' &&
@@ -18589,7 +18581,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     li = await liste();
     sh = await sectionH();
     ok('[R60] H — « Reprendre » : l’exercice n’est plus écarté (NULL), la feuille se ferme, la ligne « Exercices écartés » s’efface',
-      !profilBase().exercices_ecartes && !li.ouverte && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Un autre sport à côté|Refaire mon programme|Zones raides',
+      !profilBase().exercices_ecartes && !li.ouverte && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Mon sport principal|Refaire mon programme|Zones raides',
       JSON.stringify([profilBase().exercices_ecartes, li.ouverte, sh && sh.map((l) => l.lib)]));
     // Refaire mon programme : « Retour » ramène au Profil sans rien écrire.
     const avantRefaire = JSON.stringify([profilBase().seances_par_semaine, ROUTINES.length]);
@@ -19185,10 +19177,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         boutons: Array.from(c.querySelectorAll('.feuille-menu button, .feuille-pied button')).map((b) => t(b.querySelector('.mp-titre')) || t(b)),
         sous: Array.from(c.querySelectorAll('.choix-mp .mp-sous')).map((n) => n.textContent) };
     });
-    const nomsEditeur = () => page.evaluate(() => Array.from(document.querySelectorAll('#exos-routine .nom-exo'))
-      .map((n) => n.textContent.replace(/\s+/g, ' ').trim()));
+    const nomsEditeur = () => nomsDeLEditeur(page);
     const menuExo = async (i) => {
-      await page.evaluate((k) => document.querySelectorAll('#exos-routine .menu-pts')[k].click(), i);
+      await toucherDansExo(page, i, '.menu-pts');
       await attendre(450);
     };
     const entreeE = async (texte) => {
@@ -22734,10 +22725,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       routine_exercises: ['mollets-debout-u67', 'tirage-visage-u67', 'muscle-up-u67'].map((slug, i) => ({ id: 'fam-e' + i,
         routine_id: ID_F, exercise_slug: slug, rang: i, groupe_superset: null, repos_cible_s: 90, note: null, routine_sets: lignes(3) })) });
     const routineF = () => ROUTINES.filter((r) => r.id === ID_F)[0];
-    const nomsEditeur = () => page.evaluate(() => Array.from(document.querySelectorAll('#exos-routine .nom-exo'))
-      .map((n) => n.textContent.replace(/\s+/g, ' ').trim()));
+    const nomsEditeur = () => nomsDeLEditeur(page);
     const menuExo = async (i) => {
-      await page.evaluate((k) => document.querySelectorAll('#exos-routine .menu-pts')[k].click(), i);
+      await toucherDansExo(page, i, '.menu-pts');
       await feuilleOuverte('.feuille-menu button');   // 192 — la feuille ouverte, plus 450 ms fixes
     };
     const entreeF = async (texte) => {
@@ -22869,10 +22859,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await page.click('#choix-filtre-exo .feuille-menu button[data-cle="' + valeur + '"]');
       await attendre(400);
     };
-    const nomsEditeur = () => page.evaluate(() => Array.from(document.querySelectorAll('#exos-routine .nom-exo'))
-      .map((n) => n.textContent.replace(/\s+/g, ' ').trim()));
+    const nomsEditeur = () => nomsDeLEditeur(page);
     const versCatalogue = async () => {
-      await page.evaluate(() => document.querySelectorAll('#exos-routine .menu-pts')[0].click());
+      await toucherDansExo(page, 0, '.menu-pts');
       await attendre(450);
       for (const x of ['Changer d’exercice', 'Chercher dans le catalogue']) {
         await page.evaluate((y) => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button'))
@@ -24149,29 +24138,30 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         phrase: (c.querySelector('.pc-phrase') || {}).textContent,
         sections: Array.from(c.querySelectorAll('.section-t')).map((x) => x.textContent),
         courbes: c.querySelectorAll('.pc-lift').length,
-        groupes: Array.from(c.querySelectorAll('.pc-groupe')).map((g) => ({ zone: g.dataset.zone, ouvert: g.open,
+        groupes: Array.from(c.querySelectorAll('.pc-groupe')).map((g) => ({ zone: g.dataset.zone, ouvert: g.open, range: !!g.closest('.pc-sans'),
           resume: g.querySelector('summary').textContent })),
         rapport: (c.querySelector('.pc-rapport') || {}).textContent,
-        levier: (c.querySelector('.pc-levier') || {}).textContent,
         large: document.documentElement.scrollWidth > window.innerWidth };
     });
-    ok('[P75] la page : /progression/parcours, la phrase en tête, puis les sections dans l’ordre de M1 (188-1 : « Ma semaine et mes équilibres » en tête, sous la phrase)',
+    ok('[P75] la page : /progression/parcours, la phrase en tête, puis les sections dans l’ordre de M1 (26/12 : les progrès d’abord, les équilibres ensuite)',
       pageP.chemin === '/progression/parcours' && pageP.visible && sp(pageP.phrase) === PHRASE &&
-        JSON.stringify(pageP.sections) === JSON.stringify(['Ma semaine et mes équilibres', 'Mes grands mouvements', 'Par muscle · 6 derniers mois',
-          'Mes équilibres', 'Ce qui avance le plus doucement', 'Ma phase', 'Tous mes exercices']) && pageP.courbes === 2,
+        pageP.sections.length === 3 && /^Mes grands mouvements depuis /.test(pageP.sections[0]) && pageP.sections[1] === 'Par muscle' &&
+        pageP.sections[2] === 'Mes équilibres' && pageP.courbes === 2,
       JSON.stringify(pageP));
-    ok('[P75] les huit groupes, fermés ; quadriceps « ↑ progresse », poitrine « ↗ progresse légèrement · le plus lentement » (PR 6 des mots), épaules sans verdict',
+    ok('[P75] les huit groupes, fermés ; quadriceps « ↑ progresse », poitrine « ↗ progresse légèrement » ; les six autres derrière une seule ligne, épaules sans verdict',
       pageP.groupes.length === 8 && pageP.groupes.every((g) => !g.ouvert) &&
-        sp(pageP.groupes[0].resume) === 'Quadriceps↑ progresse' && sp(pageP.groupes[4].resume) === 'Pectoraux↗ progresse légèrement · le plus lentement' &&
-        sp(pageP.groupes[5].resume) === 'Épaulespas assez de séances comparables', JSON.stringify(pageP.groupes));
-    ok('[P75] les équilibres : le fait, en kilos de force estimée (revue du 19/12, 179 D1) ; le levier : Poitrine',
+        sp(pageP.groupes[0].resume) === 'Quadriceps↑ progresse' && sp(pageP.groupes[1].resume) === 'Pectoraux↗ progresse légèrement' &&
+        !pageP.groupes[0].range && !pageP.groupes[1].range && pageP.groupes.slice(2).every((g) => g.range) &&
+        pageP.groupes.some((g) => sp(g.resume) === 'Épaulespas assez de séances comparables'), JSON.stringify(pageP.groupes));
+    ok('[P75] les équilibres : le fait, en kilos de force estimée (revue du 19/12, 179 D1)',
       /^Squat \/ couché1,11/.test(sp(pageP.rapport)) && /Force estimée : ton couché à \d+ kg, ton squat à \d+ kg\. Avec un couché à \d+ kg, les pratiquants font environ \d+ kg au squat \(repère de pratiquants/.test(sp(pageP.rapport)) &&
-        !/en retard/.test(sp(pageP.rapport)) && /^Pectoraux\. De tes priorités \(pectoraux, quadriceps\)/.test(sp(pageP.levier)),
-      JSON.stringify([pageP.rapport, pageP.levier]));
+        !/en retard/.test(sp(pageP.rapport)),
+      JSON.stringify(pageP.rapport));
     ok('[P75] pas de défilement horizontal', !pageP.large, String(pageP.large));
 
     // ── C. UN GROUPE S'OUVRE AU TOUCHER ; LA LIGNE DU RELAIS.
-    await page.click('#parcours .pc-groupe[data-zone="epaules"] summary');
+    await page.click('#parcours .pc-sans > summary');
+    await page.click('#parcours .pc-groupe[data-zone="epaules"] > summary');
     await attendre(300);
     const epaules = await page.evaluate(() => {
       const g = document.querySelector('#parcours .pc-groupe[data-zone="epaules"]');
@@ -26200,8 +26190,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('.onglet[data-vue="profil"]');
     // 135 — le Profil rendu, son choix « Progresser » à l'écran, avant de le toucher (900 ms fixes avant : un clic
     // tombé avant le rendu ne faisait rien, relevé un passage sur dix de la section seule, pages ×4).
-    await jusqua(() => page.evaluate(() => !!document.querySelector('.p-seg button[data-cle="progresser"]')).catch(() => false), 10000);   // 213 : le groupe est fermé, on l'ouvre ensuite
-    await cliquerDansGroupe(page, '.p-seg button[data-cle="progresser"]');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#profil-corps .p-gr')).catch(() => false), 10000);   // 213 : le groupe est fermé, on l'ouvre ensuite
+    await choisirReglage(page, 'Le coach', 'progresser');
     await jusqua(async () => base.profiles[0].intention === 'progresser' && (base.objectifs[0] || {}).projection === 'date' &&
       base.predictions.filter((x) => x.module === 'objectif').length === parisO7 + 1, 20000);
     const r7 = base.objectifs[0] || {};
@@ -31437,11 +31427,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // `anciennete` à null, l'évaluation tombe PENDANT cette section (après « Pas maintenant »), l'annonce se pose et fait taire la carte
     // (`carte: null` après « Annuler »). Le niveau est donc déjà au plus haut rang (rien à annoncer : `changementDeNiveau` rend null) et
     // l'annonce d'une autre section est retirée de l'appareil, à l'entrée comme à la sortie.
+    // Et la place de l'accueil (`th-v2-accueil-`) : une carte montrée aujourd'hui par une section d'avant garderait la place du jour.
     const effacerAnnonceNiveauCA = () => page.evaluate(() => {
-      Object.keys(localStorage).filter((k) => k.indexOf('th-v2-niveau-annonce-') === 0).forEach((k) => localStorage.removeItem(k));
+      Object.keys(localStorage).filter((k) => k.indexOf('th-v2-niveau-annonce-') === 0 || k.indexOf('th-v2-accueil-') === 0).forEach((k) => localStorage.removeItem(k));
     }).catch(() => {});
     await effacerAnnonceNiveauCA();
-    // 26/12/2026 — la question « un autre sport à côté » passe avant cette carte (delta `questions-a-reposer`) : cette personne y a déjà répondu.
+    // 26/12/2026 — la question « La muscu est ton sport principal ? » passe avant cette carte (delta `questions-a-reposer`) : cette personne y a déjà répondu.
     const CARTES_CA = { autre_sport: { non: true, le: '2026-01-05' } };
     base.profiles[0] = Object.assign({}, base.profiles[0], { rythme_progression: 'franc', intention: 'progresser', cartes_semaine: Object.assign({}, CARTES_CA), anciennete: 'plus_5_ans', anciennete_choisie_le: null });
     const EXOS_CA = { 'r-ca-h': [['ca-dev', 3], ['ca-curl', 3]], 'r-ca-b': [['ca-squat', 3], ['ca-curl', 3]] };
@@ -31650,7 +31641,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[EQ188] la carte parle : tirage sous 0,60 (le haut du corps n’a aucun tirage), avec « D’où ça vient »',
       vives.length > 0 && vives.some((c) => /D’où ça vient/.test(sp188(c.texte))),
       nb188(v1.cartes.map((c) => [c.cle, sp188(c.texte).slice(0, 160)])));
-    ok('[EQ188] la section est en tête de « Mon parcours » et chaque bouton se touche (44 px)',
+    ok('[EQ188] la section est dans « Mon parcours » et chaque bouton se touche (44 px)',
       v1.etat !== null && vives.every((c) => c.boutons.every((b) => b.h >= 44)), nb188([v1.etat, vives.map((c) => c.boutons.map((b) => b.h))]));
     ok('[EQ188] la voix : un fait, jamais un reproche, un total ni un point d’exclamation',
       vives.every((c) => !/bravo|!|honte|tu dois|il faut|danger|blessure/i.test(c.texte)), nb188(vives.map((c) => sp188(c.texte).slice(0, 200))));

@@ -14,7 +14,7 @@
 //   /routine/<uuid>         modifier une routine
 //   /saisie/relecture[/<dossier>]   « Le coach relit ta semaine » (66B) : un dossier, encodé ; sans dossier, rien
 //   /saisie/priorite        « Ta priorité » : où la personne en est, changer ou arrêter
-//   /saisie/autre-sport     « Mon trail » : ses jours, ce qui passe d'abord, ce que ça a changé
+//   /saisie/autre-sport     « Mon sport principal » : ses jours, ce que ça a changé dans ses séances, son renfort
 //   /progression            le SOMMAIRE des statistiques (sous l'onglet Profil)
 //   /progression/volume     le volume par muscle d'une semaine, et le radar
 //   /progression/poids      le poids de corps
@@ -24,6 +24,7 @@
 //   /profil                 onglet Profil
 //   /profil/exercices       tous mes exercices, et leur dernière séance
 //   /profil/reglages        les réglages (derrière la roue ⚙ du Profil)
+//   /profil/coach           « Mon coach » ; /profil/programme : « Mon programme »
 //   /jeu                    l'accueil du jeu, sous l'onglet Profil (« Niveau »)
 //   /jeu/muscles            les muscles du jeu (les huit groupes + le cardio)
 //   /jeu/succes             les succès, par catégorie, et les titres
@@ -99,6 +100,8 @@
   var IMPORT = 'import';
   // Navigation PR 2 (20/12/2026) — « Réglages », derrière la roue ⚙ du Profil : « /profil/reglages ».
   var REGLAGES = 'reglages';
+  // 26/12/2026 — « Mon coach » et « Mon programme », deux pages du Profil : « /profil/coach », « /profil/programme ».
+  var MON_COACH = 'coach', MON_PROGRAMME = 'programme';
   // L'éditeur de routine est une VUE, avec son URL, sur le modèle de
   // `/seance/<uuid>` : un rechargement direct la rouvre, et le retour d'Android
   // remonte à la bibliothèque sans qu'on ait à l'écrire. `nouvelle` est le
@@ -135,6 +138,7 @@
   // l'onglet allumé reste Profil.
   var SOUS_PROFIL = {};
   SOUS_PROFIL[EXERCICES] = true; SOUS_PROFIL[IMPORT] = true; SOUS_PROFIL[REGLAGES] = true;
+  SOUS_PROFIL[MON_COACH] = true; SOUS_PROFIL[MON_PROGRAMME] = true;
 
   // Et celles qui vivent SOUS Jeu (64B), sur le même patron : « /jeu/<clé> »,
   // l'onglet Jeu reste allumé, le retour d'Android remonte à « /jeu ».
@@ -420,7 +424,7 @@
     LANCEMENTS: LANCEMENTS, lancementDemande: lancementDemande, sansLancement: sansLancement,
     RACINE: RACINE, SEMAINE: SEMAINE, SEANCE: SEANCE, CONNEXION: CONNEXION,
     SAISIE: SAISIE, EN_COURS: EN_COURS, PROGRESSION: PROGRESSION, PROFIL: PROFIL,
-    INSCRIPTION: INSCRIPTION, EXERCICES: EXERCICES, IMPORT: IMPORT, REGLAGES: REGLAGES,
+    INSCRIPTION: INSCRIPTION, EXERCICES: EXERCICES, IMPORT: IMPORT, REGLAGES: REGLAGES, MON_COACH: MON_COACH, MON_PROGRAMME: MON_PROGRAMME,
     ROUTINE: ROUTINE,
     RELECTURE: RELECTURE, PRIORITE: PRIORITE, AUTRE_SPORT: AUTRE_SPORT,
     EXERCICE: EXERCICE,

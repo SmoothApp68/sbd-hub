@@ -113,22 +113,17 @@ describe('60-2a — les règles pures du Profil : priorités, sections, ligne du
 describe('60-2a — l’écran Profil : où sont les sections, ce qu’elles ouvrent', () => {
   const titres = (e) => e.vue.sections.filter(Boolean).map((s) => s.titre);
 
-  test('⚠️ « MON BUT » vient APRÈS le réglage du coach (« MON RYTHME »), le poids et « MA PHASE » ; « MA SEMAINE » le suit (173 : « Mon coach »)', () => {
+  test('⚠️ « Mon coach » s’ouvre sur « MON BUT » : tout en découle. Puis ses réglages (le coach, le rythme, la phase), puis « MA SEMAINE »', () => {
     const e = profilEcran({ id: 'u1', intention: 'progresser', rythme_progression: 'normal', questionnaire_fait_le: '2026-10-07T10:00:00.000Z' });
     const t = titres(e);
-    expect(t.indexOf('POURQUOI')).toBeGreaterThanOrEqual(0);
-    expect(t.indexOf('MON RYTHME')).toBeGreaterThan(t.indexOf('POURQUOI'));
-    // 213 — « MON POIDS » est passé dans « Moi » : la phase suit le rythme.
-    expect(t.indexOf('MA PHASE')).toBe(t.indexOf('MON RYTHME') + 1);
-    expect(t.indexOf('MON BUT')).toBe(t.indexOf('MA PHASE') + 1);
-    expect(t.indexOf('MA SEMAINE')).toBe(t.indexOf('MON BUT') + 1);
+    expect(t.slice(0, 3)).toEqual(['MON BUT', 'CE QUE FAIT LE COACH', 'MA SEMAINE']);
+    expect(e.section('CE QUE FAIT LE COACH').lignes.map((l) => l.libelle)).toEqual(['Le coach', 'Mon rythme', 'Ma phase']);
   });
 
-  test('en « Juste un carnet », « MON RYTHME » s’efface, « MON BUT » reste (c’est une réponse, pas un réglage du coach)', () => {
+  test('en « Juste un carnet », « Mon rythme » s’efface, « MON BUT » reste (c’est une réponse, pas un réglage du coach)', () => {
     const e = profilEcran({ id: 'u1', intention: 'entretien', questionnaire_fait_le: '2026-10-07T10:00:00.000Z' });
-    const t = titres(e);
-    expect(t.indexOf('MON RYTHME')).toBe(-1);
-    expect(t.indexOf('MON BUT')).toBeGreaterThan(t.indexOf('POURQUOI'));
+    expect(e.reglage('Mon rythme')).toBe(null);
+    expect(titres(e)).toContain('MON BUT');
   });
 
   test('« MA SEMAINE » : « Mon temps » vient SOUS la durée d’une séance, sans phrase d’aide', () => {

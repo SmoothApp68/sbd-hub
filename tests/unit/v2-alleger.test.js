@@ -5,7 +5,8 @@
 // Là où l'escalier se taisait (3e déclenchement isolé et au-delà, repli sauté compris), le coach propose d'alléger, une fois
 // par blocage. Zone muscle, 3 séries ou plus : une série de moins, même charge. Zone muscle, 2 séries : le cran en dessous, au
 // bas de la zone. Zone force (haut <= 5) : P x 0,95 arrondi au cran. Poids du corps, aide : une série de moins, sinon le silence.
-// Dégressive retirée dans tous les cas. Refusée : une ligne de rappel à chaque séance. Acceptée : active jusqu'au prochain progrès.
+// Dégressive retirée dans tous les cas. Refusée : une ligne de rappel à chaque séance. Acceptée : une série de moins
+// jusqu'au prochain progrès ; une charge plus légère, une fois (26/12/2026).
 
 process.env.TZ = 'Europe/Paris';
 
@@ -48,6 +49,8 @@ const marche = (quoi, reponse, jour, compteur, seance) => ({ seance: seance || '
   marche: quoi, reponse, compteur, debut: jour + 'T10:00:00+00:00', n: 3 });
 const PLUS = marche('serie_de_plus', 'refusee', '2026-10-01', 4);
 const DEG = marche('degressive', 'refusee', '2026-10-15', 8);
+// Une charge allégée acceptée : fixée ce jour-là (26/12/2026).
+const allegee = (charge, plus) => Object.assign(marche('alleger', 'acceptee', '2026-10-29', 12, 'S1'), { charge, zone: 'lourd', faite: false }, plus || {});
 const sansErreur = (d) => expect(T.verifierPlan(d.p, d.e).erreurs).toEqual([]);
 const plat = (s) => String(s).replace(/[  ]/g, ' ');
 
@@ -183,14 +186,14 @@ describe('174 — le plan : la carte, le refus, l\'acceptation', () => {
     expect(d.p.exercices[0].consigne.alleger).toBeUndefined();
   });
   test('acceptée en zone force : la charge baisse, les séries restent, le gris remplace la phrase de l\'état', () => {
-    const oui = marche('alleger', 'acceptee', '2026-10-29', 12, 'S1');
+    const oui = allegee(132.5);
     const d = decor({ seance: 'S2', debut: '2026-11-01T10:00:00+00:00', compteur: 13, marches: [oui],
       consigne: { zone: 'lourd', palier: 140, ligne: { charge: 140, vise: 4 }, haut: null }, crans: { cran: 137.5, cinq: 132.5 } });
     const x = d.p.exercices[0];
     expect(x.consigne.ligne.charge).toBe(132.5);
     expect(x.consigne.alleger.mode).toBe('force');
     expect(x.lignes.filter((l) => l.role !== 'hors')).toHaveLength(3);
-    expect(x.entete.gris).toBe('Moins lourd, sans dégressive, jusqu\'à ton prochain progrès.');
+    expect(x.entete.gris).toBe('Moins lourd cette fois, sans dégressive, puis tu remontes.');
     sansErreur(d);
   });
   test('DISCRIMINANT — la ligne dégressive pas encore faite part avec la marche ; une dégressive validée reste', () => {
@@ -217,6 +220,54 @@ describe('174 — le plan : la carte, le refus, l\'acceptation', () => {
   });
 });
 
+describe('26/12/2026 — la charge allégée se fixe une fois, à l\'acceptation', () => {
+  const force = (palier, m, consigne, crans) => decor({ seance: 'S3', debut: '2026-11-04T10:00:00+00:00', compteur: 14, marches: [m],
+    consigne: Object.assign({ zone: 'lourd', palier, ligne: { charge: palier, vise: 4 }, haut: { charge: palier + 2.5, vise: 3, k: 1 } }, consigne || {}),
+    crans: crans || { cran: palier - 2.5, cinq: palier - 5 } });
+  const ligne = (d) => { sansErreur(d); return d.p.exercices[0].consigne; };
+  test('LE DÉFAUT : 87,5 allégé à 82,5, fait ; à la séance d\'après, ni 77,5 ni un second allègement', () => {
+    const k = ligne(force(82.5, allegee(82.5, { faite: true })));
+    expect(k.alleger).toBeUndefined();
+    expect(k.ligne.charge).toBe(82.5);
+    expect(k.haut.charge).toBe(85);
+  });
+  test('remontée à 87,5 sans record : pas allégée de nouveau, et la carte ne se repose pas', () => {
+    const d = force(87.5, allegee(82.5, { faite: true }));
+    expect(ligne(d).alleger).toBeUndefined();
+    expect(d.p.exercices[0].escalier.carte).toBeUndefined();
+  });
+  test('pas encore faite : la charge de l\'acceptation, même si les crans du jour en disent une autre', () => {
+    expect(ligne(force(87.5, allegee(82.5), {}, { cran: 85, cinq: 80 })).ligne.charge).toBe(82.5);
+  });
+  test('une reprise plus prudente passe devant ; une autre zone n\'est pas allégée', () => {
+    expect(ligne(force(87.5, allegee(82.5), { etat: 'reprise_longue', ligne: { charge: 80, vise: 4 }, haut: null })).ligne.charge).toBe(80);
+    expect(ligne(force(87.5, allegee(82.5, { zone: 'mix' }))).alleger).toBeUndefined();
+  });
+  test('un cran plus bas (zone muscle, 2 séries) : la même règle ; une série de moins dure jusqu\'au progrès', () => {
+    const cran = (faite) => decor({ series: 2, seance: 'S3', debut: '2026-11-04T10:00:00+00:00', compteur: 14, marches: [allegee(105, { zone: 'volume', faite })] });
+    expect(ligne(cran(false)).ligne.charge).toBe(105);
+    expect(ligne(cran(true)).alleger).toBeUndefined();
+    const serie = decor({ seance: 'S3', debut: '2026-11-04T10:00:00+00:00', compteur: 14, marches: [marche('alleger', 'acceptee', '2026-10-29', 12, 'S1')] });
+    expect(ligne(serie).alleger.mode).toBe('serie');
+  });
+  test('faite : toutes ses séries à la charge allégée ou dessous, hors décharge, dans la même zone', () => {
+    const m = { charge: 82.5, zone: 'lourd' }, s = (charges, plus) => Object.assign({ zone: 'lourd', charges, neutre: false }, plus || {});
+    expect(M.chargeAllegeeFaite(m, [s([82.5, 82.5, 82.5])])).toBe(true);
+    expect(M.chargeAllegeeFaite(m, [])).toBe(false);
+    expect(M.chargeAllegeeFaite(m, [s([])])).toBe(false);
+    expect(M.chargeAllegeeFaite(m, [s([87.5, 87.5, 82.5])])).toBe(false);
+    expect(M.chargeAllegeeFaite(m, [s([72.5, 72.5], { neutre: true })])).toBe(false);
+    expect(M.chargeAllegeeFaite(m, [s([65, 65], { zone: 'hypertrophie' })])).toBe(false);
+    expect(M.chargeAllegeeFaite({ charge: null, zone: 'lourd' }, [s([82.5])])).toBe(false);
+  });
+  test('le pari porte la charge ; un pari sans charge n\'allège que des séries', () => {
+    const pari = (f) => M.marchesDesParis([{ id: 'p', module: M.MODULE_ESCALIER, fondement: Object.assign({ marche: 'alleger', exercice: 'curl', reponse: 'acceptee' }, f) }])[0];
+    expect(pari({ charge: 82.5 }).charge).toBe(82.5);
+    expect(pari({ charge: null }).charge).toBeNull();
+    expect(ligne(force(87.5, allegee(null))).alleger).toBeUndefined();
+  });
+});
+
 describe('174 — I66 voit chacune de ses violations', () => {
   const sain = () => decor({ seance: 'S2', debut: '2026-11-01T10:00:00+00:00', compteur: 13,
     marches: [marche('alleger', 'acceptee', '2026-10-29', 12, 'S1')] });
@@ -233,7 +284,7 @@ describe('174 — I66 voit chacune de ses violations', () => {
   test('une ligne haute', () => { expect(verifier((x) => { x.consigne.haut = { charge: 110, vise: 10, k: 1 }; })).toMatch(/I66/); });
   test('une charge allégée pas sous le palier', () => {
     const force = () => decor({ seance: 'S2', debut: '2026-11-01T10:00:00+00:00', compteur: 13,
-      marches: [marche('alleger', 'acceptee', '2026-10-29', 12, 'S1')],
+      marches: [allegee(132.5)],
       consigne: { zone: 'lourd', palier: 140, ligne: { charge: 140, vise: 4 }, haut: null }, crans: { cran: 137.5, cinq: 132.5 } });
     expect(verifier((x) => { x.consigne.alleger.charge = 140; }, force)).toMatch(/I66/);
   });

@@ -879,7 +879,7 @@
       });
     var tous = Object.keys(par).map(function (s) {
       par[s].sauts = sautsDe(par[s].points);
-      par[s].base = par[(outils.exo(s) || {}).parent] || null;           // l'exercice dont celui-ci est une variante, s'il est dans le fichier
+      par[s].base = par[Mo().baseDeVariante(outils.exo(s))] || null;           // l'exercice dont celui-ci est une variante, s'il est dans le fichier
       return par[s];
     });
     var exos = tous.filter(function (e) { return e.series > 0; }).sort(function (a, b) {

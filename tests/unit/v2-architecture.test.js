@@ -4807,7 +4807,7 @@ describe('le journal des séances changées ne se lit et ne s’écrit que dans 
     fs.readdirSync(dossier).filter((f) => /\.js$/.test(f) && f !== 'journal-seances.js').forEach((f) => {
       fs.readFileSync(path.join(dossier, f), 'utf8').split('\n').filter((l) => !/^\s*\/\//.test(l)).forEach((l) => { if (/\.ops\b|\bops:/.test(l)) trouves.push(f + ' : ' + l.trim().slice(0, 40)); });
     });
-    expect(trouves).toEqual(['priorite.js : if (ops.length) etat[z] = { le: f.jour, n']);
+    expect(trouves).toEqual(['priorite.js : if (ops.length) etat[z] = { le: f.jour, ']);
   });
 });
 

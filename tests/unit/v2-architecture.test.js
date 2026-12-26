@@ -633,7 +633,7 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['suiteDe'], 'comment-decide.js': ['jouer'] },
     raison: 'une ENTRÉE du plan, calculée avec les options de la consigne ; son cache porte ' +
       'ces options (une zone choisie la recalcule).' },
-  { notion: 'le nom d’un réglage du coach (« Normal », « Me ménager », « Me pousser »)', pr: 'Pourquoi en courbe',
+  { notion: 'le nom d’un réglage du coach (« Normal », « Me ménager », « Me pousser »)', pr: 'correctif 26/12/2026',
     module: 'moteur.js', fonction: 'libelleRythme', lecteurs: ['pourquoi.js'],
     raison: 'lu dans la table du Profil ; la feuille « Pourquoi ? » nomme le réglage qu’elle explique.' },
   { notion: 'le pré-remplissage d’une ligne (ce qui s’écrit en base à la validation d’un champ vide)', pr: 'PR 3',
@@ -2675,7 +2675,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['figure.js', 'moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js', 'autre-sport.js', 'priorite.js', 'ou-ca-lache.js'],
+    lecteurs: ['figure.js', 'moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js', 'autre-sport.js', 'priorite.js', 'ou-ca-lache.js', 'pourquoi.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '26/12/2026 (« Un autre sport à côté ») : les jours du sport et les noms des séances. 251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +

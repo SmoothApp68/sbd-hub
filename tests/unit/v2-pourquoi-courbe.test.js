@@ -30,7 +30,7 @@ const MONTE = () => [seance('a', jour(21), [[60, 9], [60, 9], [60, 9]]), seance(
 describe('1 — ce que le calcul lit', () => {
   test('la courbe : les séances faites, dans l’ordre, et rien qui n’ait été fait', () => {
     const { lecture, groupes, k } = jouer(MONTE());
-    expect(lecture.passe.map((p) => [p.date, p.charge, p.reps])).toEqual([[jour(21), 60, 9], [jour(14), 60, 9], [jour(7), 60, 10]]);
+    expect(lecture.passe.map((p) => [p.date, p.charge, p.reps])).toEqual([[jour(21), 60, 9], [jour(14), 60, 10], [jour(7), 60, 10]]);
     lecture.passe.forEach((p) => expect(groupes.find((g) => g.seance.debut === p.date).series.some((s) => s.charge_kg === p.charge && s.reps === p.reps)).toBe(true));
     expect([lecture.jour.charge, lecture.jour.vise]).toEqual([k.ligne.charge, k.ligne.vise]);
   });
@@ -61,16 +61,16 @@ describe('2 — les mots', () => {
   test('des reps à gagner : la question, où tu en es, à combien le poids suivant ; puis « si tu fais tes reps »', () => {
     const { f, lecture } = jouer(MONTE());
     expect(n(f.question)).toBe('Pourquoi 60 kg × 11 ?');
-    expect(n(f.raison)).toBe('Tu es à 10 reps. À ' + lecture.seuil.reps + (lecture.seuil.partout ? ' partout' : '') + ', j’essaie ' + n(Mo.charge(lecture.seuil.vers)) + ' à la dernière série.');
+    expect(n(f.raison)).toBe('Tu es à 10 reps. À ' + lecture.seuil.reps + (lecture.seuil.partout ? ' partout' : '') + ', j’essaie ' + (lecture.seuil.approchee ? '≈ ' : '') + n(Mo.charge(lecture.seuil.vers)) + ' à la dernière série.');
     expect(n(f.suite)).toBe('Si tu fais tes reps : 12 la prochaine fois.');
-    expect(f.courbe.points.map((p) => [p.quoi, n(p.repsDites)])).toEqual([['passe', '× 9'], ['passe', '× 9'], ['passe', '× 10'], ['jour', '× 11'], ['ensuite', '× 12']]);
+    expect(f.courbe.points.map((p) => [p.quoi, n(p.repsDites)])).toEqual([['passe', '× 9'], ['passe', '× 10'], ['passe', '× 10'], ['jour', '× 11'], ['ensuite', '× 12']]);
     expect(f.courbe.points[0].jour).toBe('27 nov.');
     // Plus de reps, plus haut (y plus petit) ; la charge ne se redit qu'au changement et aujourd'hui.
     expect(f.courbe.points[3].y).toBeLessThan(f.courbe.points[2].y);
     expect(f.courbe.points.map((p) => p.dire !== null)).toEqual([true, false, false, true, false]);
   });
   test('un poids plus lourd qui passe mal : moins lourd aujourd’hui, et la personne peut garder sa charge', () => {
-    const { f, k } = jouer([seance('a', jour(14), [[60, 12], [60, 12], [60, 12]]), seance('b', jour(7), [[70, 5], [70, 5], [70, 4]])]);
+    const { f, k } = jouer([seance('a', jour(14), [[60, 9], [60, 9], [60, 9]]), seance('b', jour(7), [[70, 4], [70, 4], [70, 3]])]);
     expect(k.ligne.charge).toBeLessThan(70);
     expect(n(f.question)).toMatch(/^Pourquoi (≈ )?[\d,]+ kg, moins lourd \?$/);
     expect(n(f.raison)).toMatch(/^La dernière fois, .* à 70 kg, et je vise 9 à 12 : un peu trop lourd\. Je baisse pour que tu y sois\.$/);

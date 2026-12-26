@@ -38,6 +38,8 @@ couché barre). C'est une convention : assez pour choisir ce qu'on montre, jamai
 **Éprouvé.** 4 500 historiques tirés au hasard (débutants, coupures, semaines allégées, livres, reps de 5 à 20), une vérité connue. Un changement annoncé à tort : 3 sur 3 000. Un vrai
 changement : la date est exacte 1 143 fois sur 1 500, à une ou deux séances près 120 fois, fausse 86 fois (toujours une semaine allégée ou une coupure à cet endroit), et demandée 151 fois. C'est
 pourquoi la date se montre, se change, et n'est jamais appliquée sans la réponse.
+Une variante notée comme sa base n'est jamais prise pour une paire (0 sur 1 996) ; une variante vraiment en paire n'est vue que si elle dépasse nettement sa base (273 sur 997). Le
+reste se voit dans la liste, où chaque ligne dit ce qu'elle devient.
 
 **Limites.** Un exercice repris très léger juste après la date (une coupure) reste « gardé tel quel » : la ligne le dit, elle se recoche. Un passage de la paire à un seul haltère n'est pas géré par « Ça dépend » (jamais vu). Les poulies à deux câbles ont le même doute : pas traité ici. Ceux qui ont déjà importé : à part,
 rien ne change pour eux.

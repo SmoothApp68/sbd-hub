@@ -77,12 +77,18 @@
     }, cartes);
   }
 
-  // Un programme neuf vide les journaux ; si celui d'avant doit pouvoir revenir entier, ses changements se retiennent (`{ qui: ops }`, sauf ceux de `sauf`) et se remettent.
+  // Un programme neuf vide les journaux ; si celui d'avant doit pouvoir revenir entier, la réponse de chacun se retient (`{ qui: sa réponse entière }`, sauf `sauf`)
+  // et se remet entière : son début et ses étapes avec ses changements. Ceux faits entre-temps dans le programme neuf restent au journal.
   function retenir(cartes, sauf) {
-    return proprietaires(cartes).filter(function (q) { return q !== sauf; }).reduce(function (s, q) { s[q] = lire(cartes, q); return s; }, {});
+    return proprietaires(cartes).filter(function (q) { return q !== sauf; }).reduce(function (s, q) { s[q] = contenu(cartes, lieu(q)); return s; }, {});
   }
   function remettre(cartes, retenus) {
-    return Object.keys(retenus || {}).reduce(function (c, q) { return poser(c, q, lire(c, q).concat(liste(retenus[q]))); }, cartes);
+    return Object.keys(retenus || {}).reduce(function (c, q) {
+      var l = lieu(q), ops = lire(c, q), sortie = Object.assign({}, c), siens = Object.assign({}, l.cle === null ? null : sortie[l.carte]);
+      if (l.cle === null) siens = retenus[q]; else siens[l.cle] = retenus[q];
+      sortie[l.carte] = siens;
+      return poser(sortie, q, ops.concat(liste((retenus[q] || {}).ops)));
+    }, cartes);
   }
 
   // ── Écrire un changement ─────────────────────────────────────────────────

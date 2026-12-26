@@ -3986,7 +3986,7 @@
   }
   // Le dossier d'avant les deux séances, son nombre de jours et ce que les priorités y avaient changé : le coach le suit de nouveau.
   function reprendreLeDossierDAvant(deux, encoreLa, memeSport) {
-    var toutes = Object.assign({}, encoreLa ? JournalSeances.remettre(reponsesDesCartes(), deux.journaux) : reponsesDesCartes()), construit = deux.construit || {};
+    var toutes = Object.assign({}, encoreLa ? Priorite.reprendre(reponsesDesCartes(), deux.journaux) : reponsesDesCartes()), construit = deux.construit || {};
     toutes[AutreSport.CARTE] = Object.assign(carteApresLeRetour(memeSport), { depuis: jourDuJour() });
     if (encoreLa) toutes[Routines.CARTE_DU_DOSSIER] = choixDuDossier(deux.dossier, []);
     noterLesReponses(toutes, true, encoreLa ? 'Fait\u00a0: tes séances d’avant sont revenues.' : memeSport ? 'Noté\u00a0: tu gardes ces séances.' : 'Noté\u00a0: la muscu est ton sport principal.',

@@ -52,3 +52,12 @@ test('un programme neuf puis le retour de celui d’avant : ce qui s’était vi
   expect([J.lire(s, 'tractions'), J.lire(s, 'muscle:bras'), J.lire(s, 'sport')]).toEqual([[neuf, op(1, 2, 3)], [op(2, 3, 4)], []]);
   expect(J.remettre(c, undefined)).toBe(c);
 });
+test('⚠️ DISCRIMINANT — la réponse revient entière : le début, le nombre de départ, les étapes ; pas ceux du programme neuf', () => {
+  const c = CARTES();
+  c.ta_priorite_muscles.bras.n = 6;
+  c.ta_priorite.etapes = ['x'];
+  const vide = J.sansLesSeances(c, null), neuf = Object.assign(op(1, 2, 3), { r: 'neuf' });
+  const s = J.remettre(Object.assign({}, vide, { ta_priorite_muscles: { bras: { le: 'k', n: 8, ops: [neuf] }, dos: { non: 'Prog' } } }), J.retenir(c, 'sport'));
+  expect(s.ta_priorite).toEqual(c.ta_priorite);
+  expect(s.ta_priorite_muscles).toEqual({ dos: { non: 'Prog' }, bras: { le: 'j', n: 6, ops: [neuf, op(2, 3, 4)] } });
+});

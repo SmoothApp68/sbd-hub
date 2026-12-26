@@ -207,7 +207,8 @@ describe('le renfort', () => {
 describe('deux séances pour tout le corps', () => {
   const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({ exercise_slug: l.exercise_slug, series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' })) })), cat);
   const duree = (rt) => Mo.dureeEstimee(structureDe(rt), null);
-  test('⚠️ sur les programmes du coach : le renfort y est, aucun muscle de jambes ne sort, la durée tient', () => {
+  test('⚠️ sur les programmes du coach : les deux gestes y sont, aucun muscle de jambes ne sort, la durée tient', () => {
+    const manques = [];
     ['muscle', 'force', 'les_deux', 'forme'].forEach((objectif) => ['trail', 'velo', 'equipe'].forEach((s) => {
       const p = C.construireLeProgramme(cat, { jours: 2, objectif, materiel: 'salle_complete', anciennete: '3_5_ans', plus65: null, faits: {}, priorites: [], ecartes: [], cible: 45 }, { cible: 45, priorites: [], catalogue: cat, refusPaires: [], structureDe });
       const rts = p.routines || p, x = A.programme(rts, faits({ sport: sport({ sport: s }), peut: () => true, duree, limite: 45 * 60 }));
@@ -220,8 +221,22 @@ describe('deux séances pour tout le corps', () => {
       x.routines.forEach((rt, i) => expect(duree(rt)).toBeLessThanOrEqual(Math.max(45 * 60, duree(rts[i])) + 180));
       expect(r.lignes.length + r.manque.length).toBe(2);
       expect(r.lignes.length).toBeGreaterThan(0);
+      if (r.manque.length) manques.push(objectif + ' ' + s);
       expect(x.series).toBe(vus.reduce((n, l) => n + l.series + (l.reculs || 0), 0));
     }));
+    expect(manques).toEqual(['muscle equipe', 'force equipe', 'les_deux equipe', 'forme equipe']);   // le pas de côté : aucune fente latérale dans ce catalogue d'essai
+  });
+  test('⚠️ DISCRIMINANT — le curl et l’écarté enchaînés cèdent aux deux gestes ; les bras en priorité restent ; seul, le voisin n’est plus lié', () => {
+    const l = (exercise_slug, series, reps, g) => ({ exercise_slug, series, reps, groupe_superset: g || null });
+    const rts = () => [{ exercices: [l('squat_barre', 3, 4), l('tirage_poitrine_poulie', 4, 9), l('developpe_militaire_barre', 4, 9), l('leg_curl_assis', 2, 12)] },
+      { exercices: [l('developpe_couche_barre', 3, 4), l('souleve_de_terre_barre', 3, 4), l('rowing_poulie_assis', 3, 10), l('ecarte_haltere', 3, 12, 1), l('curl_biceps_barre_ez', 2, 12, 1)] }];
+    const jouer = (o) => A.programme(rts(), faits(Object.assign({ peut: () => true, duree: (rt) => rt.exercices.length * 60, limite: 60 }, o)));
+    const noms = (x) => x.routines[1].exercices.map((e) => e.exercise_slug), deux = jouer();
+    expect(deux.poses).toHaveLength(2);
+    expect(noms(deux)).toEqual(['developpe_couche_barre', 'souleve_de_terre_barre'].concat(deux.poses, 'rowing_poulie_assis'));
+    const bras = jouer({ priorites: ['bras'] });
+    expect(noms(bras)).toContain('curl_biceps_barre_ez');
+    expect(bras.routines[1].exercices.filter((e) => e.groupe_superset)).toEqual([]);
   });
   test('le choix : quatre séances ou plus, un sport de jambes, un dossier à retrouver ; pas conseillé avec un seul jour de sport ou une priorité', () => {
     const f = (o) => Object.assign({ protegee: false, dossier: 'Prog', nombre: 4, priorites: [] }, o);

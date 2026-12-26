@@ -5,5 +5,7 @@
  { "nom": "as-ligne-gardee", "fichier": "v2/js/journal-seances.js", "ancien": "if (!g) return;\n        g.e = defaireUnCompte(", "nouveau": "if (!g || m.a < m.de) return;\n        g.e = defaireUnCompte(", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
  {"nom": "as-sport-perdu-sans-reponse", "fichier": "v2/js/autre-sport.js", "ancien": "return regle || sport.aConfirmer || (", "nouveau": "return regle || (", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
  {"nom": "as-renfort-en-plus", "fichier": "v2/js/autre-sport.js", "ancien": "tient: d <= limite && (!!f.limite || series(ex) <= series(rts[i].exercices))", "nouveau": "tient: true", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
- {"nom": "as-duree-autrement", "fichier": "v2/js/autre-sport.js", "ancien": "if (duree(ex) <= Math.max(f.limite, duree(p.ex)) + MARGE_S) l.push(", "nouveau": "l.push(", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]}
+ {"nom": "as-duree-autrement", "fichier": "v2/js/autre-sport.js", "ancien": "if (duree(ex) <= Math.max(f.limite, auDepart) + MARGE_S) l.push(", "nouveau": "l.push(", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
+ {"nom": "as-bras-avant-renfort", "fichier": "v2/js/autre-sport.js", "ancien": "duHaut.indexOf(m) >= 0 && estGros(", "nouveau": "false && estGros(", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
+ {"nom": "as-priorite-sans-debut", "fichier": "v2/js/journal-seances.js", "ancien": "s[q] = contenu(cartes, lieu(q)); return s;", "nouveau": "s[q] = { ops: lire(cartes, q) }; return s;", "banc": "aucun", "unitaires": ["tests/unit/v2-journal-seances.test.js"]}
 ]

@@ -28,21 +28,21 @@ Les 2 séances : le créateur de programme avec 2 jours et 45 minutes au plus (m
 Un sport demande un GESTE, pas un exercice : une jambe à la fois, les mollets, l'arrière de la cuisse genou qui plie, le pas de côté. Deux au plus.
 - Un exercice de la famille déjà dans les séances le sert. Sinon le coach en pose un, 2 séries, seulement s'il peut le proposer à cette personne (matériel, exercices écartés, profil).
 - Dans ses séances : la place vient des petits exercices partis. Jamais plus de séries ni de temps qu'avant.
-- Dans un programme neuf déjà plein : il prend la place d'un exercice qui en double un autre (second squat, second soulevé, petit exercice dont chaque muscle garde un exercice direct). Jamais le premier de la séance, une priorité, ni le dernier leg curl. Trois minutes de marge.
+- Dans un programme neuf déjà plein : le sport passe d'abord. Il prend la place d'un petit exercice dont chaque muscle reste travaillé : par un autre exercice direct, ou, pour le haut du corps, par un gros mouvement qui le fait travailler aussi (le curl cède au renfort, le tirage et le rowing restent). Sinon, celle du second squat, soulevé ou exercice à une jambe. Jamais le premier de la séance, une priorité, ni le dernier leg curl. Son voisin de superset, resté seul, se fait à part. Trois minutes de marge en tout. [Coachs : peu d'isolation pour un sportif, 4 à 6 exercices, tronc compris ; leurs séances types n'ont pas d'exercice direct pour les bras. L'ordre exact : convention.]
 - Ce qui n'a pas trouvé de place se dit sur la page. Un sport sans renfort écrit (combat, danse, escalade, natation) : pas de carte.
 - Jamais dit comme une prévention de blessure, ni comme un gain de vitesse.
 
 [Coachs pour les gestes ; études pour le lourd et les mollets, en course seulement. Deux gestes, 2 séries, 8 ou 10 reps : conventions.]
 
 ## Retour
-« La muscu redevient mon sport principal » : on montre ce qui revient, puis le oui. Séances allégées : elles redeviennent celles d'avant, ce que la personne a changé reste. 2 séances : le coach suit de nouveau l'ancien dossier, son nombre de jours et ce que ses priorités y avaient changé reviennent, les 2 séances restent rangées dans Programme. Un dossier renommé est suivi.
+« La muscu redevient mon sport principal » : on montre ce qui revient, puis le oui. Séances allégées : elles redeviennent celles d'avant, ce que la personne a changé reste. 2 séances : le coach suit de nouveau l'ancien dossier, son nombre de jours et ce que ses priorités y avaient changé reviennent, avec le début et les étapes de chaque priorité ; les 2 séances restent rangées dans Programme. Un dossier renommé est suivi.
 Le trail devient l'escalade (un sport qui ne change pas les séances) : le même retour est proposé, le sport reste.
 
 ## Séance du jour
 Une séance charge la zone dès 3 séries (4 avant) : trois séries lourdes de soulevé fatiguent les jambes, la veille d'un trail elles ne passent pas pour « le haut du corps ».
 
 ## Ce qui s'écrit
-`profiles.cartes_semaine.autre_sport` : `{ non: true, le, … }` ou `{ sport, nom, zone, jours, dabord: 'sport', le, ops, garde, depuis, deux }`. `deux` : `{ neuf, dossier, jours, plus, construit, journaux }`, le dossier créé, celui d'avant, son nombre de jours, les exercices de renfort posés, le programme du coach d'avant, les changements de ses priorités. Aucune colonne, aucune migration.
+`profiles.cartes_semaine.autre_sport` : `{ non: true, le, … }` ou `{ sport, nom, zone, jours, dabord: 'sport', le, ops, garde, depuis, deux }`. `deux` : `{ neuf, dossier, jours, plus, construit, journaux }`, le dossier créé, celui d'avant, son nombre de jours, les exercices de renfort posés, le programme du coach d'avant, la réponse entière de chaque priorité. Aucune colonne, aucune migration.
 
 ## Pas dans cette version
 Passer du trail au foot avec des séances déjà réglées : les jours suivent, les gestes qui manquent se disent sur la page, rien n'est reposé.

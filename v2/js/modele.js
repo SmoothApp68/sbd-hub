@@ -2409,6 +2409,8 @@
   var NOTE_SANS_SEUIL = 'de 5 à 15 reps selon l\u2019auteur, aucun seuil commun';
   // Le bas de la fourchette lue (5 à 15) : la base d'un lien sans repère chiffré.
   var SOCLE_SANS_REPERE = 5;
+  // Les reps qu'un lien demande à sa base, qu'il ait un repère chiffré ou non. Le chemin et la séance lisent celle-ci.
+  function seuilDuLien(l) { return l.repere ? l.repere.n : SOCLE_SANS_REPERE; }
   var LIEN_TRACTIONS = { echelle: 'tractions', voie: 'tirer', titre: 'Tractions', un: 'traction complète', depart: 'tractions', marche: 'tractions', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL };
   var LIEN_DIPS = { echelle: 'dips_torse', voie: 'pousser', titre: 'Dips', un: 'dip complet', depart: 'dips', marche: 'dips_torse', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL };
   function lienAvecRepere(lien, n, unite) { return Object.assign({}, lien, { repere: { n: n, unite: unite }, note: 'FitnessVolt' }); }
@@ -2491,7 +2493,7 @@
       var colonnes = (k === 0 ? def.liens : []).map(function (l) {
         var cle = marchesDe(index, l.echelle).filter(function (x) { return x.slug === l.marche; })[0] || null;
         var marches = toutes.filter(function (x) { return voieDe(x) === l.voie; }).map(vue);
-        var seuil = l.repere ? l.repere.n : SOCLE_SANS_REPERE;
+        var seuil = seuilDuLien(l);
         var dit = l.depart && typeof depart[l.depart] === 'number' ? depart[l.depart] : null;
         var f = cle ? lire(cle.slug) : null;
         var connue = marchesDe(index, l.echelle).filter(function (x) { return !!lire(x.slug); });
@@ -5248,7 +5250,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
-    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, figureAViser: figureAViser, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
+    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, seuilDuLien: seuilDuLien, figureAViser: figureAViser, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,

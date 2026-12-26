@@ -1,5 +1,6 @@
 [
- {"nom": "second-souleve-le-meme-jour", "fichier": "v2/js/ou-ca-lache.js", "ancien": "      if (dos ? dosPris(cat, ex) : !tient) return;", "nouveau": "      if (!tient) return;", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
+ {"nom": "second-souleve-le-meme-jour", "fichier": "v2/js/ou-ca-lache.js", "ancien": "        if (dos && !(tire && tient && frere && racine.THGenerateur.chargeLeBasDuDos(slug, cat)) && dosPris(cat, sans(ex, i), tire)) return;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
  {"nom": "la-barre-abandonnee-garde-l-essai", "fichier": "v2/js/ou-ca-lache.js", "ancien": "dort: vieux(v) || vieux(b) }", "nouveau": "dort: vieux(v) }", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
- {"nom": "le-jour-leger-cache-la-barre-lourde", "fichier": "v2/js/ou-ca-lache.js", "ancien": "return comparer(meme(a), meme(z)) || comparer(a, z);", "nouveau": "return comparer(a, z);", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]}
+ {"nom": "le-jour-leger-cache-la-barre-lourde", "fichier": "v2/js/ou-ca-lache.js", "ancien": "return comparer(meme(a), meme(z)) || comparer(a, z);", "nouveau": "return comparer(a, z);", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
+ {"nom": "une-reponse-dans-le-vide", "fichier": "v2/js/ou-ca-lache.js", "ancien": "return issues.every(Boolean) && issues.some(", "nouveau": "return issues.filter(Boolean).some(", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]}
 ]

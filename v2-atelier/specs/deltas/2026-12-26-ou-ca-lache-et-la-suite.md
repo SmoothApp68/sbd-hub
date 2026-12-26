@@ -10,7 +10,10 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 20/12/2026 — la piste du blo
 
 - Une barre (couché, squat, soulevé) dont le compteur a fait DEUX tours de l'escalier : les essais ordinaires du coach (repos, série en plus) sont passés d'abord. La question les cite.
 - Fiche du but (`pistesDeBlocage`) : Force, Muscle, Les deux. Jamais débutant, 65 ans et plus, « Me ménager », ni en sèche, ni une semaine légère, ni quand le coach se tait, ni pendant un autre
-  essai. Et seulement s'il y a au moins un échange possible.
+  essai.
+- Les trois grandes barres seulement (`Modele.BARRES`) : ni un soulevé partiel, ni un squat hack.
+- **Aucune réponse ne finit dans le vide** (`issue`, `seDemande`) : la question ne se pose que si CHAQUE réponse mène à un échange, à « c'est déjà dans ton programme » ou à un conseil, et une au
+  moins à un échange. On ne cache jamais une réponse impossible : la personne ne trouverait plus la sienne.
 - Une fois par exercice : une réponse, « Je ne sais pas » ou « Garder ma séance » ferment la question.
 
 ## L'échange (`THOuCaLache.echange`)
@@ -23,18 +26,20 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 20/12/2026 — la piste du blo
 | Squat | en sortant du bas | squat avec pause | coachs |
 | Soulevé | au décollage | soulevé en déficit | coachs |
 | Soulevé | aux genoux | soulevé avec pause | coachs |
-| Soulevé | en haut | hip thrust | nous |
-| Soulevé | la prise | marche du fermier | nous |
+| Soulevé | en haut | soulevé avec pause | coachs (Silverberg) |
+| Soulevé | la prise | aucun échange : un conseil (craie, une main dans chaque sens, tenir la dernière rep 5 à 10 s, sangles en dernier) | coachs (Pho) |
 
 **Aucune étude ne prouve qu'une variante débloque une barre**, et l'écran le dit dans les deux cas. Le soulevé partiel sur supports n'est pas proposé (pas assez d'appui dans les sources lues).
 
-- UN petit exercice (une isolation en charge et reps) laisse sa place, dans la séance de la barre : d'abord un exercice du muscle que la variante vise, puis d'un muscle qu'elle aide, puis d'un
-  muscle de la barre. Même nombre de séries. La charge se trouve à la première séance.
-- Ce qui ne bouge jamais : un superset, une priorité, ce qui est dans le journal de « Ta priorité », un exercice du bloc, gardé, sur « Entretenir » ou sous un essai du coach ; un muscle qui
-  n'aurait plus d'exercice pour lui ; **le seul exercice qui plie le genou** (aucune variante ne le remplace).
-- **Le bas du dos** : une variante qui le charge ne va pas dans une séance où il est déjà pris (un soulevé, ou deux exercices qui le chargent : la prudence de `poserUnePlace`). Un second soulevé
-  va donc un autre jour, et la carte nomme la séance ; sinon, pas de proposition.
-- **La prise** : la marche du fermier ne prend que la place d'un exercice d'avant-bras ou de trapèzes.
+- UN exercice laisse sa place : un petit (une isolation en charge et reps) de la séance de la barre, ou un second exercice du même geste (`duMemeGeste` : le roumain pour un soulevé, l'incliné
+  haltères pour un couché). D'abord un exercice du muscle que la variante vise, puis d'un muscle qu'elle aide, puis d'un muscle de la barre ; à égalité, le petit. Autant de séries, jamais plus que
+  la barre n'en a. La charge se trouve à la première séance.
+- La variante reste dans la séance de sa barre. Un soulevé ne prend la place QUE d'un exercice du même geste (jamais l'extension de jambes ni le leg curl), là ou un autre jour : le second jour de
+  tirage, à la place du roumain.
+- Ce qui ne bouge jamais : un superset, une priorité, ce qui est dans le journal de « Ta priorité », un exercice du bloc, gardé, sur « Entretenir » ou sous un essai du coach ; un muscle que
+  ni la variante ni un autre exercice ne travaillerait plus.
+- **Le bas du dos** : une variante du squat ne va pas là où il est déjà pris (un soulevé, ou deux exercices qui le chargent). Un soulevé de plus ne va jamais dans une séance où un autre exercice le
+  charge, donc jamais le jour du squat (Silverberg le déconseille aussi) ; une exception : dans la séance du soulevé, à la place d'un exercice du même geste qui le chargeait déjà.
 - La variante, une barre, passe avant les petits exercices ; « Remettre » rend l'ancien à son rang, ligne pour ligne.
 
 ## L'essai et le retour
@@ -52,5 +57,10 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 20/12/2026 — la piste du blo
 
 Corrigé : le leg curl qui partait, le second soulevé le même jour, l'essai qui restait à « semaine 1 » pour toujours, la barre lourde cachée par le jour léger, la marche du fermier contre une
 extension de jambes, la variante en fin de séance. Gardé : la prise serrée peut prendre la place de la dernière extension triceps (elle vise les triceps, six semaines, et la personne le voit).
+
+**Seconde relecture (26/12, 960 programmes de l'app rejoués).** Trouvé : une réponse sur deux, au soulevé, ne menait à rien ; l'extension de jambes partait pour un soulevé. Corrigé avec les règles
+ci-dessus (0 réponse vide). Conséquence assumée : dans un programme de l'app, la question ne vient jamais au squat (rien n'y est échangeable sans abîmer la séance, ou la pause y est déjà) ; elle vient
+dans les séances faites à la main qui ont une presse ou une extension de jambes le jour du squat.
+Gardé malgré l'objection : le couché avec pause peut prendre la place de la dernière extension triceps (le couché les travaille) ; l'incliné haltères peut laisser sa place au couché avec pause (six semaines, dit avant), et un soulevé peut tomber la séance d'avant l'autre (l'app ne sait pas quels jours).
 
 Tests : `tests/unit/v2-ou-ca-lache.test.js`.

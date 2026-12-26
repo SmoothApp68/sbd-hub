@@ -2908,22 +2908,22 @@
         if (!(k.compteur.compteur >= TOURS_AVANT_LA_PISTE * Moteur.pasDuCompteur(k.compteur)) || essaiDuCoachSur(slug, essaisDuCoach(), '')) return;
         var piste = { slug: slug, exo: index[slug], table: table, seances: k.compteur.compteur };
         if (dit) {
-          var c = OuCaLache.choixDe(table, dit.ou), e = c && echangePossible(slug, c, rts);
-          if (e) trouve = Object.assign(piste, { etape: 'proposition', choix: c, echange: e });
-        } else if (table.some(function (c) { return echangePossible(slug, c, rts) !== null; })) trouve = Object.assign(piste, { etape: 'question', essayes: essayesSur(slug, k.compteur.compteur) });
+          var c = OuCaLache.choixDe(table, dit.ou), e = c && issueDuChoix(slug, c, rts);
+          if (e && e.quoi === 'echange') trouve = Object.assign(piste, { etape: 'proposition', choix: c, echange: e.echange });
+        } else if (OuCaLache.seDemande(table.map(function (c) { return issueDuChoix(slug, c, rts); }))) trouve = Object.assign(piste, { etape: 'question', essayes: essayesSur(slug, k.compteur.compteur) });
       });
     });
     return trouve;
   }
   function jourAllege(jour) { return periodesAllegeesDuRendu().some(function (p) { return jour >= p.debut && jour <= p.fin; }); }
-  function echangePossible(slug, choix, rts) {
+  function issueDuChoix(slug, choix, rts) {
     var gardes = {}, bloc = Moteur.blocEnCours(local.blocs, Routines.dossierPropre(rts[0].dossier)), essais = essaisDuCoach(), garder = variationsRepondues();
     ((bloc && bloc.exercices) || []).forEach(function (s) { gardes[s] = true; });
     Object.keys(garder).forEach(function (w) { Object.keys(garder[w] || {}).forEach(function (s) { if (garder[w][s] === 'garder') gardes[s] = true; }); });
     rts.forEach(function (r) {
       (r.exercices || []).forEach(function (l) { var s = l.exercise_slug; if (Moteur.coachSeTait(null, modeDe(s)) || essaiDuCoachSur(s, essais, '')) gardes[s] = true; });
     });
-    return OuCaLache.echange({ barre: slug, choix: choix, routines: rts, catalogue: catalogueIndexe(), profil: profil, cartes: reponsesDesCartes(), gardes: gardes });
+    return OuCaLache.issue({ barre: slug, choix: choix, routines: rts, catalogue: catalogueIndexe(), profil: profil, cartes: reponsesDesCartes(), gardes: gardes });
   }
   // Ce que le coach a déjà fait accepter sur cette barre depuis qu'elle cale : `seances` séances en arrière.
   function essayesSur(slug, seances) {
@@ -2975,7 +2975,7 @@
     var vers = catalogueIndexe()[piste.choix.vers];
     return { tete: 'Le coach te dit', fait: OuCaLache.proposition(piste.choix, catalogueIndexe()[piste.echange.de].nom, piste.echange.ailleurs ? piste.echange.nom : null), detail: [OuCaLache.DETAIL_PROPOSITION], autres: 0,
       geste: { exo: vers, sexe: lireSilhouette(), image: imageDuGeste(vers.slug, 'widget'), texte: piste.choix.difference, surVoir: function () { ouvrirLeGesteDeLAccueil(vers); } },
-      precision: OuCaLache.precision(piste.choix, piste.echange.series),
+      precision: OuCaLache.precision(piste.choix, piste.echange.series, piste.echange.moins),
       carte: { cle: cle, libelleRefus: 'Garder ma séance', propositions: [{ type: 'piste:essayer', libelle: 'Essayer ' + OuCaLache.SEMAINES + ' semaines' }] } };
   }
   function carteDeLaPiste(piste, fait) {
@@ -3028,7 +3028,8 @@
     }
     var choix = OuCaLache.choixDe(piste.table, cle);
     if (!choix) return noterLaReponse(OuCaLache.CLE, avec({ ou: null, le: jour }), true, OuCaLache.SANS_REPONSE);
-    if (echangePossible(piste.slug, choix, routinesDuProgramme().routines) === null) return noterLaReponse(OuCaLache.CLE, avec({ ou: choix.cle, le: jour, r: 'rien' }), true, OuCaLache.RIEN);
+    var issue = issueDuChoix(piste.slug, choix, routinesDuProgramme().routines), quoi = issue ? issue.quoi : 'rien';
+    if (quoi !== 'echange') return noterLaReponse(OuCaLache.CLE, avec({ ou: choix.cle, le: jour, r: quoi }), true, quoi === 'rien' ? OuCaLache.SANS_REPONSE : OuCaLache[quoi](choix));
     pisteRepondue = piste.slug;
     return noterLaReponse(OuCaLache.CLE, avec({ ou: choix.cle, le: jour }), true, OuCaLache.note(choix));
   }

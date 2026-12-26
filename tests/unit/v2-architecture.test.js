@@ -842,7 +842,7 @@ const NOTIONS = [
       'charge et les reps d’un objectif tapées dans sa feuille (`objectif.js`, `lireSaisie`). 131 : la borne d’un champ ' +
       'de série (`rendu.js`, `champSerie` : au-delà de 400 km, le chiffre n’entre pas).' },
   { notion: 'les frères d’un exercice (même `mouvement` au catalogue, MOTEUR §13.6)', pr: '49-U20',
-    module: 'modele.js', fonction: 'freresDe', lecteurs: ['app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js', 'priorite.js'],
+    module: 'modele.js', fonction: 'freresDe', lecteurs: ['ou-ca-lache.js', 'app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js', 'priorite.js'],
     parAilleurs: { 'app.js': ['freresPourLeMoteur', 'faitsDesFreres'], 'seance.js': ['freresProposes'],
                    'faits.js': ['barresDuBilan'], 'generateur.js': ['familleDeBarre'], 'parcours.js': ['parcours'] },
     interditAilleurs: { motif: /\.\s*mouvement\b|\[\s*(['"`])mouvement\1\s*\]/,
@@ -864,11 +864,12 @@ const NOTIONS = [
       'MÊME table, à côté de `EQUIPEMENTS` ; une valeur inconnue se rend telle quelle.' },
   // 67A — la famille : une colonne, une lecture, un seul usage (la feuille « Remplacer »).
   { notion: 'la même famille d’un exercice (même `schema_mouvement` au catalogue, MOTEUR §13.6 bis)', pr: '67-U1',
-    module: 'modele.js', fonction: 'cousinsDe', lecteurs: ['app.js', 'parcours.js', 'generateur.js'],
-    parAilleurs: { 'app.js': ['cousinsDe'], 'parcours.js': ['parcours'], 'generateur.js': ['remplacantDUnAccessoire', 'verifierVariations'] },
+    module: 'modele.js', fonction: 'cousinsDe', lecteurs: ['app.js', 'parcours.js', 'generateur.js', 'ou-ca-lache.js'],
+    parAilleurs: { 'app.js': ['cousinsDe'], 'ou-ca-lache.js': ['duMemeGeste'], 'parcours.js': ['parcours'], 'generateur.js': ['remplacantDUnAccessoire', 'verifierVariations'] },
     // 75 — un second lecteur, avec sa raison (décidé le 11/10/2026).
     raisonsDesLecteurs: { 'parcours.js': 'le relais d’un exercice moins pratiqué (75)',
-      'generateur.js': '266 (décision d’Aurélien du 07/11/2026) : la variante d’un accessoire en début de bloc est un frère d’un autre matériel, sinon un cousin' },
+      'generateur.js': '266 (décision d’Aurélien du 07/11/2026) : la variante d’un accessoire en début de bloc est un frère d’un autre matériel, sinon un cousin',
+      'ou-ca-lache.js': '« Où ça lâche ? » (26/12/2026) : l’exercice qui laisse sa place à une variante d’une barre est du même geste qu’elle ; jamais une charge' },
     interditAilleurs: { motif: /\.\s*schema_mouvement\b|\[\s*(['"`])schema_mouvement\1\s*\]/,
                         raison: '`schema_mouvement` lu ailleurs que dans `cousinsDe` : une famille hors de « Remplacer »' },
     raison: 'MOTEUR §13.6 bis (67A) : la famille ne sert QU’À la feuille « Remplacer », sous les frères ; aucun calcul ' +

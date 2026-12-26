@@ -1,9 +1,10 @@
 // « OÙ ÇA LÂCHE ? » ET SA SUITE (26/12/2026, v2-atelier/specs/deltas/2026-12-26-ou-ca-lache-et-la-suite.md ; maquette validée par Aurélien).
 //
-// Module PUR. Une barre cale encore après les premiers essais du coach : il demande où ça lâche, propose UN échange dans la séance de cette barre (un petit exercice
+// Module PUR. Une barre cale encore après les premiers essais du coach : il demande où ça lâche, propose UN échange (un petit exercice, ou un second du même geste,
 // laisse sa place à une variante de la barre), puis montre deux chiffres après six semaines. La personne décide à chaque étape.
 //   · `table(...)`      : la question d'une barre, ou `null` ;
-//   · `echange(...)`    : quel petit exercice sort, dans quelle séance, et la ligne qui le remplace ;
+//   · `issue(...)`      : ce que devient une réponse (un échange, « déjà là », un conseil), `seDemande` : la question ne se pose que si chacune mène quelque part ;
+//   · `echange(...)`    : quel exercice sort, dans quelle séance, et la ligne qui le remplace ;
 //   · `enCours(...)`, `compte(...)`, `bilan(...)` : l'essai, LU dans les réponses, les routines et les séances ;
 //   · les mots.
 // `app.js` donne les faits et écrit ; l'état vit dans `cartes_semaine.pistes[barre]`.
@@ -16,16 +17,14 @@
   var CLE = 'pistes';
   // Six semaines d'entraînement : convention (les coachs lus vont de 4 à 8), aucune étude ne la fixe.
   var SEMAINES = 6;
-  // Marcher avec les haltères : une distance courte de coachs, convention.
-  var DISTANCE_M = 30;
   var COACHS = 'coachs', NOUS = 'nous';
 
   // LA TABLE, par mouvement. Un choix : `cle` et `libelle` (le bouton), `dit` (la phrase « Tu as dit que… »), `vers` (la variante), `plein` (son nom la première fois),
   // `court` et `article` (son nom ensuite), `difference` (ce qui change par rapport à la barre), `source` : `coachs` (des coachs lus proposent cette variante pour ce point-là) ou `nous` (déduit, dit comme tel).
   // Aucune étude ne prouve qu'une variante débloque une barre : ne jamais l'écrire.
-  // `memePlace` : la variante n'aide la barre que par ses propres muscles (la prise) ; elle ne prend que la place d'un exercice de ces muscles-là.
-  function choix(cle, libelle, dit, vers, court, article, difference, source, plein, memePlace) {
-    return Object.freeze({ memePlace: memePlace === true, cle: cle, libelle: libelle, dit: dit, vers: vers, court: court, plein: plein || court, article: article, difference: difference, source: source });
+  // `conseil` : ce que le coach répond sans rien échanger (la prise n'est pas un muscle qui manque : des coachs règlent la main sur la barre).
+  function choix(cle, libelle, dit, vers, court, article, difference, source, plein) {
+    return Object.freeze({ cle: cle, libelle: libelle, dit: dit, vers: vers, court: court, plein: plein || court, article: article, difference: difference, source: source });
   }
   var TABLE = Object.freeze({
     developpe_couche: Object.freeze([
@@ -40,8 +39,9 @@
     souleve_de_terre: Object.freeze([
       choix('sol', 'Au décollage', 'ça lâche au décollage', 'souleve_de_terre_deficit_barre', 'soulevé en déficit', 'le', 'Comme ton soulevé, mais les pieds sur une cale de 3 à 5 cm.', COACHS),
       choix('genoux', 'Aux genoux', 'ça lâche aux genoux', 'souleve_de_terre_avec_pause', 'soulevé avec pause', 'le', 'Comme ton soulevé, mais tu arrêtes la barre un instant sous les genoux.', COACHS),
-      choix('verrouillage', 'En haut', 'ça lâche en haut', 'hip_thrust_barre', 'hip thrust', 'le', 'Le haut du dos sur un banc, la barre sur les hanches\u00a0: tu montes le bassin.', NOUS),
-      choix('prise', 'C’est la prise', 'c’est la prise qui lâche', 'marche_du_fermier_halteres', 'marche du fermier', 'la', 'Tu marches avec un haltère lourd dans chaque main.', NOUS, null, true)
+      choix('verrouillage', 'En haut', 'ça lâche en haut', 'souleve_de_terre_avec_pause', 'soulevé avec pause', 'le', 'Comme ton soulevé, mais tu arrêtes la barre un instant sous les genoux.', COACHS),
+Object.freeze({ cle: 'prise', libelle: 'C’est la prise', dit: 'c’est la prise qui lâche', vers: null,
+        conseil: 'Sur tes séries lourdes\u00a0: de la craie, une main dans chaque sens, et tiens la dernière rep 5 à 10 secondes en haut. Des sangles si ça ne suffit pas.' })
     ])
   });
   // Le premier mot des exercices féminins : « l'extension » se lit sur la voyelle, « la presse » ici. Tout le reste est masculin.
@@ -53,14 +53,11 @@
   function nombre(x) { return x === null || x === undefined || x === '' || !isFinite(Number(x)) ? null : Number(x); }
   function lundiDe(jour) { return Moteur().jourCivil(racine.THSemaine.bornesSemaine(new Date(jour + 'T12:00:00')).lundi); }
 
-  // Les variantes de la table : aucune n'est « la barre qui cale », la question ne se pose jamais sur elles.
-  function estUneVariante(slug) {
-    return Object.keys(TABLE).some(function (m) { return TABLE[m].some(function (c) { return c.vers === slug; }); });
-  }
-  // La question d'un exercice : ses choix, ou `null`. La fiche du but l'ouvre (`pistesDeBlocage`) ; `protege` (débutant, 65 ans et plus, « Me ménager ») se décide chez l'appelant.
+  // La question d'une des grandes barres (`Modele.BARRES`) : ses choix, ou `null`. Ni un soulevé partiel, ni un squat hack, ni une variante de la table : leurs réponses n'auraient pas de sens.
+  // La fiche du but l'ouvre (`pistesDeBlocage`) ; `protege` (débutant, 65 ans et plus, « Me ménager ») se décide chez l'appelant.
   function table(index, slug, objectif, protege) {
     var f = index && index[slug];
-    if (protege === true || !f || f.equipement !== 'barre' || !Modele().specialiteDe(objectif).pistesDeBlocage || estUneVariante(slug)) return null;
+    if (protege === true || !f || !contient(Modele().BARRES, slug) || !Modele().specialiteDe(objectif).pistesDeBlocage) return null;
     return TABLE[Modele().mouvementDe(index, slug)] || null;
   }
   function choixDe(t, cle) { return liste(t).filter(function (c) { return c.cle === cle; })[0] || null; }
@@ -70,6 +67,13 @@
   function deTravail(l) { return liste(l && l.series).filter(function (s) { return Modele().estTravailPrevuAvecReculs(s); }); }
   function isolation(f) {
     return f.mesure === 'charge_reps' && !f.habilete && Moteur().estIsolation({ prim: liste(f.muscles_primaires), sec: liste(f.muscles_secondaires), stab: liste(f.muscles_stabilisateurs) });
+  }
+  // Les exercices du même geste que la variante (la presse pour un squat avant, le roumain pour un soulevé en déficit) : sa famille et ses frères ; ni la barre elle-même, ni une autre barre du
+  // même mouvement (le second jour de couché reste du couché).
+  function duMemeGeste(cat, vers, barre) {
+    return Modele().cousinsDe(cat, vers).concat(Modele().freresDe(cat, vers)).filter(function (s) {
+      return s !== barre && cat[s].mesure === 'charge_reps' && !(cat[s].equipement === 'barre' && possede(TABLE, Modele().mouvementDe(cat, s)));
+    });
   }
   // Une séance touchée par « Ta priorité » (ou tout journal du même genre) se défait ligne par ligne : ses exercices ne bougent pas.
   function dansUnJournal(cartes, routine, slug) {
@@ -82,12 +86,11 @@
     return trouve;
   }
   // Le bas du dos est pris : un soulevé (ou un mouvement qui le vise) est là, ou déjà deux exercices qui le chargent. La prudence de `THCibles.poserUnePlace`, sur des séances écrites.
-  function dosPris(cat, exercices) {
+  // `tire` (un soulevé de plus) : un seul suffit, jamais le jour du squat.
+  function dosPris(cat, exercices, tire) {
     return exercices.some(function (l) { return contient(principaux(cat, l.exercise_slug), 'bas_du_dos'); }) ||
-      exercices.filter(function (l) { return racine.THGenerateur.chargeLeBasDuDos(l.exercise_slug, cat); }).length >= 2;
+      exercices.filter(function (l) { return racine.THGenerateur.chargeLeBasDuDos(l.exercise_slug, cat); }).length >= (tire ? 1 : 2);
   }
-  // Plier le genou : un petit exercice des ischios seuls (les leg curls) ; un soulevé n'en est pas un, et aucune variante de la table ne le fait, même celles qui visent les ischios.
-  function plieLeGenou(cat, slug) { return contient(principaux(cat, slug), 'ischio_jambiers') && isolation(objet(cat[slug])); }
   // `e` : `{ barre, choix, routines, catalogue, profil, cartes, faits, gardes: { slug: true } }`. `gardes` : ce que l'appelant interdit (un exercice du bloc, sous un essai du coach, sur
   // « Entretenir », gardé par la personne). Rend `{ de, vers, routine, nom, ailleurs, voulues, ligne, rang }`, ou `null` : rien à échanger sans rien abîmer.
   function echange(e) {
@@ -99,44 +102,60 @@
     if (lignes.some(function (x) { return x.l.exercise_slug === c.vers; })) return null;
     var priorites = Profil.prioritesDe(e.profil);
     // D'abord un exercice du muscle que la variante travaille le plus, puis ceux qu'elle aide, puis ceux de la barre.
-    var rangs = c.memePlace ? [liste(vers.muscles_primaires)] : [liste(vers.muscles_primaires), liste(vers.muscles_secondaires), principaux(cat, e.barre)];
+    var rangs = [liste(vers.muscles_primaires), liste(vers.muscles_secondaires), principaux(cat, e.barre)];
     var rangDe = function (slug) {
       var p = principaux(cat, slug);
       for (var i = 0; i < rangs.length; i++) if (p.some(function (m) { return contient(rangs[i], m); })) return i;
       return -1;
     };
-    // Son muscle garde un exercice qui le vise dans la semaine, la variante comprise.
+    // Son muscle reste travaillé dans la semaine : la variante le travaille (l'aide comprise : les triceps au couché), ou un autre exercice le vise.
     var resteVise = function (slug, rt) {
-      if (plieLeGenou(cat, slug) && !lignes.some(function (x) { return !(x.rt === rt && x.l.exercise_slug === slug) && plieLeGenou(cat, x.l.exercise_slug); })) return false;
       return principaux(cat, slug).every(function (m) {
-        return contient(rangs[0], m) || lignes.some(function (x) { return !(x.rt === rt && x.l.exercise_slug === slug) && contient(principaux(cat, x.l.exercise_slug), m); });
+        return contient(rangs[0], m) || contient(rangs[1], m) || lignes.some(function (x) { return !(x.rt === rt && x.l.exercise_slug === slug) && contient(principaux(cat, x.l.exercise_slug), m); });
       });
     };
-    // Dans la séance de la barre ; une variante qui charge un bas du dos déjà pris va dans une autre séance, ou nulle part.
-    var dos = racine.THGenerateur.chargeLeBasDuDos(c.vers, cat), candidats = [];
+    // Dans la séance de la barre, un petit exercice ou un second du même geste. Un soulevé (`tire`) ne prend la place QUE d'un exercice du même geste, là ou un autre jour (le second jour de tirage,
+    // à la place du roumain), jamais où le bas du dos est déjà pris ; dans la séance du soulevé, seulement à la place de ce qui le chargeait déjà.
+    var dos = racine.THGenerateur.chargeLeBasDuDos(c.vers, cat), tire = contient(principaux(cat, c.vers), 'bas_du_dos'), gestes = duMemeGeste(cat, c.vers, e.barre), candidats = [];
     rts.forEach(function (rt, r) {
       var ex = liste(rt.exercices);
       var tient = ex.some(function (l) { return l.exercise_slug === e.barre; });
-      if (dos ? dosPris(cat, ex) : !tient) return;
       ex.forEach(function (l, i) {
         var slug = l.exercise_slug, f = objet(cat[slug]), rang = rangDe(slug), n = deTravail(l).length;
-        if (rang < 0 || !n || !isolation(f) || racine.THGenerateur.familleDeBarre(slug, cat) !== null) return;
+        var frere = contient(gestes, slug), petit = isolation(f) && racine.THGenerateur.familleDeBarre(slug, cat) === null;
+        if (rang < 0 || !n || !(tire ? frere : tient && (petit || frere))) return;
+        if (dos && !(tire && tient && frere && racine.THGenerateur.chargeLeBasDuDos(slug, cat)) && dosPris(cat, sans(ex, i), tire)) return;
         if (l.groupe_superset !== null && l.groupe_superset !== undefined) return;
         if (contient(priorites, slug) || principaux(cat, slug).some(function (m) { var z = racine.THSemaine.zoneDuMuscle(m); return !!z && contient(priorites, z.cle); })) return;
         if (possede(e.gardes, slug) || dansUnJournal(e.cartes, rt.id, slug) || !resteVise(slug, rt)) return;
-        candidats.push({ rt: rt, r: r, l: l, i: i, rang: rang, n: n, tient: tient });
+        candidats.push({ rt: rt, r: r, l: l, i: i, rang: rang, n: n, tient: tient, frere: frere });
       });
     });
-    var x = candidats.sort(function (a, b) { return b.tient - a.tient || a.rang - b.rang || a.r - b.r || b.i - a.i; })[0];
+    // Jamais plus de séries que la barre elle-même : cinq séries d'extension ne deviennent pas cinq séries de barre.
+    var plafond = Math.max.apply(null, lignes.filter(function (x) { return x.l.exercise_slug === e.barre; }).map(function (x) { return deTravail(x.l).length; }).concat(1));
+    var x = candidats.sort(function (a, b) { return b.tient - a.tient || a.rang - b.rang || a.frere - b.frere || a.r - b.r || b.i - a.i; })[0];
     if (!x) return null;
-    var neuve = ligneDeLaVariante(vers, x.n, Modele().specialiteDe(racine.THProfil.objectifDe(e.profil)).programme.reps[1]);
+    var n = Math.min(x.n, plafond), neuve = ligneDeLaVariante(vers, n, Modele().specialiteDe(racine.THProfil.objectifDe(e.profil)).programme.reps[1]);
     if (possede(x.l, 'chauffes_du_coach')) neuve.chauffes_du_coach = x.l.chauffes_du_coach;
-    return { de: x.l.exercise_slug, vers: c.vers, routine: x.rt.id, nom: x.rt.nom, ailleurs: !x.tient, series: x.n, ligne: racine.THPriorite.garderLaLigne(x.l), rang: x.i,
-             voulues: placer(sans(x.rt.exercices, x.i), neuve, premierPetit(cat, x.rt.exercices)) };
+    return { de: x.l.exercise_slug, vers: c.vers, routine: x.rt.id, nom: x.rt.nom, ailleurs: !x.tient, series: n, moins: n < x.n, ligne: racine.THPriorite.garderLaLigne(x.l), rang: x.i,
+             voulues: placer(sans(x.rt.exercices, x.i), neuve, rangDeLaVariante(cat, x.rt.exercices, x.i)) };
   }
+  // CE QUE DEVIENT UNE RÉPONSE : `{ quoi: 'conseil' }`, `{ quoi: 'deja' }` (la variante est déjà au programme), `{ quoi: 'echange', echange }`, ou `null` : elle ne mènerait à rien.
+  function issue(e) {
+    if (e.choix.conseil) return { quoi: 'conseil' };
+    if (liste(e.routines).some(function (r) { return porte(r, e.choix.vers); })) return { quoi: 'deja' };
+    var x = echange(e);
+    return x && { quoi: 'echange', echange: x };
+  }
+  // La question se pose si CHAQUE réponse mène quelque part, et une au moins à un échange.
+  function seDemande(issues) { return issues.every(Boolean) && issues.some(function (x) { return x.quoi === 'echange'; }); }
   function sans(l, i) { return liste(l).filter(function (_, j) { return j !== i; }); }
-  // Une barre se fait avant les petits exercices : la variante prend le rang du premier d'entre eux, et l'exercice rendu retrouve le sien. Jamais au milieu d'un superset.
-  function premierPetit(cat, exercices) { return exercices.findIndex(function (l) { return isolation(objet(cat[l.exercise_slug])); }); }
+  // Une barre se fait avant les petits exercices : la variante prend le rang du premier d'entre eux, ou celui de l'exercice qui part s'il venait avant. L'exercice rendu retrouve le sien.
+  // Jamais au milieu d'un superset.
+  function rangDeLaVariante(cat, exercices, i) {
+    var p = exercices.findIndex(function (l) { return isolation(objet(cat[l.exercise_slug])); });
+    return p < 0 ? i : Math.min(i, p);
+  }
   function placer(exercices, ligne, rang) {
     var i = Math.min(rang, exercices.length), g = function (l) { return l && l.groupe_superset !== null && l.groupe_superset !== undefined ? l.groupe_superset : null; };
     while (i > 0 && i < exercices.length && g(exercices[i]) !== null && g(exercices[i]) === g(exercices[i - 1])) i--;
@@ -145,9 +164,7 @@
   function contient(l, x) { return liste(l).indexOf(x) >= 0; }
   // Le même nombre de séries, aux reps que le but donne à un second exercice de barre ; la charge se trouve à la première séance.
   function ligneDeLaVariante(fiche, n, reps) {
-    var distance = fiche.mesure === 'charge_distance', l = racine.THPriorite.ligneNeuve(fiche.slug, Array.from({ length: n }, function () { return distance ? null : reps; }), null, fiche);
-    if (distance) l.series = l.series.map(function (s) { return Object.assign({}, s, { distance_m: DISTANCE_M }); });
-    return l;
+    return racine.THPriorite.ligneNeuve(fiche.slug, Array.from({ length: n }, function () { return reps; }), null, fiche);
   }
   // La routine avec l'ancien exercice remis à la place de la variante, tel qu'il était ; `null` si la variante n'y est plus, ou si l'ancien y est déjà revenu (elle seule part alors).
   function remise(essai, routine) {
@@ -229,11 +246,12 @@
   var DETAIL_QUESTION = 'Facultatif\u00a0: je ne pose la question qu’une fois par exercice.';
   // `seance` : le nom de la séance, quand ce n'est pas celle de la barre.
   function proposition(c, nomDe, seance) { return 'Essaie ' + SEMAINES + ' semaines de ' + c.plein + ', à la place ' + duNom(nomDe) + (seance ? ' de «\u00a0' + seance + '\u00a0»' : '') + '.'; }
-  function precision(c, n) {
-    return n + ' ' + Modele().pluriel(n, 'série') + ', comme avant. ' + (c.source === COACHS ? 'Des coachs font ça, aucune étude ne le prouve.' : 'C’est mon idée, aucune étude ne la prouve.');
+  function precision(c, n, moins) {
+    return n + ' ' + Modele().pluriel(n, 'série') + (moins ? '. ' : ', comme avant. ') + (c.source === COACHS ? 'Des coachs font ça, aucune étude ne le prouve.' : 'C’est mon idée, aucune étude ne la prouve.');
   }
   var DETAIL_PROPOSITION = 'Ta charge se trouve à la première séance. Compte quelques minutes de plus\u00a0: le repos est plus long.';
-  var RIEN = 'Noté. Je ne vois rien à échanger dans ta séance sans abîmer le reste\u00a0: elle ne change pas.';
+  function deja(c) { return 'Noté. ' + c.plein.charAt(0).toUpperCase() + c.plein.slice(1) + '\u00a0: c’est ce que je t’aurais proposé, et c’est déjà dans ton programme. Il ne change pas.'; }
+  function conseil(c) { return 'Noté. ' + c.conseil; }
   var SANS_REPONSE = 'Noté. Je ne te repose pas la question sur cet exercice.';
   var GARDEE = 'Noté. Tu gardes ta séance.';
   function note(c) { return 'Noté\u00a0: ' + c.dit + '.'; }
@@ -263,9 +281,9 @@
   }
 
   var api = {
-    CLE: CLE, SEMAINES: SEMAINES, TABLE: TABLE, DETAIL_QUESTION: DETAIL_QUESTION, DETAIL_PROPOSITION: DETAIL_PROPOSITION, RIEN: RIEN, SANS_REPONSE: SANS_REPONSE, GARDEE: GARDEE,
-    table: table, choixDe: choixDe, echange: echange, remise: remise, pistes: pistes, enCours: enCours, compte: compte, repere: repere, bilan: bilan, avecReponse: avecReponse,
-    avecArticle: avecArticle, question: question, proposition: proposition, precision: precision, note: note, ligne: ligne, feuille: feuille, retour: retour, auCas: auCas
+    CLE: CLE, SEMAINES: SEMAINES, TABLE: TABLE, DETAIL_QUESTION: DETAIL_QUESTION, DETAIL_PROPOSITION: DETAIL_PROPOSITION, SANS_REPONSE: SANS_REPONSE, GARDEE: GARDEE,
+    table: table, choixDe: choixDe, echange: echange, issue: issue, seDemande: seDemande, remise: remise, pistes: pistes, enCours: enCours, compte: compte, repere: repere, bilan: bilan, avecReponse: avecReponse,
+    avecArticle: avecArticle, question: question, proposition: proposition, precision: precision, note: note, deja: deja, conseil: conseil, ligne: ligne, feuille: feuille, retour: retour, auCas: auCas
   };
   racine.THOuCaLache = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

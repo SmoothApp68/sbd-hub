@@ -2422,7 +2422,7 @@ const NOTIONS = [
     module: 'generateur.js', fonction: 'estPoussee', lecteurs: ['equilibres.js', 'construction.js'],
     raison: 'La relecture de la semaine (66A) et les cartes d’équilibre (188-1) comptent la poussée par la même définition.' },
   { notion: 'la barre d’un exercice (elle-même, ou une variante à la barre)', pr: '188-U1',
-    module: 'generateur.js', fonction: 'familleDeBarre', lecteurs: ['equilibres.js', 'faits.js', 'plan.js', 'app.js'],
+    module: 'generateur.js', fonction: 'familleDeBarre', lecteurs: ['equilibres.js', 'faits.js', 'plan.js', 'app.js', 'construction-par-cibles.js'],
     parAilleurs: { 'app.js': ['famillesDeBlocs'] },
     raison: 'La carte « Tes priorités, faites ou non » compte les séries d’une barre (et de ses variantes à la barre) par la ' +
       'définition de la relecture (66A), pas par une seconde liste. Lot F (I241) : le plan lit la même famille pour le plancher de ' +
@@ -2646,7 +2646,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js', 'autre-sport.js'],
+    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js', 'autre-sport.js', 'priorite.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '26/12/2026 (« Un autre sport à côté ») : les jours du sport et les noms des séances. 251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
@@ -2721,7 +2721,7 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['seance-proposee.js', 'annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['seance-proposee.js', 'annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js', 'ma-priorite.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
       'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'habitudesDuProgramme'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },

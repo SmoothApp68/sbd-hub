@@ -198,12 +198,12 @@ describe('le point des 8 semaines', () => {
     const f = (n) => { const m = new RegExp('^  (async )?function ' + n + '\\(', 'm').exec(app); if (!m) throw new Error(n); const ligne = app.slice(m.index, app.indexOf('\n', m.index)); return / }$/.test(ligne) ? ligne : app.slice(m.index, app.indexOf('\n  }\n', m.index) + 5); };
     // `jours` : les jours des séances du chemin ; `n` : ce qu'elle fait aujourd'hui.
     const bac = (o) => {
-      const ctx = Object.assign({ Priorite: P, Point, Moteur: M, Profil: window.THProfil, Object, Promise, jours: [], n: 1, e: { le: ilYA(70), n: 1 }, muscles: {}, joursM: [], cartes: { ta_priorite: { r: 'oui', le: ilYA(70), n: 1, ops: ['x'] } },
+      const ctx = Object.assign({ Modele: window.THModele, Priorite: P, Point, Moteur: M, Profil: window.THProfil, Object, Promise, jours: [], n: 1, e: { le: ilYA(70), n: 1 }, muscles: {}, joursM: [], cartes: { ta_priorite: { r: 'oui', le: ilYA(70), n: 1, ops: ['x'] } },
         profil: { intention: 'progresser' }, niveauSeancesCompletes: true, etatRoutines: { code: 'ok' }, premiereLecture: () => false, jourDuJour: () => AUJ, prioriteEnCours: () => ctx.e, musclesEnCours: () => ctx.muscles, musclesMontres: () => Object.keys(ctx.muscles),
         meilleurDeTractions: () => ctx.n, groupesDuChemin: () => [{ slug: 'tractions', groupes: ctx.jours.map((j) => ({ seance: { id: j, debut: j + 'T17:00:00.000Z' }, series: [{ type_serie: 'travail', reps: 1, charge_kg: null }] })) }],
         joursDuMuscle: () => ctx.joursM, compteDuMuscle: () => null, seriesDuMuscle: () => 12, reponsesDesCartes: () => ctx.cartes, noterLesReponses: (c) => { ctx.cartes = c; return Promise.resolve(); } }, o);
       vm.createContext(ctx);
-      vm.runInContext([f('pointDeLaPriorite'), f('continuerLaPriorite')].join('\n'), ctx);
+      vm.runInContext([f('pointDeLaPriorite'), f('estUneBarre'), f('continuerLaPriorite')].join('\n'), ctx);
       return ctx;
     };
     const lire = (c) => vm.runInContext('pointDeLaPriorite()', c);

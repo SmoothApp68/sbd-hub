@@ -30,6 +30,7 @@ require('../../v2/js/routines.js');
 require('../../v2/js/rendu.js');
 const M = require('../../v2/js/moteur.js');
 require('../../v2/js/autre-sport.js');
+require('../../v2/js/ma-priorite.js');
 const Q = require('../../v2/js/questionnaire.js');
 
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');

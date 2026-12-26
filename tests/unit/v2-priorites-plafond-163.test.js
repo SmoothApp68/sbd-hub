@@ -15,6 +15,7 @@ beforeAll(() => {
   require('../../v2/js/profil.js');
   G = require('../../v2/js/generateur.js');
   require('../../v2/js/autre-sport.js');
+  require('../../v2/js/ma-priorite.js');
   Q = require('../../v2/js/questionnaire.js');
   T = require('../../v2/js/construction-par-cibles.js');
   E = require('../../v2/js/equilibres.js');
@@ -99,13 +100,5 @@ describe('163 et 23/12/2026 — une priorité ajoute 1 à 2 séries directes par
     const s = global.THCibles.servirLesPriorites(G.generer(cat, e), { catalogue: cat, entree: e });
     expect(s.servies.squat_barre).toBe(1);   // un seul passage du squat dans ce gabarit
     expect(total(s.routines)).toBeGreaterThan(total(semaine(cat, e)));
-  });
-});
-
-describe('163 — l’aide de la question des priorités', () => {
-  const voix = (phase) => Q.vueDe('priorites', { rep: Object.assign(Q.reponsesInitiales({}, {}), { phase }), aDesSeances: true, faits: null }).voix;
-  test('« 2 au plus. » hors sèche ; la phrase de la sèche ne change pas', () => {
-    expect(voix('maintien')).toBe('2 au plus.');
-    expect(voix('seche')).toMatch(/^En sèche, je garde surtout tes charges/);
   });
 });

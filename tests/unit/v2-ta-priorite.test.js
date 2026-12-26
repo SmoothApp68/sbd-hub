@@ -360,7 +360,7 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
     const jouer = (cedees, prio, liste) => {
       let vue, ecrit;
       const ctx = { seance: null, routines: [], Priorite: P, voileOuvert: null, profil: { priorites: prio }, Modele: window.THModele, $: () => null, fermerVoile() {}, ouvrirVoile() {}, jourDuJour: () => '2026-12-25',
-        Routines: { enService: (r) => r }, Profil: { prioritesDe: (p) => p.priorites, PRIORITES_MAX: 2, libelleDePriorite: (c) => c }, prioriteEnCours: () => ({ ops: [], cedees }), musclesEnCours: () => ({}), estUnMuscle: () => false, musclesQuiChangent: () => ({}), phraseDesManques: () => '',
+        Routines: { enService: (r) => r }, Profil: { prioritesDe: (p) => p.priorites, PRIORITES_MAX: 2, libelleDePriorite: (c) => c }, prioriteEnCours: () => ({ ops: [], cedees }), musclesEnCours: () => ({}), aDesSeries: () => false, MaPriorite: require('../../v2/js/ma-priorite.js'), musclesQuiChangent: () => ({}), phraseDesManques: () => '',
         JournalSeances: J, poserLesMuscles: (r, cartes) => ({ routines: r, cartes, manques: [] }), reponsesDesCartes: () => ({}),
         lignesDesSeances: () => [], ecrituresDe: () => [], Rendu: { rendreFeuilleDePriorite: (_, v) => { vue = v; } }, ecrireLaPriorite: (c) => { ecrit = c; } };
       vm.runInNewContext(joints + f + ';ouvrirLArretDeLaPriorite(' + JSON.stringify(liste) + ')', ctx);
@@ -453,7 +453,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
     const m = changer(semaine(), {}, { ajouter: ['poitrine'] }, { entree: entree({ phase: 'seche' }) });
     expect(m.manques).toEqual([{ zone: 'poitrine', cause: 'seche' }]);
     expect(tout(m.routines)).toEqual(tout(semaine()));
-    expect(P.phraseDesManques([{ nom: 'Pectoraux', cause: 'seche' }])).toBe('Pectoraux\u00a0: en sèche, le coach garde tes séries et n’en ajoute pas.');
+    expect(P.phraseDesManques([{ nom: 'Pectoraux', cause: 'seche' }])).toBe('Pectoraux\u00a0: en sèche, je garde tes séries et je n’en ajoute pas. Quand ta sèche est finie, je te montre ce que je peux ajouter.');
   });
   test('« en cours » se lit : un programme refait arrête ; un muscle laissé tel quel ne vaut que pour ce programme', () => {
     const c = { ta_priorite_muscles: { bras: { le: 'x', n: 4, ops: [{ r: 'Haut A' }] }, dos: { non: 'Mon programme' } } };
@@ -466,13 +466,13 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
     const f2 = (n) => { const i = app.indexOf('\n  function ' + n + '('); const ligne = app.slice(i, app.indexOf('\n', i + 1)); return / }$/.test(ligne) ? ligne : app.slice(i, app.indexOf('\n  }\n', i) + 5); };
     const bac = (cartes, priorites, chemin, plus) => {
       const m = changer(semaine(), {}, { ajouter: ['bras'] });
-      const c = { Priorite: P, JournalSeances: J, Routines: R, Modele: window.THModele, Moteur, Profil: window.THProfil, seance: null, voileOuvert: null, routines: cartes.bras ? m.routines : semaine(), $: () => null, fermerVoile() {}, ouvrirVoile() {},
+      const c = { Priorite: P, JournalSeances: J, Routines: R, Modele: window.THModele, MaPriorite: require('../../v2/js/ma-priorite.js'), racine: { THCibles: require('../../v2/js/construction-par-cibles.js') }, Moteur, Profil: window.THProfil, seance: null, voileOuvert: null, routines: cartes.bras ? m.routines : semaine(), $: () => null, fermerVoile() {}, ouvrirVoile() {},
         profil: { priorites, cartes_semaine: { ta_priorite_muscles: cartes.bras ? Object.assign({}, cartes, { bras: m.etat.bras }) : cartes } }, jourDuJour: () => '2026-12-26', entreeDuProgramme: () => entree(plus),
         faitsDeLaPriorite: () => faits(), prioriteEnCours: () => chemin || null, dureeEnMinutesDe: () => 30, lignesDesSeances: (s) => s, ecrituresDe: (s) => s.map((x) => ({ rt: { nom: x.routine_id, exercices: [] }, voulues: x.voulues })),
         Rendu: { rendreFeuilleDePriorite: (_, v) => { c.vue = v; } }, ecrireLaPriorite: (champs, t, texte, cartes) => { c.ecrit = { champs, muscles: cartes.ta_priorite_muscles, texte }; } };
       c.reponsesDesCartes = () => c.profil.cartes_semaine; c.routinesDuProgramme = () => ({ routines: c.routines }); c.tractionsVues = () => true; c.nombreDeTractions = () => 1; c.meilleurDeTractions = () => 1; c.ouvrirPrioritesProfil = () => {};
       vm.createContext(c);
-      vm.runInContext(['musclesEnCours', 'avecLaReponse', 'finirLaSeanceDAbord', 'estUnMuscle', 'dossierDeLaPriorite', 'musclesQuiChangent', 'poserLesMuscles', 'phraseDesManques', 'plusLongue', 'tempsDeLaPriorite', 'nomsDesSeances', 'rendreLaPrioriteAffichee', 'ouvrirLesMuscles', 'ouvrirLArretDeLaPriorite', 'ouvrirLaPriorite', 'prioritesAvecLesTractions'].map(f2).join('\n'), c);
+      vm.runInContext(['musclesEnCours', 'avecLaReponse', 'finirLaSeanceDAbord', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'phraseDeLaBarre', 'dossierDeLaPriorite', 'musclesQuiChangent', 'poserLesMuscles', 'phraseDesManques', 'plusLongue', 'tempsDeLaPriorite', 'nomsDesSeances', 'rendreLaPrioriteAffichee', 'ouvrirLesMuscles', 'ouvrirLArretDeLaPriorite', 'ouvrirLaPriorite', 'prioritesAvecLesTractions'].map(f2).join('\n'), c);
       return c;
     };
     test('⚠️ DISCRIMINANT R130-1 — arrêter Bras ne propose pas Dos, refusé plus tôt ; « Valider » au Profil, si', () => {
@@ -483,7 +483,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
       expect(c.ecrit.champs.priorites).toEqual(['dos']);
       expect(c.ecrit.muscles).toEqual({ dos: { non: 'Mon programme' } });
       vm.runInContext("ouvrirLesMuscles(['bras', 'dos'])", c);
-      expect(c.vue.titre).toBe('Dos en priorité');
+      expect(c.vue.titre).toBe('Ma priorité\u00a0: dos');
     });
     test('⚠️ DISCRIMINANT R130-2 — un « Pas maintenant » reste noté quand les tractions s’arrêtent', () => {
       const c = bac({ dos: { non: 'Mon programme' } }, ['tractions', 'dos'], { ops: [], cedees: [] });
@@ -491,19 +491,19 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
       c.vue.surOui();
       expect(c.ecrit.muscles).toEqual({ dos: { non: 'Mon programme' } });
     });
-    const NON = { non: 'Mon programme' }, SECHE = 'Bras\u00a0: en sèche, le coach garde tes séries et n’en ajoute pas.';
+    const NON = { non: 'Mon programme' }, SECHE = 'Bras\u00a0: en sèche, je garde tes séries et je n’en ajoute pas. Quand ta sèche est finie, je te montre ce que je peux ajouter.';
     // « Mollets » n'est travaillé par aucune séance et le catalogue du test n'a aucun exercice pour lui : la règle le refuse.
     test('⚠️ DISCRIMINANT R130-4 — en sèche : la feuille s’ouvre et dit pourquoi rien ne s’ajoute', () => {
       const c = bac({ bras: undefined }, ['bras'], null, { phase: 'seche' });
       c.routines = semaine(); c.profil.cartes_semaine.ta_priorite_muscles = { bras: NON };
       vm.runInContext("ouvrirLesMuscles(['bras'])", c);
-      expect([c.vue.titre, c.vue.aide, c.vue.oui, c.vue.non]).toEqual(['Bras en priorité', SECHE, undefined, 'Fermer']);
+      expect([c.vue.titre, c.vue.aide, c.vue.oui, c.vue.non]).toEqual(['Ma priorité\u00a0: bras', SECHE, undefined, 'Fermer']);
     });
     test('⚠️ DISCRIMINANT R130-4 — deux muscles, un seul servi : le titre et « Fait » ne nomment que lui, l’autre a sa raison et reste noté', () => {
       const c = bac({ dos: NON, mollets: NON }, ['dos', 'mollets']);
       vm.runInContext("ouvrirLesMuscles(['dos', 'mollets'])", c);
-      expect(c.vue.titre).toBe('Dos en priorité');
-      expect(c.vue.note).toMatch(/^Mollets\u00a0: le coach/);
+      expect(c.vue.titre).toBe('Ma priorité\u00a0: dos');
+      expect(c.vue.note).toMatch(/^Mollets\u00a0: je n’ai pas/);
       c.vue.surOui();
       expect(c.ecrit.texte).toMatch(/^Fait\u00a0: Dos en priorité dans /);
       expect([c.ecrit.champs.priorites, c.ecrit.muscles.mollets, c.ecrit.muscles.dos.ops.length > 0]).toEqual([['dos', 'mollets'], NON, true]);
@@ -511,7 +511,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
     test('⚠️ DISCRIMINANT R130-4 — tractions et un muscle refusé : le titre ne nomme que les tractions, la note dit pourquoi', () => {
       const c = bac({ mollets: NON }, ['tractions', 'mollets']);
       vm.runInContext("ouvrirLaPriorite(null, true, ['tractions', 'mollets'])", c);
-      expect([c.vue.titre, /^Mollets\u00a0: le coach/.test(c.vue.note)]).toEqual(['Tractions en priorité', true]);
+      expect([c.vue.titre, /^Mollets\u00a0: je n’ai pas/.test(c.vue.note)]).toEqual(['Ma priorité\u00a0: tractions', true]);
     });
     test('un muscle sort, celui qui le remplace ne peut pas être servi : rien n’est annoncé pour lui, et il reste noté', () => {
       const c = bac({ bras: true }, ['bras']);

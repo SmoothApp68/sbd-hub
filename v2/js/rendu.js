@@ -10222,7 +10222,7 @@
     vider(cible);
     cible.appendChild(el('h1', 'rl-titre', vue.titre));
     vue.parties.forEach(function (p) {
-      cible.appendChild(el('h2', 'pt-partie', p.titre));
+      if (!vue.seule) cible.appendChild(el('h2', 'pt-partie', p.titre));   // seule, la page porte déjà son nom
       if (p.point) {   // le point des 8 semaines, tant qu'il n'a pas sa réponse
         var point = el('div', 'pt-faits');
         point.appendChild(el('p', 'pt-point', p.point.texte));

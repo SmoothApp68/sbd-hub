@@ -16,6 +16,7 @@
   var TRACTIONS = 'tractions', LIMITE = 8;
   var TITRE = 'Ma priorité';
   var AIDE = 'Choisis-en un ou deux, dont un seul exercice.';
+  var UN_SEUL = 'Un seul exercice à la fois\u00a0: retires-en un en haut.';
   var REFUS = 'Deux au plus\u00a0: retires-en un en haut.';
   var INCONNU = 'Je ne sais pas encore le mettre en priorité.';
   var LEUR_MUSCLE = 'Pour ceux-là, je mets leur muscle en priorité.';
@@ -127,11 +128,16 @@
   function rien(etat) { return Object.assign({}, etat, { liste: [], refus: false }); }
   function taper(etat, texte) { return Object.assign({}, etat, { texte: texte, refus: false }); }
 
+  // Des comptes portent encore deux exercices (squat et couché, tractions et une barre) : c'est à la personne de dire lequel elle garde.
+  function trop(choisies) { return liste(choisies).filter(Profil().estUnExercicePrioritaire).length > 1; }
+  // « Ma priorité : couché », partout où l'app nomme ce qui est choisi.
+  function titre(cles) { return TITRE + (liste(cles).length ? '\u00a0: ' + liste(cles).map(enMinuscule).join(', ') : ''); }
+  function enMinuscule(cle) { var n = Profil().libelleDePriorite(cle); return n.charAt(0).toLowerCase() + n.slice(1); }
   // `f` : `{ objectif, phase, anciennete (ce que lit `Profil.estDebutant`), but: son nom, sansBarre, tractionsFinies, catalogue (indexé), exercices, alias, seances: { slug: nombre },
   // faits: { cle: « 100 kg × 4, 3 séances par semaine » }, frequences: { cle: séances par semaine } }`.
   function vueDe(etat, f) {
     var resultats = chercher(etat.texte, f, etat);
-    return { titre: TITRE, aide: AIDE, texte: etat.texte, refus: etat.refus ? REFUS : null,
+    return { titre: TITRE, aide: AIDE, texte: etat.texte, refus: trop(etat.liste) ? UN_SEUL : etat.refus ? REFUS : null,
              choisis: liste(etat.liste).map(function (c) { return { cle: c, libelle: Profil().libelleDePriorite(c) }; }),
              resultats: resultats, familles: resultats ? [] : Modele().specialiteDe(f.objectif).famillesDePriorite.filter(function (c) { return !!FAMILLES[c]; }).map(function (c) { return famille(c, f, etat); }),
              rien: { libelle: 'Rien en particulier', sous: 'Mon programme reste équilibré', choisi: Array.isArray(etat.liste) && !etat.liste.length } };
@@ -142,7 +148,7 @@
     return [serie, frequence + (frequence > 1 ? ' séances par semaine' : ' séance par semaine')].filter(Boolean).join(', ');
   }
 
-  var api = { AIDE: AIDE, vueDe: vueDe, etatDepart: etatDepart, toucher: toucher, deplier: deplier, rien: rien, taper: taper, zoneDeLExercice: zoneDeLExercice, fait: fait };
+  var api = { AIDE: AIDE, titre: titre, enMinuscule: enMinuscule, trop: trop, vueDe: vueDe, etatDepart: etatDepart, toucher: toucher, deplier: deplier, rien: rien, taper: taper, zoneDeLExercice: zoneDeLExercice, fait: fait };
   racine.THMaPriorite = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

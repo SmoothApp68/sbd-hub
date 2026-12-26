@@ -303,11 +303,12 @@
   }
   // Les séries directes d'un groupe affiché, telles que la personne les compte dans sa semaine.
   function seriesDirectes(rts, cle, cat) {
+    return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) { return b + (travaille(l.exercise_slug, cle, cat) ? Number(l.series) || 0 : 0); }, a); }, 0);
+  }
+  // Cet exercice sert-il cette priorité ? Une zone : elle est son muscle principal ; une barre : elle et ses variantes.
+  function travaille(slug, cle, cat) {
     var z = racine.THSemaine.ZONES.filter(function (x) { return x.cle === cle; })[0];
-    if (!z) return rts.reduce(function (a, rt) { return a + liste(rt.exercices).reduce(function (b, l) { return b + (racine.THGenerateur.familleDeBarre(l.exercise_slug, cat) === cle ? Number(l.series) || 0 : 0); }, 0); }, 0);   // une barre : elle et ses variantes
-    return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) {
-      return b + (liste((cat[l.exercise_slug] || {}).muscles_primaires).some(function (m) { return z.muscles.indexOf(m) >= 0; }) ? Number(l.series) || 0 : 0);
-    }, a); }, 0);
+    return z ? liste((cat[slug] || {}).muscles_primaires).some(function (m) { return z.muscles.indexOf(m) >= 0; }) : racine.THGenerateur.familleDeBarre(slug, cat) === cle;
   }
 
   // ── L'ASSISTANCE (24/12/2026, B11-4) ──────────────────────────────────────────────────────────────────────────────────────
@@ -1005,7 +1006,7 @@
     equilibrerLaSemaine: equilibrerLaSemaine,
     servirLeRepereBas: servirLeRepereBas, ordonnerLesSeances: ordonnerLesSeances,
     remplir: remplir,
-    servirLesPriorites: servirLesPriorites, clesServies: clesServies, refusDeLaBarre: refusDeLaBarre, servirLAssistance: servirLAssistance, choisisPar: choisisPar,
+    servirLesPriorites: servirLesPriorites, clesServies: clesServies, refusDeLaBarre: refusDeLaBarre, travaille: travaille, servirLAssistance: servirLAssistance, choisisPar: choisisPar,
     unExerciceExiste: unExerciceExiste, seriesDirectes: seriesDirectes,
     degatDeLaCoupe: degatDeLaCoupe,
     ecartsDe: ecartsDe, seriesParGroupe: seriesParGroupe,

@@ -23,6 +23,7 @@ const Profil = require('../../v2/js/profil.js');
 require('../../v2/js/generateur.js');
 require('../../v2/js/moteur.js');            // 190 — le pas de la barre (`Moteur.pasDeLaBarre`) : la charge de départ le lit
 require('../../v2/js/autre-sport.js');
+require('../../v2/js/ma-priorite.js');
 const Q = require('../../v2/js/questionnaire.js');
 const FIXTURE = require('./fixtures/cas-51-1-peu-de-temps.json');
 
@@ -490,18 +491,6 @@ describe('60-2a — les réponses de départ sont ce qui est DÉJÀ en base', ()
   });
 });
 
-describe('60-2a — les priorités : deux au plus, « Pas de priorité » vide la liste', () => {
-  test('toucher ajoute, retoucher retire', () => {
-    expect(Q.basculerPriorite(null, 'dos')).toEqual(['dos']);
-    expect(Q.basculerPriorite(['dos'], 'jambes')).toEqual(['dos', 'jambes']);
-    expect(Q.basculerPriorite(['dos', 'jambes'], 'dos')).toEqual(['jambes']);
-  });
-  test('la troisième est sans effet ; trois déjà là se retirent une à une', () => {
-    expect(Q.basculerPriorite(['dos', 'jambes'], 'tronc')).toEqual(['dos', 'jambes']);
-    expect(Q.basculerPriorite(['dos', 'jambes', 'bras'], 'bras')).toEqual(['dos', 'jambes']);
-  });
-});
-
 describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts décidés le 07/10)', () => {
   const vue = (id, etat) => Q.vueDe(id, Object.assign({ rep: Q.reponsesInitiales({}, {}), aDesSeances: true, faits: null }, etat || {}));
   const blocs = (v, type) => v.blocs.filter((b) => b.type === type);
@@ -650,29 +639,13 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     expect(v.bouton.actif).toBe(false);
   });
 
-  test('priorités : « 2 au plus. » — et EN SÈCHE, la phrase du coach', () => {
-    const rep = (phase) => Object.assign(Q.reponsesInitiales({}, {}), { phase });
-    expect(vue('priorites', { rep: rep('maintien') }).voix).toBe('2 au plus.');
-    expect(vue('priorites', { rep: rep(null) }).voix).toBe('2 au plus.');
-    expect(vue('priorites', { rep: rep('seche') }).voix).toBe(
-      'En sèche, je garde surtout tes charges : une priorité musculaire attendra ta prochaine prise de masse. Un exercice prioritaire, oui.');
-    expect(JSON.stringify(vue('priorites'))).not.toMatch(/fin de chaque bloc/);
-  });
-
-  test('priorités : cinq exercices, six muscles dans l’ordre du radar, « Pas de priorité » ; « Continuer » actif', () => {
+  // 26/12/2026 — le même écran qu'au Profil (`v2-ma-priorite`) : le questionnaire n'en porte que la question.
+  test('priorités : la question, puis l’écran « Ma priorité » ; « Continuer » actif ; la liste choisie devient la réponse', () => {
     const v = vue('priorites');
-    const puces = blocs(v, 'puces');
-    expect(puces[0].options.map((o) => o.libelle)).toEqual(['Squat', 'Couché', 'Soulevé', 'Militaire', 'Tractions']);
-    expect(puces[1].options.map((o) => o.cle)).toEqual(Periode.ORDRE);
-    expect(puces[2].options).toEqual([{ cle: 'aucune', libelle: 'Pas de priorité' }]);
+    expect([v.titre, v.voix, v.blocs]).toEqual(['Où veux-tu progresser en priorité ?', 'Choisis-en un ou deux, dont un seul exercice.', [{ type: 'ma-priorite' }]]);
     expect(v.bouton.actif).toBe(true);
-  });
-
-  test('priorités : « Pas de priorité » est coché quand la réponse est `[]`, et seulement alors', () => {
-    const cochee = (priorites) => blocs(vue('priorites', { rep: Object.assign(Q.reponsesInitiales({}, {}), { priorites }) }), 'puces')[2].valeurs;
-    expect(cochee([])).toEqual(['aucune']);
-    expect(cochee(null)).toEqual([]);
-    expect(cochee(['dos'])).toEqual([]);
+    expect(Q.appliquerChoix({ priorites: null }, 'priorites', ['dos']).priorites).toEqual(['dos']);
+    expect(Q.appliquerChoix({ priorites: ['dos'] }, 'priorites', []).priorites).toEqual([]);
   });
 
   test('temps : la durée habituelle est MONTRÉE ; les quatre réponses, sous-lignes au futur ; la durée visée ouvre le Profil', () => {

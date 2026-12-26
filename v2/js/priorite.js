@@ -223,7 +223,7 @@
       var s = seances.filter(function (x) { return x.routine_id === rt.id; })[0];
       return { exercices: liste(s ? s.voulues : rt.exercices).map(function (e) { return { exercise_slug: e.exercise_slug, series: deTravail(e).length }; }) };
     });
-    var exemptes = racine.THGenerateur.exemptsDesPriorites(Object.keys(f.catalogue), f.priorites, f.catalogue).concat(AIDES, [TRACTIONS, NEGATIVE]);
+    var exemptes = racine.THGenerateur.protegesDesPriorites(Object.keys(f.catalogue), f.priorites, f.catalogue).concat(AIDES, [TRACTIONS, NEGATIVE]);
     seances.forEach(function (s) {
       var rt = routines.filter(function (r) { return r.id === s.routine_id; })[0], rang = routines.indexOf(rt);
       // Une séance qui débordait déjà ne se répare pas ici : elle ne doit pas grandir.
@@ -296,7 +296,7 @@
     var lignes = routines.map(function (rt, r) {
       return { r: r, exercices: liste(rt.exercices).map(function (e, i) {
         var travail = deTravail(e), grosses = travail.filter(function (s) { return Modele().estTravailHorsRecul(s); }).length, lourde = G.estBarreLourde(e.exercise_slug, cat);
-        return { exercise_slug: e.exercise_slug, series: grosses, reculs: travail.length - grosses, i: i, role: lourde ? 'P' : 'S', lourd: lourde, motif: G.MOTIFS.charniere.indexOf(e.exercise_slug) >= 0 ? 'charniere' : null,
+        return { exercise_slug: e.exercise_slug, series: grosses, reculs: travail.length - grosses, i: i, reps: Math.min.apply(null, travail.map(function (s) { return Number(s.reps) || 99; })), role: lourde ? 'P' : 'S', lourd: lourde, motif: G.MOTIFS.charniere.indexOf(e.exercise_slug) >= 0 ? 'charniere' : null,
                  entretien: liste(f.dosees).indexOf(e.exercise_slug) >= 0 };
       }) };
     });
@@ -357,7 +357,7 @@
     // Un « Pas maintenant » de ce programme reste noté, quel que soit le geste ; un muscle que la règle n'a pas pu servir l'est aussi. « Servi » se lit dans `servis`, jamais ici.
     var laisses = {};
     musclesSansEffet(cartes, f.dossier).filter(function (z) { return sortent.indexOf(z) < 0; }).forEach(function (z) { laisses[z] = cartes[CARTE_MUSCLES][z]; });
-    manques.forEach(function (x) { laisses[x.zone] = { non: f.dossier }; });
+    manques.forEach(function (x) { laisses[x.zone] = x.cause === 'seche' ? { non: f.dossier, attend: 'seche' } : { non: f.dossier }; });
     if (Object.keys(laisses).length) c = ecrire(c, Object.assign(laisses, c[CARTE_MUSCLES]));
     return { routines: rts, cartes: c, servis: servis, manques: manques };
   }
@@ -366,7 +366,7 @@
   // Rend `{ zone: { le, n, ops } }`, sans les muscles qui n'ont rien reçu.
   function journalDuProgramme(seances, zones, f) {
     // L'ordre où la construction les sert (`Cibles.servirLesPriorites`), jamais celui du profil : une place neuve est au premier servi.
-    var etat = {}, servies = Semaine().ZONES.map(function (z) { return z.cle; }).filter(function (z) { return liste(zones).indexOf(z) >= 0; });
+    var etat = {}, servies = racine.THCibles.clesServies(zones);
     servies.forEach(function (z, k) {
       var ajoutees = 0, ops = [];
       liste(seances).forEach(function (se) {
@@ -486,6 +486,33 @@
     var series = c.series + ' séries par semaine' + (c.avant !== c.series ? ', contre ' + c.avant + ' avant' : '');
     return semaines + ' semaines avec ' + c.nom + ' en priorité\u00a0: ' + (c.compte ? c.compte.charAt(0).toLowerCase() + c.compte.slice(1) + ', avec ' : '') + series + '.';
   }
+  // `c` (une barre) : `{ nom, etat, valeur }`, ce que `Point` lit d'elle (`etat` null : pas assez de séances pour comparer). Pas montée : le coach conseille de retirer ce qu'il avait
+  // ajouté, sans dire que ces séries n'ont servi à rien (huit semaines ne le prouvent pas).
+  function pointDeLaBarre(c, semaines) {
+    var tete = semaines + ' semaines avec ton ' + c.nom + ' en priorité\u00a0: ';
+    if (!c.etat) return tete + 'pas assez de séries lourdes pour comparer.';
+    return tete + (c.etat === 'avance' ? 'ta série lourde a monté, ' + c.valeur + '.' : 'ta série lourde n’a pas encore monté, ' + c.valeur + '. Je te conseille de retirer les séries en plus et de garder le reste.');
+  }
+  // Ce que la feuille d'une barre ajoute : ce qui ne bouge pas, et quand on regarde. `autres` : les autres gros mouvements des séances. Aucun kilo promis.
+  function phraseDeLaBarre(nom, autres, semaines) {
+    var garde = liste(autres).length ? 'Ton ' + autres.join(' et ton ') + (autres.length > 1 ? ' gardent toutes leurs séries. ' : ' garde toutes ses séries. ') : '';
+    return garde + 'Dans ' + semaines + ' semaines, je regarde avec toi si ton ' + nom + ' a monté.';
+  }
+  // LE CHOIX GARDÉ, SES SÉANCES PLUS TARD : `{ non: dossier, attend: 'seche' | 'seance' }`. La raison finie, l'accueil montre ce qu'on peut ajouter, une fois.
+  function enAttente(cartes, priorites, finies) {
+    var c = possede(cartes, CARTE_MUSCLES) && cartes[CARTE_MUSCLES] ? cartes[CARTE_MUSCLES] : {};
+    return liste(priorites).filter(function (z) { return !!c[z] && liste(finies).indexOf(c[z].attend) >= 0; });
+  }
+  // Répondu : un muscle ou une barre redevient un choix sans effet ; les tractions, dont l'état vit dans leur propre réponse, sortent d'ici.
+  function sansAttente(cartes, cles) {
+    var etat = Object.assign({}, cartes[CARTE_MUSCLES]), sortie = Object.assign({}, cartes);
+    liste(cles).forEach(function (z) { if (z === TRACTIONS) delete etat[z]; else etat[z] = { non: etat[z].non }; });
+    sortie[CARTE_MUSCLES] = etat;
+    return sortie;
+  }
+  function faitDeLAttente(noms, seche) {
+    return (seche ? 'Ta sèche est finie. ' : 'Ta séance est finie. ') + 'Tu avais choisi ' + Modele().enumerer(noms) + ' en priorité\u00a0: tu veux voir tes séances avec\u00a0?';
+  }
   // Le bouton qui garde tout comme c'est.
   function continuer(n) { var e = prochaineEtape(n); return e === null ? 'Garder ces séances' : e === 1 ? 'Continuer' : 'Continuer vers ' + e; }
   var MANQUES = {
@@ -507,11 +534,14 @@
     return tete + temps;
   }
   var MANQUES_DU_MUSCLE = {
-    seche: 'en sèche, le coach garde tes séries et n’en ajoute pas.',
-    plein: 'ta semaine en compte déjà beaucoup, le coach n’ajoute pas de série.',
-    materiel: 'le coach n’a pas trouvé d’exercice à ajouter avec ton matériel.',
-    complet: 'tes séances sont déjà pleines, le coach n’ajoute rien.',
-    equilibre: 'le coach n’ajoute rien, le reste de ta semaine n’aurait plus tenu.'
+    seche: 'en sèche, je garde tes séries et je n’en ajoute pas. Quand ta sèche est finie, je te montre ce que je peux ajouter.',
+    plein: 'ta semaine en compte déjà beaucoup, je n’ajoute pas de série.',
+    materiel: 'je n’ai pas trouvé d’exercice à ajouter avec ton matériel.',
+    complet: 'tes séances sont déjà pleines, je n’ajoute rien.',
+    equilibre: 'je n’ajoute rien, le reste de ta semaine n’aurait plus tenu.',
+    but: 'avec ton but, je mets en priorité le muscle, pas la barre.',
+    debutant: 'au début, tes barres montent déjà à chaque séance, je garde ton choix sans ajouter de série.',
+    absente: 'aucune de tes séances n’en contient. Mets-la d’abord dans une séance.'
   };
   // `manques` : `[{ nom, cause }]`.
   function phraseDesManques(manques) {
@@ -536,7 +566,7 @@
     meilleur: meilleur, tient: tient, lestees: lestees, vuEnSeance: vuEnSeance, prochaineEtape: prochaineEtape, repsDuJour: repsDuJour, recette: recette,
     changements: changements, muscles: muscles, journalDuProgramme: journalDuProgramme,
     prochainEssai: prochainEssai, essaiOuvert: essaiOuvert, essaiRate: essaiRate, descentes: descentes, faitDesDescentes: faitDesDescentes, joursDuChemin: joursDuChemin,
-    pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,
+    pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, pointDeLaBarre: pointDeLaBarre, phraseDeLaBarre: phraseDeLaBarre, enAttente: enAttente, sansAttente: sansAttente, faitDeLAttente: faitDeLAttente, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,
     musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,
     faitDeLaCarte: faitDeLaCarte, phraseDuTemps: phraseDuTemps, ligneDuProgramme: ligneDuProgramme, etapes: etapes
   };

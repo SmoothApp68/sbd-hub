@@ -181,13 +181,11 @@
       var plusTard = [].concat.apply([], (prise < 0 ? apres : apres.slice(0, prise + 1)).map(comptes)).filter(function (x) { return x.s === m.s; });
       var attendu = plusTard.length ? plusTard[plusTard.length - 1].a : m.a;
       var i = prise >= 0 ? -1 : ex.findIndex(function (e) { return e.exercise_slug === m.s && deTravail(e).length === attendu; });
-      if (i >= 0) ex[i] = defaireUnCompte(ex[i], m, rendreLaSerie);
-      else {
-        var g = gardees.filter(function (x) { return x.e.exercise_slug === m.s && deTravail(x.e).length === attendu; })[0];
-        if (!g) return;
-        g.e = defaireUnCompte(g.e, m, function (x) { return x; });
-      }
-      plusTard.forEach(function (x) { x.de += m.de - m.a; x.a += m.de - m.a; });
+      var g = i >= 0 ? null : gardees.filter(function (x) { return x.e.exercise_slug === m.s && deTravail(x.e).length === attendu; })[0];
+      if (i < 0 && !g) return;
+      var restent = decaler(m, plusTard, i >= 0 ? ex[i] : g.e);
+      if (g) g.e = defaireUnCompte(g.e, m, restent, function (x) { return x; });
+      else ex[i] = defaireUnCompte(ex[i], m, restent, rendreLaSerie);
     });
     liste(op.reps).forEach(function (x) {
       var i = ex.findIndex(function (e) { return e.exercise_slug === x.s && rendreLesReps(e, x) !== e; });   // une ligne changée, une ligne rendue
@@ -201,14 +199,29 @@
     var autres = function (x) { return x.s !== slug; };
     journaux.forEach(function (o) { ['monte', 'moins', 'reps'].forEach(function (c) { if (o[c]) o[c] = liste(o[c]).filter(autres); }); });
   }
-  // Un compte de séries revient à ce qu'il était : les séries ajoutées partent, les séries retirées reviennent à leur place. `poser` : la forme d'une série rendue (en service, ou gardée au journal).
-  function defaireUnCompte(e, m, poser) {
-    if (m.a > m.de) return sansLesDernieres(e, m.a - m.de);
+  // `m` se défait sous des changements suivants (`plusTard`, écrits sur place) : leurs comptes se décalent, et la place des séries qu'ils gardent. Une série que `m` avait ajoutée et qu'un
+  // suivant a déjà retirée sort de ce qu'il garde, jamais de la ligne. Rend le nombre de séries ajoutées encore sur la ligne.
+  function decaler(m, plusTard, e) {
+    var chauffes = liste(e.series).length - deTravail(e).length, n = Math.max(0, m.a - m.de), debut = chauffes + Math.min(m.a, m.de), rendues = Math.max(0, m.de - m.a);
+    plusTard.forEach(function (x) {
+      var fin = debut + n, gardees = liste(x.series), siennes = gardees.filter(function (s) { return s.i < debut || s.i >= fin; });
+      x.de += rendues - n;
+      if (x.series) x.series = siennes.map(function (s) { return s.i < debut ? s : Object.assign({}, s, { i: s.i + rendues - n }); });
+      n -= gardees.length - siennes.length;
+      x.a += rendues - n;
+    });
+    return n;
+  }
+  // Un compte de séries revient à ce qu'il était : les séries ajoutées partent (`restent` : celles que personne n'a retirées depuis), les séries retirées reviennent à leur place.
+  // `poser` : la forme d'une série rendue (en service, ou gardée au journal).
+  function defaireUnCompte(e, m, restent, poser) {
+    if (m.a > m.de) return sansLesDernieres(e, restent);
     var series = liste(e.series).slice();
     liste(m.series).slice().reverse().forEach(function (x) { series.splice(Math.min(x.i, series.length), 0, poser(x.e)); });
     return Object.assign({}, e, { series: series });
   }
   function sansLesDernieres(e, n) {
+    if (!n) return e;
     var a = deTravail(e).length, r = a > n ? Routines().retraitDeSeries({ exercices: [e] }, [{ exercise_slug: e.exercise_slug, de: a, a: a - n }]) : null;
     return r ? Object.assign({}, e, { series: r[0].series }) : e;
   }

@@ -101,3 +101,18 @@ describe('26/12/2026 — un exercice posé au milieu d’une séance (« Où ça
     expect(J.touche(c, 'b', 'squat_avant')).toBe(false);
   });
 });
+test('⚠️ DISCRIMINANT — une série ajoutée par l’un et déjà retirée par le suivant ne se retire pas deux fois ; chaque série rendue garde sa place', () => {
+  const reps = (rts) => rts[0].exercices[0].series.map((s) => s.reps_visees), garde = (i, r) => ({ i, e: { type_serie: 'travail', reps_visees: r } });
+  const avec = (...l) => [{ id: 'a', nom: 'a', exercices: R.renumeroter([{ exercise_slug: 'curl_barre', groupe_superset: null, note: null, zone: null, repos_cible_s: 90, series: l.map(serie) }]) }];
+  const cartes = (un, deux) => ({ autre_sport: { sport: 'trail', ops: [Object.assign(J.nouvelOp('a', 1), un)] }, ta_priorite_muscles: { dos: { le: 'j', ops: [Object.assign(J.nouvelOp('a', 2), deux)] } } });
+  const fin = (rts, c, ...qui) => qui.reduce((x, q) => J.arreter(x.routines, x.cartes, q), { routines: rts, cartes: c });
+  // 12, 10, 8 : l'un ajoute deux séries (3 à 5), l'autre en retire trois (5 à 2).
+  const ajout = () => cartes({ monte: [{ s: 'curl_barre', de: 3, a: 5 }] }, { moins: [{ s: 'curl_barre', de: 5, a: 2, series: [garde(4, 8), garde(3, 8), garde(2, 8)] }] });
+  // 12, 10, 8, 6 : l'un en retire deux (4 à 2), l'autre en ajoute une puis la reprend.
+  const retrait = () => cartes({ moins: [{ s: 'curl_barre', de: 4, a: 2, series: [garde(3, 6), garde(2, 8)] }] }, { monte: [{ s: 'curl_barre', de: 2, a: 3 }], moins: [{ s: 'curl_barre', de: 3, a: 2, series: [garde(2, 10)] }] });
+  [['sport', 'muscle:dos'], ['muscle:dos', 'sport']].forEach((ordre) => {
+    expect(fin(avec(12, 10), ajout(), ...ordre).routines[0].exercices[0].series.length).toBe(3);
+    expect(reps(fin(avec(12, 10), ajout(), ...ordre).routines).slice(2)).toEqual([8]);
+    expect(reps(fin(avec(12, 10), retrait(), ...ordre).routines).slice(2)).toEqual([8, 6]);
+  });
+});

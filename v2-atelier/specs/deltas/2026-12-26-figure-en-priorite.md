@@ -15,6 +15,8 @@ Complète : MOTEUR-PROGRESSION-V2.md (§9.17). Suite de `2026-12-26-ma-priorite.
 
 Le choix vit dans `figure_visee` (colonne existante) ; `Profil.choixDe` le réunit aux priorités, `Profil.champsDuChoix` le range. Le journal est celui des muscles (`muscle:<figure>`). Aucune migration.
 7. **Ses séances le font déjà.** Rien ne change, la feuille le dit, et la figure est suivie quand même : un changement vide au journal (`Figure.changements`). Sinon la suite ne viendrait jamais. Une figure choisie à la place des tractions passe par là : ses séances restent les mêmes.
+8. **Le journal** (`2026-12-26-un-seul-journal.md`) : une série ajoutée par un « oui » et déjà retirée par le suivant ne se retire pas deux fois, et chaque série gardée suit sa place (`decaler`). Sur 20 000 suites tirées au hasard, 2 rendent deux séries dans l'autre ordre, aucune n'en perd.
+9. **Une feuille qui s'ouvre, se ferme ou passe à l'étape d'après** attend un nouveau toucher (`montrerLaFeuille`, `attendreUnNouveauToucher`), dans toute l'app.
 
 ## Qui n'en a pas
 65 ans et plus, ou rythme Prudent : aucune figure proposée, aucun texte n'en parle. Pas de barre de traction : la ligne le dit. En but Calisthénie, une figure servie par la construction n'a pas de journal : pas de seconde dose, et pas de ligne « Ma priorité ». En choisir une autre propose de refaire le programme ; rien ne se pose par-dessus.

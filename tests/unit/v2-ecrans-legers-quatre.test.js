@@ -26,6 +26,13 @@ describe('les records à la vue', () => {
     expect([r[0], r[4]]).toEqual(['195x1', '140x12']);
     expect(r.map(parseFloat)).toEqual(r.map(parseFloat).sort((a, b) => b - a));
   });
+  test('refait plus tard à la même charge : le record garde le jour de la première fois, dans les deux sens de lecture', () => {
+    const dates = { a: '2026-01-16', b: '2026-12-14' };
+    const serie = (id) => ({ id, exercise_slug: 'squat', charge_kg: 100, reps: 5, type_serie: 'travail', validee_a: dates[id] });
+    [['a', 'b'], ['b', 'a']].forEach((ordre) => {
+      expect(Modele.tableParReps(ordre.map(serie), 'charge_reps', (x) => dates[x.id])[0].date).toBe('2026-01-16');
+    });
+  });
   test('aucune série : rien', () => { expect(vus([])).toEqual([]); });
 });
 
@@ -57,6 +64,14 @@ describe('la page d’un exercice', () => {
     c.querySelector('.objectif-changer').click();
     expect(pose).toBe(1);
     expect(c.querySelector('.exo-comparer')).toBeNull();
+  });
+});
+
+describe('Mes records, les mots', () => {
+  test.each([[100, 'le plus lourd'], [-25, 'le moins d’aide']])('%s kg : « %s »', (kg, mot) => {
+    const c = document.createElement('div');
+    Rendu.rendrePageExercice(c, { nom: 'X', mesure: 'charge_reps', onglet: 'resume', annee: 2026, sousTitre: '', surOnglet: rien, teteRecords: {}, table: [L(8, kg)], historique: [] });
+    expect(c.querySelector('.exo-rec').children[1].textContent).toBe(mot);
   });
 });
 

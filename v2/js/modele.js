@@ -3900,7 +3900,9 @@
       var c = mesure === 'charge_reps' ? valeurNumerique(s, 'charge_kg') : 0;
       if (mesure === 'charge_reps' && c === null) return;
       var actuel = parReps[r];
-      if (!actuel || c > actuel.charge) parReps[r] = { reps: r, charge: c, date: quand(s) };
+      var le = quand(s);
+      // À charge égale, un record date du jour où il a été fait la PREMIÈRE fois, comme sa médaille ; les séries arrivent dans n'importe quel ordre.
+      if (!actuel || c > actuel.charge || (c === actuel.charge && le && (!actuel.date || new Date(le) < new Date(actuel.date)))) parReps[r] = { reps: r, charge: c, date: le };
     });
 
     var lignes = Object.keys(parReps)

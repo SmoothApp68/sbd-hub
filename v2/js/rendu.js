@@ -1112,7 +1112,7 @@
     vus.forEach(function (l, i) {
       var li = el('div', 'exo-rec');
       li.appendChild(el('b', 'num', M().chargeFois(l.charge, l.reps)));
-      li.appendChild(el('span', null, i ? '' : 'le plus lourd'));
+      li.appendChild(el('span', null, i ? '' : (l.charge < 0 ? 'le moins d\u2019aide' : 'le plus lourd')));
       li.appendChild(el('span', 'exo-rec-quand', jourDeLExo(l.date, vue.annee)));
       carte.appendChild(li);
     });
@@ -2683,8 +2683,9 @@
     var leg = el('div', 'bh-legende');
     leg.appendChild(el('span', null, '0'));
     leg.appendChild(el('i'));
-    // Le haut de l'échelle est une PARTIE dessinée (« Épaules » : les trois deltoïdes), pas une ligne de la liste : elle se nomme.
-    var haut = lecture.max > 0 ? lecture.parties.filter(function (p) { return p.series === lecture.max; })[0] : null;
+    // Le haut de l'échelle est une PARTIE dessinée (« Dos » sans les trapèzes) : elle se nomme avec la liste des muscles. Sur « Volume par muscle », le
+    // relevé dessous porte le même mot pour un groupe plus large, et un autre chiffre : le nombre seul.
+    var haut = vue.travailles && lecture.max > 0 ? lecture.parties.filter(function (p) { return p.series === lecture.max; })[0] : null;
     leg.appendChild(el('span', null, (haut ? haut.libelle + ' : ' : '') + nombreFr(lecture.max) + (lecture.max >= 2 ? ' séries' : ' série')));
     carte.appendChild(leg);
 

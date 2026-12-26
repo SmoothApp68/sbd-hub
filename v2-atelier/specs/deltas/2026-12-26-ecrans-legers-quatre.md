@@ -3,13 +3,14 @@
 Complète : ECRAN-SAISIE-V1.md
 
 Troisième lot. Maquette https://claude.ai/artifact/9Hs4yx7rTXrJsFmfFzP1eS, validée par Aurélien le 26/12/2026. Règle : `.claude/rules/ecrans-legers.md`.
-Aucun calcul, aucune consigne et aucun record ne change : seule la place des choses change.
+Aucune charge, aucune consigne et aucune médaille ne change : seule la place des choses change, et la date d'un record refait (plus bas).
 
 ## La page d'un exercice
 - Le chiffre, la courbe, puis une ligne « Dernière séance » (elle ouvre l'historique) et « Poser un objectif » tant qu'il n'y en a pas.
 - « Mes records » : cinq séries au plus (`Modele.recordsALaVue`). Une série qu'une autre dépasse, plus lourde et au moins aussi longue, ne s'y montre pas. Le reste est sous
   « Comparer à il y a 6 mois et 1 an » (ou « Rep par rep »), absent quand il n'y a rien à comparer.
 - « Rapporté à mon poids » et « Comment c'est calculé » s'ouvrent. Le trajet garde ses dates exactes (« du 30 juin au 22 déc. »), pas « en 6 mois » comme sur la maquette.
+- Un record refait à la même charge garde le jour de la première fois (`Modele.tableParReps`), comme sa médaille et comme le tableau « Comparer ».
 - L'historique : une séance, deux lignes (la date et la routine ; les séries de travail). Toucher ouvre la séance, où sont les chauffes.
 - Une date d'une autre année garde son année.
 
@@ -21,6 +22,7 @@ Aucun calcul, aucune consigne et aucun record ne change : seule la place des cho
 
 ## Volume par muscle
 - Le dessin, puis les huit groupes, à 0 compris (`Semaine.tousLesGroupes`). La liste des dix-huit muscles est partie : ils sont dans leur groupe, abducteurs compris.
+  La légende du dessin dit le nombre seul : le dessin du dos n'a pas les trapèzes, le groupe « Dos » si.
 - « Comparer deux périodes » (le radar et ses chiffres) est fermé.
 - Homme ou Femme : Réglages, « Moi », « Dessin du corps ». Toujours un choix de l'appareil ; sans choix, il suit « Sexe ».
 

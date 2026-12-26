@@ -1934,7 +1934,10 @@ const direLException = async (e) => {
   {
     const taille = page.viewportSize();
     await page.setViewportSize({ width: 360, height: 420 });
+    // Un clic refusé pendant l'arrivée d'un écran se rejoue après avoir fait défiler la page : la mesure d'avant n'y vaudrait plus.
+    const touchersRendus = () => jusqua('l’éditeur reprend les touchers', () => page.evaluate(() => !document.body.classList.contains('ecran-arrive')));
     await ouvrirExo(page, 0);
+    await touchersRendus();
     const hautDe = () => page.evaluate(() => Math.round(document.querySelector('#exos-routine [data-iexo="2"]').getBoundingClientRect().top));
     await page.evaluate(() => { const n = document.querySelector('#exos-routine .prog-exo[data-iexo="2"]'); window.scrollBy(0, n.getBoundingClientRect().top - 150); });
     const avant = await hautDe();
@@ -1948,7 +1951,7 @@ const direLException = async (e) => {
     const replie = await hautDe();
     ok('[R171-2] replié, son nom est toujours à l’écran', replie >= 0 && replie < 420, replie + ' px');
     // R171-3 — le second toucher d'un double toucher ne tombe pas sur ce qui vient de s'ouvrir.
-    await jusqua('l’éditeur reprend les touchers', async () => page.evaluate(() => !document.body.classList.contains('ecran-arrive')));
+    await touchersRendus();
     const second = await page.evaluate(() => {
       const n = document.querySelector('#exos-routine .prog-exo[data-iexo="2"]'), r = n.getBoundingClientRect();
       n.click();

@@ -97,7 +97,7 @@ describe('l’écran', () => {
     const r = Object.assign(Q.reponsesInitiales({}, {}), rep);
     const blocs = Q.blocsDInscription(Object.assign({ objectif: r.objectif, aDesRoutines: false }, o));
     window.THRendu.rendreQuestionnaire(c, Q.vueDe(id, { rep: r, court: true, blocs, premier: id === Q.BUT, textes: {}, erreurs: {} }),
-      { surChoix: () => {}, surContinuer: () => {}, surGeste: (k) => jeu.gestes.push(k), surSaisie: (k, t) => { jeu.saisies.push(t); return Q.lireChamp(k, t, Number, JOUR).erreur; } });
+      { maPriorite: () => ({ etat: window.THMaPriorite.etatDepart(null), lire: (e) => window.THMaPriorite.vueDe(e, { objectif: r.objectif, exercices: [], catalogue: {}, alias: [] }), gestes: window.THMaPriorite }), surChoix: () => {}, surContinuer: () => {}, surGeste: (k) => jeu.gestes.push(k), surSaisie: (k, t) => { jeu.saisies.push(t); return Q.lireChamp(k, t, Number, JOUR).erreur; } });
     return { c, jeu, barre: Array.from(c.querySelectorAll('.q-bloc')).map((b) => Array.from(b.children).map((i) => (i.className ? '#' : '-')).join('')).join(' ') };
   };
   test('la barre : un trait par écran, les blocs séparés', () => {

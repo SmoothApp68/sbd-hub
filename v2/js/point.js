@@ -75,6 +75,8 @@
   }
   // La fourchette de reps d'une série ; au-delà de la dernière, une de plus.
   function zoneDe(s) { var k = Moteur().zoneDesReps(s.reps); return k < 0 && nombre(s.reps) > 2 ? Moteur().ZONES.length : k; }
+  // Les séries aussi lourdes que `reps` : sa fourchette, ou plus lourd. « Ta série lourde a monté » ne se lit pas sur 10 reps. Sans `reps`, toutes.
+  function lourdes(series, reps) { var k = reps ? zoneDe({ reps: reps }) : Infinity; return liste(series).filter(function (s) { return zoneDe(s) <= k; }); }
   function parZone(series) {
     var z = {};
     series.forEach(function (s) { var k = zoneDe(s); if (!z[k]) z[k] = []; z[k].push(s); });
@@ -230,7 +232,7 @@
 
   var api = {
     CARTE: CARTE, PREFIXE: PREFIXE, SEMAINES: SEMAINES, JOURS_SUR_L_ACCUEIL: JOURS_SUR_L_ACCUEIL, JOURS_DE_LA_LIGNE: JOURS_DE_LA_LIGNE,
-    dernier: dernier, manquent: manquent, comparer: comparer, relire: relire, reponsesDuPoint: reponsesDuPoint, avecReponse: avecReponse, vuDe: vuDe, carteAMontrer: carteAMontrer, encoreSurLAccueil: encoreSurLAccueil, ligneAMontrer: ligneAMontrer,
+    dernier: dernier, manquent: manquent, comparer: comparer, lourdes: lourdes, relire: relire, reponsesDuPoint: reponsesDuPoint, avecReponse: avecReponse, vuDe: vuDe, carteAMontrer: carteAMontrer, encoreSurLAccueil: encoreSurLAccueil, ligneAMontrer: ligneAMontrer,
     compte: compte, faitDeLaCarte: faitDeLaCarte, ligne: ligne, aide: aide, valeurDite: valeurDite, raison: raison
   };
   racine.THPoint = api;

@@ -486,11 +486,18 @@
     var series = c.series + ' séries par semaine' + (c.avant !== c.series ? ', contre ' + c.avant + ' avant' : '');
     return semaines + ' semaines avec ' + c.nom + ' en priorité\u00a0: ' + (c.compte ? c.compte.charAt(0).toLowerCase() + c.compte.slice(1) + ', avec ' : '') + series + '.';
   }
-  // `c` (une barre) : `{ nom, etat, valeur }`, ce que `Point` lit d'elle (`etat` null : pas assez de séances pour comparer). Pas montée : le coach conseille de retirer ce qu'il avait
+  // Les reps de son passage le plus lourd dans ces séances, ou `null`.
+  function repsLourdes(routines, barre) {
+    var reps = [];
+    liste(routines).forEach(function (r) { liste(r.exercices).forEach(function (e) { if (e.exercise_slug === barre) deTravail(e).forEach(function (s) { if (s.reps > 0) reps.push(s.reps); }); }); });
+    return reps.length ? Math.min.apply(null, reps) : null;
+  }
+  // `c` (une barre) : `{ nom, etat, valeur, seche }`, ce que `Point` lit d'elle (`etat` null : pas assez de séances pour comparer). Pas montée : le coach conseille de retirer ce qu'il avait
   // ajouté, sans dire que ces séries n'ont servi à rien (huit semaines ne le prouvent pas).
   function pointDeLaBarre(c, semaines) {
     var tete = semaines + ' semaines avec ton ' + c.nom + ' en priorité\u00a0: ';
     if (!c.etat) return tete + 'pas assez de séries lourdes pour comparer.';
+    if (c.seche && c.etat === 'egal') return tete + 'ta série lourde tient, ' + c.valeur + '. En sèche, c’est le but.';
     return tete + (c.etat === 'avance' ? 'ta série lourde a monté, ' + c.valeur + '.' : 'ta série lourde n’a pas encore monté, ' + c.valeur + '. Je te conseille de retirer les séries en plus et de garder le reste.');
   }
   // Ce que la feuille d'une barre ajoute : ce qui ne bouge pas, et quand on regarde. `autres` : les autres gros mouvements des séances. Aucun kilo promis.
@@ -505,6 +512,7 @@
   }
   // Répondu : un muscle ou une barre redevient un choix sans effet ; les tractions, dont l'état vit dans leur propre réponse, sortent d'ici.
   function sansAttente(cartes, cles) {
+    if (!possede(cartes, CARTE_MUSCLES)) return cartes;
     var etat = Object.assign({}, cartes[CARTE_MUSCLES]), sortie = Object.assign({}, cartes);
     liste(cles).forEach(function (z) { if (z === TRACTIONS) delete etat[z]; else etat[z] = { non: etat[z].non }; });
     sortie[CARTE_MUSCLES] = etat;
@@ -566,7 +574,7 @@
     meilleur: meilleur, tient: tient, lestees: lestees, vuEnSeance: vuEnSeance, prochaineEtape: prochaineEtape, repsDuJour: repsDuJour, recette: recette,
     changements: changements, muscles: muscles, journalDuProgramme: journalDuProgramme,
     prochainEssai: prochainEssai, essaiOuvert: essaiOuvert, essaiRate: essaiRate, descentes: descentes, faitDesDescentes: faitDesDescentes, joursDuChemin: joursDuChemin,
-    pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, pointDeLaBarre: pointDeLaBarre, phraseDeLaBarre: phraseDeLaBarre, enAttente: enAttente, sansAttente: sansAttente, faitDeLAttente: faitDeLAttente, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,
+    pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, pointDeLaBarre: pointDeLaBarre, phraseDeLaBarre: phraseDeLaBarre, repsLourdes: repsLourdes, enAttente: enAttente, sansAttente: sansAttente, faitDeLAttente: faitDeLAttente, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,
     musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,
     faitDeLaCarte: faitDeLaCarte, phraseDuTemps: phraseDuTemps, ligneDuProgramme: ligneDuProgramme, etapes: etapes
   };

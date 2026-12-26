@@ -13,6 +13,8 @@ const vue = (e, faits) => M.vueDe(e, faits || f());
 const net = (t) => t.replace(/\u00a0/g, ' ');
 const exercice = (v) => v.familles.filter((x) => x.cle === 'exercice')[0];
 
+const l = (slug, n, reps) => ({ exercise_slug: slug, repos_cible_s: 150, series: Array.from({ length: n }, () => R.enSaisie({ type_serie: 'travail', reps_visees: reps })) });
+
 describe('la liste', () => {
   test('repliée, elle tient en familles, dans l’ordre du but ; la famille d’un choix s’ouvre d’elle-même', () => {
     const ordre = (objectif) => vue(etat(null), f({ objectif })).familles.map((x) => x.cle);
@@ -114,7 +116,6 @@ describe('le bloc dessiné', () => {
 });
 
 describe('une barre dans les séances de la personne', () => {
-  const l = (slug, n, reps) => ({ exercise_slug: slug, repos_cible_s: 150, series: Array.from({ length: n }, () => R.enSaisie({ type_serie: 'travail', reps_visees: reps })) });
   const semaine = () => [['A', [l('squat_barre', 4, 4), l(COUCHE, 3, 9), l('rowing_barre', 4, 8)]], ['B', [l(COUCHE, 4, 4), l('rowing_haltere', 4, 9), l('elevation_laterale_haltere', 3, 15), l('extension_triceps_poulie_haute', 3, 12)]],
     ['C', [l('souleve_de_terre_barre', 3, 4), l(COUCHE, 3, 9), l('tirage_poitrine_poulie', 4, 9)]]].map(([id, exercices]) => ({ id, nom: id, dossier: 'Force', archivee_a: null, exercices }));
   const faits = (o, plus) => Object.assign({ catalogue: cat, priorites: [COUCHE], limiteS: null, programme: ['A', 'B', 'C'], dossier: 'Force', jour: '2026-12-26',
@@ -161,6 +162,15 @@ describe('les mots de la barre', () => {
     expect(p('avance', '100 kg × 4 → 105 kg × 4')).toBe('8 semaines avec ton couché en priorité : ta série lourde a monté, 100 kg × 4 → 105 kg × 4.');
     expect(p('egal', '100 kg × 4')).toBe('8 semaines avec ton couché en priorité : ta série lourde n’a pas encore monté, 100 kg × 4. Je te conseille de retirer les séries en plus et de garder le reste.');
     expect(p(null, null)).toMatch(/pas assez de séries lourdes pour comparer\.$/);
+  });
+  test('⚠️ DISCRIMINANT — la série lourde ne se lit pas sur 10 reps ; en sèche, tenir est le but', () => {
+    const serie = (jour, charge_kg, reps) => ({ jour, charge_kg, reps }), avant = '2026-10-05', apres = '2026-11-23';
+    const lire = (series) => Point.comparer({ mesure: 'charge_reps' }, Point.lourdes(series.filter((s) => s.jour === avant), 4), Point.lourdes(series.filter((s) => s.jour === apres), 4));
+    expect(lire([serie(avant, 100, 4), serie(avant, 60, 10), serie(apres, 100, 4), serie(apres, 65, 10)]).etat).toBe('egal');
+    expect(lire([serie(avant, 100, 4), serie(apres, 105, 2)])).toBeTruthy();
+    expect(lire([serie(avant, 60, 10), serie(apres, 65, 10)])).toBeNull();
+    expect(P.repsLourdes([{ exercices: [l(COUCHE, 3, 9)] }, { exercices: [l(COUCHE, 4, 4), l('squat_barre', 3, 3)] }], COUCHE)).toBe(4);
+    expect(net(P.pointDeLaBarre({ nom: 'couché', etat: 'egal', valeur: '100 kg × 4', seche: true }, 8))).toMatch(/tient, 100 kg × 4\. En sèche, c’est le but\.$/);
   });
   test('la feuille : ce qui ne bouge pas, et quand on regarde', () => {
     expect(net(P.phraseDeLaBarre('couché', ['squat', 'soulevé'], 8))).toBe('Ton squat et ton soulevé gardent toutes leurs séries. Dans 8 semaines, je regarde avec toi si ton couché a monté.');

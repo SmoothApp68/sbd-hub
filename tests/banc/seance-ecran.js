@@ -11735,7 +11735,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const attend = await page.textContent('#feuille-contenu');
       ok('[P60] en pleine séance, « Je te montre tes séances quand celle-ci est finie. »', /Je te montre tes séances quand celle-ci est finie\./.test(attend), attend.slice(0, 200));
       await page.click('#feuille-contenu .feuille-pied .sec');
-      await attendre(300);
+      await page.waitForSelector('#feuille-contenu', { state: 'hidden' });
     };
     const violationsP = gardeBanc.violations;
     base.profiles[0].priorites = ['poitrine'];
@@ -17456,11 +17456,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       e.ecran === 'priorites' && e.titre === 'Où veux-tu progresser en priorité ?' && e.voix === 'Choisis-en un ou deux, dont un seul exercice.', JSON.stringify(e));
     // 26/12/2026 — « Ma priorité » : des familles à déplier, et les choix en haut.
     const choisisMP = () => page.evaluate(() => Array.from(document.querySelectorAll('.mp-choisi')).map((n) => n.dataset.cle));
-    await cliquerQ('[data-famille="exercice"]', 200);
-    for (const c of ['developpe_couche_barre', 'squat_barre']) await cliquerQ('.mp-ligne[data-cle="' + c + '"]', 200);
+    await cliquerQ('[data-famille="exercice"]');
+    for (const c of ['developpe_couche_barre', 'squat_barre']) await cliquerQ('.mp-ligne[data-cle="' + c + '"]');
     ok('[Q60] écran 6 — DISCRIMINANT : un seul exercice, le deuxième touché prend la place du premier', JSON.stringify(await choisisMP()) === '["squat_barre"]', JSON.stringify(await choisisMP()));
-    await cliquerQ('[data-famille="muscle"]', 200);
-    for (const c of ['dos', 'bras']) await cliquerQ('.mp-ligne[data-cle="' + c + '"]', 200);
+    await cliquerQ('[data-famille="muscle"]');
+    for (const c of ['dos', 'bras']) await cliquerQ('.mp-ligne[data-cle="' + c + '"]');
     const refusMP = await page.textContent('#questionnaire-corps .mp-refus');
     ok('[Q60] écran 6 — trois touchées, DEUX retenues, et l’écran le dit',
       JSON.stringify(await choisisMP()) === '["squat_barre","dos"]' && /^Deux au plus/.test(refusMP), JSON.stringify([await choisisMP(), refusMP]));
@@ -17657,7 +17657,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     mp = await feuilleMP();
     ok('[Q60] P — un choix se retire d’en haut', JSON.stringify(mp.choisis) === '["dos"]' && mp.pret === true, JSON.stringify(mp));
     await page.fill('#feuille-contenu .mp-champ', 'pecs');
-    await attendre(200);
+    await page.waitForSelector('#feuille-contenu .mp-ligne[data-cle="poitrine"]');
     const trouvesMP = await page.evaluate(() => [Array.from(document.querySelectorAll('#feuille-contenu .mp-corps .mp-ligne')).map((n) => n.dataset.cle)[0], document.activeElement === document.querySelector('#feuille-contenu .mp-champ')]);
     ok('[Q60] P — la recherche trouve « pecs », et le champ garde le clavier', JSON.stringify(trouvesMP) === '["poitrine",true]', JSON.stringify(trouvesMP));
     await page.fill('#feuille-contenu .mp-champ', '');

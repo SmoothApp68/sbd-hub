@@ -1369,7 +1369,7 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
     expect(constatDe(c).constat).toEqual({
       verdict: '127,5' + NB + 'kg' + NB + ': 3 aujourd\'hui, au bas de ta zone.',
       suite: 'La prochaine fois' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '5, puis 127,5' + NB +
-             'kg' + NB + '×' + NB + '4 sur la dernière série.'
+             'kg' + NB + '×' + NB + '4 sur une série.'
     });
   });
 

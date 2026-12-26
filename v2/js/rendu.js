@@ -7064,8 +7064,8 @@
       b.appendChild(el('span', 'oz-reps', z.bas + ' à ' + z.haut + ' reps'));
       // La raison ne vit que sous la zone DÉDUITE : c'est elle qu'elle explique.
       if (d && d.zone === z.cle) {
-        b.appendChild(el('span', 'oz-sous', 'D\'après ' + (d.sur ? M().tantDeTesSeances(d.seances, d.sur) : M().tesDernieresSeances(d.seances)) +
-          '\u00a0: ' + d.habitude + ' reps d\'habitude' + (d.precision || '') + '.'));
+        b.appendChild(el('span', 'oz-sous', 'D\'après ' + (d.le ? 'ta séance du ' + M().jourCourt(d.le) : d.sur ? M().tantDeTesSeances(d.seances, d.sur) : M().tesDernieresSeances(d.seances)) +
+          '\u00a0: ' + d.habitude + ' reps' + (d.le ? '' : ' d\'habitude') + (d.precision || '') + '.'));
       }
       b.addEventListener('click', function () { vue.surChoix(z.cle); });
       cible.appendChild(b);

@@ -32,13 +32,13 @@
     // pas la presse : presse d'abord (sans historique), mais ce que la personne a déjà fait (squat, hack, belt, bulgare) est candidat et l'historique le classe
     // en tête (60-1 : un exercice déjà fait n'est jamais écarté). Une table de motifs, comme les autres : aucun mécanisme de plus. Lue APRÈS `squat` et `presse` par `motifDe`.
     jambes_tronc: ['presse_a_cuisses', 'hack_squat_machine', 'belt_squat_machine', 'squat_barre', 'split_squat_bulgare', 'squat_poids_du_corps'],
-    presse: ['presse_a_cuisses', 'split_squat_bulgare', 'step_up_haltere', 'step_up'],
+    presse: ['presse_a_cuisses', 'split_squat_bulgare', 'step_up_haltere', 'step_up', 'squat_poids_du_corps'],
     charniere: ['souleve_de_terre_barre', 'souleve_de_terre_barre_hex', 'souleve_de_terre_haltere'],
     jambes_tendues: ['souleve_de_terre_roumain_barre', 'souleve_de_terre_roumain_haltere', 'souleve_terre_roumain_elastique', 'souleve_de_terre_une_jambe'],
     // 23/12/2026 — chaque motif de bas du corps finit par un candidat SANS matériel ou à l'élastique : au poids du corps, la charnière et les ischios restaient sans exercice.
     hip_thrust: ['hip_thrust_barre', 'hip_thrust_machine', 'hip_thrust_une_jambe_haltere', 'hip_thrust_une_jambe_poids_corps', 'pont_fessier'],
     leg_curl: ['leg_curl_assis', 'leg_curl_allonge_machine', 'souleve_de_terre_roumain_haltere', 'leg_curl_elastique', 'leg_curl_glisse'],
-    quad_iso: ['extension_jambes', 'step_up_haltere', 'step_up'],
+    quad_iso: ['extension_jambes', 'step_up_haltere', 'step_up', 'squat_poids_du_corps'],
     goblet: ['squat_goblet_haltere', 'squat_goblet_kettlebell'],   // 16/12/2026 : le squat goblet du débutant (jamais squat_haltere), à côté de la presse
     // M01b (20/12/2026) : les mollets DEBOUT d'abord (genou tendu : les gastrocnémiens, la partie haute et bombée, ne grossissent presque pas assis, Kinoshita 2023), l'assis en dernier ;
     // il n'a plus qu'un rôle de repli (`mollets_repli`, voir `MOTIFS_DU_GROUPE`).
@@ -79,7 +79,7 @@
     forme_tirage: ['rowing_haltere', 'rowing_poulie_assis', 'rowing_elastique', 'rowing_inverse'],
     // Le porté : AUCUN exercice du catalogue (relevé du 31/10/2026) — la place saute tant qu'il n'y en a pas (rapport du 197).
     forme_porte: [],
-    forme_gainage: ['planche', 'gainage_rkc', 'gainage_dorsal'],
+    forme_gainage: ['planche', 'planche_laterale', 'gainage_dorsal'],
     forme_equilibre: ['equilibre_une_jambe'],
     // 28/11/2026 — LES MOTIFS DE LA CALISTHÉNIE : les marches de chaque échelle (MOTEUR §9.35). Ils ne servent pas à CHOISIR (le programme de
     // calisthénie prend la marche de la personne, `marcheDeLaPersonne`) mais à LIRE : `motifDe` donne ainsi un motif à un pistol ou à des dips
@@ -603,24 +603,90 @@
   // `session` : les exercices DÉJÀ DANS cette séance (60-6, S2/S6). Le repli « un exercice déjà pris » les exclut : le
   // même exercice deux fois dans une séance n'a pas de sens, la place saute plutôt. `qui` (`Profil.quiPourLeCoach`) : on cherche d'abord dans la liste de CETTE personne
   // (`Modele.listePourElle` : ce que le coach ne met pas d'office laisse sa place à ses relais, un exercice déjà fait passe toujours), puis, si rien, dans la liste entière.
-  function choisir(motif, ok, ecartes, pris, faits, materiel, qui, session, allonge, equipementDe, recents, echelle, tirage) {
+  // `depart` (`departDeLaPersonne`) : au poids du corps, le coach choisit l'exercice comme toujours, puis la VERSION que cette personne tient sans doute dès la première séance. Sans lui, rien ne change.
+  function choisir(motif, ok, ecartes, pris, faits, materiel, qui, session, allonge, equipementDe, recents, echelle, tirage, depart) {
+    var dans = function (refus) { return choisirDansLaListe(motif, ok, refus, pris, faits, materiel, qui, session, allonge, equipementDe, recents, echelle, tirage, depart); };
+    var s = dans(ecartes);
+    if (!s || !depart) return s;
+    var v = depart.version(s, motif, ok, ecartes, session);
+    if (v === s || !possede(pris, v)) return v;
+    // La version est déjà prise un autre jour : l'exercice suivant du coach d'abord, comme pour tout exercice déjà pris.
+    var autre = dans(liste(ecartes).concat(s));
+    var w = autre && !possede(pris, autre) ? depart.version(autre, motif, ok, ecartes, session) : null;
+    return w && !possede(pris, w) ? w : v;
+  }
+
+  // ── LA VERSION DE DÉPART AU POIDS DU CORPS (validée par Aurélien le 26/12/2026, specs/deltas/2026-12-26-table-de-depart-au-poids-du-corps.md) ────────────────
+  // Seulement quand le coach met LUI-MÊME l'exercice dans un programme neuf ; ensuite les reps décident. Dans l'ordre : la marche la plus haute déjà faite de ce geste ; sinon le
+  // nombre de pompes dit ; sinon moins d'un an ou plus (convention). L'âge ne choisit pas : `Modele.pasDOffice` écarte, le relais prend la place.
+  var VERSIONS_DE_DEPART = {
+    pousser: { bas: ['pompes_inclinees', 'pompes_genoux'], moyen: ['pompes', 'pompes_declinees'], haut: ['pompes_declinees', 'pompes'] },   // [place des pompes, place de l'incliné]
+    epaules: { bas: ['developpe_epaules_elastique'], moyen: ['pompes_pike', 'developpe_epaules_elastique'], haut: ['pompes_pike', 'developpe_epaules_elastique'] },
+    jambes: { bas: ['squat_poids_du_corps'], moyen: ['split_squat_bulgare_poids_du_corps', 'squat_poids_du_corps'] }
+  };
+  var GESTE_DE_DEPART = { pompes: 'pousser', pompes_declinees: 'pousser', pompes_inclinees: 'pousser', pompes_genoux: 'pousser', pompes_pike: 'epaules', squat_poids_du_corps: 'jambes' };
+  var GROS_MOUVEMENT_DE_JAMBES = ['squat', 'jambes_tronc'];   // ailleurs (presse, leg extension), le squat sans charge reste un squat
+  var POMPES_MOYEN = 8, POMPES_HAUT = 30;
+  function niveauDePousser(pompes, debutant) {
+    if (typeof pompes !== 'number') return debutant ? 'bas' : 'moyen';
+    return pompes < POMPES_MOYEN ? 'bas' : pompes < POMPES_HAUT ? 'moyen' : 'haut';
+  }
+  function gesteDeDepart(slug, motif) {
+    var g = possede(GESTE_DE_DEPART, slug) ? GESTE_DE_DEPART[slug] : null;
+    return g === 'jambes' && !contient(GROS_MOUVEMENT_DE_JAMBES, motif) ? null : g;
+  }
+  // Toutes les versions qu'une place peut porter : `motifDe` reconnaît ainsi l'exercice que la table a mis.
+  function versionsDuMotif(motif) {
+    var sortie = [];
+    liste(MOTIFS[motif]).forEach(function (s) {
+      var g = gesteDeDepart(s, motif), v = g ? VERSIONS_DE_DEPART[g] : {};
+      Object.keys(v).forEach(function (n) { sortie = sortie.concat(v[n]); });
+    });
+    return sortie;
+  }
+  // `{ candidats(slugs), version(slug, motif, ok, ecartes, session) }` pour cette personne. `candidats` : en salle, un élastique laisse sa place à une charge faisable du même mouvement.
+  function departDeLaPersonne(catalogue, p) {
+    var cat = catalogue || {}, Mo = racine.THModele, Pr = racine.THProfil, faits = p.faits || {}, qui = Pr.quiPourLeCoach(p), debutant = Pr.estDebutant(p);
+    var d = Pr.departCalisthenieValide(p.depart_calisthenie), salle = Pr.enSalle(p.materiel), peut = faisable(cat, p.materiel, faits, p.barre_traction);
+    var fait = function (s) { return faitsDe(faits, s) > 0; };
+    return {
+      candidats: function (slugs) {
+        if (!salle) return slugs;
+        var charge = function (s) { return Mo.freresDe(cat, s).some(function (x) { return contient(slugs, x) && contient(Mo.MATERIEL_QUI_CHARGE, cat[x].equipement) && peut(x); }); };
+        return slugs.filter(function (s) { return !possede(cat, s) || cat[s].equipement !== 'elastique' || fait(s) || !charge(s); });
+      },
+      version: function (slug, motif, ok, ecartes, session) {
+        var geste = gesteDeDepart(slug, motif);
+        if (geste === null || fait(slug)) return slug;
+        var libre = function (s) { return ok(s) && !contient(ecartes, s) && !possede(session, s); }, echelle = Mo.echelleDe(cat[slug]);
+        var faites = Object.keys(faits).filter(function (s) { return fait(s) && possede(cat, s) && echelle !== null && Mo.echelleDe(cat[s]) === echelle; });
+        if (faites.length) return faites.filter(libre).sort(function (a, b) { return Mo.rangDeLEchelle(cat[b]) - Mo.rangDeLEchelle(cat[a]) || (a < b ? -1 : 1); })[0] || slug;
+        var versions = VERSIONS_DE_DEPART[geste][geste === 'jambes' ? (debutant ? 'bas' : 'moyen') : niveauDePousser(d ? d.pompes : null, debutant)];
+        if (motif === 'incline') versions = versions.slice().reverse();
+        return Mo.listePourElle(versions, qui, function () { return false; }).filter(libre)[0] || slug;
+      }
+    };
+  }
+
+  function choisirDansLaListe(motif, ok, ecartes, pris, faits, materiel, qui, session, allonge, equipementDe, recents, echelle, tirage, depart) {
     // La personne a dit combien de tractions elle fait : sa liste décide, avant l'échelle du matériel et le dernier recours du débutant.
-    if (tirage && contient(TIRAGES_VERTICAUX, motif)) return choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, null, tirage);
+    if (tirage && contient(TIRAGES_VERTICAUX, motif)) return choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, null, tirage, null, depart);
     var pourElle = function (slugs) { return racine.THModele.listePourElle(slugs, qui, function (s) { return possede(faits, s) && Number(faits[s]) > 0; }); };
     // 16/12/2026 (décision d'Aurélien, maquette « départ du débutant » v6) — `echelle` : le départ d'un débutant va des machines aux haltères, la barre après ;
     // une première passe SANS barre (un exercice déjà fait n'est jamais écarté, 60-1), la barre seulement si rien d'autre ne convient.
     if (typeof echelle === 'function') {
-      var sansBarre = choisirBrut(motif, function (s) { return ok(s) && (echelle(s) < ECHELLE_BARRE || possede(faits, s)); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle, tirage, pourElle);
+      var sansBarre = choisirBrut(motif, function (s) { return ok(s) && (echelle(s) < ECHELLE_BARRE || possede(faits, s)); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle, tirage, pourElle, depart);
       if (sansBarre) return sansBarre;
     }
-    return choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, null, tirage, pourElle) ||
-      choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, null, tirage);
+    return choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, null, tirage, pourElle, depart) ||
+      choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, null, tirage, null, depart);
   }
 
   // `tirage` : la liste de tirage vertical de CETTE personne (`tirageDeLaPersonne`), ou `null` : celle de la table.
-  function candidatsDe(motif, tirage) {
+  function candidatsDe(motif, tirage, depart) {
     if (tirage && contient(TIRAGES_VERTICAUX, motif)) return tirage;
-    return liste(possede(MOTIFS, motif) ? MOTIFS[motif] : VARIANTES[motif]);
+    var slugs = liste(possede(MOTIFS, motif) ? MOTIFS[motif] : VARIANTES[motif]);
+    return depart ? depart.candidats(slugs) : slugs;
   }
 
   // ── COMBIEN DE TRACTIONS (23/12/2026, « Oui, on demande », specs/deltas/2026-12-23-combien-de-tractions.md) ────────────────────────
@@ -631,7 +697,7 @@
   //   · 65 ans et plus, pas encore : la poulie et la machine d'abord.
   // Sans réponse : `null`, la liste de la table. L'historique passe toujours devant (le tri de `choisirBrut`).
   var TIRAGES_VERTICAUX = ['tirage_vertical', 'forme_tirage_vertical'];
-  var TIRAGES_AIDES = ['traction_assistee', 'tractions_elastique'];
+  function tiragesAides() { return racine.THModele.RELAIS.traction_negative; }   // la même aide partout
   // « Pas encore » se périme : dès que ses séances montrent des tractions sans aide, l'historique parle seul (« zéro traction » dit en janvier ne tient plus en juin).
   function tractionsDites(catalogue, p) {
     var d = racine.THProfil.departCalisthenieValide(p && p.depart_calisthenie), n = d ? d.tractions : null;
@@ -644,9 +710,9 @@
     if (n === null) return null;
     var table = MOTIFS.tirage_vertical.filter(function (s) { return s !== 'tractions'; });
     if (tientUneTraction(n)) return ['tractions'].concat(table);
-    var ordre = p.plus65 === true ? table.concat(TIRAGES_AIDES)
-      : contient(p.priorites, 'tractions') ? TIRAGES_AIDES.concat(table)
-      : table.slice(0, 1).concat(TIRAGES_AIDES, table.slice(1));
+    var ordre = p.plus65 === true ? table.concat(tiragesAides())
+      : contient(p.priorites, 'tractions') ? tiragesAides().concat(table)
+      : table.slice(0, 1).concat(tiragesAides(), table.slice(1));
     return ordre.concat('traction_negative');
   }
   // A-t-elle déjà fait des tractions sans aide (la marche « tractions » de l'échelle, ou au-dessus) ? `faits` : `faits.historiqueDesExercices`.
@@ -663,18 +729,18 @@
     };
     var fait = 'Tu fais ' + (n === 0 ? 'zéro traction' : n + (n > 1 ? ' tractions' : ' traction')) + ' d’affilée';
     if (tientUneTraction(n)) return dedans(['tractions']) ? fait + ' : je les mets dans ton programme.' : null;
-    if (dedans(TIRAGES_AIDES)) return fait + ' : je pars de tractions avec une aide, que tu baisses peu à peu.';
+    if (dedans(tiragesAides())) return fait + ' : je pars de tractions avec une aide, que tu baisses peu à peu.';
     if (dedans(['traction_negative'])) return fait + ' : je pars de négatives, tu descends en 3 à 5 secondes depuis le haut.';
     return dedans(MOTIFS.tirage_vertical) ? fait + ' : je pars d’un tirage vertical, dont la charge se règle.' : null;
   }
 
-  function choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle, tirage, pourElle) {
+  function choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle, tirage, pourElle, depart) {
     function candidats(src, sansPris) {
       return src.filter(function (s) {
         return !contient(ecartes, s) && ok(s) && !(sansPris && possede(pris, s)) && !possede(session, s);
       });
     }
-    var listeDe = function (m) { var l = candidatsDe(m, tirage); return pourElle ? pourElle(l) : l; };
+    var listeDe = function (m) { var l = candidatsDe(m, tirage, depart); return pourElle ? pourElle(l) : l; };
     // Un exercice hors de tout motif (une ligne déduite habillée, 66D : `motif` nul) n'a pas de candidat : la place disparaît.
     var src = listeDe(motif);
     var cand = candidats(src, true);
@@ -745,7 +811,7 @@
     var reps = (role === 'P' ? (barre ? r[0] : r[1]) : role === 'S' ? r[1] : r[2]) +
       (contient(PETITS, motif) && (role === 'I' || role === 'T') ? 3 : 0);
     var n = seriesDe(role, objectif);
-    var prioEx = contient(priorites, slug) || (contient(priorites, 'tractions') && contient(TIRAGES_AIDES, slug)) || (barreDeLaPause(slug) !== null && contient(priorites, barreDeLaPause(slug)));   // 266 : la pause suit la priorité de sa barre
+    var prioEx = contient(priorites, slug) || (contient(priorites, 'tractions') && contient(tiragesAides(), slug)) || (barreDeLaPause(slug) !== null && contient(priorites, barreDeLaPause(slug)));   // 266 : la pause suit la priorité de sa barre
     // 26/12/2026 — une BARRE en priorité se sert aussi sur la semaine entière (`THCibles.servirLesPriorites`) : ici, elle passe devant et ne se coupe pas.
     var enPlus = prioEx && !contient(priorites, barreDeLaPause(slug) || (contient(racine.THModele.BARRES, slug) ? slug : null)) ? 1 : 0;
     n += enPlus;
@@ -1017,7 +1083,7 @@
     var faits = p.faits || {};
     var ecartes = liste(p.ecartes);
     var ok = faisable(catalogue, p.materiel, faits, p.barre_traction);
-    var debutant = racine.THProfil.estDebutant(p), qui = racine.THProfil.quiPourLeCoach(p);
+    var debutant = racine.THProfil.estDebutant(p), qui = racine.THProfil.quiPourLeCoach(p), depart = departDeLaPersonne(catalogue, p);
     var gabarit = gabaritDuFormat(p) || gabaritDeForme(p, ok, debutant) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
     if (echelleDuDebutant(catalogue, p) && gabarit === GABARITS[bornerJours(p.jours)]) gabarit = gabaritDuDebutant(p.jours, p.priorites);
     if (liste(p.isolations).length) gabarit = avecIsolations(gabarit, p.isolations);   // 23/12/2026 : « Des exercices en plus ? »
@@ -1071,8 +1137,8 @@
       var cleTronc = gabarit[pl.r][1][pl.j][3] || null;   // 4e élément d'une place : la clé du tronc commun
       var repris = cleTronc && tronc[cleTronc] && ((specLourde && specLourde.id) || equipementDe(tronc[cleTronc]) !== 'aucun') && ok(tronc[cleTronc]) && !contient(ecartes, tronc[cleTronc]) && !session[tronc[cleTronc]] ? tronc[cleTronc] : null;
       var s = repris ? repris : specLourde && specLourde.lourd && !echelle
-        ? choisir(pl.motif, function (x) { return ok(x) && familleDeBarre(x, catalogue) !== null; }, ecartes, pris, faits, p.materiel, qui, session, allonge, equipementDe, p.recents) : null;
-      if (!s) s = choisir(pl.motif, ok, ecartes, pris, faits, p.materiel, qui, session, allonge, equipementDe, p.recents, echelle, tirageDeLaPersonne(catalogue, p));
+        ? choisir(pl.motif, function (x) { return ok(x) && familleDeBarre(x, catalogue) !== null; }, ecartes, pris, faits, p.materiel, qui, session, allonge, equipementDe, p.recents, null, null, depart) : null;
+      if (!s) s = choisir(pl.motif, ok, ecartes, pris, faits, p.materiel, qui, session, allonge, equipementDe, p.recents, echelle, tirageDeLaPersonne(catalogue, p), depart);
       if (s) { choix[pl.r + '-' + pl.j] = s; pris[s] = true; if (cleTronc && !tronc[cleTronc]) tronc[cleTronc] = s; }
     });
     var gardees = {};     // 225 — les barres déjà gardées lourdes cette semaine (une grosse série par barre)
@@ -1239,7 +1305,7 @@
     var marche = marcheDeRemplacement(catalogue, vieux.motif, p, ecartes, pris);
     var s = marche !== null ? marche : choisir(vieux.motif, faisable(catalogue, p.materiel, faits, p.barre_traction), ecartes, pris, faits, p.materiel,
                     racine.THProfil.quiPourLeCoach(p), pris, function (x) { return racine.THModele.estAccentAllonge(catalogue[x]); }, function (x) { return catalogue[x] ? catalogue[x].equipement : null; }, p.recents,
-                    echelleDuDebutant(catalogue, p), tirageDeLaPersonne(catalogue, p));
+                    echelleDuDebutant(catalogue, p), tirageDeLaPersonne(catalogue, p), departDeLaPersonne(catalogue, p));
     if (s === null) {
       // rien au catalogue : la place disparaît (ses places liées avec elle, de la dernière à la première pour garder les rangs)
       liees.slice().sort(function (a, b) { return b[1] - a[1]; }).forEach(function (c) { nouveau[c[0]].exercices.splice(c[1], 1); });
@@ -1256,12 +1322,14 @@
 
   // Le motif d'un exercice : `prefere` s'il en est un candidat, sinon le premier de la table qui le contient, sinon `null`
   // (un exercice hors de tout motif ne charge aucune zone et n'a pas de reps de tronc ou de petit muscle).
+  // Lus dans une routine, plus jamais choisis par leur motif : le RKC des routines d'avant, et l'élastique que la table met à la place des piquées.
+  var MOTIF_EN_LECTURE = { gainage_rkc: 'forme_gainage', developpe_epaules_elastique: 'militaire' };
   function motifDe(slug, prefere) {
-    if (prefere && possede(MOTIFS, prefere) && contient(MOTIFS[prefere], slug)) return prefere;
-    if (contient(TIRAGES_VERTICAUX, prefere) && (slug === 'traction_negative' || contient(TIRAGES_AIDES, slug))) return prefere;
+    if (prefere && possede(MOTIFS, prefere) && (contient(MOTIFS[prefere], slug) || contient(versionsDuMotif(prefere), slug))) return prefere;
+    if (contient(TIRAGES_VERTICAUX, prefere) && (slug === 'traction_negative' || contient(tiragesAides(), slug))) return prefere;
     var trouve = null;
     Object.keys(MOTIFS).some(function (m) { if (contient(MOTIFS[m], slug)) { trouve = m; return true; } return false; });
-    return trouve;
+    return trouve || (possede(MOTIF_EN_LECTURE, slug) ? MOTIF_EN_LECTURE[slug] : null);
   }
 
   // LE RANG D'UN REMPLAÇANT JAMAIS FAIT (23/12/2026, delta « remplacer-ordre-du-coach ») : UNE fonction, lue par « Remplacer », « Je n'en veux
@@ -1284,8 +1352,10 @@
     var tete = Mo.teteDuNom(f.nom), groupe = Mo.regroupementDe(cat, slug), pourQui = racine.THProfil.quiPourLeCoach(p);
     var place = function (l, v) { var i = l.indexOf(v); return i < 0 ? l.length : i; };
     // Le même poste : la même barre, la même poulie, le même Smith ; pour une machine, une variante de la MÊME machine (la presse pieds hauts).
+    // 26/12/2026 — le catalogue ne dit pas la barre de traction ni les barres parallèles (« aucun ») : le même objet est le même poste.
+    var Pr = racine.THProfil, barreFixe = Pr.demandeUneBarreDeTraction(slug, f), paralleles = Pr.demandeDesBarresParalleles(f);
     var postePris = function (s, x) {
-      return x.equipement === f.equipement && (contient(Mo.POSTES_PARTAGES, f.equipement) ||
+      return (barreFixe && Pr.demandeUneBarreDeTraction(s, x)) || (paralleles && Pr.demandeDesBarresParalleles(x)) || x.equipement === f.equipement && (contient(Mo.POSTES_PARTAGES, f.equipement) ||
         (f.equipement === 'machine' && !contient(duCoach, s) && Mo.regroupementDe(cat, s) === groupe));
     };
     return function (s) {
@@ -2930,34 +3000,29 @@
   // Les quatre chiffres du questionnaire (`profiles.depart_calisthenie`) -> les marches où l'on commence. Table pure, la
   // maquette (31/10) : aucun calcul, aucune décision de séance (le générateur et le plan la lisent). Un chiffre inconnu
   // (`null`, « Je ne sais pas ») -> une marche prudente, ajustée en deux séances par le moteur. Les slugs sont ceux du catalogue.
-  // Chaque entrée : `{ slugs: [exercices], reps: 'zone' }`.
-  var DEPART_PRUDENT = { tractions: ['traction_negative', 'rowing_inverse'], pompes: ['pompes_genoux'], dips: ['dips_negatif'],
-                         jambes: ['split_squat_bulgare_poids_du_corps'] };
-  // 02/12/2026 (Q45, contradicteur) : 8 pompes d'affilée tiennent 3 \u00d7 5 ; avant, 14 pompes donnaient encore les genoux alors que les tractions et
-  // les dips partaient d\u00e8s 1 rep. Une CONVENTION, \u00e9crite comme telle ; ni les tractions ni les dips ne changent.
-  var POMPES_SEUIL_GENOUX = 7;
-  // 26/12/2026 — `e` : `{ qui, ok, faits }`. Ce que le coach ne met pas d'office laisse sa place à son relais, le premier faisable (65 ans et plus : une aide, jamais la descente seule).
+  // 26/12/2026 (table validée par Aurélien, elle remplace celle du 31/10) : zéro ou pas de réponse aux tractions et aux dips part AVEC une aide, la descente seule quand aucune aide n'est
+  // possible ; les pompes suivent la même table que les autres buts (`VERSIONS_DE_DEPART`).
+  // `e` : `{ qui, ok, faits, ecartes, debutant }`. Ce que le coach ne met pas d'office laisse sa place à son relais, le premier faisable (65 ans et plus : une aide, jamais la descente seule).
   // Une réponse (le squat sur une jambe, un nombre de tractions) est un choix : elle passe toujours.
   function departDeCalisthenie(d, e) {
-    var x = d || {};
+    var x = d || {}, o = e || {}, M = racine.THModele;
     var n = function (v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : null; };
-    var t = n(x.tractions), p = n(x.pompes), di = n(x.dips), M = racine.THModele, o = e || {};
+    var t = n(x.tractions), di = n(x.dips);
+    var possible = function (s) { return !contient(o.ecartes, s) && (typeof o.ok !== 'function' || o.ok(s)); };
+    var relaisDe = function (s) { return liste(M.RELAIS[s]).filter(possible)[0] || null; };
+    var aide = function (s) { return faitsDe(o.faits, s) > 0 ? s : relaisDe(s) || s; };
     var departs = {
-      tractions: t === null ? DEPART_PRUDENT.tractions
-        : t === 0 ? ['traction_negative', 'rowing_inverse']
-        : t <= 4 ? ['tractions', 'traction_negative']
+      tractions: t === null || t === 0 ? [aide('traction_negative'), 'rowing_inverse']
+        : t <= 4 ? ['tractions', aide('traction_negative')]
         : t <= 11 ? ['tractions'] : ['tractions_leste'],
-      pompes: p === null ? DEPART_PRUDENT.pompes
-        : p <= 4 ? ['pompes_inclinees'] : p <= POMPES_SEUIL_GENOUX ? ['pompes_genoux'] : p <= 29 ? ['pompes'] : ['pompes_declinees'],
-      dips: di === null ? DEPART_PRUDENT.dips
-        : di === 0 ? ['dips_negatif'] : di <= 14 ? ['dips_torse'] : ['dips_torse_lestes'],
-      jambes: x.pistol === true ? ['pistol_squat'] : DEPART_PRUDENT.jambes
+      pompes: VERSIONS_DE_DEPART.pousser[niveauDePousser(n(x.pompes), o.debutant === true)].slice(0, 1),
+      dips: di === null || di === 0 ? [aide('dips_negatif')] : di <= 14 ? ['dips_torse'] : ['dips_torse_lestes'],
+      jambes: x.pistol === true ? ['pistol_squat'] : ['split_squat_bulgare_poids_du_corps']
     };
     Object.keys(departs).forEach(function (k) {
       departs[k] = departs[k].map(function (s) {
         if (!M.pasDOffice(s, o.qui, null, (s === 'pistol_squat') || faitsDe(o.faits, s) > 0)) return s;
-        var relais = M.RELAIS[s] || [];
-        return (typeof o.ok === 'function' ? relais.filter(o.ok) : relais)[0] || null;
+        return relaisDe(s);
       }).filter(function (s) { return s !== null; });
     });
     return departs;
@@ -3141,8 +3206,11 @@
   function marcheDePousseeHaute(catalogue, echelle, p, departs, ecartes, ok, pris) {
     var Mo = racine.THModele, faits = p.faits || {};
     var tient = function (s) { return possede(catalogue, s) && Mo.rangDeLEchelle(catalogue[s]) >= Mo.rangDeLEchelle(catalogue[CAL_POMPE_COMPLETE]); };
+    var d = racine.THProfil.departCalisthenieValide(p.depart_calisthenie);
     var pompes = marcheDeLaPersonne(catalogue, 'pompes', faits, departs.pompes, [], ok, p.marches_tenues, {});
-    var mc = marcheDeLaPersonne(catalogue, echelle, faits, [], ecartes, ok, p.marches_tenues, pris);
+    // 26/12/2026 — des pompes au sol SUPPOSÉES (ni faites ni dites) n'ouvrent pas la poussée haute.
+    if (pompes && pompes.depart && (!d || typeof d.pompes !== 'number')) pompes = null;
+    var mc = marcheDeLaPersonne(catalogue, echelle, faits, [], ecartes, ok, p.marches_tenues, pris, racine.THProfil.quiPourLeCoach(p));
     return mc && (!mc.depart || (pompes && tient(pompes.slug))) ? mc : null;
   }
   // L'échelle que la base de la figure visée ajoute à la poussée, ou `null` : une colonne « pousser » pas encore acquise, qu'aucune place du programme ne travaille déjà.
@@ -3156,11 +3224,11 @@
   // l'a dit en donnant son nombre de dips (« Où tu en es », zéro ne dit rien des barres), ou elle en a déjà fait. Sinon rien n'est supposé.
   function faisableEnCalisthenie(catalogue, p) {
     var faits = p.faits || {}, ok = faisable(catalogue, p.materiel, faits, p.barre_traction), d = racine.THProfil.departCalisthenieValide(p.depart_calisthenie);
-    var barres = racine.THProfil.enSalle(p.materiel) || (!!d && d.dips > 0);
-    return function (slug) { return ok(slug) && (barres || possede(faits, slug) || !racine.THProfil.demandeDesBarresParalleles(catalogue[slug])); };
+    var sansBarres = racine.THProfil.sansBarresParalleles(p.materiel, d, Object.keys(faits).map(function (s) { return catalogue[s]; }));
+    return function (slug) { return ok(slug) && !(sansBarres && racine.THProfil.demandeDesBarresParalleles(catalogue[slug])); };
   }
   function departsDe(catalogue, p) {
-    return departDeCalisthenie(p.depart_calisthenie, { qui: racine.THProfil.quiPourLeCoach(p), ok: faisableEnCalisthenie(catalogue, p), faits: p.faits });
+    return departDeCalisthenie(p.depart_calisthenie, { qui: racine.THProfil.quiPourLeCoach(p), ok: faisableEnCalisthenie(catalogue, p), faits: p.faits, ecartes: p.ecartes, debutant: racine.THProfil.estDebutant(p) });
   }
   function marcheDeRemplacement(catalogue, motif, p, ecartes, pris) {
     var echelle = echelleDuMotif(motif);
@@ -3181,7 +3249,7 @@
     // 23/12/2026 : deux colonnes à travailler (tirer, pousser) = deux marches, à tour de rôle sur les jours de figure ; la base manque = la figure par défaut.
     var visees = p.plus65 === true || p.menager_prudent === true ? [] : marchesViseesDe(catalogue, p, ecartes, ok);
     var figures = visees.length ? visees : [figureDeLaPersonne(catalogue, p, ecartes, ok)].filter(Boolean);
-    var joursDeFigure = 0, qui = racine.THProfil.quiPourLeCoach(p);
+    var joursDeFigure = 0, qui = racine.THProfil.quiPourLeCoach(p), depart = departDeLaPersonne(catalogue, p);
     var marches = {}, complements = [], prises = {};
     // Le remplaçant d'une place n'est jamais une marche d'échelle : seule `marcheDeLaPersonne` en choisit une (sinon, des tractions strictes à qui n'en tient aucune).
     var horsEchelle = function (slug) { return ok(slug) && !(catalogue[slug] || {}).echelle && catalogue[slug].equipement !== 'barre'; };
@@ -3194,7 +3262,7 @@
         if (!mc) mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises, qui);
         if (!mc && m[0] === 'cal_poussee') mc = marcheDePousseeHaute(catalogue, CAL_POUSSEE_HAUTE, p, departs, ecartes, ok, prises);
         if (!mc && possede(CAL_SANS_BARRE, m[0])) {
-          var autre = choisir(CAL_SANS_BARRE[m[0]], horsEchelle, ecartes, prises, faits, p.materiel, qui, prises, null, null, p.recents);
+          var autre = choisir(CAL_SANS_BARRE[m[0]], horsEchelle, ecartes, prises, faits, p.materiel, qui, prises, null, null, p.recents, null, null, depart);
           if (autre) mc = { slug: autre, depart: false };
         }
         if (!mc) mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises);   // rien d'autre : la place ne reste pas vide
@@ -3218,7 +3286,7 @@
     var ligneDuBloc = function (motif, series) {
       if (!possede(marches, motif)) {
         if (motif.indexOf('cal_') === 0) return null;
-        var slug = choisir(motif, horsEchelle, ecartes, {}, faits, p.materiel, qui, {}, null, null, p.recents);
+        var slug = choisir(motif, horsEchelle, ecartes, {}, faits, p.materiel, qui, {}, null, null, p.recents, null, null, depart);
         return slug ? Object.assign(ligne(catalogue, slug, motif, 'I', p), { series: series }) : null;
       }
       var mc = marches[motif];
@@ -3286,7 +3354,7 @@
     verifierCalisthenie: verifierCalisthenie,
     PHRASE_SANS_BARRE: PHRASE_SANS_BARRE,
     avertissementsCalisthenie: avertissementsCalisthenie,
-    departDeCalisthenie: departDeCalisthenie,
+    departDeCalisthenie: departDeCalisthenie, departDeLaPersonne: departDeLaPersonne,
     barreDeTractionAbsente: barreDeTractionAbsente,
     // 188-1 — tirage et poussée : UNE définition, lue par les cartes d'équilibre de la semaine (`equilibres.js`).
     estTirage: estTirage,

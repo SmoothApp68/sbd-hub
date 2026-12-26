@@ -17624,12 +17624,19 @@
   // renseigné (rien ne change). La règle est `Profil.estHorsMateriel`.
   // 190 — et sans barre de traction (Ma salle : « Non »), ce qui en demande une passe après aussi : `Profil.estHorsDeMaSalle`.
   // `duJour` : une séance proposée se change avec le matériel d'AUJOURD'HUI (`avecLeMaterielDuJour`), le reste avec celui du profil.
+  // 26/12/2026 — hors d'une salle, des dips passent après aussi, sauf si la personne en a dit, déjà fait, ou en a dans sa séance (`Profil.sansBarresParalleles`). Jamais dit à l'écran.
+  function sansBarresParalleles(index, p) {
+    if (Profil.enSalle(p && p.materiel)) return false;
+    var deja = Object.keys(faits.seancesParExercice(corpus())).concat(seance ? seance.exercices.map(function (e) { return e.exercise_slug; }) : []);
+    return Profil.sansBarresParalleles(p.materiel, Profil.departCalisthenieValide(p.depart_calisthenie), deja.map(function (s) { return index[s]; }));
+  }
   function horsDuMateriel(index, duJour) {
     var p = duJour || profil;
     var autorises = Profil.equipementsDe(p && p.materiel);
     var sansBarre = Profil.sansBarreDeTraction(p);
-    if (!autorises && !sansBarre) return null;
-    return function (s) { return Profil.estHorsDeMaSalle(s, index[s], autorises, sansBarre); };
+    var sansParalleles = sansBarresParalleles(index, p);
+    if (!autorises && !sansBarre && !sansParalleles) return null;
+    return function (s) { return Profil.estHorsDeMaSalle(s, index[s], autorises, sansBarre) || (sansParalleles && Profil.demandeDesBarresParalleles(index[s])); };
   }
 
   // « Je n'en veux pas » s'écrit avec ce qui est ENREGISTRÉ (la routine de l'éditeur, le programme de l'aperçu), jamais au geste : abandonner

@@ -142,7 +142,7 @@ function extraire(nom) {
   return m[0];
 }
 const FONCTIONS = ['ouvrirFeuilleExoRoutine', 'propositionDeRecul', 'ouvrirReculsDansLEditeur', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
-  'ecartesALEcran', 'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'horsDuMateriel', 'nomExoBrouillon', 'rendreCatalogue', 'ouvrirCatalogue', 'indiceOuNul',
+  'ecartesALEcran', 'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'sansBarresParalleles', 'horsDuMateriel', 'nomExoBrouillon', 'rendreCatalogue', 'ouvrirCatalogue', 'indiceOuNul',
   // 126 (ES §7 quindecies.11) — le contexte d'ouverture, les options de la recherche, les mentions.
   'contexteCatalogue', 'optionsDuCatalogue', 'slugsDesLignes', 'mentionsExo', 'mesuresDuRemplacement'];
 
@@ -168,7 +168,7 @@ function bac(options) {
     Profil: { estDebutant: () => false, plus65DuProfil: () => false, equipementsDe: () => o.equipements || null,
               estHorsMateriel: (eq, autorises) => autorises.indexOf(eq) < 0,
               // 190 — « hors de ma salle » : la vraie règle (le matériel, puis la barre de traction).
-              sansBarreDeTraction: () => !!o.sansBarre, estHorsDeMaSalle: (slug, fiche, autorises, sans) => (!!autorises && !!fiche && autorises.indexOf(fiche.equipement) < 0) ||
+              sansBarreDeTraction: () => !!o.sansBarre, enSalle: () => true, estHorsDeMaSalle: (slug, fiche, autorises, sans) => (!!autorises && !!fiche && autorises.indexOf(fiche.equipement) < 0) ||
                 (sans === true && ProfilReel.demandeUneBarreDeTraction(slug, fiche)),
               demandeUneBarreDeTraction: ProfilReel.demandeUneBarreDeTraction,
               // 60-4 — les écartés en fin de liste : les VRAIES fonctions du profil.

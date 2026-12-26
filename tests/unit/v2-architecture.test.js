@@ -2530,6 +2530,13 @@ const NOTIONS = [
     parAilleurs: { 'routines.js': ['horsMateriel'], 'app.js': ['horsDuMateriel'] },
     raison: 'Les frères, les cousins, la recherche et ses mentions rangent après ce que ta salle n’a pas : la règle du matériel ' +
       '(60-1) et celle de la barre de traction passent par la même fonction, jamais par deux tests écrits côte à côte.' },
+  { notion: 'pas de barres parallèles hors d’une salle (dips ni dits ni déjà faits)', pr: 'correctif 26/12/2026',
+    module: 'profil.js', fonction: 'sansBarresParalleles', lecteurs: ['app.js', 'generateur.js'],
+    parAilleurs: { 'app.js': ['sansBarresParalleles'], 'generateur.js': ['faisableEnCalisthenie'] },
+    raison: 'le catalogue note les dips « aucun » matériel : le programme de calisthénie et « Remplacer » les rangent par la même règle.' },
+  { notion: 'la version de départ au poids du corps, pour cette personne', pr: 'correctif 26/12/2026',
+    module: 'generateur.js', fonction: 'departDeLaPersonne', lecteurs: ['construction-par-cibles.js'],
+    raison: 'une table (`VERSIONS_DE_DEPART`), lue par le programme, l’ajout par cibles et « Je n’en veux pas » ; jamais une liste de versions ailleurs.' },
   // 194-1 (MOTEUR §9.31) — la mobilité en fin de séance : une table zone -> exercices, dans le moteur ; trois lectures de faits.
   { notion: 'les zones raides déclarées (`profiles.zones_raides`, v2_124 ; NULL = pas répondu, [] = aucune)', pr: '194-U1',
     module: 'moteur.js', fonction: 'zonesRaidesConnues', lecteurs: ['app.js', 'plan.js'],

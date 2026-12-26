@@ -2946,8 +2946,9 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .recap-comp{color:var(--texte-2);font-size:14px;margin:0 0 14px}
 /* La phrase se rapproche des quatre chiffres QUE si elle les suit : dans « Détail » elle ouvre le bloc, une marge négative
    la faisait passer sous la bordure du bouton (19/12, signalé par Aurélien). */
-.recap-tuiles + .recap-comp:not(.detail-comp):not(.recap-suite){margin-top:-8px}
+.recap-tuiles + .recap-comp:not(.detail-comp){margin-top:-8px}
 .recap-suite{color:var(--texte)}
+.recap-tuiles + .recap-comp.recap-suite{margin-top:0}
 .recap-groupe{font:600 12px var(--pile-c);text-transform:uppercase;letter-spacing:1.2px;color:var(--texte-3);
   margin:16px 0 6px;display:flex;gap:6px;align-items:center}
 .recap-point{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}

@@ -23,6 +23,7 @@ const EXCEPTIONS = [
   { re: /', ta prochaine séance'/, raison: 'rendu.js, « Séance libre » (24/12/2026) : la ROUTINE qui suit, nommée pour la proposer avant une séance libre, sans exercice, charge ni consigne (comme la carte d’accueil)' },
   { re: /ta prochaine séance, travaille (aussi|d’autres muscles)|' pour ' \+ suite\.nom \+ ', ta prochaine séance\.'|', ta prochaine séance \?'/, raison: 'seance-proposee.js, « Le coach te propose une séance » (25/12/2026) : la ROUTINE qui suit, nommée pour choisir sa zone et demander « à la place ou en plus », sans exercice, charge ni consigne' },
   { re: /'Dès ta prochaine séance, ' \+ repsCitees/, raison: 'moteur.js, « Effort du bloc » (25/12/2026) : elle dit quand l’arrêt de la montée prend effet, sans charge ni consigne' },
+  { re: /'Prochaine séance : ' \+ s\.nom \+ '\.'/, raison: 'fiches-machines.js, la fin d’une séance de débutant (26/12/2026) : la ROUTINE qui suit et combien d’exercices y sont nouveaux, sans charge ni consigne (comme la carte d’accueil)' },
   { re: /PROCHAINE SÉANCE/, raison: 'rendu.js : le libellé de la carte d’accueil (« Prochaine séance » = la routine qui suit), pas une annonce du coach (173)' }
 ];
 

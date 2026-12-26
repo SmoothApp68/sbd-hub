@@ -1923,7 +1923,7 @@ La date : projetée au moment où l'objectif est posé, arrondie à la fin du mo
 
 C'est un pari, dans `predictions` : module « objectif », grandeur « jours », valeur prédite = le nombre de jours entre la pose et la fin du mois annoncée, écrit quand l'objectif est posé ou changé ; valeur observée = le nombre de jours réellement mis, rattaché à la série qui atteint l'objectif (`set_observe`), écrite quand ça arrive, même après l'échéance. Tenu = observé ≤ prédit ; sans observation passé l'échéance, il est non tenu à la lecture. Un objectif changé ou retiré n'efface pas l'ancien pari : il reste et s'observe comme les autres. Ces paris ne comptent pas dans le total des paris des bilans (« 38/41 ») tant qu'une règle ne l'a pas décidé.
 
-Où : la page de l'exercice (« Mon objectif », jauge depuis le record, la ligne de date), et une ligne dans la story du mois quand l'objectif avance (« Squat : 145 → 147,5 kg, objectif 150. »). Jamais dans les phrases du coach pendant la séance. Jamais « impossible », jamais en rouge.
+Où : la page de l'exercice (« Ton objectif », jauge depuis le record, la ligne de date), et une ligne dans la story du mois quand l'objectif avance (« Squat : 145 → 147,5 kg, objectif 150. »). Jamais dans les phrases du coach pendant la séance. Jamais « impossible », jamais en rouge.
 
 Exception à « jamais le délai » : la règle d'ECRAN-SAISIE §3.5, §7 bis.15 et ECRAN-PROFIL §2.6 reste en vigueur partout, sauf pour un objectif posé par la personne, à l'essai. »
 
@@ -1953,7 +1953,7 @@ Exception à « jamais le délai » : la règle d'ECRAN-SAISIE §3.5, §7 bis.15
 **Maquette** : `v2-atelier/maquettes/maquette-salle-objectif-v1.html`, écrans 3 et 4 (validée le 15/10/2026 ; l'écran 3 n'affiche qu'une ligne de date). **Tests** : `tests/unit/v2-objectif-date.test.js` ; banc : section `mon-objectif`.
 
 
-**Delta du 02/12/2026 (Q52, l'échéance passée)** : quand l'échéance d'un objectif à date est PASSÉE (fin de mois antérieure au jour civil d'aujourd'hui), `ligneDeDate` (`objectif.js`) n'écrit plus « Le pari du coach : fin avril. » (ambigu) mais « Fin avril 2027 est passée : pas encore. » : le mois, l'année toujours, et « pas encore » (VOIX) ; jamais « raté ». La ligne « Au rythme d'aujourd'hui : fin juin. » (`ligneDuRythme`) suit, inchangée. Le pari reste celui de la pose : `objectifs` et `predictions` immuables, seule la lecture change. Échéance future ou du jour : rien ne change. Aucune décision du coach, aucun invariant.
+**Delta du 02/12/2026 (Q52, l'échéance passée)** : quand l'échéance d'un objectif à date est PASSÉE (fin de mois antérieure au jour civil d'aujourd'hui), `ligneDeDate` (`objectif.js`) n'écrit plus « Le pari du coach : fin avril. » (ambigu) mais, depuis le 26/12/2026, « Le coach misait sur fin avril 2027. Pas encore atteint. » : le mois, l'année toujours, et « pas encore » (VOIX) ; jamais « raté » ; « Posé le … On verra s'il tombe juste. » ne s'affiche plus (deltas/2026-12-26-apres-l-objectif.md). La ligne « Au rythme d'aujourd'hui : fin juin. » (`ligneDuRythme`) suit, inchangée. Le pari reste celui de la pose : `objectifs` et `predictions` immuables, seule la lecture change. Échéance future ou du jour : rien ne change. Aucune décision du coach, aucun invariant.
 
 ### 9.26 L'effort visé — « réserve N » (ex-« garde-en N ») — décidé le 23-24/10/2026 (chantier 154)
 

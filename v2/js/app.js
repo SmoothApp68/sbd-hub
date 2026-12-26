@@ -7668,6 +7668,7 @@
   // Un seul chemin, pour qu'aucun geste ne puisse oublier l'un des trois.
   async function apresGeste(options) {
     var o = options || {};
+    if (remplacementFait && !remplacementFait.dit && !remplacementTient(remplacementFait)) fermerLeRemplacement();
     await sauverSeance();
     if (o.structure !== false) await poserSeries();
     if (o.rendre !== false) rendreSeance();
@@ -13986,7 +13987,7 @@
     if (etat === 'lien' && !comment) return null;
     return Object.assign({ etat: etat, reglage: reglage, mots: FichesMachines.motsDuReglage(slug), choix: etat === 'modele' ? FichesMachines.choixDuModele(slug) : null,
       surModele: function (vers) { choisirLeModele(iExo, slug, vers).catch(function (e) { console.warn('Modèle non écrit :', texteErreur(e)); }); },
-      surRechoisir: etat === 'ouverte' && !plusieurs && FichesMachines.choixDuModele(slug) ? function () { modeleARevoir = { seanceId: seance.id, slug: slug }; rendreSeance(); } : null,
+      neVaPas: etat === 'modele' || etat === 'ouverte' ? { libelle: FichesMachines.NE_VA_PAS, surClic: function () { ouvrirNeVaPas(slug, etat === 'ouverte' && !plusieurs && !!FichesMachines.choixDuModele(slug)); } } : null,
       surNoter: function () { ouvrirReglage(slug); }, surComment: comment }, etat === 'ouverte' ? corpsDeFiche(slug) : { slug: slug });
   }
   // Le coach se tait (« Juste un carnet », « Sans coach ») : la fiche ne dit rien de la charge.
@@ -14028,19 +14029,8 @@
     // F2 (MOTEUR §9.49) — des routines pas encore lues : une lecture d'abord.
     if (seance.routine_id && !routineDeLaSeance() && etatRoutines.code !== 'ok') await chargerRoutines().catch(function () { return false; });
     if (!seance || !seance.exercices[iExo] || seance.exercices[iExo].exercise_slug !== slug) return reponse;
-    var deLaSeance = routineDeLaSeance(), idLigne = null, ecrites = [];
-    Routines.enService(routines).forEach(function (rt) {
-      var lignes = rt.exercices || [];
-      if (!lignes.some(function (l) { return l.exercise_slug === slug; }) || lignes.some(function (l) { return l.exercise_slug === vers; })) return;
-      var voulues = lignes.map(function (l) {
-        if (l.exercise_slug !== slug) return l;
-        var neuve = Object.assign(Routines.exerciceRemplace(l, vers, mesuresDuRemplacement(slug, vers)), { id: uuid() });   // sa note reste : la même machine, un autre modèle
-        if (deLaSeance && rt.id === deLaSeance.id && idLigne === null) idLigne = neuve.id;
-        return neuve;
-      });
-      ecrites.push({ rt: rt, voulues: voulues });
-    });
-    await ecrireDesRoutines(ecrites).ecriture;
+    var partout = remplacerDansLesRoutines([slug], function (lignes) { return lignes.indexOf(vers) < 0 ? vers : null; }, true), idLigne = partout.idLigne;   // sa note reste : la même machine, un autre modèle
+    await partout.geste.ecriture;
     if (!seance.exercices.some(function (e) { return e.exercise_slug === vers; })) {
       var visee = seance.exercices[iExo].series.filter(function (q) { return Modele.estTravail(q) && q.reps_visees >= 1; })[0];
       var note = seance.exercices[iExo].note || null;
@@ -14050,6 +14040,125 @@
       if (note && !idLigne) await apresGeste();
     }
     return reponse;
+  }
+  function routinesQuiPortent(slugs) {
+    return Routines.enService(routines).filter(function (rt) { return (rt.exercices || []).some(function (l) { return slugs.indexOf(l.exercise_slug) >= 0; }); });
+  }
+  var slugsDeLaRoutine = function (rt) { return (rt.exercices || []).map(function (l) { return l.exercise_slug; }); };
+  // REMPLACER UN EXERCICE (`slugs` : lui et, pour une machine, ses autres modèles) DANS CHAQUE ROUTINE EN SERVICE QUI LE PORTE : même rang, mêmes séries (`Routines.exerciceRemplace`).
+  // `versDe(slugs de la routine)` : le remplaçant, ou `null` (la ligne reste comme elle est) ; deux modèles dans une routine reçoivent deux remplaçants. `garderLaNote` : faux quand la note
+  // parlait de l'ancien exercice. Rend le geste, qui s'annule, et la ligne neuve de la routine de la séance.
+  function remplacerDansLesRoutines(slugs, versDe, garderLaNote) {
+    var deLaSeance = routineDeLaSeance(), idLigne = null, ecrites = [];
+    routinesQuiPortent(slugs).forEach(function (rt) {
+      var presents = slugsDeLaRoutine(rt), choisis = {}, change = false;
+      var voulues = rt.exercices.map(function (l) {
+        var s = l.exercise_slug;
+        if (slugs.indexOf(s) < 0) return l;
+        if (choisis[s] === undefined) { choisis[s] = versDe(presents); if (choisis[s]) presents.push(choisis[s]); }
+        if (!choisis[s]) return l;
+        change = true;
+        var neuve = Object.assign(Routines.exerciceRemplace(l, choisis[s], mesuresDuRemplacement(s, choisis[s])), { id: uuid() }, garderLaNote ? null : { note: null });
+        if (deLaSeance && rt.id === deLaSeance.id && idLigne === null) idLigne = neuve.id;
+        return neuve;
+      });
+      if (change) ecrites.push({ rt: rt, voulues: voulues });
+    });
+    return { geste: ecrireDesRoutines(ecrites), idLigne: idLigne };
+  }
+
+  // ── « ÇA NE VA PAS AVEC CET EXERCICE » (26/12/2026, delta `2026-12-26-ca-ne-va-pas.md`) ───────────────────────────────────────────────
+  // Le lien vit dans la fiche et part avec elle. « Prise » : la feuille « Machine prise ». Le reste : le remplaçant du coach, montré avant tout geste, et la case du programme.
+  var remplacementFait = null;   // { slug, vers, exo, geste, ecartes, texte, minuteur } — « … remplace … · Annuler »
+  function rangDansLaSeance(slug) { return seance && !enEdition() ? seance.exercices.findIndex(function (e) { return e.exercise_slug === slug; }) : -1; }
+  // Ce que la personne a déjà fait d'abord (le même mouvement, l'ordre de « Remplacer »), sinon ce que la fiche met à la place. Jamais une barre, ni une variante de la même machine.
+  function remplacantDeLaFiche(slug, presents) {
+    var index = catalogueIndexe(), ecartes = Profil.ecartesDe(profil), machines = FichesMachines.memesMachines(slug), hors = horsDuMateriel(index);
+    var libre = function (s) { return !!index[s] && presents.indexOf(s) < 0 && ecartes.indexOf(s) < 0 && machines.indexOf(s) < 0; };
+    var autrePoste = function (s) { return index[s].equipement !== 'barre' && !(index[s].equipement === index[slug].equipement && Modele.regroupementDe(index, s) === Modele.regroupementDe(index, slug)); };
+    var fait = freresDe(slug, presents, false).filter(function (f) { return f.fait && libre(f.slug) && autrePoste(f.slug); })[0];
+    return fait ? fait.slug : FichesMachines.aLaPlace(slug, function (s) { return libre(s) && !(hors && hors(s)); });
+  }
+  function ouvrirNeVaPas(slug, modele) {
+    var nom = Modele.nommer(catalogueIndexe(), slug), carnet = Moteur.coachSeTait(profil && profil.intention);
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleNeVaPas(cible, { titre: FichesMachines.NE_VA_PAS, nom: nom, sorties: FichesMachines.sorties(carnet, modele).map(function (s) {
+        return Object.assign({ surClic: function () {
+          var i = rangDansLaSeance(slug);
+          if (i < 0) return fermerVoile();
+          if (s.cle === 'modele') { modeleARevoir = { seanceId: seance.id, slug: slug }; fermerVoile(); return rendreSeance(); }
+          if (s.cle === 'prise') { fermerVoile(); return ouvrirFeuilleBloc('machine', blocDeLExercice(Modele.blocsDeSeance(seance, local.exercices), i), i); }
+          if (carnet) return demanderRemplacement(i);
+          return proposerALaPlace(slug, i);
+        } }, s);
+      }) });
+    };
+    ouvrirFeuilleProfil();
+  }
+  async function proposerALaPlace(slug, iExo) {
+    // F2 (MOTEUR §9.49) — des routines pas encore lues : une lecture d'abord, sinon la case du programme manquerait sans un mot.
+    if (etatRoutines.code !== 'ok') await chargerRoutines().catch(function () { return false; });
+    if (!feuilleProfil || rangDansLaSeance(slug) !== iExo) return;
+    var index = catalogueIndexe(), nommer = function (s) { return Modele.nommer(index, s); };
+    // Ni un exercice de la séance, ni un exercice de sa routine retiré aujourd'hui : il y tient déjà sa propre ligne.
+    var vers = remplacantDeLaFiche(slug, seance.exercices.map(function (e) { return e.exercise_slug; }).concat(slugsDeLaRoutine(routineDeLaSeance() || {})));
+    if (!vers) return demanderRemplacement(iExo);
+    var versDe = function (slugs) { return slugs.indexOf(vers) < 0 ? vers : remplacantDeLaFiche(slug, slugs); };
+    var seances = routinesQuiPortent(FichesMachines.memesMachines(slug)).map(function (rt) { return { nom: rt.nom, vers: versDe(slugsDeLaRoutine(rt)) }; });
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleALaPlace(cible, { nom: nommer(slug), vers: nommer(vers), commentaire: FichesMachines.gesteEnMots(vers),
+        programme: seances.some(function (x) { return !!x.vers; }) ? FichesMachines.motsDuProgramme(seances, vers, nommer) : null,
+        surAutre: function () { demanderRemplacement(iExo); }, surGarder: fermerVoile,
+        surRemplacer: function (partout) {
+          fermerVoile();
+          mettreALaPlace(slug, vers, partout ? versDe : null).catch(function (e) { console.warn('Remplacement non écrit :', texteErreur(e)); });
+        } });
+    };
+    feuilleProfil($('feuille-contenu'));
+  }
+  // `versDe` : le programme change aussi, et la machine rejoint les exercices écartés (sinon « Refaire mon programme » la ramènerait).
+  async function mettreALaPlace(slug, vers, versDe) {
+    var i = rangDansLaSeance(slug);
+    if (i < 0) return;
+    var index = catalogueIndexe(), p = { slug: slug, vers: vers, exo: seance.exercices[i], geste: null, ecartes: [], minuteur: null,
+      texte: Modele.nommer(index, vers) + ' remplace ' + Modele.nommer(index, slug) + '.' }, idLigne = null;
+    if (versDe) {
+      var deja = Profil.ecartesDe(profil), partout = remplacerDansLesRoutines(FichesMachines.memesMachines(slug), versDe, false);
+      p.ecartes = FichesMachines.memesMachines(slug).filter(function (s) { return deja.indexOf(s) < 0; });
+      p.geste = partout.geste; idLigne = partout.idLigne;
+      await Promise.all([p.geste.ecriture, poserProfil({ exercices_ecartes: Profil.ecartesValides(deja.concat(p.ecartes)) })]);
+      i = rangDansLaSeance(slug);
+      if (i < 0) return;
+    }
+    await remplacerDansLaSeance(i, vers, 'remplacement');
+    await rattacherALaRoutine(vers, idLigne);
+    fermerLeRemplacement();
+    remplacementFait = p;
+    p.minuteur = setTimeout(fermerLeRemplacement, DELAI_ANNULER_MS);
+    rendreToastAnnuler();
+  }
+  // « Annuler » : les routines, l'exercice de la séance et le geste noté, comme avant.
+  // Tant que rien n'a bougé : une série faite, un autre remplaçant, un superset défait, et « Annuler » s'en va (il ne rendrait que la moitié).
+  function remplacementTient(p) {
+    var i = rangDansLaSeance(p.vers), e = i < 0 ? null : seance.exercices[i];
+    return !!e && rangDansLaSeance(p.slug) < 0 && (e.groupe_superset || null) === (p.exo.groupe_superset || null) && !e.series.some(function (q) { return !!q.validee_a; });
+  }
+  function fermerLeRemplacement() {
+    if (remplacementFait) clearTimeout(remplacementFait.minuteur);
+    remplacementFait = null;
+    rendreToastAnnuler();
+  }
+  async function annulerLeRemplacement() {
+    var p = remplacementFait;
+    fermerLeRemplacement();
+    if (!p || p.dit || !remplacementTient(p)) return;
+    var laissees = p.geste ? await p.geste.annuler() : '';
+    if (p.ecartes.length) await poserProfil({ exercices_ecartes: Profil.ecartesDe(profil).filter(function (s) { return p.ecartes.indexOf(s) < 0; }) });
+    if (remplacementTient(p)) {
+      seance = Seance.defaireLeRemplacement(seance, rangDansLaSeance(p.vers), p.exo);
+      await apresStructure();
+    }
+    if (laissees) { remplacementFait = { dit: true, texte: laissees, minuteur: setTimeout(fermerLeRemplacement, DELAI_ANNULER_MS) }; rendreToastAnnuler(); }   // une routine changée entre-temps : on le dit
   }
   // À la salle, le réseau manque souvent : les images des fiches se rangent dans le cache de l'app dès que les routines sont lues.
   var fichesPretes = {};   // les images déjà demandées depuis l'ouverture de l'app
@@ -15118,6 +15227,8 @@
     noteRetiree = null;
     if (egalesRetablies) clearTimeout(egalesRetablies.minuteur);
     egalesRetablies = null;
+    if (remplacementFait) clearTimeout(remplacementFait.minuteur);
+    remplacementFait = null;
     if (exercicesRetires) clearTimeout(exercicesRetires.minuteur);
     exercicesRetires = null;
     cacherToastRecap();
@@ -15131,6 +15242,7 @@
       ? { texte: 'Série supprimée', libelle: 'Annuler', surAnnuler: annulerSuppression }
       : (noteRetiree ? { texte: 'Note retirée de cet exercice.', libelle: 'Annuler', surAnnuler: annulerNoteRetiree }
         : (egalesRetablies ? { texte: egalesRetablies.mots.retabli, libelle: egalesRetablies.mots.annuler, surAnnuler: annulerLeRetourAuxEgales }
+          : remplacementFait ? { texte: remplacementFait.texte, libelle: remplacementFait.dit ? 'Compris' : 'Annuler', surAnnuler: annulerLeRemplacement }
           : (exercicesRetires ? { texte: exercicesRetires.indices.length > 1 ? 'Exercices supprimés' : 'Exercice supprimé', libelle: 'Annuler', surAnnuler: annulerLeRetrait } : null))));
     mesurerBarres();
   }
@@ -21845,7 +21957,7 @@
     var visibles = groupes.slice(0, exoAffiche.combien);
     // 127 (ECRAN-SAISIE §7 quater.6) — « TON ÉCHELLE », en tête du Résumé d'un exercice d'échelle (`null` sinon).
     var echelle = vueEchelleDe(slug, maintenant);
-    // 109 (MOTEUR §9.25) — « MON OBJECTIF » : la carte se LIT (`THObjectif.vue`), la date est celle posée.
+    // 109 (MOTEUR §9.25) — « TON OBJECTIF » : la carte se LIT (`THObjectif.vue`), la date est celle posée.
     var carteObjectif = carteObjectifDe(slug, exo, groupes, maintenant, vueOnglet);
     // §7 quater — L'ÉTIQUETTE DE ZONE SUR LA PAGE D'EXERCICE. La zone
     // appartient à l'exercice : la montrer seulement en séance la ferait
@@ -25942,9 +26054,11 @@
     var o = objectifDe(slug);
     var seances = seancesPourObjectif(faits.seancesDeLExercice(corpus(), slug));
     var options = Modele.optionsDeRecord(exo), carnet = coachSeTaitIci();
+    // 26/12/2026 — atteint : la feuille s'ouvre vide, la personne choisit la suite (rien ne monte tout seul).
+    var suivant = Objectif.atteinte(seances, o) !== null;
     Rendu.rendreFeuilleObjectif($('feuille-contenu'), {
-      nom: Modele.nommer(index, slug), existe: !!o,
-      charge: o ? Modele.nombreTexte(o.charge_kg) : '', reps: o ? o.reps : 1,
+      nom: Modele.nommer(index, slug), existe: !!o, suivant: suivant,
+      charge: o && !suivant ? Modele.nombreTexte(o.charge_kg) : '', reps: suivant ? '' : (o ? o.reps : 1),
       phrasePour: function (reps) { return Objectif.phraseDeSaisie(seances, reps, new Date(), options, carnet); },
       surValider: async function (c, r) {
         var refus = await poserObjectif(slug, c, r);
@@ -25961,18 +26075,18 @@
   }
 
   // POSER (ou changer) : rend la phrase de refus, ou `null`. Le pari part avant la ligne ; aucun ne dépend de
-  // l'autre. Le même objectif reposé tel quel ne change rien : la date annoncée ne bouge pas.
+  // l'autre. Le même objectif reposé tel quel ne change rien : la date annoncée ne bouge pas. Déjà atteint, il se refuse (« Déjà fait »).
   async function poserObjectif(slug, chargeTexte, repsTexte) {
     var lu = Objectif.lireSaisie(chargeTexte, repsTexte);
     if (lu.refus) return lu.refus;
-    var avant = objectifDe(slug);
-    if (avant && Math.abs(Number(avant.charge_kg) - lu.charge) < 1e-9 && Number(avant.reps) === lu.reps) return null;
+    var avant = objectifDe(slug), seances = seancesPourObjectif(faits.seancesDeLExercice(corpus(), slug));
+    if (avant && !Objectif.atteinte(seances, avant) && Math.abs(Number(avant.charge_kg) - lu.charge) < 1e-9 && Number(avant.reps) === lu.reps) return null;
     var uid = userId();
     if (!uid) return 'Connecte-toi pour poser un objectif.';
     var exo = Modele.indexerExercices(local.exercices)[slug];
     var maintenant = new Date(), pose = maintenant.toISOString();
     var pr = Objectif.projection({
-      seances: seancesPourObjectif(faits.seancesDeLExercice(corpus(), slug)), charge: lu.charge, reps: lu.reps,
+      seances: seances, charge: lu.charge, reps: lu.reps,
       maintenant: maintenant, anciennete: profil ? profil.anciennete : null, options: Modele.optionsDeRecord(exo),
       carnet: coachSeTaitIci(), salle: Profil.salleDeLExercice(profil, slug, Modele.indexerExercices(local.exercices))
     });

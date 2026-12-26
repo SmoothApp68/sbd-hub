@@ -381,7 +381,7 @@ const AUTORISATIONS = {
       'audit du 16/10/2026, 01 #11).'
   },
   vue: {
-    'app.js': 'MOTEUR §9.25 (109) : la carte « Mon objectif » de la page d’exercice relit l’objectif posé (sa date ' +
+    'app.js': 'MOTEUR §9.25 (109) : la carte « Ton objectif » de la page d’exercice relit l’objectif posé (sa date ' +
       'figée) et les records de l’exercice — une lecture, hors séance (app.js, `carteObjectifDe`).'
   },
   'Objectif.observationDe': {
@@ -2571,6 +2571,9 @@ const NOTIONS = [
   { notion: '« Ta première séance, comment ça se passe » (à qui, jusqu’à quand, et les mots)', pr: 'correctif 25/12/2026',
     module: 'fiches-machines.js', fonction: 'premiereSeance', lecteurs: ['app.js'],
     raison: 'app.js donne les faits (débutant, en salle, aucune séance, durée de la carte) ; l’écran ne décide rien et n’écrit aucun texte.' },
+  { notion: 'ce que le coach met à la place d’une machine qui ne va pas à un débutant', pr: 'correctif 26/12/2026',
+    module: 'fiches-machines.js', fonction: 'aLaPlace', lecteurs: ['app.js'],
+    raison: '« Ça ne va pas avec cet exercice » : app.js dit ce qui est libre (matériel, écartés, déjà là), la table de la fiche donne l’ordre ; l’écran montre le résultat.' },
   { notion: 'le réglage de machine noté par la personne', pr: 'correctif 25/12/2026',
     module: 'fiches-machines.js', fonction: 'reglageNote', lecteurs: ['app.js'],
     raison: 'rangé sous sa propre clé dans `profiles.notes_exercices` ; aucune règle du coach ne le lit.' },
@@ -2634,7 +2637,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js'],
+    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +

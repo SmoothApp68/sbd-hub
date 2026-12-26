@@ -575,13 +575,15 @@
     }
   }
 
-  // 109 (MOTEUR §9.25) — « MON OBJECTIF », en tête de la page d'exercice (maquette salle-objectif v1, écran 3). Le
+  // 26/12/2026 — le bouton d'un objectif atteint, et le titre de la feuille qu'il ouvre.
+  var OBJECTIF_SUIVANT = 'Objectif suivant';
+  // 109 (MOTEUR §9.25) — « TON OBJECTIF », en tête de la page d'exercice (maquette salle-objectif v1, écran 3). Le
   // rendu ne décide rien : tout vient de `THObjectif.vue` (le titre, la jauge depuis le record de la pose, le record
   // d'aujourd'hui, UNE ligne de date, figée). Jamais de rouge : la jauge est dans la couleur du coach, la ligne en
   // texte ordinaire. Sans objectif, un seul bouton. Absente sans la table `objectifs` (migration v2_089).
   function rendreCarteObjectif(cible, o) {
     var carte = el('section', 'exo-objectif');
-    carte.appendChild(el('div', 'section-t', 'MON OBJECTIF'));
+    carte.appendChild(el('div', 'section-t', 'TON OBJECTIF'));
     var v = o.vue;
     if (v) {
       var fiche = el('div', 'exo-fiche objectif-fiche');
@@ -612,7 +614,7 @@
       }
       carte.appendChild(fiche);
     }
-    var b = el('button', 'discret bloc-large objectif-changer', v ? 'Changer l\u2019objectif' : 'Poser un objectif');
+    var b = el('button', 'discret bloc-large objectif-changer', !v ? 'Poser un objectif' : (v.atteint ? OBJECTIF_SUIVANT : 'Changer l\u2019objectif'));
     b.type = 'button';
     b.addEventListener('click', o.surPoser);
     carte.appendChild(b);
@@ -624,7 +626,7 @@
   // refus (« Déjà fait : … », une saisie hors bornes) reste dans la feuille. « Retirer l'objectif » quand il existe.
   function rendreFeuilleObjectif(cible, vue) {
     vider(cible);
-    teteFeuille(cible, vue.existe ? 'Changer l\u2019objectif' : 'Poser un objectif', vue.nom, null);
+    teteFeuille(cible, vue.suivant ? OBJECTIF_SUIVANT : (vue.existe ? 'Changer l\u2019objectif' : 'Poser un objectif'), vue.nom, null);
     var champ = function (etiquette, valeur, mode, cle) {
       var env = el('label', 'champ-texte');
       env.appendChild(el('span', '', etiquette));
@@ -1336,6 +1338,7 @@
         b.appendChild(t);
         n.appendChild(b);
       });
+      if (f.neVaPas) n.appendChild(boutonDeFiche('fiche-ne-va-pas', f.neVaPas.libelle, f.neVaPas.surClic));
       return n;
     }
     if (f.etat === 'ouverte') n.appendChild(corpsDeLaFiche(f));
@@ -1348,10 +1351,36 @@
     }
     var gestes = el('div', 'fiche-gestes');
     if (f.etat === 'noter') gestes.appendChild(boutonDeFiche('discret', f.mots.invite, f.surNoter));
-    if (f.surRechoisir) gestes.appendChild(boutonDeFiche('discret', 'Ce n\u2019est pas ce mod\u00e8le', f.surRechoisir));
     if (f.surComment) gestes.appendChild(boutonDeFiche('discret', 'Comment faire', f.surComment));
+    if (f.neVaPas) gestes.appendChild(boutonDeFiche('fiche-ne-va-pas', f.neVaPas.libelle, f.neVaPas.surClic));
     if (gestes.childNodes.length) n.appendChild(gestes);
     return n;
+  }
+  // « Ça ne va pas avec cet exercice » : les sorties. `vue` : { titre, nom, sorties: [{ nom, detail, surClic }] }.
+  function rendreFeuilleNeVaPas(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, vue.titre, vue.nom);
+    var menu = el('div', 'feuille-menu machine-prise');
+    vue.sorties.forEach(function (s) { choixMachinePrise(menu, s.nom, s.detail, s.surClic); });
+    cible.appendChild(menu);
+  }
+  // Ce que le coach met à la place, montré avant tout geste. `programme` : le texte de la case, ou `null` (l'exercice n'est dans aucune séance du programme). Rien de coché d'avance.
+  function rendreFeuilleALaPlace(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, vue.vers, 'À la place de ' + vue.nom + ', aujourd’hui.', vue.commentaire);
+    var partout = false;
+    if (vue.programme) {
+      var liste = el('div', 'bilan-cases');
+      liste.appendChild(caseACocher('Remplacer aussi dans ton programme', vue.programme, false, function (v) { partout = v; }));
+      cible.appendChild(liste);
+    }
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, 'Un autre exercice', { surClic: vue.surAutre });
+    cible.appendChild(menu);
+    piedFeuille(cible, [
+      { classe: 'sec', texte: 'Garder la machine', surClic: vue.surGarder, refus: true },
+      { classe: 'pri', texte: 'Remplacer', surClic: function () { vue.surRemplacer(partout); } }
+    ]);
   }
   // La feuille du réglage : un champ, vide = rien de noté.
   function rendreFeuilleReglage(cible, vue) {
@@ -12951,6 +12980,22 @@
     }
   }
 
+  // Une case à cocher : un titre, une ligne dessous. `surChange(coche)`.
+  function caseACocher(titre, sous, coche, surChange) {
+    var b = el('button', 'bilan-case');
+    b.type = 'button';
+    b.setAttribute('role', 'checkbox');
+    var marque = el('span', 'bilan-marque');
+    var g = el('span', 'bilan-g');
+    g.appendChild(el('span', 'bilan-t', titre));
+    g.appendChild(el('span', 'bilan-s', sous));
+    b.appendChild(marque); b.appendChild(g);
+    var peindre = function () { b.setAttribute('aria-checked', coche ? 'true' : 'false'); marque.className = 'bilan-marque' + (coche ? ' on' : ''); };
+    peindre();
+    b.addEventListener('click', function () { coche = !coche; peindre(); surChange(coche); });
+    return b;
+  }
+
   // La feuille « Dans ton bilan » : deux cases (Poids, Mensurations), rien de coché par défaut. `vue` : `{ poids, mensurations, surValider(choix),
   // surAnnuler }`. Elle dit ce que chaque case ajoute ; elle ne juge rien.
   function rendreFeuilleBilanCorps(cible, vue) {
@@ -12960,21 +13005,7 @@
     var liste = el('div', 'bilan-cases');
     [{ cle: 'poids', titre: 'Poids', sous: 'La courbe de tes moyennes, mois par mois.' },
      { cle: 'mensurations', titre: 'Mensurations', sous: 'Les zones que tu as mesurées au moins deux fois.' }].forEach(function (o) {
-      var b = el('button', 'bilan-case');
-      b.type = 'button';
-      b.setAttribute('role', 'checkbox');
-      var marque = el('span', 'bilan-marque' + (etat[o.cle] ? ' on' : ''));
-      var g = el('span', 'bilan-g');
-      g.appendChild(el('span', 'bilan-t', o.titre));
-      g.appendChild(el('span', 'bilan-s', o.sous));
-      b.appendChild(marque); b.appendChild(g);
-      b.setAttribute('aria-checked', etat[o.cle] ? 'true' : 'false');
-      b.addEventListener('click', function () {
-        etat[o.cle] = !etat[o.cle];
-        b.setAttribute('aria-checked', etat[o.cle] ? 'true' : 'false');
-        marque.className = 'bilan-marque' + (etat[o.cle] ? ' on' : '');
-      });
-      liste.appendChild(b);
+      liste.appendChild(caseACocher(o.titre, o.sous, etat[o.cle], function (v) { etat[o.cle] = v; }));
     });
     cible.appendChild(liste);
     piedFeuille(cible, [
@@ -15769,7 +15800,7 @@
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,
     allumerContinuer: allumerContinuer, rendreQuestionnaire: rendreQuestionnaire,
     rendreFeuilleChoix: rendreFeuilleChoix,
-    rendreFeuilleCommentFaire: rendreFeuilleCommentFaire, rendreFeuilleReglage: rendreFeuilleReglage,
+    rendreFeuilleCommentFaire: rendreFeuilleCommentFaire, rendreFeuilleReglage: rendreFeuilleReglage, rendreFeuilleNeVaPas: rendreFeuilleNeVaPas, rendreFeuilleALaPlace: rendreFeuilleALaPlace,
     rendreFeuilleChoixMultiple: rendreFeuilleChoixMultiple,
     rendreFeuilleActivite: rendreFeuilleActivite,
     carteDeVeille: carteDeVeille,

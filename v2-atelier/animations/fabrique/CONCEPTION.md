@@ -42,7 +42,7 @@ Ce que l'app ne lit pas (`controles`, `derogations`, `bilan`) est la trace de la
 ## 2. Le corps et le squelette, lus dans `v2/mouvements/corps-glb.json`
 
 - Le fichier est `{b64}` : un GLB (glTF 2.0, `KHR_mesh_quantization`). `extras` : `os` (30), `muscles` (22 groupes), `unite: cm`,
-  `repere: "x devant, y haut, z côté droit"`. Sept maillages à peau : `muscles` (21 524 sommets, attribut `_MUSCLE`),
+  `repere: "x devant, y haut, z côté droit"`. Sept maillages à peau : `muscles` (22 984 sommets, attribut `_MUSCLE`),
   `noyau` (10 180), `mains_B`, `mains_D`, `mains_O`, `mains_P_g`, `mains_P_d`. Le lecteur Node (`corps.js`) décode les accesseurs
   (entiers normalisés compris) et rend chaque sommet au repos en cm, ses 4 os et poids, et ses triangles.
 - **Le `noyau` est fait de 10 volumes FERMÉS** (chaque arête servie deux fois ; 13 arêtes à 4 faces) : tête · tronc · bras+coude
@@ -100,6 +100,7 @@ La fabrique porte déjà le pli en deux parts dans son modèle (`rachis: {bas, h
 | fichier | rôle |
 |---|---|
 | `corps.js` | lit `corps-glb.json` : sommets au repos, os et poids, triangles, groupes de muscles, morceaux du noyau |
+| `prolonger-grand-dorsal.js` | passé une fois, le 26/12/2026 : ajoute au corps le bas du grand dorsal, qui manquait |
 | `squelette.js` / `deduire-squelette.js` | la table des articulations (§2) et sa déduction depuis les JSON |
 | `pose.js` | modèle articulé ↔ 30 os : cinématique directe, `_mi`, décomposition d'une pose existante (import) |
 | `ik.js` | IK analytique à 2 os (bras : épaule-coude-poignet ; jambe : hanche-genou-cheville) avec un pôle (où va le coude/genou) |

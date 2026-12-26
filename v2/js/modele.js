@@ -2449,6 +2449,11 @@
     if (!def) return [];
     return (def.propres || [figure]).filter(function (E) { return marchesDe(index, E).length > 0; });
   }
+  // Cet exercice est-il une étape de cette figure, ou de ce dont elle part (les tractions, les dips) ? Faux pour une priorité qui n'est pas une figure.
+  function estDeLaFigure(index, figure, slug) {
+    var E = echelleDe(index[slug]);
+    return E !== null && figureAViser(figure) && propresDeLaFigure(index, figure).concat(LIENS_DE_FIGURES[figure].liens.map(function (l) { return l.echelle; })).indexOf(E) >= 0;
+  }
   // Les figures que la personne peut viser : celles dont l'échelle est au catalogue (la liste que « Parler au coach » envoie au modèle).
   function figuresVisables(index) {
     return Object.keys(LIENS_DE_FIGURES).filter(function (f) { return propresDeLaFigure(index, f).length > 0; });
@@ -5257,7 +5262,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
-    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, seuilDuLien: seuilDuLien, figureAViser: figureAViser, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
+    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, seuilDuLien: seuilDuLien, figureAViser: figureAViser, estDeLaFigure: estDeLaFigure, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,

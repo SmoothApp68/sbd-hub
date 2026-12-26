@@ -14,7 +14,7 @@
 //   /routine/<uuid>         modifier une routine
 //   /saisie/relecture[/<dossier>]   « Le coach relit ta semaine » (66B) : un dossier, encodé ; sans dossier, rien
 //   /saisie/priorite        « Ta priorité » : où la personne en est, changer ou arrêter
-//   /saisie/autre-sport     « Mon trail » : ses jours, ce qui passe d'abord, ce que ça a changé
+//   /saisie/autre-sport     « Mon sport principal » : ses jours, ce que ça a changé dans ses séances, son renfort
 //   /progression            le SOMMAIRE des statistiques (sous l'onglet Profil)
 //   /progression/volume     le volume par muscle d'une semaine, et le radar
 //   /progression/poids      le poids de corps

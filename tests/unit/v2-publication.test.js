@@ -44,6 +44,8 @@ const DOSSIERS = {
   // service worker. Un nom EXACT, à une adresse imposée. Contenu gardé par android-lien-site.test.js.
   // 23/12/2026 — l'image du widget Android par exercice (rendu de l'animation, donc CC BY-SA 4.0 comme elle) : lue par le widget seul, hors coquille.
   widget: /^[a-z0-9]+(_[a-z0-9]+)*\.webp$/,
+  // 26/12/2026 — les quatre images de la fin d'un bloc (la barre et la pile de machine viennent du film de l'année) ; à la demande, hors coquille.
+  blocs: /^(barre|halteres|machine|medaille)\.webp$/,
   // 23/12/2026 — l'essai « Filmer » : une page à part et le modèle qui lit le mouvement (MediaPipe, Apache 2.0). Des noms EXACTS, hors
   // coquille, chargés seulement par cette page.
   filmer: /^(index\.html|filmer\.(css|js)|placements\.js|lecture\.js|vision\.mjs|moteur\.(js|wasm)|modele\.task|LICENSE-mediapipe\.txt)$/,

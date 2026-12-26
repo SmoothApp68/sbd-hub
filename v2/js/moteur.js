@@ -11868,6 +11868,25 @@
   // La carte de fin de bloc, en faits : le titre, une ligne par exercice
   // (`{ nom, valeur }` : deux colonnes, maquette cycles v1), les paris, le pari de programme s'il y en avait un, et le bloc suivant.
   // `noms` : `{ [slug]: nom }` ; `pari` : `{ predite, observee }` ou `null`.
+  // 26/12/2026 (delta `2026-12-26-fin-de-bloc-en-image.md`) — CE QUI A LE PLUS AVANCÉ PENDANT LE BLOC : plus lourd aux MÊMES reps, sinon plus de reps à la
+  // MÊME charge, chez un même exercice. Une hausse à des reps différentes ne se résume pas en un chiffre : elle se tait ici, la liste la dit.
+  // Un kilo gagné passe devant une rep gagnée ; entre deux, la plus grande part de la charge de départ. Un bloc fait en montée se compare
+  // au bloc d'avant, pas à lui-même : rien. `null` : aucune image, la carte d'avant.
+  function avanceDuBloc(bloc, bilan) {
+    var meilleure = null;
+    (bloc.exercices || []).forEach(function (slug) {
+      var x = bilan.exercices[slug];
+      if (!x) return;
+      lecturesAMontrer(x).forEach(function (y) {
+        if (y.montee === true || y.seanceUnique) return;
+        var a = y.premiere, b = y.derniere, kg = b[1] === a[1] && a[0] > 0 && aProgresse(a, b), reps = !kg && memeCharge(a[0], b[0]) && a[0] >= 0 && b[1] > a[1];
+        if (!kg && !reps) return;
+        var ici = { slug: slug, lecture: y, kg: kg, gain: kg ? b[0] - a[0] : b[1] - a[1], part: kg ? b[0] / a[0] : b[1] / a[1] };
+        if (!meilleure || (ici.kg !== meilleure.kg ? ici.kg : ici.part > meilleure.part)) meilleure = ici;
+      });
+    });
+    return meilleure;
+  }
   function carteFinDeBloc(bloc, bilan, noms, pari, phases, objectif) {
     if (!bloc || !bilan) return null;
     var nom = function (s) { return noms && noms[s] ? noms[s] : s; };
@@ -11889,6 +11908,13 @@
       return { nom: l.nom, valeur: chargeFois(x.premiere[0], x.premiere[1], cP) +
         (x.change ? ' → ' + chargeFois(x.derniere[0], x.derniere[1], cP) : tenues || x.seanceUnique ? '' : ', inchangé') };
     });
+    var haut = avanceDuBloc(bloc, bilan), avance = !haut ? null : {
+      slug: haut.slug, ligne: lues.map(function (l) { return l.x; }).indexOf(haut.lecture),
+      titre: phases ? 'Phase terminée' : 'Bloc ' + libelleZoneDeBloc(bloc.zone) + ' terminé',
+      nom: Modele().teteDuNom(nom(haut.slug)), valeur: chargeFois(haut.lecture.derniere[0], haut.lecture.derniere[1], cP),
+      gain: '+' + (haut.kg ? enKg(haut.gain) : nombreFr(haut.gain, cP) + INSECABLE + Modele().uniteReps(haut.gain)),
+      quand: phases ? 'pendant cette phase' : 'pendant ce bloc', fenetre: fenetreDuBloc(bloc)
+    };
     var p = bilan.paris, t = bilan.tenus;
     var ce = phases ? 'cette phase' : 'ce bloc';
     // Un bloc fait en montée : l'en-tête dit ce qui est comparé.
@@ -11910,7 +11936,7 @@
     if (phases) {
       var nS = suivant ? nombreFr(suivant.semaines, regle('bloc.semaines')) : null;
       return {
-        titre: 'Ta phase est terminée.',
+        titre: 'Ta phase est terminée.', avance: avance,
         entete: entete,
         lignes: lignes, tenues: tenues, paris: phraseParis, pari: phrasePari,
         suivant: suivant ? 'La suivante' + DEUX_POINTS + nS + ' semaines, la dernière de décharge. Tes zones restent celles de tes routines.' : null,
@@ -11928,7 +11954,7 @@
     var zS = suivant ? zoneParCle(suivant.zone) : null;
     var suivantZone = zS ? libelleZoneDeBloc(suivant.zone, true) : null;
     return {
-      titre: 'Ton bloc ' + libelleZoneDeBloc(bloc.zone) + ' est terminé.',
+      titre: 'Ton bloc ' + libelleZoneDeBloc(bloc.zone) + ' est terminé.', avance: avance,
       entete: entete,
       lignes: lignes, tenues: tenues, paris: phraseParis, pari: phrasePari,
       suivant: zS ? (objectifDeForce(objectif) ? 'Le suivant, comme le font les programmes de force' : 'Le suivant') + DEUX_POINTS + suivantZone +

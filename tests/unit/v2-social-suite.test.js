@@ -109,7 +109,7 @@ describe('l’écran d’entrée dit qui invite', () => {
   const jouer = async (jeton, lecture, ecran = 'connexion') => {
     const vus = [];
     await new Function('$', 'invitationEnAttente', 'Rendu', 'Donnees', 'ecranCourant', 'Social', 'texteErreur', 'console', 'champsEntree',
-      "var invitationLue = null, modeEntree = 'connexion';" + extraire('invitationDeLEntree') + extraire('lireLInvitation') + extraire('direQuiInvite') + 'return direQuiInvite();')(
+      "var invitationLue = null, modeEntree = 'connexion';" + extraire('invitationDeLEntree') + extraire('versLInscription') + extraire('lireLInvitation') + extraire('direQuiInvite') + 'return direQuiInvite();')(
       () => null, () => jeton, { rendreQuiInvite: (c, v) => vus.push(v && v.pseudo), rendreEntree() {} }, { invitationLire: lecture }, ecran, { couleurDuBlason: () => '#fff' }, String, { warn() {} }, () => ({}));
     return vus;
   };

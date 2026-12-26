@@ -15643,7 +15643,8 @@
     });
   }
   // La page d'un lien d'invitation (« /i/<jeton> ») : qui invite, et trois gestes. Rien n'est écrit avant d'avoir choisi.
-  // L'écran d'entrée ouvert par un lien d'invitation.   vue = { pseudo, couleur } | null
+  // L'écran d'entrée ouvert par un lien d'invitation.   vue = { pseudo, couleur, surCreer } | null. `surCreer` : sur l'écran de connexion, le bouton est ici,
+  // dans le bandeau qui parle de créer un compte ; celui du bas de l'écran ne se voit pas sans défiler sur un petit téléphone (26/12/2026).
   function rendreQuiInvite(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -15652,8 +15653,9 @@
     cible.appendChild(blasonSocial(vue.couleur, 34));
     var t = el('div', 's-t');
     t.appendChild(el('b', null, vue.pseudo + ' t’invite'));
-    t.appendChild(el('small', null, 'Connecte-toi ou crée ton compte : son invitation t’attend juste après.'));
+    t.appendChild(el('small', null, (vue.surCreer ? 'Connecte-toi ou crée ton compte : s' : 'S') + 'on invitation t’attend juste après.'));
     cible.appendChild(t);
+    if (vue.surCreer) cible.appendChild(boutonSocial('Créer un compte', 's-b1', vue.surCreer, 'btn-invite-creer'));
   }
   function rendreInvitation(cible, vue) {
     if (!cible) return;

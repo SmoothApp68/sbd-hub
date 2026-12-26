@@ -192,7 +192,7 @@ function bac(options) {
       objectif: 'muscle', anciennete: '1_a_3_ans', historique_declare: 'non_note', materiel: 'salle_complete' }, o.profil || {}),
     local: { exercices: CATALOGUE, pesees: [], seances: o.seances || [{ id: 's1' }] },
     Poids: { resume: () => null },
-    faits: { historiqueDesExercices: () => ({}), ceQueJeSais: () => (o.faits || { seances: 12, depuis: new Date(2026, 4, 1), rythme: 3.4, dureeMin: null, maximums: [], autres: [] }) },
+    faits: { seancesDEntrainement: () => o.seances || [{ id: 's1' }], historiqueDesExercices: () => ({}), ceQueJeSais: () => (o.faits || { seances: 12, depuis: new Date(2026, 4, 1), rythme: 3.4, dureeMin: null, maximums: [], autres: [] }) },
     corpus: () => ({}),
     jourDuJour: () => '2026-10-08',
     reponsesDesCartes: () => ctx.profil.cartes_semaine || {},

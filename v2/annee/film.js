@@ -157,8 +157,9 @@ var Film = (function () {
     ECRANS.forEach(function (e) { if (e.mots) e.mots(t, dit, K); }); return o;
   }
   function ecrire(t) {
-    var m = mots(t), k = W + 'x' + H + JSON.stringify(m); if (k === dernier) return; dernier = k; var u = Math.min(W / 1080, H / 1920); gt.clearRect(0, 0, W, H); gt.textAlign = 'center'; gt.textBaseline = 'alphabetic';
-    var h = Math.max(H, 2200 * u), yy = function (y) { return y < .5 ? y * h : H - (1 - y) * h; };   // sur un cadre court (la vidéo), les lignes gardent leur écart
+    var m = mots(t), f = 0, k; ECRANS.forEach(function (e) { if (e.signe) f = Signature.arrive(t, e.signe); }); k = W + 'x' + H + Signature.partage + f + JSON.stringify(m); if (k === dernier) return; dernier = k; var u = Math.min(W / 1080, H / 1920); gt.clearRect(0, 0, W, H); Signature.grande(gt, W, H, f); gt.textAlign = 'center'; gt.textBaseline = 'alphabetic';
+    var h = Math.max(H, 2200 * u), yy = function (y) { return Signature.bas(y < .5 ? y * h : H - (1 - y) * h, H); };   // sur un cadre court (la vidéo), les lignes gardent leur écart
+    Signature.fond(gt, W, H, m.reduce(function (a, x) { return x[1] > .9 ? Math.max(a, x[4]) : a; }, 0));
     m.forEach(function (x) { gt.globalAlpha = x[4]; var s = x[2] * u; gt.font = x[7] + ' ' + s + 'px "' + x[6] + '"'; var l = gt.measureText(x[0]).width; if (l > W * .88) { s *= W * .88 / l; gt.font = x[7] + ' ' + s + 'px "' + x[6] + '"'; } gt.shadowColor = 'rgba(0,0,0,.55)'; gt.shadowBlur = 18 * u; gt.fillStyle = x[3]; gt.fillText(x[0], W / 2, yy(x[1]) + x[5] * u); gt.shadowBlur = 5 * u; gt.fillText(x[0], W / 2, yy(x[1]) + x[5] * u); });
     gt.globalAlpha = 1; texTexte.needsUpdate = true;
   }

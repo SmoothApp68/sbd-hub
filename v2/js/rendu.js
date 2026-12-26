@@ -2158,12 +2158,13 @@
   var RECORDS_MONTRES_DU_BLOC = 3;
   // Le bilan d'un bloc, écrit une fois pour la carte de fin de bloc et pour « Blocs terminés » : l'en-tête, une rangée par exercice (le nom, puis
   // sa première et sa dernière charge de travail), et « Charges tenues sur 3 semaines. » quand rien n'a changé (Q66, 23/12/2026).
-  function poserLeBilanDuBloc(c, k) {
+  function poserLeBilanDuBloc(c, k, premiere) {
     if (!k.lignes.length) return;
     c.appendChild(el('p', 'cfb-entete', k.entete));
     var l = el('div', 'cfb-bilan');
-    k.lignes.forEach(function (x) {
-      var rg = el('div', 'cfb-ligne');
+    // `premiere` : la ligne que l'image vient de dire, en tête et en gras.
+    (premiere ? [premiere].concat(k.lignes.filter(function (x) { return x !== premiere; })) : k.lignes).forEach(function (x) {
+      var rg = el('div', 'cfb-ligne' + (x === premiere ? ' cfb-premiere' : ''));
       rg.appendChild(el('span', 'cfb-nom', x.nom));
       var valeur = el('span', 'cfb-valeur num', x.valeur);
       if (x.avant) valeur.appendChild(el('span', 'cfb-avant', x.avant));   // 25/12/2026 — un bloc fait en montée se compare au bloc d'avant
@@ -9369,6 +9370,8 @@
     }
     if (r.pesee_loin) cible.appendChild(el('p', 'recap-comp', M().phraseDeLaPesee(r.pesee_loin)));
     if (o && o.accord) placeDuPouls(cible, vue.surPlacePouls);
+    // La séance d'après, dite à un débutant (`THFichesMachines.phraseDeLaSuite`) : jamais sur un partage.
+    if (o && o.accord && vue.suite) cible.appendChild(el('p', 'recap-comp recap-suite', vue.suite));
     // La phrase des premiers gains (Profil.phraseDesPremiersGains) : le récap d'une première séance de débutant seulement, jamais sur un partage.
     if (o && o.accord && vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 
@@ -10778,11 +10781,33 @@
   // ce bloc », une rangée par exercice (le nom, puis sa première et sa dernière
   // charge de travail), les paris, le bloc suivant (sa zone en gras), et trois
   // gestes pleine largeur. Aucune phrase n'est écrite ici : le moteur les rédige.
+  // 26/12/2026 — ce qui a le plus avancé, sur une image du matériel. Le texte est du vrai texte, posé dessus ; sans l'image (hors ligne), il reste lisible,
+  // et la place est la même : rien ne saute quand elle arrive.
+  function imageDeFinDeBloc(a) {
+    var f = el('div', 'cfb-image'), i = el('img'), t = el('div', 'cfb-image-mots');
+    i.alt = '';
+    i.decoding = 'async';
+    i.addEventListener('error', function () { i.remove(); });
+    i.src = '/blocs/' + a.image + '.webp';
+    f.appendChild(i);
+    t.appendChild(el('p', 'cfb-titre', a.titre));
+    t.appendChild(el('p', 'cfb-avance-nom', a.nom));
+    var v = el('p', 'cfb-avance');
+    v.appendChild(el('b', null, a.valeur));
+    v.appendChild(doc.createTextNode(' '));
+    v.appendChild(el('strong', null, a.gain));
+    v.appendChild(doc.createTextNode(' '));
+    v.appendChild(el('span', null, a.quand));
+    t.appendChild(v);
+    f.appendChild(t);
+    return f;
+  }
   function carteFinDeBloc(dossier, k, v) {
     var c = el('div', 'carte-fin-bloc');
     c.setAttribute('data-dossier', dossier);
-    c.appendChild(el('p', 'cfb-titre', k.titre));
-    poserLeBilanDuBloc(c, k);
+    var a = k.avance && k.avance.image ? k.avance : null;
+    c.appendChild(a ? imageDeFinDeBloc(a) : el('p', 'cfb-titre', k.titre));
+    poserLeBilanDuBloc(c, k, a ? k.lignes[a.ligne] : null);
     if (k.pourquoi) c.appendChild(el('p', 'cfb-paris cfb-pourquoi', k.pourquoi));
     c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
@@ -13647,7 +13672,7 @@
     // 247 — la zone du captcha n'existe que si la clé de site est posée (l'app le dit ; le rendu ne décide rien).
     if (vue.captcha) vue.captcha.hidden = !vue.captchaActif;
     if (vue.bouton) vue.bouton.textContent = inscription ? 'Créer mon compte' : 'Se connecter';
-    if (vue.bascule) vue.bascule.textContent = inscription ? 'Se connecter' : 'Créer un compte';
+    if (vue.bascule) vue.bascule.textContent = inscription ? 'Se connecter' : vue.creer ? 'Créer un compte' : 'On entre sur invitation';
     if (vue.basculeAvant) {
       vue.basculeAvant.textContent = inscription ? 'Déjà un compte ? ' : 'Pas encore de compte ? ';
     }

@@ -84,12 +84,13 @@ var Ascension = (function () {
     if (Q) { dit(29.4, 34, .1, 46, Q.titre, DOUX, B, 500); var n = K.suite(t); dit(29.5, 34, .195, 216, String(n)); dit(29.6, 34, .245, 64, 'd’affilée'); dit(30, 31.2, .925, 44, Q.avant, DOUX, B, 500); dit(33, 34, .925, 52, '+' + (Q.a - Q.de) + ' en ' + FAITS.an, OCRE); }
     if (RECORDS) { dit(34.4, 38.7, .1, 46, FAITS.records.titre, DOUX, B, 500); dit(34.7, 38.7, .195, 216, String(K.frappes.length ? Math.max(1, Math.round(RECORDS.total * K.faits(t) / K.frappes.length)) : RECORDS.total)); if (RECORDS.tete) dit(37.3, 38.7, .245, 60, RECORDS.tete, OCRE); if (K.frappes.length === RECORDS.total) dit(35.2, 38.7, .925, 44, 'Un barreau blanchi = un record', DOUX, B, 500); }
     dit(42, 46.9, .092, 46, fr(N) + ' tractions, bout à bout', DOUX, B, 500); dit(42.1, 46.9, .178, 200, '≈\u00a0' + m(HT)); [[F && F.titre + ' ' + F.a + '\u00a0s', Q && Q.a + ' d’affilée'], [fr(FAITS.reps) + ' reps', RECORDS && RECORDS.total + ' records'], [FAITS.tonnes && 'et ' + FAITS.tonnes + ' soulevées']].map(function (l) { return l.filter(Boolean).join('  ·  '); }).filter(Boolean).forEach(function (l, i) { dit(42.8 + .2 * i, 46.9, .222 + .03 * i, 54, l); });
-    FAITS.fin.forEach(function (l, i) { dit(47 + .22 * i, 1e6, .1 + .064 * i, 124, l[0], l[1] ? OCRE : BLANC); }); dit(43.4, 1e6, .958, 44, (FAITS.qui ? FAITS.qui + '  ·  ' : '') + 'TRAINBASE', DOUX, 'Barlow Condensed', 600);
+    FAITS.fin.forEach(function (l, i) { dit(47 + .22 * i, 1e6, .1 + .064 * i, 124, l[0], l[1] ? OCRE : BLANC); }); if (FAITS.qui) dit(43.4, 46.9, .925, 44, FAITS.qui, DOUX, 'Barlow Condensed', 600);
     return o;
   }
   function ecrire(t) {
-    var m = mots(t), k = W + 'x' + H + JSON.stringify(m); if (k === dernier) return; dernier = k; var u = Math.min(W / 1080, H / 1920); gt.clearRect(0, 0, W, H); gt.textAlign = 'center'; gt.textBaseline = 'alphabetic';
-    var h = Math.max(H, 2200 * u), yy = function (y) { return y < .5 ? y * h : H - (1 - y) * h; };   // sur un cadre court (la vidéo), les lignes gardent leur écart
+    var m = mots(t), f = COURT ? 0 : Signature.arrive(t, 47.6), k = W + 'x' + H + Signature.partage + f + JSON.stringify(m); if (k === dernier) return; dernier = k; var u = Math.min(W / 1080, H / 1920); gt.clearRect(0, 0, W, H); Signature.grande(gt, W, H, f); gt.textAlign = 'center'; gt.textBaseline = 'alphabetic';
+    var h = Math.max(H, 2200 * u), yy = function (y) { return Signature.bas(y < .5 ? y * h : H - (1 - y) * h, H); };   // sur un cadre court (la vidéo), les lignes gardent leur écart
+    Signature.fond(gt, W, H, m.reduce(function (a, x) { return x[1] > .9 ? Math.max(a, x[4]) : a; }, 0));
     m.forEach(function (x) { gt.globalAlpha = x[4]; var s = x[2] * u; gt.font = x[7] + ' ' + s + 'px "' + x[6] + '"'; var l = gt.measureText(x[0]).width; if (l > W * .88) { s *= W * .88 / l; gt.font = x[7] + ' ' + s + 'px "' + x[6] + '"'; } gt.shadowColor = 'rgba(8,14,34,.55)'; gt.shadowBlur = 22 * u; gt.fillStyle = x[3]; gt.fillText(x[0], W / 2, yy(x[1]) + x[5] * u); gt.shadowBlur = 5 * u; gt.fillText(x[0], W / 2, yy(x[1]) + x[5] * u); });
     gt.globalAlpha = 1; texTexte.needsUpdate = true;
   }

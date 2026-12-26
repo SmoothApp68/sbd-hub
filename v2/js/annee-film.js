@@ -223,12 +223,15 @@
       rond('quitter', 'Fermer', 'quitter', ' coin') + '<div class="coin" id="haut" hidden>' + rond('bson', 'Couper ou remettre le son', 'son') + rond('bpart', 'Partager', 'partage') + '</div>' +
       '<div class="voile" id="feuille" hidden><h1 id="ftitre">Partager</h1><p id="fdit"></p><div class="jauge" id="favance" hidden><b class="trait"></b></div>' +
         '<div id="choix"><div class="deux">' + bouton('pimage', 'Image', 'gros') + bouton('pclip', 'Vidéo de l’écran', 'gros') + '</div>' + bouton('pfilm', 'Tout le film en vidéo', 'fin') + '</div>' +
-        bouton('envoyer', 'Envoyer', 'gros', true) + bouton('ferme', 'Fermer', 'fin') + '</div>' +
+        // à une personne, une invitation ; à tout le monde, le lien général : le téléphone ne dit pas à qui l'on envoie, c'est la personne qui choisit
+        '<div id="envois" hidden>' + bouton('envoyer', 'Envoyer à un ami', 'gros') + '<small>Avec une invitation : une personne, 7 jours.</small>' +
+          bouton('publier', 'Publier en story', 'fin') + '<small>Avec le lien général.</small>' + bouton('copier', 'Copier le lien', 'discret') + '<small>Pour une story : colle-le avec l’autocollant Lien.</small></div>' +
+        bouton('ferme', 'Fermer', 'fin') + '</div>' +
       '</div><script src="/annee/depart.js"><\/script></body></html>';
   }
-  // `opts` : { faits, reglages: { essai }, envoyer(blob, nom), surRepli(raison, cle), surSilhouette(sexe), surFermer(ailleurs) }
+  // `opts` : { faits, reglages: { essai }, liens, envoyer(blob, nom, pour), surRepli(raison, cle), surSilhouette(sexe), surFermer(ailleurs) }
   function ouvrir(hote, opts) {
-    var doc = racine.document, f = doc.createElement('iframe'), fini = false, veille = null, envoi = null;
+    var doc = racine.document, f = doc.createElement('iframe'), fini = false, veille = null, envoi = null, envoiPour = null;
     f.className = 'film'; f.title = titreDuFilm(opts.faits) + ' en 3D';
     function dire(genre, plus) { if (f.contentWindow) f.contentWindow.postMessage(Object.assign({ film: genre }, plus || {}), racine.location.origin); }
     function attendre(ms, quoi) { clearTimeout(veille); veille = setTimeout(function () { finir(function () { opts.surRepli('sans nouvelles : ' + quoi, null); }); }, ms); }
@@ -247,11 +250,14 @@
       else if (m.film === 'repli') finir(function () { opts.surRepli(m.raison, m.cle || null); });
       else if (m.film === 'silhouette' && (m.sexe === 'homme' || m.sexe === 'femme')) { if (m.sexe === opts.faits.sexe) opts.surSilhouette(m.sexe); else finir(function () { opts.surSilhouette(m.sexe); }); }
       else if (m.film === 'fermer') fermer();
+      else if (m.film === 'copier') Promise.resolve().then(opts.liens.copier).then(function () { dire('copie', { ok: true }); }, function () { dire('copie', { ok: false }); });
       else if (m.film === 'fichier' && m.data instanceof racine.Blob) {
         // la feuille de partage s'ouvre dans le toucher ; refusée, le même fichier repart au toucher suivant (`envoyer`)
-        var partir = envoi || function () { return opts.envoyer(m.data, m.nom); };
+        if (envoiPour !== m.pour) envoi = null;   // l'autre bouton : un autre lien
+        envoiPour = m.pour;
+        var partir = envoi || function () { return opts.envoyer(m.data, m.nom, m.pour); };
         envoi = null;
-        partir().then(function (r) { envoi = r && r.issue === 'a_envoyer' ? r.envoyer : null; dire('envoye', { issue: r && r.issue }); }, function () { dire('envoye', { issue: 'rien' }); });
+        partir().then(function (r) { envoi = r && r.issue === 'a_envoyer' ? r.envoyer : null; dire('envoye', { issue: r && r.issue, sansInvitation: !!(r && r.sansInvitation) }); }, function () { dire('envoye', { issue: 'rien' }); });
       }
     }
     racine.addEventListener('message', recevoir);

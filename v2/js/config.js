@@ -26,6 +26,11 @@
     // 18/12/2026 — la BÊTA des testeurs : VRAI, « Écrire à l'équipe » est aussi la première ligne du Profil (mise en avant voulue par Aurélien).
     // Il reste toujours dans Profil › À propos. On l'éteint par une ligne, à la sortie publique.
     BETA_OUVERTE: true,
+    // 26/12/2026 (Aurélien) — pour le moment on entre sur INVITATION : sans invitation, l'app ne propose pas de créer un compte (`arrivee.js`). Le jour où
+    // l'on ouvre à tous : VRAI ici, et le contrôle du serveur (`avant_creation_de_compte`) se débranche dans Supabase.
+    INSCRIPTION_OUVERTE: false,
+    // La page d'arrivée de quelqu'un sans compte ; FAUX = la connexion directement, comme avant.
+    PAGE_D_ARRIVEE: true,
     // « Ton année » en un seul film 3D (24/12/2026) : fermé pour tous tant qu'Aurélien ne l'a pas essayé sur son téléphone ; `?film=1` l'ouvre (app.js, `ouvrirBilan`).
     FILM_DE_L_ANNEE_OUVERT: false,
     // Le film du Winter Arc (24/12/2026) : fermé pour tous jusqu'au feu vert d'Aurélien ; `?film=1` l'ouvre.

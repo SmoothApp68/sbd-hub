@@ -4,17 +4,17 @@
 //   · `lire(texte)` : le sport tapé, reconnu dans une liste écrite par nous (hors ligne, toujours la même réponse) ; inconnu, on demande, on ne devine jamais ;
 //   · `reponse(cartes)` : `cartes_semaine.autre_sport`, validée ; un seul lecteur de cette forme ;
 //   · `seanceDuJour(routines, faits)` : la séance qui attend quand le sport est aujourd'hui ou demain, une fois, jamais deux ;
-//   · `changements(routines, faits)` : « Mon sport d'abord », la même forme que `Priorite.changements` ; l'inverse est `Priorite.defaire`.
+//   · `changements(routines, faits)` : « Mon sport d'abord », la même forme que `Priorite.changements` ; l'inverse est `JournalSeances.arreter`.
 // Un titre ou un bouton dit « mon », une phrase du coach dit « ton ».
 (function (racine) {
   'use strict';
 
   function Modele() { return racine.THModele; }
-  function Priorite() { return racine.THPriorite; }
+  function JournalSeances() { return racine.THJournalSeances; }
   function liste(x) { return Array.isArray(x) ? x : []; }
   function possede(o, c) { return !!o && Object.prototype.hasOwnProperty.call(o, c); }
 
-  var CARTE = 'autre_sport';
+  var CARTE = 'autre_sport', JOURNAL = 'sport';   // sa carte, et son nom dans le journal
   var JAMBES = 'jambes', HAUT = 'haut', TOUT = 'tout', PEU = 'peu';
   var AUTRE = 'autre', MUSCU = 'muscu', SPORT = 'sport', CHANGE = 'change';
 
@@ -100,7 +100,7 @@
     var lu = s.cle === AUTRE ? lire(c.nom) : null, dite = trouver(FATIGUES, c.zone);
     var zone = s.zone || (dite && dite.cle) || (lu && lu.zone) || null;
     if (!zone) return null;
-    return Object.assign({}, c, { mots: motsDe(s, c.nom, lu), jours: jours, zone: zone, dabord: dAbordPossible(zone) && c.dabord === SPORT ? SPORT : MUSCU, ops: liste(c.ops) });
+    return Object.assign({}, c, { mots: motsDe(s, c.nom, lu), jours: jours, zone: zone, dabord: dAbordPossible(zone) && c.dabord === SPORT ? SPORT : MUSCU });
   }
   function motsDe(s, texte, lu) {
     var nom = s.cle !== AUTRE ? s.nom : lu ? lu.nom : nomPropre(texte) || s.nom;
@@ -236,12 +236,12 @@
   // `f` : `{ sport, catalogue, protegee: débutant ou 65 ans et plus, priorites, rang }`. Rend `{ manque: null | 'protegee' | 'seances' | 'rien', seances: [{ routine_id, voulues, op }], avant, apres, gardees }`,
   // `avant` et `apres` : les séries de jambes par semaine ; `gardees` : les priorités de la personne dont les exercices de jambes restent tels quels.
   function changements(routines, f) {
-    var cat = f.catalogue, P = Priorite(), rts = liste(routines), n = seriesParSemaine(rts, JAMBES, cat), sortie = { manque: null, seances: [], avant: n, apres: n };
+    var cat = f.catalogue, J = JournalSeances(), rts = liste(routines), n = seriesParSemaine(rts, JAMBES, cat), sortie = { manque: null, seances: [], avant: n, apres: n };
     if (f.protegee === true) return Object.assign(sortie, { manque: 'protegee' });
     if (!n) return Object.assign(sortie, { manque: 'seances' });
     var exemptes = racine.THGenerateur.exemptsDesPriorites(Object.keys(cat), f.priorites, cat);
     var deJambes = function (e) { return travaille(e.exercise_slug, MUSCLES_DES_JAMBES, cat); }, libre = function (e) { return deJambes(e) && !INTACTS.test(e.exercise_slug) && exemptes.indexOf(e.exercise_slug) < 0; };
-    var plans = rts.map(function (r) { return { id: r.id, ex: liste(r.exercices).slice(), op: P.nouvelOp(r.id, f.rang) }; });
+    var plans = rts.map(function (r) { return { id: r.id, ex: liste(r.exercices).slice(), op: J.nouvelOp(r.id, f.rang) }; });
     var seulPour = function (e) {
       return liste(cat[e.exercise_slug].muscles_primaires).some(function (m) {
         return MUSCLES_DES_JAMBES.indexOf(m) >= 0 && !plans.some(function (p) { return p.ex.some(function (x) { return x !== e && (!CURL.test(e.exercise_slug) || CURL.test(x.exercise_slug)) && liste((cat[x.exercise_slug] || {}).muscles_primaires).indexOf(m) >= 0; }); });
@@ -251,14 +251,14 @@
       for (var i = p.ex.length - 1; i >= 0; i--) {
         var e = p.ex[i], s = deTravail(e).length;
         if (!s || !libre(e) || estGros(e.exercise_slug, cat[e.exercise_slug]) || p.ex.length <= EXERCICES_MIN || sortie.apres - s < n * PART_GARDEE - 0.01 || seulPour(e)) continue;
-        P.retirerUneLigne(p.ex, i, p.op);
+        J.retirerUneLigne(p.ex, i, p.op);
         sortie.apres -= s;
       }
     });
     plans.forEach(function (p) {
       p.ex = p.ex.map(function (e) {
         var fiche = cat[e.exercise_slug] || {};
-        return libre(e) && estGros(e.exercise_slug, fiche) && seCharge(fiche) ? P.baisserLesReps(e, repsVisees(e.exercise_slug, fiche), p.op) : e;
+        return libre(e) && estGros(e.exercise_slug, fiche) && seCharge(fiche) ? J.baisserLesReps(e, repsVisees(e.exercise_slug, fiche), p.op) : e;
       });
       if (p.op.avant.length || p.op.reps.length) sortie.seances.push({ routine_id: p.id, voulues: racine.THRoutines.renumeroter(p.ex), op: p.op });
     });
@@ -267,12 +267,9 @@
     sortie.gardees = liste(f.priorites).filter(function (p) { return racine.THGenerateur.exemptsDesPriorites(slugs, [p], cat).length > 0; });
     return sortie;
   }
-  // Le journal en service : les changements dont la séance est encore là. `[]` : rien à rendre.
-  function enCours(sport, routines) { return sport && sport.ops ? sport.ops.filter(function (o) { return liste(routines).some(function (r) { return r.id === o.r; }); }) : []; }
   // Ce que la réponse demande de faire aux séances : 'poser' (son sport d'abord, rien n'a encore changé), 'rendre' (la muscu repasse d'abord, des séances sont encore allégées), ou `null`.
   // `dossier` : le programme d'aujourd'hui ; si la personne en a gardé les séances, on ne repropose pas.
-  function aFaire(sport, routines, dossier) {
-    var changees = enCours(sport, routines).length > 0;
+  function aFaire(sport, changees, dossier) {
     if (!sport || sport.non) return null;
     if (sport.dabord !== SPORT) return changees ? 'rendre' : null;
     return changees || (possede(sport, 'garde') && sport.garde === dossier) ? null : 'poser';
@@ -349,10 +346,10 @@
   }
 
   var api = {
-    CARTE: CARTE, SPORTS: SPORTS, FATIGUES: FATIGUES, AUTRE: AUTRE, MUSCU: MUSCU, SPORT: SPORT, CHANGE: CHANGE, JAMBES: JAMBES, HAUT: HAUT, PEU: PEU, NOM_MAX: NOM_MAX, MANQUES: MANQUES, PHRASE_INCONNU: PHRASE_INCONNU,
+    CARTE: CARTE, JOURNAL: JOURNAL, SPORTS: SPORTS, FATIGUES: FATIGUES, AUTRE: AUTRE, MUSCU: MUSCU, SPORT: SPORT, CHANGE: CHANGE, JAMBES: JAMBES, HAUT: HAUT, PEU: PEU, NOM_MAX: NOM_MAX, MANQUES: MANQUES, PHRASE_INCONNU: PHRASE_INCONNU,
     brouillon: brouillon, sportDuBrouillon: sportDuBrouillon, carteDuBrouillon: carteDuBrouillon, basculerJour: basculerJour,
     lire: lire, nomPropre: nomPropre, reponse: reponse, joursValides: joursValides, dAbordPossible: dAbordPossible, seanceDuJour: seanceDuJour, joursPourLaMuscu: joursPourLaMuscu, changements: changements,
-    titreDesSeances: titreDesSeances, commeCardio: commeCardio, phraseDesGardees: phraseDesGardees, aFaire: aFaire, dernierChangement: dernierChangement, enCours: enCours, musclesAlleges: musclesAlleges, seriesParSemaine: seriesParSemaine, joursDits: joursDits, phraseDuSport: phraseDuSport, phraseDuDecalage: phraseDuDecalage, lienDuDecalage: lienDuDecalage,
+    titreDesSeances: titreDesSeances, commeCardio: commeCardio, phraseDesGardees: phraseDesGardees, aFaire: aFaire, dernierChangement: dernierChangement, musclesAlleges: musclesAlleges, seriesParSemaine: seriesParSemaine, joursDits: joursDits, phraseDuSport: phraseDuSport, phraseDuDecalage: phraseDuDecalage, lienDuDecalage: lienDuDecalage,
     phraseDeLaVeille: phraseDeLaVeille, phraseDesJours: phraseDesJours, phraseDuProgramme: phraseDuProgramme, phraseDeLaFeuille: phraseDeLaFeuille, ligneDuProgramme: ligneDuProgramme, questionDuPoint: questionDuPoint
   };
   racine.THAutreSport = api;

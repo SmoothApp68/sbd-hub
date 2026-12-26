@@ -4,10 +4,10 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-['modele', 'semaine', 'periode', 'palier', 'moteur', 'poids', 'profil', 'routines', 'deraille', 'equilibres', 'generateur', 'reco', 'priorite'].forEach((f) => require('../../v2/js/' + f + '.js'));
+['modele', 'semaine', 'periode', 'palier', 'moteur', 'poids', 'profil', 'routines', 'deraille', 'equilibres', 'generateur', 'reco', 'journal-seances', 'priorite'].forEach((f) => require('../../v2/js/' + f + '.js'));
 const A = require('../../v2/js/autre-sport.js');
 const Q = require('../../v2/js/questionnaire.js');
-const { THModele: Modele, THMoteur: Moteur, THRoutines: Routines, THDeraille: Deraille, THProfil: Profil, THPriorite: Priorite } = globalThis;
+const { THModele: Modele, THMoteur: Moteur, THRoutines: Routines, THDeraille: Deraille, THProfil: Profil, THPriorite: Priorite, THJournalSeances: JournalSeances } = globalThis;
 const CAT = Modele.indexerExercices(require('./fixtures/catalogue-reel-extrait.json'));
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 const extraire = (nom) => {
@@ -67,7 +67,7 @@ describe('la séance du jour (la vraie fonction d’app.js)', () => {
   const ROUTINES = [R('Haut A', 1, ['developpe_couche_barre', 'curl_barre']), R('Bas A', 2, ['squat_barre', 'presse_a_cuisses']), R('Haut B', 3, ['developpe_couche_barre', 'curl_barre'])];
   const FAITE = [{ id: 's', routine_id: 'Haut A', debut: '2026-12-23T18:00:00+01:00', statut: 'terminee' }];
   const bac = (cartes, de) => {
-    const ctx = Object.assign({ AutreSport: A, Moteur, Modele, Routines, Deraille, profil: PROFIL({ cartes_semaine: cartes }), routines: ROUTINES, local: { seances: FAITE, semaineChoix: [] },
+    const ctx = Object.assign({ AutreSport: A, JournalSeances, Moteur, Modele, Routines, Deraille, profil: PROFIL({ cartes_semaine: cartes }), routines: ROUTINES, local: { seances: FAITE, semaineChoix: [] },
       faits: { seancesDEntrainement: (c) => c.seances }, corpus: () => ({ seances: FAITE }), catalogueIndexe: () => CAT, routineDeLaQuestion: () => null, reponsesDesCartes: () => ctx.profil.cartes_semaine,
       dossierSuivi: () => ({ dossier: 'Prog', routines: ROUTINES, choisi: true, question: null }) }, de);
     vm.createContext(ctx);
@@ -91,11 +91,11 @@ describe('la séance du jour (la vraie fonction d’app.js)', () => {
 describe('après la réponse, ou sur un programme neuf', () => {
   const bac = (cartes, de) => {
     const vus = [];
-    const ctx = Object.assign({ AutreSport: A, Moteur, Routines, profil: PROFIL({ cartes_semaine: cartes }), seance: null, voileOuvert: null, etatRoutines: { code: 'ok' }, routines: [{ id: 'a', archivee_a: null }],
+    const ctx = Object.assign({ AutreSport: A, JournalSeances, Moteur, Routines, profil: PROFIL({ cartes_semaine: cartes }), seance: null, voileOuvert: null, etatRoutines: { code: 'ok' }, routines: [{ id: 'a', archivee_a: null }],
       routinesDuProgramme: () => ({ routines: [{ id: 'a' }] }), dossierDeLaPriorite: () => 'Prog', changementsDuSport: () => ({ manque: null }), reponsesDesCartes: () => ctx.profil.cartes_semaine,
       ouvrirLeSport: () => vus.push('avant / après'), ouvrirLeRetourDuSport: () => vus.push('rendre') }, de);
     vm.createContext(ctx);
-    ['sportDeLaPersonne', 'proposerLeSport'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['sportDeLaPersonne', 'sportAChange', 'proposerLeSport'].forEach((n) => vm.runInContext(extraire(n), ctx));
     ctx.proposerLeSport();
     return vus;
   };
@@ -116,9 +116,8 @@ describe('après la réponse, ou sur un programme neuf', () => {
 test('rendre un journal : les autres journaux gardent leurs changements, celui-ci se vide', () => {
   const cartes = Object.assign({ ta_priorite: { r: 'oui', cle: 'tractions', n: 1, le: JOUR, ops: [{ r: 'z', o: 1, plus: [], avant: [], moins: [], monte: [] }] } }, TRAIL({ dabord: 'sport', ops: [{ r: 'a', o: 2, plus: [], avant: [], moins: [], reps: [{ s: 'squat_barre', a: 5, avant: [8, 8] }] }] }));
   const a = { id: 'a', nom: 'a', exercices: Routines.renumeroter([{ exercise_slug: 'squat_barre', series: [5, 5].map((r) => Routines.enSaisie({ type_serie: 'travail', reps_visees: r })) }]) };
-  const d = Priorite.rendreLeJournal([a], cartes, A.CARTE);
-  expect(d.seances).toHaveLength(1);
-  expect(d.seances[0].voulues[0].series.map((s) => Number(s.reps))).toEqual([8, 8]);
+  const d = JournalSeances.arreter([a], cartes, A.JOURNAL);
+  expect(d.routines[0].exercices[0].series.map((s) => Number(s.reps))).toEqual([8, 8]);
   expect(d.cartes.autre_sport.ops).toEqual([]);
   expect(d.cartes.ta_priorite.ops).toHaveLength(1);
   expect(cartes.autre_sport.ops).toHaveLength(1);   // l'appelant n'est pas modifié

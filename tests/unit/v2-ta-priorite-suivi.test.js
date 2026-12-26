@@ -7,9 +7,9 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-['modele', 'semaine', 'palier', 'periode', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'seance', 'point', 'priorite'].forEach((m) => require('../../v2/js/' + m + '.js'));
+['modele', 'semaine', 'palier', 'periode', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'seance', 'point', 'journal-seances', 'priorite'].forEach((m) => require('../../v2/js/' + m + '.js'));
 const Plan = require('../../v2/js/plan.js');
-const P = window.THPriorite, R = window.THRoutines, S = window.THSeance, M = window.THMoteur, Point = window.THPoint;
+const P = window.THPriorite, J = window.THJournalSeances, R = window.THRoutines, S = window.THSeance, M = window.THMoteur, Point = window.THPoint;
 
 const net = (t) => String(t).replace(/\u00a0/g, ' ');
 const AUJ = '2027-03-01', T = AUJ + 'T17:00:00.000Z';
@@ -165,7 +165,7 @@ describe('après un essai raté', () => {
     expect(dits({ exercices: s[0].voulues })).toEqual(['tractions 1,1,1', 'rowing 9,9,9', 'traction_negative 3,3', 'traction_assistee 8,8,8']);
     const apres = avant.map((r) => (r.id === 'B' ? Object.assign({}, r, { exercices: s[0].voulues }) : r));
     expect(P.descentes(apres, ops.concat(s[0].op), f())).toEqual([]);   // déjà là
-    expect(P.defaire(apres, ops.concat(s[0].op), []).routines.map(dits)).toEqual([['curl 12,12,12'], ['rowing 9,9,9'], ['curl 12,12,12']]);
+    expect(J.defaire(apres, ops.concat(s[0].op), []).routines.map(dits)).toEqual([['curl 12,12,12'], ['rowing 9,9,9'], ['curl 12,12,12']]);
   });
   test('⚠️ DISCRIMINANT — jamais pour un débutant, en but Forme, à 65 ans et plus, ni un mouvement écarté', () => {
     [{ protegee: true }, { plus65: true }, { possible: () => false }].forEach((o) => expect(P.descentes(rts(), [op('A'), op('B')], f(o))).toEqual([]));

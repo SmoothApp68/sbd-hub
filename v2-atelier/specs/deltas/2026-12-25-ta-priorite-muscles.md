@@ -17,7 +17,7 @@ La feuille du Profil annonce l'avant / après (sa phrase d'aide change). Le choi
 
 ## Deux priorités à la fois, et l'arrêt
 - `cartes_semaine.ta_priorite_muscles` : `{ dos: { le, n, ops } }` (`n` : les séries du muscle avant) ou `{ dos: { non: dossier } }`. Aucune colonne, aucune migration.
-- Chaque changement porte son numéro d'ordre (`o`), toutes priorités confondues. `Priorite.defaire` défait une priorité et DÉCALE le journal des autres : quel que soit l'ordre des arrêts, tout revient. Rejoué sur 4 000 semaines construites par l'app, deux muscles et parfois les tractions, arrêtés dans un ordre au hasard : aucune différence.
+- Chaque changement porte son numéro d'ordre (`o`), toutes priorités confondues. `JournalSeances.arreter` (26/12, avant : `Priorite.defaire`) défait une priorité et DÉCALE le journal des autres : quel que soit l'ordre des arrêts, tout revient. Rejoué sur 4 000 semaines construites par l'app, deux muscles et parfois les tractions, arrêtés dans un ordre au hasard : aucune différence.
 - Les tractions qui prennent la place d'un muscle lui rendent ses séries, dans le même avant / après ; à leur arrêt, le muscle revient avec les siennes.
 
 ## Où ça vit

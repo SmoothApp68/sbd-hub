@@ -65,8 +65,8 @@
 
   // LES REPS DE CHAQUE SÉRIE, écrites par le chemin (la règle générale « petit max » ne sait pas donner deux nombres) : la première porte la moitié du meilleur, arrondie
   // vers le haut et dite « ou plus », les suivantes la moitié arrondie vers le bas, une au moins. Une reprise repart d'une rep. `null` : hors du chemin.
-  function repsDuJour(n, series, reprise) {
-    if (!(n >= 1) || n >= FIN) return null;
+  function repsDuJour(n, series, reprise, fin) {
+    if (!(n >= 1) || n >= (fin || FIN)) return null;
     var tete = reprise ? 1 : Math.ceil(n / 2), suite = reprise ? 1 : Math.max(1, Math.floor(n / 2));
     return Array.from({ length: Math.max(1, series) }, function (_, i) { return i === 0 ? tete : suite; });
   }
@@ -133,11 +133,11 @@
   function recette(f) {
     if (f.barre === false) return { manque: 'barre' };
     if (f.lestees === true) return { manque: 'lestees' };
-    if ((f.n || 0) >= FIN) return { manque: 'fini' };
+    if ((f.n || 0) >= (f.fin || FIN)) return { manque: 'fini' };   // `fin` : une figure demande plus de six tractions (`THFigure`)
     var aide = AIDES.filter(f.possible)[0] || null, protegee = f.protegee === true;
     var descentes = !protegee && f.plus65 !== true && f.possible(NEGATIVE);
     if (!aide && protegee) return { manque: 'aide' };
-    return { entieres: !protegee && f.n >= 1 ? repsDuJour(f.n, SERIES, false) : null, aide: aide,
+    return { entieres: !protegee && f.n >= 1 ? repsDuJour(f.n, SERIES, false, f.fin) : null, aide: aide,
              descentes: descentes && !(f.n >= 1) || (descentes && !aide) };
   }
 
@@ -148,10 +148,10 @@
     return Semaine().ZONES.some(function (z) { return zones.indexOf(z.cle) >= 0 && z.muscles.some(function (m) { return prim.indexOf(m) >= 0; }); });
   }
   function uneDe(rt, test) { return liste(rt.exercices).some(function (e) { return !!e && test(e.exercise_slug); }); }
-  // Deux séances, le plus loin possible l'une de l'autre dans la semaine : d'abord celles qui tirent à la verticale ; s'il n'y en a qu'une, une autre séance du haut.
-  function seancesDuChemin(routines, cat) {
+  // Deux séances, le plus loin possible l'une de l'autre dans la semaine : d'abord celles qui tirent à la verticale (ou `test`) ; s'il n'y en a qu'une, une autre séance du haut.
+  function seancesDuChemin(routines, cat, test) {
     var n = routines.length;
-    var tirent = routines.map(function (rt, i) { return uneDe(rt, function (s) { return tireALaVerticale(s, cat); }) ? i : -1; }).filter(function (i) { return i >= 0; });
+    var tirent = routines.map(function (rt, i) { return uneDe(rt, test || function (s) { return tireALaVerticale(s, cat); }) ? i : -1; }).filter(function (i) { return i >= 0; });
     var haut = routines.map(function (rt, i) { return tirent.indexOf(i) < 0 && uneDe(rt, function (s) { return touche(s, cat, ['dos', 'poitrine', 'epaules']); }) ? i : -1; })
       .filter(function (i) { return i >= 0; });
     var ecart = function (a, b) { var d = Math.abs(a - b); return Math.min(d, n - d); };
@@ -173,6 +173,14 @@
         reps.map(function (r) { return { type_serie: 'travail', reps_visees: r }; })), groupe_superset: null, note: null, zone: null };
   }
   function autant(n, reps) { return Array.from({ length: n }, function () { return reps; }); }
+
+  // En premier ; en but Force ou Force et muscle, juste après la barre lourde qui ouvre la séance. Un échauffement écrit en tête reste devant.
+  function enTete(ex, f) {
+    var cat = f.catalogue, debut = 0;
+    while (debut < ex.length && !(cat[ex[debut].exercise_slug] && Semaine().porteDuVolume(cat[ex[debut].exercise_slug]))) debut++;
+    if (debut >= ex.length) debut = 0;
+    return f.barreDevant === true && ex[debut] && (cat[ex[debut].exercise_slug] || {}).equipement === 'barre' ? debut + 1 : debut;
+  }
 
   // UNE séance : `principale` porte aussi l'aide quand elle n'avait aucun tirage vertical ; `derniere`, les descentes. Rend `{ voulues, op }`.
   // `op` : `{ r, plus: [slugs posés], avant: [{ e: la ligne d'avant, apres: le slug qu'elle suivait, n: ses jumelles restées, liens: [au précédent, au suivant], suivi: le slug
@@ -201,11 +209,7 @@
     }
     if (rec.descentes && (derniere || !rec.aide) && indexDe(ex, NEGATIVE) < 0) aPoser.push(ligneNeuve(NEGATIVE, autant(DESCENTES.series, DESCENTES.reps), null, cat[NEGATIVE]));
     if (rec.entieres) aPoser.unshift(ligneNeuve(TRACTIONS, rec.entieres, REPOS_S));
-    // En premier ; en but Force ou Force et muscle, juste après la barre lourde qui ouvre la séance. Un échauffement écrit en tête reste devant.
-    var debut = 0;
-    while (debut < ex.length && !(cat[ex[debut].exercise_slug] && Semaine().porteDuVolume(cat[ex[debut].exercise_slug]))) debut++;
-    if (debut >= ex.length) debut = 0;
-    if (f.barreDevant === true && ex[debut] && (cat[ex[debut].exercise_slug] || {}).equipement === 'barre') debut++;
+    var debut = enTete(ex, f);
     // Jamais au milieu d'un superset.
     var liens = Routines().liens(ex);
     while (debut > 0 && debut < ex.length && liens[debut - 1]) debut++;
@@ -213,6 +217,33 @@
     aPoser.forEach(function (l) { op.plus.push(l.exercise_slug); });
     ex.splice.apply(ex, [rec.entieres || placeT === null ? debut : placeT, 0].concat(aPoser));
     return { voulues: Routines().renumeroter(ex), op: op, separes: separes };
+  }
+
+  // La dernière série de la ligne `i` part, et se garde dans le journal telle quelle, avec son rang : « Arrêter » rend 12, 10, 8, 6 et non 12, 10, 8, 8.
+  // `enlevees` : les coupes déjà faites du même geste, par ligne : elles se disent d'un seul compte.
+  function couperUneSerie(s, i, enlevees) {
+    var ligne = s.voulues[i], n = deTravail(ligne).length, reduite = Routines().retraitDeSeries({ exercices: [ligne] }, [{ exercise_slug: ligne.exercise_slug, de: n, a: n - 1 }]);
+    if (!reduite) return false;
+    var rang = ligne.series.findIndex(function (x) { return reduite[0].series.indexOf(x) < 0; }), moins = enlevees[i];
+    if (!moins) { moins = enlevees[i] = { s: ligne.exercise_slug, de: n, a: n, series: [] }; s.op.moins.push(moins); }
+    moins.a = n - 1; moins.series.push({ i: rang, e: JournalSeances().sansVide(ligne.series[rang]) });
+    s.voulues = s.voulues.map(function (e, k) { return k === i ? reduite[0] : e; });
+    return true;
+  }
+  function courte(slug, cat) {
+    var fiche = cat[slug] || {};
+    return racine.THMoteur.estIsolation({ prim: liste(fiche.muscles_primaires), sec: liste(fiche.muscles_secondaires), stab: liste(fiche.muscles_stabilisateurs) });
+  }
+  // Une série de `zone` laisse sa place à celle qu'on vient de poser (`posees`) : la dernière isolation de la séance, sinon le dernier exercice de ce muscle ; jamais une barre lourde ni
+  // le premier exercice, jamais une autre priorité, jamais sous deux séries. Rend `false` quand plus rien ne peut céder.
+  function enleverUneSerie(s, zone, posees, f, enlevees) {
+    var cat = f.catalogue, gardes = posees.concat(AIDES, [TRACTIONS, NEGATIVE], racine.THGenerateur.protegesDesPriorites(Object.keys(cat), f.priorites, cat)), choix = null;
+    s.voulues.forEach(function (e, i) {
+      var slug = e.exercise_slug;
+      if (!i || gardes.indexOf(slug) >= 0 || !touche(slug, cat, [zone]) || deTravail(e).length <= SERIES_COURTES_MIN || racine.THGenerateur.estBarreLourde(slug, cat)) return;
+      if (choix === null || courte(slug, cat) || !courte(s.voulues[choix].exercise_slug, cat)) choix = i;
+    });
+    return choix !== null && couperUneSerie(s, choix, enlevees);
   }
 
   // La séance déborde du temps de la personne : des séries courtes en moins (isolations), une par une, là où la semaine en souffre le moins ; jamais sous deux séries, jamais
@@ -232,21 +263,12 @@
       for (var tour = 0; tour < 12 && f.dureeDe(s.voulues) > limite; tour++) {
         var choix = null;
         semaine[rang].exercices.forEach(function (l, i) {
-          var fiche = f.catalogue[l.exercise_slug] || {};
-          var courte = racine.THMoteur.estIsolation({ prim: liste(fiche.muscles_primaires), sec: liste(fiche.muscles_secondaires), stab: liste(fiche.muscles_stabilisateurs) });
-          if (!courte || touche(l.exercise_slug, f.catalogue, ['dos']) || l.series <= SERIES_COURTES_MIN || degat(l, l.series - 1) !== 0) return;
+          if (!courte(l.exercise_slug, f.catalogue) || s.op.plus.indexOf(l.exercise_slug) >= 0 || touche(l.exercise_slug, f.catalogue, ['dos']) || l.series <= SERIES_COURTES_MIN || degat(l, l.series - 1) !== 0) return;
           if (choix === null || l.series >= semaine[rang].exercices[choix].series) choix = i;
         });
         if (choix === null) return;
-        var ici = semaine[rang].exercices[choix], ligne = s.voulues[choix];
-        var reduite = Routines().retraitDeSeries({ exercices: [ligne] }, [{ exercise_slug: ici.exercise_slug, de: ici.series, a: ici.series - 1 }]);
-        if (!reduite) return;
-        // La série enlevée se garde telle quelle, avec son rang : « Arrêter » rend 12, 10, 8, 6 et non 12, 10, 8, 8.
-        var i = ligne.series.findIndex(function (x) { return reduite[0].series.indexOf(x) < 0; });
-        var moins = enlevees[choix];
-        if (!moins) { moins = enlevees[choix] = { s: ici.exercise_slug, de: ici.series, a: ici.series, series: [] }; s.op.moins.push(moins); }
-        ici.series -= 1; moins.a = ici.series; moins.series.push({ i: i, e: JournalSeances().sansVide(ligne.series[i]) });
-        s.voulues = s.voulues.map(function (e, k) { return k === choix ? reduite[0] : e; });
+        if (!couperUneSerie(s, choix, enlevees)) return;
+        semaine[rang].exercices[choix].series -= 1;
       }
     });
   }
@@ -347,10 +369,11 @@
     });
     liste(voulu.ajouter).forEach(function (z) {
       var siennes = rts.filter(function (r) { return liste(f.programme).indexOf(r.id) >= 0; }), etat = Object.assign({}, c[CARTE_MUSCLES]);
-      var s = servirUnMuscle(siennes, z, f, J.rangSuivant(c));
-      if (s.manque) { manques.push({ zone: z, cause: s.manque }); return; }
+      var figure = racine.THFigure.estUneFigure(z), rang = J.rangSuivant(c);
+      var s = figure ? racine.THFigure.changements(siennes, f.cheminDe(z), Object.assign({}, f, { rang: rang, aidees: racine.THFigure.AIDEES[z] })) : servirUnMuscle(siennes, z, f, rang);
+      if (s.manque) { manques.push({ zone: z, cause: s.manque, demande: s.demande }); return; }
       servis.push(z);
-      etat[z] = { le: f.jour, n: seriesDuMuscle(siennes, z, f.catalogue) };
+      etat[z] = figure ? { le: f.depuis || f.jour, etapes: s.etapes, fois: s.fois } : { le: f.jour, n: seriesDuMuscle(siennes, z, f.catalogue) };
       c = J.poser(ecrire(c, etat), MUSCLE + z, s.seances.map(function (x) { return x.op; }));
       rts = rts.map(function (r) { var v = s.seances.filter(function (x) { return x.routine_id === r.id; })[0]; return v ? Object.assign({}, r, { exercices: v.voulues }) : r; });
     });
@@ -572,7 +595,7 @@
   var api = {
     CARTE: CARTE, CARTE_MUSCLES: CARTE_MUSCLES, MUSCLE: MUSCLE, TRACTIONS: TRACTIONS, NEGATIVE: NEGATIVE, AIDES: AIDES, FIN: FIN, REPOS_S: REPOS_S, MANQUES: MANQUES,
     meilleur: meilleur, tient: tient, lestees: lestees, vuEnSeance: vuEnSeance, prochaineEtape: prochaineEtape, repsDuJour: repsDuJour, recette: recette,
-    changements: changements, muscles: muscles, journalDuProgramme: journalDuProgramme,
+    changements: changements, muscles: muscles, ligneNeuve: ligneNeuve, autant: autant, touche: touche, enTete: enTete, seancesDuChemin: seancesDuChemin, tenirLaDuree: tenirLaDuree, enleverUneSerie: enleverUneSerie, journalDuProgramme: journalDuProgramme,
     prochainEssai: prochainEssai, essaiOuvert: essaiOuvert, essaiRate: essaiRate, descentes: descentes, faitDesDescentes: faitDesDescentes, joursDuChemin: joursDuChemin,
     pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, pointDeLaBarre: pointDeLaBarre, phraseDeLaBarre: phraseDeLaBarre, repsLourdes: repsLourdes, enAttente: enAttente, sansAttente: sansAttente, faitDeLAttente: faitDeLAttente, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,
     musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,

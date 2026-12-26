@@ -6,7 +6,7 @@
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
 const fs = require('fs');
 const path = require('path');
-['modele', 'semaine', 'palier', 'periode', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'priorite']
+['modele', 'semaine', 'palier', 'periode', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'priorite', 'figure']
   .forEach((m) => require('../../v2/js/' + m + '.js'));
 const P = window.THPriorite, J = window.THJournalSeances, R = window.THRoutines, Moteur = window.THMoteur;
 const fiche = (slug, equipement, prim, sec, o) => Object.assign({ slug, nom: slug, mesure: 'charge_reps', charge: 'machine', equipement, muscles_primaires: prim, muscles_secondaires: sec, muscles_stabilisateurs: [], mouvement: null, actif: true }, o);

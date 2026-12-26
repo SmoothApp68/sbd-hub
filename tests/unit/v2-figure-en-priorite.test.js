@@ -1,0 +1,90 @@
+/** @jest-environment jsdom */
+'use strict';
+// 26/12/2026 — une figure en priorité (delta 2026-12-26-figure-en-priorite.md). Séances et chiffres inventés ; les échelles sont celles du catalogue.
+const { catalogue } = require('./helpers-programmes-de-reference.js');
+['modele', 'semaine', 'periode', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'autre-sport', 'priorite', 'figure'].forEach((m) => require('../../v2/js/' + m + '.js'));
+const F = window.THFigure, P = window.THPriorite, J = window.THJournalSeances, M = window.THModele, R = window.THRoutines;
+const cat = Object.assign({}, catalogue());
+require('./fixtures/echelles-de-figures.json').forEach((x) => { cat[x.slug] = Object.assign({}, cat[x.slug], x); });
+
+const ligne = (slug, n, reps) => ({ exercise_slug: slug, series: Array.from({ length: n }, () => R.enSaisie({ type_serie: 'travail', reps_visees: reps })), repos_cible_s: 90, groupe_superset: null, note: null, zone: null });
+const rt = (id, ...l) => ({ id, nom: id, dossier: 'P', exercices: R.renumeroter(l.map((x) => ligne(...x))) });
+const semaine = () => [
+  rt('Haut A', ['developpe_couche_barre', 4, 8], ['tirage_poitrine_poulie', 3, 10], ['rowing_poulie_assis', 3, 10], ['curl_biceps_haltere', 3, 12]),
+  rt('Bas A', ['squat_barre', 4, 8], ['leg_curl_assis', 3, 12]),
+  rt('Haut B', ['developpe_militaire_barre', 4, 8], ['rowing_barre', 3, 10], ['tirage_poitrine_poulie', 3, 12], ['elevation_laterale_haltere', 3, 15]),
+  rt('Bas B', ['souleve_de_terre_barre', 3, 6], ['presse_a_cuisses', 3, 12])];
+// `faits` : `{ slug: { reps, duree, tenue } }`, ce que rendent `faits.faitsDesMarches`.
+const chemin = (cle, faits, depart) => M.ouEnEstPourFigure(cat, cle, (s) => (faits && faits[s]) || null, { depart }).chemins[0];
+const f = (o) => Object.assign({ n: 8, barre: true, protegee: false, plus65: false, possible: (s) => !!cat[s], catalogue: cat, priorites: [], barreDevant: false, limiteS: null, dureeDe: null, seche: false, tenues: () => 0 }, o);
+const pose = (v) => v.seances.map((s) => [s.routine_id].concat(P.comparer(semaine().filter((r) => r.id === s.routine_id)[0].exercices, s.voulues).map((l) => (l.sens === 'moins' ? '-' : '+') + l.slug + ' ' + l.fois.replace(/\s/g, ' '))));
+const bases = { tractions: { reps: 8 }, dips_torse: { reps: 10 } };
+
+describe('ce qu’une figure met dans les séances', () => {
+  test('les bases sont là : tirer les deux jours, pousser un jour, en tête, 3 × 3 en zone 3 à 5', () => {
+    const v = F.changements(semaine(), chemin('muscle_up', bases), f());
+    expect(v.manque).toBe(null);
+    expect(pose(v)).toEqual([['Haut A', '+tractions_explosives 3 × 3'], ['Haut B', '+tractions_explosives 3 × 3', '+dips_barre_droite 3 × 3']]);
+    v.seances.forEach((s) => { expect(s.voulues[0]).toMatchObject({ exercise_slug: 'tractions_explosives', zone: 'lourd', repos_cible_s: 150 }); });
+    expect(v.etapes).toEqual(['tractions_explosives', 'dips_barre_droite']);
+  });
+  test('la base manque : les tractions d’abord, jusqu’au seuil de la figure ; les dips connus ne bloquent pas', () => {
+    const v = F.changements(semaine(), chemin('muscle_up', { tractions: { reps: 2 }, dips_torse: { reps: 10 } }), f({ n: 2 }));
+    expect([v.manque, v.tractions, v.etapes]).toEqual([null, 5, ['base:tractions:reps', 'dips_barre_droite']]);
+    expect(pose(v)).toEqual([['Haut A', '+tractions 3 × 1', '+traction_assistee 3 × 8', '-tirage_poitrine_poulie 3 × 10'], ['Haut B', '+tractions 3 × 1', '+dips_barre_droite 3 × 3', '+traction_assistee 3 × 8', '-tirage_poitrine_poulie 3 × 12']]);
+  });
+  test('⚠️ DISCRIMINANT — sept tractions, front lever (il en faut huit) : le chemin continue au-delà de six', () => {
+    const v = F.changements(semaine(), chemin('front_lever', { tractions: { reps: 7 } }), f({ n: 7 }));
+    expect([v.manque, v.tractions, v.etapes]).toEqual([null, 8, ['base:tractions:reps']]);
+    expect(v.seances[0].voulues[0].series.map((s) => s.reps)).toEqual([4, 3, 3]);
+  });
+  test('une tenue : trois fois cinq secondes, sans reps ; la planche va où l’on pousse', () => {
+    const v = F.changements(semaine(), chemin('planche_street', { pompes: { reps: 30 } }), f());
+    expect(v.seances.map((s) => [s.routine_id, s.voulues[0].exercise_slug, s.voulues[0].series.map((x) => [x.reps, x.duree_s])])).toEqual([
+      ['Haut A', 'planche_penchee_street', [[null, 5], [null, 5], [null, 5]]], ['Haut B', 'planche_penchee_street', [[null, 5], [null, 5], [null, 5]]]]);
+  });
+  test('rien dans les séances : le nombre se demande ; pas de barre : c’est dit', () => {
+    expect(F.recette(chemin('muscle_up'), f({ n: null }))).toMatchObject({ manque: 'demande', demande: [{ cle: 'tractions', seuil: 5 }, { cle: 'dips', seuil: 5 }] });
+    expect(F.recette(chemin('muscle_up', bases), f({ barre: false })).manque).toBe('barre');
+    expect(F.recette(chemin('poirier'), f({ barre: false })).manque).toBe(null);
+  });
+  test('commencer quand même : une version aidée, jamais le geste complet', () => {
+    const v = F.changements(semaine(), chemin('muscle_up', { tractions: { reps: 2 }, dips_torse: { reps: 2 } }), f({ n: 2, quandMeme: true, aidees: F.AIDEES.muscle_up }));
+    expect(pose(v)).toEqual([['Haut A', '+muscle_up_elastique 3 × 3'], ['Haut B', '+muscle_up_elastique 3 × 3']]);
+  });
+  test('⚠️ DISCRIMINANT — en sèche, la figure remplace : au plus une série de dos en plus sur la semaine', () => {
+    const dos = (rts) => P.seriesDuMuscle(rts, 'dos', cat), c = chemin('muscle_up', bases);
+    const apres = (o) => { const v = F.changements(semaine(), c, f(o)); return semaine().map((r) => { const s = v.seances.filter((x) => x.routine_id === r.id)[0]; return s ? { exercices: s.voulues } : r; }); };
+    expect(dos(apres())).toBeGreaterThan(dos(semaine()));
+    expect(dos(apres({ seche: true }))).toBeLessThanOrEqual(dos(semaine()) + 1);
+  });
+});
+
+describe('le même journal que les muscles et les barres', () => {
+  const faits = (o) => Object.assign(f(o), { programme: semaine().map((r) => r.id), dossier: 'P', jour: '2026-12-26', entree: { objectif: 'muscle' }, dosees: [], cheminDe: (cle) => chemin(cle, bases) });
+  const signature = (rts) => rts.map((r) => R.signatureDesExercices(r.exercices));
+  test('⚠️ DISCRIMINANT — une figure et un muscle, arrêtés dans un ordre ou dans l’autre : les séances reviennent à la série près', () => {
+    [['muscle_up', 'dos'], ['dos', 'muscle_up']].forEach((ordre) => [0, 1].forEach((premier) => [false, true].forEach((seche) => {
+      let m = { routines: semaine(), cartes: {} };
+      ordre.forEach((z) => { m = P.muscles(m.routines, m.cartes, { ajouter: [z] }, faits({ seche })); });
+      expect(m.cartes.ta_priorite_muscles.muscle_up).toMatchObject({ le: '2026-12-26', etapes: ['tractions_explosives', 'dips_barre_droite'] });
+      [ordre[premier], ordre[1 - premier]].forEach((z) => { m = P.muscles(m.routines, m.cartes, { retirer: [z] }, faits({ seche })); });
+      expect(signature(m.routines)).toEqual(signature(semaine()));
+    })));
+  });
+});
+
+describe('passer à la suite', () => {
+  const passees = { tractions: { reps: 9 }, dips_torse: { reps: 12 }, tractions_explosives: { reps: 5, tenue: true } };
+  const posees = ['tractions_explosives', 'dips_barre_droite'];
+  test('⚠️ DISCRIMINANT — une seule bonne séance ne suffit pas, deux oui', () => {
+    const c = chemin('muscle_up', passees);
+    expect(F.suite(posees, c, f({ tenues: () => 1 }))).toBe(null);
+    expect(F.suite(posees, c, f({ tenues: () => 2 }))).toEqual({ passees: ['tractions_explosives'], etapes: ['tractions_poitrine_barre', 'dips_barre_droite'] });
+    expect(F.suite(posees, chemin('muscle_up', bases), f({ tenues: () => 5 }))).toBe(null);
+  });
+  test('la base atteinte : la figure prend le relais tout de suite', () => {
+    expect(F.suite(['base:tractions:reps', 'dips_barre_droite'], chemin('muscle_up', bases), f())).toEqual({ passees: ['base:tractions:reps'], etapes: posees });
+    expect(F.suite(['base:tractions:aide'], chemin('front_lever', { tractions: { reps: 1 } }), f({ n: 1 }))).toEqual({ passees: ['base:tractions:aide'], etapes: ['base:tractions:reps'] });
+  });
+});

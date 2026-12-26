@@ -49,9 +49,9 @@ describe('une recherche pas finie reprend de ce qui a été fait', () => {
   });
 });
 
-test('⚠️ DISCRIMINANT — la charge demandée et faite passe avant une charge plus légère tenue dans la zone : 100 × 8, puis 50 × 10, la charge de travail reste 100', () => {
+test('⚠️ DISCRIMINANT — la charge demandée et faite passe avant une charge plus légère tenue dans la zone : 100 × 8, puis 80 × 10 et 60 × 12, la charge de travail reste 100', () => {
   const avant = [0, 1, 2].map((i) => seance(i, [[100, 10, 'reste_1'], [100, 10, 'reste_1'], [100, 9, 'reste_0']]));
-  const k = consigne(avant.concat([seance(3, [[100, 8, 'reste_0'], [50, 10, null]])]), { correction: 'hypertrophie', correctionsDeZone: [] });
+  const k = consigne(avant.concat([seance(3, [[100, 8, 'reste_0'], [80, 10, null], [60, 12, null]])]), { correction: 'hypertrophie', correctionsDeZone: [] });
   expect(k.palier).toBe(100);
 });
 

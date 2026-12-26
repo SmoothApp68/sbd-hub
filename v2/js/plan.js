@@ -4488,6 +4488,16 @@
     return plusLourd ? { texte: s.rappel, source: s.source } : null;
   }
 
+  // La ligne grise n'est que le calcul de « Si ça passe » : la phrase de la consigne elle-même, et le « Pourquoi ? » la porte (`pourquoi.etat`). Seules trois
+  // familles de consignes sont un calcul (`Moteur.verbeDeLaConsigne`). Tout le reste dit ce que le coach a CHANGÉ aujourd'hui (une charge reposée ou tenue après un raté, un cran
+  // choisi, une montée…) et reste sous les yeux ; un état neuf aussi, tant que personne ne l'a rangé.
+  var FAMILLES_DE_CALCUL = ['progression', 'test', 'echelle'];
+  function calculAuPourquoi(x) {
+    var c = x.consigne || {};
+    return (((x.entete || {}).jaune) || []).some(function (l) { return /^Si ça passe/.test(String(l)); }) && !!(x.pourquoi && x.pourquoi.etat) &&
+      FAMILLES_DE_CALCUL.indexOf(Moteur().verbeDeLaConsigne(c).famille) >= 0 && !c.retourSeries;
+  }
+
   function tetesDuPlan(plan, e) {
     if (!plan || !Array.isArray(plan.exercices)) return plan;
     plan.exercices.forEach(function (x) {
@@ -4505,14 +4515,18 @@
       var puiss = !!(plan.puissance && plan.puissance.slug === x.slug);
       // 23/12/2026 — le rappel des sécurités prend cette place de la même façon (la puissance n'est jamais sur une barre : jamais les deux).
       x.securite = securiteDeLExercice(x, e);
-      var tiers = puiss || x.securite ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
+      // 26/12/2026 — « Essai : semaine 2 sur 6 », sur l'exercice essayé à la place d'un autre (`entrees.essaisDePlace[slug]`) : la même place, sauf si l'une des deux la prend.
+      var essaiP = ((e && e.essaisDePlace) || {})[x.slug];
+      x.essaiDePlace = essaiP && !puiss && !x.securite && !x.sansCoach ? essaiP : null;
+      var tiers = puiss || x.securite || x.essaiDePlace ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
       var peutLaFeuille = !!x.pourquoi;
       x.tete = {
         puissance: puiss,
         ligne: en.court ? 'court' : (en.gris ? 'gris' : null),
         tiers: tiers,
         // 25/12/2026 — la carte du repos ou de la série de plus s'ouvre sur « 28 kg × 10 reste ton repère depuis 4 séances » : tant qu'elle attend, la ligne grise (« Tu restes à 28 kg × 10 ») se tait.
-        tue: retenue === 'autre' && !x.carteLest && !x.carteMarche && !x.carteEssai &&
+        // 26/12/2026 (écrans légers) — « Si ça passe, 92,5 kg × 8 » dit déjà ce qu'on tente : le calcul qui l'explique se lit au « Pourquoi ? ».
+        tue: calculAuPourquoi(x) || retenue === 'autre' && !x.carteLest && !x.carteMarche && !x.carteEssai &&
           [Moteur().MARCHE_REPOS, Moteur().MARCHE_SERIE_DE_PLUS].indexOf(x.escalier.carte.type) >= 0,
         // Les deux phrases qui quittent la tête pour la feuille, quand une feuille existe (sinon elles restent là où elles étaient : rien d'annoncé n'est caché).
         approchee: x.approchee && x.approchee.phrase ? (peutLaFeuille && approcheeParLaPuce(x) ? 'feuille' : 'tete') : null,
@@ -4823,6 +4837,7 @@
     var enBloc = M.exercicesEnBloc(blocsDuProgramme(e), jour);
     var prendre = function (l) { (l || []).forEach(function (s) { pris[s] = true; }); };
     if (esc.carte) prendre(esc.carte.cites);
+    prendre(E.muets);   // 26/12/2026 — une variante est à l'essai pour cette barre (« Où ça lâche ? ») : pas deux essais à la fois
     cartes.forEach(function (k) {
       if (k && k.seance === seance.id) prendre((k.cites && k.cites.length) ? k.cites : [k.declencheur]);
     });
@@ -9684,12 +9699,12 @@
       var t = x.tete;
       if (!t || typeof t !== 'object') { erreurs.push('I270' + nom + 'aucune tête calculée par le plan'); return; }
       var puissance = !!(plan.puissance && plan.puissance.slug === x.slug);
-      var secu = !!x.securite, prise = puissance || secu;
+      var secu = !!x.securite, essaiDePlace = !!x.essaiDePlace, prise = puissance || secu || essaiDePlace;
       var tiers = prise ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
       if (t.tiers !== tiers) erreurs.push('I270' + nom + 'le troisième élément de la tête est « ' + t.tiers + ' », il devrait être « ' + tiers + ' »');
       // 25/11/2026 — la ligne de puissance (65 ans et plus, `plan.puissance`) est dans la tête de son exercice : elle se compte, relue sur le plan et non sur `t.puissance`.
       if (t.puissance !== puissance) erreurs.push('I270' + nom + 'la ligne de puissance est ' + (t.puissance ? 'comptée' : 'non comptée') + ' dans la tête alors qu’elle ' + (puissance ? 'y est' : 'n’y est pas'));
-      var compte = ((en.jaune || []).length ? 1 : 0) + ((en.court || en.gris) ? 1 : 0) + (t.tiers ? 1 : 0) + (puissance ? 1 : 0) + (secu ? 1 : 0);
+      var compte = ((en.jaune || []).length ? 1 : 0) + ((en.court || en.gris) ? 1 : 0) + (t.tiers ? 1 : 0) + (puissance ? 1 : 0) + (secu ? 1 : 0) + (essaiDePlace ? 1 : 0);
       if (compte > 3) erreurs.push('I270' + nom + 'la tête compte ' + compte + ' éléments');
       if (prise && en.compteur && !(x.pourquoi && x.pourquoi.compteur === en.compteur)) erreurs.push('I270' + nom + 'le compteur quitte la tête pour la ligne de puissance ou de sécurité sans être au « Pourquoi ? » mot pour mot');
       if (prise && en.frere && !(x.pourquoi && x.pourquoi.frere)) erreurs.push('I270' + nom + 'le « Pendant ce temps » quitte la tête pour la ligne de puissance sans être au « Pourquoi ? »');

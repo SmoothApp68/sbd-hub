@@ -11,7 +11,7 @@ const RENDU = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf
 
 describe('Carnet — améliorations', () => {
   test('DISCRIMINANT — la note de la personne et celle d’une autre fois : deux éléments, jamais « Ta note · Ta note du … »', () => {
-    expect(RENDU).toMatch(/deux\.appendChild\(encadreConsigneEtNote\(Object\.assign\(\{\}, x, \{ note: null \}\), nsn, vue, bloc, false\)\)/);
+    expect(RENDU).toMatch(/encadre\.appendChild\(perso \? ligneTaNote\(x, vue\) : ligneConsigne\(x, vue\)\);\s+if \(nsn\) encadre\.appendChild\(encadreDeNote\(x, nsn, vue, bloc\)\)/);
   });
   test('« Séance libre » se pose AVANT les dossiers et les routines', () => {
     const i = RENDU.indexOf("'discret bloc-large seance-libre-haut', 'Séance libre'");

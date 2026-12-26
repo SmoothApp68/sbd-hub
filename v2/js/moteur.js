@@ -6266,6 +6266,9 @@
   // 23/12/2026 — `mesuree` : la durée lit le temps par série des dernières séances ; le texte le dit, à la place de « (estimation) ».
   function texteDureeEstimee(s, mesuree) { return 'Environ ' + minutesFr(s) + (mesuree ? ', d’après tes dernières séances' : ' (estimation)'); }
   function texteDureeAllegee(s) { return 'Décharge : environ ' + minutesFr(s) + ' (estimation)'; }
+  // 26/12/2026 (écrans légers) — la même durée sur une carte ou une rangée, après « 6 exercices · » : « environ 58 min », « décharge : environ 40 min ».
+  // D'où elle vient (« d'après tes dernières séances », « estimation ») se lit dans la routine ouverte.
+  function texteDureeEnCarte(s, allegee) { return (allegee ? 'décharge : ' : '') + 'environ ' + minutesFr(s); }
   // 60-4 — la durée d'une routine du PROGRAMME CONSTRUIT, sur sa carte : « ≈ 69 min » (insécables). La même
   // minute que les phrases ci-dessus (`minutesDe`) : l'aperçu ne l'arrondit pas à part.
   function texteDureeCourte(s) { return '\u2248\u00a0' + minutesFr(s).replace(/ /g, '\u00a0'); }
@@ -18835,7 +18838,7 @@
     seriesEnMoins: seriesEnMoins, structureDuRetour: structureDuRetour,
     appliquerRaccourci: appliquerRaccourci,
     tempsParSerie: tempsParSerie, MESURE_PAR_SERIE: MESURE_PAR_SERIE, enDuree: enDuree, dansPeriodes: dansPeriodes,
-    texteDureeEstimee: texteDureeEstimee, texteDureeCourte: texteDureeCourte,
+    texteDureeEstimee: texteDureeEstimee, texteDureeCourte: texteDureeCourte, texteDureeEnCarte: texteDureeEnCarte,
     ciblesDeTemps: ciblesDeTemps, reponseDeTemps: reponseDeTemps, disaitMoinsDeTemps: disaitMoinsDeTemps, disaitSonMaximumDeTemps: disaitSonMaximumDeTemps, cibleDuProgramme: cibleDuProgramme, dureeARemplir: dureeARemplir,
     libelleCibleTemps: libelleCibleTemps,
     CIBLES_TEMPS_PAR_DEFAUT: CIBLES_TEMPS_PAR_DEFAUT,

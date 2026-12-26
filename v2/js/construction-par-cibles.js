@@ -303,10 +303,12 @@
   }
   // Les séries directes d'un groupe affiché, telles que la personne les compte dans sa semaine.
   function seriesDirectes(rts, cle, cat) {
+    return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) { return b + (travaille(l.exercise_slug, cle, cat) ? Number(l.series) || 0 : 0); }, a); }, 0);
+  }
+  // Cet exercice sert-il cette priorité ? Une zone : elle est son muscle principal ; une barre : elle et ses variantes.
+  function travaille(slug, cle, cat) {
     var z = racine.THSemaine.ZONES.filter(function (x) { return x.cle === cle; })[0];
-    return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) {
-      return b + (liste((cat[l.exercise_slug] || {}).muscles_primaires).some(function (m) { return z.muscles.indexOf(m) >= 0; }) ? Number(l.series) || 0 : 0);
-    }, a); }, 0);
+    return z ? liste((cat[slug] || {}).muscles_primaires).some(function (m) { return z.muscles.indexOf(m) >= 0; }) : racine.THGenerateur.familleDeBarre(slug, cat) === cle;
   }
 
   // ── L'ASSISTANCE (24/12/2026, B11-4) ──────────────────────────────────────────────────────────────────────────────────────
@@ -318,7 +320,9 @@
   function servirLAssistance(routines, ctx) {
     var G = racine.THGenerateur, cat = ctx.catalogue, A = G.assistanceDe(cat, ctx.entree), rts = racine.THModele.copieProfonde(routines), groupes = [];
     if (!A) return { routines: rts, groupes: null };
-    var ajoutees = rts.map(function () { return 0; }), choisi = choisisPar(ctx.entree);
+    var ajoutees = rts.map(function () { return 0; }), zones = choisisPar(ctx.entree);
+    // Le couché en priorité : les triceps qui le poussent se posent d'abord, et les séries de plus du couché ne leur prennent pas leur place.
+    var aides = racine.THGenerateur.musclesQuiAident((ctx.entree || {}).priorites), choisi = function (g) { return zones(g) || aides.indexOf(g) >= 0; };
     var groupeDe = function (place) { return Object.keys(MOTIFS_DU_GROUPE).filter(function (g) { return MOTIFS_DU_GROUPE[g].indexOf(place[0]) >= 0; })[0]; };
     // `n` séries de plus d'une ligne de poids `w` : aucun muscle ne passe le haut de sa plage.
     var dansLesPlages = function (w, n) {
@@ -391,11 +395,32 @@
     zones[zone] = (zones[zone] || 0) + n;
     l.pour = { base: p.base, zones: zones };
   }
+  // 26/12/2026 — UNE BARRE EN PRIORITÉ (delta `2026-12-26-ma-priorite.md`). Une série de plus sur sa séance lourde, une sur son deuxième passage (la pause, ou la même barre plus
+  // légère) ; le soulevé, une seule. Pour les buts qui le portent (`programme.barreEnPriorite`), sortis du débutant, hors sèche [K : la dose ; coachs : plus de travail sur la barre visée].
+  // La même marque `pour` que les zones, donc le même journal : « Arrêter » rend ces séries.
+  var PASSAGES_DE_BARRE = 2, SOULEVE = 'souleve_de_terre_barre';
+  // Dans l'ordre où elles se servent : les barres, puis les zones.
+  function clesServies(priorites) {
+    return racine.THModele.BARRES.concat(racine.THSemaine.ZONES.map(function (z) { return z.cle; })).filter(function (c) { return liste(priorites).indexOf(c) >= 0; });
+  }
+  // Ce qui empêche une barre de recevoir une série, avant même de lire la semaine ; `null` : rien.
+  function refusDeLaBarre(e) {
+    if (!racine.THModele.specialiteDe(e.objectif).programme.barreEnPriorite) return 'but';
+    return racine.THProfil.estDebutant(e) ? 'debutant' : e.phase === 'seche' ? 'seche' : null;
+  }
+  // Les passages de cette barre dans la semaine, le plus lourd d'abord : `[{ r, l }]`.
+  function passagesDeLaBarre(rts, barre) {
+    var sortie = [];
+    rts.forEach(function (rt, r) { liste(rt.exercices).forEach(function (l) {
+      if (l.exercise_slug === barre || racine.THGenerateur.barreDeLaPause(l.exercise_slug) === barre) sortie.push({ r: r, l: l, cle: [l.exercise_slug === barre ? 0 : 1, Number(l.reps) || 99, r] });
+    }); });
+    return sortie.sort(function (a, b) { return a.cle[0] - b.cle[0] || a.cle[1] - b.cle[1] || a.cle[2] - b.cle[2]; });
+  }
   function servirLesPriorites(routines, ctx) {
     var G = racine.THGenerateur, S = racine.THSemaine, E = racine.THEquilibres, M = racine.THModele, cat = ctx.catalogue, e = ctx.entree || {};
-    var zones = S.ZONES.filter(function (z) { return liste(e.priorites).indexOf(z.cle) >= 0; });
+    var zones = S.ZONES.filter(function (z) { return liste(e.priorites).indexOf(z.cle) >= 0; }), barres = M.BARRES.filter(function (b) { return liste(e.priorites).indexOf(b) >= 0; });
     var sortie = { routines: routines, servies: {}, manques: [] };
-    if (!zones.length) return sortie;
+    if (!zones.length && !barres.length) return sortie;
     var rts = sortie.routines = M.copieProfonde(routines);
     var debutant = racine.THProfil.estDebutant(e), fiche = M.specialiteDe(e.objectif).programme;
     var P = M.PLAFONDS_DE_SERIES, plafond = debutant && !fiche.debutantSansPlafond ? P.debutant + PRIORITE_PAR_SEMAINE : fiche.volume === 'cibles' && e.reglage === 'charge' ? P.charge : P.priorite;   // « chargé » : jamais plus de 18, priorité comprise (11/12)
@@ -431,19 +456,35 @@
       }
       return sousLaMarche().length <= avant;
     };
+    // Essaie un geste ; s'il casse un rapport que rien ne répare, la semaine d'avant revient. Rend les séries ajoutées.
+    var essai = function (geste) {
+      var photo = JSON.stringify(rts), sousAvant = sousLaMarche().length, manqueAvant = manqueDesRapports(rts, cat);
+      var n = geste();
+      if (n > 0 && reequilibrer(sousAvant, manqueAvant)) return n;
+      var rendues = JSON.parse(photo);
+      rts.forEach(function (rt, i) { rt.exercices = rendues[i].exercices; });
+      return 0;
+    };
+    barres.forEach(function (b) {
+      var passages = passagesDeLaBarre(rts, b), refus = refusDeLaBarre(e) || (passages.length ? null : 'absente'), vues = {}, ajoutees = 0;
+      if (refus) { sortie.manques.push({ zone: b, cause: refus }); return; }
+      passages.forEach(function (p) {
+        if (vues[p.r] || ajoutees >= (b === SOULEVE ? 1 : PASSAGES_DE_BARRE)) return;
+        ajoutees += essai(function () {
+          var l = rts[p.r].exercices.filter(function (x) { return x.exercise_slug === p.l.exercise_slug; })[0];   // relue : un essai raté rend des lignes neuves
+          l.series = Number(l.series) + 1;
+          if (!tient(p.r, l)) return 0;
+          l.prioritaire = true; vues[p.r] = true; marquer(l, b, l.series - 1, 1);
+          return 1;
+        });
+      });
+      if (ajoutees > 0) sortie.servies[b] = ajoutees; else sortie.manques.push({ zone: b, cause: 'plein' });
+    });
     zones.forEach(function (z) {
       // `montes` : une zone à plusieurs muscles sert chacun à son tour (24/12/2026, écart 1.9 : les deux séries de « Fessiers et ischios » allaient aux seuls ischios).
       var touchees = {}, montes = {}, ajoutees = 0, seche = e.phase === 'seche', combien = function () { return rts.filter(function (rt) { return liste(rt.exercices).some(function (l) { return direct(l, z).length; }); }).length; };
       if (seche && combien()) { sortie.manques.push({ zone: z.cle, cause: 'seche' }); return; }
-      // Essaie un geste ; s'il casse un rapport que rien ne répare, la semaine d'avant revient.
-      var essayer = function (geste) {
-        var photo = JSON.stringify(rts), sousAvant = sousLaMarche().length, manqueAvant = manqueDesRapports(rts, cat);
-        var n = geste();
-        if (n > 0 && reequilibrer(sousAvant, manqueAvant)) { ajoutees += n; return true; }
-        var rendues = JSON.parse(photo);
-        rts.forEach(function (rt, i) { rt.exercices = rendues[i].exercices; });
-        return false;
-      };
+      var essayer = function (geste) { var n = essai(geste); ajoutees += n; return n > 0; };
       var poser = function (motifs) {
         return essayer(function () {
           var l = poserUnePlace(rts, motifs, ctxPlace, function (r, ligne, w) {
@@ -965,7 +1006,7 @@
     equilibrerLaSemaine: equilibrerLaSemaine,
     servirLeRepereBas: servirLeRepereBas, ordonnerLesSeances: ordonnerLesSeances,
     remplir: remplir,
-    servirLesPriorites: servirLesPriorites, servirLAssistance: servirLAssistance, choisisPar: choisisPar,
+    servirLesPriorites: servirLesPriorites, clesServies: clesServies, refusDeLaBarre: refusDeLaBarre, travaille: travaille, servirLAssistance: servirLAssistance, choisisPar: choisisPar,
     unExerciceExiste: unExerciceExiste, seriesDirectes: seriesDirectes,
     degatDeLaCoupe: degatDeLaCoupe,
     ecartsDe: ecartsDe, seriesParGroupe: seriesParGroupe,

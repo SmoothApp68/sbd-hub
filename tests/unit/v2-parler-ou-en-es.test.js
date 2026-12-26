@@ -170,8 +170,8 @@ describe('la carte du chat', () => {
     expect([c.force, c.demande, c.coachs]).toEqual([null, null, []]);
     expect(JSON.stringify(c.chemins)).not.toMatch(/étape/);
   });
-  test('« Viser » porte la figure ; sans lecteur, la phrase fixe', () => {
-    expect(carte(BASES).viser).toEqual({ cle: 'muscle_up', vise: false, libelle: 'Viser le muscle-up' });
+  test('« En faire ma priorité » porte la figure ; sans lecteur, la phrase fixe', () => {
+    expect(carte(BASES).viser).toEqual({ cle: 'muscle_up', libelle: 'En faire ma priorité' });
     expect(P.actionDe({ intention: 'competence' }, { index }).texte).toMatch(/^Pas encore/);
   });
 });

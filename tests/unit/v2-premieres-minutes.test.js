@@ -73,12 +73,13 @@ function rendre(extra) {
 }
 
 describe('211 — l’écran lit : la ligne du premier pari et le point du « Pourquoi »', () => {
-  test('la ligne du plan s’affiche une fois, sous la consigne ; sans elle, rien', () => {
-    const avec = rendre({ premierPari: () => 'Mon premier pari' + NB + ': 60' + NB + 'kg' + NB + '×' + NB + '9. Tu verras si j’avais vu juste dans Profil › À propos de mon coach.' });
-    expect(avec.querySelectorAll('.premier-pari')).toHaveLength(1);
-    expect(avec.querySelector('.premier-pari').textContent).toMatch(/^Mon premier pari/);
-    expect(rendre({ premierPari: () => null }).querySelector('.premier-pari')).toBeNull();
-    expect(rendre().querySelector('.premier-pari')).toBeNull();
+  test('26/12/2026 — le premier pari se lit une fois dans « Pourquoi ? », plus sous la consigne ; sans lui, rien', () => {
+    const PHRASE = 'Mon premier pari' + NB + ': 60' + NB + 'kg' + NB + '×' + NB + '9. Tu verras si j’avais vu juste dans Profil › À propos de mon coach.';
+    expect(rendre({ premierPari: () => PHRASE }).textContent).not.toMatch(/premier pari/);
+    const feuille = (premierPari) => window.THRendu.rendreFeuillePourquoi(document.createElement('div'), { nom: 'Squat', pourquoi: { etat: 'x' }, premierPari });
+    expect(feuille(PHRASE).querySelectorAll('.pq-premier-pari')).toHaveLength(1);
+    expect(feuille(PHRASE).querySelector('.pq-premier-pari').textContent).toBe(PHRASE);
+    expect(feuille(null).querySelector('.pq-premier-pari')).toBeNull();
   });
   test('le point : tant que le « Pourquoi » n’a jamais été ouvert ; ensuite plus', () => {
     expect(rendre({ pourquoiNeuf: () => true }).querySelector('.lien-pourquoi').classList.contains('pourquoi-neuf')).toBe(true);

@@ -61,3 +61,74 @@ test('⚠️ DISCRIMINANT — la réponse revient entière : le début, le nombr
   expect(s.ta_priorite).toEqual(c.ta_priorite);
   expect(s.ta_priorite_muscles).toEqual({ dos: { non: 'Prog' }, bras: { le: 'j', n: 6, ops: [neuf, op(2, 3, 4)] } });
 });
+// 26/12/2026 — une figure prend la ligne d'un muscle, puis le muscle s'arrête.
+const semaineDe = (...l) => [{ id: 'a', nom: 'a', exercices: R.renumeroter(l.map(([slug, n]) => ({ exercise_slug: slug, groupe_superset: null, note: null, zone: null, repos_cible_s: 90, series: Array.from({ length: n }, () => serie(10)) }))) }];
+const lignes = (rts) => rts[0].exercices.map((e) => e.exercise_slug + ' ' + e.series.length);
+test('⚠️ DISCRIMINANT — la série du muscle sort de la ligne gardée, jamais de celle que la figure a posée à sa place', () => {
+  const ex = semaineDe(['front_lever_groupe', 3], ['curl_barre', 3])[0].exercices.slice(), o = J.nouvelOp('a', 2);
+  J.retirerUneLigne(ex, 0, o); o.plus.push('front_lever_groupe');
+  const cartes = { ta_priorite_muscles: { dos: { le: 'j', ops: [{ r: 'a', o: 1, plus: [], avant: [], moins: [], monte: [{ s: 'front_lever_groupe', de: 2, a: 3 }] }] }, front_lever: { le: 'j', ops: [o] } } };
+  const d = J.arreter(semaineDe(['front_lever_groupe', 3], ['curl_barre', 3]), cartes, 'muscle:dos');
+  expect(lignes(d.routines)).toEqual(['front_lever_groupe 3', 'curl_barre 3']);
+  expect(lignes(J.arreter(d.routines, d.cartes, 'muscle:front_lever').routines)).toEqual(['front_lever_groupe 2', 'curl_barre 3']);
+});
+test('⚠️ DISCRIMINANT — un exercice pris juste après une ligne posée du même geste revient à sa place', () => {
+  const ex = semaineDe(['tractions', 3], ['dips_torse', 3], ['rowing_barre', 3])[0].exercices.slice(), o = J.nouvelOp('a', 1);
+  o.plus.push('tractions'); J.retirerUneLigne(ex, 1, o);
+  expect(lignes(J.arreter(semaineDe(['tractions', 3], ['rowing_barre', 3]), { ta_priorite_muscles: { muscle_up: { le: 'j', ops: [o] } } }, 'muscle:muscle_up').routines)).toEqual(['dips_torse 3', 'rowing_barre 3']);
+});
+test('⚠️ DISCRIMINANT — la ligne d’avant revient : ce qu’une priorité suivante avait ajouté à celle qui la remplaçait ne lui prend rien', () => {
+  // Le sport retire le curl (4 séries), une priorité le remet (2), une autre le monte à 4.
+  const ex = semaineDe(['curl_barre', 4], ['rowing_barre', 3])[0].exercices.slice(), o = J.nouvelOp('a', 1);
+  J.retirerUneLigne(ex, 0, o);
+  const cartes = { autre_sport: { sport: 'trail', ops: [o] }, ta_priorite_muscles: {
+    bras: { le: 'j', ops: [Object.assign(J.nouvelOp('a', 2), { plus: ['curl_barre'] })] },
+    dos: { le: 'j', ops: [Object.assign(J.nouvelOp('a', 3), { monte: [{ s: 'curl_barre', de: 2, a: 4 }] })] } } };
+  const d = J.arreter(semaineDe(['rowing_barre', 3], ['curl_barre', 4]), cartes, 'sport');
+  expect(lignes(d.routines)).toEqual(['curl_barre 4', 'rowing_barre 3']);
+  expect(lignes(J.arreter(d.routines, d.cartes, 'muscle:dos').routines)).toEqual(['curl_barre 4', 'rowing_barre 3']);
+});
+
+describe('26/12/2026 — un exercice posé au milieu d’une séance (« Où ça lâche ? »)', () => {
+  const l = (slug) => ({ exercise_slug: slug, groupe_superset: null, note: null, zone: null, repos_cible_s: 90, series: [serie(10)] });
+  const noms = (rts) => rts[0].exercices.map((e) => e.exercise_slug).join(' ');
+  // `prend` sort de la séance ; `pose` (s'il y en a un) entre au rang `ou`.
+  const oui = (e, qui, prend, pose, ou) => {
+    const op = J.nouvelOp('a', J.rangSuivant(e.cartes)), ex = e.routines[0].exercices.slice();
+    J.retirerUneLigne(ex, ex.findIndex((x) => x.exercise_slug === prend), op);
+    if (pose) { op.plus.push(pose); ex.splice(ou, 0, l(pose)); }
+    const x = J.poser(Object.assign({}, e.cartes, { pistes: e.cartes.pistes || {} }), qui, [op]);
+    return { routines: [Object.assign({}, e.routines[0], { exercices: R.renumeroter(ex) })], cartes: x };
+  };
+  const depart = () => ({ routines: [{ id: 'a', nom: 'a', exercices: R.renumeroter(['curl_barre', 'dips', 'rowing_barre', 'squat_barre'].map(l)) }], cartes: {} });
+  const arreter = (e, ...qui) => noms(qui.reduce((x, q) => J.arreter(x.routines, x.cartes, q), e).routines);
+  test.each([
+    ['la ligne prise juste après la variante revient à sa place', 'rowing_barre', 'dips'],
+    ['la ligne prise qui suivait celle de l’essai revient après elle', 'dips', 'rowing_barre'],
+    ['la première ligne aussi', 'rowing_barre', 'curl_barre']
+  ])('⚠️ DISCRIMINANT — %s, dans les deux ordres', (_, essai, autre) => {
+    const e = oui(oui(depart(), 'piste:squat_barre', essai, 'squat_avant', 1), 'sport', autre);
+    expect(arreter(e, 'piste:squat_barre', 'sport')).toBe('curl_barre dips rowing_barre squat_barre');
+    expect(arreter(e, 'sport', 'piste:squat_barre')).toBe('curl_barre dips rowing_barre squat_barre');
+  });
+  test('`touche` : posé ou changé par un « oui » en cours, dans cette séance seulement', () => {
+    const e = oui(depart(), 'piste:squat_barre', 'dips', 'squat_avant', 1), c = J.poser(e.cartes, 'sport', [op(2, 3, 2)]);
+    expect(['squat_avant', 'curl_barre', 'dips', 'rowing_barre'].map((s) => J.touche(c, 'a', s))).toEqual([true, true, false, false]);
+    expect(J.touche(c, 'b', 'squat_avant')).toBe(false);
+  });
+});
+test('⚠️ DISCRIMINANT — une série ajoutée par l’un et déjà retirée par le suivant ne se retire pas deux fois ; chaque série rendue garde sa place', () => {
+  const reps = (rts) => rts[0].exercices[0].series.map((s) => s.reps_visees), garde = (i, r) => ({ i, e: { type_serie: 'travail', reps_visees: r } });
+  const avec = (...l) => [{ id: 'a', nom: 'a', exercices: R.renumeroter([{ exercise_slug: 'curl_barre', groupe_superset: null, note: null, zone: null, repos_cible_s: 90, series: l.map(serie) }]) }];
+  const cartes = (un, deux) => ({ autre_sport: { sport: 'trail', ops: [Object.assign(J.nouvelOp('a', 1), un)] }, ta_priorite_muscles: { dos: { le: 'j', ops: [Object.assign(J.nouvelOp('a', 2), deux)] } } });
+  const fin = (rts, c, ...qui) => qui.reduce((x, q) => J.arreter(x.routines, x.cartes, q), { routines: rts, cartes: c });
+  // 12, 10, 8 : l'un ajoute deux séries (3 à 5), l'autre en retire trois (5 à 2).
+  const ajout = () => cartes({ monte: [{ s: 'curl_barre', de: 3, a: 5 }] }, { moins: [{ s: 'curl_barre', de: 5, a: 2, series: [garde(4, 8), garde(3, 8), garde(2, 8)] }] });
+  // 12, 10, 8, 6 : l'un en retire deux (4 à 2), l'autre en ajoute une puis la reprend.
+  const retrait = () => cartes({ moins: [{ s: 'curl_barre', de: 4, a: 2, series: [garde(3, 6), garde(2, 8)] }] }, { monte: [{ s: 'curl_barre', de: 2, a: 3 }], moins: [{ s: 'curl_barre', de: 3, a: 2, series: [garde(2, 10)] }] });
+  [['sport', 'muscle:dos'], ['muscle:dos', 'sport']].forEach((ordre) => {
+    expect(fin(avec(12, 10), ajout(), ...ordre).routines[0].exercices[0].series.length).toBe(3);
+    expect(reps(fin(avec(12, 10), ajout(), ...ordre).routines).slice(2)).toEqual([8]);
+    expect(reps(fin(avec(12, 10), retrait(), ...ordre).routines).slice(2)).toEqual([8, 6]);
+  });
+});

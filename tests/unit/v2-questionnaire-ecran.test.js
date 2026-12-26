@@ -24,6 +24,7 @@ const Poids = require('../../v2/js/poids.js');
 const Profil = require('../../v2/js/profil.js');
 const Generateur = require('../../v2/js/generateur.js');
 require('../../v2/js/autre-sport.js');
+require('../../v2/js/ma-priorite.js');
 const Questionnaire = require('../../v2/js/questionnaire.js');
 
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
@@ -226,7 +227,7 @@ describe('60-2a — une ÉCRITURE par écran validé, par le chemin du Profil', 
     expect(b.journal.profil).toEqual([]);
     expect(b.ecran()).toBe('priorites');
 
-    choix('priorite', 'squat_barre'); choix('priorite', 'dos'); cont();
+    choix('priorites', ['squat_barre', 'dos']); cont();
     expect(b.journal.profil.pop()).toEqual({ priorites: ['squat_barre', 'dos'] });
     expect(b.ecran()).toBe('temps');
 

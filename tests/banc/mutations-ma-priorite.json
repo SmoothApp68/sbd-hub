@@ -1,0 +1,8 @@
+[
+ { "nom": "mp-barre-en-seche", "fichier": "v2/js/construction-par-cibles.js", "ancien": "return racine.THProfil.estDebutant(e) ? 'debutant' : e.phase === 'seche' ? 'seche' : null;", "nouveau": "return racine.THProfil.estDebutant(e) ? 'debutant' : null;", "banc": "aucun", "unitaires": ["tests/unit/v2-ma-priorite.test.js"] },
+ { "nom": "mp-triceps-du-couche", "fichier": "v2/js/generateur.js", "ancien": "return !aides.length ? exemptes : exemptes.concat(", "nouveau": "return true ? exemptes : exemptes.concat(", "banc": "aucun", "unitaires": ["tests/unit/v2-ma-priorite.test.js"] },
+ { "nom": "mp-un-seul-exercice", "fichier": "v2/js/profil.js", "ancien": "var garde = estUnExercicePrioritaire(cle) ? l.filter(function (c) { return !estUnExercicePrioritaire(c); }) : l;", "nouveau": "var garde = l;", "banc": "aucun", "unitaires": ["tests/unit/v2-ma-priorite.test.js"] },
+ { "nom": "fp-suite-sans-tenir", "fichier": "v2/js/figure.js", "ancien": "return f.tenues(s) >= SEANCES_TENUES;", "nouveau": "return f.tenues(s) >= 0;", "banc": "aucun", "unitaires": ["tests/unit/v2-figure-en-priorite.test.js"] },
+ { "nom": "fp-dose-en-seche", "fichier": "v2/js/figure.js", "ancien": "P.autant(seche ? SERIES_EN_SECHE : SERIES", "nouveau": "P.autant(SERIES", "banc": "aucun", "unitaires": ["tests/unit/v2-figure-en-priorite.test.js"] },
+ { "nom": "fp-plafonds", "fichier": "v2/js/figure.js", "ancien": "ici > SEANCE_MAX || semaine > SEMAINE_MAX", "nouveau": "false", "banc": "aucun", "unitaires": ["tests/unit/v2-figure-en-priorite.test.js"] }
+]

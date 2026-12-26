@@ -1394,6 +1394,7 @@
     // La place qu'un exercice de la séance tient pour ce jour-là : seulement l'exercice ARRIVÉ PAR UN GESTE (la table se lit par ici, jamais par le nom seul). Celui de
     // la routine qui porte le même nom tient sa propre ligne, et celui que la personne a ajouté (« Ajouter ») n'en tient aucune : la fin le dit « ajouté ».
     var placeDe = function (e) {
+      if (e.essai_remis) return e.essai_remis;   // la variante essayée, rendue pendant la séance : la routine a déjà repris l'ancien exercice
       return arriveParUnGeste(e) && Object.prototype.hasOwnProperty.call(places, e.exercise_slug) ? places[e.exercise_slug] : null;
     };
     // `depannes` : les exercices dont la place est tenue ce jour-là (par un autre, ou par eux-mêmes une fois revenus : ceux-là se reconnaissent plus bas à leur `origine`).
@@ -1477,6 +1478,14 @@
   // Les exercices que « Machine prise » a touchés ce jour-là (repoussé à « Plus tard », ou dépanné) : leur place dans la séance n'est pas un choix d'ordre.
   function exercicesDeMachinePrise(seance) {
     return gestesPropres(seance && seance.gestes).filter(function (g) { return g.geste === 'machine_prise'; }).map(function (g) { return g.slug; });
+  }
+
+  // 26/12/2026 (« Où ça lâche ? ») — L'ESSAI RENDU PENDANT LA SÉANCE : la routine reprend `de` tout de suite. L'exercice `iExo` (la variante avec ses séries faites, ou `de` revenu)
+  // tient sa ligne : la fin de séance n'a rien à demander.
+  function essaiRemis(seance, iExo, de) {
+    var exos = seance.exercices.slice();
+    exos[iExo] = Object.assign({}, exos[iExo], { essai_remis: de, routine_exercise_id: null });
+    return avecExercices(seance, exos);
   }
 
   // Ajouter un exercice APRÈS un bloc (§5 bis). L'ajout en fin de séance reste
@@ -2097,6 +2106,8 @@
     voulues = aLeurPlaceDeRoutine(voulues, reference, exercicesDeMachinePrise(seance));
     // Ce qui s'écrirait : les changements de la séance, posés sur la routine d'aujourd'hui. Les écarts se lisent dessus.
     if (depart) voulues = poseesSurLaRoutine(depart, lignes, voulues);
+    // L'essai rendu pendant la séance (`essaiRemis`) : l'exercice revenu a son rang dans la routine d'aujourd'hui, pas celui de la variante.
+    voulues = aLeurPlaceDeRoutine(voulues, lignes, (seance.exercices || []).map(function (e) { return e && e.essai_remis; }).filter(Boolean));
 
     var parId = {}, ecarts = [];
     lignes.forEach(function (e) { if (e && e.id) parId[e.id] = e; });
@@ -2486,6 +2497,9 @@
       horsMusculation: autres
     };
   }
+
+  // 26/12/2026 (écrans légers) — tout est coché, chauffes comprises : le « Terminer » du haut devient le bouton plein, celui du bas ne l'est plus.
+  function toutEstCoche(compte) { return !!compte && compte.series > 0 && compte.validees >= compte.series; }
 
   // ECRAN §7 septies.4 et §3 ter.5 (prompt 131, écran 6) — LA DONNÉE FACULTATIVE RESTÉE VIDE, une seule : la
   // PREMIÈRE, dans l'ordre de la séance, sur une série de travail validée — un champ en plus du catalogue (D+,
@@ -4335,7 +4349,7 @@
     exercicesProposes: exercicesProposes,
     COUSINS_PROPOSES: COUSINS_PROPOSES,
     remplacerExercice: remplacerExercice, gesteDesChauffes: gesteDesChauffes, chauffesPoseesParLeCoach: chauffesPoseesParLeCoach,
-    insererExercice: insererExercice,
+    insererExercice: insererExercice, essaiRemis: essaiRemis,
     essayerMarche: essayerMarche, finirEnPlusFacile: finirEnPlusFacile,
     annulerEssaiMarche: annulerEssaiMarche,
     remettreDepartApresMarche: remettreDepartApresMarche,
@@ -4377,7 +4391,7 @@
     toutesLesSeries: toutesLesSeries,
     seancesAReculs: seancesAReculs,
     sansPeriodesAllegees: sansPeriodesAllegees,
-    compter: compter,
+    compter: compter, toutEstCoche: toutEstCoche,
     rempliesNonValidees: rempliesNonValidees,
     resteAFaire: resteAFaire,
     appliquerLeRaccourci: appliquerLeRaccourci,

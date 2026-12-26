@@ -5085,13 +5085,7 @@ Décision d'Aurélien (20/12, fil « Coacher en temps réel ») : un échec n'es
 
 ## Delta du 20/12/2026 — la piste du blocage
 
-**Décision d'Aurélien (20/12/2026)** : les coachs regardent où la barre bloque ; une question facultative, une fois, quand un exercice stagne, avec « Je ne sais pas ».
-
-- **Quand** : une barre principale d'une routine dont le compteur de stagnation a atteint son seuil (`Moteur.pasDuCompteur`, le même que le plan) ; sur l'accueil, à la place de la carte du coach ; jamais en séance, jamais quand le coach se tait (silence, zéro rep, jour sans, test non fait) ; une fois par exercice (une réponse ou « Je ne sais pas » ferme la question).
-- **Pour qui** : la fiche du but (`pistesDeBlocage` : Force, Muscle, Les deux). Jamais le débutant, les 65 ans et plus, « Me ménager » (décidés par l'appelant), ni Forme ni Calisthénie.
-- **Quoi** : `Modele.PISTES_DE_BLOCAGE`, par mouvement, SEULEMENT les liens qu'une source nomme : soulevé de terre (décollage → quadriceps, ischio-jambiers ; genoux → haut du dos ; verrouillage → fessiers ; prise → avant-bras), squat (hanches qui montent avant les épaules → quadriceps), développé couché (en bas → pectoraux, deltoïde antérieur ; au milieu → pectoraux, triceps ; en haut → triceps, pectoraux). Sources : avis de coachs (Layne Norton ; Greg Nuckols et Stronger By Science) ; aucune étude n'établit un lien entre un point de blocage et un muscle (Van den Tillaar 2012 : pas de baisse d'activité musculaire à la zone de blocage) ; l'écran le dit. Pas de piste pour les lombaires : aucune source ne relie un exercice et un point précis à un retard des lombaires.
-- **Réponse** : `cartes_semaine.pistes[slug] = { ou, le }` (`ou` = la clé du choix, ou `null` pour « Je ne sais pas »), annulable ; le fait dit « Noté : ça lâche … Piste à tester 4 à 6 semaines : un peu de travail direct pour … Ce n'est pas un diagnostic. » Aucune charge, aucune routine ne change : la réponse est lue plus tard par le choix des exercices en plus.
-- Aucun invariant de plus. Test : `tests/unit/v2-piste-de-blocage.test.js`.
+Remplacé le 26/12/2026 : [« Où ça lâche ? » et sa suite](deltas/2026-12-26-ou-ca-lache-et-la-suite.md). La question ouverte au premier blocage, sans suite, et `Modele.pisteDeBlocage` n'existent plus.
 
 ## Delta du 22/12/2026 — le calage lit les reps d'abord
 

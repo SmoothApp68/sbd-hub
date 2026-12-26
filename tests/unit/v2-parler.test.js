@@ -223,10 +223,10 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     expect(corps('oublierLaMemoireDuCompte')).toMatch(/parler = null/);
     const bloc = app.slice(app.indexOf('« PARLER AU COACH » (11/12/2026'), app.indexOf('// ── 160 — « DEMANDER AU COACH »'));
     expect(bloc).not.toMatch(/localStorage|sessionStorage|Cache\.|ecrireBrouillon|poser\(\{/);
-    // 14/12/2026 : trois écritures (23/12/2026), chacune à UN toucher : l'accord, « Viser » (`viserLaFigure`, retirable par null) et « Combien d'affilée ? » (`direOuJenSuis`).
-    expect((bloc.match(/poserProfil\(/g) || []).length).toBe(3);
+    // Deux écritures, chacune à UN toucher : l'accord et « Combien d'affilée ? » (`direOuJenSuis`). La figure se choisit sur « Ma priorité » (26/12/2026) : le chat l'ouvre, il n'écrit rien.
+    expect((bloc.match(/poserProfil\(/g) || []).length).toBe(2);
     expect(bloc).toMatch(/poserProfil\(\{ depart_calisthenie: d \}\)/);
-    expect(bloc).toMatch(/poserProfil\(\{ figure_visee: vise \}\)/);
+    expect(bloc).toMatch(/x\.surViser = function \(\) \{ ouvrirPrioritesProfil\(\{ cle: b\.echelles\.viser\.cle \}\); \}/);
     expect(bloc).toMatch(/poserProfil\(\{ coach_parler_accord_a: new Date\(\)\.toISOString\(\) \}\)/);
     // aucune écriture sans accord : l'écran ne s'ouvre qu'avec lui ; le bouton n'existe que connecté
     expect(bloc).toMatch(/if \(!\(profil && profil\.coach_parler_accord_a\)\) return ouvrirAccordParler\(\)/);

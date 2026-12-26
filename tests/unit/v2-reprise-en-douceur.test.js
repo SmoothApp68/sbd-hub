@@ -374,7 +374,7 @@ describe('l’écran', () => {
       // Ce que le coach dosera (`chargesADoser`, jouée plus bas sur le vrai code) : ici, la réponse seule.
       chargesADoser: () => (o.sansCharge === true ? { doses: 0, charges: 0 } : o.doses || { doses: 4, charges: 4 }),
       faits: { debutsDesSeances: () => o.debuts }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
-      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, questionsDuJour: () => [], programmeDeLInscriptionAProposer: () => null, programmeAProposer: () => null, questionDuDossier: () => null, pointAMontrerSurLAccueil: () => null, prioriteAProposer: () => null, descentesAProposer: () => null, pointDeLaPriorite: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
+      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, questionsDuJour: () => [], programmeDeLInscriptionAProposer: () => null, programmeAProposer: () => null, questionDuDossier: () => null, pointAMontrerSurLAccueil: () => null, prioriteAProposer: () => null, prioritesEnAttente: () => [], suiteDeLaFigure: () => null, descentesAProposer: () => null, pointDeLaPriorite: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
       afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
@@ -449,6 +449,11 @@ describe('l’écran', () => {
       return [n.firstElementChild.querySelector('span').textContent, (n.querySelector('.avis-nom') || { textContent: null }).textContent]; };
     expect(sousLaNote({ debuts, piste, equilibre })).toEqual(['Noté.', 'On repart en douceur ?']);
     expect(sousLaNote({ debuts: recent, piste, equilibre })).toEqual(['Noté.', null]);
+    // « Où ça lâche ? » répondu : l'exercice à essayer vient tout de suite sous sa note (delta « Où ça lâche ? et sa suite »), la reprise passant toujours devant.
+    const suite = { texte: 'Noté.', suite: 'piste' };
+    expect(sousLaNote({ debuts: recent, piste, equilibre, fait: suite })).toEqual(['Noté.', 'Où ça lâche d’habitude ?']);
+    expect(sousLaNote({ debuts, piste, equilibre, fait: suite })).toEqual(['Noté.', 'On repart en douceur ?']);
+    expect(sousLaNote({ debuts: recent, equilibre, fait: suite })).toEqual(['Noté.', null]);
     expect(tete({ debuts, piste, equilibre })).toBe('On repart en douceur ?');
     expect(tete({ debuts: recent, piste, equilibre })).toBe('Où ça lâche d’habitude ?');
     expect(tete({ debuts: recent, equilibre })).toBe('Le coach te dit');

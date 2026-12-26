@@ -162,7 +162,7 @@
   //   remplacerParLeMateriel  `{ mouvements, ordre }` ou null : dans « Remplacer » d'un de ces mouvements, les exercices JAMAIS faits se rangent par matériel dans cet ordre (20/12/2026, Force : la barre d'abord, puis l'haltère, puis le reste ; la spécificité du geste, Haugen 2023 ; l'historique de la personne garde la priorité, X08)
   //   isolationsEnPlus vrai pour Muscle et Les deux : l'écran facultatif « Des exercices en plus ? » (23/12/2026 ; table `ISOLATIONS_EN_PLUS`, reco `THReco`)
   //   supersetsAuProgramme  vrai pour Force, Muscle et Les deux : la question « Enchaîner des exercices ? » à la création du programme (23/12/2026 ; `profiles.supersets`, `Generateur.associer`) ; jamais le débutant (`Profil.supersetsPourConstruire`)
-  //   pistesDeBlocage  vrai pour Force, Muscle et Les deux : à un exercice qui stagne, une question facultative « où ça lâche ? » puis une PISTE à tester (20/12/2026, décision d'Aurélien ; table `PISTES_DE_BLOCAGE`, `pisteDeBlocage`) ; jamais pour le débutant, Forme, Calisthénie
+  //   pistesDeBlocage  vrai pour Force, Muscle et Les deux : à un exercice qui stagne, une question facultative « où ça lâche ? » puis un échange de six semaines (20/12 et 26/12/2026, décisions d'Aurélien ; `THOuCaLache`) ; jamais pour le débutant, Forme, Calisthénie
   //   testParDefaut  la façon proposée d'abord en semaine de mesure : `max` (« Viser mon max ») · `serie` (« Série de mesure ») ; le choix de la personne prime (27/11/2026, Forme seule)
   // ── 18/12/2026 — LA RECO DU COACH PAR SPÉCIALITÉ (`reco.js`, décision d'Aurélien : « sur chaque choix, la reco du coach selon le profil ») ──────────
   //   reco.seances  les séances par semaine conseillées, par NIVEAU (`debutant` = moins d'un an, `intermediaire` = 1 à 3 ans, `avance` = 3 ans et plus) :
@@ -267,7 +267,7 @@
     return Object.freeze({ explique: f.explique || null, programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), annee: f.annee, seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, repsDuCorps: f.repsDuCorps, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, changerAuPoint: f.changerAuPoint === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, seanceSeule: f.seanceSeule, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, changerAuPoint: f.changerAuPoint === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, famillesDePriorite: Object.freeze(f.famillesDePriorite || ['muscle', 'figure', 'exercice']), pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, seanceSeule: f.seanceSeule, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
   // 25/12/2026 — « LE COACH TE PROPOSE UNE SÉANCE » (specs/deltas/2026-12-25-seance-proposee.md) : les zones que chaque but propose, sans programme en cours (`libre`) et avec
   // (`programme`). `simple` : celles d'un débutant et des 65 ans et plus (absent : les mêmes). `assistance` : { avec, quand } — ces zones-là se prennent dans la semaine du but
@@ -296,10 +296,11 @@
       effortAuFilDuBloc: true,   // 25/12/2026 — l'effort monte sur le bloc, en option, dans ses phases comprises
       // 20/12/2026 (Aurélien, après recherche : Haugen 2023, Dave Tate) — en Force, « Remplacer » un squat, un couché ou un soulevé propose la barre avant l'haltère, puis le reste.
       remplacerParLeMateriel: Object.freeze({ mouvements: Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre']), ordre: Object.freeze(['barre', 'haltere']) }),
-      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false },
+      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true },
       blocs: { menu: 'force', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       // 17/12/2026 (Q22, décision d'Aurélien) — le débutant en Force monte d'un cran à chaque séance réussie (Rippetoe, Helms), au lieu du test d'une série.
       debutantParSeance: true,
+      famillesDePriorite: ['exercice', 'muscle', 'figure'],   // 26/12/2026 — « Ma priorité » : ce qui va avec ce but s'ouvre en premier
       // 19/12/2026 — la Force progresse par la CHARGE, reps fixes, à tout niveau (5/3/1, Texas, GZCLP, RTS) : les reps d'abord (C6) ne la concernent pas.
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
@@ -329,9 +330,9 @@
       seanceSeule: seuleAvecBarres('programme'),
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
-      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, volume: 'socle', equilibre: true },
+      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true, volume: 'socle', equilibre: true },
       blocs: { menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
-      reculs: 'conseille', effortAuFilDuBloc: true,
+      reculs: 'conseille', effortAuFilDuBloc: true, famillesDePriorite: ['exercice', 'muscle', 'figure'],
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
       explique: explique('T’entretenir avec la muscu, à ton rythme, à tout âge.',
@@ -350,7 +351,7 @@
     calisthenie: fiche(Object.assign({}, NEUTRE, {
       explique: explique('Tractions, dips, pompes et figures, avec le poids de ton corps.',
         'Tu ajoutes des reps, puis, vers 8, je te propose une version plus dure. Si tu vises une figure, comme le front lever, elle ouvre des séances.'),
-      annee: Object.freeze({ suite: ' au poids du corps', barre: false }),
+      annee: Object.freeze({ suite: ' au poids du corps', barre: false }), famillesDePriorite: ['figure', 'exercice', 'muscle'],
       repsDuCorps: repsDuCorps(4, 8, 12),
       reco: { seances: SEANCES_CONSEILLEES.calisthenie },
       // Le créateur y mêle tirer et pousser le même jour : les séparer demanderait une autre semaine.
@@ -421,43 +422,6 @@
       textes: Object.freeze({ utile: 'Les développés font beaucoup travailler l’avant de l’épaule : l’arrière l’équilibre.', pasUtile: 'Le rowing travaille déjà l’arrière d’épaule.' }) })
   ]);
 
-  var PISTES_DE_BLOCAGE = Object.freeze({
-    souleve_de_terre: Object.freeze({
-      question: 'Où ça lâche d’habitude ?',
-      source: 'Avis de coachs (Layne Norton ; Stronger By Science pour la prise). Aucune étude ne l’établit.',
-      choix: Object.freeze([
-        Object.freeze({ cle: 'sol', libelle: 'Au décollage', muscles: Object.freeze(['quadriceps', 'ischio_jambiers']) }),
-        Object.freeze({ cle: 'genoux', libelle: 'Aux genoux', muscles: Object.freeze(['haut_du_dos']) }),
-        Object.freeze({ cle: 'verrouillage', libelle: 'Au verrouillage', muscles: Object.freeze(['fessiers']) }),
-        Object.freeze({ cle: 'prise', libelle: 'C’est la prise', muscles: Object.freeze(['avant_bras']) })
-      ])
-    }),
-    squat: Object.freeze({
-      question: 'Où ça lâche d’habitude ?',
-      source: 'Avis de coachs (Stronger By Science). Aucune étude ne l’établit.',
-      choix: Object.freeze([
-        Object.freeze({ cle: 'hanches', libelle: 'Les hanches montent avant les épaules', muscles: Object.freeze(['quadriceps']) })
-      ])
-    }),
-    developpe_couche: Object.freeze({
-      question: 'Où ça lâche d’habitude ?',
-      source: 'Avis de coachs (Greg Nuckols, Stronger By Science). Une étude de 2020, lue de seconde main, n’a pas vu le développé monter en ajoutant des triceps.',
-      choix: Object.freeze([
-        Object.freeze({ cle: 'bas', libelle: 'En bas, près de la poitrine', muscles: Object.freeze(['pectoraux', 'deltoide_anterieur']) }),
-        Object.freeze({ cle: 'milieu', libelle: 'Au milieu', muscles: Object.freeze(['pectoraux', 'triceps']) }),
-        Object.freeze({ cle: 'haut', libelle: 'En haut, au verrouillage', muscles: Object.freeze(['triceps', 'pectoraux']) })
-      ])
-    })
-  });
-  // La question et ses choix pour un exercice, ou `null` : la fiche du but ne les ouvre pas, `protege` (débutant, 65 ans et plus, « Me ménager » : décidé par l'appelant, jamais ici),
-  // l'exercice n'est pas la barre d'un mouvement de la table. UNE fonction ; l'app lit, rien ne se décide ailleurs.
-  function pisteDeBlocage(index, slug, objectif, protege) {
-    if (!specialiteDe(objectif).pistesDeBlocage || protege === true) return null;
-    var f = index && index[slug];
-    if (!f || f.equipement !== 'barre') return null;
-    var t = PISTES_DE_BLOCAGE[mouvementDe(index, slug)];
-    return t || null;
-  }
   // ══ LES CATÉGORIES D'ACTIVITÉ (17/12/2026, décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ») ══════════
   // UNE seule lecture, ici : la catégorie d'un exercice se déduit de sa `nature` et de sa `mesure` du catalogue (jamais d'une liste
   // de noms) ; ce qui est PRINCIPAL pour une personne se lit dans la fiche de spécialité (`categoriesPrincipales`), pour son objectif
@@ -2477,10 +2441,17 @@
     if (!def) return [];
     return (def.propres || [figure]).filter(function (E) { return marchesDe(index, E).length > 0; });
   }
+  // Cet exercice est-il une étape de cette figure, ou de ce dont elle part (les tractions, les dips) ? Faux pour une priorité qui n'est pas une figure.
+  function estDeLaFigure(index, figure, slug) {
+    var E = echelleDe(index[slug]);
+    return E !== null && figureAViser(figure) && propresDeLaFigure(index, figure).concat(LIENS_DE_FIGURES[figure].liens.map(function (l) { return l.echelle; })).indexOf(E) >= 0;
+  }
   // Les figures que la personne peut viser : celles dont l'échelle est au catalogue (la liste que « Parler au coach » envoie au modèle).
   function figuresVisables(index) {
     return Object.keys(LIENS_DE_FIGURES).filter(function (f) { return propresDeLaFigure(index, f).length > 0; });
   }
+  // Celle qu'on peut mettre en priorité (26/12/2026) : `Profil.choixDe`, l'écran « Ma priorité » et `THFigure` lisent la même règle.
+  function figureAViser(cle) { return typeof cle === 'string' && Object.prototype.hasOwnProperty.call(LIENS_DE_FIGURES, cle) && LIENS_DE_FIGURES[cle].sansViser !== true; }
   // 23/12/2026 — la voie d'une marche (`exercises.echelle_voie`, v2_183) : `tirer`, `pousser`, ou `null` (le tronc commun, et toute échelle à une seule colonne).
   // La seule lecture de la colonne.
   function voieDe(x) { return echelleDe(x) !== null && (x.echelle_voie === 'tirer' || x.echelle_voie === 'pousser') ? x.echelle_voie : null; }
@@ -2489,6 +2460,7 @@
   // calisthénie (`Generateur.genererCalisthenie`) et par sa phrase : les trois disent la même étape.
   //   · `lire(slug)` : ce que ses séances disent d'un exercice (`faits.faitsDesMarches`) : `{ date, reps (la meilleure série), duree, tenue, meilleure }`, ou `null` ;
   //   · `o.depart` : ce qu'elle a dit au questionnaire (`profiles.depart_calisthenie`) ; `o.libre(slug)` : faux pour une marche écartée ou infaisable.
+  //     `o.compte(slug)` : cette marche de la figure compte-t-elle comme faite ? Absent : dès une fois ; une figure en priorité attend plusieurs séances (`THFigure`).
   // Rend `{ figure, nom, def, chemins: [{ echelle, titre, colonnes, tronc, sommet, etapes, commence }] }`, ou `null` (figure inconnue).
   //   · une COLONNE par lien : `{ voie, titre, un, socle, marches }` : la base (la marche du lien, `seuil` = son repère, sinon SOCLE_SANS_REPERE), puis les marches
   //     de l'échelle qui portent sa voie, de la plus facile à la plus dure ;
@@ -2506,9 +2478,9 @@
     var libre = typeof opt.libre === 'function' ? opt.libre : function () { return true; };
     var depart = opt.depart || {};
     var vue = function (x) {
-      var f = lire(x.slug);
+      var f = lire(x.slug), compte = !!f && (typeof opt.compte !== 'function' || opt.compte(x.slug));
       return { slug: x.slug, nom: x.nom || x.slug, precision: (def.precisions && def.precisions[x.slug]) || null, rang: x.echelle_rang,
-               aide: x.charge === 'assistance', fait: f || null, acquise: acquise(x, f) };
+               aide: x.charge === 'assistance', fait: f || null, compte: compte, acquise: compte && acquise(x, f) };
     };
     var chemins = propres.map(function (E, k) {
       var toutes = marchesTriees(index, E).filter(function (x) { return libre(x.slug) || !!lire(x.slug); });
@@ -2520,7 +2492,7 @@
         r.marches.push(m);
       });
       var sansAide = function (m) { return !m.aide; };
-      var troncFait = rangs.some(function (r) { return r.marches.some(function (m) { return sansAide(m) && !!m.fait; }); });
+      var troncFait = rangs.some(function (r) { return r.marches.some(function (m) { return sansAide(m) && m.compte; }); });
       var colonnes = (k === 0 ? def.liens : []).map(function (l) {
         var cle = marchesDe(index, l.echelle).filter(function (x) { return x.slug === l.marche; })[0] || null;
         var marches = toutes.filter(function (x) { return voieDe(x) === l.voie; }).map(vue);
@@ -2536,7 +2508,7 @@
           echelle: l.echelle, depart: l.depart || null, slug: cle ? cle.slug : l.marche, nom: l.titre, un: l.un, seuil: seuil, reps: reps, fait: f || null,
           connu: connue.length > 0 || dit !== null || troncFait || marches.some(function (m) { return !!m.fait; }),
           // la base est là : assez de reps, une marche plus dure de son échelle, ou déjà une marche de cette colonne ou du tronc
-          acquise: auDessus || (reps !== null && reps >= seuil) || (!!f && typeof f.reps !== 'number' && f.tenue === true) || troncFait || marches.some(function (m) { return !!m.fait; }),
+          acquise: auDessus || (reps !== null && reps >= seuil) || (!!f && typeof f.reps !== 'number' && f.tenue === true) || troncFait || marches.some(function (m) { return m.compte; }),
           // pas encore une répétition complète : la marche d'en dessous (la négative)
           dessous: !(reps >= 1) && dessous ? { slug: dessous.slug, nom: dessous.nom || dessous.slug } : null,
           lestee: lestee ? { slug: lestee.slug, nom: lestee.nom || lestee.slug, meilleure: lire(lestee.slug).meilleure } : null
@@ -2554,7 +2526,7 @@
       var dernier = rangs[rangs.length - 1] || null;
       if (!etapes.length && dernier) {
         // le rang le plus haut qui a une marche acquise ; le sommet est fait dès sa première répétition ou seconde
-        var h = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && (m.acquise || (r === dernier && !!m.fait)); }) ? j : a; }, -1);
+        var h = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && (m.acquise || (r === dernier && m.compte)); }) ? j : a; }, -1);
         var enCours = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && !!m.fait; }) ? j : a; }, -1);
         var suite = rangs[Math.max(h + 1, enCours)];
         if (h < rangs.length - 1 && suite) {
@@ -3680,14 +3652,6 @@
   // Une erreur de RÉSEAU (hors ligne, requête coupée), reconnue à son texte : app, auth, routines la lisaient chacune avec sa regex.
   var REGEX_ERREUR_RESEAU = /fetch|network|load failed|internet connection/i;
   function estErreurReseau(texte) { return REGEX_ERREUR_RESEAU.test(String(texte)); }
-
-  // « et 1 autre exercice », « et 3 autres exercices ». Les DEUX mots
-  // s'accordent — le second était resté au pluriel.
-  function libelleAutres(n) {
-    var k = Number(n) || 0;
-    if (k <= 0) return '';
-    return 'et ' + k + (k > 1 ? ' autres exercices' : ' autre exercice');
-  }
 
   // La colonne de droite porte la MEILLEURE SÉRIE (§7 bis.5), pas le palier.
   //
@@ -4999,10 +4963,7 @@
     });
 
     return {
-      tete: tete,
-      // Jamais « et 0 autres exercices » : une séance de trois exercices ou
-      // moins est montrée en entier, il n'y a rien à annoncer.
-      autres: Math.max(0, ordre.length - plafond)
+      tete: tete
     };
   }
 
@@ -5173,7 +5134,7 @@
     SPECIALITES: SPECIALITES, estUneBarreDuProgramme: estUneBarreDuProgramme,
     specialiteDe: specialiteDe,
     suiteDeLAnnee: suiteDeLAnnee,
-    REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, PROPRIETES: PROPRIETES, RELAIS: RELAIS, proprietesDe: proprietesDe, pasDOffice: pasDOffice, listePourElle: listePourElle, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
+    REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, PROPRIETES: PROPRIETES, RELAIS: RELAIS, proprietesDe: proprietesDe, pasDOffice: pasDOffice, listePourElle: listePourElle, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,
@@ -5292,7 +5253,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
-    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
+    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, figureAViser: figureAViser, estDeLaFigure: estDeLaFigure, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,
@@ -5363,7 +5324,6 @@
     PLAFOND_REPS_MEDAILLE: PLAFOND_REPS_MEDAILLE,
     nomCourt: nomCourt,
     nomParle: nomParle,
-    libelleAutres: libelleAutres,
     enumerer: enumerer,
     majuscule: majuscule,
     mediane: mediane,

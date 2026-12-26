@@ -41,6 +41,15 @@ describe('la place de l’accueil : une liste, une carte', () => {
       expect([sans.choix, sans.lues]).toEqual([null, seance]);
     });
   });
+  test('⚠️ la suite d’une carte se pose sous sa note, seule à être lue avec celles de la séance qui vient', () => {
+    const attente = cles.filter((c) => seance.indexOf(c) < 0);
+    attente.forEach((suite) => {
+      expect(jouer({ note: true, suite }, attente)).toEqual({ choix: { cle: suite, vue: { de: suite } }, lues: [...seance, suite] });
+      expect(jouer({ note: true, suite }, cles).choix.cle).toBe(seance[0]);
+      expect(jouer({ note: true, suite }, attente.filter((c) => c !== suite)).choix).toBeNull();
+    });
+    expect(jouer({ enSeance: true, note: true, suite: attente[0] }, cles).lues).toEqual([]);
+  });
   test('en séance : aucune carte, aucune lecture', () => {
     expect(jouer({ enSeance: true }, cles)).toEqual({ choix: null, lues: [] });
   });
@@ -55,7 +64,7 @@ describe('une carte par jour, et trois jours sans réponse', () => {
   const telephone = (cartes) => {
     const t = { cartes, memoire: null, ouvrir: (jour, etat) => {
       const choix = Accueil.choisir(Object.assign({ pret: true, jour, memoire: t.memoire }, etat), (cle) => (cle in t.cartes ? { id: t.cartes[cle] } : null));
-      if (choix) t.memoire = JSON.parse(JSON.stringify(Accueil.montree(t.memoire, choix, jour)));
+      if (choix) t.memoire = JSON.parse(JSON.stringify(Accueil.montree(t.memoire, choix, jour, etat && etat.suite)));
       return choix && choix.cle;
     } };
     return t;
@@ -104,6 +113,20 @@ describe('une carte par jour, et trois jours sans réponse', () => {
   test('⚠️ on compte les jours où elle s’est montrée, une fois par jour, pas les jours passés', () => {
     const t = telephone({ questions: 'sexe', equilibres: 'jours' });
     expect([1, 1, 1, 8, 8, 20, 21].map((j) => t.ouvrir(le(j)))).toEqual(['questions', 'questions', 'questions', 'questions', 'questions', 'questions', 'equilibres']);
+  });
+  // « Où ça lâche ? » (delta 2026-12-26-ou-ca-lache-et-la-suite.md) : la question, puis l'exercice à essayer, sur le même sujet.
+  test.each([1, 2, 3])('⚠️ répondue le jour %i, sa suite vient sous la note, y est encore app rouverte, le lendemain, et a ses trois jours à elle', (n) => {
+    const t = telephone({ piste: 'squat', equilibres: 'jours' }), vues = [];
+    for (let j = 1; j <= n; j++) t.ouvrir(le(j));
+    expect([t.ouvrir(le(n), { note: true }), t.ouvrir(le(n), { note: true, suite: 'piste' }), t.ouvrir(le(n))]).toEqual([null, 'piste', 'piste']);
+    for (let j = n + 1; j <= n + 10; j++) vues.push(t.ouvrir(le(j)));
+    const p = 'piste', e = 'equilibres';
+    expect(vues).toEqual([p, p, e, e, e, null, null, null, p, p]);
+  });
+  test('⚠️ le retour des six semaines est un autre sujet que la question', () => {
+    const corps = APP.match(/^  function cartesDeLAccueil\(\) \{[\s\S]*?^  }/m)[0], sujet = /piste: function \(\) \{[\s\S]*?id: ([^,]+),/.exec(corps)[1];
+    const id = (etape) => new Function('piste', 'return ' + sujet)({ slug: 'squat', etape });
+    expect([id('question') === id('proposition'), id('retour') === id('question')]).toEqual([true, false]);
   });
   test('un autre sujet repart de zéro', () => {
     const t = telephone({ piste: 'squat', equilibres: 'jours' });

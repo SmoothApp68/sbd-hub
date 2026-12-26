@@ -1,10 +1,11 @@
 // LE JOURNAL DES SÉANCES CHANGÉES (26/12/2026, v2-atelier/specs/deltas/2026-12-26-un-seul-journal.md).
 //
 // Module PUR. Un « oui » qui change des séances y écrit ce qu'il a fait ; « Arrêter » le défait ; ce qui a été changé après reste, à sa nouvelle place. Les priorités (`priorite.js`)
-// et le sport à côté (`autre-sport.js`) décident QUOI changer ; comment on l'écrit et comment on le rend ne vit qu'ici.
-//   · `lire(cartes, qui)`, `poser(cartes, qui, ops)` : les changements d'un propriétaire (`qui` : 'tractions', 'muscle:dos', 'sport') ;
+// le sport principal (`autre-sport.js`) et l'essai de « Où ça lâche ? » (`ou-ca-lache.js`) décident QUOI changer ; comment on l'écrit et comment on le rend ne vit qu'ici.
+//   · `lire(cartes, qui)`, `poser(cartes, qui, ops)` : les changements d'un propriétaire (`qui` : 'tractions', 'muscle:dos', 'sport', 'piste:squat_barre') ;
 //   · `arreter(routines, cartes, qui)` : ses changements sont rendus, ceux de TOUS les autres suivent ;
 //   · `rangSuivant(cartes)`, `sansLesSeances(cartes, ids)`, `reporter(cartes, changees)` ;
+//   · `touche(cartes, routineId, slug)` : un « oui » en cours a posé ou changé cet exercice dans cette séance ;
 //   · `defaire(routines, ops, autres)` : le calcul, sans les cartes.
 // Un changement (`op`) : `{ r: la routine, o: son rang parmi les « oui », plus: [exercices posés], avant: [lignes prises], monte, moins: [comptes de séries], reps }`.
 (function (racine) {
@@ -23,11 +24,11 @@
   // ── Où chacun écrit ──────────────────────────────────────────────────────
   // Les réponses vivent dans `profiles.cartes_semaine`, chaque propriétaire sous sa carte, dans `ops`. LE SEUL endroit qui le sache : un propriétaire de plus s'ajoute ICI, et l'ordre des
   // « oui », le décalage quand un autre s'arrête et la sortie d'une séance réécrite le suivent. `qui` : la carte en porte un ; `par` : elle en porte un par clé (un par muscle), qui
-  // s'efface quand il n'a plus de séance.
-  var REGISTRE = [{ carte: 'ta_priorite', qui: 'tractions' }, { carte: 'ta_priorite_muscles', par: 'muscle:' }, { carte: 'autre_sport', qui: 'sport' }];
+  // s'efface quand il n'a plus de séance, sauf si elle porte aussi une réponse à garder (`reponse`).
+  var REGISTRE = [{ carte: 'ta_priorite', qui: 'tractions' }, { carte: 'ta_priorite_muscles', par: 'muscle:' }, { carte: 'autre_sport', qui: 'sport' }, { carte: 'pistes', par: 'piste:', reponse: true }];
   function lieu(qui) {
     var x = REGISTRE.filter(function (r) { return r.par ? qui.indexOf(r.par) === 0 : r.qui === qui; })[0];
-    return { carte: x.carte, cle: x.par ? qui.slice(x.par.length) : null };
+    return { carte: x.carte, cle: x.par ? qui.slice(x.par.length) : null, reponse: x.reponse === true };
   }
   function contenu(cartes, l) {
     var c = possede(cartes, l.carte) ? cartes[l.carte] : null;
@@ -55,6 +56,12 @@
   // Une séance changée par `qui` est encore là : il court toujours.
   function enService(cartes, qui, routines) { return lire(cartes, qui).filter(function (o) { return liste(routines).some(function (r) { return r.id === o.r; }); }); }
 
+  function touche(cartes, routineId, slug) {
+    return proprietaires(cartes).some(function (q) {
+      return lire(cartes, q).some(function (o) { return o.r === routineId && (liste(o.plus).indexOf(slug) >= 0 || comptes(o).concat(liste(o.reps)).some(function (x) { return x.s === slug; })); });
+    });
+  }
+
   // ARRÊTER `qui` : ses changements sont rendus, ceux des autres restent, à leur nouvelle place. Rend `{ routines, cartes }`, `cartes` avec `qui` vidé ; l'appelant y pose sa réponse.
   function arreter(routines, cartes, qui) {
     var autres = proprietaires(cartes).filter(function (q) { return q !== qui; }), k = 0, sortie = cartes;
@@ -72,7 +79,7 @@
       var ops = lire(c, q), restent = ops.filter(function (o) { return ids !== null && ids.indexOf(o.r) < 0; }), l = lieu(q);
       if (restent.length === ops.length) return c;
       var sortie = poser(c, q, restent);
-      if (l.cle !== null && !restent.length) delete sortie[l.carte][l.cle];
+      if (l.cle !== null && !l.reponse && !restent.length) delete sortie[l.carte][l.cle];
       return sortie;
     }, cartes);
   }
@@ -107,7 +114,10 @@
 
   // Une ligne sort de la séance (`ex`, changé sur place) et se garde dans `op.avant`, avec sa place et ses supersets.
   function retirerUneLigne(ex, i, op) {
-    var l = Routines().liens(ex), lie = [i > 0 && !!l[i - 1], !!l[i]], a = { e: garder(ex[i]), apres: i > 0 ? ex[i - 1].exercise_slug : null };
+    var l = Routines().liens(ex), lie = [i > 0 && !!l[i - 1], !!l[i]], k = i - 1;
+    while (k >= 0 && liste(op.plus).indexOf(ex[k].exercise_slug) >= 0) k--;   // une ligne que ce même geste vient de poser ne sera plus là au retour
+    if (k !== i - 1) lie[0] = false;
+    var a = { e: garder(ex[i]), apres: k >= 0 ? ex[k].exercise_slug : null };
     var n = ex.filter(function (x) { return x.exercise_slug === ex[i].exercise_slug; }).length - 1;
     if (n) a.n = n;
     if (lie[0] || lie[1]) { a.liens = lie; a.suivi = lie[1] ? ex[i + 1].exercise_slug : null; }
@@ -151,16 +161,27 @@
     var gardees = [].concat.apply([], apres.map(function (o) { return liste(o.avant); }));   // les lignes qu'une priorité suivante a prises, et qu'elle rendra
     liste(op.plus).forEach(function (s) {   // UNE ligne posée, une ligne reprise : une jumelle de la personne reste
       var i = indexDe(ex, s);
-      if (i >= 0) ex.splice(i, 1);
+      if (i >= 0) {
+        ex.splice(i, 1);
+        gardees.forEach(function (a) { if (a.apres === s) a.apres = i > 0 ? ex[i - 1].exercise_slug : null; });   // une ligne prise juste après lui revient après celui d'avant
+      }
       else apres.forEach(function (o) { o.avant = liste(o.avant).filter(function (a) { return a.e.exercise_slug !== s; }); });
     });
     liste(op.avant).slice().reverse().forEach(function (a) {
       // Une priorité posée après avait remis cet exercice : la ligne d'avant reprend sa place, et l'autre n'a plus rien à retirer (sinon la ligne se perdrait à son arrêt).
       var remise = a && a.e ? apres.filter(function (o) { return liste(o.plus).indexOf(a.e.exercise_slug) >= 0; })[0] : null, ou = remise ? indexDe(ex, a.e.exercise_slug) : -1;
-      if (ou >= 0) { ex.splice(ou, 1); remise.plus = remise.plus.filter(function (s) { return s !== a.e.exercise_slug; }); }
+      if (ou >= 0) {
+        ex.splice(ou, 1);
+        remise.plus = remise.plus.filter(function (s) { return s !== a.e.exercise_slug; });
+        oublierLaLigne(apres.slice(apres.indexOf(remise)), a.e.exercise_slug);
+      }
       if (!a || !a.e || ex.filter(function (e) { return e.exercise_slug === a.e.exercise_slug; }).length > (a.n || 0)) return;
-      var i = a.apres === null ? -1 : indexDe(ex, a.apres);
-      var ici = a.apres !== null && i < 0 ? ex.length : i + 1, l = Routines().liens(ex);
+      // L'exercice qui le précédait est chez un changement suivant : celui d'avant lui, et ainsi de suite.
+      var voisin = a.apres, vus = [], pris = function (g) { return g.e.exercise_slug === voisin; };
+      while (voisin !== null && indexDe(ex, voisin) < 0 && vus.indexOf(voisin) < 0 && gardees.some(pris)) { vus.push(voisin); voisin = gardees.filter(pris)[0].apres; }
+      var i = voisin === null ? -1 : indexDe(ex, voisin);
+      var ici = voisin !== null && i < 0 ? ex.length : i + 1, l = Routines().liens(ex);
+      gardees.forEach(function (g) { if (g.apres === voisin && vus.indexOf(g.e.exercise_slug) < 0) g.apres = a.e.exercise_slug; });   // prise en son absence : elle le suivait
       ex.splice(ici, 0, rendre(a.e));
       // Ses supersets reviennent avec elle, si ses voisins sont encore là.
       var avantLui = i >= 0 && !!a.liens && a.liens[0], apresLui = !!a.liens && a.liens[1] && !!ex[ici + 1] && ex[ici + 1].exercise_slug === a.suivi;
@@ -169,16 +190,16 @@
     });
     ex = Routines().renumeroter(ex);
     comptes(op).reverse().forEach(function (m) {
-      var plusTard = [].concat.apply([], apres.map(comptes)).filter(function (x) { return x.s === m.s; });
+      // Un changement suivant a pris cette ligne : c'est elle qui se défait, telle qu'il la rendra, jamais celle qu'il a posée à sa place.
+      var prise = apres.findIndex(function (o) { return liste(o.avant).some(function (a) { return a.e.exercise_slug === m.s; }); });
+      var plusTard = [].concat.apply([], (prise < 0 ? apres : apres.slice(0, prise + 1)).map(comptes)).filter(function (x) { return x.s === m.s; });
       var attendu = plusTard.length ? plusTard[plusTard.length - 1].a : m.a;
-      var i = ex.findIndex(function (e) { return e.exercise_slug === m.s && deTravail(e).length === attendu; });
-      if (i >= 0) ex[i] = defaireUnCompte(ex[i], m, rendreLaSerie);
-      else {   // la ligne est chez un changement suivant : elle est défaite là-bas, telle qu'il la rendra
-        var g = gardees.filter(function (x) { return x.e.exercise_slug === m.s && deTravail(x.e).length === attendu; })[0];
-        if (!g) return;
-        g.e = defaireUnCompte(g.e, m, function (x) { return x; });
-      }
-      plusTard.forEach(function (x) { x.de += m.de - m.a; x.a += m.de - m.a; });
+      var i = prise >= 0 ? -1 : ex.findIndex(function (e) { return e.exercise_slug === m.s && deTravail(e).length === attendu; });
+      var g = i >= 0 ? null : gardees.filter(function (x) { return x.e.exercise_slug === m.s && deTravail(x.e).length === attendu; })[0];
+      if (i < 0 && !g) return;
+      var restent = decaler(m, plusTard, i >= 0 ? ex[i] : g.e);
+      if (g) g.e = defaireUnCompte(g.e, m, restent, function (x) { return x; });
+      else ex[i] = defaireUnCompte(ex[i], m, restent, rendreLaSerie);
     });
     liste(op.reps).forEach(function (x) {
       var i = ex.findIndex(function (e) { return e.exercise_slug === x.s && rendreLesReps(e, x) !== e; });   // une ligne changée, une ligne rendue
@@ -187,14 +208,34 @@
     });
     return Routines().signatureDesExercices(ex) === Routines().signatureDesExercices(routine.exercices) ? null : ex;
   }
-  // Un compte de séries revient à ce qu'il était : les séries ajoutées partent, les séries retirées reviennent à leur place. `poser` : la forme d'une série rendue (en service, ou gardée au journal).
-  function defaireUnCompte(e, m, poser) {
-    if (m.a > m.de) return sansLesDernieres(e, m.a - m.de);
+  // La ligne posée est partie : les séries et les reps que les journaux y avaient changées partent avec elle, elles ne disent rien de celle qui revient.
+  function oublierLaLigne(journaux, slug) {
+    var autres = function (x) { return x.s !== slug; };
+    journaux.forEach(function (o) { ['monte', 'moins', 'reps'].forEach(function (c) { if (o[c]) o[c] = liste(o[c]).filter(autres); }); });
+  }
+  // `m` se défait sous des changements suivants (`plusTard`, écrits sur place) : leurs comptes se décalent, et la place des séries qu'ils gardent. Une série que `m` avait ajoutée et qu'un
+  // suivant a déjà retirée sort de ce qu'il garde, jamais de la ligne. Rend le nombre de séries ajoutées encore sur la ligne.
+  function decaler(m, plusTard, e) {
+    var chauffes = liste(e.series).length - deTravail(e).length, n = Math.max(0, m.a - m.de), debut = chauffes + Math.min(m.a, m.de), rendues = Math.max(0, m.de - m.a);
+    plusTard.forEach(function (x) {
+      var fin = debut + n, gardees = liste(x.series), siennes = gardees.filter(function (s) { return s.i < debut || s.i >= fin; });
+      x.de += rendues - n;
+      if (x.series) x.series = siennes.map(function (s) { return s.i < debut ? s : Object.assign({}, s, { i: s.i + rendues - n }); });
+      n -= gardees.length - siennes.length;
+      x.a += rendues - n;
+    });
+    return n;
+  }
+  // Un compte de séries revient à ce qu'il était : les séries ajoutées partent (`restent` : celles que personne n'a retirées depuis), les séries retirées reviennent à leur place.
+  // `poser` : la forme d'une série rendue (en service, ou gardée au journal).
+  function defaireUnCompte(e, m, restent, poser) {
+    if (m.a > m.de) return sansLesDernieres(e, restent);
     var series = liste(e.series).slice();
     liste(m.series).slice().reverse().forEach(function (x) { series.splice(Math.min(x.i, series.length), 0, poser(x.e)); });
     return Object.assign({}, e, { series: series });
   }
   function sansLesDernieres(e, n) {
+    if (!n) return e;
     var a = deTravail(e).length, r = a > n ? Routines().retraitDeSeries({ exercices: [e] }, [{ exercise_slug: e.exercise_slug, de: a, a: a - n }]) : null;
     return r ? Object.assign({}, e, { series: r[0].series }) : e;
   }
@@ -219,8 +260,12 @@
     }).map(function (x) { return { routine_id: x.r.id, voulues: x.n.exercices }; });
   }
 
+  // Arrêter sans rien à rendre : la personne a changé ses séances depuis, ou elles n'avaient pas bougé (une figure qu'elles travaillaient déjà).
+  var RIEN_A_RENDRE = 'Tes séances restent comme elles sont.';
+
   var api = {
-    lire: lire, poser: poser, reporter: reporter, enService: enService, arreter: arreter, rangSuivant: rangSuivant, sansLesSeances: sansLesSeances,
+    RIEN_A_RENDRE: RIEN_A_RENDRE,
+    lire: lire, poser: poser, reporter: reporter, enService: enService, touche: touche, arreter: arreter, rangSuivant: rangSuivant, sansLesSeances: sansLesSeances,
     nouvelOp: nouvelOp, retirerUneLigne: retirerUneLigne, baisserLesReps: baisserLesReps, sansVide: sansVide,
     defaire: defaire, changees: changees, retenir: retenir, remettre: remettre
   };

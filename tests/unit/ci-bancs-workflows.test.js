@@ -255,6 +255,28 @@ describe('un banc qui date ses séances passe par horloge.js', () => {
   });
 });
 
+describe('tout.js : les bancs partent à tour de rôle (26/12/2026)', () => {
+  const { enFile } = require('../banc/tout.js');
+  test('jamais plus de `places` à la fois, tous joués, résultats dans l\'ordre de la liste', async () => {
+    let enCours = 0, pire = 0;
+    const tache = (i) => async () => {
+      enCours++; pire = Math.max(pire, enCours);
+      for (let k = 0; k <= (i * 7) % 5; k++) await null;   // des durées différentes
+      enCours--; return i;
+    };
+    const r = await enFile(Array.from({ length: 18 }, (_, i) => tache(i)), 4);
+    expect(pire).toBe(4);
+    expect(r).toEqual(Array.from({ length: 18 }, (_, i) => i));
+    expect(await enFile([tache(0)], 4)).toEqual([0]);
+  });
+  test('⚠️ aucun banc de la liste ne part hors de la file', () => {
+    const s = lire('tests/banc/tout.js');
+    const liste = s.slice(s.indexOf('enFile((sansJest'), s.indexOf('], sansSeance'));
+    expect(liste.match(/lancer\(/g).length).toBeGreaterThan(15);
+    expect(liste.match(/lancer\(/g).length).toBe(liste.match(/\(\) => lancer\(/g).length);
+  });
+});
+
 describe('un banc écrit est joué par tout.js', () => {
   test.each(['feuilles-215.js', 'activites-225.js', 'pouls.js', 'partage.js', 'bilan-annee.js', 'film-annee.js', 'reprise-ecran.js', 'inscription-ecran.js'])('%s', (f) => {
     expect(lire('tests/banc/tout.js')).toContain("'" + f + "'");

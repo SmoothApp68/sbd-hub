@@ -53,9 +53,9 @@
     combien: 'combien d’affilée ?',
     noter: 'Noter',
     coachsDisent: 'Ce que disent les coachs',
-    visee: 'Tu la vises : retirer',
-    viseeDite: 'C’est noté : tu vises cette figure. Un programme de calisthénie la travaille dès que je le construis ; tes routines d’aujourd’hui ne changent pas.',
-    retireeDite: 'C’est retiré.',
+    enPriorite: 'En faire ma priorité',
+    dejaPriorite: 'Ma priorité',
+    jenSuisLa: 'J’en suis là',
     figureSeulement: 'Je ne la construis pas encore dans ton programme : je te montre seulement où tu en es.',
     sansBlocage: 'C’est un repère, tu peux essayer avant.',
     sansPrerequis: 'Les sources que j’ai lues ne citent aucun prérequis de force dans un autre mouvement.',
@@ -482,7 +482,7 @@
     var r = reponse && typeof reponse === 'object' ? reponse : { intention: 'hors_liste' };
     switch (r.intention) {
       case 'priorites':
-        return { compris: { titre: 'Ta priorité : ' + P.libelleDePriorite(r.cle), sous: sous(Array.isArray(p.priorites) && p.priorites.length ? P.resumeDesPriorites(p.priorites) : null) },
+        return { compris: { titre: 'Ta priorité : ' + P.libelleDePriorite(r.cle), sous: sous(P.choixDe(p).length ? P.resumeDesPriorites(P.choixDe(p)) : null) },
                  texte: null, puce: puce('priorites', { cle: r.cle }) };
       case 'duree':
         return { compris: { titre: 'Durée d’une séance : ' + dureeTexte(r.cle), sous: sous(p.duree_seance_min ? dureeTexte(p.duree_seance_min) : null) },
@@ -543,6 +543,7 @@
       var tuile = function (m, socle) {
         var vise = estEtape(m.slug) || (socle && !!socle.dessous && estEtape(socle.dessous.slug));
         var quand = fait(m) || (socle && socle.lestee ? 'fait ' + jour(socle.lestee.meilleure.date) : null);
+        if (c.page) return tuileDeLaPage(m, socle, vise, c);
         return { nom: m.nom, etat: vise ? 'etape' : quand || (socle && socle.acquise) ? 'fait' : null,
                  sous: vise ? (quand ? TEXTES.enCours : TEXTES.prochaine) : quand || m.precision || null };
       };
@@ -564,8 +565,15 @@
       demande: inconnues.length && !c.muet ? { combien: TEXTES.combien, bouton: TEXTES.noter,
         champs: inconnues.map(function (k) { return { cle: k.socle.depart, titre: k.titre, max: racine.THProfil.DEPART_BORNES[k.socle.depart] }; }) } : null,
       coachs: coachs, notes: [oe.note, oe.sansViser ? TEXTES.figureSeulement : null].filter(Boolean),
-      viser: oe.sansViser ? null : { cle: cle, vise: c.figureVisee === cle, libelle: 'Viser ' + def.le }
+      viser: oe.sansViser || c.muet ? null : { cle: cle, libelle: c.figureVisee === cle ? TEXTES.dejaPriorite : TEXTES.enPriorite }
     };
+  }
+  // La page « Ma priorité » : les mêmes tuiles, dites par la personne. `c.dernier(slug)` : « 3 × 4 », la dernière fois.
+  function tuileDeLaPage(m, socle, vise, c) {
+    var fois = vise ? c.dernier(socle && socle.dessous ? socle.dessous.slug : m.slug) : null, reps = socle && socle.reps > 0 ? socle.reps + ' d’affilée' : null;
+    var acquise = !vise && (!!m.fait || (!!socle && socle.acquise));
+    return { nom: m.nom, etat: vise ? 'etape' : acquise ? 'fait' : null,
+             sous: vise ? TEXTES.jenSuisLa + (reps ? '\u00a0: ' + reps : fois ? '\u00a0: ' + fois : '') : acquise ? '✓' + (reps ? ' ' + reps : ' Fait') : m.precision || null };
   }
   // LA CONCLUSION : où tu en es, ce qui vient. Des faits et une suite, jamais un jugement.
   function conclusionDuChemin(oe, c, jour) {
@@ -629,7 +637,7 @@
   }
 
   var api = {
-    trier: trier, aideDe: aideDe, repliLocal: repliLocal, epurer: epurer, epurerQuestion: epurerQuestion, listesPourLeModele: listesPourLeModele, valider: valider, actionDe: actionDe, repliSansIA: repliSansIA, panne: panne,
+    trier: trier, aideDe: aideDe, repliLocal: repliLocal, epurer: epurer, epurerQuestion: epurerQuestion, listesPourLeModele: listesPourLeModele, valider: valider, cheminEnMots: cheminEnMots, actionDe: actionDe, repliSansIA: repliSansIA, panne: panne,
     TEXTES: TEXTES, PHRASE_PRE: PHRASE_PRE, FEUILLES: FEUILLES, MAX_PHRASE: MAX_PHRASE,
     LISTES_DE_L_INTENTION: LISTES_DE_L_INTENTION, INTENTIONS: INTENTIONS, puce: puce
   };

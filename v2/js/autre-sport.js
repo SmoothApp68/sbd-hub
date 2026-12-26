@@ -316,7 +316,7 @@
       p.ex.forEach(function (e, i) {
         var slug = e.exercise_slug, fiche = cat[slug] || {}, autres = tous.filter(function (x) { return x !== e; }), gros = estGros(slug, fiche), n = deTravail(e).length;
         var sert = besoins.some(function (x) { return FAMILLES[x.cle].dedans.test(slug) && !autres.some(function (y) { return FAMILLES[x.cle].dedans.test(y.exercise_slug); }); });
-        if (i === 0 || sert || exemptes.indexOf(slug) >= 0 || !liste(fiche.muscles_primaires).length) return;
+        if (i === 0 || sert || exemptes.indexOf(slug) >= 0 || sertSaFigure(slug, f) || !liste(fiche.muscles_primaires).length) return;
         var double = gros ? DOUBLES.some(function (re) { return re.test(slug) && (autres.some(function (y) { return re.test(y.exercise_slug); }) || b.cle === 'cote' && re === DOUBLES[2]); })
           : fiche.muscles_primaires.every(function (m) { return reste(m, slug, autres); });
         if (!double) return;
@@ -326,6 +326,10 @@
       });
     });
     return l.sort(function (x, y) { return x.gros - y.gros || x.n - y.n; });
+  }
+  // Une étape de la figure en priorité, ou sa base (tractions, dips) : `exemptsDesPriorites` ne lit que les muscles et les barres.
+  function sertSaFigure(slug, f) {
+    return liste(f.priorites).some(function (p) { return racine.THModele.estDeLaFigure(f.catalogue, p, slug); });
   }
   // La séance sans sa ligne `i` ; un voisin de superset resté seul n'est plus lié.
   function sansSonSuperset(lignes, i) {

@@ -1698,13 +1698,13 @@
     var c = nombre(charge);
     if (c === null || c <= 0 || instant(avant) === null) return false;
     if (!Object.prototype.hasOwnProperty.call(REPLI_MATERIEL, equipement)) return false;
-    var ant = anterieures(seances, avant);
-    for (var i = 0; i < ant.length; i++) {
-      var cs = chargesDe(ant[i]);
-      for (var j = 0; j < cs.length; j++) if (memeCharge(cs[j], c)) return false;
-    }
+    if (chargeDejaFaite(seances, avant, c)) return false;
     var pas = pasDeSalle(seances, avant, equipement, c, -1);
     return !(pas && pas.nature === 'exact');
+  }
+  // La charge a-t-elle déjà été faite sur cet exercice, dans n'importe quelle salle ? Lue par `estApprochee` et par la marche de la consigne (`fondement.marche`).
+  function chargeDejaFaite(seances, avant, charge) {
+    return anterieures(seances, avant).some(function (se) { return chargesDe(se).some(function (c) { return memeCharge(c, charge); }); });
   }
   // La phrase sous la ligne, par matériel (maquette `maquette-cran-suivant-v3`, validée le 24/10/2026).
   var PHRASES_APPROCHEE = {
@@ -3573,13 +3573,15 @@
       // que si elle a un sens.
       var hp = horsPalierDeLaDerniere(L, ant);
       if (hp !== null) f.horsPalier = hp;
-      // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — LA MARCHE : l'écart de la charge de travail à celle d'au-dessus et d'en dessous sur
-      // du matériel à crans irréguliers (pile, poulie, machine). Une série à moins d'une marche de sa ligne est un AJUSTEMENT, pas un choix
+      // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — LA MARCHE : l'écart de la charge demandée à celle d'au-dessus et d'en dessous sur
+      // du matériel à crans irréguliers (pile, poulie, machine), quand elle n'a JAMAIS été faite (26/12/2026 : une charge déjà faite existe, en prendre une
+      // autre est un choix). Une série à moins d'une marche de sa ligne est alors un AJUSTEMENT, pas un choix
       // (`dansLaMarche`) : la réaction ne l'écrit ni en élan ni en « plus léger ». Jamais à la barre ni aux haltères (pas connu), ni au poids du corps, ni avec une salle.
-      if (!salle && !poidsDuCorps && !elastique && !MATERIEL_AU_PAS_CONNU[equipement]) {
-        var vMh = voisine(P, 1), vMb = voisine(P, -1);
-        var mh = vMh !== null && vMh > P ? auCentieme(vMh - P) : null;
-        var mb = vMb !== null && vMb < P ? auCentieme(P - vMb) : null;
+      var dem = ligne ? nombre(ligne.charge) : null;
+      if (dem !== null && !salle && !poidsDuCorps && !elastique && !MATERIEL_AU_PAS_CONNU[equipement] && !chargeDejaFaite(vues, avant, dem)) {
+        var vMh = voisine(dem, 1), vMb = voisine(dem, -1);
+        var mh = vMh !== null && vMh > dem ? auCentieme(vMh - dem) : null;
+        var mb = vMb !== null && vMb < dem ? auCentieme(dem - vMb) : null;
         if (mh !== null || mb !== null) f.marche = { haut: mh, bas: mb };
       }
       // 163 — UNE CHARGE JAMAIS FAITE SE DIT APPROCHÉE : la ligne ou le test dont la charge sort du repli du matériel
@@ -4595,7 +4597,8 @@
   // `planInitial` (49-C) : le plan de la séance en cours (`planDeCouverture`).
   // Absent, c'est le plan de la consigne seule, sur ses `n` séries — la forme
   // que rejoue le fichier de cas de 49-R1, qui ne change pas.
-  // 14/12/2026 — UNE SÉRIE À MOINS D'UNE MARCHE DE SA LIGNE est un ajustement : la machine n'a pas la charge proposée. `marche` = `{ haut, bas }`
+  // 14/12/2026 — UNE SÉRIE À MOINS D'UNE MARCHE D'UNE LIGNE JAMAIS FAITE est un ajustement : la charge la plus proche. 26/12/2026 — une
+  // charge déjà faite, dans n'importe quelle salle, existe : en prendre une autre est un choix (élan, « plus léger »). `marche` = `{ haut, bas }`
   // (`fondement.marche`) ; sans marche connue, ou au-delà, ce n'est pas un ajustement. Un seul prédicat, lu par `reactionPour`.
   function dansLaMarche(charge, prevue, marche) {
     var c = nombre(charge), p = nombre(prevue);
@@ -4808,7 +4811,7 @@
         lig = lignePlanDe(i);
       }
       var prevue = lig.charge === undefined ? null : nombre(lig.charge);
-      // 14/12/2026 — UN AJUSTEMENT (moins d'une marche de la charge de travail, sur du matériel à crans irréguliers) : ni élan, ni « plus léger », ni
+      // 14/12/2026 — UN AJUSTEMENT (moins d'une marche d'une charge de travail jamais faite, sur du matériel à crans irréguliers) : ni élan, ni « plus léger », ni
       // proposition ; les séries qui suivent à cette charge partent de la charge tapée, et la phrase le dit une fois.
       if (charge !== null && prevue !== null && memeCharge(prevue, P) && dansLaMarche(charge, prevue, c.fondement ? c.fondement.marche : null)) {
         var suivies = 0;
@@ -4819,7 +4822,7 @@
           suivies++;
         }
         if (suivies > 0) revision += 1;
-        if (!derniere && !ajusteDit && suivies > 0) message = { type: 'ajuste', rang: i + 1, charge: charge, reps: reps, prevue: prevue };
+        if (!derniere && !ajusteDit && suivies > 0) message = { type: 'ajuste', rang: i + 1, charge: charge, reps: reps };
         ajusteDit = true;
         continue;
       }
@@ -5636,7 +5639,7 @@
           : fait + DEUX_POINTS + 'pas encore. La suite reste ' + laSuite(m.suite, z) + '.';
       // 14/12/2026 — un ajustement : le fait et la suite, une phrase, aucun conseil.
       case 'ajuste':
-        return fait + DEUX_POINTS + 'je note que ta machine n\'a pas ' + enKg(m.prevue, cite(CIBLE, { role: 'ligne' })) + '. La suite part de ' +
+        return fait + DEUX_POINTS + 'la suite part de ' +
           enKg(m.charge, cite(FAIT, { quoi: 'du_jour' })) + '.';
       case 'plus_leger': {
         var cF = cite(FAIT, { quoi: 'du_jour' });

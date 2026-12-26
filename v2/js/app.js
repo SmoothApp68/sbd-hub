@@ -7742,7 +7742,7 @@
     propose = null;   // « Retour » pendant que le coach prépare : ce qu'il préparait ne se dessine plus
     if (Moteur.coachSeTait(profil && profil.intention)) return demarrerSeanceLibre();
     // La vraie routine, jamais une copie : le programme avance. Rien tant que l'historique n'est pas lu, ni quand la séance du jour est déjà faite.
-    var suivante = !premiereLecture() && routines.length && !Deraille.seanceFaiteLe(local.seances, jourDuJour()) ? laSeanceDAujourdhui() : null;
+    var suivante = !premiereLecture() && routines.length && !Deraille.seanceFaiteLe(faits.seancesDEntrainement(corpus()), jourDuJour()) ? laSeanceDAujourdhui() : null;
     var partir = function (gestes) { return function () { fermerVoile(); demarrerSeanceLibre(gestes); }; };
     Rendu.rendreFeuilleSeanceLibre($('feuille-contenu'), {
       suivante: suivante ? { nom: suivante.routine.nom, surClic: function () { fermerVoile(); demarrerRoutineParId(suivante.routine.id); } } : null,
@@ -19223,7 +19223,7 @@
   function laSeanceDAujourdhui() { return laSeanceDuJour(new Date()); }
   // `seances` : celles de l'appareil, ou elles et une de plus (« Copier la séance » demande ce qui suivrait).
   function laSeanceDuJour(date, seances) {
-    var faites = seances || local.seances;
+    var faites = seances || faits.seancesDEntrainement(corpus());
     if (!Moteur.coachSeTait(profil && profil.intention)) {
       var jour = Moteur.jourCivil(date);
       var id = Deraille.routineDuJour(Deraille.etatDepuisLignes(local.semaineChoix || [], jour), Routines.enService(routines), faites, jour);
@@ -19235,7 +19235,7 @@
   }
   // M57 — une question de la semaine encore ouverte : ce qu'elle met en avant aujourd'hui (jamais un autre jour, ni une fois la séance du jour commencée).
   function routineDeLaQuestion(jour) {
-    if (jour !== jourDuJour() || Deraille.seanceFaiteLe(local.seances, jour)) return null;
+    if (jour !== jourDuJour() || Deraille.seanceFaiteLe(faits.seancesDEntrainement(corpus()), jour)) return null;
     return Deraille.routineProposee(Deraille.semaineQuiDeraille(entreeDeLaSemaine(jour)));
   }
   // Les dossiers dont l'ordre est voulu : celui que le coach a construit, puis ceux d'un bloc en cours (`dossiersDeProgramme`).
@@ -19364,7 +19364,7 @@
     if (!routine || seance || premiereLecture()) return null;
     var temps = tempsDeLaRoutine(routine), index = catalogueIndexe();
     return FichesMachines.premiereSeance({
-      debutant: Profil.estDebutant(profil), enSalle: !!(profil && profil.materiel) && Profil.enSalle(profil.materiel), dejaVenu: local.seances.length > 0, duree: temps && temps.texte,
+      debutant: Profil.estDebutant(profil), enSalle: !!(profil && profil.materiel) && Profil.enSalle(profil.materiel), dejaVenu: faits.seancesDEntrainement(corpus()).length > 0, duree: temps && temps.texte,
       exercices: (routine.exercices || []).map(function (e) { return { slug: e.exercise_slug, nom: Modele.nommer(index, e.exercise_slug) }; })
     });
   }
@@ -19395,7 +19395,7 @@
       surAbandonner: function () { ouvrirFeuilleDeLAccueil('abandon'); },
       routine: suivante ? suivante.routine : null,
       // 23/12/2026 — une séance a déjà commencé aujourd'hui : la carte montre la SUITE, elle ne dit plus « Aujourd'hui ».
-      faiteAujourdhui: Deraille.seanceFaiteLe(local.seances, jourDuJour()),
+      faiteAujourdhui: Deraille.seanceFaiteLe(faits.seancesDEntrainement(corpus()), jourDuJour()),
       // Revue de l'app (P1-4) — les routines sont LUES (« ok ») et aucune n'est à suivre : « Séance libre » sur l'accueil.
       sansRoutine: !seance && etatRoutines.code === 'ok' && !suivante,
       surSeanceLibre: ouvrirSeanceLibre,
@@ -22361,7 +22361,7 @@
     var suivante = laSeanceDAujourdhui();
     if (!suivante) return null;
     var maintenant = new Date();
-    var apres = laSeanceDuJour(maintenant, (local.seances || []).concat([{ routine_id: suivante.routine.id, debut: maintenant.toISOString() }]));
+    var apres = laSeanceDuJour(maintenant, faits.seancesDEntrainement(corpus()).concat([{ routine_id: suivante.routine.id, debut: maintenant.toISOString() }]));
     return Deraille.questionDeLaCopie({ copie: copie.exercices, suivante: suivante.routine,
       ensuite: apres && apres.routine.id !== suivante.routine.id ? apres.routine : null,
       volume: faits.semaineDuProgramme(corpus(), jourDuJour(), null).volume, catalogue: catalogueIndexe() });
@@ -25230,7 +25230,7 @@
   // Ce que les séances savent, relu à chaque arrivée sur un écran qui le montre :
   // une synchronisation a pu apporter des séances depuis l'ouverture.
   function actualiserFaitsDuQuestionnaire() {
-    questionnaire.aDesSeances = local.seances.length > 0;
+    questionnaire.aDesSeances = faits.seancesDEntrainement(corpus()).length > 0;
     questionnaire.faits = faits.ceQueJeSais(corpus(), new Date(), Questionnaire.BARRES);
   }
 
@@ -25670,7 +25670,7 @@
   // programme : l'écran ne le propose pas deux fois. Qui a choisi de créer ses routines garde ce chemin en premier.
   function departSansSeance(bandeauOuvert) {
     // Avec des séances (un import, « Séance libre »), seulement si l'inscription a promis un programme (« il t'attend dans l'onglet Programme »).
-    if (local.seances.length && !Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu())) return null;
+    if (faits.seancesDEntrainement(corpus()).length && !Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu())) return null;
     if (bandeauOuvert) return { premier: 'bandeau' };
     return { premier: profil && profil.programme_choix === 'moi' ? 'creer' : 'construire', surConstruire: refaireMonProgramme };
   }
@@ -27907,8 +27907,8 @@
     importDuQuestionnaire = null;
     if (importHevy && importHevy.etape !== 'en_cours') importHevy = null;
     if (!p) return;
-    var avec = local.seances.length > 0 && p.rep.historique !== 'debutant';
-    var visibles = Questionnaire.ecransVisibles({ aDesSeances: local.seances.length > 0, historique: p.rep.historique,
+    var entraine = faits.seancesDEntrainement(corpus()).length > 0, avec = entraine && p.rep.historique !== 'debutant';
+    var visibles = Questionnaire.ecransVisibles({ aDesSeances: entraine, historique: p.rep.historique,
       programme: p.rep.programme, depuis: p.rep.depuis, objectif: p.rep.objectif, court: !!p.court, aDesRoutines: aDesRoutinesConnu() });
     // L'inscription : l'essentiel est écrit ; des routines déjà là (retrouvées par l'import), il n'y a rien à construire.
     if (p.court && visibles.indexOf(Questionnaire.SALLE) < 0) { allerA(Routeur.RACINE, {}, true); rendreSemaine(); return; }

@@ -491,6 +491,23 @@
     // `remonte` : la dernière séance de la fenêtre fait mieux que la première (plus de charge, ou plus de reps à la même). Après une pause, on retrouve ses
     // charges séance après séance sans battre un record d'avant : ce n'est pas un plateau.
     function seancesTerminees(c) { return (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours'; }); }
+    // 26/12/2026 (delta 2026-12-26-une-activite-n-est-pas-la-seance-du-jour.md) — LES SÉANCES D'ENTRAÎNEMENT : tout, sauf ce qu'on SAIT être autre chose, une séance libre
+    // dont aucune série n'est de la force ni une figure (un sport, un cours, une marche, des étirements). Une séance du programme en est toujours une (elle tient sa
+    // routine) ; une séance commencée ou dont les séries ne sont pas lues aussi. Lue par « la séance du jour est faite », la semaine du programme et ce qui
+    // demande si la personne s'est déjà entraînée.
+    function entraine(exo) { return ['force', 'figures'].indexOf(Modele.categorieDActivite(exo)) >= 0; }
+    var memoEntrainement = { cle: null, liste: [] };
+    function seancesDEntrainement(c) {
+      var cat = (typeof c.catalogue === 'function' ? c.catalogue() : null) || {};
+      var cle = cleDuCorpus(c) + '|' + idDe(cat);
+      if (memoEntrainement.cle !== cle) {
+        memoEntrainement = { cle: cle, liste: (c.seances || []).filter(function (s) {
+          var series = s && !Modele.routineTenue(s) ? c.seriesDe(s.id) || [] : [];
+          return !!s && (!series.length || series.some(function (x) { return !!x && entraine(cat[x.exercise_slug]); }));
+        }) };
+      }
+      return memoEntrainement.liste;
+    }
     // Les débuts des séances DE MUSCULATION : au moins une série de travail d'un exercice de force ou d'une figure (`Modele.categorieDActivite`). Un an de vélo
     // ne referme pas une coupure (`Moteur.coupureDuRetour`, `Moteur.sansHistorique`).
     // Mémorisée par état du cache : la prudence de chaque consigne la lit (`Profil.prudenceDuProfil`, l'arrêt auquel répond un « Oui » à la reprise).
@@ -501,7 +518,7 @@
       if (memoDebuts.cle !== cle) {
         memoDebuts = { cle: cle, liste: seancesTerminees(c).filter(function (s) {
           return (c.seriesDe(s.id) || []).some(function (x) {
-            return x && Modele.estTravail(x) && ['force', 'figures'].indexOf(Modele.categorieDActivite(cat[x.exercise_slug])) >= 0;
+            return x && Modele.estTravail(x) && entraine(cat[x.exercise_slug]);
           });
         }).map(function (s) { return s.debut; }) };
       }
@@ -2245,8 +2262,8 @@
       var depuis = Moteur.jourCivil(new Date(j0.getFullYear(), j0.getMonth(), j0.getDate() - JOURS_DE_RECUPERATION));
       var lundi = Moteur.jourCivil(Semaine.bornesSemaine(j0).lundi);
       var seances = [], series = [];
-      (cc.seances || []).forEach(function (s) {
-        if (!s || !s.debut) return;
+      seancesDEntrainement(cc).forEach(function (s) {
+        if (!s.debut) return;
         var js = jourDeLaSeance(s.debut);
         if (!js || js < depuis || js > jour) return;
         var travail = (cc.seriesDe(s.id) || []).filter(function (x) { return x && Modele.estTravail(x); });
@@ -3572,7 +3589,7 @@
       essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
-      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, exercicesACharge: exercicesACharge, seancesRecentesDe: seancesRecentesDe,
+      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, seancesDEntrainement: seancesDEntrainement, exercicesACharge: exercicesACharge, seancesRecentesDe: seancesRecentesDe,
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,

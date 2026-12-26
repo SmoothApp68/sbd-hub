@@ -23,7 +23,7 @@ describe('M22 — Programme, sans aucune routine', () => {
     Rendu.rendreListeRoutines(c, [], Object.assign({ surNouvelle: rien, surSeanceLibre: rien, depart }, plus));
     return Array.from(c.querySelectorAll('.vide-routines button')).map((b) => (b.classList.contains('principal') ? '* ' : '') + b.textContent);
   };
-  const depart = (seances, choix, bandeau, promis) => bac(['departSansSeance'], { local: { seances }, profil: { programme_choix: choix }, Questionnaire: { programmeDeLInscription: () => promis || null }, aDesRoutinesActivesConnu: () => false, refaireMonProgramme: rien }).departSansSeance(bandeau);
+  const depart = (seances, choix, bandeau, promis) => bac(['departSansSeance'], { faits: { seancesDEntrainement: () => seances }, corpus: () => ({}), profil: { programme_choix: choix }, Questionnaire: { programmeDeLInscription: () => promis || null }, aDesRoutinesActivesConnu: () => false, refaireMonProgramme: rien }).departSansSeance(bandeau);
   test('avant la première séance : le programme construit d’abord ; qui crée ses routines garde son chemin ; un bandeau ouvert suffit', () => {
     expect(boutons(depart([], null, false))).toEqual(['* Construis-moi un programme', 'Créer une routine moi-même', 'Ou commencer une séance libre']);
     expect(boutons(depart([], 'moi', false))).toEqual(['* Créer une routine', 'Construis-moi un programme', 'Ou commencer une séance libre']);

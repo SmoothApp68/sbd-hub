@@ -262,7 +262,7 @@ describe('test 9 — l’intention se règle, et ce qui part est la clé de la b
   // cinq boutons et mélangerait les deux réglages. Les assertions, elles, sont
   // exactement celles d'avant.
   const segIntention = (c) => {
-    const t = Array.from(c.querySelectorAll('.p-sect')).find((n) => n.textContent === 'POURQUOI');
+    const t = Array.from(c.querySelectorAll('.p-sect')).find((n) => n.textContent === 'Le coach');
     return t.nextElementSibling.querySelectorAll('.p-seg button');
   };
 
@@ -304,7 +304,7 @@ describe('test 9 — l’intention se règle, et ce qui part est la clé de la b
     R().rendreProfil(c, vueProfil({}));
     // Portée sur son groupe pour la même raison : l'écran porte maintenant
     // deux notes, et la première n'est la bonne que par accident d'ordre.
-    const t = Array.from(c.querySelectorAll('.p-sect')).find((n) => n.textContent === 'POURQUOI');
+    const t = Array.from(c.querySelectorAll('.p-sect')).find((n) => n.textContent === 'Le coach');
     const note = t.nextElementSibling.querySelector('.p-note').textContent;
     expect(note).toContain('propose des charges');
     expect(note).toContain('Juste un carnet');
@@ -313,7 +313,7 @@ describe('test 9 — l’intention se règle, et ce qui part est la clé de la b
   test('en « Juste un carnet », la note dit ce qu’il se passe : je me tais, les séries restent pré-remplies', () => {
     const c = cible();
     R().rendreProfil(c, vueProfil({ intention: 'entretien' }));
-    const t = Array.from(c.querySelectorAll('.p-sect')).find((n) => n.textContent === 'POURQUOI');
+    const t = Array.from(c.querySelectorAll('.p-sect')).find((n) => n.textContent === 'Le coach');
     const note = t.nextElementSibling.querySelector('.p-note').textContent;
     expect(note).toContain('Je me tais');
     expect(note).toContain('pré-remplies');
@@ -602,7 +602,7 @@ describe('48b-4 — le réglage de rythme, dans Profil', () => {
   // Le groupe qui suit le titre « MON RYTHME » — c'est lui qui porte le
   // sélecteur et la note.
   const groupeRythme = (c) => {
-    const t = Array.from(c.querySelectorAll('.p-sect')).find((n) => n.textContent === 'MON RYTHME');
+    const t = Array.from(c.querySelectorAll('.p-sect')).find((n) => n.textContent === 'Mon rythme');
     return t ? t.nextElementSibling : null;
   };
   const boutons = (g) => Array.from(g.querySelectorAll('.p-seg button'));
@@ -657,14 +657,14 @@ describe('48b-4 — le réglage de rythme, dans Profil', () => {
   test('DISCRIMINANT — en Entretenir, la section N’EXISTE PAS', () => {
     const c = cible();
     R().rendreProfil(c, vueProfil(avec({ intention: 'entretien', rythme_progression: 'franc' })));
-    expect(titres(c)).not.toContain('MON RYTHME');
+    expect(titres(c)).not.toContain('Mon rythme');
     expect(groupeRythme(c)).toBeNull();
     // Elle ne se grise pas : aucun bouton de rythme nulle part sur l'écran.
     expect(c.textContent).not.toContain('Me ménager');
     // Contre-épreuve : en Progresser, elle est là.
     const c2 = cible();
     R().rendreProfil(c2, vueProfil(avec({ intention: 'progresser' })));
-    expect(titres(c2)).toContain('MON RYTHME');
+    expect(titres(c2)).toContain('Mon rythme');
   });
 
   test('DISCRIMINANT — un toucher sur Prudent écrit `rythme_progression`, et rien d’autre', () => {
@@ -693,13 +693,13 @@ describe('48b-4 — le réglage de rythme, dans Profil', () => {
     expect(titres).not.toContain('RYTHME VISÉ');
     // Et le BRANCHEMENT : la section existe, et son choix part par l'écriture
     // du profil (passée `null`, elle afficherait Normal pour tout le monde).
-    const rythme = e.section('MON RYTHME');
+    const rythme = e.reglage('Mon rythme');
     expect(rythme).not.toBe(null);
     expect(rythme.segment.valeur).toBe('normal');
     rythme.segment.surChoix('prudent');
     expect(e.ecrits).toEqual([{ rythme_progression: 'prudent' }]);
     // En Entretenir, elle n'est pas là (la règle vit dans `profil.js`).
-    expect(profilEcran({ intention: 'entretien' }).section('MON RYTHME')).toBe(null);
+    expect(profilEcran({ intention: 'entretien' }).reglage('Mon rythme')).toBe(null);
   });
 
   test('l’écran dit « MA SEMAINE », et plus jamais « RYTHME VISÉ »', () => {
@@ -709,7 +709,7 @@ describe('48b-4 — le réglage de rythme, dans Profil', () => {
     expect(titres(c)).not.toContain('RYTHME VISÉ');
     expect(c.textContent).not.toContain('Rythme visé');
     // Les deux sections coexistent sans se confondre.
-    expect(titres(c)).toContain('MON RYTHME');
+    expect(titres(c)).toContain('Mon rythme');
   });
 
   test('DISCRIMINANT — `rendreProfil` saute une section absente sans broncher', () => {

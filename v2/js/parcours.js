@@ -18,7 +18,7 @@
 //
 // L'entrée : `{ aujourdhui: 'AAAA-MM-JJ', sexe, priorites: [zone…], catalogue: [fiche…],
 //               series: [{ debut: 'AAAA-MM-JJ…', seance, slug, reps, charge }] }`.
-// La sortie : `{ exercices, zones, levier, rapports, courbes, phrase }` (les fractions de la référence y sont des
+// La sortie : `{ exercices, zones, rapports, courbes, phrase }` (les fractions de la référence y sont des
 // nombres). Pur : aucun accès au DOM, au réseau, au stockage, à l'horloge.
 
 (function (racine) {
@@ -429,7 +429,6 @@
         if (z.raison) sortie.raison = z.raison;
         return sortie;
       }),
-      levier: levier ? levier.zone : null,
       rapports: rapports.map(function (r) {
         var sortie = { num: r.num, den: r.den, rapport: r.rapport, repere: r.repere, lecture: r.lecture, reps: r.reps,
                        affiche: r.affiche };

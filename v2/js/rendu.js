@@ -2314,9 +2314,8 @@
 
   // ── 75 — « TON PARCOURS » (ECRAN-SAISIE §7 bis.14 ter, maquette v3) ─────
   //
-  // Le bloc de « Bilans » : sa phrase en deux lignes, il s'ouvre sur la page. La page, dans l'ordre de M1 : la phrase
-  // · les courbes des grands mouvements · par muscle (les six groupes, leurs exercices au toucher) · tes équilibres ·
-  // ton levier · ta phase · tous tes exercices (replié). L'écran LIT le parcours (`THParcours`, par `faits.js`) : il
+  // Le bloc de « Bilans » : sa phrase en deux lignes, il s'ouvre sur la page. La page (26/12/2026, écrans légers) : la phrase
+  // · les grands mouvements · par muscle (leurs exercices au toucher) · tes équilibres · tous tes exercices et le calcul (repliés). L'écran LIT le parcours (`THParcours`, par `faits.js`) : il
   // ne calcule aucun verdict, aucun rapport. Ambre pour le coach, or pour « ton meilleur », aucun rouge.
   // PR 6 des mots : la phrase vide dit la fenêtre qu'elle regarde (6 derniers mois), sans verbe de progression.
   var PHRASE_VIDE = 'Pas assez de séances comparables sur les 6 derniers mois.';
@@ -2504,26 +2503,27 @@
     return l;
   }
 
-  // Le pied d'une courbe : un MOIS et sa valeur par cellule (au plus trois : le début, le meilleur, le dernier mois). Un mois qui
-  // porte deux repères n'est écrit qu'une fois ; « ton meilleur » n'existe qu'avec au moins deux mois distincts ; « (en cours) »
-  // vient de `libelleDePeriode` (le mois qui contient J), jamais d'un verdict.
-  function piedDeLaCourbe(c, J) {
-    var r = c.reperes;
-    var cellules = [];
-    [['debut', r.debut], ['meilleur', r.meilleur], ['dernier', r.dernier]].forEach(function (x) {
-      var cell = cellules.filter(function (k) { return k.mois === x[1].mois; })[0];
-      if (!cell) { cell = { mois: x[1].mois, kg: x[1].kg, meilleur: false }; cellules.push(cell); }
-      if (x[0] === 'meilleur') cell.meilleur = true;
-    });
-    var plusieurs = cellules.length > 1;
-    var pied = el('div', 'pc-lift-pied');
-    cellules.forEach(function (k) {
-      var cel = el('span', 'pc-cell' + (k.meilleur && plusieurs ? ' pc-or' : ''));
-      cel.appendChild(el('span', 'pc-mois', M().libelleDePeriode({ genre: 'mois', cle: k.mois, forme: 'pied' }, J)));
-      cel.appendChild(el('span', 'pc-val', ' ' + kg(k.kg) + (k.meilleur && plusieurs ? ' · mon meilleur' : '')));
-      pied.appendChild(cel);
-    });
-    return pied;
+  // Un grand mouvement tient en une ligne : son nom, « 110 → 125 kg » (le premier mois, le dernier), puis sa courbe. La flèche verte ne se pose que si le
+  // verdict des 6 derniers mois ET les deux charges disent la même chose. `depuis` : le premier mois, écrit ici quand il change d'un mouvement à l'autre.
+  function ligneDuGrand(c, J, depuis) {
+    var l = el('div', 'pc-lift'), tete = el('div', 'pc-lift-tete'), r = c.reperes, seul = c.mois.length < 2, v = el('span', 'pc-val');
+    var nom = el('span', 'pc-lift-nom', nomDuGrand(c.slug));
+    if (depuis) nom.appendChild(el('small', null, ' depuis ' + depuis));
+    if (!seul && classeDuVerdict(c.etat) === 'pc-monte' && r.dernier.kg > r.debut.kg) v.appendChild(el('i', 'pc-hausse', c.etat + ' '));
+    v.appendChild(doc.createTextNode((seul ? '' : M().nombreTexte(r.debut.kg) + ' → ') + kg(r.dernier.kg)));
+    tete.appendChild(nom);
+    tete.appendChild(v);
+    l.appendChild(tete);
+    if (!seul) l.appendChild(courbeDuParcours(c, J));
+    return l;
+  }
+  // Une ligne qui s'ouvre sur place : `droite` est un texte ou un nœud.
+  function ligneQuiSOuvre(classe, gauche, droite) {
+    var d = el('details', 'pc-ouvre' + (classe ? ' ' + classe : '')), t = el('summary', null);
+    t.appendChild(el('span', 'pc-ouvre-nom', gauche));
+    if (droite) t.appendChild(typeof droite === 'string' ? el('span', 'pc-gris', droite) : droite);
+    d.appendChild(t);
+    return d;
   }
 
   // ══ 188-1 — « TA SEMAINE ET TES ÉQUILIBRES » (MOTEUR §9.27, maquette-semaine-equilibres-v6) ═══════════════════════════
@@ -2532,16 +2532,17 @@
   // constats, les mesures calmes. Il dessine, il ne compte pas. Les gestes (une proposition, « Pas maintenant »,
   // « Annuler ») sont des rappels : rien ne s'écrit ici. `vue.fait` : `{ texte, surAnnuler }`, ce que la dernière
   // proposition acceptée vient de faire — elle se voit et s'annule.
-  function carteDEquilibre(c, vue, parle) {
-    var carte = el('div', 'carte-mois eq-carte' + (parle ? '' : ' eq-constat') + (c.coach ? ' eq-coach' : ''));
+  // Le coach dit le fait et ce qu'il propose ; le repère, la cause et les semaines comptées sont dans « D'où ça vient » (`ecrans-legers.md`).
+  function carteDEquilibre(c, vue, parle, a) {
+    var carte = el('div', 'eq-carte' + (parle ? '' : ' eq-constat') + (c.coach ? ' eq-coach' : ''));
     carte.setAttribute('data-equilibre', c.cle);
     // 16/11/2026 (MOTEUR §9.27 quater) — une carte où le coach parle : sa tête est celle des avis en séance (« Le coach te dit »).
     carte.appendChild(el('div', 'eq-titre' + (c.coach ? ' avis-nom' : ''), c.titre));
+    var pourquoi = [];
     if (c.kind === 'geste') {
       // Le fait, puis la proposition (et sa conséquence). En constat (silence), le fait seul, sans bouton.
       (parle ? (c.phrases || [c.fait]) : [c.fait]).forEach(function (t, i) { carte.appendChild(el(i === 0 ? 'div' : 'p', i === 0 ? 'eq-fait' : 'pc-note', t)); });
     } else if (c.kind === 'priorites' || c.kind === 'frequence') {
-      if (c.fait) { /* le fait vient après le tableau */ }
       var tab = el('div', 'eq-tab');
       (c.lignes || []).forEach(function (l) {
         var r = el('div', 'eq-ligne-tab' + (l.gris ? ' gris' : ''));
@@ -2551,15 +2552,14 @@
       });
       carte.appendChild(tab);
       if (c.fait) carte.appendChild(el('p', 'pc-note', c.fait));
-      // 188-2 : le repère de la fréquence vient sous le tableau.
-      if (c.kind === 'frequence' && c.repere) carte.appendChild(el('p', 'pc-note', c.repere));
+      if (c.kind === 'frequence' && c.repere) pourquoi.push(c.repere);
     } else {
       carte.appendChild(el('div', 'eq-fait', c.fait));
       if (c.kind === 'rapport' && c.barre) {
         var barre = el('div', 'eq-barre');
-        var a = el('i', 'eq-a'); a.style.width = c.barre.a + '%';
-        var b = el('i', 'eq-b'); b.style.width = c.barre.b + '%';
-        barre.appendChild(a); barre.appendChild(b);
+        var ia = el('i', 'eq-a'); ia.style.width = c.barre.a + '%';
+        var ib = el('i', 'eq-b'); ib.style.width = c.barre.b + '%';
+        barre.appendChild(ia); barre.appendChild(ib);
         carte.appendChild(barre);
         var et = el('div', 'eq-etiq');
         et.appendChild(el('span', null, c.etiquettes.a));
@@ -2567,78 +2567,93 @@
         carte.appendChild(et);
       }
       // 188-2 : un repère ou plusieurs (la carte du temps en a deux : la durée et la règle).
-      if (c.reperes && c.reperes.length && parle) c.reperes.forEach(function (t) { carte.appendChild(el('p', 'pc-note', t)); });
-      else if (c.repere) carte.appendChild(el('p', 'pc-note', c.repere + (c.tendance ? ' ' + c.tendance : '')));
+      if (c.reperes && c.reperes.length && parle) pourquoi = pourquoi.concat(c.reperes);
+      else if (c.repere) pourquoi.push(c.repere + (c.tendance ? ' ' + c.tendance : ''));
     }
     if (parle) {
-      if ((c.causes || []).length) {
-        carte.appendChild(el('div', 'eq-sous', 'D’où ça vient'));
-        var ul = el('ul', 'eq-causes');
-        c.causes.forEach(function (x) { ul.appendChild(el('li', null, x.texte)); });
-        carte.appendChild(ul);
-      }
       // 224 — la carte dit tout avant le geste : un ajout multiple (« Ajouter un 2e passage à mes priorités ») liste ce qui sera ajouté, et où.
       (c.propositions || []).forEach(function (p) { (p.details || []).forEach(function (t) { carte.appendChild(el('p', 'pc-note', t)); }); });
+      // Une seule proposition d'ajout : la question se lit au-dessus, le bouton tient en un mot. Plusieurs : chaque bouton dit la sienne.
+      var seule = (c.propositions || []).length === 1 && c.propositions[0].demande ? c.propositions[0] : null;
+      if (seule) carte.appendChild(el('p', 'eq-demande', seule.demande));
       var actions = el('div', 'eq-actions');
       (c.propositions || []).forEach(function (p, i) {
-        var bt = el('button', i === 0 ? 'principal' : 'discret', p.libelle);
+        var bt = el('button', i === 0 ? 'principal' : 'discret', p === seule ? 'Ajouter' : p.libelle);
         bt.type = 'button';
         bt.setAttribute('data-proposition', p.type);
         bt.addEventListener('click', function () { vue.surProposition(c, p); });
         actions.appendChild(bt);
       });
       // 188-2 : « Garder 6 jours », « Garder 90 min » — la même réponse que « Pas maintenant », dite avec les mots de la carte.
-      var pm = el('button', 'discret', c.libelleRefus || 'Pas maintenant');
+      var pm = el('button', 'discret eq-non', c.libelleRefus || 'Pas maintenant');
       pm.type = 'button';
       pm.setAttribute('data-pas-maintenant', c.cle);
       pm.addEventListener('click', function () { vue.surPlusTard(c); });
       actions.appendChild(pm);
       carte.appendChild(actions);
     }
+    var causes = parle ? (c.causes || []) : [];
+    if (causes.length || pourquoi.length) {
+      var d = ligneQuiSOuvre('eq-pourquoi', 'D’où ça vient');
+      if (causes.length) {
+        var ul = el('ul', 'eq-causes');
+        causes.forEach(function (x) { ul.appendChild(el('li', null, x.texte)); });
+        d.appendChild(ul);
+      }
+      pourquoi.concat([a.quand, a.quandDates]).forEach(function (t) { if (t) d.appendChild(el('p', 'pc-note', t)); });
+      carte.appendChild(d);
+    }
     return carte;
   }
 
-  function rendreEquilibres(parent, vue) {
-    var a = vue && vue.analyse;
+  // `rangs` : les rapports de force de « Mon parcours » (squat / couché…), des lignes déjà faites, au bas de la même carte.
+  function rendreEquilibres(parent, vue, rangs) {
+    var a = (vue && vue.analyse) || { etat: 'peu' }, lignes = rangs || [], fait = vue && vue.fait;
     // §9.27 quater : peu de recul, mais une carte des gestes de la routine (ou le geste qu'on vient d'y faire) : la section s'ouvre pour elle.
-    if (!a || (a.etat === 'peu' && !(a.cartes || []).length && !vue.fait)) return;
-    parent.appendChild(el('div', 'section-t', 'Ma semaine et mes équilibres'));
+    if (a.etat === 'peu' && !(a.cartes || []).length && !fait && !lignes.length) return;
+    parent.appendChild(el('div', 'section-t', 'Mes équilibres'));
     var section = el('div', 'eq-section');
     section.setAttribute('data-equilibres', a.etat);
-    if (a.quand) section.appendChild(el('div', 'eq-quand', a.quand));
-    if (a.quandDates) section.appendChild(el('div', 'eq-quand-dates', a.quandDates));   // PR 6 des mots : les dates des semaines comptées
-    if (vue.fait) {
-      var f = el('div', 'eq-fait-pose' + (vue.fait.calme ? ' calme' : ''));
-      f.appendChild(el('span', null, vue.fait.texte));
+    if (fait) {
+      var f = el('div', 'eq-fait-pose' + (fait.calme ? ' calme' : ''));
+      f.appendChild(el('span', null, fait.texte));
       // 188-2 : une suite proposée, jamais faite d'office (« Refaire mon programme pour 70 min »).
-      if (vue.fait.suite) {
-        var su = el('button', 'principal', vue.fait.suite.libelle);
+      if (fait.suite) {
+        var su = el('button', 'principal', fait.suite.libelle);
         su.type = 'button';
         su.setAttribute('data-suite-equilibre', '1');
-        su.addEventListener('click', function () { vue.fait.suite.surClic(); });
+        su.addEventListener('click', function () { fait.suite.surClic(); });
         f.appendChild(su);
       }
       // 16/11/2026 — un fait sans retour possible (« « Haut B » a changé depuis : je ne la touche pas. ») n'a pas d'« Annuler ».
-      if (vue.fait.surAnnuler) {
-        var an = el('button', 'discret', vue.fait.libelleBouton || 'Annuler');
+      if (fait.surAnnuler) {
+        var an = el('button', 'discret', fait.libelleBouton || 'Annuler');
         an.type = 'button';
         an.setAttribute('data-annuler-equilibre', '1');
-        an.addEventListener('click', function () { vue.fait.surAnnuler(); });
+        an.addEventListener('click', function () { fait.surAnnuler(); });
         f.appendChild(an);
       }
-      section.appendChild(f);
+      parent.appendChild(f);
     }
     var parlent = {};
-    (a.cartes || []).forEach(function (c) { parlent[c.cle] = true; section.appendChild(carteDEquilibre(c, vue, true)); });
-    (a.constats || []).forEach(function (c) { if (!parlent[c.cle]) section.appendChild(carteDEquilibre(c, vue, false)); });
-    (a.calmes || []).forEach(function (c) {
-      var k = el('div', 'carte-mois eq-carte eq-calme');
-      k.setAttribute('data-equilibre', c.cle);
-      k.appendChild(el('div', 'eq-titre', c.titre));
-      k.appendChild(el('div', 'eq-calme-texte', c.texte));
-      section.appendChild(k);
-    });
-    parent.appendChild(section);
+    (a.cartes || []).forEach(function (c) { parlent[c.cle] = true; section.appendChild(carteDEquilibre(c, vue, true, a)); });
+    (a.constats || []).forEach(function (c) { if (!parlent[c.cle]) section.appendChild(carteDEquilibre(c, vue, false, a)); });
+    // Ce qui va bien tient en une ligne ; elle s'ouvre sur chaque mesure.
+    var calmes = a.calmes || [];
+    if (calmes.length) {
+      var n = calmes.length, d = ligneQuiSOuvre('eq-calmes', section.firstChild ? (n > 1 ? 'Les ' + M().enLettres(n) + ' autres' : 'L’autre')
+        : (n > 1 ? M().majuscule(M().enLettres(n)) + ' équilibres suivis' : 'Un équilibre suivi'), 'rien à signaler');
+      calmes.forEach(function (c) {
+        var k = el('div', 'eq-calme');
+        k.setAttribute('data-equilibre', c.cle);
+        k.appendChild(el('div', 'eq-calme-nom', c.titre));
+        k.appendChild(el('div', 'eq-calme-texte', c.texte));
+        d.appendChild(k);
+      });
+      section.appendChild(d);
+    }
+    lignes.forEach(function (l) { section.appendChild(l); });
+    if (section.firstChild) parent.appendChild(section);
   }
 
   // 218 — « LE BONHOMME DES MUSCLES » (maquette-bonhomme-v2) : où sont passées les séries de travail de la semaine affichée
@@ -2949,20 +2964,12 @@
     p.exercices.forEach(function (o) { noms[o.slug] = o.nom; });
     cible.appendChild(el('h2', 'titre-vue', 'Mon parcours'));
 
-    // La phrase.
+    // La phrase, puis ce qu'elle compare. Les dates des deux fenêtres sont dans « Comment c'est calculé ».
     cible.appendChild(el('div', 'pc-phrase', p.phrase || PHRASE_VIDE));
     var J = p.aujourdhui;
-    // PR 6 des mots : les deux fenêtres du verdict, DATÉES, visibles (jamais au toucher). Sans verdict, aucune fenêtre à dire.
-    if (p.phrase && p.bornes) {
-      var datees = el('div', 'pc-dates');
-      datees.appendChild(el('div', null, '6 derniers mois : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.R[0], fin: p.bornes.R[1] }, J)));
-      datees.appendChild(el('div', null, '6 mois d’avant : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.P[0], fin: p.bornes.P[1] }, J)));
-      cible.appendChild(datees);
-    }
+    if (p.phrase && p.bornes) cible.appendChild(el('p', 'pc-note', '6 derniers mois, comparés aux 6 mois d’avant.'));
 
-    // 188-1 — « Ta semaine et tes équilibres » : en tête, au-dessus de « Tes équilibres » (les barres sur 12 mois).
     rendreSemaineForme(cible, vue.forme);
-    rendreEquilibres(cible, vue.equilibres);
     // 189 — « Juste un carnet » : le constat de la baisse, une carte sans proposition (aucune section de plus).
     if (vue.fatigue) {
       var kf = el('div', 'carte-mois eq-carte eq-fatigue');
@@ -2972,44 +2979,23 @@
       cible.appendChild(kf);
     }
 
-    // Les courbes des grands mouvements.
+    // Les grands mouvements : une seule carte, un filet entre chaque.
     if (p.courbes.length) {
-      cible.appendChild(el('div', 'section-t', 'Mes grands mouvements'));
-      p.courbes.forEach(function (c) {
-        var carte = el('div', 'carte-mois pc-lift');
-        var tete = el('div', 'pc-lift-tete');
-        tete.appendChild(el('span', 'pc-lift-nom', nomDuGrand(c.slug)));
-        if (c.etat) tete.appendChild(el('span', classeDuVerdict(c.etat), MOTS_DU_VERDICT[c.etat] || ''));
-        carte.appendChild(tete);
-        carte.appendChild(courbeDuParcours(c, J));
-        carte.appendChild(piedDeLaCourbe(c, J));
-        cible.appendChild(carte);
-      });
-      // La plage de reps est celle du calcul (`REPS_HISTO_MIN` à `REPS_CELLULE_MAX`) ; le verdict et la courbe n'ont pas la même durée.
-      cible.appendChild(el('p', 'pc-note', 'Meilleure charge, 5 à 15 reps, mois par mois. La ligne dorée garde ton meilleur atteint ' +
-        'jusque-là. Le verdict compare tes 6 derniers mois aux 6 mois d’avant ; la courbe montre tout ton historique.'));
+      var debuts = p.courbes.map(function (c) { return M().libelleDePeriode({ genre: 'mois', cle: c.reperes.debut.mois, forme: 'pied' }, J); });
+      var commun = debuts.every(function (d) { return d === debuts[0]; });
+      var titreG = el('div', 'section-t', 'Mes grands mouvements');
+      if (commun) titreG.appendChild(el('small', null, ' depuis ' + debuts[0]));
+      cible.appendChild(titreG);
+      var lifts = el('div', 'pc-carte');
+      p.courbes.forEach(function (c, i) { lifts.appendChild(ligneDuGrand(c, J, commun ? null : debuts[i])); });
+      cible.appendChild(lifts);
     }
 
-    // Par muscle.
-    cible.appendChild(el('div', 'section-t', 'Par muscle · 6 derniers mois'));
-    cible.appendChild(el('p', 'pc-note', 'Chaque exercice est comparé à lui-même, au même nombre de reps. Au détail : la charge la plus ' +
-      'lourde à N reps, 6 mois d’avant → 6 derniers mois. Touche un groupe pour le détail.'));
-    var avec = p.zones.filter(function (z) { return z.verdict; }).length;
-    p.zones.forEach(function (z) {
-      var groupe = el('details', 'pc-groupe');
+    // Par muscle : ceux qui se comparent, une ligne chacun ; les autres dans une seule ligne qui s'ouvre.
+    cible.appendChild(el('div', 'section-t', 'Par muscle'));
+    function groupeDuMuscle(z) {
+      var groupe = ligneQuiSOuvre('pc-groupe', z.libelle, z.verdict ? el('span', classeDuVerdict(z.verdict), MOTS_DU_VERDICT[z.verdict]) : z.raison);
       groupe.setAttribute('data-zone', z.zone);
-      var resume = el('summary', null);
-      resume.appendChild(el('span', null, z.libelle));
-      if (z.verdict) {
-        // Le levier : « le plus lentement » s'il avance, « le moins bien des groupes » sinon (jamais « le plus lent » pour un groupe qui recule).
-        var lent = p.levier === z.zone && avec > 1;
-        var avance = z.verdict === '↑' || z.verdict === '↗';
-        resume.appendChild(el('span', classeDuVerdict(z.verdict),
-          MOTS_DU_VERDICT[z.verdict] + (lent ? (avance ? ' · le plus lentement' : ' · le moins bien des groupes') : '')));
-      } else {
-        resume.appendChild(el('span', 'pc-gris', z.raison));
-      }
-      groupe.appendChild(resume);
       var corps = el('div', 'pc-groupe-corps');
       var siens = p.exercices.filter(function (o) { return o.zone === z.zone && o.etat !== 'peu'; });
       siens.forEach(function (o) { corps.appendChild(ligneDExercice(o, noms)); });
@@ -3022,79 +3008,44 @@
         } else corps.appendChild(el('div', 'pc-gris', 'Aucun exercice suivi en charge.'));
       }
       groupe.appendChild(corps);
-      cible.appendChild(groupe);
-    });
-
-    // Tes équilibres.
-    if (p.rapports.length) {
-      cible.appendChild(el('div', 'section-t', 'Mes équilibres'));
-      // 12 mois = les deux fenêtres ensemble (P ∪ R), dites par leurs dates.
-      cible.appendChild(el('p', 'pc-note', 'Tes vraies barres, au même nombre de reps, sur 12 mois' + (p.bornes
-        ? ' (' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.P[0], fin: p.bornes.R[1] }, J) + ')' : '') + '.'));
-      p.rapports.forEach(function (r) {
-        var carte = el('div', 'carte-mois pc-rapport');
-        carte.appendChild(ligneMois(M().majuscule(vue.nomsCourts[r.num]) + ' / ' + vue.nomsCourts[r.den],
-          el('span', r.lecture === 'en dessous' ? 'pc-neutre' : 'pc-gris', r.affiche)));
-        if (r.repere !== null) {
-          // 179 (D1) — un fait : le rapport et le repère de pratiquants, sans « pour t’y aligner » (descriptif, jamais prescriptif).
-          // 19/12/2026 (revue de l'app, maquette validée) — en kilos : TES forces estimées (jamais des charges soulevées) et ce que font,
-          // à la même force sur l'autre barre, les pratiquants du repère. Sans kilos connus, la phrase d'avant.
-          var t;
-          if (r.kg && r.kg.repere !== null) {
-            t = M().MOTS_DE_FORCE.force + ' : ton ' + vue.nomsCourts[r.den] + ' à ' + M().kgTexte(r.kg.den) + ', ton ' + vue.nomsCourts[r.num] + ' à ' +
-              M().kgTexte(r.kg.num) + '. Avec un ' + vue.nomsCourts[r.den] + ' à ' + M().kgTexte(r.kg.den) + ', les pratiquants font environ ' +
-              M().kgTexte(r.kg.repere) + ' au ' + vue.nomsCourts[r.num] + ' (repère de pratiquants, une moyenne, pas une cible).';
-          } else {
-            t = 'Ton ' + vue.nomsCourts[r.num] + ' vaut ' + r.affiche + ' × ton ' + vue.nomsCourts[r.den] +
-              ' ; repère de pratiquants ' + M().nombreFixe(r.repere, 2) + '.';
-          }
-          carte.appendChild(el('p', 'pc-note', t));
-        }
-        cible.appendChild(carte);
-      });
-      var pourquoi = el('details', 'pc-pourquoi');
-      pourquoi.appendChild(el('summary', null, 'Pourquoi possible'));
-      pourquoi.appendChild(el('p', 'pc-note', 'La morphologie, un mouvement travaillé plus tôt et plus souvent, tes priorités ' +
-        'passées. Ce sont des repères de pratiquants, pas de compétiteurs. Ce n’est pas une alerte.'));
-      cible.appendChild(pourquoi);
+      return groupe;
     }
-
-    // Ton levier.
-    // 19/12/2026 — le titre dit ce que le bloc dit : « Ce qui avance le plus doucement » quand le groupe avance, « Le moins bien des groupes »
-    // sinon (la phrase dessous le disait déjà, jamais « avance » pour un groupe qui stagne ou recule).
-    var zLevier = p.zones.filter(function (z) { return z.zone === p.levier; })[0];
-    var levierAvance = !!zLevier && (zLevier.verdict === '↑' || zLevier.verdict === '↗');
-    cible.appendChild(el('div', 'section-t', levierAvance ? 'Ce qui avance le plus doucement' : 'Le moins bien des groupes'));
-    var lev = el('div', 'pc-levier');
-    if (zLevier) {
-      lev.appendChild(el('b', null, zLevier.libelle + '.'));
-      lev.appendChild(doc.createTextNode(' ' + (levierAvance
-        ? (vue.priorites.length
-          ? 'De tes priorités (' + vue.priorites.join(', ') + '), c’est celle qui avance le plus lentement.'
-          : 'De tes groupes, c’est celui qui avance le plus lentement.')
-        : (vue.priorites.length
-          ? 'De tes priorités (' + vue.priorites.join(', ') + '), c’est le moins bien des groupes.'
-          : 'C’est le moins bien des groupes.'))));
+    var compares = p.zones.filter(function (z) { return z.verdict; }), sans = p.zones.filter(function (z) { return !z.verdict; });
+    if (compares.length) {
+      var muscles = el('div', 'pc-carte');
+      compares.forEach(function (z) { muscles.appendChild(groupeDuMuscle(z)); });
+      if (sans.length) {
+        var reste = ligneQuiSOuvre('pc-sans', sans.map(function (z) { return z.libelle; }).join(', ') + ' : pas encore de comparaison');
+        sans.forEach(function (z) { reste.appendChild(groupeDuMuscle(z)); });
+        muscles.appendChild(reste);
+      }
+      cible.appendChild(muscles);
     } else {
-      lev.appendChild(doc.createTextNode('Pas encore de groupe à comparer.'));
+      cible.appendChild(el('p', 'pc-note', 'Pour comparer un muscle, il me faut ' + racine.THParcours.MIN_SEANCES + ' séances d’un même exercice sur les 6 derniers mois, et autant sur les 6 mois ' +
+        'd’avant. Tes muscles s’affichent ici au fur et à mesure.'));
     }
-    cible.appendChild(lev);
 
-    // Ta phase.
-    cible.appendChild(el('div', 'section-t', 'Ma phase'));
-    var phase = el('div', 'carte-mois pc-phase');
-    phase.appendChild(el('div', null, vue.phase));
-    if (vue.noteDePhase) phase.appendChild(el('p', 'pc-note', vue.noteDePhase));   // 189 : « Tes séries reviennent à ta routine. »
-    // 246 : la tendance existe → sa phrase (`THPoids.phraseDeTendance`, lue par l'app) ; sinon les deux invitations.
-    phase.appendChild(el('p', 'pc-note', vue.pesees.phraseTendance ? vue.pesees.phraseTendance : vue.pesees.assez
-      ? vue.pesees.nombre + ' pesées en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines.'
-      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines. Il en faut ' + racine.THModele.enLettres(vue.pesees.parSemaine, 'f') + ' par semaine, ' + racine.THModele.enLettres(vue.pesees.semainesMin) + ' semaines de suite : c’est le minimum choisi par l’app.'));
-    cible.appendChild(phase);
+    // 188-1 — les équilibres viennent après les progrès ; les rapports de force finissent la même carte.
+    rendreEquilibres(cible, vue.equilibres, p.rapports.map(function (r) {
+      var l = ligneQuiSOuvre('pc-rapport', M().majuscule(vue.nomsCourts[r.num]) + ' / ' + vue.nomsCourts[r.den],
+        el('span', r.lecture === 'en dessous' ? 'pc-neutre' : 'pc-gris', r.affiche));
+      // 179 (D1) — un fait : le rapport et le repère de pratiquants, sans « pour t’y aligner » (descriptif, jamais prescriptif).
+      // 19/12/2026 (revue de l'app, maquette validée) — en kilos : TES forces estimées (jamais des charges soulevées) et ce que font,
+      // à la même force sur l'autre barre, les pratiquants du repère. Sans kilos connus, la phrase d'avant.
+      if (r.repere !== null && r.kg && r.kg.repere !== null) {
+        l.appendChild(el('p', 'pc-note', M().MOTS_DE_FORCE.force + ' : ton ' + vue.nomsCourts[r.den] + ' à ' + M().kgTexte(r.kg.den) + ', ton ' + vue.nomsCourts[r.num] + ' à ' +
+          M().kgTexte(r.kg.num) + '. Avec un ' + vue.nomsCourts[r.den] + ' à ' + M().kgTexte(r.kg.den) + ', les pratiquants font environ ' +
+          M().kgTexte(r.kg.repere) + ' au ' + vue.nomsCourts[r.num] + ' (repère de pratiquants, une moyenne, pas une cible).'));
+      } else {
+        l.appendChild(el('p', 'pc-note', 'Ton ' + vue.nomsCourts[r.num] + ' vaut ' + r.affiche + ' × ton ' + vue.nomsCourts[r.den] +
+          (r.repere !== null ? ' ; repère de pratiquants ' + M().nombreFixe(r.repere, 2) : '') + '.'));
+      }
+      l.appendChild(el('p', 'pc-note', 'Ce qui peut l’expliquer : la morphologie, un mouvement travaillé plus tôt et plus souvent, tes priorités passées. Ce n’est pas une alerte.'));
+      return l;
+    }));
 
-    // Tous tes exercices.
-    cible.appendChild(el('div', 'section-t', 'Tous mes exercices'));
-    var tous = el('details', 'pc-tous');
-    tous.appendChild(el('summary', null, pluriel(p.exercices.length, 'exercice') + ' · ouvrir'));
+    var bas = el('div', 'pc-carte pc-bas');
+    var tous = ligneQuiSOuvre('pc-tous', 'Tous mes exercices', String(p.exercices.length));
     p.exercices.forEach(function (o) {
       var b = el('button', 'pc-tous-ligne');
       b.type = 'button';
@@ -3105,7 +3056,17 @@
       b.addEventListener('click', function () { vue.surExercice(o.slug); });
       tous.appendChild(b);
     });
-    cible.appendChild(tous);
+    bas.appendChild(tous);
+    // PR 6 des mots : les fenêtres restent DATÉES, ici. Les bornes de reps sont celles du calcul (`REPS_HISTO_MIN` à `REPS_CELLULE_MAX`).
+    var comment = ligneQuiSOuvre('pc-comment', 'Comment c’est calculé');
+    (p.bornes ? ['6 derniers mois : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.R[0], fin: p.bornes.R[1] }, J) +
+        ' ; 6 mois d’avant : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.P[0], fin: p.bornes.P[1] }, J)] : []).concat([
+      'Les courbes : ta meilleure charge entre 5 et 15 reps, mois par mois, sur tout ton historique. La ligne dorée garde ton meilleur atteint jusque-là.',
+      'Par muscle : chaque exercice est comparé à lui-même, au même nombre de reps. Au détail, la charge la plus lourde à N reps, 6 mois d’avant → 6 derniers mois.'
+    ], p.rapports.length ? ['Les barres comparées entre elles : tes vraies barres, au même nombre de reps, sur les deux périodes réunies. Les repères sont ceux de pratiquants, pas de compétiteurs.'] : [])
+      .forEach(function (t) { comment.appendChild(el('p', 'pc-note', t)); });
+    bas.appendChild(comment);
+    cible.appendChild(bas);
   }
 
   function rendreSommaire(cible, vue) {
@@ -4168,7 +4129,15 @@
     var reprise = !vue.modifier && !veille && typeof vue.repriseVeille === 'function' ? vue.repriseVeille() : null;
     if (reprise) cible.appendChild(ligneDeVeilleReprise(reprise, vue));
     if (mob && mob.avant) cible.appendChild(carteDeMobilite(mob.avant, 'avant', vue));
+    var pliee = null;   // dans l'éditeur, les exercices repliés qui se suivent partagent une carte
     blocs.forEach(function (bloc, iBloc) {
+      if (vue.surOuvrirExo && !vue.modifier) {
+        if (!bloc.exercices.some(function (x) { return x._iExo === vue.exoOuvert; })) {
+          if (!pliee) cible.appendChild(pliee = el('div', 'prog-pliee'));
+          return pliee.appendChild(blocDuProgramme(bloc, vue));
+        }
+        pliee = null;
+      }
       // §5.3 — le mode Modifier replie TOUT sur une ligne par bloc. Deux
       // poignées à 360 px, l'une déplaçant six lignes et l'autre une seule, se
       // confondent au pouce ; repliées, elles mesurent pareil.
@@ -4183,6 +4152,30 @@
       classe: 'proposition-mobilite mobilite-silence', texte: silM.texte,
       gestes: [{ texte: silM.annuler, classe: 'pc-annuler-silence', secondaire: true, surClic: function () { vue.surAnnulerSilenceMobilite(); } }]
     }, -1));
+  }
+
+  // 26/12/2026 (écrans légers) — un exercice de la routine, replié : son nom, « 4 × 5 · repos 3:00 · Lourd », sa note. Un toucher l'ouvre ; un superset
+  // s'ouvre en entier. Rien ne se perd à replier : la saisie vit dans le brouillon, jamais dans l'écran.
+  function blocDuProgramme(bloc, vue) {
+    var n = el('div', 'prog-bloc' + (bloc.superset ? ' superset' : ''));
+    if (bloc.superset) n.appendChild(el('div', 'prog-superset', titreDuSuperset(bloc)));
+    bloc.exercices.forEach(function (x) {
+      var b = el('button', 'prog-exo'), t = el('span', 'prog-textes');
+      b.type = 'button';
+      b.setAttribute('data-iexo', String(x._iExo));
+      b.setAttribute('aria-expanded', 'false');
+      t.appendChild(el('span', 'prog-nom', x.nom));
+      t.appendChild(el('span', 'prog-resume num', [resumeStructure(x.series, x.repos_cible_s), x.zone_routine ? vue.libelleDeZone(x.zone_routine).split(' \u00b7 ')[0] : null].filter(Boolean).join(' \u00b7 ')));
+      if (x.note) t.appendChild(el('span', 'prog-note', x.note));
+      b.appendChild(t);
+      b.appendChild(el('span', 'p-fl', '\u203a'));
+      b.addEventListener('click', function () { vue.surOuvrirExo(x._iExo); });
+      n.appendChild(b);
+    });
+    return n;
+  }
+  function titreDuSuperset(bloc) {
+    return 'Superset' + (bloc.nbTours ? ' \u00b7 ' + bloc.nbTours + ' tour' + (bloc.nbTours > 1 ? 's' : '') : '');
   }
 
   function ligneDeVeilleReprise(r, vue) {
@@ -4672,6 +4665,12 @@
       });
     }
     noeud.appendChild(boutonsAjoutSerie(bloc, vue));
+    if (vue.surOuvrirExo) {
+      var plier = el('button', 'discret prog-replier', 'Replier');
+      plier.type = 'button';
+      plier.addEventListener('click', function () { vue.surOuvrirExo(null); });
+      noeud.appendChild(plier);
+    }
     return noeud;
   }
 
@@ -4719,12 +4718,8 @@
     var n = bloc.superset && !vue.programme
       ? Math.min(vue.tourAtteint(bloc.groupe), bloc.nbTours) : 0;
     // 261 — « Superset à 3 » : un triset se dit (une forme de plus à chercher), un superset à deux garde son mot.
-    haut.appendChild(el('div', 'superset-t', bloc.superset
-      ? 'Superset' + (bloc.exercices.length > 2 && !vue.programme ? ' à ' + bloc.exercices.length : '') + (bloc.nbTours
-          ? (vue.programme
-              ? ' · ' + bloc.nbTours + ' tour' + (bloc.nbTours > 1 ? 's' : '')
-              : ' · tour ' + n + '/' + bloc.nbTours)
-          : '') : ''));
+    haut.appendChild(el('div', 'superset-t', !bloc.superset ? '' : vue.programme ? titreDuSuperset(bloc)
+      : 'Superset' + (bloc.exercices.length > 2 ? ' à ' + bloc.exercices.length : '') + (bloc.nbTours ? ' · tour ' + n + '/' + bloc.nbTours : '')));
     // ⚠️ LE MENU DE BLOC EST ACCESSIBLE EN PLEINE SÉANCE (§5 bis). Remplacer un
     // exercice arrive quand la machine est prise : basculer en mode Modifier
     // pour ça, puis revenir, c'est trois gestes pour un.
@@ -4850,7 +4845,7 @@
       // 204 — sauf « CHARGE × REPS » en séance : le grand chiffre « 100 kg × 7 » et l'en-tête KG · REPS se lisent seuls. Quand
       // l'en-tête se tait (mesures mélangées dans un superset), le libellé reste : il est alors la seule orientation.
       // Lot 4 (n° 5) — et « REPS SEULES » : la tête dit déjà « Poids du corps × 9 » et l'en-tête « REPS ».
-      if (g.libelle && (vue.programme || (g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits))) {
+      if (g.libelle && ((g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits))) {
         entree.appendChild(el('div', 'type-mesure', g.libelle));
       }
 
@@ -7755,6 +7750,18 @@
     dessiner();
   }
 
+  // Le « ⋯ » de l'éditeur de routine : ce qu'on ne fait qu'une fois de temps en temps.
+  function rendreFeuilleMenuRoutine(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, vue.nom);
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, 'Dupliquer', { classe: 'menu-dupliquer', surClic: vue.surDupliquer });
+    entreeMenu(menu, 'Supprimer la routine', { classe: 'danger menu-supprimer', surClic: vue.surSupprimer });
+    entreeMenu(menu, 'Fermer', { surClic: vue.surFermer, refus: true });
+    cible.appendChild(menu);
+    return cible;
+  }
+
   function rendreFeuilleMenuSeance(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', 'Séance');
@@ -8576,24 +8583,26 @@
   // dégressives — ou la durée d'un cardio), puis le repos et son origine.
   // `series` au vocabulaire de la saisie (`reps`) ou de la cible (`reps_visees`).
   function resumeStructure(series, repos, origine) {
-    var ch = 0, deg = 0, rec = 0, travail = [], duree = null;
+    var ch = 0, deg = 0, rec = 0, travail = [], durees = [];
     (series || []).forEach(function (x) {
       var t = (x && x.type_serie) || 'travail';
       if (t === 'echauffement') { ch++; return; }
       if (t === 'degressive') { deg++; return; }
       if (t === 'recul') { rec++; return; }   // 193-1 — « 1 × 4 · 3 reculs » : la grosse série, puis ses reculs
       var r = x.reps !== undefined ? x.reps : x.reps_visees;
-      travail.push(r === undefined ? null : r);
+      travail.push(r === undefined || r === null || r === '' ? null : Number(r));
       var d = x.duree_s !== undefined ? x.duree_s : x.duree_cible_s;
-      if (duree === null && d !== null && d !== undefined) duree = Number(d);
+      durees.push(d === undefined || d === null || d === '' ? null : Number(d));
     });
     var parts = [];
     if (ch) parts.push(pluriel(ch, 'chauffe'));
     if (travail.length) {
-      var memes = travail[0] !== null && travail.every(function (r) { return r === travail[0]; });
+      var nb = travail.length, memes = function (l) { return l[0] !== null && l.every(function (v) { return v === l[0]; }); };
       // 119 (audit du 16/10/2026, E10) — une durée s'écrit en durée (« 20 s », « 1 min 30 »), jamais « 0 min ».
-      if (duree !== null && travail.length === 1) parts.push(M().formatDuree(duree));
-      else parts.push(memes ? travail.length + ' \u00d7 ' + travail[0] : pluriel(travail.length, 'série'));
+      // Des reps différentes se disent toutes, dans l'ordre (« 10, 8, 8 reps »).
+      if (memes(durees)) parts.push((nb > 1 ? nb + ' \u00d7 ' : '') + M().formatDuree(durees[0]));
+      else if (memes(travail)) parts.push(nb + ' \u00d7 ' + travail[0]);
+      else parts.push(travail.every(function (r) { return r !== null; }) ? travail.join(', ') + ' reps' : pluriel(nb, 'série'));
     }
     if (rec) parts.push(pluriel(rec, 'recul'));
     if (deg) parts.push(pluriel(deg, 'dégressive'));
@@ -12161,8 +12170,9 @@
   // Navigation PR 2 — le graphique de « Mes chiffres · privé » : des barres par semaine (`v.barres[i].part`, 0 à 1), le chiffre de la semaine en
   // cours au-dessus, la bascule Durée | Volume dessous. `v` vient de `Profil.vueDesChiffres` ; rien ne se calcule ici. Sans semaine non vide,
   // une phrase à la place des barres. Chaque barre porte son chiffre en `title` / `aria-label` (lisible sans la voir).
-  function graphiqueDesChiffres(v) {
+  function graphiqueDesChiffres(v, totaux) {
     var bloc = el('div', 'p-graphique');
+    if (totaux && totaux.length) bloc.appendChild(el('div', 'p-totaux', totaux.map(function (k) { return k.valeur + ' ' + k.libelle; }).join(' \u00b7 ')));
     bloc.setAttribute('data-mode', v.mode);
     var tete = el('div', 'p-gr-valeur');
     tete.appendChild(el('b', '', v.valeur));
@@ -12218,6 +12228,53 @@
     return cible;
   }
 
+  // Une section de réglages : la voix du coach, le choix, sa reco, ses lignes, ce que le choix veut dire.
+  function remplirSection(g, sec) {
+    if (sec.aide) g.appendChild(el('div', 'p-aide', sec.aide));
+    if (sec.segment) g.appendChild(segmentProfil(sec.segment));
+    if (sec.segment && sec.segment.reco) g.appendChild(noteDeReco(sec.segment.reco));
+    if (sec.pied) g.appendChild(el('div', 'p-pied', sec.pied));
+    (sec.lignes || []).forEach(function (l) { if (l) g.appendChild(ligneProfil(l)); });
+    if (sec.note) {
+      var note = el('div', 'p-note');
+      note.appendChild(el('b', '', sec.note.fort));
+      note.appendChild(doc.createTextNode(' ' + sec.note.reste));
+      g.appendChild(note);
+    }
+    if (sec.pourquoi) {
+      var pq = el('details', 'src-replie p-pourquoi');
+      pq.appendChild(el('summary', '', sec.pourquoi.resume));
+      pq.appendChild(el('p', 'src-ligne', sec.pourquoi.texte));
+      g.appendChild(pq);
+    }
+  }
+
+  // La feuille d'un réglage de « Mon coach » (le coach, mon rythme, ma phase) : la section entière. Un choix se fait sur place, la feuille reste.
+  function rendreFeuilleLigneDuCoach(cible, sec, surFermer) {
+    vider(cible);
+    teteFeuille(cible, sec.titre);
+    var g = el('div', 'p-groupe p-reglage');
+    remplirSection(g, sec);
+    cible.appendChild(g);
+    var bas = el('div', 'feuille-menu');
+    entreeMenu(bas, 'Fermer', { surClic: surFermer, refus: true });
+    cible.appendChild(bas);
+    return cible;
+  }
+
+  // « À compléter » : une ligne par réponse qui manque, chacune ouvre la sienne.
+  function rendreFeuilleACompleter(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, 'À compléter', null, 'Ces réponses servent à tes propositions. Réponds quand tu veux.');
+    var g = el('div', 'p-groupe');
+    vue.lignes.forEach(function (l) { g.appendChild(ligneProfil({ libelle: l.libelle, sansValeur: true, surChoix: function () { vue.surChoix(l); } })); });
+    cible.appendChild(g);
+    var bas = el('div', 'feuille-menu');
+    entreeMenu(bas, 'Fermer', { surClic: vue.surFermer, refus: true });
+    cible.appendChild(bas);
+    return cible;
+  }
+
   function rendreProfil(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -12240,26 +12297,19 @@
       cible.appendChild(ec);
     }
 
-    // 64B (JEU-V1 §9.3) — la vitrine, jeu allumé et au moins un succès.
-    if (vue.vitrine && vue.vitrine.length) {
-      cible.appendChild(el('div', 'p-sect', 'VITRINE'));
-      cible.appendChild(blocVitrine(vue.vitrine));
+    // Ce que les autres voient, et le jeu : la vitrine (jeu allumé et au moins un succès), puis une ligne chacun.
+    var devant = [vue.niveau, vue.voirComme].filter(Boolean), vitrine = vue.vitrine && vue.vitrine.length ? blocVitrine(vue.vitrine) : null;
+    if (devant.length || vitrine) {
+      var pv = el('div', 'p-groupe p-devant');
+      if (vitrine) pv.appendChild(vitrine);
+      devant.forEach(function (l) { pv.appendChild(ligneProfil(Object.assign({ sansValeur: !l.valeur }, l))); });
+      cible.appendChild(pv);
     }
 
-    if (vue.kpis && vue.kpis.length) {
-      var chiffres = el('div', 'p-chiffres');
-      vue.kpis.forEach(function (k) {
-        var c = el('div', 'p-kpi');
-        c.appendChild(el('b', '', k.valeur));
-        c.appendChild(el('span', '', k.libelle));
-        chiffres.appendChild(c);
-      });
-      cible.appendChild(chiffres);
-    }
-
-    // 213 — CINQ GROUPES REPLIÉS, UN SEUL OUVERT À LA FOIS. Chaque groupe porte un résumé d'une ligne (`vue.resumes[nom]`,
-    // écrit par `profil.js`) ; rien n'est mémorisé ici : `vue.ouvert` dit lequel est ouvert (aucun à l'arrivée), `vue.surGroupe`
-    // prévient l'appelant, qui le redonne au rendu suivant (on revient d'une feuille : le groupe d'où l'on vient se rouvre).
+    // LES GROUPES DE RÉGLAGES, deux façons de les ouvrir (26/12/2026). Chaque groupe porte un résumé d'une ligne (`vue.resumes[nom]`, écrit par
+    // `profil.js`) ; rien n'est mémorisé ici.
+    //   · Réglages : repliés, un seul ouvert à la fois (`vue.ouvert`, `vue.surGroupe`) ;
+    //   · le Profil (`vue.surPage`) : chacun est une page. `vue.page` nomme celle qu'on regarde : elle seule se voit, le reste est caché.
     var groupes = [];
     (vue.sections || []).forEach(function (sec) {
       // ⚠️ UNE SECTION ABSENTE VAUT `null`, ET C'EST ICI QU'ON LA SAUTE.
@@ -12284,69 +12334,18 @@
       if (memoriser !== false && typeof vue.surGroupe === 'function') vue.surGroupe(nom);
     }
 
-    // 213 — « À compléter (N) » : les réglages vides qui servent au coach (une ligne dont la valeur est vide, sauf celles qui se
-    // déclarent facultatives). Chacune ouvre sa feuille, et le groupe d'où elle vient se rouvrira au retour.
+    // « À compléter » : les réglages vides qui servent au coach (une ligne dont la valeur est vide, sauf celles qui se déclarent facultatives),
+    // ceux des groupes derrière ⚙ compris (`vue.complement`, les mêmes sections). Une ligne les compte, une feuille les montre.
+    function aRenseigner(l) {
+      return !!l && !l.sansValeur && !l.facultatif && typeof l.surChoix === 'function' && (l.valeur === null || l.valeur === undefined || l.valeur === '');
+    }
     var acompleter = [];
-    groupes.forEach(function (g) {
-      g.sections.forEach(function (sec) {
-        (sec.lignes || []).forEach(function (l) {
-          if (!l || l.sansValeur || l.facultatif || typeof l.surChoix !== 'function') return;
-          if (l.valeur === null || l.valeur === undefined || l.valeur === '') acompleter.push({ groupe: g.nom, ligne: l });
-        });
-      });
+    (vue.sections || []).concat(vue.complement || []).forEach(function (sec) {
+      ((sec && sec.lignes) || []).forEach(function (l) { if (aRenseigner(l)) acompleter.push(l); });
     });
-    // Navigation PR 2 — les groupes derrière ⚙ comptent aussi : `vue.complement` (les mêmes sections) et `vue.surAilleurs(groupe, ligne)`,
-    // qui ouvre l'écran Réglages sur ce groupe avant la feuille de la ligne. Une seule liste « À compléter », jamais une par écran.
-    (vue.complement || []).forEach(function (sec) {
-      if (!sec) return;
-      (sec.lignes || []).forEach(function (l) {
-        if (!l || l.sansValeur || l.facultatif || typeof l.surChoix !== 'function') return;
-        if (l.valeur === null || l.valeur === undefined || l.valeur === '') acompleter.push({ groupe: sec.groupe, ligne: l, ailleurs: true });
-      });
-    });
-    if (acompleter.length && !vue.sansAComplete) {
-      var carte = el('div', 'p-groupe p-acompleter');
-      carte.appendChild(el('div', 'p-ac-titre', 'À compléter (' + acompleter.length + ')'));
-      var REPLI = 3;
-      acompleter.forEach(function (x, k) {
-        var b = el('button', 'p-ac-ligne' + (k >= REPLI ? ' p-ac-plus' : ''));
-        if (k >= REPLI) b.hidden = true;
-        b.type = 'button';
-        b.appendChild(el('span', 'p-lib', x.ligne.libelle));
-        b.appendChild(el('span', 'p-fl', '\u203A'));
-        b.addEventListener('click', function () {
-          if (x.ailleurs && typeof vue.surAilleurs === 'function') { vue.surAilleurs(x.groupe, x.ligne); return; }
-          if (x.groupe) ouvrirGroupe(x.groupe);
-          x.ligne.surChoix();
-        });
-        carte.appendChild(b);
-      });
-      // Trois d'abord ; le reste se déplie (la carte ne chasse pas les groupes hors de l'écran).
-      if (acompleter.length > REPLI) {
-        var tout = el('button', 'p-ac-tout', 'Voir les ' + acompleter.length);
-        tout.type = 'button';
-        tout.setAttribute('aria-expanded', 'false');
-        tout.addEventListener('click', function () {
-          var ouvertes = tout.getAttribute('aria-expanded') === 'true';
-          Array.prototype.forEach.call(carte.querySelectorAll('.p-ac-plus'), function (n) { n.hidden = ouvertes; });
-          tout.setAttribute('aria-expanded', ouvertes ? 'false' : 'true');
-          tout.textContent = ouvertes ? 'Voir les ' + acompleter.length : 'Réduire';
-        });
-        carte.appendChild(tout);
-      }
-      cible.appendChild(carte);
-    }
 
-    // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes des écrans qui étaient l'onglet Progression et l'accueil du jeu, juste sous le
-    // bandeau et « À compléter », AVANT les groupes de réglages. `vue.mesChiffres` : `[{ cle, libelle, sous, surChoix }]` ; une tuile absente
-    // (Niveau, jeu éteint) n'est tout simplement pas dans la liste : rien n'est calculé ici.
-    // Navigation PR 2 — « Voir comme les autres me voient » : un bouton, une feuille en lecture seule (`vue.voirComme`).
-    if (vue.voirComme) {
-      var vc = el('button', 'discret bloc-large p-voir-comme', vue.voirComme.libelle);
-      vc.type = 'button';
-      vc.addEventListener('click', vue.voirComme.surChoix);
-      cible.appendChild(vc);
-    }
+    // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes des écrans qui étaient l'onglet Progression et l'accueil du jeu, AVANT les groupes de réglages. `vue.mesChiffres` : `[{ cle, libelle, sous, surChoix }]` ; rien n'est
+    // calculé ici.
     if (vue.mesChiffres && vue.mesChiffres.length) {
       var mc = el('div', 'p-mes-chiffres');
       var tm = el('div', 'p-sect');
@@ -12354,7 +12353,7 @@
       tm.appendChild(el('span', 'p-mc-prive', ' \u00b7 privé'));
       mc.appendChild(tm);
       // Navigation PR 2 — le graphique Durée / Volume, en tête du bloc (`vue.graphique`, mots de `Profil.vueDesChiffres`).
-      if (vue.graphique) mc.appendChild(graphiqueDesChiffres(vue.graphique));
+      if (vue.graphique) mc.appendChild(graphiqueDesChiffres(vue.graphique, vue.kpis));
       var grille = el('div', 'p-mc-grille');
       vue.mesChiffres.forEach(function (t) {
         var b = el('button', 'p-mc-tuile');
@@ -12389,8 +12388,14 @@
       corps.appendChild(sup);
     }
 
+    var enPages = typeof vue.surPage === 'function', portes = enPages ? el('div', 'p-groupe p-portes') : cible;
+    if (enPages && acompleter.length) {
+      portes.appendChild(ligneProfil({ libelle: 'À compléter', valeur: acompleter.length + (acompleter.length > 1 ? ' questions' : ' question'),
+        surChoix: function () { vue.surACompleter(acompleter); } }));
+      portes.lastChild.classList.add('p-acompleter');
+    }
     groupes.forEach(function (gr, i) {
-      var ouvert = vue.ouvert === gr.nom;
+      var ouvert = (enPages ? vue.page : vue.ouvert) === gr.nom;
       var racine = el('section', 'p-gr' + (ouvert ? ' ouvert' : ''));
       racine.dataset.groupe = gr.nom;
       var titre = el('h2', 'p-grp');
@@ -12411,7 +12416,8 @@
       corps.hidden = !ouvert;
       corpsDe[gr.nom] = corps;
       teteDe[gr.nom] = tete;
-      tete.addEventListener('click', function () {
+      if (enPages) { titre.hidden = ouvert; tete.addEventListener('click', function () { vue.surPage(gr.nom); }); }
+      else tete.addEventListener('click', function () {
         var ferme = tete.getAttribute('aria-expanded') === 'true';
         if (ferme) {
           corps.hidden = true;
@@ -12426,25 +12432,7 @@
       gr.sections.forEach(function (sec) {
         corps.appendChild(el('div', 'p-sect', sec.titre));
         var g = el('div', 'p-groupe');
-        // La voix du coach sous le titre, puis le choix, puis une ligne grise
-        // (« Depuis le 29 sept. ») — la phase (49-U11).
-        if (sec.aide) g.appendChild(el('div', 'p-aide', sec.aide));
-        if (sec.segment) g.appendChild(segmentProfil(sec.segment));
-        if (sec.segment && sec.segment.reco) g.appendChild(noteDeReco(sec.segment.reco));
-        if (sec.pied) g.appendChild(el('div', 'p-pied', sec.pied));
-        (sec.lignes || []).forEach(function (l) { if (l) g.appendChild(ligneProfil(l)); });
-        if (sec.note) {
-          var note = el('div', 'p-note');
-          note.appendChild(el('b', '', sec.note.fort));
-          note.appendChild(doc.createTextNode(' ' + sec.note.reste));
-          g.appendChild(note);
-        }
-        if (sec.pourquoi) {
-          var pq = el('details', 'src-replie p-pourquoi');
-          pq.appendChild(el('summary', '', sec.pourquoi.resume));
-          pq.appendChild(el('p', 'src-ligne', sec.pourquoi.texte));
-          g.appendChild(pq);
-        }
+        remplirSection(g, sec);
         corps.appendChild(g);
       });
 
@@ -12456,8 +12444,17 @@
       // allumé ou éteint, seul reste l'interrupteur quand il est éteint).
       if (gr.nom === nomCompte) { pied(corps); piedPose = true; }
       racine.appendChild(corps);
-      cible.appendChild(racine);
+      portes.appendChild(racine);
     });
+    if (enPages) {
+      cible.appendChild(portes);
+      if (vue.page) {
+        portes.classList.add('en-page');
+        [cible, portes].forEach(function (boite) {
+          Array.prototype.forEach.call(boite.children, function (n) { if (n !== portes && !n.classList.contains('ouvert')) n.hidden = true; });
+        });
+      }
+    }
     if (!piedPose && vue.pied !== false) pied(cible);   // aucun groupe « Mon compte » (vue sans groupes) : le jeu, Quitter et Supprimer en bas, comme avant
     return cible;
   }
@@ -14661,7 +14658,6 @@
 
   // La vitrine : au plus trois cases, l'hexagone à la couleur de la rareté, le libellé, un bord neutre.
   function blocVitrine(vitrine) {
-    var g = el('div', 'p-groupe j-vitrine-g');
     var cases = el('div', 'j-vitrine');
     vitrine.forEach(function (d) {
       var c = el('div', 'j-case');
@@ -14669,9 +14665,7 @@
       c.appendChild(el('span', null, libelleSucces(d)));
       cases.appendChild(c);
     });
-    g.appendChild(cases);
-    g.appendChild(el('div', 'j-pied', 'Tes trois succès les plus rares.'));
-    return g;
+    return cases;
   }
 
   // L'interrupteur, en bas du Profil : un vrai `switch`, et sa phrase.
@@ -16431,7 +16425,7 @@
     rendreDetail: rendreDetail,
     rendrePageExercice: rendrePageExercice,
     rendreToastAnnuler: rendreToastAnnuler,
-    rendreProfil: rendreProfil,
+    rendreProfil: rendreProfil, rendreFeuilleLigneDuCoach: rendreFeuilleLigneDuCoach, rendreFeuilleMenuRoutine: rendreFeuilleMenuRoutine, rendreFeuilleACompleter: rendreFeuilleACompleter,
     rendreFeuilleVoirComme: rendreFeuilleVoirComme,
     rendreFeuilleDeGestes: rendreFeuilleDeGestes,
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,

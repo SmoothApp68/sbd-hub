@@ -123,14 +123,12 @@ describe('PR 6 — Parcours : les fenêtres datées et le levier', () => {
     const p = Parcours.parcours(entree({ priorites: [], series: historiqueLevierQuiRecule() }));
     const dos = p.zones.filter((z) => z.zone === 'dos')[0], jambes = p.zones.filter((z) => z.zone === 'fessiers_ischios')[0];   // l'abduction et le leg curl (fessiers et ischios) montent
     expect([jambes.verdict, dos.verdict]).toEqual(['↑', '↓']);
-    expect(p.levier).toBe('dos');
     expect(p.phrase).toContain('Dos : le moins bien des groupes.');
     expect(p.phrase).not.toContain('avance le plus lentement');
   });
 
   test('et le levier qui avance garde « ce qui avance le plus lentement » (le cas réel : les épaules)', () => {
     const p = Parcours.parcours(entree());
-    expect(p.levier).toBe('epaules');
     expect(p.phrase).toContain('Épaules : ce qui avance le plus lentement.');
   });
 });

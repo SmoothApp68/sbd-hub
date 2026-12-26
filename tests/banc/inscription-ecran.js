@@ -22,6 +22,7 @@ const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const Verrou = require(path.join(R, 'tests/banc/verrou.js'));
 const Horloge = require(path.join(R, 'tests/banc/horloge.js'));
 const { U, fauxSupabase, fiche } = require(path.join(R, 'tests/banc/cibles-44-48.js'));
+const { choisirReglage } = require(path.join(R, 'tests/banc/profil-gestes.js'));
 const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const CAPTURES = process.env.CAPTURES || null, SEULEMENT = process.env.SEULEMENT || null, LARGEUR = Number(process.env.LARGEUR || 380), LENTEUR = Number(process.env.LENTEUR || 0);
 if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
@@ -182,7 +183,7 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     for (let k = 0; k < Math.min(2, await ch.count()); k++) await ch.nth(k).fill(k ? '8' : '40');
     await l.locator('.ok-serie').click(); await page.waitForTimeout(1200);
     await page.goto(base + '/profil', { waitUntil: 'load' });
-    await page.locator('button', { hasText: /progresser/i }).first().evaluate((x) => x.click()); await page.waitForTimeout(1000);
+    await choisirReglage(page, 'Le coach', 'progresser'); await page.waitForTimeout(1000);
     await page.goto(base + '/en-cours', { waitUntil: 'load' }); await b.attendre((x) => x.vue === 'vue-seance', 'la séance reprise');
     verifier((await b.etat()).vue === 'vue-seance', 'jamais par-dessus la séance');
     await page.locator('#btn-terminer-bas, #vue-seance button:has-text("Terminer")').first().click();

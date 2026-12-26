@@ -407,11 +407,11 @@ describe('52-1 — la charge de départ (ECRAN-SAISIE §7 quindecies.3, MOTEUR �
 // ═══ 6. LES SURFACES DISENT CE QUE FAIT LE CODE ════════════════════════════
 describe('52-1 — les surfaces et les commentaires disent ce que fait le code', () => {
   const lire = (p) => fs.readFileSync(path.join(__dirname, '../../', p), 'utf8');
-  test('la note de l’éditeur ne promet plus « que ce que tu as déjà fait », et parle de la charge de départ', () => {
+  test('la note de l’éditeur ne promet plus « que ce que tu as déjà fait »; elle dit à quoi servent les reps', () => {
     const note = /<p id="note-routine"[^>]*>([\s\S]*?)<\/p>/.exec(lire('v2/index.html'))[1];
     expect(note).not.toMatch(/que ce que tu as déjà fait/);
     expect(note).not.toMatch(/cible facultative/);
-    expect(note).toMatch(/charge de départ/);
+    expect(note).toMatch(/Les reps sont des repères : en séance, le coach propose les siennes\./);
   });
   test('les commentaires ne disent plus « aucune charge, nulle part » ni « ne descend pas ici »', () => {
     expect(lire('v2/js/routines.js')).not.toMatch(/AUCUNE CHARGE\. Pas de kg, pas de poids, nulle part\./);

@@ -402,9 +402,9 @@ describe('le réglage de rythme — une seule table, et la garde d’écriture',
     expect(Profil.sectionRythme({ intention: 'entretien', rythme_progression: 'franc' }, () => {}))
       .toBeNull();
     // Et elle existe partout ailleurs, y compris sans intention du tout.
-    expect(Profil.sectionRythme({ intention: 'progresser' }, () => {}).titre).toBe('MON RYTHME');
-    expect(Profil.sectionRythme({}, () => {}).titre).toBe('MON RYTHME');
-    expect(Profil.sectionRythme(null, () => {}).titre).toBe('MON RYTHME');
+    expect(Profil.sectionRythme({ intention: 'progresser' }, () => {}).titre).toBe('Mon rythme');
+    expect(Profil.sectionRythme({}, () => {}).titre).toBe('Mon rythme');
+    expect(Profil.sectionRythme(null, () => {}).titre).toBe('Mon rythme');
   });
 
   test('DISCRIMINANT — la section écrit `rythme_progression`, et cette clé-là', () => {

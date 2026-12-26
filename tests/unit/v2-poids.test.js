@@ -82,33 +82,33 @@ describe('resume — la variation est DATÉE et porte sur la pesée précédente
 });
 
 // ── 3 ──────────────────────────────────────────────────────────────────────
-describe('filtrer — la fenêtre est ancrée sur AUJOURD’HUI', () => {
+describe('filtrerParMois — la fenêtre est ancrée sur AUJOURD’HUI', () => {
   const aujourdhui = new Date(2026, 8, 11);      // 11 septembre 2026
   const corpus = [
     pesee('2023-01-25', 82.0), pesee('2025-02-10', 85.4), pesee('2025-07-01', 88.6),
     pesee('2026-02-19', 95.0), pesee('2026-03-18', 97.4), pesee('2026-08-30', 95.5)
   ];
 
-  test('« 3 mois » ne garde que les 90 derniers jours', () => {
-    const f = Poids.filtrer(corpus, 90, aujourdhui);
+  test('« 3 mois » ne garde que les trois derniers mois', () => {
+    const f = Poids.filtrerParMois(corpus, 3, aujourdhui);
     expect(f.map((p) => jour(p.date))).toEqual(['2026-8-30']);
   });
 
   test('« 1 an » en garde davantage, « Tout » les garde toutes', () => {
-    expect(Poids.filtrer(corpus, 365, aujourdhui)).toHaveLength(3);
-    expect(Poids.filtrer(corpus, null, aujourdhui)).toHaveLength(6);
+    expect(Poids.filtrerParMois(corpus, 12, aujourdhui)).toHaveLength(3);
+    expect(Poids.filtrerParMois(corpus, null, aujourdhui)).toHaveLength(6);
   });
 
   test('la fenêtre ne suit PAS la dernière pesée : une pesée vieille de 12 jours reste dedans, pas au-delà', () => {
     // Ancrée sur la dernière pesée (30 août), « 3 mois » remonterait au 1er juin
     // et ramasserait une pesée de juin. Ancrée sur aujourd'hui (11 sept.), non.
     const avecJuin = corpus.concat([pesee('2026-06-05', 96.0)]);
-    expect(Poids.filtrer(avecJuin, 90, aujourdhui).map((p) => jour(p.date)))
+    expect(Poids.filtrerParMois(avecJuin, 3, aujourdhui).map((p) => jour(p.date)))
       .toEqual(['2026-8-30']);
   });
 
-  test('la sortie de filtrer est triée du plus ancien au plus récent', () => {
-    const f = Poids.filtrer(corpus, null, aujourdhui);
+  test('la sortie de filtrerParMois est triée du plus ancien au plus récent', () => {
+    const f = Poids.filtrerParMois(corpus, null, aujourdhui);
     for (let i = 1; i < f.length; i++) expect(f[i].date >= f[i - 1].date).toBe(true);
   });
 });
@@ -126,7 +126,7 @@ describe('courbe — les points sont espacés par la DATE, jamais par leur rang'
   const utile = L - 2 * M;
 
   test('trois pesées en trois jours suivies d’un trou de six mois restent collées à gauche', () => {
-    const c = Poids.courbe(Poids.filtrer(irregulier, null), L, H);
+    const c = Poids.courbe(Poids.filtrerParMois(irregulier, null), L, H);
     const x = c.points.map((p) => p.x);
 
     expect(x[0]).toBeCloseTo(M, 1);
@@ -141,7 +141,7 @@ describe('courbe — les points sont espacés par la DATE, jamais par leur rang'
   test('l’écart entre deux points est PROPORTIONNEL à l’écart de dates', () => {
     // 1 jour, puis 1 jour, puis 180 jours : le dernier segment vaut 180 fois
     // le premier. Un espacement uniforme donnerait trois segments égaux.
-    const c = Poids.courbe(Poids.filtrer(irregulier, null), L, H);
+    const c = Poids.courbe(Poids.filtrerParMois(irregulier, null), L, H);
     const seg = [c.points[1].x - c.points[0].x, c.points[2].x - c.points[1].x,
                  c.points[3].x - c.points[2].x];
     expect(seg[1] / seg[0]).toBeCloseTo(1, 1);
@@ -151,12 +151,12 @@ describe('courbe — les points sont espacés par la DATE, jamais par leur rang'
   test('sur des pesées RÉGULIÈRES les deux règles coïncident — d’où la configuration ci-dessus', () => {
     const regulier = [pesee('2026-01-01', 90), pesee('2026-01-08', 91),
                       pesee('2026-01-15', 92), pesee('2026-01-22', 93)];
-    const c = Poids.courbe(Poids.filtrer(regulier, null), L, H);
+    const c = Poids.courbe(Poids.filtrerParMois(regulier, null), L, H);
     c.points.forEach((p, i) => expect(p.x).toBeCloseTo(M + (i / 3) * utile, 1));
   });
 
   test('l’ordonnée suit le poids, échelle de la fenêtre, minimum EN BAS', () => {
-    const c = Poids.courbe(Poids.filtrer(irregulier, null), L, H);
+    const c = Poids.courbe(Poids.filtrerParMois(irregulier, null), L, H);
     expect(c.min).toBe(90);
     expect(c.max).toBe(95);
     expect(c.points[0].y).toBeCloseTo(H - M, 1);      // 90 kg : le plus bas
@@ -165,10 +165,10 @@ describe('courbe — les points sont espacés par la DATE, jamais par leur rang'
 
   test('cas dégénérés : zéro point, un seul point, un poids constant', () => {
     expect(Poids.courbe([], L, H).points).toEqual([]);
-    const un = Poids.courbe(Poids.filtrer([pesee('2026-08-30', 95.5)], null), L, H);
+    const un = Poids.courbe(Poids.filtrerParMois([pesee('2026-08-30', 95.5)], null), L, H);
     expect(un.points).toHaveLength(1);
     expect(un.points[0].x).toBeCloseTo(L / 2, 1);
-    const plat = Poids.courbe(Poids.filtrer(
+    const plat = Poids.courbe(Poids.filtrerParMois(
       [pesee('2026-01-01', 95), pesee('2026-06-01', 95)], null), L, H);
     plat.points.forEach((p) => expect(p.y).toBeCloseTo(H / 2, 1));
   });
@@ -176,7 +176,7 @@ describe('courbe — les points sont espacés par la DATE, jamais par leur rang'
 
 // ── 5 ──────────────────────────────────────────────────────────────────────
 describe('dernieres — la liste, plus récente d’abord, avec son écart', () => {
-  const corpus = Poids.filtrer([
+  const corpus = Poids.filtrerParMois([
     pesee('2026-02-19', 95.0), pesee('2026-03-14', 98.55),
     pesee('2026-03-18', 97.4), pesee('2026-08-30', 95.5)
   ], null);

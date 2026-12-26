@@ -34,7 +34,7 @@ Résultats : 192,5 devient 140 ; 182,5 devient 157,5 ; le max du troisième cas 
 Aucune étude ne donne la durée exacte : 42 jours est la borne haute des coachs, une convention.
 
 ## Limites connues, gardées
-- Un raté dû à la fatigue, à la toute dernière séance, borne quand même, parfois de beaucoup : 100 × 10 puis 102,5 raté donne 102,5 au lieu de 133. La série de mesure le corrige (elle se fait jusqu'au bout), et une séance ordinaire refaite le lève.
+- Un raté dû à la fatigue, à la toute dernière séance, borne quand même, parfois de beaucoup : 100 × 10 puis 102,5 raté donne 102,5 au lieu de 133. La série de mesure le corrige en partie (jusqu'à 10 reps), et une séance ordinaire refaite le lève.
 - Après une longue pause sans retour (moins de 12 semaines), la fenêtre lit la force d'avant la pause : c'est la règle de reprise, pas celle-ci, qui décide.
 - La fiche garde le record de toute la vie ; la séance de mesure dit « Ton max estimé du moment ». Deux nombres, deux noms.
 - Une faute de frappe × 10 sur une série courte devient le max, comme elle le faisait déjà sur une série de 5.

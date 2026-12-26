@@ -15315,15 +15315,17 @@
   // « Qu'est-ce qui t'a arrêté ? » : la réponse (`cause`), ou `null` pour la retirer (« Changer ma réponse »). L'effort que « plus de force » a noté part avec elle, sauf si la personne l'a changé.
   async function repondreLaCause(iExo, iSerie, serie, slug, cause, avant) {
     if (!serie) return;
+    attendreUnNouveauToucher();   // « Prendre X kg » se pose à la place de la réponse : le second toucher d'un double toucher ne prend pas la charge
     reponseEnCours = true;
     try {
       seance = Seance.noterGeste(seance, Object.assign({ geste: 'rate_cause', slug: slug, rang: iSerie, serie: serie.id, reps: Number(serie.reps) }, cause ? { cause: cause } : {}));
     } finally {
       reponseEnCours = false;
     }
-    if (cause === 'force') return noterEffort(iExo, iSerie, { ressenti: 'reste_0' });
-    if (!cause && avant === 'force' && serie.ressenti === 'reste_0') return noterEffort(iExo, iSerie, {});
-    await apresGeste();
+    if (cause === 'force') await noterEffort(iExo, iSerie, { ressenti: 'reste_0' });
+    else if (!cause && avant === 'force' && serie.ressenti === 'reste_0') await noterEffort(iExo, iSerie, {});
+    else await apresGeste();
+    attendreUnNouveauToucher();   // compté depuis les nouveaux boutons : sur un téléphone lent, ils arrivent après le premier délai
   }
   // 251 (D2, MOTEUR §9.39) — LA PORTE DU CRAN : « Tenter 110 kg quand même » / « Annuler ». Le plan décide (`x.porteDuCran`) ; ici, seulement le geste,
   // écrit par `Seance.noterGeste` (`cran_tente`, `cran_tente_annule`), jamais dans une série.

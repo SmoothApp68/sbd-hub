@@ -57,6 +57,7 @@ function toucher(se, iSerie, cle, o) {
     function planDeLExercice(i) { return Plan.planDeSeance(e0).exercices[i]; }
     function demarrerChrono() {} function ajouterUneChauffe() {}
     async function apresGeste() {}
+    function attendreUnNouveauToucher() {}
     async function noterEffort(i, j, effort) { seance = Seance.definirEffort(seance, i, j, effort); }
     ${corps('  async function repondreRate(')}
     ${corps('  async function repondreLaCause(')}

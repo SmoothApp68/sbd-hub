@@ -18551,8 +18551,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Les lignes se lisent PAR LIBELLÉ, jamais par position (30/10/2026, 190 : « Ma salle » est toujours là et décale tout).
     const lh = (rows, lib) => (rows || []).filter((l) => l.lib === lib)[0] || {};
     // 108 — « Ma salle » (ECRAN-PROFIL 2.4 quinquies) ; 190 : toujours visible ; 213 : elle est dans « Moi », plus sous « Matériel ».
-    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Enchaîner des exercices (à renseigner), Exercices écartés (1), Refaire mon programme, Zones raides ; plus de ligne « À ménager »',
-      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Exercices écartés|Refaire mon programme|Zones raides' &&
+    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Enchaîner des exercices et Un autre sport à côté (à renseigner), Exercices écartés (1), Refaire mon programme, Zones raides ; plus de ligne « À ménager »',
+      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Un autre sport à côté|Exercices écartés|Refaire mon programme|Zones raides' &&
         lh(sh, 'Enchaîner des exercices').val === 'à renseigner' && lh(sh, 'Exercices écartés').val === '1' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
     ok('[R60] H — les phrases de la spec (G10), au mot près',
       !!sh && lh(sh, 'Exercices écartés').sous === 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.' &&
@@ -18570,7 +18570,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     li = await liste();
     sh = await sectionH();
     ok('[R60] H — « Reprendre » : l’exercice n’est plus écarté (NULL), la feuille se ferme, la ligne « Exercices écartés » s’efface',
-      !profilBase().exercices_ecartes && !li.ouverte && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Refaire mon programme|Zones raides',
+      !profilBase().exercices_ecartes && !li.ouverte && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Un autre sport à côté|Refaire mon programme|Zones raides',
       JSON.stringify([profilBase().exercices_ecartes, li.ouverte, sh && sh.map((l) => l.lib)]));
     // Refaire mon programme : « Retour » ramène au Profil sans rien écrire.
     const avantRefaire = JSON.stringify([profilBase().seances_par_semaine, ROUTINES.length]);

@@ -25,12 +25,21 @@ test('hors Gmail sur Android : un mot, aucun blocage ; iPhone : la phrase sur l�
   expect(Liste.manques(Object.assign({}, plein, { email: 'a@exemple.fr' }))).toEqual({});
 });
 test('un échec dit que rien n’est perdu', () => {
-  ['liste_pleine', 'TypeError: Failed to fetch', 'autre chose'].forEach((m) => expect(Liste.phraseDErreur({ message: m })).toMatch(/gardées/));
+  ['liste_pleine', 'liste_trop_vite', 'TypeError: Failed to fetch', 'autre chose'].forEach((m) => expect(Liste.phraseDErreur({ message: m })).toMatch(/restent à l’écran/));
+  expect(Liste.phraseDErreur({ message: 'liste_pleine' })).not.toBe(Liste.phraseDErreur({ message: 'liste_trop_vite' }));
 });
-test('les clés envoyées tiennent dans ce que la base accepte', () => {
-  const sql = fs.readFileSync(path.join(__dirname, '../../v2-atelier/migrations-proposees/v2_199_liste_attente.sql'), 'utf8');
-  [...Liste.TELEPHONES, ...Liste.FREQUENCES, ...Liste.OUTILS, ...THQuestionnaire.DEPUIS].forEach((o) => expect(o.cle.length).toBeLessThanOrEqual(20));
-  expect(sql).toMatch(/length\(telephone\) between 1 and 20/);
-  expect(sql).toMatch(/revoke all on public\.liste_attente from public, anon, authenticated/);
-  expect(sql).toMatch(/enable row level security/);
+const SQL = fs.readFileSync(path.join(__dirname, '../../v2-atelier/migrations-proposees/v2_200_liste_attente.sql'), 'utf8');
+
+test('la base n’accepte que les valeurs proposées à l’écran, les mêmes des deux côtés', () => {
+  [['telephone', Liste.TELEPHONES], ['depuis', THQuestionnaire.DEPUIS], ['frequence', Liste.FREQUENCES], ['outil', Liste.OUTILS]].forEach(([colonne, options]) => {
+    const liste = SQL.match(new RegExp('check \\(' + colonne + ' in \\(([^)]*)\\)\\)'))[1];
+    expect(liste.split(',').map((v) => v.trim().replace(/'/g, ''))).toEqual(options.map((o) => o.cle));
+  });
+});
+test('table fermée, et une adresse ne change que depuis l’écran qui l’a inscrite', () => {
+  expect(SQL).toMatch(/revoke all on public\.liste_attente from public, anon, authenticated/);
+  expect(SQL).toMatch(/enable row level security/);
+  expect(SQL).toMatch(/where liste_attente\.cle = excluded\.cle;/);
+  expect(SQL).not.toMatch(/set cle =/);
+  expect(SQL).toMatch(/cron\.schedule\('liste-attente-purge'/);
 });

@@ -13,6 +13,7 @@ Tant que l'inscription est fermée, la page d'arrivée propose « Rejoindre la l
 - Demandé : téléphone, e-mail, ancienneté (les choix du questionnaire), séances par semaine, outil de notes, 18 ans ou plus (jamais coché d'avance). Rien sur le poids ni la santé.
 - Aucun e-mail de confirmation : le quota d'envoi est celui des codes d'inscription. L'adresse se relit et se corrige à l'écran.
 - Une adresse déjà inscrite donne le même écran qu'une neuve.
-- La base (v2_199) : table fermée à tous, deux fonctions. Qui connaît une adresse peut la réinscrire, donc la retirer : accepté, la liste ne porte rien d'autre.
-- Robots : un champ piège, 60 inscriptions neuves par heure, 2000 au total. Pas de test anti-robot (il demanderait une clé secrète et une fonction serveur) ; à ajouter si la liste se remplit de faux.
-- Effacement : 12 mois au plus (purge à chaque inscription) ; la liste entière à l'ouverture à tous.
+- La base (v2_200) : table fermée à tous, deux fonctions, et seules les valeurs proposées à l'écran. Une adresse ne change que depuis l'écran qui l'a inscrite (sa clé) : sinon rien ne bouge et l'écran est le même. Clé perdue : par l'adresse de contact.
+- Robots : un champ piège, 500 inscriptions par heure, 5000 au total, avec une phrase différente pour chaque borne et la saisie gardée à l'écran. Pas de test anti-robot pour l'instant.
+- En cas d'abus : le test anti-robot de Cloudflare (gratuit) se branche par une fonction serveur qui vérifie le jeton puis appelle la base, l'appel direct sans compte étant alors retiré. Il demande une clé secrète posée par Aurélien.
+- Effacement : une tâche quotidienne de la base efface ce qui a plus de 12 mois ; la liste entière se vide à la main à l'ouverture à tous.

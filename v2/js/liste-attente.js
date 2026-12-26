@@ -35,9 +35,10 @@
 
   function phraseDErreur(e) {
     var message = String((e && e.message) || e || '');
-    if (/liste_pleine/.test(message)) return 'Trop de monde en ce moment. Tes réponses sont gardées, réessaie plus tard.';
-    if ((racine.navigator && racine.navigator.onLine === false) || /fetch|network|load failed/i.test(message)) return 'Pas de réseau. Tes réponses sont gardées, réessaie.';
-    return 'L’envoi n’a pas marché. Tes réponses sont gardées, réessaie.';
+    if (/liste_trop_vite/.test(message)) return 'Beaucoup de monde en ce moment. Tes réponses restent à l’écran : réessaie dans une heure.';
+    if (/liste_pleine/.test(message)) return 'La liste est complète pour le moment. Tes réponses restent à l’écran : réessaie dans quelques jours.';
+    if ((racine.navigator && racine.navigator.onLine === false) || /fetch|network|load failed/i.test(message)) return 'Pas de réseau. Tes réponses restent à l’écran : réessaie.';
+    return 'L’envoi n’a pas marché. Tes réponses restent à l’écran : réessaie.';
   }
 
   // `gestes` : { inscrire(cle, reponses) → promesse, retirer(cle) → promesse, retour() }.
@@ -165,8 +166,9 @@
 
     function retire() {
       vider(); erreurs = {};
-      entete('Tu n’es plus sur la liste.');
-      cible.appendChild(el('p', 'la-intro', 'Ton adresse et tes réponses sont effacées.'));
+      entete('C’est retiré.');
+      // Une inscription faite depuis un autre écran, avec la même adresse, ne s'efface pas d'ici : le dire.
+      cible.appendChild(el('p', 'la-intro', 'Ce que tu as envoyé ici est effacé. Si cette adresse était déjà sur la liste avant, elle y reste : pour la retirer, écris à l’adresse de contact des mentions légales.'));
       cible.appendChild(bouton('principal', 'Retour', gestes.retour));
     }
 

@@ -92,7 +92,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await b.photo('liste');
     b.refus = 'liste_pleine';
     await page.click('#arrivee .principal');
-    await b.attendre(/Trop de monde[\s\S]*$/, 'un refus se dit sous le bouton');
+    await b.attendre(/La liste est complète/, 'un refus se dit sous le bouton');
     verifier(await page.inputValue('#la-email') === 'Neuf@Exemple.fr', 'rien ne s’efface');
     b.refus = null;
     await page.click('#arrivee .principal');
@@ -104,7 +104,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await b.attendre(/Tu es sur la liste[\s\S]*autre@gmail\.com/, 'corrigée');
     verifier(b.liste[b.liste.length - 1].args.p_cle === envoi.args.p_cle, 'sous la même clé');
     await page.click('.la-retirer');
-    await b.attendre(/Tu n’es plus sur la liste/, 'retirée');
+    await b.attendre(/C’est retiré/, 'retirée');
     verifier(b.liste[b.liste.length - 1].f === 'liste_attente_retirer' && b.liste[b.liste.length - 1].args.p_cle === envoi.args.p_cle, 'le retrait part avec la clé');
     await page.click('#arrivee .principal');
     await b.attendre(/Rejoindre la liste/i, 'retour à la page');

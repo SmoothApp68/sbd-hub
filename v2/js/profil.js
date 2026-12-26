@@ -2472,7 +2472,6 @@
   // 205 — le poids de la barre (20 kg sans réponse) et les disques présents, lus sur la salle du profil.
   function barreDe(profil) { return racine.THMoteur.barreDeLaSalle(salleDe(profil)); }
   function disquesPresentsDuProfil(profil) { return racine.THMoteur.disquesPresentsDe(salleDe(profil)); }
-  function disquesDesScenes(profil) { return racine.THMoteur.disquesADessiner(salleDe(profil)); }   // les disques d'une image : film, bilans
   // 205 — « Barre 20 kg › » de la feuille « Disques » : les champs à écrire pour ce poids de barre (`null` : poids refusé).
   function champsBarre(profil, kg) {
     if (racine.THMoteur.BARRES_PROPOSEES.indexOf(kg) < 0) return null;
@@ -3262,7 +3261,7 @@
     PHRASE_SALLE: PHRASE_SALLE,
     salleValide: salleValide, salleDe: salleDe, brouillonSalle: brouillonSalle, // 190 — le plus petit disque et la barre de traction.
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
-    lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, plusPetitDisqueDe: plusPetitDisqueDe, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, disquesDesScenes: disquesDesScenes, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
+    lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, plusPetitDisqueDe: plusPetitDisqueDe, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
     demandeDesBarresParalleles: demandeDesBarresParalleles, enSalle: enSalle,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.

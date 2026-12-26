@@ -228,7 +228,7 @@
       return { an: an, debut: contrat.debut, fin: fin, jour: jour, phrase: contrat.phrase || '', court: !k, mouvements: L.map(function (m) {
         var e = catalogue[m.slug];
         return Object.assign({}, m, { equipement: e.equipement, place: Modele.placeDuGeste(e), salle: salleDeLaScene(c, profil, m.slug, [m.depart && m.depart.charge, m.arrivee.charge], jour),
-          disques: racine.THProfil.disquesDesScenes(profil), barre: racine.THProfil.barreDe(profil) });
+          disques: racine.THProfil.disquesPresentsDuProfil(profil), barre: racine.THProfil.barreDe(profil) });
       }) };
     }
     // 17/12/2026 — « TON CORPS » (carnet corporel, étape 4) : ce que le carnet sait de l'année, en FAITS, pour l'écran facultatif de « Ton année ».
@@ -2866,7 +2866,7 @@
     }
     // LA SALLE D'UNE SCÈNE, assemblée une fois, d'après le profil et l'historique : `charges` (les charges que la scène montre, par ex. `[a, b]`).
     //   { kind, barre, disques, pas, nb, crans, paire }  — seuls les champs du `kind` sont posés :
-    //   barre : `barre` (`Profil.barreDe`) et `disques` de la salle (`Profil.disquesDesScenes`, du plus lourd au plus léger) ;
+    //   barre : `barre` (`Profil.barreDe`) et `disques` PRÉSENTS de la salle (`Profil.disquesPresentsDuProfil`, du plus lourd au plus léger) ;
     //   lest  : `disques` ; machine : `pas` (`Moteur.cranDeLExercice`) et `nb` de plaques pour atteindre la plus grande charge ;
     //   halteres : `crans` (en charge notée) et `paire`.
     // `null` sans exercice au catalogue ; `kind: null` quand l'exercice n'a pas de scène.
@@ -2876,8 +2876,8 @@
       var Profil = racine.THProfil, kind = sceneDe(exo);
       var vues = (charges || []).map(Number).filter(function (v) { return isFinite(v) && v > 0; });
       var max = vues.length ? Math.max.apply(null, vues) : 0, out = { kind: kind };
-      if (kind === 'barre') { out.barre = Profil.barreDe(profil); out.disques = Profil.disquesDesScenes(profil); }
-      if (kind === 'lest') out.disques = Profil.disquesDesScenes(profil);
+      if (kind === 'barre') { out.barre = Profil.barreDe(profil); out.disques = Profil.disquesPresentsDuProfil(profil); }
+      if (kind === 'lest') out.disques = Profil.disquesPresentsDuProfil(profil);
       if (kind === 'machine') {
         var cran = Moteur.cranDeLExercice(seancesDuSlug(c, slug).map(function (g) { return { debut: g.debut, votantes: g.series }; }), aujourdhui, exo.equipement);
         out.pas = cran !== null ? cran.pas : Moteur.REPLI_MATERIEL[exo.equipement].pas;

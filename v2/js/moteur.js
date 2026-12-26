@@ -1188,13 +1188,6 @@
     var absents = disquesAbsentsDe(salle);
     return DISQUES_STANDARD.filter(function (k) { return absents.indexOf(k) < 0; });
   }
-  // LES DISQUES QU'ON PEUT DESSINER (26/12/2026, Aurélien devant le film du Winter Arc : « j'ai pas de poids de 25 ») : ceux que la salle a déclarés. Rien de déclaré : ni 25 ni 15,
-  // que bien des salles n'ont pas ; toute charge se compose quand même avec les autres. Pour une image seulement : aucun calcul du coach ne la lit.
-  var DISQUES_PAS_PARTOUT = [25, 15];
-  function disquesADessiner(salle) {
-    var presents = disquesPresentsDe(salle);
-    return disquesDeclares(salle) !== null ? presents : presents.filter(function (k) { return DISQUES_PAS_PARTOUT.indexOf(k) < 0; });
-  }
   function plusPetitDisquePresent(salle) {
     if (disquesDeclares(salle) === null) return null;
     var p = disquesPresentsDe(salle);
@@ -19133,7 +19126,7 @@
     pasDeLaBarre: pasDeLaBarre,
     brancherPlusPetitDisque: brancherPlusPetitDisque,
     DISQUES_STANDARD: DISQUES_STANDARD, DISQUES_ABSENTS_DEFAUT: DISQUES_ABSENTS_DEFAUT, BARRES_PROPOSEES: BARRES_PROPOSEES,
-    disquesAbsentsDe: disquesAbsentsDe, disquesPresentsDe: disquesPresentsDe, disquesADessiner: disquesADessiner, plusPetitDisquePresent: plusPetitDisquePresent,
+    disquesAbsentsDe: disquesAbsentsDe, disquesPresentsDe: disquesPresentsDe, plusPetitDisquePresent: plusPetitDisquePresent,
     barreDeLaSalle: barreDeLaSalle, decomposerCharge: decomposerCharge,
     RANGEMENT: RANGEMENT,
     horsDeLaZoneSuivie: horsDeLaZoneSuivie, zoneParCle: zoneParCle,

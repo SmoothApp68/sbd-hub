@@ -2490,10 +2490,6 @@ const NOTIONS = [
   { notion: 'les disques présents d’une salle (les 10 disques standard moins ceux qu’elle n’a pas)', pr: '205-U1',
     module: 'moteur.js', fonction: 'disquesPresentsDe', lecteurs: ['profil.js'],
     raison: 'La feuille « Disques » et les puces de Ma salle lisent la même liste de disques présents.' },
-  { notion: 'les disques à dessiner dans une scène (sans réponse sur la salle, ni 25 ni 15 : toutes les salles n’en ont pas)', pr: 'correctif 26/12/2026',
-    module: 'moteur.js', fonction: 'disquesADessiner', lecteurs: ['profil.js'],
-    raison: 'Les films et les anciens écrans du bilan lisent la même liste (`Profil.disquesDesScenes`) : ils ne montrent jamais à quelqu’un un disque ' +
-      'que sa salle n’a peut-être pas.' },
   { notion: 'les disques absents d’une salle (déclarés, déduits de l’ancien disque, ou le défaut 1 / 0,5 / 0,25)', pr: '205-U1',
     module: 'moteur.js', fonction: 'disquesAbsentsDe', lecteurs: ['profil.js'],
     raison: 'Le geste d’une puce (griser, rendre) part de la même lecture que le cran de la barre.' },

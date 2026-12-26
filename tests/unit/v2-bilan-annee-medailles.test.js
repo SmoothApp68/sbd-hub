@@ -214,12 +214,12 @@ describe('faits.salleDeLaScene — la salle d’une scène (barre, disques prés
     const s = f.salleDeLaScene(vide, BASIC_FIT, 'squat_barre', [140, 145], AUJ);
     expect(s).toEqual({ kind: 'barre', barre: 20, disques: [20, 10, 5, 2.5, 1.25] });
   });
-  test('les disques viennent de la salle : un autre profil, d’autres disques ; sans salle, ni 25 ni 15', () => {
+  test('les disques viennent de la salle : un autre profil, d’autres disques ; sans salle, ceux par défaut', () => {
     expect(f.salleDeLaScene(vide, { ma_salle: { barre_kg: 15, disques_absents: [25, 20, 15, 1, 0.5, 0.25] } }, 'squat_barre', [100], AUJ))
       .toEqual({ kind: 'barre', barre: 15, disques: [10, 5, 2.5, 1.25] });
     const defaut = f.salleDeLaScene(vide, {}, 'squat_barre', [100], AUJ);
     expect(defaut.barre).toBe(20);
-    expect(defaut.disques).toEqual([20, 10, 5, 2.5, 1.25]);
+    expect(defaut.disques).toEqual([25, 20, 15, 10, 5, 2.5, 1.25]);
   });
   test('le lest : les disques présents, sans barre', () => {
     expect(f.salleDeLaScene(vide, BASIC_FIT, 'dips_lestes', [20, 30], AUJ)).toEqual({ kind: 'lest', disques: [20, 10, 5, 2.5, 1.25] });

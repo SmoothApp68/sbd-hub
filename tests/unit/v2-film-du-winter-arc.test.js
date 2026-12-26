@@ -86,9 +86,6 @@ describe('le bouton, dans la carte du Winter Arc', () => {
 
 describe('les disques dessinés sont ceux de la salle (retour d’Aurélien du 26/12 : « j’ai pas de poids de 25 »)', () => {
   const w = (ma_salle) => { const f = filmDe({ avant: [['squat', 100, 5]], depuis: [['squat', 145, 5]], profil: { ma_salle } }); return [f.mouvements[0].disques, f.mouvements[0].salle.disques]; };
-  test('rien de déclaré : ni 25 ni 15, dans le film comme dans les anciens écrans', () => {
-    expect(w(null)).toEqual([[20, 10, 5, 2.5, 1.25], [20, 10, 5, 2.5, 1.25]]);
-  });
   test('déclarés : exactement ceux de la salle, 25 et 15 compris', () => {
     expect(w({ disques_absents: [1, 0.5, 0.25] })[0]).toEqual([25, 20, 15, 10, 5, 2.5, 1.25]);
     expect(w({ disques_absents: [25, 15, 1.25, 1, 0.5, 0.25] })[0]).toEqual([20, 10, 5, 2.5]);

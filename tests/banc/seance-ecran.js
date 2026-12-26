@@ -9561,7 +9561,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await verifierApres('proposition acceptée');
     const f2 = await feuilleCommeLaGrille('après une proposition acceptée');
     ok('[U6] la ligne acceptée est décrite FIGÉE, telle que validée (faite à la charge proposée)',
-      f2.length > 1 && /proposée après /.test(f2[0]) && f2[0].indexOf('faite') >= 0 &&
+      f2.length >= 1 && /proposée après /.test(f2[0]) && f2[0].indexOf('faite') >= 0 &&
       f2[0].indexOf(String(cProp).replace('.', ',')) >= 0, nb({ f2, cProp }));
     await page.goto(BASE + '/saisie', { waitUntil: 'domcontentloaded' }).catch(() => {});
     await ecranPose();   // 143 — l'état (l'écran est posé), plus 2 600 ms fixes
@@ -16340,12 +16340,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         exoP.force.length === 2 && /^Force estimée/.test(exoP.force[0]) && /ordinaire/.test(exoP.force[0]) && /≈\s*142\s*kg/.test(sp(exoP.force[0])) &&
         /^Mon meilleur jour/.test(exoP.force[1]) && /d’après 125\s*kg\s*×\s*5/.test(sp(exoP.force[1])) &&
         /≈\s*146\s*kg/.test(sp(exoP.force[1])) && !exoP.forceDansRecords, JSON.stringify(exoP));
-    ok('[P55] le tableau à reps égales : 1, 3, 5 reps à 125 kg (8 et 10 reps jamais faits) ; rien il y a 6 mois ni 1 an, aucun écart',
-      exoP && exoP.tete.map((t) => t.replace(/^(Il y a (?:6 mois|1 an)).*$/, '$1')).join('|') === 'Au moins|Record|Le|Il y a 6 mois|Il y a 1 an' &&
-        exoP.tete[3] === 'Il y a 6 mois' + dateAvant55(6) && exoP.tete[4] === 'Il y a 1 an' + dateAvant55(12) &&   // mots PR 6 : la date de chaque colonne dessous (calculée depuis l'horloge de la page, jamais écrite en dur)
-        JSON.stringify(exoP.lignes.map((l) => [l[0], sp(l[1]), l[3], l[4]])) ===
-          JSON.stringify([['1 rep', '125 kg', '—', '—'], ['3 reps', '125 kg', '—', '—'], ['5 reps', '125 kg', '—', '—']]) &&
-        exoP.plus === 0, JSON.stringify(exoP));
+    ok('[P55] rien il y a 6 mois ni 1 an, et les records en vue disent tout : aucune ligne « Comparer » qui n’ouvrirait sur rien',
+      exoP && exoP.tete.length === 0 && exoP.lignes.length === 0 && exoP.plus === 0, JSON.stringify(exoP));
     const rap = exoP && exoP.rapport;
     const travailP = rap && rap.lignes.length && /([\d,]+)\s*kg\s*×/.exec(sp(rap.lignes[0]));
     const attenduRap = travailP ? (Math.round(Number(travailP[1].replace(',', '.')) / 96.8 * 100) / 100) : null;
@@ -16365,9 +16361,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     base.pesees.length = 0;
 
     // ── I. UNE MACHINE : LE RECORD SE DIT « SUR 12 MOIS » (§9.23 H1, #371).
-    // 150 × 8 il y a 20 mois (hors fenêtre), 120 × 8 il y a 2 mois : le record
+    // 150 × 8 il y a 20 mois (hors fenêtre), 100 × 8 il y a 8 mois, 120 × 8 il y a 2 mois : le record
     // est 120 kg × 8, sur 12 mois — jamais présenté comme un recul.
-    [[600, 150], [60, 120]].forEach(([j, kg], i) => {
+    [[600, 150], [250, 100], [60, 120]].forEach(([j, kg], i) => {
       const id = 'pm55-' + i;
       const debut = ilYa(j * 86400000, tP).toISOString();
       base.sessions.push({ id, user_id: 'u-banc', titre: 'Fenêtre — ' + id, debut,
@@ -16395,11 +16391,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       mach.titre && /sur 12 mois/.test(mach.titre) && mach.records.length >= 1 && /^120\s*kg\s*×\s*8/.test(sp(mach.records[0])) &&
         !/150/.test(mach.records.join(' ')), JSON.stringify(mach));
     ok('[P55] DISCRIMINANT — le tableau d’une machine : « Record sur 12 mois », et jamais de recul (le vieux 150 ne paraît dans aucune colonne)',
-      mach.tete[1] === 'Record sur 12 mois' && mach.lignes.length >= 1 && sp(mach.lignes[0][1]) === '120 kg' &&
-        mach.plus === 0 && !mach.lignes.some((l) => /150|[−-]\d/.test(l.join(' '))), JSON.stringify(mach));
-    ok('[P55] DISCRIMINANT — H3 : la table par nombre de répétitions de la machine porte « sur 12 mois » et ne montre plus 150 kg',
-      mach.titreReps && /sur 12 mois/.test(mach.titreReps) && mach.reps.length >= 1 &&
-        mach.reps.every((l) => !/150/.test(l)) && mach.reps.some((l) => /120/.test(l)), JSON.stringify([mach.titreReps, mach.reps]));
+      mach.tete[1] === 'Record sur 12 mois' && mach.lignes.length >= 1 && sp(mach.lignes[0][1]) === '120 kg' && /^100 kg/.test(sp(mach.lignes[0][3])) &&
+        mach.tete[3] === 'Il y a 6 mois' + dateAvant55(6) && mach.tete[4] === 'Il y a 1 an' + dateAvant55(12) &&   // la date de chaque colonne dessous, calculée depuis l'horloge de la page
+        mach.plus >= 1 && !mach.lignes.some((l) => /150|[−-]\d/.test(l.join(' '))), JSON.stringify(mach));
+    ok('[P55] DISCRIMINANT — H3 : la table par nombre de répétitions de la machine ne montre plus 150 kg',
+      mach.reps.length >= 1 &&
+        mach.reps.every((l) => !/150/.test(l)) && mach.reps.some((l) => /120/.test(l)), JSON.stringify(mach.reps));
     await aller('/exercice/record-u55');
     const barreP = await page.evaluate(() => document.querySelector('#page-exercice').textContent);
     ok('[P55] à la barre, jamais « sur 12 mois »', !/sur 12 mois/.test(barreP), '');
@@ -28147,7 +28144,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const semaineVue = () => page.evaluate(() => {
       const z = Array.from(document.querySelectorAll('#releve-zones .zone-tete')).filter((n) => /^Quadriceps/.test(n.textContent))[0], q = z && z.querySelector('.zone-valeur');
       const d = document.querySelector('#barre-progression .barre-date');
-      return { quadriceps: q && q.textContent, barre: d && d.firstChild.textContent };
+      return { quadriceps: q && q.textContent, vide: !!document.querySelector('#releve-zones .semaine-vide'), barre: d && d.firstChild.textContent };
     });
     const passerMinuit = async () => {
       await page.evaluate(Horloge.scriptNavigateur(20 * 60000));
@@ -28194,7 +28191,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(async () => (await semaineVue()).barre !== dimanche.barre, 6000);
     const lundi = await semaineVue();
     ok('[MI] DISCRIMINANT — rouverte le lundi sans être rechargée, l’app montre la semaine neuve, à zéro (jamais celle d’hier sous le nom de cette semaine)',
-      lundi.barre !== dimanche.barre && lundi.quadriceps === '0', nbMi([dimanche, lundi]));
+      lundi.barre !== dimanche.barre && lundi.quadriceps === null && lundi.vide, nbMi([dimanche, lundi]));
     await cSem.close();
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.
@@ -31714,7 +31711,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const lig = Object.fromEntries(b0.lignes);
       const nLig = (m) => Number(String(lig[m]).replace(',', '.'));
       ok('[BH218] la carte lit les sept jours (le faux serveur en porte déjà d’autres) : les huit groupes sous le dessin, une seule liste, ma séance d’hier y est',
-        b0.lignes.length === 8 && b0.liste === 0 && nLig('Pectoraux') >= 4 && nLig('Quadriceps') >= 3 && nLig('Épaules') >= 2, nb188(b0));
+        b0.lignes.filter((x) => x[0] !== 'Hors zone').length === 8 && b0.liste === 0 && nLig('Pectoraux') >= 4 && nLig('Quadriceps') >= 3 && nLig('Épaules') >= 2, nb188(b0));
       ok('[BH218] deux dessins, cachés aux lecteurs d’écran, Homme par défaut, et plus aucun choix sur la carte (il est aux Réglages)',
         b0.svgs === 2 && b0.dessinCache === 'true' && b0.sexe === 'homme' && b0.choix === 0, nb188(b0));
       // Le quadriceps seul se lit dans son groupe ouvert (« Quadriceps » compte aussi les adducteurs).

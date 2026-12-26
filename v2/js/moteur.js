@@ -17307,25 +17307,28 @@
   var MOBILITE_AVANT_S = 30;
   var MOBILITE_CONSIGNE = 'Jusqu\u2019à une tension nette, pas plus loin.';
   var MOBILITE_REFUS_CLE = '__mobilite';   // la clé de la mémoire des « Non merci » (celle des chauffes, `Plan.refuserChauffes`)
+  // 26/12/2026 (delta 2026-12-26-tu-t-etires.md) — dans `tenus`, ceux que l'app sait montrer passent d'abord (`THEtirements.montre`, un test tient les deux ensemble).
   var MOBILITE_ZONES = {
     chevilles: { libelle: 'Chevilles', accord: 'Ta cheville', muscles: ['mollets'],
       tenus: ['etirement_mollet_mur', 'etirement_soleaire'], enMouvement: ['flexion_cheville_genou_mur', 'mobilite_cheville_elastique'],
       sert: [{ re: /^squat/, nom: 'squat' }] },
     hanches: { libelle: 'Hanches', accord: 'Ta hanche', muscles: ['fessiers', 'adducteurs', 'abducteurs'],
-      tenus: ['pigeon', 'hanches_90_90', 'etirement_fessier_4', 'etirement_flechisseurs_hanche', 'papillon'],
-      enMouvement: ['rotations_controlees_hanche', 'cercles_hanches', 'accroupi_profond'], sert: [{ re: /^squat/, nom: 'squat' }, { re: /^souleve_de_terre/, nom: 'soulevé' }] },
+      tenus: ['etirement_flechisseurs_hanche', 'etirement_adducteurs', 'pigeon', 'etirement_fessier_4', 'papillon'],
+      enMouvement: ['rotations_controlees_hanche', 'cercles_hanches', 'accroupi_profond', 'hanches_90_90'], sert: [{ re: /^squat/, nom: 'squat' }, { re: /^souleve_de_terre/, nom: 'soulevé' }] },
     ischios: { libelle: 'Ischios', accord: 'Tes ischios', muscles: ['ischio_jambiers'],
-      tenus: ['etirement_ischios', 'etirement_ischios_allonge_elastique'], enMouvement: ['balances_jambe'], sert: [] },
+      tenus: ['etirement_ischios', 'etirement_ischios_allonge_elastique', 'pike_flexion'], enMouvement: ['balances_jambe'], sert: [] },
     quadriceps: { libelle: 'Quadriceps', accord: 'Tes quadriceps', muscles: ['quadriceps'],
       tenus: ['etirement_quadriceps_debout', 'etirement_quadriceps_mur'], enMouvement: ['fente_rotation_worlds_greatest'], sert: [] },
     epaules: { libelle: 'Épaules', accord: 'Tes épaules', muscles: ['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur', 'pectoraux'],
       tenus: ['etirement_epaule_bras_croise', 'etirement_dormeur', 'etirement_pectoraux_porte', 'etirement_triceps'],
       enMouvement: ['rotations_controlees_epaule', 'passage_epaules_baton', 'passage_epaules_elastique'], sert: [{ re: /^developpe_militaire/, nom: 'militaire' }, { re: /^traction/, nom: 'tractions' }] },
     haut_du_dos: { libelle: 'Haut du dos', accord: 'Ton haut du dos', muscles: ['haut_du_dos', 'trapezes', 'grand_dorsal'],
-      tenus: ['etirement_grand_dorsal', 'etirement_grand_dorsal_banc', 'sphinx'],
+      tenus: ['etirement_grand_dorsal', 'etirement_grand_dorsal_banc'],
       enMouvement: ['rotation_thoracique_livre_ouvert', 'rotation_thoracique_quatre_pattes', 'chat_vache'], sert: [{ re: /^squat/, nom: 'squat' }, { re: /^developpe_militaire/, nom: 'militaire' }] }
   };
-  var MOBILITE_UNILATERAL = ['pigeon', 'etirement_flechisseurs_hanche', 'etirement_quadriceps_debout', 'etirement_quadriceps_mur',
+  // Des étirements tenus qui ne servent aucune des six zones : leurs minutes ne se comptent pour aucune.
+  var MOBILITE_SANS_ZONE = ['etirement_lateral_tronc', 'etirement_cou_lateral', 'sphinx'];
+  var MOBILITE_UNILATERAL = ['pigeon', 'etirement_ischios_allonge_elastique', 'etirement_adducteurs', 'etirement_lateral_tronc', 'etirement_cou_lateral', 'etirement_flechisseurs_hanche', 'etirement_quadriceps_debout', 'etirement_quadriceps_mur',
     'etirement_mollet_mur', 'etirement_soleaire', 'etirement_ischios', 'etirement_fessier_4', 'etirement_dormeur',
     'etirement_epaule_bras_croise', 'etirement_triceps', 'etirement_pectoraux_porte', 'flexion_cheville_genou_mur'];
 
@@ -17334,7 +17337,7 @@
     return ZONES_RAIDES.filter(function (z) { return l.indexOf(z) >= 0; });
   }
   function exerciceDeMobilite(slug) {
-    return ZONES_RAIDES.some(function (z) {
+    return MOBILITE_SANS_ZONE.indexOf(slug) >= 0 || ZONES_RAIDES.some(function (z) {
       var t = MOBILITE_ZONES[z];
       return t.tenus.indexOf(slug) >= 0 || t.enMouvement.indexOf(slug) >= 0;
     });
@@ -17349,7 +17352,7 @@
   }
   function dureeDeMobilite(slug) {
     var z = zoneDeMobilite(slug);
-    if (!z) return null;
+    if (!z) return MOBILITE_SANS_ZONE.indexOf(slug) >= 0 ? MOBILITE_TENUE_S : null;
     return MOBILITE_ZONES[z].tenus.indexOf(slug) >= 0 ? MOBILITE_TENUE_S : MOBILITE_AVANT_S;
   }
   function coteDeMobilite(slug) { return MOBILITE_UNILATERAL.indexOf(slug) >= 0 ? 2 : 1; }
@@ -17373,6 +17376,8 @@
     etirement_pectoraux_porte: 'Étirement des pectoraux à la porte', etirement_triceps: 'Étirement du triceps', rotations_controlees_epaule: 'Rotations contrôlées d\u2019épaule',
     passage_epaules_baton: 'Passage d\u2019épaules au bâton', passage_epaules_elastique: 'Passage d\u2019épaules à l\u2019élastique',
     etirement_grand_dorsal: 'Étirement du grand dorsal', etirement_grand_dorsal_banc: 'Étirement du grand dorsal au banc', sphinx: 'Sphinx',
+    etirement_adducteurs: 'Étirement des adducteurs', etirement_lateral_tronc: 'Étirement latéral du tronc', etirement_cou_lateral: 'Étirement latéral du cou',
+    pike_flexion: 'Flexion avant, jambes tendues',
     rotation_thoracique_livre_ouvert: 'Rotation thoracique, livre ouvert', rotation_thoracique_quatre_pattes: 'Rotation thoracique à quatre pattes', chat_vache: 'Chat-vache'
   };
   function ligneDeMobilite(slug, series) {

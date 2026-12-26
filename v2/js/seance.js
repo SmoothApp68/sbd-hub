@@ -3068,7 +3068,12 @@
   // 25/12/2026 (« Ta priorité », l'essai) — `essai_priorite` (`{ slug, vise }`) : « Essayer », la première série vise une rep de plus ; `essai_priorite_annule` : « Annuler » ;
   // `essai_priorite_refus` : « Pas aujourd'hui ». Le dernier des trois fait foi (`Priorite.essaiDeLaSeance`, leur seule lecture).
   var GESTES_ESSAI_PRIORITE = ['essai_priorite', 'essai_priorite_annule', 'essai_priorite_refus'];
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
+  // 26/12/2026 (« Tu t'étires ») — la séance vient de cette page : le guide la termine tout seul au dernier étirement (`estDesEtirements`, sa seule lecture).
+  var GESTE_ETIREMENTS = 'etirements';
+  function estDesEtirements(seance) {
+    return !!seance && Array.isArray(seance.gestes) && seance.gestes.some(function (g) { return !!g && g.geste === GESTE_ETIREMENTS; });
+  }
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3082,7 +3087,7 @@
       if (sauf.length) o.sauf = sauf;
       return o;
     }
-    if (g.geste === GESTE_PROPOSEE) return o;
+    if (g.geste === GESTE_PROPOSEE || g.geste === GESTE_ETIREMENTS) return o;
     if (g.geste === A_LA_PLACE) {
       if (!slug(g.routine)) return null;
       o.routine = g.routine;
@@ -4371,7 +4376,7 @@
     delaiProchaineMinute: delaiProchaineMinute,
     lignes: lignes,
     ligneSession: ligneSession,
-    noterGeste: noterGeste, leCoachSeTait: leCoachSeTait, remettreLeCoach: remettreLeCoach,
+    noterGeste: noterGeste, estDesEtirements: estDesEtirements, leCoachSeTait: leCoachSeTait, remettreLeCoach: remettreLeCoach,
     choixDeLaTenueMax: choixDeLaTenueMax, choisirLaTenueMax: choisirLaTenueMax,
     repriseDeFigure: repriseDeFigure, figuresRemplaceesPourLaReprise: figuresRemplaceesPourLaReprise, poserLaRepriseDeFigure: poserLaRepriseDeFigure, reprendreSaFigure: reprendreSaFigure,
     gestesPropres: gestesPropres,

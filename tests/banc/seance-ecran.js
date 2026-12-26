@@ -17650,12 +17650,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         pret: !f.querySelector('.feuille-pied .pri').disabled, refus: t('.mp-refus') };
     });
     let mp = await feuilleMP();
-    ok('[Q60] P — « Ma priorité » (26/12/2026) : les choix en haut, leurs familles ouvertes, « Rien en particulier » en bas ; « Valider » attend un changement',
+    ok('[Q60] P — « Ma priorité » (26/12/2026) : les choix en haut, leurs familles ouvertes, « Rien en particulier » en bas ; « Valider » ouvert, ses séances n’ont pas encore changé',
       /^Ma priorité\s+Choisis-en un ou deux, dont un seul exercice\./.test(mp.texte) && JSON.stringify(mp.choisis) === '["squat_barre","dos"]' && JSON.stringify(mp.coches) === '["squat_barre","dos"]' &&
-        JSON.stringify(mp.familles) === '["exercice","muscle"]' && mp.rien === 'false' && mp.pret === false, JSON.stringify(mp));
+        JSON.stringify(mp.familles) === '["exercice","muscle"]' && mp.rien === 'false' && mp.pret === true, JSON.stringify(mp));
     await cliquerFeuille('.mp-choisi[data-cle="squat_barre"]');
     mp = await feuilleMP();
-    ok('[Q60] P — un choix se retire d’en haut, et « Valider » s’allume', JSON.stringify(mp.choisis) === '["dos"]' && mp.pret === true, JSON.stringify(mp));
+    ok('[Q60] P — un choix se retire d’en haut', JSON.stringify(mp.choisis) === '["dos"]' && mp.pret === true, JSON.stringify(mp));
     await page.fill('#feuille-contenu .mp-champ', 'pecs');
     await attendre(200);
     const trouvesMP = await page.evaluate(() => [Array.from(document.querySelectorAll('#feuille-contenu .mp-corps .mp-ligne')).map((n) => n.dataset.cle)[0], document.activeElement === document.querySelector('#feuille-contenu .mp-champ')]);

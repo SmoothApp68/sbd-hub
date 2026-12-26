@@ -3,7 +3,7 @@
 // 23/12/2026 (seconde relecture : CTD-4, CHA-7, SEQ-7, CTD-5) — quatre endroits où l'écran disait autre chose que la règle.
 process.env.TZ = 'Europe/Paris';
 global.self = global;
-['modele', 'palier', 'profil', 'periode', 'generateur', 'moteur', 'plan', 'seance', 'semaine', 'poids', 'reco', 'questionnaire'].forEach((f) => require('../../v2/js/' + f + '.js'));
+['modele', 'palier', 'profil', 'periode', 'generateur', 'moteur', 'plan', 'seance', 'semaine', 'poids', 'reco', 'autre-sport', 'questionnaire'].forEach((f) => require('../../v2/js/' + f + '.js'));
 const M = global.THMoteur, T = global.THPlan, S = global.THSeance, P = global.THProfil, R = global.THReco, Q = global.THQuestionnaire;
 
 let n = 0;

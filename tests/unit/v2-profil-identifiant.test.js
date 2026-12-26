@@ -271,6 +271,19 @@ describe('l’identifiant d’une écriture de profil est celui de la session du
     expect(b.etat.entrees).toEqual(['B']);
   });
 
+  // 26/12/2026 — vu une fois au banc du profil (scénario 4) : le jeton change APRÈS la vérification, AVANT que la lecture ne parte.
+  test('⚠️ DISCRIMINANT — le jeton change entre la vérification et la lecture : « zéro ligne » ne fait pas créer celle de A', async () => {
+    const b = bac({ client: 'A', memoire: 'A' });
+    b.base.lignes.A = { id: 'A', username: 'a_deja_la' };
+    const lire = b.ctx.Donnees.monProfil;
+    b.ctx.Donnees.monProfil = (id) => { b.etat.client = 'B'; return lire(id); };
+    await b.charger();
+    expect(b.base.posts).toEqual([]);
+    expect(b.base.refus).toEqual([]);
+    expect(b.ctx.ligneACreer).toBe(false);                   // la ligne de A existe : rien ne dit de la créer
+    expect(b.etat.entrees).toEqual(['B']);
+  });
+
   test('l’envoi d’une ligne de profil se fait sous l’id de la session du client quand tout concorde', async () => {
     const b = bac({ client: 'B', memoire: 'B', profil: { id: 'B', objectif: null } });
     await b.poser({ objectif: 'force' });

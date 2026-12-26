@@ -1,0 +1,6 @@
+[
+ { "nom": "as-une-fois", "fichier": "v2/js/autre-sport.js", "ancien": "if (cause === null || dejaDecalee(rts, faites, due)) return rien;", "nouveau": "if (cause === null) return rien;", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
+ { "nom": "as-reponse-perdue", "fichier": "v2/js/questionnaire.js", "ancien": "champs: Object.assign(entrees ? Profil().preparerChamps(profil, entrees, c.maintenant) : {}, extra),", "nouveau": "champs: entrees ? Object.assign(Profil().preparerChamps(profil, entrees, c.maintenant), extra) : {},", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport-ecran.test.js"] },
+ { "nom": "as-autres-journaux", "fichier": "v2/js/priorite.js", "ancien": "var d = defaire(routines, opsDe(cartes, carte), tous);", "nouveau": "var d = defaire(routines, opsDe(cartes, carte), []);", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport-ecran.test.js", "tests/unit/v2-autre-sport.test.js"] },
+ { "nom": "as-ligne-gardee", "fichier": "v2/js/priorite.js", "ancien": "if (!g) return;\n        g.e = defaireUnCompte(", "nouveau": "if (!g || m.a < m.de) return;\n        g.e = defaireUnCompte(", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] }
+]

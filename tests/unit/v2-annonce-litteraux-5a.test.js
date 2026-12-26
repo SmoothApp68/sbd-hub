@@ -25,6 +25,7 @@ const EXCEPTIONS = [
   { re: /'Dès ta prochaine séance, ' \+ repsCitees/, raison: 'moteur.js, « Effort du bloc » (25/12/2026) : elle dit quand l’arrêt de la montée prend effet, sans charge ni consigne' },
   { re: /'Prochaine séance : ' \+ s\.nom \+ '\.'/, raison: 'fiches-machines.js, la fin d’une séance de débutant (26/12/2026) : la ROUTINE qui suit et combien d’exercices y sont nouveaux, sans charge ni consigne (comme la carte d’accueil)' },
   { re: /'Il propose la prochaine séance et l/, raison: 'routines.js, « quel dossier le coach suit » (26/12/2026) : ce que le choix règle, sans exercice, charge ni consigne' },
+  { re: /attend\.nom \+ ' attend la prochaine fois\.'/, raison: 'autre-sport.js, la carte du jour (26/12/2026) : la ROUTINE décalée et sa cause, sans exercice, charge ni consigne' },
   { re: /PROCHAINE SÉANCE/, raison: 'rendu.js : le libellé de la carte d’accueil (« Prochaine séance » = la routine qui suit), pas une annonce du coach (173)' }
 ];
 

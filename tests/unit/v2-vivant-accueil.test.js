@@ -247,7 +247,7 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, preparerLesFiches: rien, jeuSuitLeProfil: rien,
       parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
       rendreCoachDeLAccueil: rien, routineDeLaQuestion: () => null, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; },
-      programmeMuet: false, programmePriorite: false, programmeSuivi: null, prioriteMontree: () => false, programmes: 0, rendreSaisie() { ctx.programmes += 1; }
+      programmeMuet: false, programmePriorite: false, programmeSuivi: null, programmeSport: null, cleDeLAutreSport: () => null, sportDeLaPersonne: () => null, prioriteMontree: () => false, programmes: 0, rendreSaisie() { ctx.programmes += 1; }
     };
     vm.createContext(ctx);
     ['reponsesDesCartes', 'dossierSuivi', 'dossierSuiviMontre', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));

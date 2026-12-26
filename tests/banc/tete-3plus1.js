@@ -259,7 +259,7 @@ const feuilleOuverte = (page) => page.evaluate(() => {
   const f = Array.from(document.querySelectorAll('#feuille-seance, .feuille')).filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && !e.hidden; })[0];
   if (!f) return null;
   const T = (e) => (e.innerText || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
-  return { texte: T(f), sections: Array.from(f.querySelectorAll('[data-pq-section]')).map((n) => n.getAttribute('data-pq-section') + ' : ' + T(n)) };
+  return { texte: T(f), sections: Array.from(f.querySelectorAll('[data-pq-section]')).map((n) => n.getAttribute('data-pq-section') + ' : ' + (n.textContent || '').replace(/\s+/g, ' ').trim()) };
 });
 const fermerFeuille = async (page) => {
   await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#feuille-seance button, .feuille button')).find((x) => /Fermer/.test(x.textContent) && x.getBoundingClientRect().height > 0); if (b) b.click(); });

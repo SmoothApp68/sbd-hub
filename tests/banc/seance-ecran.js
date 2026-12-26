@@ -27154,6 +27154,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       marche: Array.from(document.querySelectorAll('#feuille-contenu .question-marche')).map((q) => ({
         texte: Array.from(q.querySelectorAll('.question-t, .question-n')).map((t) => t.textContent).join(' '), boutons: Array.from(q.querySelectorAll('button')).map((b) => ({ t: b.firstChild.textContent, sel: b.classList.contains('sel') })) })),
       ecart: document.querySelectorAll('#feuille-contenu .question-routine:not(.question-marche)').length }));
+    const vueE = await page.evaluate(() => ({ bas: Math.round(document.querySelector('#feuille-contenu .question-marche').getBoundingClientRect().bottom),
+      pied: Math.round(document.querySelector('#feuille-contenu .fin-pied').getBoundingClientRect().top) }));
+    ok('[127] E — la question et ses réponses se voient sans défiler, au-dessus d’« Enregistrer »', vueE.bas <= vueE.pied, JSON.stringify(vueE));
     ok('[127] E — DISCRIMINANT : la version tient (10, 10, 10) : « où la garder », « Juste aujourd’hui » choisi par défaut, aucun écart de routine',
       finE.marche.length === 1 && sp(finE.marche[0].texte).replace(/'/g, '’') ===
         'Tractions U127 à la place de Tractions U127 (Élastique) ? 10, 10 et 10 reps aujourd’hui. C’est le même exercice, en plus dur.' &&

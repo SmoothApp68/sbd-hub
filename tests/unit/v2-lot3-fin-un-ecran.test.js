@@ -66,12 +66,16 @@ describe('lot 3 — l\'écran de fin porte le récap court avant « Terminer »'
     expect(boutons.slice(-2)).toEqual(['Enregistrer la séance', 'Abandonner et tout effacer']);
     expect(boutons).not.toContain('Modifier');
   });
-  test('la question de routine : seulement avec un écart, entre les champs et « Terminer »', () => {
+  test('la question de routine : seulement avec un écart, sous le récap et avant les champs (27/12/2026) ; avec une version à garder, elle lui laisse la place', () => {
     expect(rendre({}).cible.querySelector('.question-routine')).toBeNull();
     const { cible } = rendre({ routine: 'Haut du corps A', ecarts: [{ type: 'note' }], majRoutine: false, surMajRoutine() {} });
     const c = classes(cible);
-    expect(c.indexOf('champs-fin')).toBeLessThan(c.indexOf('question-routine'));
-    expect(c.indexOf('question-routine')).toBeLessThan(c.indexOf('fin-pied'));
+    expect(c.indexOf('recap-detail')).toBeLessThan(c.indexOf('question-routine'));
+    expect(c.indexOf('question-routine')).toBeLessThan(c.indexOf('champs-fin'));
+    const f = { titre: 'A à la place de B ?', note: '8 reps', choisi: 'non', surChoix() {}, choix: [{ cle: 'non', texte: 'Juste aujourd’hui', conseil: null }] };
+    const deux = Array.from(rendre({ routine: 'Haut du corps A', ecarts: [{ type: 'note' }], majRoutine: false, surMajRoutine() {}, finsMarche: [f] }).cible.children)
+      .map((n) => n.className).filter((x) => /question|champs/.test(x));
+    expect(deux).toEqual(['question-routine question-marche', 'champs-fin', 'question-routine']);
   });
   test('sans `recap` : la feuille d\'avant ; vide (137) : aucun récap, aucun pied', () => {
     expect(rendre({ recap: null }).cible.querySelector('.recap-tuiles')).toBeNull();

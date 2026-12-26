@@ -9235,6 +9235,56 @@
     // `faits.recapDeLaSeance` : aucun calcul ici. Absent (`vue.recap` nul) : la feuille est celle d'avant.
     if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre, premiersGains: vue.premiersGains }, { accord: false });
 
+    // 27/12/2026 — LES QUESTIONS SUR LA SUITE, SOUS LE RÉCAP, avant ce qu'on écrit : tout en bas, elles tombaient sous le pli. La version à garder passe d'abord ;
+    // l'écart à la routine prend sa place quand elle n'est pas là, et reste sous les champs sinon : deux blocs n'enterrent pas le titre.
+    // 26/12/2026 — « Où garder cette version ? » : deux ou trois réponses empilées, « Juste aujourd'hui » choisie au départ (rien n'est écrit). Tout vient du plan.
+    // Une à la fois (`finsDeMarcheMontrees`) : la suivante arrive sous une réponse touchée.
+    (vue.finsMarche || []).forEach(function (f) {
+      var qm = el('div', 'question-routine question-marche');
+      qm.appendChild(el('p', 'question-t', f.titre));
+      qm.appendChild(el('p', 'question-n', f.note));
+      var choixM = el('div', 'choix-pile');
+      f.choix.forEach(function (c) {
+        var bm = el('button', f.choisi === c.cle ? 'sel' : '', c.texte);
+        bm.type = 'button';
+        if (c.conseil) bm.appendChild(el('em', null, c.conseil));
+        bm.setAttribute('aria-pressed', f.choisi === c.cle ? 'true' : 'false');
+        bm.addEventListener('click', function () { f.surChoix(c.cle); });
+        choixM.appendChild(bm);
+      });
+      qm.appendChild(choixM);
+      cible.appendChild(qm);
+    });
+
+    // ⚠️ UNE SEULE QUESTION, ET SEULEMENT S'IL Y A UN ÉCART (§6.2).
+    //
+    // « Une séance conforme n'ouvre aucune question, sinon la question devient
+    // un bruit qu'on tape sans lire. » Le défaut par défaut est de NE PAS
+    // toucher la routine : c'est le geste qui a le moins de conséquences, et il
+    // est réversible d'un aller dans l'éditeur.
+    var questionDEcart = function () {
+      if (!vue.ecarts || !vue.ecarts.length) return;
+      var q = el('div', 'question-routine');
+      q.appendChild(el('p', 'question-t',
+        'Cette séance s’écarte de « ' + vue.routine + ' ».'));
+      var liste = el('ul', 'ecarts');
+      vue.ecarts.forEach(function (e) { liste.appendChild(el('li', null, libelleEcart(e))); });
+      q.appendChild(liste);
+
+      var choix = el('div', 'choix-routine');
+      [[false, 'Garder la routine'], [true, 'Reporter sur la routine']].forEach(function (c) {
+        var b = el('button', !!vue.majRoutine === c[0] ? 'sel' : '', c[1]);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', !!vue.majRoutine === c[0] ? 'true' : 'false');
+        b.addEventListener('click', function () { vue.surMajRoutine(c[0]); });
+        choix.appendChild(b);
+      });
+      q.appendChild(choix);
+      cible.appendChild(q);
+    };
+    var enTete = !(vue.finsMarche || []).length;
+    if (enTete) questionDEcart();
+
     // ECRAN §7 septies.4 (prompt 131, maquette mesures-cardio écran 6) — UNE donnée facultative restée vide : sa
     // phrase, la série, la case. Rien d'obligatoire : laissée vide, « Terminer » ne demande rien de plus.
     if (vue.manque) {
@@ -9275,49 +9325,7 @@
       { lignes: 3, garde: true, placeholder: 'Comment ça s’est passé ?' }, vue.surNoteSeance));
     cible.appendChild(champs);
 
-    // ⚠️ UNE SEULE QUESTION, ET SEULEMENT S'IL Y A UN ÉCART (§6.2).
-    //
-    // « Une séance conforme n'ouvre aucune question, sinon la question devient
-    // un bruit qu'on tape sans lire. » Le défaut par défaut est de NE PAS
-    // toucher la routine : c'est le geste qui a le moins de conséquences, et il
-    // est réversible d'un aller dans l'éditeur.
-    if (vue.ecarts && vue.ecarts.length) {
-      var q = el('div', 'question-routine');
-      q.appendChild(el('p', 'question-t',
-        'Cette séance s’écarte de « ' + vue.routine + ' ».'));
-      var liste = el('ul', 'ecarts');
-      vue.ecarts.forEach(function (e) { liste.appendChild(el('li', null, libelleEcart(e))); });
-      q.appendChild(liste);
-
-      var choix = el('div', 'choix-routine');
-      [[false, 'Garder la routine'], [true, 'Reporter sur la routine']].forEach(function (c) {
-        var b = el('button', !!vue.majRoutine === c[0] ? 'sel' : '', c[1]);
-        b.type = 'button';
-        b.setAttribute('aria-pressed', !!vue.majRoutine === c[0] ? 'true' : 'false');
-        b.addEventListener('click', function () { vue.surMajRoutine(c[0]); });
-        choix.appendChild(b);
-      });
-      q.appendChild(choix);
-      cible.appendChild(q);
-    }
-
-    // 26/12/2026 — « Où garder cette version ? » : deux ou trois réponses empilées, « Juste aujourd'hui » choisie au départ (rien n'est écrit). Tout vient du plan.
-    (vue.finsMarche || []).forEach(function (f) {
-      var qm = el('div', 'question-routine question-marche');
-      qm.appendChild(el('p', 'question-t', f.titre));
-      qm.appendChild(el('p', 'question-n', f.note));
-      var choixM = el('div', 'choix-pile');
-      f.choix.forEach(function (c) {
-        var bm = el('button', f.choisi === c.cle ? 'sel' : '', c.texte);
-        bm.type = 'button';
-        if (c.conseil) bm.appendChild(el('em', null, c.conseil));
-        bm.setAttribute('aria-pressed', f.choisi === c.cle ? 'true' : 'false');
-        bm.addEventListener('click', function () { f.surChoix(c.cle); });
-        choixM.appendChild(bm);
-      });
-      qm.appendChild(choixM);
-      cible.appendChild(qm);
-    });
+    if (!enTete) questionDEcart();
 
     // « Terminer » est COLLÉ AU BAS de l'écran de fin (l'écran défile, le geste reste sous le pouce).
     var pied = el('div', 'fin-pied');

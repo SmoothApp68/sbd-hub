@@ -16,7 +16,9 @@ Quand la version essayée (reps, secondes ou lest) tient : **au moins deux séri
 | deux séances | « Juste aujourd'hui », « Seulement dans « A » », « Dans « A » et « B » » |
 | trois ou plus | la dernière devient « Dans les 3 séances qui l'ont » |
 
-- « Juste aujourd'hui » est choisie au départ : ne rien toucher ne change rien.
+- Place (27/12) : sous le récap et « Détail », avant « Titre », pour se voir sans défiler. La question d'écart à la routine monte au même endroit ; quand les deux s'appliquent, elle reste sous les champs.
+- Une question à la fois, le retour d'abord ; la suivante vient dessous quand on a répondu.
+- « Juste aujourd'hui » est choisie au départ : ne rien toucher ne change rien, et ne compte pas comme un refus.
 - Le conseil : le lest dans une séance (« Un jour lourd, un jour avec plus de reps », pratique de coachs, aucun essai trouvé), une version plus dure partout. Un conseil, pas une règle.
 - Une séance qui a déjà la version n'est pas comptée. La routine du jour n'a pas l'exercice : pas de question. Exercice d'un bloc : pas de question.
 - La réponse s'écrit dans les routines, jamais au profil : `marche_reponses` vaut pour tout le compte.
@@ -25,7 +27,7 @@ Quand la version essayée (reps, secondes ou lest) tient : **au moins deux séri
 La carte et la ligne « je te propose plus dur » se taisent si la version est déjà ailleurs dans le programme. « Oui » au lest ne vaut plus pour toujours ni pour tous les exercices : la carte se tait si le lest de CET exercice est dans le programme ou fait depuis 28 jours au plus, sinon elle revient. « Pas de lest » ne change pas.
 
 ## Le retour (convention)
-Première série de travail à 1 ou 2 reps (sous 10 s pour une tenue) deux séances de suite après avoir gardé la version : la même question, dans l'autre sens. Le premier passage de l'exercice dans la séance seulement. À 3 ou 4 reps on reste ; à 0, la règle du 23/12. Une séance allégée ou vieille de plus de 28 jours ne compte pas. « Juste aujourd'hui » la fait taire 28 jours (geste `marche_gardee`).
+Première série de travail à 1 ou 2 reps (sous 10 s pour une tenue) deux séances de suite après avoir gardé la version : la même question, dans l'autre sens. Le premier passage de l'exercice dans la séance seulement. À 3 ou 4 reps on reste ; à 0, la règle du 23/12. Une séance allégée ou vieille de plus de 28 jours ne compte pas. « Juste aujourd'hui », touchée, la fait taire 28 jours (geste `marche_gardee`).
 
 ## « Refaire mon programme »
 En Calisthénie, si le programme a deux versions du même exercice dans deux séances, les deux restent, un jour sur deux, la plus dure d'abord. Une version gardée sur « Oui » reste aussi, même si une troisième série trop courte fait que le générateur ne la compte pas comme acquise ; pas si ses dernières séances sont à 0 rep. Les autres buts repartent de l'historique : rien de changé.

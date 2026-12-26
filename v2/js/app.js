@@ -9639,12 +9639,12 @@
     // la contiendrait déjà, et l'apport serait nul.
     var jeuDuRecap = jeuDeLaFeuille();
     // 16/11/2026 (« Essayer la marche ») — les cartes de fin lues sur le plan AVANT de terminer (le plan d'une séance terminée n'en a plus).
-    // Un refus ne se note que si la question a été montrée : « Terminer à <heure> » n'ouvre pas la feuille.
-    var finsMarche = finsDeMarcheDuPlan(), feuilleVue = !(options && (options.sansFeuille === true || options.sansRecap === true));
+    // Un refus ne se note que touché : « Juste aujourd'hui » jamais lu n'est pas une réponse, la question du retour revient à la séance suivante.
+    var finsMarche = finsDeMarcheDuPlan();
     finsMarche.forEach(function (f) {
       var rep = reponseDeFinDeMarche(f);
       if (rep !== 'non') seance = Seance.noterGeste(seance, { geste: 'marche_routine', slug: f.depart, vers: f.vers });
-      else if (f.retour && feuilleVue) seance = Seance.noterGeste(seance, { geste: 'marche_gardee', slug: f.depart, vers: f.vers });
+      else if (f.retour && finDeMarcheTouchee(f)) seance = Seance.noterGeste(seance, { geste: 'marche_gardee', slug: f.depart, vers: f.vers });
     });
     // 25/11/2026 (lot 3, changement 3) — la salle proposée s'écrit ICI, à « Terminer », et nulle part avant.
     seance = Seance.avecSalleDeFin(seance, salleFin.proposee, salleFin.effacee);
@@ -15292,8 +15292,14 @@
     return ((p && p.exercices) || []).map(function (x) {
       var em = x && x.essaiMarche && x.essaiMarche.fin ? x.essaiMarche : null, rt = x && x.retourDeVersion;
       return em ? Object.assign({ depart: em.depart, vers: x.slug, retour: false }, em.fin) : rt ? Object.assign({ depart: x.slug, vers: rt.depart, retour: true }, rt.fin) : null;
-    }).filter(Boolean);
+    }).filter(Boolean).sort(function (a, b) { return Number(b.retour) - Number(a.retour); });   // ce qui ne passe plus d'abord
   }
+  // Une question à la fois : celles déjà répondues, puis la première qui attend. Les autres viennent dessous quand on répond, rien n'est perdu.
+  function finsDeMarcheMontrees() {
+    var toutes = finsDeMarcheDuPlan(), n = toutes.findIndex(function (f) { return !finDeMarcheTouchee(f); });
+    return n < 0 ? toutes : toutes.slice(0, n + 1);
+  }
+  function finDeMarcheTouchee(f) { return finsDeMarcheVoulues[cleDeFinDeMarche(f)] !== undefined; }
   // La clé porte la séance : un choix d'une séance abandonnée ne vaut jamais pour une autre.
   function cleDeFinDeMarche(f) { return (seance && seance.id) + '|' + f.vers + '|' + f.depart; }
   function reponseDeFinDeMarche(f) { var v = finsDeMarcheVoulues[cleDeFinDeMarche(f)]; return v === 'ici' || v === 'partout' ? v : 'non'; }
@@ -19327,7 +19333,7 @@
       majRoutine: majRoutineVoulue,
       surMajRoutine: function (v) { majRoutineVoulue = v; rendreFeuille(); },
       // « Où garder cette version ? » (le défaut, « Juste aujourd'hui » : rien n'est écrit). Le choix s'applique à « Terminer ».
-      finsMarche: finsDeMarcheDuPlan().map(function (f) {
+      finsMarche: finsDeMarcheMontrees().map(function (f) {
         var cle = cleDeFinDeMarche(f);
         return { titre: f.titre, note: f.note, choix: f.choix, choisi: reponseDeFinDeMarche(f), surChoix: function (v) { finsDeMarcheVoulues[cle] = v; rendreFeuille(); } };
       }),
@@ -20325,7 +20331,7 @@
     var fo = Seance.finOubliee(seance, Modele.indexerExercices(local.exercices), new Date());
     var quand = fin || (fo && fo.derniere ? new Date(fo.derniere) : null);
     if (!quand) return;
-    await terminerSeance(Seance.ecartsRoutine(seance, routineDeLaSeance()), quand, { heureRattrapee: !fin, sansFeuille: true });
+    await terminerSeance(Seance.ecartsRoutine(seance, routineDeLaSeance()), quand, { heureRattrapee: !fin });
   }
   // La feuille s'ouvre DEPUIS l'accueil : à sa fermeture on redessine la carte, on ne saute pas dans la séance.
   function ouvrirFeuilleDeLAccueil(quoi) {

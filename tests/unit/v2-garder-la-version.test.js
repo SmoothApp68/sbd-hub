@@ -24,7 +24,7 @@ const extraire = (nom) => {
   if (!m) throw new Error('introuvable : ' + nom);
   return m[0];
 };
-const NOMS = ['programmeDeLaSeance', 'routineAvec', 'dansLeProgramme', 'routinesAChanger', 'retourDeVersionDe', 'cleDeFinDeMarche', 'reponseDeFinDeMarche', 'appliquerFinDeMarche', 'lestReponseDe', 'lestReponseDeLExercice'];
+const NOMS = ['programmeDeLaSeance', 'routineAvec', 'dansLeProgramme', 'routinesAChanger', 'retourDeVersionDe', 'finsDeMarcheDuPlan', 'finsDeMarcheMontrees', 'finDeMarcheTouchee', 'cleDeFinDeMarche', 'reponseDeFinDeMarche', 'appliquerFinDeMarche', 'lestReponseDe', 'lestReponseDeLExercice'];
 function app(o) {
   let n = 0;
   const rt = o.routines;
@@ -40,6 +40,16 @@ const routine = (nom, slugs) => ({ id: nom, nom, dossier: 'Mon programme', exerc
 const slugs = (r) => r.exercices.map((l) => l.exercise_slug);
 
 describe('la question et ses réponses', () => {
+  test('une à la fois : le retour d’abord, la suivante sous une réponse touchée ; rien touché = aucune réponse', () => {
+    const essai = (slug, depart) => ({ slug, essaiMarche: { depart, fin: { titre: slug } } }), retour = { slug: 'dur', retourDeVersion: { depart: 'facile', fin: { titre: 'retour' } } };
+    const a = app({ routines: [], ctx: { planActuel: () => ({ exercices: [essai('a2', 'a1'), { slug: 'x' }, essai('b2', 'b1'), retour] }) } });
+    const vues = () => a.f.finsDeMarcheMontrees().map((f) => f.titre);
+    expect([vues(), a.f.finsDeMarcheDuPlan().length]).toEqual([['retour'], 3]);
+    const r = a.f.finsDeMarcheMontrees()[0];
+    expect(a.f.finDeMarcheTouchee(r)).toBe(false);
+    a.ctx.finsDeMarcheVoulues[a.f.cleDeFinDeMarche(r)] = 'non';
+    expect([vues(), a.f.finDeMarcheTouchee(r), a.f.reponseDeFinDeMarche(r)]).toEqual([['retour', 'a2'], true, 'non']);
+  });
   const q = (genre, seances) => { const x = M.questionDeVersion({ nom: 'Tractions Lestées', nomDepart: 'Tractions', fait: '5, 5 et 4 reps', genre, seances });
     return [x.titre, x.note].concat(x.choix.map((c) => c.texte + (c.conseil ? ' *' : ''))).map(sp); };
   test('le lest, dans deux séances : le conseil est « Seulement »', () => {

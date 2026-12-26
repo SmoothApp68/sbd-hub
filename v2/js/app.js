@@ -9318,18 +9318,6 @@
     return recap ? partagerEnImage(ecranDeSeancePartagee(recap.seance)) : Promise.resolve(null);
   }
 
-  // 26/12/2026 — la séance d'après, dite à un débutant : les faits ici, la règle et les mots dans `THFichesMachines.phraseDeLaSuite`.
-  function suiteDuRecap(finie) {
-    var suivante = lectureDuCompte.faite && routines.length ? laSeanceDAujourdhui() : null, rt = suivante && suivante.routine;
-    if (!rt) return null;
-    var index = catalogueIndexe(), faits = finie.exercices.filter(function (e) { return e.series.some(function (q) { return !!q.validee_a && Modele.compteAuVolume(q); }); }).map(function (e) { return e.exercise_slug; });
-    return FichesMachines.phraseDeLaSuite({
-      debutant: Profil.estDebutant(profil), sansCoach: Moteur.coachSeTait(profil && profil.intention), faits: faits,
-      notes: faits.filter(function (s) { return FichesMachines.reglageNote(profil && profil.notes_exercices, s) !== null; }),
-      suivante: { nom: rt.nom, dejaFaite: local.seances.some(function (s) { return Modele.routineTenue(s) === rt.id; }),
-        exercices: slugsDeLaRoutine(rt).map(function (s) { return { slug: s, nom: Modele.nomParle(Modele.nommer(index, s)), neuf: jamaisFait(s) }; }) }
-    });
-  }
   function rendreRecap() {
     if (!recap) return;
     var r = faits.recapDeLaSeance(corpus(), recap.seance);
@@ -9339,13 +9327,6 @@
       jeu: recap.jeu,
       insolite: insoliteDuRecap(),
       sobre: modeSobre(),
-      suite: suiteDuRecap(recap.seance),
-      premiersGains: r && r.premiere ? Profil.phraseDesPremiersGains(profil) : null,
-      // T03 Q54 A (16/12/2026) — au tout premier récap, le jeu se présente : « Garder » ferme la ligne, « L'éteindre » écrit l'interrupteur du Profil.
-      jeuAllume: r && r.premiere && recap.jeu && jeuVisible() && !recap.jeuGarde ? {
-        surGarder: function () { recap.jeuGarde = true; rendreRecap(); },
-        surEteindre: function () { recap.jeu = null; ecrireProfil({ jeu_actif: false }); rendreRecap(); }
-      } : null,
       surPlacePouls: function (z) { poserLePouls(z, recap.seance.id); },
       surFermer: fermerRecap,
       surVoir: voirLaSeanceDuRecap,
@@ -18617,6 +18598,12 @@
     }
   }
 
+  // 26/12/2026 — la phrase des premiers gains se lit ici, à la première séance du compte (historique lu en entier) : tout le monde passe par cet écran, le récap est facultatif.
+  function premiersGainsDeLaFin() {
+    var r = lectureDuCompte.faite ? recapDeFin() : null;
+    return r && r.premiere ? Profil.phraseDesPremiersGains(profil) : null;
+  }
+
   function rendreFeuilleFin(cible, index) {
     var routine = routineDeLaSeance();
     // §6.2 — on ne demande QUE si la séance a réellement dévié. Une séance
@@ -18641,6 +18628,7 @@
       // 25/11/2026 (lot 3, changement 1) — décision 71 rouverte (ECRAN-SAISIE §7 septies.4 bis, delta) : les records du jour et ce que le
       // coach avait visé reviennent AVANT « Terminer » (le récap court) ; le récap complet reste derrière le toast « Voir le récap ».
       recap: vide ? null : recapDeFin(),
+      premiersGains: vide ? null : premiersGainsDeLaFin(),
       jeu: vide ? null : jeuDeLaFeuille(),
       sobre: modeSobre(),
       compte: Seance.compter(seance, local.exercices),
@@ -19768,6 +19756,15 @@
       exercices: (routine.exercices || []).map(function (e) { return { slug: e.exercise_slug, nom: Modele.nommer(index, e.exercise_slug) }; })
     });
   }
+  // 26/12/2026 — ce qui revient dans la séance d'aujourd'hui, dit à un débutant : les faits ici, la règle et les mots dans `THFichesMachines.phraseDeCeQuiRevient`.
+  function ceQuiRevientDans(routine) {
+    if (!routine || seance || !lectureDuCompte.faite) return null;
+    var c = corpus();
+    return FichesMachines.phraseDeCeQuiRevient({
+      debutant: Profil.estDebutant(profil), sansCoach: Moteur.coachSeTait(profil && profil.intention), dejaFaite: c.seances.some(function (s) { return Modele.routineTenue(s) === routine.id; }),
+      exercices: (routine.exercices || []).map(function (e) { return faits.seancesDeLExercice(c, e.exercise_slug).some(function (g) { return g.series.some(Modele.compteAuVolume); }); })
+    });
+  }
   function ouvrirPremiereSeance(premiere) {
     Rendu.rendreFeuillePremiereSeance($('feuille-contenu'), premiere);
     ouvrirVoile($('feuille-seance'));
@@ -19805,6 +19802,7 @@
       surDemarrer: demarrerRoutineParId,
       premiere: premiere,
       surPremiere: function () { ouvrirPremiereSeance(premiere); },
+      revient: ceQuiRevientDans(suivante && suivante.routine),
       decalage: suivante && suivante.attend ? { texte: AutreSport.phraseDuDecalage(suivante, sportDeLaPersonne()), lien: AutreSport.lienDuDecalage(suivante),
         surClic: function () { demarrerRoutineParId(suivante.attend.id); } } : null,
       // §9.18 — « J'ai peu de temps » est dans le menu « ⋯ » (`ouvrirMenuAujourdhui`) : la même feuille que sur la rangée de Saisie.

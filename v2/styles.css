@@ -1237,6 +1237,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .fiche-machine .fiche-ne-va-pas{min-height:44px;padding:0 2px;border:none;background:none;color:var(--texte-2);font:inherit;font-size:13px;text-align:left;text-decoration:underline;text-underline-offset:3px}
 /* 25/12/2026 — « Ta première séance, comment ça se passe ». */
 .prochaine-premiere{display:block;width:100%;min-height:44px;margin-top:var(--e2);padding:0;border:none;background:none;color:var(--texte-2);font:inherit;font-size:14px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.prochaine-revient{margin:var(--e3) 0 0;color:var(--texte-2);font-size:14px;line-height:1.4}
 .premiere-texte{margin:0 0 var(--e3);font-size:14px;line-height:1.45;color:var(--texte)}
 .premiere-exos{list-style:none;margin:0 0 var(--e3);padding:0}
 .premiere-exo{display:flex;align-items:center;gap:10px;padding:4px 0}
@@ -3057,8 +3058,6 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 /* La phrase se rapproche des quatre chiffres QUE si elle les suit : dans « Détail » elle ouvre le bloc, une marge négative
    la faisait passer sous la bordure du bouton (19/12, signalé par Aurélien). */
 .recap-tuiles + .recap-comp:not(.detail-comp){margin-top:-8px}
-.recap-suite{color:var(--texte)}
-.recap-tuiles + .recap-comp.recap-suite{margin-top:0}
 .recap-groupe{font:600 12px var(--pile-c);text-transform:uppercase;letter-spacing:1.2px;color:var(--texte-3);
   margin:16px 0 6px;display:flex;gap:6px;align-items:center}
 .recap-point{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -4028,7 +4027,7 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
 .proposition-exercice.chauffes-auto button{min-height:44px}
 
 /* 250 (L9) — « Lire mes notes » : l'accord et le bloc « Dans tes notes » du récap. Même liseré (ambre) pour toutes les lignes, la douleur comprise. */
-.recap-accord,.recap-notes,.recap-jeu-allume{margin:0 0 14px}
+.recap-accord,.recap-notes{margin:0 0 14px}
 .nia-accord{background:var(--panneau-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .nia-titre{font-size:18px;font-weight:600;margin:0}
 .nia-liste{margin:0;padding-left:18px;color:var(--texte-2);font-size:14px}

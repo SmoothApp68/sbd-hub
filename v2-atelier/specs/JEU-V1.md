@@ -227,6 +227,8 @@ variables de la forge `--rarete-1` à `--rarete-3` (commun gris, rare bleu, exce
 records** (`--medaille`), jamais une teinte proche de l'ambre. Pas de rouge, pas de « dernier », pas de phrase sur
 l'assiduité, pas de « bravo ».
 
-## Delta du 23/12/2026 — le jeu se présente au premier récap (T03 Q54 A)
+## Delta du 23/12/2026 — le jeu se présente au premier récap (T03 Q54 A) : RETIRÉ le 26/12/2026
+
+**Retiré** (décision d'Aurélien, deltas/2026-12-26-recap-souvenir.md) : le jeu reste allumé par défaut, l'interrupteur est dans le Profil, le récap ne demande plus rien. Texte d'origine :
 
 Le jeu reste allumé par défaut. Au récap de la toute première séance du compte (`faits.recapDeLaSeance(...).premiere`), une ligne : « Le jeu est allumé : tes séances te font monter de niveau. Il se change dans le Profil. », avec « Garder » (la ligne se ferme, rien ne s'écrit) et « L’éteindre » (`profiles.jeu_actif = false`, le même interrupteur que le Profil ; la partie jeu du récap disparaît aussitôt). Jamais au détail d'une séance, jamais ensuite, jamais en mode sobre.

@@ -2160,7 +2160,8 @@
   var RECORDS_MONTRES_DU_BLOC = 3;
   // Le bilan d'un bloc, écrit une fois pour la carte de fin de bloc et pour « Blocs terminés » : l'en-tête, une rangée par exercice (le nom, puis
   // sa première et sa dernière charge de travail), et « Charges tenues sur 3 semaines. » quand rien n'a changé (Q66, 23/12/2026).
-  function poserLeBilanDuBloc(c, k, premiere) {
+  // `surPriorite` : sous la barre qui n'a pas monté depuis plusieurs phases (`k.priorite`), le lien vers « Ma priorité ».
+  function poserLeBilanDuBloc(c, k, premiere, surPriorite) {
     if (!k.lignes.length) return;
     c.appendChild(el('p', 'cfb-entete', k.entete));
     var l = el('div', 'cfb-bilan');
@@ -2171,6 +2172,12 @@
       var valeur = el('span', 'cfb-valeur num', x.valeur);
       if (x.avant) valeur.appendChild(el('span', 'cfb-avant', x.avant));   // 25/12/2026 — un bloc fait en montée se compare au bloc d'avant
       rg.appendChild(valeur);
+      if (surPriorite && k.priorite && k.lignes[k.priorite.ligne] === x) {
+        var lien = el('button', 'coach-lien cfb-priorite', 'En faire ma priorité\u00a0›');
+        lien.type = 'button';
+        lien.addEventListener('click', function () { surPriorite(k.priorite.slug); });
+        rg.appendChild(lien);
+      }
       l.appendChild(rg);
     });
     c.appendChild(l);
@@ -2180,7 +2187,7 @@
     var c = el('div', 'carte-fin-bloc carte-bloc-lu');
     c.appendChild(el('p', 'cfb-titre', k.titre));
     poserLeBilanDuBloc(c, k);
-    c.appendChild(el('p', 'cfb-paris', k.paris));
+    if (k.paris) c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
     var m = k.medailles;
     c.appendChild(el('p', 'cfb-entete', 'Records du bloc'));
@@ -11023,9 +11030,9 @@
     c.setAttribute('data-dossier', dossier);
     var a = k.avance && k.avance.image ? k.avance : null;
     c.appendChild(a ? imageDeFinDeBloc(a) : el('p', 'cfb-titre', k.titre));
-    poserLeBilanDuBloc(c, k, a ? k.lignes[a.ligne] : null);
+    poserLeBilanDuBloc(c, k, a ? k.lignes[a.ligne] : null, v.surPrioriteDuBloc);
     if (k.pourquoi) c.appendChild(el('p', 'cfb-paris cfb-pourquoi', k.pourquoi));
-    c.appendChild(el('p', 'cfb-paris', k.paris));
+    if (k.paris) c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
     if (k.suivant) {
       var p = el('p', 'cfb-suivant');
@@ -11040,17 +11047,20 @@
       c.appendChild(p);
     }
     var gestes = el('div', 'cfb-gestes');
-    var bouton = function (classe, texte, fn) {
+    var bouton = function (classe, texte, fn, ou) {
       var b = el('button', classe, texte);
       b.type = 'button';
       b.addEventListener('click', function () { if (fn) fn(dossier); });
-      gestes.appendChild(b);
+      (ou || gestes).appendChild(b);
     };
-    // 193-4 — la proposition de la semaine de mesure (la phrase vient du moteur, la proposition de l'app).
-    if (k.test) c.appendChild(el('p', 'cfb-suivant cfb-test', k.test.phrase));
-    if (k.test) bouton('cfb-faire-test', k.test.faire, v.surFaireTest);
+    // 193-4 — la proposition de la semaine de mesure (la phrase vient du moteur, la proposition de l'app). Proposée, elle est le geste principal, juste sous sa phrase : la question de l'effort,
+    // dessous, ne sert qu'à commencer une phase (27/12/2026, maquette validée).
+    if (k.test) {
+      c.appendChild(el('p', 'cfb-suivant cfb-test', k.test.phrase));
+      bouton('cfb-commencer cfb-faire-test', k.test.faire, v.surFaireTest, c);
+    }
     if (k.effort) c.appendChild(questionDEffort(k.effort, function (cle) { if (v.surEffortDuBloc) v.surEffortDuBloc(dossier, cle); }));
-    if (k.commencer) bouton('cfb-commencer', k.commencer, v.surCommencerBloc);
+    if (k.commencer) bouton(k.test ? 'cfb-apres' : 'cfb-commencer', k.commencer, v.surCommencerBloc);
     if (k.ajuster) bouton('cfb-ajuster', k.ajuster, v.surAjusterBloc);       // 193-2 : une phase ne s'ajuste pas (pas de zone de bloc)
     bouton('cfb-arreter', k.arreter, v.surArreterProgramme);
     // 23/12/2026 (Q29) — une option discrète, présente seulement s'il y a quelque chose à changer (`Generateur.petitsExercicesAChanger`).

@@ -11692,13 +11692,37 @@
     var i = l.map(function (s) { var z = zoneParCle(s.zone); return !z || nombre(s.niveau) >= z.bas; }).indexOf(true), paire = function (s) { return [nombre(s.palier), nombre(s.niveau)]; };
     return i < 1 || aProgresse(paire(l[0]), paire(l[i])) ? l : l.slice(i);
   }
+  // 27/12/2026 (specs/deltas/2026-12-27-lot-du-programme.md) — PAS MONTÉ DEPUIS PLUSIEURS PHASES. `lues` : les séances d'une barre dans UNE zone, phase par phase, la plus récente d'abord. Chaque phase a
+  // de quoi se comparer, aucune n'est en montée, et aucune séance n'a dépassé la première de la plus ancienne. Rend `{ phases, memes }` (`memes` : depuis combien de phases la charge et les reps sont
+  // exactement les mêmes, ou `null`), ou `null` sous deux phases.
+  function sansMonterDepuis(lues) {
+    var faites = [], sortie = null, paire = function (s) { return [nombre(s.palier), nombre(s.niveau)]; };
+    for (var i = 0; i < lues.length; i++) {
+      var l = departDuBloc(lues[i]), depart = l.length ? paire(l[0]) : null;
+      if (l.length < SEANCES_MIN_BLOC_LU || l.some(function (s) { return s.montee === true; })) break;
+      faites = l.concat(faites);
+      if (faites.some(function (s) { return aProgresse(depart, paire(s)); })) break;
+      if (!i) continue;
+      var fin = paire(faites[faites.length - 1]), meme = memeCharge(depart[0], fin[0]) && depart[1] === fin[1];
+      sortie = { phases: i + 1, memes: meme ? i + 1 : sortie ? sortie.memes : null };
+    }
+    return sortie;
+  }
+  // Les barres du bilan qui n'ont monté dans AUCUNE de leurs zones comparées, dans l'ordre du programme : `[{ slug, memes }]` (`memes` : elles n'ont pas bougé du tout).
+  function barresSansMonter(bloc, bilan) {
+    return (bloc.exercices || []).map(function (slug) {
+      var l = bilan.exercices[slug] ? lecturesDuBilan(bilan.exercices[slug]).filter(function (x) { return !x.seanceUnique; }) : [];
+      return l.length && l.every(function (x) { return !!x.sansMonter; }) ? { slug: slug, memes: l.every(function (x) { return x.sansMonter.memes !== null; }) } : null;
+    }).filter(Boolean);
+  }
   // Les lectures d'un exercice du bilan : une par zone (`zones`), ou lui-même. Celles d'une zone vue une seule fois se taisent quand une autre se compare.
   function lecturesDuBilan(x) { return x.zones || [x]; }
   function lecturesAMontrer(x) {
     var comparees = lecturesDuBilan(x).filter(function (y) { return !y.seanceUnique; });
     return comparees.length ? comparees : lecturesDuBilan(x);
   }
-  function bilanDuBloc(bloc, seances, paris, montee) {
+  // `phasesDAvant` : les phases finies qui précèdent celle-ci, de la plus récente à la plus ancienne (une suite de phases seulement) ; elles disent depuis quand une barre n'a pas monté.
+  function bilanDuBloc(bloc, seances, paris, montee, phasesDAvant) {
     var d = bloc ? numeroDuJour(jourCivil(bloc.debut)) : null;
     var n = bloc ? nombre(bloc.semaines) : null;
     var sortie = { exercices: {}, paris: 0, tenus: 0 };
@@ -11708,7 +11732,7 @@
       var j = numeroDuJour(jourCivil(date));
       return j !== null && fen !== null && j >= d && j <= numeroDuJour(fen.fin);
     };
-    var exos = bloc.exercices || [];
+    var exos = bloc.exercices || [], barres = Modele().BARRES;
     exos.forEach(function (slug) {
       var comparables = function (b) { return seancesDeTravailDuBloc(b, seances, slug).filter(function (s) { return s.cherchee !== true; }); };   // une recherche sans charge trouvée ne se compare pas
       var l = comparables(bloc);
@@ -11727,6 +11751,12 @@
         var x = { premiere: premiere, derniere: derniere, change: !memeCharge(premiere[0], derniere[0]) || premiere[1] !== derniere[1] };
         // Q66 (23/12/2026) : une seule séance n'a ni début ni fin de bloc à comparer — ni « inchangé », ni « charges tenues ».
         if (duDepart.length < SEANCES_MIN_BLOC_LU) x.seanceUnique = true;
+        else if (barres.indexOf(slug) >= 0) {
+          var laZone = lecture.zone || zoneDeLaLecture(b), depuis = sansMonterDepuis([lecture.seances].concat((phasesDAvant || []).map(function (p) {
+            return comparables(p).filter(function (s) { return zoneDeLaLecture(s) === laZone; });
+          })));
+          if (depuis) x.sansMonter = depuis;
+        }
         return x;
       });
       if (parZone.length === 1) { sortie.exercices[slug] = lues[0]; return; }
@@ -11946,7 +11976,7 @@
     // Rien n'a changé dans tout le bloc : « Charges tenues sur 3 semaines. » le dit une fois, les lignes ne répètent pas « inchangé ».
     var tenues = bilan.tenues === undefined ? phraseChargesTenues(bloc, bilan.exercices) : bilan.tenues;
     var lues = [].concat.apply([], (bloc.exercices || []).filter(function (s) { return bilan.exercices[s]; }).map(function (s) {
-      return lecturesAMontrer(bilan.exercices[s]).map(function (x) { return { nom: nom(s) + (x.zone ? ', ' + zoneParCle(x.zone).libelle.toLowerCase() : ''), x: x }; });
+      return lecturesAMontrer(bilan.exercices[s]).map(function (x) { return { nom: nom(s) + (x.zone ? ', ' + zoneParCle(x.zone).libelle.toLowerCase() : ''), slug: s, x: x }; });
     }));
     var melange = lues.some(function (l) { return l.x.montee !== true; });
     var compares = [], enReserve = function (v) { return v === null || v === undefined ? '' : ', ' + nombreFr(v, cP) + ' en réserve'; };
@@ -11957,8 +11987,10 @@
         return { nom: l.nom, valeur: (melange ? 'dernière semaine' + DEUX_POINTS : '') + chargeFois(x.derniere[0], x.derniere[1], cP) + enReserve(x.reserve),
           avant: x.premiere === null ? null : (phases ? 'phase d’avant' : 'bloc d’avant') + DEUX_POINTS + chargeFois(x.premiere[0], x.premiere[1], cP) + enReserve(x.reserveAvant) };
       }
-      return { nom: l.nom, valeur: chargeFois(x.premiere[0], x.premiere[1], cP) +
-        (x.change ? ' → ' + chargeFois(x.derniere[0], x.derniere[1], cP) : tenues || x.seanceUnique ? '' : ', inchangé') };
+      // Une barre qui n'a pas monté depuis plusieurs phases le dit ; `slug` : l'app peut y poser « En faire ma priorité ».
+      var valeur = x.sansMonter && x.sansMonter.memes ? chargeFois(x.derniere[0], x.derniere[1], cP) + ' depuis ' + Modele().enLettres(x.sansMonter.memes) + ' phases'
+        : chargeFois(x.premiere[0], x.premiere[1], cP) + (x.change ? ' → ' + chargeFois(x.derniere[0], x.derniere[1], cP) : tenues || x.seanceUnique ? '' : ', inchangé');
+      return Object.assign({ nom: l.nom, valeur: valeur }, x.sansMonter ? { slug: l.slug } : {});
     });
     var haut = avanceDuBloc(bloc, bilan), avance = !haut ? null : {
       slug: haut.slug, ligne: lues.map(function (l) { return l.x; }).indexOf(haut.lecture),
@@ -11971,7 +12003,7 @@
     var ce = phases ? 'cette phase' : 'ce bloc';
     // Un bloc fait en montée : l'en-tête dit ce qui est comparé.
     var entete = !compares.length || melange ? 'Pendant ' + ce : 'Dernière semaine' + (compares.indexOf(true) < 0 ? '' : phases ? ', comparée à celle de la phase d’avant' : ', comparée à celle du bloc d’avant');
-    var phraseParis = p === 0 ? 'Le coach n’avait fait aucun pari sur ' + ce + '.'
+    var phraseParis = p === 0 ? null
       : 'Le coach avait fait ' + nombreFr(p, regle('bilan.paris')) + (p > 1 ? ' paris' : ' pari') + ' sur ' + ce +
         DEUX_POINTS + nombreFr(t, regle('bilan.tenus')) + (t > 1 ? ' ont tenu.' : ' a tenu.');
     var phrasePari = null;
@@ -12029,10 +12061,10 @@
   }
   // LA CARTE D'UN BLOC TERMINÉ, en lecture seule : les MÊMES lignes et les MÊMES paris que `carteFinDeBloc` (`bilanDuBloc`, aucun second calcul),
   // sans geste ; le titre dit les dates (jamais un nombre de séances ni de semaines tenues). `prediteDuPari` : le pari de programme, ou `null`.
-  function carteDeBlocTermine(bloc, seances, paris, noms, prediteDuPari, phases, objectif, montee) {
+  function carteDeBlocTermine(bloc, seances, paris, noms, prediteDuPari, phases, objectif, montee, phasesDAvant) {
     var fen = bloc ? fenetreDuBloc(bloc) : null;
     if (!fen) return null;
-    var bilan = bilanDuBloc(bloc, seances, paris, montee);
+    var bilan = bilanDuBloc(bloc, seances, paris, montee, phasesDAvant);
     // « Charges tenues » se lit sur TOUT le bloc, comme sur la carte de fin : un exercice vu une seule fois, retiré des lignes ici, la fait taire aussi.
     var lu = { exercices: {}, paris: bilan.paris, tenus: bilan.tenus, tenues: phraseChargesTenues(bloc, bilan.exercices) };
     Object.keys(bilan.exercices).forEach(function (slug) {
@@ -17945,8 +17977,12 @@
   }
   // La phrase de la proposition (la carte).
   // 5b-2 : aucune date relative (« une semaine plus tard ») — la proposition ne porte pas la date de la phase suivante, la clause se TAIT (date ou silence, I164 sens 3).
-  function phraseProposeTest(e) {
+  // `barres` (fin d'une phase, 27/12/2026) : `{ noms: ['couché'], memes }`, celles qui n'ont pas monté depuis deux phases ; la mesure dit si la force a monté quand même.
+  function phraseProposeTest(e, barres) {
     if (!e) return null;
+    var plates = barres && barres.noms.length && e.voie === 'programme' && !e.raison ? barres : null;
+    if (plates) return 'Deux phases sont faites, la décharge aussi. ' + Modele().majuscule(Modele().enumerer(plates.noms.map(function (n) { return 'ton ' + n; }))) +
+      (plates.noms.length > 1 ? ' n’ont pas ' : ' n’a pas ') + (plates.memes ? 'bougé' : 'monté') + DEUX_POINTS + 'je te propose de mesurer tes quatre barres, une par jour.';
     if (e.voie === 'alleger') return 'Pour tester, tu peux d’abord alléger une semaine. Tu peux quand même la faire.';
     if (e.voie === 'bibliotheque') return 'Tes quatre barres, un mouvement par jour, sur une semaine. Tu choisis, barre par barre, de viser ton max ou de faire une série de mesure.';
     if (e.raison === 'sans_allegee') return 'Deux phases sont faites, sans décharge. Tu peux alléger une semaine d’abord, ou tester tes quatre barres maintenant, un mouvement par jour.';
@@ -19337,7 +19373,7 @@
     exercicesParDefaut: exercicesParDefaut,
     exercicesCandidatsDuBloc: exercicesCandidatsDuBloc,
     exercicesQueLeBlocChange: exercicesQueLeBlocChange,
-    bilanDuBloc: bilanDuBloc,
+    bilanDuBloc: bilanDuBloc, barresSansMonter: barresSansMonter,
     fenetreDuBloc: fenetreDuBloc,
     blocsTermines: blocsTermines,
     carteDeBlocTermine: carteDeBlocTermine,

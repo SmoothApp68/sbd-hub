@@ -1,0 +1,136 @@
+/** @jest-environment jsdom */
+//
+// 27/12/2026 — v2-atelier/specs/deltas/2026-12-27-lot-du-programme.md. À la fin d'une phase, une barre qui n'a pas monté depuis deux phases le dit, et mène quelque part : la semaine de mesure quand
+// la carte la propose, sinon « En faire ma priorité ».
+const { bac } = require('./aide-bac-app.js');
+['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'figure', 'priorite', 'ma-priorite']
+  .forEach((f) => { try { require('../../v2/js/' + f + '.js'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; } });
+const M = global.THMoteur, Modele = global.THModele, Profil = global.THProfil;
+const COUCHE = 'developpe_couche_barre', SQUAT = 'squat_barre';
+const jour = (n) => { const d = new Date(2026, 5, 1 + n, 18); return d.toISOString(); };
+const civil = (n) => M.jourCivil(jour(n));
+const phase = (i) => ({ id: 'p' + i, debut: civil(35 * i), semaines: 5, decharge: true, zone: 'lourd', dossier: 'D', exercices: [SQUAT, COUCHE], statut: 'termine', precedent: i ? 'p' + (i - 1) : null });
+// Une séance par semaine, quatre semaines, puis la décharge. `v` : [[kg, reps], …] ; `extra` : ce qu'une séance porte en plus.
+const seances = (i, v, extra) => v.map(([kg, reps], s) => Object.assign({ date: jour(35 * i + 7 * s + 1), palier: kg, niveau: reps, zone: 'lourd' }, extra));
+const stable = (i, kg, reps) => seances(i, [[kg, reps], [kg, reps], [kg, reps], [kg, reps]]);
+const lire = (couche, squat, n) => {
+  const p = n === undefined ? 1 : n, bloc = phase(p), avant = Array.from({ length: p }, (_, k) => phase(p - 1 - k));
+  const bilan = M.bilanDuBloc(bloc, { [COUCHE]: couche, [SQUAT]: squat || [] }, [], null, avant);
+  return { bloc, bilan, x: bilan.exercices[COUCHE], plates: M.barresSansMonter(bloc, bilan), carte: M.carteFinDeBloc(bloc, bilan, { [COUCHE]: 'Développé Couché (Barre)', [SQUAT]: 'Squat (Barre)' }, null, true, 'force') };
+};
+const texte = (t) => t.replace(/[\u00a0\u202f]/g, ' ');
+
+describe('depuis combien de phases', () => {
+  test('⚠️ « 100 kg × 4 depuis deux phases », puis « trois »', () => {
+    expect(texte(lire(stable(0, 100, 4).concat(stable(1, 100, 4))).carte.lignes[0].valeur)).toBe('100 kg × 4 depuis deux phases');
+    expect(texte(lire(stable(0, 100, 4).concat(stable(1, 100, 4), stable(2, 100, 4)), null, 2).carte.lignes[0].valeur)).toBe('100 kg × 4 depuis trois phases');
+  });
+  test('une seule phase : « inchangé », comme avant', () => {
+    const r = lire(stable(0, 100, 4), seances(0, [[130, 4], [132.5, 4]]), 0);
+    expect(texte(r.carte.lignes[1].valeur)).toBe('100 kg × 4, inchangé');
+    expect(r.plates).toEqual([]);
+  });
+  test('⚠️ une rep ou un kilo de plus un seul jour, dans l\'une des deux phases : elle a monté', () => {
+    [[100, 5], [102.5, 4], [102.5, 3]].forEach((mieux) => [0, 1].forEach((i) => {
+      const l = [stable(0, 100, 4), stable(1, 100, 4)]; l[i][2] = Object.assign({}, l[i][2], { palier: mieux[0], niveau: mieux[1] });
+      expect(lire(l[0].concat(l[1])).plates).toEqual([]);
+    }));
+  });
+  test('elle a monté puis elle stagne : la suite des phases s\'arrête là', () => {
+    const r = lire(stable(0, 95, 4).concat(stable(1, 100, 4), stable(2, 100, 4)), null, 2);
+    expect(r.x.sansMonter).toEqual({ phases: 2, memes: 2 });
+  });
+  test('⚠️ une charge qui a baissé : la ligne montre la baisse, et la barre reste une barre qui n\'a pas monté', () => {
+    const r = lire(stable(0, 100, 4).concat(seances(1, [[100, 4], [100, 4], [97.5, 4]])));
+    expect(texte(r.carte.lignes[0].valeur)).toBe('100 kg × 4 → 97,5 kg × 4');
+    expect(r.plates).toEqual([{ slug: COUCHE, memes: false }]);
+  });
+  test('⚠️ une seule séance dans une phase, une phase en montée, une autre zone : on ne dit rien', () => {
+    expect(lire(stable(0, 100, 4).slice(0, 1).concat(stable(1, 100, 4))).plates).toEqual([]);
+    expect(lire(seances(0, [[100, 4], [100, 4]], { montee: true }).concat(stable(1, 100, 4))).plates).toEqual([]);
+    expect(lire(seances(0, [[100, 4], [100, 4]], { zone: 'mix' }).concat(stable(1, 100, 4))).plates).toEqual([]);
+  });
+  test('la semaine de décharge ne compte pas, dans un sens comme dans l\'autre', () => {
+    const legere = (i) => ({ date: jour(35 * i + 29), palier: 110, niveau: 4, zone: 'lourd' });
+    expect(lire(stable(0, 100, 4).concat(legere(0), stable(1, 100, 4), legere(1))).plates).toEqual([{ slug: COUCHE, memes: true }]);
+  });
+  test('⚠️ deux zones : si l\'une a monté, la barre a bougé', () => {
+    const mix = (i, kg) => seances(i, [[kg, 6], [kg, 6]], { zone: 'mix' });
+    expect(lire(stable(0, 100, 4).concat(mix(0, 85), stable(1, 100, 4), mix(1, 87.5))).plates).toEqual([]);
+    expect(lire(stable(0, 100, 4).concat(mix(0, 85), stable(1, 100, 4), mix(1, 85))).plates).toEqual([{ slug: COUCHE, memes: true }]);
+  });
+  test('un petit exercice ne reçoit pas cette ligne', () => {
+    const bloc = Object.assign(phase(1), { exercices: ['curl_barre'] });
+    const bilan = M.bilanDuBloc(bloc, { curl_barre: stable(0, 30, 10).concat(stable(1, 30, 10)) }, [], null, [phase(0)]);
+    expect(bilan.exercices.curl_barre.sansMonter).toBeUndefined();
+  });
+});
+
+describe('les mots', () => {
+  const prop = { propose: true, voie: 'programme', raison: null };
+  test('la mesure dit pourquoi elle est proposée', () => {
+    expect(M.phraseProposeTest(prop, { noms: ['couché'], memes: true })).toBe('Deux phases sont faites, la décharge aussi. Ton couché n’a pas bougé\u00a0: je te propose de mesurer tes quatre barres, une par jour.');
+    expect(texte(M.phraseProposeTest(prop, { noms: ['squat', 'couché'], memes: false }))).toContain('Ton squat et ton couché n’ont pas monté : je te propose');
+  });
+  test('sans barre immobile, ou sans décharge faite : la phrase d\'avant', () => {
+    expect(M.phraseProposeTest(prop, { noms: [], memes: true })).toBe(M.phraseProposeTest(prop));
+    const sans = Object.assign({}, prop, { raison: 'sans_allegee' });
+    expect(M.phraseProposeTest(sans, { noms: ['couché'], memes: true })).toBe(M.phraseProposeTest(sans));
+  });
+  test('⚠️ aucun pari fait : aucune phrase ; un pari fait : elle reste', () => {
+    const r = lire(stable(0, 100, 4).concat(stable(1, 100, 4)));
+    expect(r.carte.paris).toBeNull();
+    expect(M.carteFinDeBloc(r.bloc, Object.assign({}, r.bilan, { paris: 2, tenus: 1 }), {}, null, true, 'force').paris).toContain('2 paris');
+  });
+});
+
+describe('ce que l\'app en fait', () => {
+  const blocs = [phase(0), phase(1), phase(2)];
+  const suite = (o) => bac(Object.assign({ local: { blocs }, Moteur: { blocAPhases: () => true }, routines: [] }, o), ['blocsQuiSeSuivent', 'phasesDAvant']);
+  test('les phases d\'avant : finies, sans trou ; un maillon perdu se dit', () => {
+    expect(suite().phasesDAvant(blocs[2]).map((b) => b.id)).toEqual(['p1', 'p0']);
+    expect(suite({ local: { blocs: [phase(0), Object.assign(phase(1), { statut: 'arrete' }), phase(2)] } }).phasesDAvant(blocs[2])).toEqual([]);
+    expect(suite({ Moteur: { blocAPhases: () => false } }).phasesDAvant(blocs[2])).toEqual([]);
+    expect(suite({ local: { blocs: [phase(1), phase(2)] } }).blocsQuiSeSuivent(blocs[2])).toMatchObject({ manque: true, blocs: [{ id: 'p2' }, { id: 'p1' }] });
+    expect(suite().blocsQuiSeSuivent(blocs[2])).toMatchObject({ manque: false, blocs: [{ id: 'p2' }, { id: 'p1' }, { id: 'p0' }] });
+  });
+  const peut = (o) => bac(Object.assign({ seance: null, routinesPretes: () => true, Profil, profil: { priorites: [] }, pisteDuJour: () => null, essaisDePlace: () => [], essaiDuCoachSur: () => false, essaisDuCoach: () => ({}),
+    Routines: { enService: () => [] }, routines: [], reponsesDesCartes: () => ({}), poserLesMuscles: (_r, _c, v) => ({ servis: v.ajouter }) }, o), ['peutDevenirMaPriorite']).peutDevenirMaPriorite(COUCHE);
+  test('⚠️ le lien n\'existe que si l\'avant / après changerait vraiment une séance, et que rien d\'autre ne change déjà', () => {
+    expect(peut()).toBe(true);
+    expect(peut({ profil: { priorites: ['dos'] } })).toBe(true);
+    [{ seance: {} }, { routinesPretes: () => false }, { profil: { priorites: [SQUAT] } }, { profil: { priorites: [], figure_visee: 'front_lever' } }, { profil: { priorites: ['dos', 'epaules'] } },
+      { pisteDuJour: () => ({ slug: COUCHE }) }, { essaisDePlace: () => [{ barre: COUCHE, compte: { dort: false } }] }, { essaiDuCoachSur: () => true },
+      { poserLesMuscles: () => ({ servis: [], manques: [{ zone: COUCHE, cause: 'plein' }] }) }].forEach((o) => expect(peut(o)).toBe(false));
+    expect(peut({ pisteDuJour: () => ({ slug: SQUAT }), essaisDePlace: () => [{ barre: COUCHE, compte: { dort: true } }] })).toBe(true);
+  });
+});
+
+describe('la carte', () => {
+  require('../../v2/js/rendu.js');
+  const R = window.THRendu;
+  const carte = (plus, v) => {
+    const r = lire(stable(0, 100, 4).concat(stable(1, 100, 4)), seances(1, [[130, 4], [132.5, 4]]));
+    const n = document.createElement('div');
+    R.rendreFinsDeCycleSaisie(n, [{ dossier: 'D', fin: Object.assign(r.carte, plus) }], v || {});
+    return n;
+  };
+  const boutons = (n) => [...n.querySelectorAll('button')].map((b) => texte(b.textContent));
+  test('« En faire ma priorité › » dans la ligne de cette barre ; le toucher la donne', () => {
+    const vus = [], n = carte({ priorite: { slug: COUCHE, ligne: 1 } }, { surPrioriteDuBloc: (s) => vus.push(s) });
+    const lien = n.querySelector('.cfb-priorite');
+    expect(texte(lien.textContent)).toBe('En faire ma priorité ›');
+    expect(lien.closest('.cfb-ligne').textContent).toContain('Développé Couché (Barre)');
+    lien.click();
+    expect(vus).toEqual([COUCHE]);
+    expect(n.querySelectorAll('.cfb-commencer').length).toBe(1);
+  });
+  test('⚠️ la mesure proposée est le geste principal, juste sous sa phrase ; « Commencer » passe derrière', () => {
+    const faits = [], n = carte({ test: { phrase: 'P', faire: 'Faire la semaine de mesure' } }, { surFaireTest: (d) => faits.push('mesure ' + d), surCommencerBloc: (d) => faits.push('phase ' + d) });
+    expect(boutons(n)).toEqual(['Faire la semaine de mesure', 'Commencer une phase de 5 semaines', 'Arrêter le programme']);
+    expect(n.querySelector('.cfb-test').nextElementSibling.classList.contains('cfb-faire-test')).toBe(true);
+    expect([...n.querySelectorAll('.cfb-commencer')].map((b) => b.textContent)).toEqual(['Faire la semaine de mesure']);
+    n.querySelectorAll('button')[0].click(); n.querySelectorAll('button')[1].click();
+    expect(faits).toEqual(['mesure D', 'phase D']);
+  });
+});

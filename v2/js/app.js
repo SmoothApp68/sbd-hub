@@ -780,7 +780,31 @@
       parSlug[slug] = Moteur.chargesDeTravailDe(faits.seancesDeLExercice(corpus(), slug), etatsExercices[slug], options);
     });
     // `corps` : la part du corps portée avec un lest (`Modele.corpsPorte`), pour dire ce qui a le plus avancé (`avanceDuBloc`).
-    return Object.assign(Moteur.bilanDuBloc(bloc, parSlug, parisDeConsigneConnus(), comparaisonDeMontee(bloc)), { corps: corps });
+    return Object.assign(Moteur.bilanDuBloc(bloc, parSlug, parisDeConsigneConnus(), comparaisonDeMontee(bloc), phasesDAvant(bloc)), { corps: corps });
+  }
+  // Une barre que « Ma priorité » servirait vraiment, et que rien d'autre ne change en ce moment : ni un essai du coach, ni « Où ça lâche ? », ni une autre barre ou une figure déjà choisie.
+  function peutDevenirMaPriorite(barre) {
+    if (seance || !routinesPretes()) return false;
+    var choisies = Profil.choixDe(profil), piste = pisteDuJour();
+    if (choisies.some(Profil.estUnExercicePrioritaire) || choisies.length >= Profil.PRIORITES_MAX) return false;
+    if ((piste && piste.slug === barre) || essaisDePlace().some(function (x) { return x.barre === barre && !x.compte.dort; }) || essaiDuCoachSur(barre, essaisDuCoach(), '')) return false;
+    return poserLesMuscles(Routines.enService(routines), reponsesDesCartes(), { retirer: [], ajouter: [barre] }, choisies.concat(barre)).servis.indexOf(barre) >= 0;
+  }
+  // La suite des blocs d'un programme, du plus récent au plus ancien (`precedent`). `manque` : un maillon n'est plus sur cet appareil, on ne sait pas combien il y en a eu.
+  function blocsQuiSeSuivent(b) {
+    var suite = [], vus = {}, cur = b;
+    while (cur && !vus[cur.id]) {
+      vus[cur.id] = true; suite.push(cur);
+      if (!cur.precedent) return { blocs: suite, manque: false };
+      cur = (local.blocs || []).filter(function (x) { return x && x.id === cur.precedent; })[0];
+    }
+    return { blocs: suite, manque: !cur };
+  }
+  // Les phases finies juste avant celle-ci (`Moteur.bilanDuBloc` : depuis quand une barre n'a pas monté). Un programme en blocs de zones n'en a pas : sa zone change à chaque bloc.
+  function phasesDAvant(b) {
+    if (!Moteur.blocAPhases(b, routines)) return [];
+    var avant = blocsQuiSeSuivent(b).blocs.slice(1), coupure = avant.map(function (x) { return x.statut === 'termine'; }).indexOf(false);
+    return coupure < 0 ? avant : avant.slice(0, coupure);
   }
   // 25/12/2026 — un bloc fait en montée se lit contre le bloc d'avant (`Moteur.bilanDuBloc`) ; `null` pour les autres.
   function comparaisonDeMontee(bloc) {
@@ -849,7 +873,7 @@
       });
       var pari = pariDuBloc(b);
       var carte = Moteur.carteDeBlocTermine(b, parSlug, parisDeConsigneConnus(), noms, pari ? pari.valeur_predite : null,
-        Moteur.blocAPhases(b, routines), profil && profil.objectif, comparaisonDeMontee(b));
+        Moteur.blocAPhases(b, routines), profil && profil.objectif, comparaisonDeMontee(b), phasesDAvant(b));
       if (!carte) return null;
       var records = faits.recordsDeLaFenetre(c, carte.fenetre.debut, carte.fenetre.fin);
       var par = faits.medaillesDeLaListe(records);
@@ -926,8 +950,10 @@
     if (fin && fin.avance) fin.avance.image = imageDeFinDeBloc(fin.avance);
     // 193-4 — la proposition de la semaine de mesure, à la fin de la 2ᵉ phase (la chaîne `precedent` des phases du dossier).
     if (fin && phases) {
-      var prop = proposerSemaineDeTestDuProgramme(b);
-      if (prop.propose) fin.test = { phrase: Moteur.phraseProposeTest(prop), faire: 'Faire la semaine de mesure' };
+      var prop = proposerSemaineDeTestDuProgramme(b), plates = Moteur.barresSansMonter(b, bilan);
+      if (prop.propose) fin.test = { phrase: Moteur.phraseProposeTest(prop, { noms: plates.map(function (x) { return MaPriorite.enMinuscule(x.slug); }), memes: plates.every(function (x) { return x.memes; }) }), faire: 'Faire la semaine de mesure' };
+      // 27/12/2026 — la mesure d'abord ; sinon, une barre qui n'a pas monté depuis deux phases peut devenir la priorité. Une seule : la première du programme.
+      else if (plates.length && peutDevenirMaPriorite(plates[0].slug)) fin.priorite = { slug: plates[0].slug, ligne: fin.lignes.map(function (l) { return l.slug; }).indexOf(plates[0].slug) };
     }
     // 25/12/2026 — l'effort du bloc suivant se choisit sur la carte, avant « Commencer ».
     var suivant = fin && fin.commencer ? Moteur.blocSuivant(b, phases, profil && profil.objectif) : null;
@@ -1095,17 +1121,10 @@
   }
 
   function proposerSemaineDeTestDuProgramme(b) {
-    var n = 0, manque = false, cur = b, vus = {};
-    while (cur && !vus[cur.id]) {
-      vus[cur.id] = true; n += 1;
-      if (!cur.precedent) break;
-      var prec = (local.blocs || []).filter(function (x) { return x && x.id === cur.precedent; })[0];
-      if (!prec) { manque = true; break; }
-      cur = prec;
-    }
+    var suite = blocsQuiSeSuivent(b);
     var T = reponsesDesCartes().test, lu = Moteur.blocsLusPourLaDecharge([b], profil)[0], fini = Moteur.blocTermine(b, jourDuJour());
     var allegee = lu.decharge === true || semainePrecedenteAllegee(jourDuJour());
-    return Moteur.testProposable({ programme: true, phasesFaites: n, maillonManquant: manque, barresTestables: nombreDeBarresTestablesLe(jourDuJour()),
+    return Moteur.testProposable({ programme: true, phasesFaites: suite.blocs.length, maillonManquant: suite.manque, barresTestables: nombreDeBarresTestablesLe(jourDuJour()),
                                    // 25/12/2026 — la décharge telle que la personne l'a choisie : « Continuer » n'est pas une décharge faite ; une semaine allégée à la main en est une.
                                    allegeeTerminee: b.decharge === true && allegee && fini, dechargePassee: b.decharge === true && !allegee && fini, deja: !!(T && T.bloc === b.id) });
   }
@@ -20042,6 +20061,8 @@
     surCommencerBloc: function (d) { return commencerBlocSuivant(d); },
     surEffortDuBloc: function (d, choix) { var b = Moteur.blocEnCours(local.blocs, d); if (b) effortsTouches[b.id] = choix; },
     surFaireTest: function (d) { return ouvrirSemaineDeTest(d); },
+    // L'avant / après de « Ma priorité », cette barre choisie d'avance ; le choix ne s'écrit qu'au « oui ».
+    surPrioriteDuBloc: function (barre) { ouvrirLesMuscles(Profil.choixDe(profil).concat(barre)); },
     surAjusterBloc: function (d) {
       var b = Moteur.blocEnCours(local.blocs, d);
       if (b) ouvrirProgramme(d, b);
@@ -20682,6 +20703,7 @@
       surMenuDossier: ouvrirMenuDossier,
       surCommencerBloc: gestesFinDeCycle.surCommencerBloc,
       surFaireTest: gestesFinDeCycle.surFaireTest,
+      surPrioriteDuBloc: gestesFinDeCycle.surPrioriteDuBloc,
       surAjusterBloc: gestesFinDeCycle.surAjusterBloc,
       surArreterProgramme: gestesFinDeCycle.surArreterProgramme,
       surNouvelle: function () { ouvrirRoutine(null); },

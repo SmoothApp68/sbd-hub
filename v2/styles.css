@@ -2519,7 +2519,11 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .effort-choix b,.effort-choix span{display:block}
 .effort-choix span{color:var(--texte-2);font-size:13px;line-height:1.4}
 .carte-fin-bloc .cfb-commencer{background:var(--accent);color:var(--sur-accent);border:0}
-.carte-fin-bloc .cfb-ajuster,.carte-fin-bloc .cfb-arreter{background:transparent;color:var(--texte);border:1px solid var(--trait)}
+.carte-fin-bloc .cfb-ajuster,.carte-fin-bloc .cfb-apres,.carte-fin-bloc .cfb-arreter{background:transparent;color:var(--texte);border:1px solid var(--trait)}
+.carte-fin-bloc .cfb-faire-test{margin-top:10px}
+/* 27/12/2026 — sous la barre qui n'a pas bougé, dans sa ligne. */
+.carte-fin-bloc .cfb-ligne:has(.cfb-priorite){flex-wrap:wrap}
+.carte-fin-bloc button.cfb-priorite{flex-basis:100%;width:auto;margin:-6px 0 -8px;padding:0 2px;font-size:14px;font-weight:600;text-align:left}
 .carte-fin-bloc .cfb-petits{background:transparent;color:var(--texte-2);border:0;text-align:left;padding:0 2px}
 .petits-liste{list-style:none;margin:var(--e2) 0 0;padding:0}
 .petits-ligne{padding:12px 0;border-top:1px solid var(--trait)}
@@ -4088,7 +4092,7 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
    comptait six (rayons 8/10/12, 12 à 15 px, 34 à 48 px). Rôle et texte de chacune ne changent pas ; la barre de repos garde ses 48 px
    (on la vise entre deux séries), l'état « actif » d'une période son contour ambre, « + Série » son rôle d'ajout. Classe canonique : .btn-sec. */
 .btn-sec,.discret,.fermer,.cal-pied button,.peu-de-temps,.seance.sortie,
-.proposition-exercice .pc-refuser,.carte-escalier .ce-refuser,.carte-fin-bloc .cfb-ajuster,.carte-fin-bloc .cfb-arreter,
+.proposition-exercice .pc-refuser,.carte-escalier .ce-refuser,.carte-fin-bloc .cfb-ajuster,.carte-fin-bloc .cfb-apres,.carte-fin-bloc .cfb-arreter,
 .feuille-pied .sec,
 .barre-fl,.repos-b,.ajout-serie button,.courbe-per-b,.rate-bouton{
   background:transparent;border:1px solid var(--trait);border-radius:var(--r-bouton);min-height:44px;

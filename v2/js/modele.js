@@ -208,6 +208,58 @@
   // Une NÉGATIVE (la seule descente, 3 à 5 secondes) : 3 à 5 reps pour tous les buts, une pratique de coachs (specs/deltas/2026-12-23-combien-de-tractions.md).
   var REPS_D_UNE_NEGATIVE = repsDuCorps(3, 5, 5);
   function estUneNegative(slug) { return /(^|_)negati(f|ve)s?(_|$)/.test(String(slug || '')); }
+
+  // 26/12/2026 (specs/deltas/2026-12-26-exercices-selon-le-profil.md) — CE QUE LE COACH NE MET PAS D'OFFICE, selon la personne. UNE source, lue partout où le coach choisit
+  // lui-même (création, changement proposé, marche suivante, version plus facile, place d'un exercice qui ne va pas). « Pas d'office » n'est jamais « interdit » : la liste que la
+  // personne ouvre montre tout. Les PROPRIÉTÉS d'un exercice (des faits du catalogue, jamais un profil), puis pour qui chacune compte.
+  var PROPRIETES = Object.freeze({
+    corps_lourd: ['tractions', 'releve_de_genoux_suspendu', 'rowing_inverse'],   // 60-6, S3
+    appui_reduit: ['split_squat_bulgare_poids_du_corps', 'squat_une_jambe_banc', 'squat_decline_une_jambe', 'step_up_peterson', 'step_up_poliquin', 'step_down_excentrique', 'pistol_squat', 'pistol_squat_leste', 'squat_crevette'],
+    appui_reduit_charge: ['split_squat_bulgare', 'split_squat_bulgare_barre', 'split_squat_bulgare_machine_smith', 'squat_bulgare_kettlebell', 'souleve_de_terre_une_jambe_haltere', 'souleve_terre_une_jambe_kettlebell'],
+    impact: ['burpee', 'burpee_dessus_barre', 'burpee_sans_pompe', 'burpee_saut_box', 'fente_sautee', 'pompes_claquees', 'saut_box', 'saut_longueur_sans_elan', 'saut_pieds_joints_lateral', 'saut_profondeur',
+             'saut_vertical', 'sauts_groupes', 'sauts_haies', 'squat_saute', 'squat_saute_leste_haltere', 'tractions_sautees', 'corde_a_sauter', 'corde_sauter_double_tour', 'bonds_lateraux', 'jumping_jack'],
+    technique: ['arrache_barre', 'arrache_force_barre', 'arrache_haltere', 'arrache_kettlebell', 'arrache_muscle_barre', 'arrache_suspension_barre', 'epaule_jete', 'epaule_jete_kettlebell', 'epaule_barre', 'epaule_haltere',
+                'epaule_kettlebell', 'epaule_developpe_barre', 'epaule_developpe_haltere', 'epaule_developpe_kettlebell', 'epaule_force_barre', 'epaule_force_suspension_barre', 'epaule_suspension_barre', 'equilibre_arrache_barre',
+                'jefferson_curl_barre', 'jete_barre', 'jete_fendu_barre', 'jete_force_barre', 'push_press_barre', 'push_press_haltere', 'releve_turc_kettlebell', 'souleve_de_terre_prise_arrache_barre', 'squat_overhead_barre',
+                'swing_haltere', 'swing_kettlebell', 'swing_un_bras_kettlebell', 'thruster_barre', 'thruster_haltere', 'thruster_kettlebell', 'tirage_arrache_barre', 'devil_press_haltere', 'muscle_up_kipping']
+  });
+  // Pour qui (`qui` : `Profil.quiPourLeCoach`). `habiletes` : le but en travaille (Calisthénie), son départ se lit sur les échelles, où une traction ou un rowing inversé est une marche.
+  var PAS_D_OFFICE = Object.freeze({
+    impact: function () { return true; },
+    technique: function () { return true; },
+    habilete: function (q) { return q.habiletes !== true; },
+    corps_lourd: function (q) { return q.debutant === true && q.habiletes !== true; },
+    appui_reduit: function (q) { return q.plus65 === true; },
+    appui_reduit_charge: function (q) { return q.plus65 === true || q.debutant === true; },
+    descente: function (q) { return q.plus65 === true; }
+  });
+  function proprietesDe(slug, fiche) {
+    var p = Object.keys(PROPRIETES).filter(function (k) { return PROPRIETES[k].indexOf(slug) >= 0; });
+    if (estUneNegative(slug)) p.push('descente');
+    if (fiche && fiche.habilete) p.push('habilete');
+    return p;
+  }
+  // La raison (une clé, jamais dite à l'écran) pour laquelle le coach ne met pas `slug` d'office, ou `null`. `connu` : la personne l'a déjà fait, choisi ou déclaré ; il passe toujours.
+  function pasDOffice(slug, qui, fiche, connu) {
+    if (connu === true || !qui) return null;
+    return proprietesDe(slug, fiche).filter(function (k) { return PAS_D_OFFICE[k](qui); })[0] || null;
+  }
+  // Ce qui prend la place d'un exercice écarté, dans l'ordre : le même travail, plus stable ou plus réglable. Sans entrée : la suite de la liste du coach.
+  var RELAIS = Object.freeze({
+    split_squat_bulgare: ['squat_goblet_haltere', 'fente_arriere_haltere'],
+    split_squat_bulgare_poids_du_corps: ['fente_arriere'],
+    traction_negative: ['traction_assistee', 'tractions_elastique'],
+    dips_negatif: ['dips_torse_assiste', 'dips_torse_elastique']
+  });
+  // Une liste du coach pour CETTE personne : chaque exercice écarté laisse sa place à ses relais.
+  function listePourElle(slugs, qui, connu) {
+    var sortie = [];
+    slugs.forEach(function (s) {
+      var ici = pasDOffice(s, qui, null, connu(s)) ? RELAIS[s] || [] : [s];
+      ici.forEach(function (x) { if (sortie.indexOf(x) < 0 && (x === s || slugs.indexOf(x) < 0)) sortie.push(x); });
+    });
+    return sortie;
+  }
   // 24/12/2026 (maquette validée par Aurélien) — CE QUE CHAQUE BUT VEUT DIRE : `qui` (pour qui, toujours visible) et `programme` (ce que ça change, sous
   // le but touché). Une seule source, lue par le questionnaire et par la feuille du Profil. Chaque phrase doit rester vraie pour un débutant.
   function explique(qui, programme) { return Object.freeze({ qui: qui, programme: programme }); }
@@ -2563,8 +2615,8 @@
   }
   // 23/12/2026 (specs/deltas/2026-12-23-zero-rep-la-suite.md) — LA VERSION PLUS FACILE À FAIRE, quand l'exercice est à 0 rep ou à peu de reps. `marcheDEnDessous`
   // dit la place dans l'échelle ; ici, ce que la personne PEUT faire : le rang le plus proche en dessous, de même mesure, jamais lesté, avec son matériel, et qui
-  // n'est pas lui-même à 0. Une descente freinée passe après toute autre version (ses reps ne se dosent pas), jamais si `sansNegative` (65 ans et plus).
-  // `o` : `{ hors(slug), exclus(slug), sansNegative, tenus: { slug: n }, sansEchelle }`. Sans rien dans l'échelle et si `sansEchelle` : un exercice du même
+  // n'est pas lui-même à 0. Une descente freinée passe après toute autre version (ses reps ne se dosent pas), jamais un exercice que le coach ne met pas d'office (`qui`, `pasDOffice`).
+  // `o` : `{ hors(slug), exclus(slug), qui, tenus: { slug: n }, sansEchelle }`. Sans rien dans l'échelle et si `sansEchelle` : un exercice du même
   // mouvement déjà TENU, sinon le premier de `REMPLACANTS_A_ZERO`. Rend `{ slug, origine: 'echelle' | 'tenu' | 'reglable' | 'facile' }` ou `null`.
   //
   // `REMPLACANTS_A_ZERO` — une liste RELUE, par mouvement : « on règle la charge » ne veut pas dire « plus facile » (un squat avec haltère est plus dur que le squat
@@ -2583,7 +2635,7 @@
     var x = o || {}, tenus = x.tenus || {}, E = echelleDe(e), voie = voieDe(e);
     var possible = function (f) {
       return !!f && f.slug !== slug && f.charge !== 'ajoutee' && !(typeof x.hors === 'function' && x.hors(f.slug)) &&
-        !(typeof x.exclus === 'function' && x.exclus(f.slug)) && !(x.sansNegative === true && estUneNegative(f.slug));
+        !(typeof x.exclus === 'function' && x.exclus(f.slug)) && !pasDOffice(f.slug, x.qui, f, tenus[f.slug] > 0);
     };
     var tenu = function (f) { return tenus[f.slug] > 0 ? 0 : 1; };
     if (E !== null) {
@@ -2657,11 +2709,14 @@
     if (e.charge === 'assistance' && stricte && stricte.echelle_rang > e.echelle_rang) {
       cible = [stricte]; type = 'sans_aide';
     } else {
-      var plus = marches.filter(function (x) { return x.echelle_rang > e.echelle_rang; })
-        .map(function (x) { return x.echelle_rang; });
+      // 26/12/2026 — `o.qui` : une marche que le coach ne met pas d'office pour elle se passe, la suivante prend sa place (des pompes aux genoux aux pompes, sans la descente seule) ;
+      // jamais jusqu'à une habileté, dont la marche passée était la préparation.
+      var auDessus = marches.filter(function (x) { return x.echelle_rang > e.echelle_rang; });
+      var plus = auDessus.filter(function (x) { return !pasDOffice(x.slug, o && o.qui, x, !!(o && o.fait && o.fait(x.slug))); }).map(function (x) { return x.echelle_rang; });
       if (!plus.length) return null;
       var r = Math.min.apply(null, plus);
-      cible = marches.filter(function (x) { return x.echelle_rang === r; }).sort(parSlug);
+      cible = marches.filter(function (x) { return x.echelle_rang === r && !pasDOffice(x.slug, o && o.qui, x, !!(o && o.fait && o.fait(x.slug))); }).sort(parSlug);
+      if (auDessus.some(function (x) { return x.echelle_rang < r; }) && !cible.some(estDeForce)) return null;
       // une aide au même rang que la marche stricte (le muscle-up à l'élastique, à côté du négatif) n'est pas ce qui vient après une marche sans aide
       if (cible.some(function (x) { return x.charge !== 'assistance'; })) cible = cible.filter(function (x) { return x.charge !== 'assistance'; });
       var manque = manqueDansLAutreVoie(toutes, e, cible, o && o.fait);
@@ -4088,7 +4143,7 @@
   //   · `sous` (« d'après 73,5 kg × 8 »), `quand` (« le 1er oct. » : date absolue, l'année hors de celle de `aujourdhui`), `dit`.
   // Les mots ne s'écrivent QU'ICI (`MOTS_DE_FORCE`) : la garde (NOTIONS) refuse un « Force estimée » ou un « au moins » recopiés ailleurs.
   var MOTS_DE_FORCE = Object.freeze({ force: 'Force estimée', mesure: 'Max mesuré', parSeance: 'Force estimée par séance', devant: 'au moins',
-                                  ordinaire: 'ce que tu fais d\u2019ordinaire', meilleur: 'Ton meilleur jour' });
+                                  ordinaire: 'ce que je fais d\u2019ordinaire', meilleur: 'Mon meilleur jour' });
   function libelleDeForce(f, aujourdhui) {
     if (!f || f.valeur === null || f.valeur === undefined || f.valeur === '' || !isFinite(Number(f.valeur))) return null;
     var mode = f.mesure === true || f.mode === 'mesure' ? 'mesure' : f.mode === 'plancher' ? 'plancher' : 'projection';
@@ -5118,7 +5173,7 @@
     SPECIALITES: SPECIALITES, estUneBarreDuProgramme: estUneBarreDuProgramme,
     specialiteDe: specialiteDe,
     suiteDeLAnnee: suiteDeLAnnee,
-    REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
+    REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, PROPRIETES: PROPRIETES, RELAIS: RELAIS, proprietesDe: proprietesDe, pasDOffice: pasDOffice, listePourElle: listePourElle, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,

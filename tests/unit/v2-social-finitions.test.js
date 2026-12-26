@@ -24,7 +24,7 @@ describe('les commentaires, ouverts puis fermés', () => {
     return { bac, vue: o.vue() };
   }
   test('depuis l’Activité : un vrai titre, jamais « undefined »', () => {
-    expect(ouvrir({ session_id: 's1', titre: 'Haut A', mienne: true }, null, []).vue.titre).toBe('Ta séance · Haut A');
+    expect(ouvrir({ session_id: 's1', titre: 'Haut A', mienne: true }, null, []).vue.titre).toBe('Ma séance · Haut A');
     expect(ouvrir({ session_id: 's1', titre: null, mienne: false }, null, []).vue.titre).toBe('Séance');
     expect(ouvrir({ session_id: 's1', pseudo: 'leo', titre: 'Bas B' }, null, []).vue.titre).toBe('leo · Bas B');
   });

@@ -686,7 +686,7 @@ const NOTIONS = [
     raison: 'aucun écran ne lit le palier brut : les faits passent par `Modele`, les mots du ' +
       'coach par la consigne. La page et Progression l’appelaient chacune à part.' },
   { notion: 'la série de travail (le type, `travail` quand il manque)', pr: 'PR 6',
-    module: 'modele.js', fonction: 'estTravail', lecteurs: ['seance.js', 'semaine.js', 'plan.js', 'app.js', 'bilan.js', 'faits.js', 'routines.js', 'jeu.js', 'generateur.js', 'reserve.js', 'bilans.js', 'deraille.js', 'objectif.js', 'moteur.js', 'equilibres.js', 'tours.js', 'partage-image.js', 'priorite.js'],
+    module: 'modele.js', fonction: 'estTravail', lecteurs: ['journal-seances.js', 'seance.js', 'semaine.js', 'plan.js', 'app.js', 'bilan.js', 'faits.js', 'routines.js', 'jeu.js', 'generateur.js', 'reserve.js', 'bilans.js', 'deraille.js', 'objectif.js', 'moteur.js', 'equilibres.js', 'tours.js', 'partage-image.js', 'priorite.js'],
     motif: /\.\s*estTravail\s*\(/g,
     par: ['exercicesFaits', 'tableParReps', 'construireBlocs'],
     interditAilleurs: { motif: /type_serie\s*[!=]==?\s*(['"])travail\1|typeDe\([^()]*\)\s*[!=]==?\s*(['"])travail\2|\|\|\s*(['"])travail\3\s*\)\s*[!=]==?/,
@@ -1063,11 +1063,15 @@ const NOTIONS = [
   { notion: 'le débutant (« Moins d’un an » d’ancienneté)', pr: '111-U1',
     module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js', 'construction.js', 'questionnaire.js'],
     // questionnaire.js : la table des questions à reposer (24/12/2026) ne propose pas d'enchaîner des exercices à un débutant.
-    parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer', 'neVeuxPas'], 'construction.js': ['repereBas'] },
+    parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer'], 'construction.js': ['repereBas'] },
     interditAilleurs: { motif: /(['"])moins_1_an\1\s*[;)]|===\s*(['"])moins_1_an\2/,
       raison: 'le débutant écrit en dur (« moins_1_an » comparé ou posé seul) : passer par `Profil.estDebutant`' },
     raison: 'la semaine qui déraille et la dégressive proposée (MOTEUR §14, jamais pour un débutant) lisent la même ' +
       'règle ; 124 (audit du 16/10/2026, 01 #14) : le générateur (60-6) la lit aussi — sa copie est retirée.' },
+  { notion: 'ce que le coach ne met pas d’office, selon la personne (26/12/2026)', pr: 'correctif 26/12/2026',
+    module: 'modele.js', fonction: 'pasDOffice', lecteurs: ['app.js', 'generateur.js'],
+    parAilleurs: { 'app.js': ['remplacantsDesEntrees', 'remplacantDeLaFiche', 'frereAuxHalteres'], 'generateur.js': ['proposableDOffice', 'rangDuRemplacant', 'departDeCalisthenie', 'marcheDeLaPersonne'] },
+    raison: 'une seule règle pour tous les endroits où le coach choisit un exercice ; aucune liste d’exercices par type de personne ailleurs.' },
   { notion: 'les écarts d’une séance avec une routine (§6.3, et « Mettre à jour » depuis une séance)', pr: '52-U1',
     module: 'seance.js', fonction: 'ecartsRoutine', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['rendreFeuilleFin', 'apercuMiseAJour'] },
@@ -1928,7 +1932,7 @@ const NOTIONS = [
       'relecture de la semaine (`generateur.js`, `historique`) les lit pour la barre en retard, sans copie.' },
   // ── 66B — LES GESTES DE LA RELECTURE : une règle chacun, dans routines.js ──
   { notion: 'le retrait de séries d’une proposition de sèche (les dernières séries de travail, jusqu’à `a`)', pr: '66-U2',
-    module: 'routines.js', fonction: 'retraitDeSeries', lecteurs: ['app.js', 'priorite.js'],
+    module: 'routines.js', fonction: 'retraitDeSeries', lecteurs: ['journal-seances.js', 'app.js', 'priorite.js'],
     parAilleurs: { 'app.js': ['ouiDeRelecture'] },
     raison: 'QUESTIONNAIRE §5 ter.4 bis (66B) : quel exercice, quelles séries (les dernières de travail, jamais une ' +
       'chauffe), et quand la routine ne correspond plus — une règle pure ; l’écran pose ce qu’elle rend, il ne retire rien.' },
@@ -2247,7 +2251,7 @@ const NOTIONS = [
     raison: '15/12/2026 : un remplaçant sans zone retombait sur la déduction de son historique (hack squat en 9-12 dans un bloc Lourd) ; ' +
       'UNE fonction décide, l’app lui donne les faits (frère, isolation, poids du corps, barre, correction) et pose le résultat dans `zone_plan`.' },
   { notion: 'la zone qu’une habitude de reps range (le rangement, §9.1.2)', pr: 'correctif 12/12/2026',
-    module: 'moteur.js', fonction: 'zoneDe', lecteurs: ['app.js', 'comment-decide.js', 'generateur.js', 'priorite.js'],
+    module: 'moteur.js', fonction: 'zoneDe', lecteurs: ['journal-seances.js', 'app.js', 'comment-decide.js', 'generateur.js', 'priorite.js'],
     raison: '26/12/2026 (« Un autre sport à côté ») : une ligne dont les reps baissent reprend la zone de ses nouvelles reps. 12/12/2026 : la zone écrite sur une ligne de routine par le programme construit (`deduiteDuProgramme`) est celle que le rangement ' +
       'donne aux reps de la ligne (hors Lourd et Mix) ; aucune seconde table de reps → zone n’est écrite ailleurs. 24/12/2026 : le générateur y lit la zone des ' +
       'barres en 3 × 5 du débutant qui monte par séance (`pourDebutant`).' },
@@ -2801,7 +2805,7 @@ const NOTIONS = [
     raison: 'B : les routines se regroupent par (exercice, rôle) ; le décompte et sa relecture lisent la même définition, par rapport au ' +
       'premier et au dernier exercice de volume (`estFinition`).' },
   { notion: 'la signature de ce qu’un geste a écrit dans une routine (« Annuler » ne touche qu’une routine inchangée)', pr: 'correctif 16/11/2026',
-    module: 'routines.js', fonction: 'signatureDesExercices', lecteurs: ['app.js', 'priorite.js'],
+    module: 'routines.js', fonction: 'signatureDesExercices', lecteurs: ['journal-seances.js', 'app.js', 'priorite.js'],
     parAilleurs: { 'app.js': ['ecrireDesRoutines'] },
     raison: 'I219 : « Annuler » réécrivait la routine d’avant même modifiée depuis ailleurs.' },
   // 16/11/2026 — « Le coach te dit » sur l'accueil (I214, I215) : UNE fonction choisit la carte ; l'écran lit.
@@ -4800,6 +4804,17 @@ describe('I251 — « Au max » n’existe plus dans v2/js', () => {
     const html = fs.readFileSync(path.join(__dirname, '../../v2/index.html'), 'utf8');
     if (/\bau max\b/i.test(html)) trouves.push('index.html');
     expect(trouves).toEqual([]);
+  });
+});
+
+// 26/12/2026 — trois gestes assemblaient chacun à la main les journaux des autres ; en oublier un perdait des séries.
+describe('le journal des séances changées ne se lit et ne s’écrit que dans `journal-seances.js`', () => {
+  test('aucun `ops` ailleurs, sauf celui qu’écrit la création du programme (`Priorite.journalDuProgramme`)', () => {
+    const dossier = path.join(__dirname, '../../v2/js'), trouves = [];
+    fs.readdirSync(dossier).filter((f) => /\.js$/.test(f) && f !== 'journal-seances.js').forEach((f) => {
+      fs.readFileSync(path.join(dossier, f), 'utf8').split('\n').filter((l) => !/^\s*\/\//.test(l)).forEach((l) => { if (/\.ops\b|\bops:/.test(l)) trouves.push(f + ' : ' + l.trim().slice(0, 40)); });
+    });
+    expect(trouves).toEqual(['priorite.js : if (ops.length) etat[z] = { le: f.jour, ']);
   });
 });
 

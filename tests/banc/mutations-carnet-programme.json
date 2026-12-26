@@ -12,7 +12,7 @@
  {
   "nom": "carnet-le-coach-te-dit",
   "fichier": "v2/js/app.js",
-  "ancien": "echellesSeules ? 'Tes échelles' : 'Le coach te dit'",
+  "ancien": "echellesSeules ? 'Mes échelles' : carnet ? 'Mon carnet' : 'Le coach te dit'",
   "nouveau": "'Le coach te dit'",
   "banc": "seance",
   "sections": [

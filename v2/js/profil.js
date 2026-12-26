@@ -236,7 +236,7 @@
     if (intention === 'entretien') return null;
     var cle = rythmeDe(profil);
     return {
-      titre: 'TON RYTHME',
+      titre: 'MON RYTHME',
       segment: {
         options: RYTHMES,
         valeur: cle,
@@ -569,6 +569,12 @@
     return racine.THMoteur.plusDe65Ans(age((profil || {}).date_naissance, aujourdhui));
   }
 
+  // 26/12/2026 — ce que `Modele.pasDOffice` lit de la personne : débutant, 65 ans et plus, un but qui travaille des figures. `p` : un profil, ou l'entrée du générateur (`plus65` déjà lu).
+  function quiPourLeCoach(p, aujourdhui) {
+    var x = p || {};
+    return { debutant: estDebutant(x), plus65: x.plus65 === true || (!!x.date_naissance && plus65DuProfil(x, aujourdhui || new Date()) === true), habiletes: racine.THModele.specialiteDe(x.objectif).habiletes === true };
+  }
+
   // « Depuis le 29 sept. » : la date de la dernière déclaration, au format de
   // la voix (`THModele.quand` sans référence : toujours la date, jamais
   // « mardi » — la ligne se relit des semaines plus tard).
@@ -728,7 +734,7 @@
     var p = profil || {};
     var valeur = PHASES_EN_BASE.indexOf(p.phase) >= 0 ? p.phase : 'inconnue';
     return {
-      titre: 'TA PHASE',
+      titre: 'MA PHASE',
       aide: 'Ce que tu vises en ce moment. Je l’enregistre avec chaque séance.',
       segment: {
         options: PHASES,
@@ -841,27 +847,27 @@
   // source que le profil d'un ami ; SOCIAL-V1 §1) et jamais recopié ; plus la liste de ce qui ne part JAMAIS. Lecture seule, rien n'est écrit.
   // `ctx` : `comptePrive` (la colonne, `comptePrive(profil)`), `apercuInconnus` (`apercuInconnusDe(profil)`, le réglage que lit Découvrir), `jeu` (le jeu est visible : le niveau se montre). `S` : le module social.
   var FACETTES_DU_PROFIL = [
-    { texte: 'Ton pseudo et ton blason', voit: function () { return true; } },
-    { texte: function (c) { return 'Tes séances partagées, dans Découvrir : ' + apercuInconnusEnMots(c.apercuInconnus); },
+    { texte: 'Mon pseudo et mon blason', voit: function () { return true; } },
+    { texte: function (c) { return 'Mes séances partagées, dans Découvrir : ' + apercuInconnusEnMots(c.apercuInconnus); },
       voit: function (S, c, ctx) { return !ctx.comptePrive && c === S.INCONNU; } },
-    { texte: 'Ta bio', voit: function (S, c) { return S.voitLeCalendrier(c); } },
-    { texte: 'Ton niveau du jeu', jeu: true, voit: function (S, c) { return S.voitLeCalendrier(c); } },
-    { texte: 'Le fil de tes séances : titre, date, records avec leur charge, tonnage', voit: function (S, c) { return S.voitLeCalendrier(c); } },
-    { texte: 'Ton calendrier : les jours, un résumé au toucher', voit: function (S, c) { return S.voitLeCalendrier(c); } },
-    { texte: 'Le détail de tes séances : exercices, séries, charges', voit: function (S, c) { return S.voitLeDetail(c); } }
+    { texte: 'Ma bio', voit: function (S, c) { return S.voitLeCalendrier(c); } },
+    { texte: 'Mon niveau du jeu', jeu: true, voit: function (S, c) { return S.voitLeCalendrier(c); } },
+    { texte: 'Le fil de mes séances : titre, date, records avec leur charge, tonnage', voit: function (S, c) { return S.voitLeCalendrier(c); } },
+    { texte: 'Mon calendrier : les jours, un résumé au toucher', voit: function (S, c) { return S.voitLeCalendrier(c); } },
+    { texte: 'Le détail de mes séances : exercices, séries, charges', voit: function (S, c) { return S.voitLeDetail(c); } }
   ];
   var JAMAIS_VISIBLE = [
-    'Ton poids, tes mensurations et tes photos',
-    'Tes statistiques et tes bilans',
-    'Tes notes et ton ressenti',
+    'Mon poids, mes mensurations et mes photos',
+    'Mes statistiques et mes bilans',
+    'Mes notes et mon ressenti',
     'Les réglages du coach'
   ];
   function apercuDeMonProfil(ctx, S) {
     var c = ctx || {};
     var cercles = [
-      { cle: 'inconnu', titre: 'Quelqu’un qui ne te suit pas', cercle: S.INCONNU },
+      { cle: 'inconnu', titre: 'Quelqu’un qui ne me suit pas', cercle: S.INCONNU },
       { cle: 'suivi', titre: 'Un abonné accepté', cercle: S.SUIVI },
-      { cle: 'mutuel', titre: 'Un abonné que tu suis aussi', cercle: S.MUTUEL }
+      { cle: 'mutuel', titre: 'Un abonné que je suis aussi', cercle: S.MUTUEL }
     ].map(function (x) {
       return { cle: x.cle, titre: x.titre, voit: FACETTES_DU_PROFIL.filter(function (f) {
         return (!f.jeu || c.jeu) && f.voit(S, x.cercle, c);
@@ -1416,12 +1422,12 @@
   // Le nom d'une colonne, comme le Profil la montre ; une colonne sans ligne au Profil : « un réglage ».
   var LIBELLES_COLONNES = {
     username: 'Pseudo', bio: 'Bio', sexe: 'Sexe', taille_cm: 'Taille', date_naissance: 'Date de naissance',
-    anciennete: 'Ancienneté', intention: 'Progresser ou carnet', rythme_progression: 'Ton rythme', phase: 'Ta phase',
-    phase_depuis: 'Ta phase', lest_reponse: 'Lest', materiel: 'Matériel', seances_par_semaine: 'Séances par semaine',
-    duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Ta priorité', temps_reponse: 'Ton temps',
-    historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
-    exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle', reglages_exercices: 'Ton matériel par exercice',
-    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', bilan_corps: 'Ton corps dans le bilan', volume_programme: 'Ta façon de travailler', apercu_inconnus: 'Ce que voient les inconnus', format_semaine: 'Ton format de semaine', isolations_en_plus: 'Des exercices en plus', supersets: 'Enchaîner des exercices', figure_visee: 'Ta figure visée'
+    anciennete: 'Ancienneté', intention: 'Progresser ou carnet', rythme_progression: 'Mon rythme', phase: 'Ma phase',
+    phase_depuis: 'Ma phase', lest_reponse: 'Lest', materiel: 'Matériel', seances_par_semaine: 'Séances par semaine',
+    duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Ma priorité', temps_reponse: 'Mon temps',
+    historique_declare: 'Historique', programme_choix: 'Mon programme', zones_raides: 'Zones raides',
+    exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle', reglages_exercices: 'Mon matériel par exercice',
+    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à mes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ma semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Mes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Mon Winter Arc', bilan_corps: 'Mon corps dans le bilan', volume_programme: 'Ma façon de travailler', apercu_inconnus: 'Ce que voient les inconnus', format_semaine: 'Mon format de semaine', isolations_en_plus: 'Des exercices en plus', supersets: 'Enchaîner des exercices', figure_visee: 'Ma figure visée'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
   function phraseRefusProfil(colonnes) {
@@ -2001,10 +2007,10 @@
   // la feuille de la ligne (`objectif`, `priorites`, `temps_reponse`) : le voile vit chez l'appelant.
   // `sousPriorite` (25/12/2026) : ce que l'app sait de la priorité choisie (« Tes séances n'ont pas changé »), ou `null`.
   function sectionBut(profil, ouvrir, sousPriorite) {
-    var p = profil || {}, priorite = { libelle: 'Ta priorité', valeur: resumeDesPriorites(p.priorites), surChoix: function () { ouvrir('priorites'); } };
+    var p = profil || {}, priorite = { libelle: 'Ma priorité', valeur: resumeDesPriorites(p.priorites), surChoix: function () { ouvrir('priorites'); } };
     if (sousPriorite) priorite.sous = sousPriorite;
     return {
-      titre: 'TON BUT',
+      titre: 'MON BUT',
       lignes: [
         { libelle: 'But d’entraînement', valeur: libelleDe(OBJECTIFS, p.objectif),
           surChoix: function () { ouvrir('objectif'); } },
@@ -2118,7 +2124,7 @@
 
   // La ligne « Ton temps », sous la durée d'une séance (« Ta semaine »).
   function ligneTemps(profil, ouvrir) {
-    return { libelle: 'Ton temps', valeur: libelleDe(TEMPS_REPONSES, (profil || {}).temps_reponse),
+    return { libelle: 'Mon temps', valeur: libelleDe(TEMPS_REPONSES, (profil || {}).temps_reponse),
              surChoix: function () { ouvrir('temps_reponse'); } };
   }
 
@@ -2380,7 +2386,7 @@
   var LIGNES_MATERIEL = {
     disques: { titre: 'Mes disques', multiple: true,
       aide: 'Touche un disque que ta salle n’a pas pour le griser. Le plus petit qui reste donne le cran de ta barre ; sans réponse, je suppose 1,25 kg.' },
-    barre_kg: { titre: 'Ta barre', unite: 'kg',
+    barre_kg: { titre: 'Ma barre', unite: 'kg',
       aide: 'Le poids de la barre sert à la feuille « Disques » ; 20 kg sans réponse.' },
     barre_traction: { titre: 'Une barre de traction',
       aide: 'Sans barre de traction, je ne te propose ni tractions ni exercices suspendus.' }
@@ -3179,7 +3185,7 @@
     rythmeDe: rythmeDe, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
-    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
+    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, quiPourLeCoach: quiPourLeCoach, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,

@@ -239,7 +239,7 @@ describe('la collection', () => {
     // 25/12/2026 — la tuile « Niveau » du Profil le dit aussi, dès le premier écran.
     expect(ouvrir().api.motDeLaTuileNiveau()).toBe('4 cartes à retourner');
     expect(app({ local: { insolites: [ligne('bof')] } }).api.motDeLaTuileNiveau()).toBe('1 carte à retourner');
-    expect(app({ local: { insolites: [ligne('bof', true)] } }).api.motDeLaTuileNiveau()).toBe('Ton niveau, tes succès');
+    expect(app({ local: { insolites: [ligne('bof', true)] } }).api.motDeLaTuileNiveau()).toBe('Mon niveau, mes succès');
     expect(app({ local: { insolites: [ligne('bof', true)], insolitesLus: true, sallesPerso: [] }, corpus: () => ({ catalogue: () => ({}) }) }).api.motDeLaPorteInsolites()).toBe('1 sur 35');   // pas de catalogue : tout
     expect(app({ local: { insolites: [ligne('titre_lourde'), ligne('bof')] } }).api.motDeLaPorteTitres(ETAT)).toBe('1 nouveau');
     expect(app({ local: { insolites: [ligne('titre_lourde'), ligne('titre_reps')] } }).api.motDeLaPorteTitres(ETAT)).toBe('2 nouveaux');
@@ -368,7 +368,7 @@ describe('les titres', () => {
     const choisir = (n) => { const i = a.ecran('jeu-titres').querySelectorAll('input')[n]; i.checked = true; i.dispatchEvent(new Event('change')); };
     choisir(1);
     expect(a.publies).toEqual([{ titre_actif: 'titre_reps' }, { jeu_niveau: 83, jeu_titre: 'titre_reps' }]);
-    expect(lire(a.ecran('jeu-titres').querySelector('.in-amis'))).toBe('Ce que tes amis lisent83nomNiveau 83 · Gratte-rep');
+    expect(lire(a.ecran('jeu-titres').querySelector('.in-amis'))).toBe('Ce que mes amis lisent83nomNiveau 83 · Gratte-rep');
     expect(ecran(a).slice(0, 2)).toEqual(['Polyvalent | Le titre de ton niveau. Il change tout seul.', 'Gratte-rep | ' + M.DITS_DES_TYPES.reps.phrase + ' ●']);
     expect(document.activeElement).toBe(a.ecran('jeu-titres').querySelectorAll('input')[1]);
     expect(a.api.nomDuTitrePorte(ETAT)).toBe('Gratte-rep');

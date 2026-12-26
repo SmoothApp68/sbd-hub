@@ -164,7 +164,7 @@
   // LES MOTS DE LA PAGE « À propos de ton coach » (Profil › À propos), écrits ici et nulle part ailleurs : le coach explique son pari, dit ce qu'il ne
   // compte pas (le compte et la liste s'accordent), et se tait d'un compte vide — jamais « 0 sur 0 », jamais un « bravo ».
   var PARIS_DU_COACH = {
-    titre: 'À propos de ton coach',
+    titre: 'À propos de mon coach',
     intro: 'Chaque charge que je te propose est un pari. Je le vérifie quand tu valides la série, et je le garde ici.',
     ceQueJeCompte: 'Un pari est tenu quand tu fais au moins ce que j\u2019avais prévu pour la série. Les paris d\u2019une semaine de décharge, ' +
       'ou d\u2019une séance volontairement plus légère après un zéro, ne sont pas des vérifications : je ne les compte pas.',

@@ -209,7 +209,7 @@ describe('I18 — les violations forgées sont attrapées', () => {
   });
 });
 
-describe('Profil — « TA PHASE »', () => {
+describe('Profil — « MA PHASE »', () => {
   const MAINTENANT = () => new Date('2026-09-30T08:15:00.000Z');
   const cible = () => { const n = document.createElement('div'); document.body.appendChild(n); return n; };
   const vue = (sec) => ({ kpis: [], sections: [sec], surQuitter: () => {}, surSupprimer: () => {} });
@@ -287,10 +287,10 @@ describe('Profil — « TA PHASE »', () => {
   // section s'écrit par `ecrireProfil` (local d'abord, puis la file du profil),
   // et la phase du plan est GELÉE pour la séance. Le branchement de bout en
   // bout (profil → paris de la séance) est au banc, section [U11].
-  test('GARDE — la section « TA PHASE » écrit par `ecrireProfil`', () => {
+  test('GARDE — la section « MA PHASE » écrit par `ecrireProfil`', () => {
     const { profilEcran } = require('./aide-profil-ecran.js');
     const e = profilEcran({ phase: 'maintien' });
-    const phase = e.section('TA PHASE');
+    const phase = e.section('MA PHASE');
     expect(phase).not.toBe(null);
     expect(phase.segment.valeur).toBe('maintien');
     phase.segment.surChoix('seche');

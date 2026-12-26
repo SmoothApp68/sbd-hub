@@ -68,11 +68,11 @@ describe('201 — Profil › Les mots du coach', () => {
     const sec = r.section('LES MOTS DU COACH');
     expect(sec).toBeTruthy();
     expect(sec.groupe).toBe('À propos');   // 213 : « Les mots du coach » rejoint « À propos »
-    // 23/12/2026 (maquette validée) : les mots, puis « Comment ton coach décide », puis le compte de ses paris.
-    expect(sec.lignes.map((l) => l.libelle)).toEqual(['Les mots du coach', 'Comment ton coach décide', 'À propos de ton coach']);
+    // 23/12/2026 (maquette validée) : les mots, puis « Comment mon coach décide », puis le compte de ses paris.
+    expect(sec.lignes.map((l) => l.libelle)).toEqual(['Les mots du coach', 'Comment mon coach décide', 'À propos de mon coach']);
     expect(sec.lignes[0].sous).toBe(M.lexique().length + ' mots, une phrase chacun');
   });
-  test('la ligne « À propos de ton coach » : la valeur est LUE (faits.parisDuCoach), sans pari le nom seul', () => {
+  test('la ligne « À propos de mon coach » : la valeur est LUE (faits.parisDuCoach), sans pari le nom seul', () => {
     const sans = profilEcran({ username: 'a' }).section('LES MOTS DU COACH').lignes[2];
     expect(sans.sansValeur).toBe(true);
     expect(sans.valeur).toBeUndefined();

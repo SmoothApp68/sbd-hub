@@ -77,7 +77,7 @@
 
   // Les feuilles du Profil qu'une puce ouvre : le libellé de la puce et son chemin.
   var FEUILLES = {
-    priorites: { libelle: 'Ta priorité', chemin: 'Profil › Ta priorité' },
+    priorites: { libelle: 'Ma priorité', chemin: 'Profil › Ma priorité' },
     duree: { libelle: 'Durée d’une séance', chemin: 'Profil › Durée d’une séance' },
     seances: { libelle: 'Séances par semaine', chemin: 'Profil › Séances par semaine' },
     objectif: { libelle: 'But d’entraînement', chemin: 'Profil › But d’entraînement' },

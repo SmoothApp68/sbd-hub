@@ -194,7 +194,7 @@
   }
   function motsDuReglage(slug) {
     var f = ficheDe(slug);
-    return { invite: 'Note ton réglage' + (f && f.note ? ' (' + f.note + ')' : ''), titre: 'Ton réglage',
+    return { invite: 'Noter mon réglage' + (f && f.note ? ' (' + f.note + ')' : ''), titre: 'Mon réglage',
       aide: 'Tel qu’il est écrit sur la machine, par exemple « cran 4 ». Tu le retrouves ici à chaque fois.' };
   }
 
@@ -240,6 +240,11 @@
     rowing_inverse: 'Sous une barre basse, tu tires ta poitrine vers elle.',
     traction_negative: 'Tu pars du haut de la barre et tu descends lentement.',
     dips_negatif: 'Entre deux barres, tu pars du haut et tu descends lentement.',
+    developpe_militaire_haltere: 'Debout, tu pousses deux haltères au-dessus de ta tête.',
+    fente_arriere: 'Tu recules un pied, tu plies les jambes et tu reviens.',
+    tractions_elastique: 'Un élastique te porte en partie : tu montes le menton au-dessus de la barre.',
+    dips_torse_assiste: 'Une machine te porte en partie : entre deux barres, tu descends et tu remontes.',
+    dips_torse_elastique: 'Entre deux barres, un élastique sous les genoux t’aide à remonter.',
     split_squat_bulgare_poids_du_corps: 'Un pied derrière toi sur un banc, tu plies la jambe de devant.',
     split_squat_bulgare: 'Un pied derrière toi sur un banc, un haltère dans chaque main, tu plies la jambe de devant.',
     developpe_couche_haltere: 'Sur un banc, tu pousses deux haltères au-dessus de ta poitrine.',
@@ -266,7 +271,7 @@
     l_sit_pieds_sol: 'Au sol, jambes tendues, tu pousses sur les mains pour décoller les fesses. Les talons restent posés.'
   };
   function gesteEnMots(slug) { return possede(GESTES, slug) ? GESTES[slug] : null; }
-  var LIEN_PREMIERE = 'Ta première séance, comment ça se passe';
+  var LIEN_PREMIERE = 'Ma première séance, comment ça se passe';
   // Au-delà de ce nombre d'exercices, on dit qu'on peut s'arrêter là : une convention, pas une règle prouvée. En dessous, on dit seulement que rien n'est perdu.
   var ASSEZ_POUR_UNE_PREMIERE = 4;
   // `o` : { debutant, enSalle, dejaVenu (au moins une séance dans l'historique), duree (la phrase de la carte, ou `null`), exercices: [{ slug, nom }] }. `null` : rien à montrer.
@@ -275,12 +280,12 @@
     if (!ex.length || o.debutant !== true || o.enSalle !== true || o.dejaVenu !== false) return null;
     var machines = ex.some(function (e) { return ficheDe(e.slug) !== null; });
     return {
-      lien: LIEN_PREMIERE, titre: 'Ta première séance', duree: o.duree ? o.duree + ', sans compter le vestiaire ni la marche.' : null,
+      lien: LIEN_PREMIERE, titre: 'Ma première séance', duree: o.duree ? o.duree + ', sans compter le vestiaire ni la marche.' : null,
       blocs: [
         { titre: 'Dans ton sac', texte: 'Tenue de sport, baskets propres, serviette, cadenas, gourde.' },
         { titre: 'En arrivant', texte: 'Vestiaire, puis 5 minutes de marche sur un tapis, le temps de repérer ' + (machines ? 'tes machines.' : 'les lieux.') }
       ],
-      titreExercices: 'Tes exercices',
+      titreExercices: 'Mes exercices',
       exercices: ex.map(function (e) { return { slug: e.slug, nom: e.nom, image: imageDe(e.slug), geste: gesteEnMots(e.slug) }; }),
       fin: ex.length > ASSEZ_POUR_UNE_PREMIERE ? 'Tu peux t’arrêter après ' + racine.THModele.enLettres(ASSEZ_POUR_UNE_PREMIERE) + ' exercices : touche «\u00a0Terminer\u00a0», ce que tu as fait est gardé.' : 'Tu peux t’arrêter avant la fin : touche «\u00a0Terminer\u00a0», ce que tu as fait est gardé.'
     };

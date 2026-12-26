@@ -33899,10 +33899,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null,
         douleur: false, occurrence: null, hors_calcul: false }));
     };
-    // Le soulevé : UNE séance, il y a 100 jours (plus de 84 : reprise longue) ; le squat : d'abord vieux aussi (110 et 103 jours).
+    // Le soulevé : UNE séance, il y a 100 jours (plus de 84 : reprise longue) ; le squat : d'abord vieux aussi (110 et 103 jours), à 180 kg × 5.
+    // ⚠️ DISCRIMINANT (26/12/2026, force du moment) : lus comme avant, ces 180 kg réglaient le pari sur 210 kg et le premier essai sur 192,5 kg.
     poserST(SDT, 'st-sdt-0', 100, [[140, 5]]);
-    poserST(SQ, 'st-sq-v0', 110, [[100, 5], [100, 5], [100, 5]]);
-    poserST(SQ, 'st-sq-v1', 103, [[100, 5], [100, 5], [100, 5]]);
+    poserST(SQ, 'st-sq-v0', 110, [[180, 5], [180, 5], [180, 5]]);
+    poserST(SQ, 'st-sq-v1', 103, [[180, 5], [180, 5], [180, 5]]);
     // La routine : le soulevé D'ABORD, puis le squat.
     ROUTINES.push({ id: 'r-st', nom: 'Semaine ST', note: null, archivee_a: null, created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [SDT, SQ].map((slug, k) => ({ id: 're-st-' + k, routine_id: 'r-st', exercise_slug: slug, rang: k, routine_sets: progr(3, 5),

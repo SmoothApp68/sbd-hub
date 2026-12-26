@@ -1912,12 +1912,12 @@ function ok(nom, cond, detail) {
         await rendu(page);
       };
       const valider = () => page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button')).filter((b) => b.textContent === 'Valider')[0].click());
-      await toucher('disques', '25 kg');   // 205 — un disque grisé : le 25 est absent (les 1, 0,5 et 0,25 le sont par défaut)
+      await toucher('disques', '15 kg');   // un disque allumé : le 15 est là (25, 15, 1, 0,5 et 0,25 sont supposés absents, 26/12/2026)
       await toucher('barre_kg', '15 kg');
       await toucher('barre_traction', 'Non');
       await valider();
       const ecrit = await attendreQue(page, () => !!bd.profils[B].ma_salle && String(bd.profils[B].ma_salle.disques_absents) === '25,1,0.5,0.25', 10000);
-      ok('DISCRIMINANT [205] — le 25 grisé, une barre de 15 kg et « Non » partent en base ([25, 1, 0,5, 0,25] ; 15 ; false)', ecrit && bd.profils[B].ma_salle.barre_kg === 15 && bd.profils[B].ma_salle.barre_traction === false,
+      ok('DISCRIMINANT [205] — le 15 allumé, une barre de 15 kg et « Non » partent en base ([25, 1, 0,5, 0,25] ; 15 ; false)', ecrit && bd.profils[B].ma_salle.barre_kg === 15 && bd.profils[B].ma_salle.barre_traction === false,
         JSON.stringify(bd.profils[B].ma_salle));
       await versLaLigne(page, 'Ma salle');
       const ligneP = await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne, #reglages-corps .p-ligne'))

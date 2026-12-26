@@ -16,19 +16,26 @@ rien. Aucun export lu ne porte l'indication : l'app ne peut pas le savoir sans d
 2. Sont concernés les exercices dont la charge est la paire (`Modele.chargeEstLaPaire`, le réglage de la personne compris), dans les séances qui entrent. Échauffements compris.
    Chaque exercice se décoche (« un seul ») ou se recoche.
 3. La question se tait si aucun de ces exercices n'entre, ou si la paire est nette : le couché aux haltères vaut au moins 70 % du couché à la barre fait à moins de 120 jours, dans la
-   première moitié des séances comme dans la seconde, sans aucun saut.
-4. « Ça dépend » : UNE date pour tout. L'app la propose quand au moins deux exercices doublent dans les mêmes 21 jours (médiane des trois séances d'après contre les trois d'avant, à reps
-   égales, × 1,8 ou plus, sans coupure de plus de 180 jours) ; à défaut, l'exercice qui double ; à défaut, elle la demande. Sont montrés à part : celui qui double à une autre date (la
-   sienne), et celui qui était déjà là des deux côtés sans bouger (gardé tel quel). Un exercice arrêté avant la date est doublé.
+   première moitié des séances comme dans la seconde, ses séances sans barre proche tiennent ce niveau, et aucun exercice aux haltères ne double.
+4. « Ça dépend » : UNE date pour tout. L'app la propose quand au moins deux exercices doublent dans les mêmes 21 jours (médiane des six séances d'après contre les six d'avant, à reps
+   égales, × 1,8 ou plus, sans coupure de plus de 180 jours) ET atteignent un niveau jamais vu avant : le retour d'une semaine allégée ou d'une coupure double aussi la charge, mais il
+   retrouve un niveau connu. À défaut, l'exercice qui double ; à défaut, elle la demande (un vrai jour, entre la première et la dernière séance). Sont montrés à part : celui qui double à une
+   autre date (dans les trois semaines, ou plus tard s'il n'avait pas bougé à la date commune), et celui qui était là des deux côtés sans bouger (gardé tel quel). Un exercice arrêté avant la
+   date est doublé ; un exercice commencé après ne l'est jamais.
 5. Un changement visible est écrit sous la troisième réponse, et rappelé si la personne répond autre chose. Il n'est jamais choisi à sa place.
 6. La réponse se garde au profil (`cartes_semaine.halteres_import` : `r`, `le`, `avant`, `exos`) avant le premier paquet, pour qu'un import coupé puis relancé ne mélange pas les deux façons
-   de noter. À l'import suivant, elle revient en une ligne, avec « Changer ». Elle est redemandée si un changement est apparu depuis, ou si le fichier montre une paire nette qu'elle doublerait.
+   de noter. À l'import suivant, elle revient en une ligne, avec un exemple (« 22 kg devient 44 kg ») et « Changer ».
+   Elle est redemandée si deux exercices ont bondi de 40 % depuis elle, ou si le fichier montre une paire nette qu'elle doublerait.
 7. Une séance déjà dans l'app n'est jamais réécrite.
 
 **Statut.** Les seuils viennent de cinq historiques réels (deux vrais changements, de × 1,96 à × 2,8 ; les plus fortes hausses ordinaires, × 1,71 ; couché haltères en paire, 0,72 à 1,0 du
 couché barre). C'est une convention : assez pour choisir ce qu'on montre, jamais pour décider.
 
-**Limites.** Un passage de la paire à un seul haltère n'est pas géré par « Ça dépend » (jamais vu). Les poulies à deux câbles ont le même doute : pas traité ici. Ceux qui ont déjà importé : à part,
+**Éprouvé.** 4 500 historiques tirés au hasard (débutants, coupures, semaines allégées, livres, reps de 5 à 20), une vérité connue. Un changement annoncé à tort : 3 sur 3 000. Un vrai
+changement : la date est exacte 1 143 fois sur 1 500, à une ou deux séances près 120 fois, fausse 86 fois (toujours une semaine allégée ou une coupure à cet endroit), et demandée 151 fois. C'est
+pourquoi la date se montre, se change, et n'est jamais appliquée sans la réponse.
+
+**Limites.** Un exercice repris très léger juste après la date (une coupure) reste « gardé tel quel » : la ligne le dit, elle se recoche. Un passage de la paire à un seul haltère n'est pas géré par « Ça dépend » (jamais vu). Les poulies à deux câbles ont le même doute : pas traité ici. Ceux qui ont déjà importé : à part,
 rien ne change pour eux.
 
 Tests : `tests/unit/v2-import-halteres.test.js`, `tests/banc/seance-ecran.js` (section `import-hevy`, contrôles IHAL), `tests/banc/mutations-import-halteres.json`.

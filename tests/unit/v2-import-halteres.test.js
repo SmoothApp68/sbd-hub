@@ -83,7 +83,8 @@ describe('qui voit la question', () => {
   });
   test('⚠️ « nette » se juge au début COMME à la fin : la moitié ancienne notée en un haltère, après une longue coupure, n’est pas nette', () => {
     const c = constat({ 'Couché haltères': Object.assign(suite(0, 28, 30), suite(300, 356, 61)), 'Couché barre': suite(0, 360, 80) });
-    expect(c.exos[0].sauts).toEqual([]);      // 270 jours sans l'exercice : l'écart ne date rien
+    expect(c.exos[0].sauts.map((x) => x.long)).toEqual([true]);      // 270 jours sans l'exercice : l'écart ne date rien, il laisse un doute
+    expect(I.planDesHalteres(c, { r: 'periode', exos: {} }).jour).toBeNull();
     expect(c.nette).toBe(false);
   });
   test('un changement groupé, ailleurs que sur le couché, empêche de dire « nette »', () => {
@@ -111,6 +112,51 @@ describe('le jour où la façon de noter change', () => {
     const l = lignes({ 'Couché haltères': Object.assign(suite(0, 42, 20), suite(42, 91, 36)) });
     l.forEach((x) => x.seance.exercices[0].series.forEach((s) => { s.reps = x.seance.debut_local < jour(42) ? 20 : 4; }));
     expect(I.constatDesHalteres(l, INDEX, OUTILS).exos[0].sauts).toEqual([]);
+  });
+});
+
+// Ce que le contradicteur a trouvé (26/12/2026) : 4 500 historiques tirés au hasard, une vérité connue. Les cas qui trompaient la première version.
+describe('ce qui ressemble à un changement, et n’en est pas un', () => {
+  const puis = (...l) => Object.assign({}, ...l);
+  test('⚠️ la paire toujours, et deux semaines allégées à moitié : ni changement, ni date', () => {
+    const allege = (k) => puis(suite(0, 56, k), suite(56, 70, k / 2), suite(70, 126, k));
+    const c = constat({ 'Couché haltères': allege(60), 'Militaire haltères': allege(40) });
+    expect(c.changement).toBeNull();
+    expect(I.planDesHalteres(c, { r: 'periode', exos: {} }).jour).toBeNull();
+    expect(I.vueDesHalteres(c, { r: 'deux', exos: {} }).alerte).toBeNull();
+  });
+  test('⚠️ un vrai changement, puis des semaines allégées des mois plus tard : la date reste la première', () => {
+    const change = (k) => puis(suite(0, 70, k / 2), suite(70, 196, k), suite(196, 210, k / 2), suite(210, 280, k));
+    const c = constat({ 'Couché haltères': change(60), 'Militaire haltères': change(40) });
+    expect(c.changement).toEqual({ jour: jour(70), exercices: 2 });
+    expect(facteur(c, { r: 'periode' })('developpe_couche_haltere', jour(105))).toBe(1);
+  });
+  test('⚠️ une reprise à moitié après une coupure : ni changement, ni date', () => {
+    const reprise = (k) => puis(suite(0, 70, k), suite(130, 151, k / 2), suite(151, 230, k));
+    expect(constat({ 'Couché haltères': reprise(60), 'Militaire haltères': reprise(40) }).changement).toBeNull();
+  });
+  test('⚠️ un exercice qui a déjà bougé à la date, puis double encore des mois après : ce second saut est un progrès', () => {
+    const c = constat({ 'Couché haltères': puis(suite(0, 70, 30), suite(70, 280, 60)), 'Militaire haltères': puis(suite(0, 70, 20), suite(70, 280, 40)),
+      'Oiseau haltères': puis(suite(0, 70, 7), suite(70, 196, 12), suite(196, 280, 24)) });
+    [null, jour(70)].forEach((avant) => {
+      const p = plan(c, { r: 'periode', avant }).oiseau_haltere;
+      expect([p.double, p.jusqua, p.aPart]).toEqual([true, jour(70), false]);
+    });
+  });
+  test('⚠️ commencé après la date, puis doublé : un progrès, jamais converti', () => {
+    const c = constat(puis(CHANGE, { 'Oiseau haltères': puis(suite(63, 119, 8), suite(119, 175, 16)) }));
+    expect(plan(c, { r: 'periode' }).oiseau_haltere).toBeUndefined();
+  });
+  test('⚠️ une réponse « ça dépend » gardée, un fichier tout en paire : rien ne se double, même si un exercice progresse d’un coup', () => {
+    const c = constat({ 'Couché haltères': suite(105, 400, 60), 'Oiseau haltères': puis(suite(105, 182, 10), suite(182, 400, 20)), 'Curl haltères': puis(suite(105, 301, 12), suite(301, 400, 24)) });
+    const g = { r: 'periode', le: jour(100), avant: jour(70) };
+    expect(I.planDesHalteres(c, Object.assign({ exos: {} }, g)).exos).toEqual([]);
+  });
+  test('⚠️ un seul exercice qui double suffit à ne plus dire « nette » ; une vieille période sans barre, à moitié, aussi', () => {
+    const barre = { 'Couché barre': suite(0, 420, 80) };
+    expect(constat(puis(barre, { 'Couché haltères': suite(0, 203, 60), 'Curl haltères': puis(suite(0, 98, 12), suite(98, 203, 24)) })).nette).toBe(false);
+    expect(constat({ 'Couché barre': suite(322, 420, 80), 'Couché haltères': puis(suite(0, 98, 30), suite(322, 420, 62)) }).nette).toBe(false);
+    expect(constat({ 'Couché barre': suite(322, 420, 80), 'Couché haltères': puis(suite(0, 98, 58), suite(322, 420, 62)) }).nette).toBe(true);
   });
 });
 
@@ -142,18 +188,23 @@ describe('ce que devient chaque exercice', () => {
     const p = plan(constat(CHANGE), { r: 'periode', avant: jour(35) });
     expect([p.developpe_couche_haltere.jusqua, p.developpe_couche_haltere.double, p.curl_biceps_haltere.jusqua]).toEqual([jour(35), true, jour(56)]);
   });
+  test('⚠️ une date se prend entre la première et la dernière séance : au clavier, le champ passe par l’an 0002', () => {
+    const c = constat({ 'Couché haltères': suite(0, 91, 22) });
+    expect(['0002-02-16', '2062-02-16', '', '2026-02-31', null, jour(-1), jour(85)].map((d) => I.dateDesHalteres(c, d))).toEqual([false, false, false, false, false, false, false]);
+    expect([jour(0), jour(42), jour(84)].map((d) => I.dateDesHalteres(c, d))).toEqual([true, true, true]);
+  });
   test('un seul exercice double : la personne dit avoir changé, sa date est proposée', () => {
     expect(I.planDesHalteres(constat({ 'Couché haltères': CHANGE['Couché haltères'] }), { r: 'periode', exos: {} }).jour).toBe(jour(42));
   });
   test('⚠️ rien ne double : la date se demande, le bouton attend ; ensuite, seul ce qui s’arrête avant est doublé d’office', () => {
     const c = constat({ 'Couché haltères': suite(0, 91, 22), 'Fentes haltères': suite(0, 28, 14) });
     expect(I.halteresRepondus(c, { r: 'periode', avant: null, exos: {} })).toBe(false);
-    expect(I.vueDesHalteres(c, { r: 'periode', avant: null, exos: {} }).date).toEqual({ jour: null, ouverte: true, libelle: 'Date du changement' });
+    expect(I.vueDesHalteres(c, { r: 'periode', avant: null, exos: {} }).date).toEqual({ jour: null, min: jour(0), max: jour(84), ouverte: true, libelle: 'Date du changement' });
     expect(I.halteresRepondus(c, { r: 'periode', avant: jour(42), exos: {} })).toBe(true);
     const p = plan(c, { r: 'periode', avant: jour(42) });
     expect([p.developpe_couche_haltere.double, p.fentes_haltere.double]).toEqual([false, true]);
   });
-  test('⚠️ un saut plus ancien, puis encore un doublement à la date commune : le premier était un progrès', () => {
+  test('⚠️ un saut plus ancien : un progrès, la date commune vaut pour lui', () => {
     const c = constat(Object.assign({}, CHANGE, { 'Rowing haltère': Object.assign(suite(-140, -70, 8), suite(-70, 42, 18), suite(42, 91, 36)) }));
     const p = plan(c, { r: 'periode' }).rowing_haltere;
     expect(c.exos.find((e) => e.slug === 'rowing_haltere').sauts.length).toBe(2);
@@ -199,12 +250,17 @@ describe('la réponse gardée, pour les imports suivants', () => {
     const e = I.etatDesHalteres(c(), null, { r: 'un', le: '2026-12-01', exos: { rowing_haltere: false } });
     expect([e.r, e.replie, I.halteresRepondus(c(), e)]).toEqual(['un', true, true]);
     expect([facteur(c(), e)('developpe_couche_haltere', jour(0)), facteur(c(), e)('rowing_haltere', jour(0))]).toEqual([2, 1]);
-    expect(I.vueDesHalteres(c(), e).replie).toBe('Un seul haltère, comme la dernière fois : tes kilos sont doublés.');
+    expect(I.vueDesHalteres(c(), e).replie).toMatch(/^Un seul haltère, comme la dernière fois\. Couché haltères : 22.kg devient 44.kg\.$/);
+    expect(I.vueDesHalteres(c(), I.etatDesHalteres(c(), null, { r: 'deux', le: '2026-12-01' })).replie).toBe('Les deux ensemble, comme la dernière fois. Rien à changer.');
   });
   test('⚠️ un changement apparu DEPUIS la réponse « un seul » : on redemande ; déjà visible ce jour-là : non', () => {
     const x = constat(CHANGE);
     expect(I.etatDesHalteres(x, null, { r: 'un', le: jour(10) }).r).toBeNull();
     expect(I.etatDesHalteres(x, null, { r: 'un', le: jour(90) }).r).toBe('un');
+    // Une seule séance après la réponse suffit à redemander ; un seul exercice qui progresse, non.
+    const une = (rowing) => constat({ 'Couché haltères': Object.assign(suite(0, 70, 22), { 70: 44 }), 'Rowing haltère': Object.assign(suite(0, 70, 24), { 70: rowing }) });
+    expect(I.etatDesHalteres(une(48), null, { r: 'un', le: jour(65) }).r).toBeNull();
+    expect(I.etatDesHalteres(une(26), null, { r: 'un', le: jour(65) }).r).toBe('un');
   });
   test('⚠️ une réponse gardée « un seul » contre un fichier où la paire est nette : on redemande, jamais un doublement en silence', () => {
     const x = constat({ 'Couché haltères': suite(0, 70, 61), 'Couché barre': suite(0, 70, 80) });

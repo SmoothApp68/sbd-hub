@@ -23650,9 +23650,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       /tes kilos doublent sur 3 exercices autour du 16 février 2026/.test(i2.texte) && nbE((await etat()).bouton) === nbE({ libelle: 'Importer 12 séances', actif: true }), nbE(i2));
     await page.click('#import-hevy .imp-h-exo[data-slug="eh-rowing"]');
     ok('[IHAL] (i) décoché, un exercice garde ses kilos', nbE((await halt()).lignes[3]) === nbE(['EH Rowing haltère', false, '24 kg']), nbE((await halt()).lignes));
-    await page.click('#import-hevy .imp-h-exo[data-slug="eh-rowing"]');
-    await aller('/profil/import');
-    await lireEH(csvEH(0, 12));
+    // Ce qui se décoche sous une réponse ne suit pas dans une autre : le couché, décoché ici, revient coché sous « ça dépend ».
+    await page.click('#import-hevy .imp-h-exo[data-slug="eh-couche"]');
     await page.click('#import-hevy .imp-halteres [data-cle="periode"]');
     const i3 = await halt();
     ok('[IHAL] (i) DISCRIMINANT — « ça dépend » : une date, et à part le curl (plus tard) et le rowing (gardé tel quel)',
@@ -23674,7 +23673,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await lireEH(csvEH(8, 13));
     const i4 = await halt();
     ok('[IHAL] (i) l’import suivant : la réponse gardée, repliée, avec « Changer » ; le bouton n’attend pas',
-      !!i4 && !i4.question && /^Un seul haltère avant le 16 février 2026, comme la dernière fois/.test(i4.texte) && /Changer$/.test(i4.texte) &&
+      !!i4 && !i4.question && /^Un seul haltère avant le 16 février 2026, les deux après, comme la dernière fois\. Rien à changer\./.test(i4.texte) && /Changer$/.test(i4.texte) &&
       nbE((await etat()).bouton) === nbE({ libelle: 'Importer 1 séance', actif: true }), nbE({ i4, b: (await etat()).bouton }));
     base.profiles[0].cartes_semaine = cartesAvantEH;
 

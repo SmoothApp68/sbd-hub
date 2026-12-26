@@ -13241,6 +13241,8 @@
       champ.appendChild(el('span', '', v.date.libelle));
       var jour = doc.createElement('input');
       jour.type = 'date';
+      jour.min = v.date.min;
+      jour.max = v.date.max;
       jour.value = v.date.jour || '';
       jour.addEventListener('change', function () { v.surDate(jour.value); });
       champ.appendChild(jour);

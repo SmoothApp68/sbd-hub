@@ -28372,11 +28372,11 @@
       var h = halteresDeLImport(imp, index), repondu = Import.halteresRepondus(h.constat, h.etat);
       v.halteres = Import.vueDesHalteres(h.constat, h.etat);
       if (v.halteres) {
-        v.halteres.surChoisir = function (r) { toucherHalteres(h.etat, { r: r }); };
+        v.halteres.surChoisir = function (r) { if (r !== h.etat.r) toucherHalteres(h.etat, { r: r, exos: {} }); };
         v.halteres.surBasculer = function (slug, double) { var x = {}; x[slug] = double; toucherHalteres(h.etat, { exos: Object.assign({}, h.etat.exos, x) }); };
         v.halteres.surToutVoir = function () { toucherHalteres(h.etat, { tout: true }); };
         v.halteres.surChangerDate = function () { toucherHalteres(h.etat, { changeDate: true }); };
-        v.halteres.surDate = function (jour) { toucherHalteres(h.etat, { avant: jour || null, changeDate: false }); };
+        v.halteres.surDate = function (jour) { if (Import.dateDesHalteres(h.constat, jour)) toucherHalteres(h.etat, { avant: jour, changeDate: false }); };
         v.halteres.surChanger = function () { toucherHalteres(h.etat, {}); };
       }
       v.bouton = { libelle: !repondu ? (h.etat.r === 'periode' ? M.halteresDate : M.halteres) : k ? 'Importer ' + k + (k > 1 ? ' séances' : ' séance') : 'Importer',

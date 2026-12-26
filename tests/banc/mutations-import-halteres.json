@@ -2,7 +2,17 @@
  {
   "nom": "ih-paire-nette-a-la-fin-seulement",
   "fichier": "v2/js/importhevy.js",
-  "ancien": "medianeDesPoints(rapports.slice(0, moitie)) >= PAIRE_NETTE && ",
+  "ancien": "return [avec.slice(0, moitie), avec.slice(-moitie), face]",
+  "nouveau": "return [avec.slice(-moitie)]",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-une-semaine-allegee-est-un-changement",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "      if (Math.pow(medianeDesPoints(apres) / connu, sens) < DOUBLE_PROBABLE) return 0;\n",
   "nouveau": "",
   "banc": "aucun",
   "unitaires": [
@@ -44,6 +54,16 @@
   "fichier": "v2/js/importhevy.js",
   "ancien": "return double ? { r: null, avant: null, exos: {} } : null;",
   "nouveau": "return double ? g : null;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-un-progres-tardif-est-converti",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": " && rapportAutour(e.points, jour) < DOUBLE_PROBABLE));",
+  "nouveau": "));",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-import-halteres.test.js"

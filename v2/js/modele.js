@@ -215,7 +215,7 @@
     return Object.freeze({ explique: f.explique || null, programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), annee: f.annee, seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, repsDuCorps: f.repsDuCorps, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, changerAuPoint: f.changerAuPoint === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, seanceSeule: f.seanceSeule, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, changerAuPoint: f.changerAuPoint === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, famillesDePriorite: Object.freeze(f.famillesDePriorite || ['muscle', 'figure', 'exercice']), pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, seanceSeule: f.seanceSeule, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
   // 25/12/2026 — « LE COACH TE PROPOSE UNE SÉANCE » (specs/deltas/2026-12-25-seance-proposee.md) : les zones que chaque but propose, sans programme en cours (`libre`) et avec
   // (`programme`). `simple` : celles d'un débutant et des 65 ans et plus (absent : les mêmes). `assistance` : { avec, quand } — ces zones-là se prennent dans la semaine du but
@@ -244,10 +244,11 @@
       effortAuFilDuBloc: true,   // 25/12/2026 — l'effort monte sur le bloc, en option, dans ses phases comprises
       // 20/12/2026 (Aurélien, après recherche : Haugen 2023, Dave Tate) — en Force, « Remplacer » un squat, un couché ou un soulevé propose la barre avant l'haltère, puis le reste.
       remplacerParLeMateriel: Object.freeze({ mouvements: Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre']), ordre: Object.freeze(['barre', 'haltere']) }),
-      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false },
+      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true },
       blocs: { menu: 'force', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       // 17/12/2026 (Q22, décision d'Aurélien) — le débutant en Force monte d'un cran à chaque séance réussie (Rippetoe, Helms), au lieu du test d'une série.
       debutantParSeance: true,
+      famillesDePriorite: ['exercice', 'muscle', 'figure'],   // 26/12/2026 — « Ma priorité » : ce qui va avec ce but s'ouvre en premier
       // 19/12/2026 — la Force progresse par la CHARGE, reps fixes, à tout niveau (5/3/1, Texas, GZCLP, RTS) : les reps d'abord (C6) ne la concernent pas.
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
@@ -277,9 +278,9 @@
       seanceSeule: seuleAvecBarres('programme'),
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
-      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, volume: 'socle', equilibre: true },
+      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true, volume: 'socle', equilibre: true },
       blocs: { menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
-      reculs: 'conseille', effortAuFilDuBloc: true,
+      reculs: 'conseille', effortAuFilDuBloc: true, famillesDePriorite: ['exercice', 'muscle', 'figure'],
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
       explique: explique('T’entretenir avec la muscu, à ton rythme, à tout âge.',
@@ -298,7 +299,7 @@
     calisthenie: fiche(Object.assign({}, NEUTRE, {
       explique: explique('Tractions, dips, pompes et figures, avec le poids de ton corps.',
         'Tu ajoutes des reps, puis, vers 8, je te propose une version plus dure. Si tu vises une figure, comme le front lever, elle ouvre des séances.'),
-      annee: Object.freeze({ suite: ' au poids du corps', barre: false }),
+      annee: Object.freeze({ suite: ' au poids du corps', barre: false }), famillesDePriorite: ['figure', 'exercice', 'muscle'],
       repsDuCorps: repsDuCorps(4, 8, 12),
       reco: { seances: SEANCES_CONSEILLEES.calisthenie },
       // Le créateur y mêle tirer et pousser le même jour : les séparer demanderait une autre semaine.

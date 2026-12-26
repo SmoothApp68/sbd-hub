@@ -88,14 +88,17 @@ describe('163 et 23/12/2026 — une priorité ajoute 1 à 2 séries directes par
     [3, 4].forEach((jours) => expect(servir(cat, profil('muscle', jours, ['fessiers_ischios'])).apres.some((rt) => rt.exercices.some((x) => x.motif === 'hip_thrust'))).toBe(true));
   });
 
-  test('l’exercice prioritaire passe toujours en tête de sa séance et garde sa série de plus dans chaque routine', () => {
+  test('l’exercice prioritaire passe toujours en tête de sa séance ; sa série de plus se sert sur la semaine entière', () => {
     const rs = G.generer(cat, entree('profil_a_3j_force_prio_souleve'));
     const avec = rs.filter((rt) => rt.exercices.some((x) => x.exercise_slug === 'souleve_de_terre_barre'));
     expect(avec.length).toBeGreaterThan(0);
     avec.forEach((rt) => expect(rt.exercices[0].exercise_slug).toBe('souleve_de_terre_barre'));
     const total = (x) => x.reduce((n, rt) => n + rt.exercices.reduce((m, l) => m + l.series, 0), 0);
     const e = entree('profil_a_3j_force_prio_souleve', { priorites: ['squat_barre'] });
-    expect(total(G.generer(cat, e))).toBeGreaterThan(total(semaine(cat, e)));
+    expect(total(G.generer(cat, e))).toBe(total(semaine(cat, e)));
+    const s = global.THCibles.servirLesPriorites(G.generer(cat, e), { catalogue: cat, entree: e });
+    expect(s.servies.squat_barre).toBe(1);   // un seul passage du squat dans ce gabarit
+    expect(total(s.routines)).toBeGreaterThan(total(semaine(cat, e)));
   });
 });
 

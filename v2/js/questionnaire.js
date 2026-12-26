@@ -557,11 +557,6 @@
     return r;
   }
 
-  // Une priorité qu'on touche : on l'ajoute, ou on la retire ; trois au plus
-  // (la quatrième est sans effet) ; « Pas de priorité » (`[]`) est une réponse
-  // qui vide la liste.
-  function basculerPriorite(liste, cle) { return Profil().basculerPriorite(liste, cle); }
-
   // Un choix touché, appliqué aux réponses en cours (une COPIE) : les noms de
   // réponse que l'écran connaît, et rien d'autre — un geste qui vise une clé
   // inconnue est sans effet.
@@ -570,8 +565,7 @@
 
   function appliquerChoix(rep, cle, valeur) {
     var r = Object.assign({}, rep);
-    if (cle === 'priorite') r.priorites = basculerPriorite(r.priorites, valeur);
-    else if (cle === 'aucune') r.priorites = [];
+    if (cle === 'priorites') r.priorites = valeur;   // la liste telle que l'écran « Ma priorité » la rend
     else if (cle === 'sansDate') { r.sansDate = !r.sansDate; if (r.sansDate) r.naissance = null; }
     else if (cle === 'carnet') r.carnet = true;
     else if (cle === 'importer') { r.notees = r.notees === NOTEES_IMPORT ? NOTEES_NON : NOTEES_IMPORT; synchroniserAnciennete(r); }
@@ -1040,28 +1034,9 @@
     };
   }
 
-  function ecranPriorites(etat) {
-    var rep = etat.rep;
-    var choix = Array.isArray(rep.priorites) ? rep.priorites : [];
-    var enSeche = rep.phase === 'seche';
-    return {
-      id: PRIORITES, etape: 'Ton but',
-      titre: 'Où veux-tu progresser en priorité ?',
-      // En sèche, le coach le dit : on garde ses charges, on spécialise en prise
-      // de masse (§3, écran 6). Un exercice prioritaire, oui.
-      voix: enSeche
-        ? 'En sèche, je garde surtout tes charges : une priorité musculaire attendra ta prochaine prise de masse. Un exercice prioritaire, oui.'
-        : Profil().PRIORITES_MAX + ' au plus.',
-      blocs: [
-        { type: 'puces', cle: 'priorite', titre: 'Des exercices', multiple: true, valeurs: choix,
-          options: Profil().EXERCICES_PRIORITAIRES },
-        { type: 'puces', cle: 'priorite', titre: 'Ou des muscles', multiple: true, valeurs: choix,
-          options: Profil().musclesPrioritaires() },
-        { type: 'puces', cle: 'aucune', multiple: true,
-          valeurs: Array.isArray(rep.priorites) && rep.priorites.length === 0 ? ['aucune'] : [],
-          options: [{ cle: 'aucune', libelle: 'Pas de priorité' }] }
-      ]
-    };
+  // 26/12/2026 — le même écran qu'au Profil (`THMaPriorite`) : la liste, la recherche et les choix se dessinent d'un seul bloc.
+  function ecranPriorites() {
+    return { id: PRIORITES, etape: 'Ton but', titre: 'Où veux-tu progresser en priorité ?', voix: racine.THMaPriorite.AIDE, blocs: [{ type: 'ma-priorite' }] };
   }
 
   function pucesDesJours(rep) {
@@ -1632,7 +1607,6 @@
     ecranPret: ecranPret,
     coachEnChamps: coachEnChamps,
     champsDeLEcran: champsDeLEcran,
-    basculerPriorite: basculerPriorite,
     appliquerChoix: appliquerChoix, apresEcriture: apresEcriture,
     lireChamp: lireChamp,
     lignesDeCeQueJeSais: lignesDeCeQueJeSais,

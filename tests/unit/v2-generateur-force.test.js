@@ -24,6 +24,8 @@ require('../../v2/js/palier.js');
 require('../../v2/js/moteur.js');
 require('../../v2/js/profil.js');
 const G = require('../../v2/js/generateur.js');
+require('../../v2/js/construction-par-cibles.js');
+require('../../v2/js/equilibres.js');
 
 const catalogue = () => {
   const c = {};
@@ -227,10 +229,12 @@ describe('193-2 — les règles, sur chaque famille de 2 à 6 jours', () => {
     });
   });
 
+  // 26/12/2026 — la barre se sert sur la semaine entière (delta `2026-12-26-ma-priorite.md`) ; le générateur seul ne l'ajoute plus.
+  const servi = (objectif, o) => { const e = entree(Object.assign({ objectif, jours: 4 }, o)); return global.THCibles.servirLesPriorites(G.generer(cat, e), { catalogue: cat, entree: e }).routines; };
   test('priorité : +1 série à une barre de Force comme de Les deux, jamais un recul', () => {
-    const f = lignes(programme('force', 4, { priorites: [SQUAT] })).filter((x) => x.exercise_slug === SQUAT || x.exercise_slug === SQUAT_PAUSE);   // 266 : la 2e exposition est la pause
+    const f = lignes(servi('force', { priorites: [SQUAT] })).filter((x) => x.exercise_slug === SQUAT || x.exercise_slug === SQUAT_PAUSE);   // 266 : la 2e exposition est la pause
     expect(f.map((x) => x.series).sort()).toEqual([5, 5]);
-    const d = lignes(programme('les_deux', 4, { priorites: [SQUAT] })).filter((x) => x.exercise_slug === SQUAT && x.zone === 'lourd')[0];
+    const d = lignes(servi('les_deux', { priorites: [SQUAT] })).filter((x) => x.exercise_slug === SQUAT && x.zone === 'lourd')[0];
     expect(d.series).toBe(4);                                  // 3 séries égales de la table + 1
     expect(d.reculs).toBeUndefined();
   });

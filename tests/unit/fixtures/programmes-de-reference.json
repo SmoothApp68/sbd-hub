@@ -16,9 +16,9 @@
    },
    {
     "nom": "Bas",
-    "pourquoi": "Quadriceps 8 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
+    "pourquoi": "Quadriceps 7 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 5, "reps": 5, "prioritaire": true },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 4, "reps": 5, "prioritaire": true },
      { "exercise_slug": "souleve_de_terre_roumain_barre", "motif": "jambes_tendues", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "extension_jambes", "motif": "quad_iso", "role": "I", "series": 3, "reps": 12 },
      { "exercise_slug": "leg_curl_assis", "motif": "leg_curl", "role": "I", "series": 3, "reps": 12 },
@@ -135,9 +135,9 @@
    },
    {
     "nom": "Corps entier B",
-    "pourquoi": "Fessiers et ischios 5 · Épaules 4 · Quadriceps 3 · Mollets 3 · Dos 3 · Bras 3 séries",
+    "pourquoi": "Fessiers et ischios 4 · Épaules 4 · Quadriceps 3 · Mollets 3 · Dos 3 · Bras 3 séries",
     "exercices": [
-     { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 5, "reps": 5, "prioritaire": true },
+     { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 4, "reps": 5, "prioritaire": true },
      { "exercise_slug": "developpe_militaire_haltere", "motif": "militaire", "role": "P", "series": 4, "reps": 7 },
      { "exercise_slug": "tractions", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 7, "barre_fixe": true },
      { "exercise_slug": "presse_a_cuisses", "motif": "presse", "role": "S", "series": 3, "reps": 7 },
@@ -1879,9 +1879,9 @@
   "force_4j_prio_squat": [
    {
     "nom": "Jour A",
-    "pourquoi": "Quadriceps 5 · Pectoraux 4 · Dos 3 · Épaules 2 séries",
+    "pourquoi": "Quadriceps 4 · Pectoraux 4 · Dos 3 · Épaules 2 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 5, "reps": 4, "zone": "lourd", "lourd": true, "lien": "s", "prioritaire": true },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 4, "reps": 4, "zone": "lourd", "lourd": true, "lien": "s", "prioritaire": true },
      { "exercise_slug": "developpe_couche_avec_pause", "motif": "couche", "role": "S", "series": 4, "reps": 6, "zone": "mix", "lien": "c" },
      { "exercise_slug": "rowing_poulie_assis", "motif": "rowing", "role": "S", "series": 3, "reps": 8 },
      { "exercise_slug": "elevation_laterale_poulie", "motif": "elev_lat", "role": "I", "series": 2, "reps": 15 }
@@ -1908,9 +1908,9 @@
    },
    {
     "nom": "Jour D",
-    "pourquoi": "Quadriceps 5 · Dos 3 · Épaules 3 · Abdos 2 séries",
+    "pourquoi": "Quadriceps 4 · Dos 3 · Épaules 3 · Abdos 2 séries",
     "exercices": [
-     { "exercise_slug": "squat_avec_pause_barre", "motif": "squat", "role": "S", "series": 5, "reps": 6, "zone": "mix", "lien": "s", "prioritaire": true },
+     { "exercise_slug": "squat_avec_pause_barre", "motif": "squat", "role": "S", "series": 4, "reps": 6, "zone": "mix", "lien": "s", "prioritaire": true },
      { "exercise_slug": "developpe_militaire_barre", "motif": "militaire", "role": "S", "series": 3, "reps": 6 },
      { "exercise_slug": "rowing_penche_barre", "motif": "rowing", "role": "S", "series": 3, "reps": 10 },
      { "exercise_slug": "releve_de_genoux_suspendu", "motif": "abdos", "role": "T", "series": 2, "reps": 10, "barre_fixe": true }
@@ -1932,9 +1932,9 @@
    },
    {
     "nom": "Bas A",
-    "pourquoi": "Fessiers et ischios 6 · Quadriceps 4 · Mollets 3 séries",
+    "pourquoi": "Fessiers et ischios 6 · Quadriceps 3 · Mollets 3 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 4, "reps": 4, "zone": "lourd", "lourd": true, "lien": "s", "prioritaire": true },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 3, "reps": 4, "zone": "lourd", "lourd": true, "lien": "s", "prioritaire": true },
      { "exercise_slug": "souleve_de_terre_roumain_barre", "motif": "jambes_tendues", "role": "S", "series": 3, "reps": 8, "zone": "mix" },
      { "exercise_slug": "leg_curl_assis", "motif": "leg_curl", "role": "I", "series": 3, "reps": 12 },
      { "exercise_slug": "extension_mollets_debout_machine", "motif": "mollets", "role": "I", "series": 3, "reps": 15 }
@@ -1954,9 +1954,9 @@
    },
    {
     "nom": "Bas B",
-    "pourquoi": "Quadriceps 7 · Fessiers et ischios 3 · Abdos 3 séries",
+    "pourquoi": "Quadriceps 6 · Fessiers et ischios 3 · Abdos 3 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "S", "series": 4, "reps": 9, "zone": "hypertrophie", "lien": "s", "prioritaire": true },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "S", "series": 3, "reps": 9, "zone": "hypertrophie", "lien": "s", "prioritaire": true },
      { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 3, "reps": 4, "zone": "lourd", "lourd": true, "lien": "d" },
      { "exercise_slug": "presse_a_cuisses", "motif": "presse", "role": "S", "series": 3, "reps": 12 },
      { "exercise_slug": "releve_de_genoux_suspendu", "motif": "abdos", "role": "T", "series": 3, "reps": 15, "barre_fixe": true }
@@ -2053,9 +2053,9 @@
    },
    {
     "nom": "Bas A",
-    "pourquoi": "Fessiers et ischios 6 · Quadriceps 4 · Mollets 3 séries",
+    "pourquoi": "Fessiers et ischios 6 · Quadriceps 3 · Mollets 3 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 4, "reps": 4, "zone": "lourd", "lourd": true, "lien": "s", "prioritaire": true },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 3, "reps": 4, "zone": "lourd", "lourd": true, "lien": "s", "prioritaire": true },
      { "exercise_slug": "souleve_de_terre_roumain_barre", "motif": "jambes_tendues", "role": "S", "series": 3, "reps": 8, "zone": "mix" },
      { "exercise_slug": "leg_curl_assis", "motif": "leg_curl", "role": "I", "series": 3, "reps": 12 },
      { "exercise_slug": "extension_mollets_debout_machine", "motif": "mollets", "role": "I", "series": 3, "reps": 15 }
@@ -2074,9 +2074,9 @@
    },
    {
     "nom": "Bas B",
-    "pourquoi": "Quadriceps 7 · Fessiers et ischios 3 · Abdos 3 séries",
+    "pourquoi": "Quadriceps 6 · Fessiers et ischios 3 · Abdos 3 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "S", "series": 4, "reps": 9, "zone": "hypertrophie", "lien": "s", "prioritaire": true },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "S", "series": 3, "reps": 9, "zone": "hypertrophie", "lien": "s", "prioritaire": true },
      { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 3, "reps": 4, "zone": "lourd", "lourd": true, "lien": "d" },
      { "exercise_slug": "presse_a_cuisses", "motif": "presse", "role": "S", "series": 3, "reps": 12 },
      { "exercise_slug": "releve_de_genoux_suspendu", "motif": "abdos", "role": "T", "series": 3, "reps": 15, "barre_fixe": true }
@@ -2118,9 +2118,9 @@
    },
    {
     "nom": "Jour C",
-    "pourquoi": "Bras 5 · Fessiers et ischios 4 · Épaules 2 séries",
+    "pourquoi": "Bras 5 · Fessiers et ischios 3 · Épaules 2 séries",
     "exercices": [
-     { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 4, "reps": 3, "zone": "lourd", "lourd": true, "lien": "d", "prioritaire": true },
+     { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 3, "reps": 3, "zone": "lourd", "lourd": true, "lien": "d", "prioritaire": true },
      { "exercise_slug": "developpe_couche_prise_serree", "motif": "couche_serre", "role": "S", "series": 3, "reps": 8, "zone": "hypertrophie" },
      { "exercise_slug": "tirage_vers_visage", "motif": "arriere", "role": "I", "series": 2, "reps": 15 },
      { "exercise_slug": "extension_triceps_poulie_haute", "motif": "triceps", "role": "I", "series": 2, "reps": 10 }

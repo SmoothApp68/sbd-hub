@@ -2811,7 +2811,7 @@ const NOTIONS = [
   // 16/11/2026 — « Le coach te dit » sur l'accueil (I214, I215) : UNE fonction choisit la carte ; l'écran lit.
   { notion: 'la carte du coach sur l’accueil (une, la même que dans « Ton parcours »)', pr: 'correctif 16/11/2026',
     module: 'equilibres.js', fonction: 'carteDeLAccueil', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['rendreCoachDeLAccueil'] },
+    parAilleurs: { 'app.js': ['cartesDeLAccueil'] },
     raison: 'la ligne « Voir mes équilibres » de l’accueil lisait sa carte à part (la première carte d’équilibre) : l’accueil et « Ton ' +
       'parcours » pouvaient parler de deux choses. Une fonction choisit (une par jour, rien en séance ni en carnet), l’app donne le contexte.' },
   { notion: 'la réponse DATÉE à un geste de la routine (« une carte par jour » la lit)', pr: 'correctif 16/11/2026',

@@ -915,20 +915,12 @@
       if (d === null || d >= coupure) return;
       var auPalier = seriesAuPalier(se);
       if (!auPalier.length) return;
-      lus.push({ instant: d, seance: se, auPalier: auPalier, format: formatDe(auPalier) });
+      var cherchee = zoneCherchee(se, auPalier);
+      lus.push({ instant: d, seance: se, auPalier: auPalier, cherchee: cherchee, format: formatDe(cherchee === null ? auPalier : repsDansLaZone(repsDe(auPalier), cherchee).map(function (r) { return { reps: r }; })) });
     });
     if (!lus.length) return null;
 
     lus.sort(function (a, b) { return a.instant - b.instant; });
-    // 25/12/2026 — UNE RECHERCHE SANS CHARGE TROUVÉE, AUX REPS AU-DESSUS DE LA ZONE VISÉE, NE DIT PAS UNE HABITUDE (24 reps à 6 kg pour 10 visées : trop léger, pas « Séries longues ») : ni le
-    // format, ni la zone, ni ses bornes ne la lisent. Dans la zone visée ou dessous, elle parle comme une autre. Seules séances connues, elles restent lues.
-    var parlent = lus.filter(function (x) {
-      var q = x.seance.recherche;
-      if (!q || q.trouvee) return true;
-      var visee = zoneDe(q.vise);
-      return visee !== null && Modele().mediane(x.auPalier.map(function (y) { return nombre(y.reps); })) <= visee.haut;
-    });
-    if (parlent.length) lus = parlent;
     poserPlafonds(lus);
 
     // ⚠️ LE COUPLE SE DÉSIGNE SUR TROIS SÉANCES, PAS SUR LA DERNIÈRE (corrigé
@@ -942,6 +934,24 @@
       // 180 — toutes les séances lues, tous formats : la fenêtre de repli de `habitudeBordee` (une séance seule ne ferme pas la zone).
       toutes: lus
     };
+  }
+
+  // 27/12/2026 — UNE RECHERCHE DE CHARGE COMPTE DANS LA ZONE DES REPS QU'ELLE CHERCHAIT (specs/deltas/2026-12-27-une-recherche-parle-dans-sa-zone.md), qu'elle finisse trop lourd ou trop léger : 82,5 × 5 pour
+  // 8 reps cherchées est un essai trop lourd du coach, pas une habitude de 5 reps. Sauf un CHOIX de la personne : des reps sous la zone alors qu'il en restait assez pour l'atteindre.
+  function repsChoisies(series, z) {
+    return z !== null && series.length > 0 && series.every(function (x) {
+      var reserve = Palier().reserveDeSerie(x), reps = nombre(x.reps);
+      return reps !== null && reserve !== null && reps < z.bas && reps + reserve >= z.bas;
+    });
+  }
+  function zoneCherchee(se, auPalier) {
+    var z = se.recherche ? zoneDe(se.recherche.vise) : null;
+    return repsChoisies(auPalier, z) ? null : z;
+  }
+  // Des reps ramenées dans la zone : jamais au-dessus de ce que `RANGEMENT` y range, jamais au-dessous.
+  function repsDansLaZone(reps, z) {
+    var haut = plafondDeLaZone(z), bas = plancherDeLaZone(haut);
+    return reps.map(function (r) { return Math.max(bas, Math.min(haut, r)); });
   }
 
   // 180 (A-F-01 b, 28/10/2026, décision d'Aurélien, MOTEUR §9.1.2) — LA RÈGLE DE BORD NE S'OUVRE PAS SUR UNE SEULE SÉANCE.
@@ -987,6 +997,7 @@
   // Le plancher vaut dès la première séance que le coach a suivie (la consigne avait une zone) ; le plafond attend trois séances (186 : une habitude jeune se compte entière vers le haut).
   function reposPlafonne(x) {
     var reps = repsDe(x.auPalier || []);
+    if (x.cherchee) return repsDansLaZone(reps, x.cherchee);
     if (!x.seance || x.seance.sousConsigne !== true) return reps;
     return reps.map(function (r) { return nombre(x.plafond) !== null && r > x.plafond ? x.plafond : nombre(x.plancher) !== null && r < x.plancher ? x.plancher : r; });
   }
@@ -1017,7 +1028,7 @@
       var se = x.seance && x.seance.series && typeof x.seance.series === 'object' ? x.seance.series : null;
       var v = x.seance || {};
       var noeud = chaine && memoPlafonds && se ? memoPlafonds.get(se) : undefined;
-      if (noeud !== undefined && noeud.prec === precedente && noeud.prudent === prudent && noeud.palier === v.palier &&
+      if (noeud !== undefined && noeud.prec === precedente && noeud.prudent === prudent && noeud.cherchee === x.cherchee && noeud.palier === v.palier &&
           noeud.neutre === v.neutre && noeud.nRoutine === v.nRoutine && noeud.sousConsigne === (v.sousConsigne === true) &&
           noeud.nAuPalier === x.auPalier.length && noeud.nRetenues === (v.retenues || []).length) {
         x.plafond = noeud.plafond;
@@ -1040,7 +1051,7 @@
       habitude = m === null ? null : Math.ceil(m);
       enVigueur = habitudeDuFormat(lus.slice(0, i + 1), parSeance, habitude);
       if (memoPlafonds && se) {
-        memoPlafonds.set(se, { prec: precedente, prudent: prudent, palier: v.palier, neutre: v.neutre, nRoutine: v.nRoutine,
+        memoPlafonds.set(se, { prec: precedente, prudent: prudent, cherchee: x.cherchee, palier: v.palier, neutre: v.neutre, nRoutine: v.nRoutine,
           sousConsigne: v.sousConsigne === true, nAuPalier: x.auPalier.length, nRetenues: (v.retenues || []).length,
           plafond: x.plafond, plancher: x.plancher, reps: reps, habitude: habitude, enVigueur: enVigueur });
       }
@@ -3522,9 +3533,12 @@
       // « Pourquoi » sans jamais rejouer une règle du moteur.
       f.seance = seanceDuFondement(L);
       if (habitudeVraie !== null) {
-        var faites = Modele().mediane([].concat.apply([], duCouple.slice(-FENETRE_HABITUDE).map(function (x) { return repsDe(x.auPalier || []); })));
+        // « tu fais N reps d'habitude » ne compte pas une recherche sans charge trouvée ; seule séance connue, elle reste lue.
+        var parlent = duCouple.filter(function (x) { return x.cherchee === null || x.seance.recherche.trouvee === true; });
+        if (!parlent.length) parlent = duCouple;
+        var faites = Modele().mediane([].concat.apply([], parlent.slice(-FENETRE_HABITUDE).map(function (x) { return repsDe(x.auPalier || []); })));
         // `depuis` — l'instant de la première séance comptée : `faitsDatesDeLaConsigne` y compte TOUTES les séances faites depuis (`sur`) ; ici, l'histoire est déjà filtrée (zone, format).
-        var comptees = duCouple.slice(-FENETRE_HABITUDE);
+        var comptees = parlent.slice(-FENETRE_HABITUDE);
         f.habitude = { valeur: faites === null ? habitudeVraie : Math.ceil(faites), seances: comptees.length };
         Object.defineProperty(f.habitude, 'depuis', { value: comptees[0].instant, enumerable: false });
       }
@@ -9120,7 +9134,9 @@
       if (nombre(se.palier) !== null) {
         var auPalier = parRole(se.series, { palier: true });
         if (auPalier.length === 1 && parRole(se.series, { travail: true }).length > 0) {
-          var zEssai = zoneParCle((consignePour(faites, se.debut, opts) || {}).zone);
+          // Une charge déjà portée d'ordinaire n'est pas une exploration : seulement au-dessus du palier d'avant (100 × 8 puis 50 × 10, demandé à 100 : le palier reste 100).
+          var kEssai = consignePour(faites, se.debut, opts) || {}, pEssai = nombre(kEssai.palier);
+          var zEssai = pEssai !== null && nombre(se.palier) <= pEssai ? null : zoneParCle(kEssai.zone);
           var rPalier = compter(auPalier[0]);
           if (zEssai !== null && rPalier !== null && rPalier < zEssai.bas) {
             // Tentée PUIS ABANDONNÉE : la plus légère tenue vient APRÈS la tentative. Une pyramide qui finit à sa plus
@@ -9165,7 +9181,10 @@
             if (kg !== null && r !== null && r >= z.bas && (C === null || kg > C)) C = kg;
           });
         }
-        if (C === null && suivies && suivies[i]) C = chargeDemandeeEtFaite(se, avant);
+        // La charge de travail demandée et faite passe avant une charge plus légère tenue dans la zone.
+        var demandee = suivies && suivies[i] ? chargeDemandeeEtFaite(se, avant) : null, pAvantI = avant ? nombre(avant.palier) : null;
+        if (C === null) C = demandee;
+        else if (demandee !== null && pAvantI !== null && pAvantI > C && demandee >= pAvantI) C = pAvantI;
         if (C === null) {
           se = { debut: se.debut, palier: null, neutre: true, series: se.series || [] };
           sortie[i] = se;
@@ -15443,11 +15462,19 @@
     Object.defineProperty(dite, 'fondement', { value: f, enumerable: true, writable: true, configurable: true });
     return dite;
   }
+  function derniereZoneCherchee(seances, avant) {
+    var t = instant(avant), der = null;
+    (seances || []).forEach(function (se) {
+      if (se && se.recherche && instant(se.debut) < t && (der === null || instant(se.debut) > instant(der.debut))) der = se;
+    });
+    return der === null ? null : zoneDe(der.recherche.vise);
+  }
   // LA RECHERCHE REPART DE CE QUI A ÉTÉ FAIT quand l'exercice a une mesure mais aucune charge de travail lisible (trois charges différentes le premier jour) : la même série que la recherche rouverte
   // (`mesuresDeLExercice` : la plus lourde qui a tenu ; une décharge et une séance à 0 rep n'en donnent pas), le même départ. Jamais sous une charge restée à 0 rep : le calage a sa propre borne.
+  // 27/12/2026 — pour la zone choisie ; sans elle, celle des reps écrites sur la routine (`zoneEcrite`) ; sans routine, celle de la recherche elle-même. Et aussi quand la dernière séance n'a aucun palier (78 × 0 puis 62 × 3 : `pas_de_palier`).
   function rechercheDepuisLeFait(consigne, groupes, avant, o, seances) {
-    if (!consigne || consigne.etat !== 'silence' || consigne.raison !== 'premiere_fois' || o.mesure !== 'charge_reps') return null;
-    var f = consigne.fondement || {}, z = zoneParCle(o.correction);
+    if (!consigne || consigne.etat !== 'silence' || (consigne.raison !== 'premiere_fois' && consigne.raison !== 'pas_de_palier') || o.mesure !== 'charge_reps') return null;
+    var f = consigne.fondement || {}, z = zoneParCle(o.correction) || zoneParCle(o.zoneEcrite) || derniereZoneCherchee(seances, avant);
     if (f.rouvert || f.zeroRep || z === null || plancherDuCalage(o.equipement, o.salle || null) === null) return null;
     var t = instant(avant), mesures = mesuresDeLExercice(groupes, t, seances, z, o).map(function (m) {
       return { d: m.d, date: m.g.seance.debut, v: m.lue.tenue !== null ? m.lue.tenue : m.lue.lourde, tenu: m.lue.tenue !== null, echecs: m.lue.echecs, travail: m.lue.travail };
@@ -15456,6 +15483,7 @@
     // Au-delà de l'exercice « retrouvé » (la dose pour tous), la charge d'avant ne dit plus rien : la recherche part de zéro.
     if (!der || doseDeReprise(joursCivilsEntre(der.d, t), false) !== null) return null;
     var lu = chargeTrouvee([{ reps: der.v.reps, reserve: der.v.reserve, tenue: der.tenu, nouvelle: !der.tenu }], Math.round((z.bas + z.haut) / 2)).verdict;
+    if (repsChoisies(der.travail, z)) lu = VERDICTS_DE_CHARGE.inconnue;
     var lourde = lu === VERDICTS_DE_CHARGE.trop_lourde;
     var verdict = lourde || lu === VERDICTS_DE_CHARGE.trop_legere ? verdictApresLaPause(lu, der.d, t) : VERDICTS_DE_CHARGE.inconnue;
     return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: verdict, charge: der.v.kg, reps: der.v.reps, reserve: der.v.reserve, fine: der.v.fine, tenue: null, date: der.date,

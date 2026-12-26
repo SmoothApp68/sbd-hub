@@ -27,6 +27,7 @@ rien. Aucun export lu ne porte l'indication : l'app ne peut pas le savoir sans d
    de noter. À l'import suivant, elle revient en une ligne, avec un exemple (« 22 kg devient 44 kg ») et « Changer ».
    Elle est redemandée si deux exercices ont bondi de 40 % depuis elle, ou si le fichier montre une paire nette qu'elle doublerait.
 7. Une séance déjà dans l'app n'est jamais réécrite.
+8. Les mots : le coach demande au « tu » ; la rubrique et les réponses, que la personne regarde et touche, sont au « je / mon » (« Mes haltères », « Je notais un seul haltère »).
 
 **Statut.** Les seuils viennent de cinq historiques réels (deux vrais changements, de × 1,96 à × 2,8 ; les plus fortes hausses ordinaires, × 1,71 ; couché haltères en paire, 0,72 à 1,0 du
 couché barre). C'est une convention : assez pour choisir ce qu'on montre, jamais pour décider.

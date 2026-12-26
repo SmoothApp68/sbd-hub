@@ -989,7 +989,8 @@
     return r;
   }
 
-  // Les mots de la question (la maquette du 26/12, au mot près). `etat.tout` : la liste entière est ouverte ; `etat.changeDate` : le champ de date l'est.
+  // Les mots de la question (la maquette du 26/12). La question et l'aide sont au « tu » (le coach parle) ; la rubrique et les réponses au « je / mon »
+  // (la personne répond) : règle du 26/12. `etat.tout` : la liste entière est ouverte ; `etat.changeDate` : le champ de date l'est.
   var HALTERES_VISIBLES = 4;
   function kilos(v) { return Mo().kgTexte(v); }
   function jourLong(jour) { return Mo().jourDit(jour, { mois: 'long', annee: true }); }
@@ -997,22 +998,22 @@
     if (!constat || !etat) return null;
     var plan = planDesHalteres(constat, etat);
     var ex = constat.exos.filter(function (e) { return dernierQuiEntre(e.points).reps; })[0] || constat.exos[0], serie = dernierQuiEntre(ex.points);
-    var v = { titre: 'Tes haltères', repondu: halteresRepondus(constat, etat), replie: null };
+    var v = { titre: 'Mes haltères', repondu: halteresRepondus(constat, etat), replie: null };
     if (etat.replie) {
       var double = plan.exos.filter(function (e) { return e.double; })[0];
       v.replie = (etat.r === 'deux' ? 'Les deux ensemble' : etat.r === 'un' ? 'Un seul haltère' : 'Un seul haltère avant le ' + jourLong(plan.jour) + ', les deux après') +
         ', comme la dernière fois. ' + (double ? double.nom + ' : ' + kilos(double.charge) + ' devient ' + kilos(2 * double.charge) + '.' : 'Rien à changer.');
       return v;
     }
-    var doublent = constat.changement ? 'tes kilos doublent sur ' + constat.changement.exercices + ' exercices autour du ' + jourLong(constat.changement.jour) + '.' : null;
+    var doublent = constat.changement ? ' kilos doublent sur ' + constat.changement.exercices + ' exercices autour du ' + jourLong(constat.changement.jour) + '.' : null;
     v.question = ex.nom + ', ' + kilos(serie.charge) + (serie.reps ? ' × ' + serie.reps : '') + '. Tu tenais combien dans chaque main ?';
     v.options = [
-      { cle: 'deux', libelle: kilos(serie.charge / 2), sous: 'Tu notais les deux ensemble.' },
-      { cle: 'un', libelle: kilos(serie.charge), sous: 'Tu notais un seul haltère.' },
-      { cle: 'periode', libelle: 'Ça dépend de la période', sous: 'Tu as changé de façon de noter.' + (doublent ? ' ' + doublent.charAt(0).toUpperCase() + doublent.slice(1) : '') }
+      { cle: 'deux', libelle: kilos(serie.charge / 2), sous: 'Je notais les deux ensemble.' },
+      { cle: 'un', libelle: kilos(serie.charge), sous: 'Je notais un seul haltère.' },
+      { cle: 'periode', libelle: 'Ça dépend de la période', sous: 'J’ai changé de façon de noter.' + (doublent ? ' Les' + doublent : '') }
     ].map(function (o) { return Object.assign(o, { choisie: etat.r === o.cle }); });
     if (!etat.r) return v;
-    v.alerte = doublent && etat.r !== 'periode' ? 'Attention : ' + doublent + ' Si tu as changé de façon de noter, choisis « Ça dépend de la période ».' : null;
+    v.alerte = doublent && etat.r !== 'periode' ? 'Attention : tes' + doublent + ' Si tu as changé de façon de noter, choisis « Ça dépend de la période ».' : null;
     if (etat.r === 'deux') { v.aide = 'C’est aussi ce que l’app note. Rien à changer.'; return v; }
     if (etat.r === 'un') v.aide = 'L’app note les deux ensemble : tes kilos sont doublés. Décoche un exercice où tu notais déjà les deux.';
     else if (!plan.jour) v.aide = 'Quand as-tu commencé à noter les deux ensemble ?';

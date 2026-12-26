@@ -23279,7 +23279,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     CATALOGUE.push({ slug: 'e69-roumain', nom: 'E69 Roumain (Barre)', mesure: 'charge_reps', charge: 'externe',
       equipement: 'barre', muscles_primaires: ['ischios'], muscles_secondaires: [] });
-    // 26/12/2026 — quatre exercices à deux haltères, pour la question « Tes haltères » (le i, plus bas).
+    // 26/12/2026 — quatre exercices à deux haltères, pour la question « Mes haltères » (le i, plus bas).
     [['eh-couche', 'EH Couché haltères'], ['eh-militaire', 'EH Militaire haltères'], ['eh-curl', 'EH Curl haltères'], ['eh-rowing', 'EH Rowing haltère']].forEach(([slug, nom]) =>
       CATALOGUE.push({ slug, nom, mesure: 'charge_reps', charge: 'externe', equipement: 'haltere', muscles_primaires: ['pectoraux'], muscles_secondaires: [] }));
     base.aliasCommuns = Object.keys(CAS.alias).map((a) => ({ alias: a, slug: CAS.alias[a], source: 'hevy', created_at: '2026-10-11T00:00:00Z' }));
@@ -23603,7 +23603,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[E269] Strong ancien format, après « Kilos » : l’aperçu (une séance, rien d’écrit avant « Importer »)',
       (await compter('#import-hevy .imp-seance')) === 1 && /1 séance trouvée/.test(await page.textContent('#import-hevy')), nbE(await etat()));
 
-    // ── (i) 26/12/2026 — « TES HALTÈRES » : UN SEUL, OU LES DEUX ENSEMBLE ? (delta 2026-12-26-import-halteres) ─
+    // ── (i) 26/12/2026 — « MES HALTÈRES » : UN SEUL, OU LES DEUX ENSEMBLE ? (delta 2026-12-26-import-halteres) ─
     // ⚠️ CONFIGURATION DISCRIMINANTE : douze séances d'une semaine à l'autre ; le couché et le militaire doublent à la septième (16 février 2026), le
     // curl deux semaines plus tard, le rowing jamais. Une seule date pour tout rangerait mal le curl et le rowing.
     base.sessions = [];

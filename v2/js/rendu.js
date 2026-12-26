@@ -13202,7 +13202,7 @@
     return cible;
   }
 
-  // 26/12/2026 (maquette validée ; delta `2026-12-26-import-halteres.md`) — « TES HALTÈRES » : combien la personne tenait dans chaque main. `v` vient de
+  // 26/12/2026 (maquette validée ; delta `2026-12-26-import-halteres.md`) — « MES HALTÈRES » : combien la personne tenait dans chaque main. `v` vient de
   // `THImportHevy.vueDesHalteres` (les mots, les lignes) ; ce rendu ne calcule rien et n'écrit aucune phrase, sauf « Changer » et « Changer la date ».
   function rendreHalteresImport(cible, v, bouton, ouvert) {
     cible.appendChild(el('div', 'imp-groupe', v.titre));

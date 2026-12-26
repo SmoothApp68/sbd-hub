@@ -293,12 +293,12 @@ describe('les mots de l’écran', () => {
   test('la question porte la série la plus récente, et propose la moitié ou le tout', () => {
     const v = I.vueDesHalteres(constat({ 'Couché haltères': Object.assign(suite(0, 63, 20), { 63: 22 }), 'Rowing haltère': suite(0, 70, 24) }), { r: null, exos: {} });
     expect(nb(v.question)).toBe('Couché haltères, 22 kg × 10. Tu tenais combien dans chaque main ?');
-    expect(v.options.map((o) => [o.cle, nb(o.libelle), nb(o.sous), o.choisie])).toEqual([['deux', '11 kg', 'Tu notais les deux ensemble.', false],
-      ['un', '22 kg', 'Tu notais un seul haltère.', false], ['periode', 'Ça dépend de la période', 'Tu as changé de façon de noter.', false]]);
+    expect(v.options.map((o) => [o.cle, nb(o.libelle), nb(o.sous), o.choisie])).toEqual([['deux', '11 kg', 'Je notais les deux ensemble.', false],
+      ['un', '22 kg', 'Je notais un seul haltère.', false], ['periode', 'Ça dépend de la période', 'J’ai changé de façon de noter.', false]]);
     expect([v.lignes, v.aide, v.repondu]).toEqual([undefined, undefined, false]);
   });
   test('un changement visible est dit avant de répondre, et rappelé sous une réponse qui l’ignore', () => {
-    expect(nb(vue({ r: null }).options[2].sous)).toBe('Tu as changé de façon de noter. Tes kilos doublent sur 3 exercices autour du 16 février 2026.');
+    expect(nb(vue({ r: null }).options[2].sous)).toBe('J’ai changé de façon de noter. Les kilos doublent sur 3 exercices autour du 16 février 2026.');
     ['deux', 'un'].forEach((r) => expect(nb(vue({ r }).alerte)).toBe('Attention : tes kilos doublent sur 3 exercices autour du 16 février 2026. Si tu as changé de façon de noter, choisis « Ça dépend de la période ».'));
     expect(vue({ r: 'periode' }).alerte).toBeNull();
   });

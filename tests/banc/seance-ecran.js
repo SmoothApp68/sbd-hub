@@ -29018,8 +29018,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.evaluate(() => { const b = document.querySelector('#btn-fermer-feuille'); if (b) b.click(); });
     await feuilleFermee();
     // 02/12/2026 : « × 8 » et non « × 6 » — l'exercice (un seul muscle principal, aucun secondaire) est une ISOLATION pour le moteur (`estIsolation`) : le plancher du gros cran est 8 (MOTEUR §9.7 bis, delta 02/12/2026).
-    ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et la feuille dit « Deux séances de suite à 12 reps à 30 kg, même si ça force »',
-      a2.dit === null && /Deux séances de suite à 12 reps à 30 kg, même si ça force : j’essaie ≈ 32,5 kg/.test(sp169(a2.feuille)) &&
+    ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et la feuille dit « Deux séances de suite, 12 reps à 30 kg, même si ça force »',
+      a2.dit === null && /Deux séances de suite, 12 reps à 30 kg, même si ça force : j’essaie ≈ 32,5 kg/.test(sp169(a2.feuille)) &&
         a2.jaune.some((t) => /32,5/.test(sp169(t))), JSON.stringify(a2));
     const v169 = await page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;

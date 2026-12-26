@@ -75,7 +75,7 @@
     if (k.etat === 'test_propose' && H !== null) {
       var filet = (nombre(k.n) || 1) > 1 && L !== null ? ' Si ça ne passe pas, les autres sont déjà faites.' : '';
       var jEssaie = 'j’essaie ' + kg(H.charge, H.approchee) + (L === null ? '' : nombre(k.haut.k) === 1 ? ' à la dernière série' : ' aux ' + k.haut.k + ' dernières') + '.';
-      if (f.effortVise && f.effortVise.sortie === true) return dit(fin, 'Deux séances de suite à ' + reps(f.effortVise.reps) + ' à ' + kg(f.effortVise.charge) + ', même si ça force : ' + jEssaie + filet);
+      if (f.effortVise && f.effortVise.sortie === true) return dit(fin, 'Deux séances de suite, ' + reps(f.effortVise.reps) + ' à ' + kg(f.effortVise.charge) + ', même si ça force : ' + jEssaie + filet);
       if (f.effortVise && f.effortVise.effet !== 'garde' && nombre(f.effortVise.reserve) >= 3) return dit(fin, 'À ' + kg(P) + ', il t’en restait encore 3 ou plus : ' + jEssaie + filet);
       return faites.length ? dit(fin, (memes ? reps(haut) + (faites.length > 1 ? ' partout' : '') : liste(faites) + ' reps') + ' à ' + kg(P) + ' : ' + jEssaie + filet) : null;
     }

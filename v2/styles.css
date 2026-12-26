@@ -2285,7 +2285,7 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .arr-liste{min-height:44px;margin-top:var(--e3);padding:0 var(--e3);border:1px solid var(--trait);border-radius:var(--r-bouton);background:var(--panneau);color:var(--texte);font:inherit;font-size:14px;font-weight:700}
 .arr-sous,.la-intro{margin:var(--e3) 0 0;font-size:14px;line-height:1.45;color:var(--texte-2)}
 .arr-sous{text-align:center}
-.la-bloc{display:block;margin-top:var(--e4)}
+.la-bloc{margin-top:var(--e4)}
 .la-bloc>b{display:block;margin-bottom:var(--e2)}
 .arrivee .q-puce{min-height:44px}
 .arrivee .entree-champ input{font-size:16px}

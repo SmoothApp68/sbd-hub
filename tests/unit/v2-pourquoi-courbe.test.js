@@ -81,6 +81,37 @@ describe('2 — les mots', () => {
     const f = P.feuille({ slug: 'x', consigne: { etat: 'silence', n: 3 }, lecture: null, plan: null, pourquoi: { etat: 'Rien avant aujourd’hui.' }, exercice: null, reglage: 'normal', debut: AVANT, fini: false, premierPari: null });
     expect([f.raison, f.courbe, f.suite, f.detail]).toEqual(['Rien avant aujourd’hui.', null, null, null]);
   });
+  test('DISCRIMINANT — jamais une feuille sans raison : chaque silence que le moteur sait rendre, puis des histoires de toutes sortes', () => {
+    const source = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/moteur.js'), 'utf8');
+    const silences = Array.from(new Set(Array.from(source.matchAll(/etat: 'silence', raison: '([a-z_]+)'/g), (x) => x[1]))).sort();
+    const fondements = { premiere_fois: [{}, { dejaFait: { date: jour(4), quoi: 'faite' } }, { dejaFait: { date: jour(4), quoi: 'decharge' } }, { dejaFait: { date: jour(4), quoi: 'zero' } }, { zeroRep: { charge: 20, series: 3 } },
+      { rouvert: { verdict: 'trop_legere', charge: 20, reps: 15 } }], zero_plancher: [{ date: jour(4), zeroRep: { charge: 20, series: 3 } }], pas_de_palier: [{ date: jour(4), charges: [20, 30, 40] }],
+      elastique_retire: [{ elastique: 'Rouge' }], zero_au_corps: [{ zeroAuCorps: { date: jour(4) } }] };
+    expect(silences).toEqual(Object.keys(fondements).sort());   // un silence de plus s'ajoute ici avec sa raison
+    const vides = [];
+    silences.forEach((raison) => fondements[raison].forEach((fondement) => {
+      const consigne = { etat: 'silence', raison, fondement };
+      const f = P.feuille({ slug: 'x', consigne, lecture: null, plan: null, pourquoi: M.pourquoiConsigne(consigne, 'normal', AVANT, { sansDonc: true }), exercice: null, reglage: 'normal', debut: AVANT, fini: false, premierPari: null });
+      if (!f.raison || /undefined|null|NaN/.test(f.raison)) vides.push([raison, f.raison]);
+    }));
+    const etats = new Set();
+    const passes = [[[20, 8]], [[20, 0]], [[60, 6]], [[60, 10]], [[60, 13]], [[62.5, 5]], [[62.5, 0]], [[60, 10], [70, 3]], [[20, 8], [30, 8], [40, 8]]];
+    const cadres = [[[60, 11, 4], {}], [[18, 11, 4], { zonePlan: null, reglage: 'franc' }], [[80, 70, 40], {}], [[200, 190, 120], { zonePlan: 'lourd' }]];
+    cadres.forEach(([jours, options]) => passes.forEach((x) => passes.forEach((y) => passes.forEach((z, i) => {
+      if (options.zonePlan === undefined && jours[0] === 80 && i % 2) return;
+      const trois = (l) => l.length > 1 ? l : [l[0], l[0], l[0]];
+      const j = jouer([seance('a', jour(jours[0]), trois(x)), seance('b', jour(jours[1]), trois(y)), seance('c', jour(jours[2]), trois(z))], options);
+      etats.add(j.k.etat);
+      if (!j.f.raison || /undefined|null|NaN/.test(j.f.raison)) vides.push([j.k.etat, j.k.raison, j.f.raison]);
+    }))));
+    expect(vides).toEqual([]);
+    expect(Array.from(etats)).toEqual(expect.arrayContaining(['attend', 'nouvelle_zone', 'progression', 'reprise_longue', 'silence', 'tenue_apres_zero', 'test_propose', 'zero_rep']));
+  });
+  test('rien de plus léger que la charge ratée : la feuille le dit, avec le jour', () => {
+    const { k, f } = jouer([seance('a', jour(11), [[20, 8], [20, 8], [20, 8]]), seance('b', jour(4), [[20, 0], [20, 0], [20, 0]])]);
+    expect(k.raison).toBe('zero_plancher');
+    expect(n(f.raison)).toBe('Aucune rep à 20 kg lundi, et je n’ai pas plus léger à te proposer. Note ce que tu fais, je repars de là.');
+  });
   test('l’exercice fini ne promet plus rien', () => {
     const { f } = jouer(MONTE(), {}, { fini: true });
     expect(f.suite).toBeNull();

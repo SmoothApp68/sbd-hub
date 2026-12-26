@@ -7840,12 +7840,23 @@
       var ga = grisAlleger(c.alleger);
       return ga.charAt(0).toUpperCase() + ga.slice(1) + '.';
     }
-    var e = etatBrutDuPourquoi(c, reglage);
+    var e = etatBrutDuPourquoi(c, reglage, reference);
     var essai = c.serieDePlus && e ? phraseDeLEssai(c.serieDePlus.essai) : null;
     return essai ? e + ' ' + essai : e;
   }
 
-  function etatBrutDuPourquoi(c, reglage) {
+  // 26/12/2026 — UN SILENCE DIT TOUJOURS SA RAISON : la feuille « Pourquoi ? » n'a que cette phrase quand il n'y a ni charge ni courbe. La ligne grise la dit quand elle en a une.
+  function pourquoiDuSilence(c, reference) {
+    var f = c.fondement || {};
+    if (c.raison === 'zero_au_corps') return POURQUOI_ZERO_AU_CORPS;
+    if (c.raison === 'premiere_fois' && !f.rouvert && !f.dejaFait) return 'Rien avant aujourd\'hui' + DEUX_POINTS + 'ce que tu notes servira de départ.';
+    if (c.raison === 'zero_plancher' && f.zeroRep) {
+      return 'Aucune rep à ' + enKg(f.zeroRep.charge, cite(FAIT, { quoi: 'zero_rep' })) + ' ' + quand(f.date, reference, false, cite(FAIT, { quoi: 'zero_rep' })) +
+        ', et je n’ai pas plus léger à te proposer. Note ce que tu fais, je repars de là.';
+    }
+    return phraseGrise(c, reference) || 'Je ne connais pas encore ta charge de travail ici' + DEUX_POINTS + 'ce que tu notes aujourd’hui servira de départ.';
+  }
+  function etatBrutDuPourquoi(c, reglage, reference) {
     if (corpsDe(c)) return pourquoiDuCorps(c);
     var f = c.fondement || {};
     var z = zoneParCle(c.zone);
@@ -7867,14 +7878,8 @@
     var cH = cite(CIBLE, { role: 'haut' }), cL = cite(CIBLE, { role: 'ligne' });
 
     switch (c.etat) {
-      // ⚠️ Le silence « pas de palier » n'a plus de paragraphe (§20.2, 49-U9) :
-      // la chaîne complète ne le rend plus depuis le §7.6.
       case 'silence':
-        if (c.raison === 'premiere_fois' && (f.rouvert || f.dejaFait)) return null;
-        if (c.raison === 'zero_au_corps') return POURQUOI_ZERO_AU_CORPS;
-        return c.raison === 'premiere_fois'
-          ? 'Rien avant aujourd\'hui' + DEUX_POINTS + 'ce que tu notes servira de départ.'
-          : null;
+        return pourquoiDuSilence(c, reference);
 
       case 'progression':
         if (f.effortVise && f.effortVise.effet === 'garde') return annonceDe('effort', { ev: f.effortVise, consigne: c, moment: 'aujourdhui' });

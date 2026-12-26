@@ -22,6 +22,8 @@ feuille décrit au §3.10. La consigne, les charges et les reps ne changent pas 
 - « Sinon… » ne se dit que si manquer des reps change la charge, et que toutes les façons d'en manquer donnent la même.
 - Une date, jamais « la dernière fois » quand la séance lue est plus ancienne que la dernière.
 - Pas de raison écrite (poids du corps, aide, charge à trouver, repli, montée d'effort) : la feuille garde le paragraphe du calcul, **sans courbe ni promesse**.
+- **Un silence dit toujours sa raison** (`pourquoiDuSilence`, moteur) : sa phrase, sinon celle de la ligne grise, sinon « Je ne connais pas encore ta charge de travail ici ». Rien de plus léger après un
+  0 rep : « Aucune rep à 20 kg lundi, et je n'ai pas plus léger à te proposer. ». Jamais une feuille sans raison (test).
 - `THPourquoi.feuille` (`v2/js/pourquoi.js`, pur) écrit tous les mots ; `rendu.js` pose les nœuds. La même feuille sert au chat (« pourquoi 82,5 kg au squat ? »).
 - La lecture se fait à l'ouverture de la feuille, une fois par consigne. Si elle tombe en panne, la feuille s'ouvre sans courbe et la panne est notée.
 

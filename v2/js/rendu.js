@@ -12213,7 +12213,7 @@
   }
 
   // La feuille d'un réglage de « Mon coach » (le coach, mon rythme, ma phase) : la section entière. Un choix se fait sur place, la feuille reste.
-  function rendreFeuilleReglage(cible, sec, surFermer) {
+  function rendreFeuilleLigneDuCoach(cible, sec, surFermer) {
     vider(cible);
     teteFeuille(cible, sec.titre);
     var g = el('div', 'p-groupe p-reglage');
@@ -16289,7 +16289,7 @@
     rendreDetail: rendreDetail,
     rendrePageExercice: rendrePageExercice,
     rendreToastAnnuler: rendreToastAnnuler,
-    rendreProfil: rendreProfil, rendreFeuilleReglage: rendreFeuilleReglage, rendreFeuilleMenuRoutine: rendreFeuilleMenuRoutine, rendreFeuilleACompleter: rendreFeuilleACompleter,
+    rendreProfil: rendreProfil, rendreFeuilleLigneDuCoach: rendreFeuilleLigneDuCoach, rendreFeuilleMenuRoutine: rendreFeuilleMenuRoutine, rendreFeuilleACompleter: rendreFeuilleACompleter,
     rendreFeuilleVoirComme: rendreFeuilleVoirComme,
     rendreFeuilleDeGestes: rendreFeuilleDeGestes,
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,

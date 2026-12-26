@@ -121,11 +121,11 @@ describe('le Profil : « Mes chiffres · privé »', () => {
   const tuile = (cle) => ({ cle, libelle: cle, sous: 's', surChoix: jest.fn() });
 
   test('le bloc, son titre, ses tuiles et leur geste', () => {
-    const t = ['statistiques', 'records', 'mesures', 'exercices', 'niveau'].map(tuile);
+    const t = ['statistiques', 'records', 'mesures', 'exercices'].map(tuile);
     const c = profil(t);
     expect(c.querySelector('.p-mes-chiffres .p-sect').textContent).toBe('MES CHIFFRES · privé');
     expect(Array.from(c.querySelectorAll('.p-mc-tuile')).map((b) => b.getAttribute('data-tuile')))
-      .toEqual(['statistiques', 'records', 'mesures', 'exercices', 'niveau']);
+      .toEqual(['statistiques', 'records', 'mesures', 'exercices']);
     c.querySelector('[data-tuile="records"]').click();
     expect(t[1].surChoix).toHaveBeenCalledTimes(1);
   });
@@ -135,10 +135,10 @@ describe('le Profil : « Mes chiffres · privé »', () => {
     expect(profil(undefined).querySelector('.p-mes-chiffres')).toBeNull();
   });
 
-  test('app.js : « Niveau » n’existe que jeu visible ; les cinq portes mènent aux bonnes routes', () => {
+  test('app.js : les portes mènent aux bonnes routes ; « Mon niveau et mes succès » est une ligne à part, et n’existe que jeu visible', () => {
     const i = APP.indexOf('mesChiffres: [');
-    const bloc = APP.slice(i, APP.indexOf('].filter(Boolean)', i));
-    expect(bloc).toMatch(/jeuVisible\(\) \? \{ cle: 'niveau'/);
+    const bloc = APP.slice(i, APP.indexOf('sections: [].concat(', i));
+    expect(bloc).toMatch(/niveau: jeuVisible\(\) \? \{ libelle: 'Mon niveau et mes succès'/);
     expect(bloc).toContain('Routeur.PROGRESSION');
     expect(bloc).toContain('afficherRecordsDuMois');
     expect(bloc).toContain('Routeur.POIDS');
@@ -149,11 +149,11 @@ describe('le Profil : « Mes chiffres · privé »', () => {
     expect(bloc).toMatch(/cle: 'calendrier'[^\n]*surChoix: ouvrirCalendrier/);
   });
 
-  test('le bloc vient APRÈS « À compléter » et AVANT les groupes de réglages', () => {
+  test('le bloc vient AVANT « À compléter » et les groupes de réglages', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
-    const ac = src.indexOf("'p-groupe p-acompleter'"), mc = src.indexOf("'p-mes-chiffres'"), gr = src.indexOf('var nomCompte = vue.groupeCompte');
-    expect(ac).toBeGreaterThan(0);
-    expect(mc).toBeGreaterThan(ac);
+    const ac = src.indexOf("classList.add('p-acompleter')"), mc = src.indexOf("'p-mes-chiffres'"), gr = src.indexOf('var nomCompte = vue.groupeCompte');
+    expect(mc).toBeGreaterThan(0);
+    expect(ac).toBeGreaterThan(mc);
     expect(gr).toBeGreaterThan(mc);
   });
 });

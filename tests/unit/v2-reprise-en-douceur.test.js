@@ -375,7 +375,7 @@ describe('l’écran', () => {
       chargesADoser: () => (o.sansCharge === true ? { doses: 0, charges: 0 } : o.doses || { doses: 4, charges: 4 }),
       faits: { debutsDesSeances: () => o.debuts }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
       reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, questionsDuJour: () => [], programmeDeLInscriptionAProposer: () => null, programmeAProposer: () => null, questionDuDossier: () => null, pointAMontrerSurLAccueil: () => null, prioriteAProposer: () => null, descentesAProposer: () => null, pointDeLaPriorite: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
-      afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
+      afficherLesEquilibres() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
     vm.createContext(ctx);

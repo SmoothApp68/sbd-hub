@@ -305,10 +305,10 @@ button{font-family:inherit;cursor:pointer}
 /* ── Formulaire de connexion ──────────────────────────────────────────── */
 .carte{background:var(--panneau);border-radius:var(--r-grand);padding:16px}
 /* 26/12/2026 (écrans légers) — l'éditeur de routine : une ligne par exercice, un seul ouvert à la fois. */
-#exos-routine{margin-top:var(--e2)}
+#exos-routine{margin-top:0}
 #vue-routine .entete .actions{align-items:center}
 #btn-ranger-routine{border-color:transparent}
-#dossier-routine .champ-dossier{justify-content:flex-start;gap:var(--e2);margin:0;padding:0 4px;border:0;background:none}
+#dossier-routine .champ-dossier{min-height:44px;justify-content:flex-start;gap:var(--e2);margin:0;padding:0 4px;border:0;background:none}
 #dossier-routine .champ-dossier-k{font-size:14px;font-weight:400}
 #note-routine{background:none;padding:0 4px;font-size:14px;color:var(--texte-2)}
 .prog-pliee{background:var(--panneau);border-radius:var(--r-grand);margin-bottom:var(--e3);overflow:hidden;box-shadow:inset 0 1px 0 var(--reflet)}

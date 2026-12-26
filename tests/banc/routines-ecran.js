@@ -29,17 +29,8 @@
 // Sortie : une ligne par vérification, code de retour non nul si l'une échoue —
 // pour qu'une campagne de mutation puisse s'en servir.
 
-// 213 — le Profil est en groupes repliés : on OUVRE le groupe de l'élément (un vrai toucher sur sa tête), puis on clique comme un utilisateur.
-const ouvrirGroupeDe = async (page, sel) => {
-  // Navigation PR 2 : « Moi », « Mon compte » et « À propos » sont derrière la roue ⚙ (/profil/reglages) : un élément que le Profil ne porte pas
-  // s'atteint comme l'utilisateur, en touchant la roue d'abord.
-  const ailleurs = await page.evaluate((s) => !document.querySelector(s) && !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages'), sel);
-  if (ailleurs) await page.click('#btn-reglages');
-  const nom = await page.evaluate((s) => { const n = document.querySelector(s); const g = n && n.closest('.p-gr');
-    return g && g.querySelector('.p-gr-tete').getAttribute('aria-expanded') !== 'true' ? g.dataset.groupe : null; }, sel);
-  if (nom) await page.click('.p-gr[data-groupe="' + nom + '"] .p-gr-tete');
-};
-const cliquerDansGroupe = async (page, sel) => { await ouvrirGroupeDe(page, sel); await page.click(sel); };
+const { exosDeLEditeur, nomsDeLEditeur, ouvrirExo, toucherDansExo, menuDeLaRoutine } = require('./editeur-gestes.js');
+const { ouvrirGroupeDe, cliquerDansGroupe, ouvrirReglageDuCoach, fermerReglage, choisirReglage } = require('./profil-gestes.js');
 
 const path = require('path');
 const R = path.join(__dirname, '../..');
@@ -606,7 +597,7 @@ const direLException = async (e) => {
       return typeof motifPremier === 'function' ? motifPremier(t) : motifPremier.test(t);
     });
   };
-  const nbExosEditeur = () => page.evaluate(() => document.querySelectorAll('.legende-exo').length);
+  const nbExosEditeur = () => page.evaluate(() => document.querySelectorAll('#exos-routine .prog-exo, #exos-routine .legende-exo').length);
   const prendreResultat = async () => {
     const avant = await nbExosEditeur();
     await page.click('#resultats-exo .resultat');
@@ -678,13 +669,8 @@ const direLException = async (e) => {
   //
   // L'ORDRE DES `.legende-exo` EST L'ORDRE DES EXERCICES, y compris en
   // superset : l'entrelacement porte sur les LIGNES, pas sur les légendes.
-  const exos = () => page.evaluate(() =>
-    Array.from(document.querySelectorAll('.legende-exo')).map((x) => ({
-      nom: ((x.querySelector('.nom-exo') || {}).textContent || ''),
-      lettre: ((x.querySelector('.lettre-exo') || {}).textContent || ''),
-      groupe: x.closest('.bloc-seance').classList.contains('superset'),
-      repos: ((x.querySelector('.repos-cible') || {}).textContent || '')
-    })));
+  // 26/12/2026 — un exercice est une ligne fermée, un seul s'ouvre à la fois : `editeur-gestes.js` lit les deux formes.
+  const exos = () => exosDeLEditeur(page);
   const noms = async () => (await exos()).map((x) => x.nom);
 
   // ⚠️ TOUS LES GESTES PASSENT PAR LE MENU DE LA CARTE (§7 duodecies.2). Les
@@ -700,7 +686,7 @@ const direLException = async (e) => {
   const menuOuvert = () => page.evaluate(() => !document.getElementById('feuille-seance').hidden &&
     document.querySelectorAll('#feuille-contenu .feuille-menu button').length > 0);
   const menuCarte = async (i) => {
-    await page.evaluate((k) => { document.querySelectorAll('.menu-pts')[k].click(); }, i);
+    await toucherDansExo(page, i, '.menu-pts');
     await jusqua('menu de la carte ' + i, menuOuvert);
   };
   const entreesMenu = () => page.evaluate(() =>
@@ -761,6 +747,7 @@ const direLException = async (e) => {
   //
   // ⚠️ ET LA COLONNE EST VIDE À LA CRÉATION : on ne préremplit rien. Une valeur
   // inventée se lirait comme une prescription, et elle serait fausse.
+  await ouvrirExo(page, 0);
   const colsCreation = await page.evaluate(() =>
     Array.from(document.querySelectorAll('.bloc-seance')[0].querySelectorAll('.cols-seance span'))
       .map((x) => x.textContent));
@@ -859,7 +846,7 @@ const direLException = async (e) => {
   // même endroit sur les deux écrans, et « Modifier les paramètres » aurait
   // été un second chemin, plus long, vers le même réglage.
   const ouvrirRepos = async (i) => {
-    await page.evaluate((k) => { document.querySelectorAll('.repos-cible')[k].click(); }, i);
+    await toucherDansExo(page, i, '.repos-cible');
     // 135 — la feuille du repos est ouverte quand sa molette porte ses valeurs.
     await jusqua('molette ouverte', () => page.evaluate(() => !document.getElementById('feuille-seance').hidden &&
       document.querySelectorAll('#feuille-contenu .molette .opt').length > 0));
@@ -927,10 +914,12 @@ const direLException = async (e) => {
   // l'éditeur, écrite en base à « Enregistrer » (NULL = Automatique), relue à la réouverture, et qui SURVIT à une réécriture de
   // l'éditeur qui n'y touche pas (le brouillon la transporte, comme la note).
   const ouvrirZoneRoutine = async (i) => {
-    await page.evaluate((k) => { document.querySelectorAll('.zone-routine')[k].click(); }, i);
+    await toucherDansExo(page, i, '.zone-routine');
     await jusqua('feuille de zone ouverte', () => page.evaluate(() => !document.getElementById('feuille-seance').hidden &&
       document.querySelectorAll('#feuille-contenu .option-zone').length > 0));
   };
+  const zoneDe = async (i) => { const k = await ouvrirExo(page, i);
+    return page.evaluate((r) => document.querySelectorAll('#exos-routine .zone-routine')[r].textContent, k); };
   await aller('/saisie');
   await ouvrirRoutine();
   await ouvrirZoneRoutine(0);
@@ -945,7 +934,7 @@ const direLException = async (e) => {
   await jusqua('feuille de zone refermée', () => feuilleFermee(page));
   await rendu(page);
   ok('[193-3] le bouton dit la zone choisie, sous le nom',
-    (await page.evaluate(() => document.querySelectorAll('.zone-routine')[0].textContent)).indexOf('Mix') >= 0);
+    (await zoneDe(0)).indexOf('Mix') >= 0);
   await enregistrer();
   ok('[193-3] la zone part en base avec la ligne (« mix »)',
     base.exos.filter((e) => e.id === premierExo.id)[0].zone === 'mix',
@@ -953,7 +942,7 @@ const direLException = async (e) => {
   await aller('/saisie');
   await ouvrirRoutine();
   ok('[193-3] rouverte, la routine montre sa zone',
-    (await page.evaluate(() => document.querySelectorAll('.zone-routine')[0].textContent)).indexOf('Mix') >= 0);
+    (await zoneDe(0)).indexOf('Mix') >= 0);
   await remplirRepos(180);
   await enregistrer();
   ok('[193-3] une réécriture de l’éditeur qui ne touche pas la zone ne l’efface pas',
@@ -982,11 +971,13 @@ const direLException = async (e) => {
   const colonnes = () => page.evaluate(() =>
     Array.from(document.querySelectorAll('.bloc-seance')[0].querySelectorAll('.cols-seance span'))
       .map((x) => x.textContent));
+  await ouvrirExo(page, 0);
   ok('[43] la ligne porte la charge de départ et REPS — sans `PRÉC.`, sans coche, sans effort',
     JSON.stringify(await colonnes()) === '["","DÉPART (KG)","REPS",""]' &&
     (await page.evaluate(() => document.querySelectorAll('.prec, .ok-serie, .eff-serie').length)) === 0,
     JSON.stringify(await colonnes()));
-  const reposCarte = async (i) => (await exos())[i].repos;
+  const reposCarte = async (i) => { const k = await ouvrirExo(page, i);
+    return page.evaluate((r) => document.querySelectorAll('#exos-routine .repos-cible')[r].textContent, k); };
   ok('[43] et le repos se LIT sous le nom, en mm:ss, au même bouton qu’en séance',
     /^repos \d+:\d\d$/.test(await reposCarte(0)), '« ' + (await reposCarte(0)) + ' »');
 
@@ -998,33 +989,31 @@ const direLException = async (e) => {
   // ENTRELACÉES, et « la 2ᵉ ligne du bloc » n'est pas « la 2ᵉ série de A ».
   // Cette section ne travaille que sur des blocs d'un seul, où les deux
   // coïncident ; la section superset, elle, lit les étiquettes.
-  const lignes = (b) => page.evaluate((k) =>
-    Array.from(document.querySelectorAll('.bloc-seance')[k].querySelectorAll('.ligne-serie'))
+  // `b` : le rang de l'exercice ; il s'ouvre, et lui seul a ses lignes.
+  const lignes = (b) => ouvrirExo(page, b).then(() => page.evaluate(() =>
+    Array.from(document.querySelectorAll('#exos-routine .bloc-seance .ligne-serie'))
       .map((l) => ({
         badge: l.querySelector('.no-serie').textContent,
         kg: (l.querySelector('.ch-serie input') || {}).value,
         reps: (l.querySelector('.rp-serie input') || {}).value
-      })), b);
+      }))));
   const saisirLigne = async (b, j, champ, valeur) => {
-    await page.evaluate(([k, r, c, v]) => {
-      const l = document.querySelectorAll('.bloc-seance')[k].querySelectorAll('.ligne-serie')[r];
+    await ouvrirExo(page, b);
+    await page.evaluate(([r, c, v]) => {
+      const l = document.querySelectorAll('#exos-routine .bloc-seance .ligne-serie')[r];
       const champ = l.querySelector(c === 'kg' ? '.ch-serie input' : '.rp-serie input');
       champ.value = v;
       champ.dispatchEvent(new Event('input', { bubbles: true }));
-    }, [b, j, champ, valeur]);
+    }, [j, champ, valeur]);
     // 135 — le gestionnaire d'`input` est synchrone : l'écran peint suffit (ce qui part sur le disque ou en
     // base s'attend là où un contrôle le lit).
     await rendu(page);
   };
   const ajouterSerie = async (b) => {
-    const avant = await page.evaluate((k) =>
-      document.querySelectorAll('.bloc-seance')[k].querySelectorAll('.ligne-serie').length, b);
-    await page.evaluate((k) => {
-      document.querySelectorAll('.bloc-seance')[k].querySelector('.ajout-serie button').click();
-    }, b);
+    const avant = (await lignes(b)).length;
+    await page.click('#exos-routine .bloc-seance .ajout-serie button');
     // 135 — une ligne de plus dans CE bloc.
-    await jusqua('série ajoutée', async () => (await page.evaluate((k) =>
-      document.querySelectorAll('.bloc-seance')[k].querySelectorAll('.ligne-serie').length, b)) === avant + 1);
+    await jusqua('série ajoutée', async () => (await lignes(b)).length === avant + 1);
     await rendu(page);
   };
 
@@ -1351,12 +1340,13 @@ const direLException = async (e) => {
     exosAvant + ' exercice(s) · ' + base.sessions.length + ' séance(s)');
 
   await ouvrirRoutine();
-  ok('[41] le bouton dit « Supprimer », plus « Archiver »',
-    (await texte('#btn-supprimer-routine')).trim() === 'Supprimer' &&
-    (await page.evaluate(() => !!document.getElementById('btn-archiver-routine'))) === false,
-    '« ' + (await texte('#btn-supprimer-routine')).trim() + ' »');
+  await page.click('#btn-menu-routine');
+  await jusqua('menu de la routine', menuOuvert);
+  ok('[41] le « ⋯ » dit « Dupliquer » et « Supprimer la routine », jamais « Archiver »',
+    JSON.stringify(await entreesMenu()) === JSON.stringify(['Dupliquer', 'Supprimer la routine', 'Fermer']), (await entreesMenu()).join(' | '));
 
-  await page.click('#btn-supprimer-routine');
+  await page.click('#feuille-contenu .menu-supprimer');
+  await jusqua('question de suppression', async () => /Supprimer cette routine/.test(await texte('#feuille-contenu')));
   await jusqua('confirmation de suppression', menuOuvert);
   const conf = (await texte('#feuille-contenu')).replace(/\s+/g, ' ');
   ok('[41] il DEMANDE avant, et dit que les séances passées restent intactes',
@@ -1372,7 +1362,8 @@ const direLException = async (e) => {
     base.routines.filter((r) => r.id === routineQuiAServi.id).length === 1,
     base.routines.length + ' routine(s)');
 
-  await page.click('#btn-supprimer-routine');
+  await menuDeLaRoutine(page, '.menu-supprimer');
+  await jusqua('question de suppression', async () => /Supprimer cette routine/.test(await texte('#feuille-contenu')));
   await jusqua('confirmation de suppression', menuOuvert);
   reseau.lectureEnPanne = true;   // ROU-3 : la suppression passe, la relecture échoue
   await entree('^Supprimer$');
@@ -1535,7 +1526,7 @@ const direLException = async (e) => {
   const repris = await page.evaluate(() => ({
     vue: Array.from(document.querySelectorAll('main > section')).filter((s) => !s.hidden).map((s) => s.id),
     nom: document.getElementById('champ-nom-routine').value,
-    exos: document.querySelectorAll('.legende-exo').length
+    exos: document.querySelectorAll('#exos-routine .prog-exo, #exos-routine .legende-exo').length
   }));
   ok('[45] « Reprendre » rouvre l’éditeur avec le nom ET l’exercice',
     JSON.stringify(repris.vue) === '["vue-routine"]' &&
@@ -1547,6 +1538,7 @@ const direLException = async (e) => {
   // faute de persistance : consulter l'historique d'un exercice pendant qu'on
   // construit une routine est le moment où l'on décide combien de séries y
   // mettre.
+  await ouvrirExo(page, 0);
   await page.evaluate(() => { document.querySelector('.legende-exo .nom-exo').click(); });
   await jusqua('page de l’exercice', () => vueVisible(page, 'vue-exercice'));
   await rendu(page);
@@ -1560,7 +1552,7 @@ const direLException = async (e) => {
   const apresRetour = await page.evaluate(() => ({
     vue: Array.from(document.querySelectorAll('main > section')).filter((s) => !s.hidden).map((s) => s.id),
     nom: (document.getElementById('champ-nom-routine') || {}).value,
-    exos: document.querySelectorAll('.legende-exo').length
+    exos: document.querySelectorAll('#exos-routine .prog-exo, #exos-routine .legende-exo').length
   }));
   ok('[45] et le retour restitue l’éditeur, brouillon INTACT',
     JSON.stringify(apresRetour.vue) === '["vue-routine"]' &&
@@ -2420,7 +2412,7 @@ const direLException = async (e) => {
   // Les trois chiffres viennent du corpus, pas du profil : ils sont justes même
   // sur un profil vide, et c'est tout l'intérêt.
   const kpisProfil = await page3.evaluate(() =>
-    Array.from(document.querySelectorAll('#profil-corps .p-kpi')).map((n) => n.textContent));
+    Array.from(document.querySelectorAll('#profil-corps .p-totaux span')).map((n) => n.textContent));
   ok('[46 §2] les trois chiffres disent le corpus, pas le profil',
     /^2séances/.test(kpisProfil[0] || '') && /^3séries/.test(kpisProfil[1] || ''), JSON.stringify(kpisProfil));
 
@@ -2446,9 +2438,7 @@ const direLException = async (e) => {
   await allerProfil3();
   ok('[46 §2] le profil rouvre sans bandeau une fois vu',
     await page3.evaluate(() => !document.querySelector('#profil-corps .p-accueil')), 'plus de bandeau');
-  await page3.evaluate(() =>
-    Array.from(document.querySelectorAll('#profil-corps .p-seg button'))
-      .find((b) => b.textContent === 'Juste un carnet').click());
+  await choisirReglage(page3, 'Le coach', 'entretien');
   await jusqua('intention reçue en base', () => !!base.profil && base.profil.intention === 'entretien');
   await calme('après « Juste un carnet »');
   await rendu(page3);
@@ -2456,13 +2446,8 @@ const direLException = async (e) => {
     base.profil && base.profil.intention === 'entretien',
     'base.intention = ' + (base.profil && base.profil.intention));
   ok('[46 §2 · test 9] …et l’écran le marque tout de suite',
-    await page3.evaluate(() => {
-      // Le Profil porte aussi la bascule Durée | Volume (Navigation PR 2) : on lit la barre de l'intention, celle qui a « Juste un carnet ».
-      const barre = Array.from(document.querySelectorAll('#profil-corps .p-seg'))
-        .find((s) => Array.from(s.children).some((x) => x.textContent === 'Juste un carnet'));
-      const b = barre ? Array.from(barre.children) : [];
-      return b.length === 2 && b[1].className === 'on' && b[0].className === '';
-    }), '« Juste un carnet » marqué');
+    await page3.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-gr[data-groupe="Mon coach"] .p-ligne'))
+      .some((l) => /^Le coach/.test(l.textContent) && /Juste un carnet$/.test(l.textContent.trim()))), '« Juste un carnet » marqué');
 
   // ── 60-1 — QUATRE LIGNES EN MOINS, ET RIEN QUI PROMETTE CE QUI N'EST PAS BRANCHÉ ──
   const lignesProfil = await page3.evaluate(() =>

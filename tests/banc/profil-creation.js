@@ -568,17 +568,7 @@ const ouvrirProfilDe = async (nav, bd) => {
   return { ctx, page, erreurs };
 };
 
-// 213 — le Profil est en groupes repliés : on OUVRE le groupe de l'élément (un vrai toucher sur sa tête), puis on clique comme un utilisateur.
-const ouvrirGroupeDe = async (page, sel) => {
-  // Navigation PR 2 : « Moi », « Mon compte » et « À propos » sont derrière la roue ⚙ (/profil/reglages) : un élément que le Profil ne porte pas
-  // s'atteint comme l'utilisateur, en touchant la roue d'abord.
-  const ailleurs = await page.evaluate((s) => !document.querySelector(s) && !!document.querySelector('#vue-profil:not([hidden]) #btn-reglages'), sel);
-  if (ailleurs) await page.click('#btn-reglages');
-  const nom = await page.evaluate((s) => { const n = document.querySelector(s); const g = n && n.closest('.p-gr');
-    return g && g.querySelector('.p-gr-tete').getAttribute('aria-expanded') !== 'true' ? g.dataset.groupe : null; }, sel);
-  if (nom) await page.click('.p-gr[data-groupe="' + nom + '"] .p-gr-tete');
-};
-const cliquerDansGroupe = async (page, sel) => { await ouvrirGroupeDe(page, sel); await page.click(sel); };
+const { ouvrirGroupeDe, cliquerDansGroupe, ouvrirReglageDuCoach, fermerReglage, choisirReglage } = require('./profil-gestes.js');
 
 const rapport = { controles: 0, echecs: [] };
 function ok(nom, cond, detail) {
@@ -1699,7 +1689,8 @@ function ok(nom, cond, detail) {
         groupes: Array.from(document.querySelectorAll('#profil-corps .p-gr')).map((g) => ({
           nom: g.dataset.groupe, ouvert: g.querySelector('.p-gr-tete').getAttribute('aria-expanded') === 'true',
           visible: !g.querySelector('.p-gr-corps').hidden, resume: (g.querySelector('.p-gr-resume') || {}).textContent || '' })),
-        carte: (document.querySelector('#profil-corps .p-ac-titre') || {}).textContent || null,
+        carte: (document.querySelector('#profil-corps .p-acompleter') || {}).textContent || null,
+        route: location.pathname, titre: document.getElementById('profil-page').hidden ? null : document.getElementById('profil-page-titre').textContent,
         hauteur: document.documentElement.scrollHeight }));
       const e0 = await etat();
       // Navigation PR 2 : le Profil garde « Mon coach » et « Mon programme » ; « Moi », « Mon compte » et « À propos » sont derrière la roue ⚙.
@@ -1707,7 +1698,7 @@ function ok(nom, cond, detail) {
         JSON.stringify(['Mon coach', 'Mon programme']), JSON.stringify(e0.groupes.map((g) => g.nom)));
       ok('DISCRIMINANT [213] — tout est fermé à l’arrivée', e0.groupes.every((g) => !g.ouvert && !g.visible), JSON.stringify(e0.groupes));
       ok('[213] chaque groupe a son résumé d’une ligne', e0.groupes.every((g) => g.resume.length > 0), JSON.stringify(e0.groupes.map((g) => g.resume)));
-      ok('[213] « À compléter (N) » est en tête, avec N > 0', /^À compléter \(\d+\)$/.test(e0.carte || ''), String(e0.carte));
+      ok('[213] « À compléter » est une ligne qui compte les questions', /^À compléter\s*[1-9]\d* questions?/.test(e0.carte || ''), String(e0.carte));
       await capture('profil-ferme-ecran');
       await page.evaluate(() => document.querySelector('#profil-corps .p-gr').scrollIntoView({ block: 'start' }));
       await page.evaluate(() => window.scrollBy(0, -20));
@@ -1715,14 +1706,16 @@ function ok(nom, cond, detail) {
       const clic = (nom) => page.evaluate((n) => document.querySelector('#profil-corps .p-gr[data-groupe="' + n + '"] .p-gr-tete').click(), nom);
       await clic('Mon coach');
       const e1 = await etat();
-      ok('[213] toucher une tête ouvre son groupe', e1.groupes[0].ouvert && e1.groupes[0].visible, JSON.stringify(e1.groupes));
+      ok('[213] toucher « Mon coach » ouvre sa page, à son adresse', e1.groupes[0].ouvert && e1.groupes[0].visible && !e1.groupes[1].visible && e1.route === '/profil/coach' && e1.titre === 'Mon coach', JSON.stringify(e1.groupes));
       await page.evaluate(() => document.querySelector('#profil-corps .p-gr').scrollIntoView({ block: 'start' }));
       await capture('profil-coach-ouvert');
+      await page.click('#btn-retour-profil');
+      ok('[213] « ← Retour » referme la page', (await etat()).groupes.every((g) => !g.ouvert) && (await etat()).route === '/profil');
       await clic('Mon programme');
       const e2 = await etat();
-      ok('DISCRIMINANT [213] — un seul ouvert à la fois', e2.groupes.filter((g) => g.ouvert).length === 1 && e2.groupes[1].ouvert && !e2.groupes[0].visible, JSON.stringify(e2.groupes));
-      await clic('Mon programme');
-      ok('[213] toucher le groupe ouvert le referme', (await etat()).groupes.every((g) => !g.ouvert));
+      ok('DISCRIMINANT [213] — une seule page à la fois', e2.groupes.filter((g) => g.ouvert).length === 1 && e2.groupes[1].ouvert && !e2.groupes[0].visible, JSON.stringify(e2.groupes));
+      await page.goBack();
+      ok('[213] le retour du téléphone ramène au Profil', await attendreQue(page, async () => { const e = await etat(); return e.route === '/profil' && e.groupes.every((g) => !g.ouvert); }, 4000));
       // Aucune ligne ne disparaît : derrière la roue ⚙, « Moi », « Mon compte » et « À propos » ; « Quitter » et « Supprimer mon compte » sont dans « Mon compte ».
       await page.click('#btn-reglages');
       const compte = await page.evaluate(() => {
@@ -1738,9 +1731,12 @@ function ok(nom, cond, detail) {
       await page.click('#btn-retour-reglages');
       ok('[213] « ← Retour » ramène au Profil', await attendreQue(page, () => page.evaluate(() => location.pathname === '/profil' && !document.querySelector('#vue-profil').hidden), 4000));
       // Un réglage vide ouvert depuis la carte : la feuille s'ouvre, et au retour son groupe est ouvert.
-      await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ac-ligne'))
-        .filter((b) => b.textContent.indexOf('Sexe') === 0 || b.textContent.indexOf('Entraînement régulier') === 0)[0].click());
+      await page.click('#profil-corps .p-acompleter');
       await feuilleOuverte(page);
+      await capture('profil-a-completer');
+      await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .p-ligne'))
+        .filter((b) => b.textContent.indexOf('Sexe') === 0 || b.textContent.indexOf('Entraînement régulier') === 0)[0].click());
+      await attendreQue(page, () => page.evaluate(() => location.pathname === '/profil/reglages' && !document.getElementById('feuille-seance').hidden), 5000);
       await capture('profil-feuille-depuis-carte');
       await page.mouse.click(190, 15);   // le fond du voile ferme la feuille
       await attendreQue(page, () => page.evaluate(() => document.getElementById('feuille-seance').hidden), 5000);

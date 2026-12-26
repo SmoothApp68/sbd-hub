@@ -27842,10 +27842,10 @@
   // « Réglages » (la roue ⚙, `/profil/reglages`) montre les autres. Une ligne n'existe qu'une fois : les deux écrans lisent la même liste.
   var GROUPES_DU_PROFIL = ['Mon coach', 'Mon programme'];
   // Leurs pages : l'adresse dit laquelle est ouverte, rien d'autre ne le retient.
-  var PAGES_DU_PROFIL = {};
-  PAGES_DU_PROFIL[Routeur.MON_COACH] = 'Mon coach'; PAGES_DU_PROFIL[Routeur.MON_PROGRAMME] = 'Mon programme';
+  var PAGES_DU_PROFIL = [{ vue: Routeur.MON_COACH, nom: 'Mon coach' }, { vue: Routeur.MON_PROGRAMME, nom: 'Mon programme' }];
+  function pageDuProfil(vue) { return (PAGES_DU_PROFIL.filter(function (p) { return p.vue === vue; })[0] || {}).nom || null; }
   function ouvrirPageDuProfil(nom) {
-    allerA(Object.keys(PAGES_DU_PROFIL).filter(function (v) { return PAGES_DU_PROFIL[v] === nom; })[0], {});
+    allerA(PAGES_DU_PROFIL.filter(function (p) { return p.nom === nom; })[0].vue, {});
     rendreProfilEcran();
     racine.scrollTo(0, 0);
   }
@@ -27856,7 +27856,7 @@
     return sec && Profil.ligneDuReglage(sec, function () {
       feuilleProfil = function (cible) {
         var s = lire();
-        Rendu.rendreFeuilleReglage(cible, Object.assign({}, s, { segment: Object.assign({}, s.segment, { surChoix: function (v) { s.segment.surChoix(v); if (feuilleProfil) feuilleProfil(cible); } }) }), fermerVoile);
+        Rendu.rendreFeuilleLigneDuCoach(cible, Object.assign({}, s, { segment: Object.assign({}, s.segment, { surChoix: function (v) { s.segment.surChoix(v); if (feuilleProfil) feuilleProfil(cible); } }) }), fermerVoile);
       };
       ouvrirFeuilleProfil();
     });
@@ -28103,7 +28103,7 @@
     $('profil-sous').textContent =
       Profil.sousTitre(p, resumePoids ? resumePoids.poids : null, new Date());
 
-    var page = PAGES_DU_PROFIL[Routeur.analyser(racine.location.pathname).vue] || null;
+    var page = pageDuProfil(Routeur.analyser(racine.location.pathname).vue);
     $('profil-page').hidden = !page;
     $('profil-bandeau').hidden = !!page;
     $('profil-page-titre').textContent = page || '';
@@ -29790,7 +29790,7 @@
     if (cible.redirigeDepuis) allerA(Routeur.CONNEXION, {}, true);
     if (cible.vue === Routeur.CONNEXION) return rendreEntree('connexion');
     if (cible.vue === Routeur.INSCRIPTION) return rendreEntree('inscription');
-    if (cible.vue === Routeur.PROFIL || PAGES_DU_PROFIL[cible.vue]) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(true); }
+    if (cible.vue === Routeur.PROFIL || pageDuProfil(cible.vue)) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(true); }
     if (cible.vue === Routeur.REGLAGES) { demanderLesRoutinesDuProfil(); return rendreReglagesEcran(); }
     if (cible.vue === Routeur.EXERCICES) return rendreMesExercices();
     if (cible.vue === Routeur.IMPORT) return rendreImportEcran();

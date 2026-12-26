@@ -210,6 +210,7 @@ const GARDEES = [
   { fn: 'derniereMarcheVecue', module: 'moteur.js' },
   { fn: 'marcheEnVie', module: 'moteur.js' },
   { fn: 'arretDeLaMarche', module: 'moteur.js' },
+  { fn: 'chargeAllegeeFaite', module: 'moteur.js' },
   { fn: 'repartDuPari', module: 'moteur.js' },
   { fn: 'phraseDeLEssai', module: 'moteur.js' },
   { fn: 'phraseDuRetrait', module: 'moteur.js' },
@@ -437,6 +438,10 @@ const AUTORISATIONS = {
   arretDeLaMarche: {
     'app.js': 'calcule l’ENTRÉE `escalier.marches[].arret` du plan : les séances faites sans la série du coach, la routine qui a gagné une série — l’historique et les routines, ' +
       'que le plan n’a pas (app.js, `marcheAvecSonHistoire`, 25/12/2026).'
+  },
+  chargeAllegeeFaite: {
+    'app.js': 'calcule l’ENTRÉE `escalier.marches[].faite` du plan : la charge allégée a-t-elle été faite depuis l’acceptation — l’historique, que le plan n’a pas ' +
+      '(app.js, `marcheAvecSonHistoire`, 26/12/2026).'
   },
   periodesSerieDePlus: {
     'app.js': 'calcule l’ENTRÉE `periodesSerieDePlus` de `consigneDExercice` (les séances où une ' +

@@ -1560,6 +1560,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   font-family:var(--pile-c);display:grid;place-items:center}
 .eff-serie.plein{border-style:solid;background:var(--panneau-2);
   color:var(--texte-2);font-weight:700}
+.eff-serie.longue{font-size:14px;padding:0}   /* « −3 à 5 » tient dans les 44 px */
 
 .ok-serie{height:44px;border-radius:var(--r-bouton);border:1px solid var(--trait);
   background:transparent;color:var(--texte-3);display:grid;place-items:center}

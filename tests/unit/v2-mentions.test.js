@@ -43,7 +43,8 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
     config.NOTES_IA_OUVERTE = false;
     const t = JSON.stringify(M.page('confidentialite'));
     expect(t).not.toMatch(/Lire mes notes|L’IA :/);
-    expect(t).toMatch(/Dans l’Union européenne \(Irlande\), sauf les mots d’entraînement de ce que tu écris à « Demander au coach » et à « Parler au coach »/);
+    expect(t).toMatch(/Dans l’Union européenne \(Irlande\), sauf les e-mails \(juste en dessous\) et les mots d’entraînement de ce que tu écris à « Demander au coach » et à « Parler au coach »/);
+    expect(t).toMatch(/par Resend, aux États-Unis/);
   });
   test('ce que Trainbase garde se dit dans les deux états, avec les mots de l’accord, jamais « sans ton nom »', () => {
     const A = require('../../v2/js/assistant.js');
@@ -61,7 +62,7 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
     config.NOTES_IA_OUVERTE = true;
     const blocs = M.page('confidentialite').blocs;
     const titres = blocs.map((b) => b.titre);
-    expect(titres.slice(titres.indexOf('Où'), titres.indexOf('Où') + 6)).toEqual(['Où', 'L’IA : ce qui part', 'L’IA : à qui', 'L’IA : combien de temps', 'L’IA : jamais pour entraîner', 'L’IA : sur quelle base']);
+    expect(titres.slice(titres.indexOf('Où'), titres.indexOf('Où') + 7)).toEqual(['Où', 'Tes e-mails', 'L’IA : ce qui part', 'L’IA : à qui', 'L’IA : combien de temps', 'L’IA : jamais pour entraîner', 'L’IA : sur quelle base']);
     const t = JSON.stringify(blocs);
     expect(t).toMatch(/Mon coach \(Parler au coach, Lire mes notes\)/);
     expect(t).toMatch(/sous 30 jours, et jusqu’à 2 ans/);

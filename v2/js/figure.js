@@ -189,7 +189,7 @@
   function seuilDesTractions(cle, etapes) {
     if (!liste(etapes).some(function (e) { return e.indexOf('base:tractions:') === 0; })) return null;
     var l = Modele().LIENS_DE_FIGURES[cle].liens.filter(function (x) { return x.echelle === 'tractions'; })[0];
-    return l ? l.repere.n : null;
+    return l ? Modele().seuilDuLien(l) : null;
   }
 
   // ── Les mots ─────────────────────────────────────────────────────────────

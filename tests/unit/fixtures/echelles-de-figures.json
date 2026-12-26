@@ -1,0 +1,418 @@
+[
+{
+"slug": "back_lever_groupe",
+"nom": "Back lever groupe",
+"echelle": "back_lever",
+"echelle_rang": 1,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "habilete",
+"echelle_seuil_s": 20
+},
+{
+"slug": "back_lever_groupe_avance",
+"nom": "Back lever groupe avance",
+"echelle": "back_lever",
+"echelle_rang": 2,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "habilete",
+"echelle_seuil_s": 12
+},
+{
+"slug": "back_lever",
+"nom": "Back lever",
+"echelle": "back_lever",
+"echelle_rang": 4,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "habilete"
+},
+{
+"slug": "dips_torse_assiste",
+"nom": "Dips torse assiste",
+"echelle": "dips_torse",
+"echelle_rang": 1,
+"mesure": "charge_reps",
+"charge": "assistance",
+"equipement": "machine",
+"muscles_primaires": [
+"pectoraux"
+],
+"nature": "force"
+},
+{
+"slug": "dips_negatif",
+"nom": "Dips negatif",
+"echelle": "dips_torse",
+"echelle_rang": 2,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"pectoraux"
+],
+"nature": "force"
+},
+{
+"slug": "dips_torse",
+"nom": "Dips torse",
+"echelle": "dips_torse",
+"echelle_rang": 3,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"pectoraux"
+],
+"nature": "force"
+},
+{
+"slug": "dips_torse_lestes",
+"nom": "Dips torse lestes",
+"echelle": "dips_torse",
+"echelle_rang": 4,
+"mesure": "charge_reps",
+"charge": "ajoutee",
+"equipement": "aucun",
+"muscles_primaires": [
+"pectoraux"
+],
+"nature": "force"
+},
+{
+"slug": "drapeau_groupe",
+"nom": "Drapeau groupe",
+"echelle": "drapeau",
+"echelle_rang": 1,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"abdominaux",
+"grand_dorsal"
+],
+"nature": "habilete",
+"echelle_seuil_s": 10
+},
+{
+"slug": "drapeau_human_flag",
+"nom": "Drapeau human flag",
+"echelle": "drapeau",
+"echelle_rang": 2,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"abdominaux",
+"grand_dorsal"
+],
+"nature": "habilete"
+},
+{
+"slug": "front_lever_groupe",
+"nom": "Front lever groupe",
+"echelle": "front_lever",
+"echelle_rang": 1,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "habilete",
+"echelle_seuil_s": 20
+},
+{
+"slug": "front_lever_groupe_avance",
+"nom": "Front lever groupe avance",
+"echelle": "front_lever",
+"echelle_rang": 2,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "habilete",
+"echelle_seuil_s": 12
+},
+{
+"slug": "front_lever",
+"nom": "Front lever",
+"echelle": "front_lever",
+"echelle_rang": 5,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "habilete"
+},
+{
+"slug": "dips_barre_droite",
+"nom": "Dips barre droite",
+"echelle": "muscle_up",
+"echelle_rang": 1,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"pectoraux",
+"triceps"
+],
+"nature": "habilete",
+"echelle_voie": "pousser"
+},
+{
+"slug": "tractions_explosives",
+"nom": "Tractions explosives",
+"echelle": "muscle_up",
+"echelle_rang": 1,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "habilete",
+"echelle_voie": "tirer"
+},
+{
+"slug": "tractions_poitrine_barre",
+"nom": "Tractions poitrine barre",
+"echelle": "muscle_up",
+"echelle_rang": 2,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "habilete",
+"echelle_voie": "tirer"
+},
+{
+"slug": "muscle_up_elastique",
+"nom": "Muscle up elastique",
+"echelle": "muscle_up",
+"echelle_rang": 3,
+"mesure": "charge_reps",
+"charge": "assistance",
+"equipement": "elastique",
+"muscles_primaires": [
+"grand_dorsal",
+"pectoraux",
+"triceps"
+],
+"nature": "habilete"
+},
+{
+"slug": "muscle_up_negatif",
+"nom": "Muscle up negatif",
+"echelle": "muscle_up",
+"echelle_rang": 3,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal",
+"pectoraux",
+"triceps"
+],
+"nature": "habilete"
+},
+{
+"slug": "transition_muscle_up",
+"nom": "Transition muscle up",
+"echelle": "muscle_up",
+"echelle_rang": 3,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal",
+"pectoraux",
+"triceps"
+],
+"nature": "habilete"
+},
+{
+"slug": "muscle_up",
+"nom": "Muscle up",
+"echelle": "muscle_up",
+"echelle_rang": 4,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal",
+"pectoraux",
+"triceps"
+],
+"nature": "habilete"
+},
+{
+"slug": "planche_penchee_street",
+"nom": "Planche penchee street",
+"echelle": "planche_street",
+"echelle_rang": 1,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"deltoide_anterieur"
+],
+"nature": "habilete",
+"echelle_seuil_s": 20
+},
+{
+"slug": "planche_groupee_street",
+"nom": "Planche groupee street",
+"echelle": "planche_street",
+"echelle_rang": 2,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"deltoide_anterieur"
+],
+"nature": "habilete",
+"echelle_seuil_s": 15
+},
+{
+"slug": "planche_complete_street",
+"nom": "Planche complete street",
+"echelle": "planche_street",
+"echelle_rang": 5,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"deltoide_anterieur"
+],
+"nature": "habilete"
+},
+{
+"slug": "trepied",
+"nom": "Trepied",
+"echelle": "poirier",
+"echelle_rang": 1,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"deltoide_anterieur",
+"deltoide_lateral"
+],
+"nature": "habilete",
+"echelle_seuil_s": 30
+},
+{
+"slug": "poirier_contre_mur",
+"nom": "Poirier contre mur",
+"echelle": "poirier",
+"echelle_rang": 2,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"deltoide_anterieur",
+"deltoide_lateral"
+],
+"nature": "habilete",
+"echelle_seuil_s": 30
+},
+{
+"slug": "poirier",
+"nom": "Poirier",
+"echelle": "poirier",
+"echelle_rang": 4,
+"mesure": "temps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"deltoide_anterieur",
+"deltoide_lateral"
+],
+"nature": "habilete"
+},
+{
+"slug": "pompes_pike",
+"nom": "Pompes pike",
+"echelle": "pompes_pike",
+"echelle_rang": 1,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"deltoide_anterieur"
+],
+"nature": "force"
+},
+{
+"slug": "pompes",
+"nom": "Pompes",
+"echelle": "pompes",
+"echelle_rang": 3,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"pectoraux"
+],
+"nature": "force"
+},
+{
+"slug": "traction_negative",
+"nom": "Traction negative",
+"echelle": "tractions",
+"echelle_rang": 2,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "force"
+},
+{
+"slug": "tractions",
+"nom": "Tractions",
+"echelle": "tractions",
+"echelle_rang": 3,
+"mesure": "reps",
+"charge": "aucune",
+"equipement": "aucun",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "force"
+},
+{
+"slug": "traction_assistee",
+"nom": "Tractions assistées",
+"echelle": "tractions",
+"echelle_rang": 1,
+"mesure": "charge_reps",
+"charge": "assistance",
+"equipement": "machine",
+"muscles_primaires": [
+"grand_dorsal"
+],
+"nature": "force"
+}
+]

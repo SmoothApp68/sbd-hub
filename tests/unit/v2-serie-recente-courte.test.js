@@ -16,6 +16,7 @@ require('../../v2/js/profil.js');
 require('../../v2/js/generateur.js');
 require('../../v2/js/moteur.js');
 require('../../v2/js/autre-sport.js');
+require('../../v2/js/ma-priorite.js');
 const Q = require('../../v2/js/questionnaire.js');
 const MoteurDuBac = require('../../v2/js/moteur.js');
 

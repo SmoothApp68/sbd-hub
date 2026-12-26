@@ -31,17 +31,27 @@
   // Une semaine sans séance ne compte pas. Une vraie coupure (`SEUIL_DE_LA_COUPURE`) fait repartir le compte : comparer une reprise à l'avant-coupure dirait un recul qui n'en
   // est pas un. Rend `{ debut, fin, avant: { de, a } | null }` ou `null`. `avant` : les 8 semaines d'avant ; sans elles, chaque exercice se compare à ses deux premières semaines.
   function dernier(jours, depuis, jour) {
-    var tries = uniques(liste(jours)).filter(function (j) { return j <= jour && (!depuis || j > depuis); }).sort();
-    if (!tries.length) return null;
-    var seuil = Moteur().SEUIL_DE_LA_COUPURE, depart = 0;
-    for (var i = 1; i < tries.length; i++) if (plus(tries[i - 1], seuil) < tries[i]) depart = i;
-    if (plus(tries[tries.length - 1], seuil) < jour) return null;   // coupure ouverte : la reprise d'abord
-    var ici = lundiDe(jour), lundis = uniques(tries.slice(depart).map(lundiDe)).filter(function (l) { return l < ici; });
-    var k = Math.floor(lundis.length / SEMAINES);
+    var lundis = semainesFaites(jours, depuis, jour);
+    var k = lundis === null ? 0 : Math.floor(lundis.length / SEMAINES);
     if (k < 1) return null;
     var groupe = function (n) { return { de: lundis[(n - 1) * SEMAINES], a: plus(lundis[n * SEMAINES - 1], 6) }; };
     var g = groupe(k);
     return { debut: g.de, fin: g.a, avant: k > 1 ? groupe(k - 1) : null };
+  }
+  // Les semaines qui manquent avant le prochain point ; `null` : coupure ouverte.
+  function manquent(jours, depuis, jour) {
+    var lundis = semainesFaites(jours, depuis, jour);
+    return lundis === null ? null : SEMAINES - lundis.length % SEMAINES;
+  }
+  // Les lundis des semaines finies où il y a eu une séance, reparties après une coupure. `null` : la coupure dure encore.
+  function semainesFaites(jours, depuis, jour) {
+    var tries = uniques(liste(jours)).filter(function (j) { return j <= jour && (!depuis || j > depuis); }).sort();
+    if (!tries.length) return [];
+    var seuil = Moteur().SEUIL_DE_LA_COUPURE, depart = 0;
+    for (var i = 1; i < tries.length; i++) if (plus(tries[i - 1], seuil) < tries[i]) depart = i;
+    if (plus(tries[tries.length - 1], seuil) < jour) return null;   // coupure ouverte : la reprise d'abord
+    var ici = lundiDe(jour);
+    return uniques(tries.slice(depart).map(lundiDe)).filter(function (l) { return l < ici; });
   }
 
   // ── Un exercice, lu contre lui-même ──────────────────────────────────────
@@ -65,6 +75,8 @@
   }
   // La fourchette de reps d'une série ; au-delà de la dernière, une de plus.
   function zoneDe(s) { var k = Moteur().zoneDesReps(s.reps); return k < 0 && nombre(s.reps) > 2 ? Moteur().ZONES.length : k; }
+  // Les séries aussi lourdes que `reps` : sa fourchette, ou plus lourd. « Ta série lourde a monté » ne se lit pas sur 10 reps. Sans `reps`, toutes.
+  function lourdes(series, reps) { var k = reps ? zoneDe({ reps: reps }) : Infinity; return liste(series).filter(function (s) { return zoneDe(s) <= k; }); }
   function parZone(series) {
     var z = {};
     series.forEach(function (s) { var k = zoneDe(s); if (!z[k]) z[k] = []; z[k].push(s); });
@@ -212,7 +224,7 @@
 
   var api = {
     CARTE: CARTE, PREFIXE: PREFIXE, SEMAINES: SEMAINES, JOURS_DE_LA_LIGNE: JOURS_DE_LA_LIGNE,
-    dernier: dernier, comparer: comparer, relire: relire, reponsesDuPoint: reponsesDuPoint, avecReponse: avecReponse, vuDe: vuDe, ligneAMontrer: ligneAMontrer,
+    dernier: dernier, manquent: manquent, comparer: comparer, lourdes: lourdes, relire: relire, reponsesDuPoint: reponsesDuPoint, avecReponse: avecReponse, vuDe: vuDe, ligneAMontrer: ligneAMontrer,
     compte: compte, faitDeLaCarte: faitDeLaCarte, ligne: ligne, aide: aide, valeurDite: valeurDite, raison: raison
   };
   racine.THPoint = api;

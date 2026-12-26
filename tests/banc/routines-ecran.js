@@ -1659,6 +1659,8 @@ const direLException = async (e) => {
     const p = document.getElementById('pied-reorg');
     return !!p && !p.hidden && !!p.querySelector('.reorg-actions');
   });
+  // Une feuille qui se ferme éteint l'écran dessous 400 ms (le second toucher d'un double toucher n'y passe pas) : la souris brute attend, comme un pouce.
+  const modeSousLeDoigt = async () => (await modeOuvert()) && page.evaluate(() => !document.body.classList.contains('ecran-arrive'));
 
   ok('[46] la bibliothèque est rangée par `rang`, pas par l’alphabet',
     JSON.stringify(await nomsBiblio()) === JSON.stringify(
@@ -1689,7 +1691,7 @@ const direLException = async (e) => {
     await page.evaluate(() => { const b = document.querySelectorAll('#feuille-contenu .ajouter-ranger');
       return b.length === 1 && b[0].textContent === 'Ranger mes routines' && b[0].getBoundingClientRect().height >= 44; }), 'entrée présente');
   await page.click('#feuille-contenu .ajouter-ranger');
-  await jusqua('mode ranger ouvert', modeOuvert);
+  await jusqua('mode ranger ouvert', modeSousLeDoigt);
   ok('[46] le mode s’ouvre : un pied Annuler / Enregistrer',
     (await modeOuvert()) === true &&
     /Annuler/.test(await contenu('#pied-reorg')) &&
@@ -1828,7 +1830,7 @@ const direLException = async (e) => {
 
   // ⑦ ET ENREGISTRER ÉCRIT — SANS JAMAIS HEURTER `routines_user_rang_uniq`.
   await parLePlus('.ajouter-ranger');
-  await jusqua('mode ranger ouvert', modeOuvert);
+  await jusqua('mode ranger ouvert', modeSousLeDoigt);
   const envoisAvantRang = base.envois.length;
   await glisserPoignee(3, -deuxCrans);
   await glisserPoignee(5, deuxCrans);
@@ -1869,7 +1871,7 @@ const direLException = async (e) => {
   // envoie DEUX crans en UN SEUL mouvement — la rangée doit suivre le doigt,
   // pas traîner d'un cran derrière.
   await parLePlus('.ajouter-ranger');
-  await jusqua('mode ranger ouvert', modeOuvert);
+  await jusqua('mode ranger ouvert', modeSousLeDoigt);
   const avantLance = await nomsBiblio();
   const bLance = await page.evaluate(() => {
     const p = document.querySelectorAll('#liste-routines .poignee')[2];

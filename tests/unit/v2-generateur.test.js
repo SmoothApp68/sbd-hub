@@ -187,12 +187,12 @@ describe('60-4 — chaque chemin de la règle est joué par un cas du fichier', 
     expect(profil_b.exercise_slug).toBe('developpe_couche_haltere');
   });
 
-  test('LES PRIORITÉS : un exercice prioritaire passe en tête et gagne une série, même en sèche', () => {
+  test('LES PRIORITÉS : un exercice prioritaire passe en tête ; la série de plus d’une barre se sert sur la semaine (`THCibles.servirLesPriorites`), jamais en sèche', () => {
     const rs = programme('aurel_5j_les_deux_seche');
     const bas = rs[1].exercices;
     expect(bas[0].exercise_slug).toBe('squat_barre');
     expect(bas[0].prioritaire).toBe(true);
-    expect(bas[0].series).toBe(5);
+    expect(bas[0].series).toBe(4);
   });
 
 });

@@ -198,6 +198,8 @@
     for (var i = 0; i < RYTHMES.length; i++) if (RYTHMES[i].cle === cle) return cle;
     return RYTHME_DEFAUT;
   }
+  // À 65 ans et plus, ou au rythme Prudent, le coach ne propose aucune figure.
+  function figureMuette(p, maintenant) { return plus65DuProfil(p, maintenant) === true || rythmeDe(p) === 'prudent'; }
 
   // La phrase du rythme affiché. Une clé inconnue retombe sur celle du défaut :
   // l'écran ne reste jamais muet sous son propre sélecteur.
@@ -1802,6 +1804,19 @@
     return out;
   }
 
+  // CE QU'ELLE A CHOISI SUR « MA PRIORITÉ » (26/12/2026) : ses priorités, et sa figure, qui vit dans sa propre colonne (`figure_visee`). Une seule liste pour l'écran, l'avant / après et la
+  // page ; `champsDuChoix` la range à l'écriture. Ce qui se compte en séries (programme, moteur) lit `prioritesDe` seule.
+  function choixDe(profil) {
+    var figure = figureViseeDe(profil), l = prioritesDe(profil);
+    return racine.THModele.figureAViser(figure) ? l.concat(figure) : l;
+  }
+  // `null` : pas encore répondu.
+  function choixRepondu(profil) { var l = choixDe(profil); return l.length || Array.isArray(profil && profil.priorites) ? l : null; }
+  function champsDuChoix(liste) {
+    var estFigure = racine.THModele.figureAViser;
+    return { priorites: liste.filter(function (c) { return !estFigure(c); }), figure_visee: liste.filter(estFigure)[0] || null };
+  }
+
   // LE GEL des priorités, jumeau de `phaseGelee` : lues UNE fois, gelées pour la
   // séance — changer une priorité dans Profil en pleine séance ne fait ni
   // apparaître ni disparaître une carte de série de plus (I12 : le mémo du plan
@@ -1815,12 +1830,17 @@
   }
 
   // Une priorité qu'on touche : on l'ajoute, ou on la retire ; `PRIORITES_MAX` au plus (une
-  // de plus est sans effet). Le questionnaire et la feuille du Profil la
+  // de plus est sans effet), dont UN exercice : un autre exercice prend la place du premier
+  // (26/12/2026). Le questionnaire et la feuille du Profil la
   // partagent : un seul geste, une seule règle.
+  // Une figure tient la même place qu'un exercice : un seul des deux à la fois.
+  function estUnExercicePrioritaire(cle) { return racine.THModele.figureAViser(cle) || exercicesPrioritaires().some(function (x) { return x.cle === cle; }); }
   function basculerPriorite(liste, cle) {
     var l = Array.isArray(liste) ? liste.slice() : [];
     var i = l.indexOf(cle);
     if (i >= 0) { l.splice(i, 1); return l; }
+    var garde = estUnExercicePrioritaire(cle) ? l.filter(function (c) { return !estUnExercicePrioritaire(c); }) : l;
+    if (garde.length < PRIORITES_MAX) l = garde;
     if (l.length >= PRIORITES_MAX) return l;
     l.push(cle);
     return l;
@@ -1832,7 +1852,7 @@
   }
 
   function libelleDePriorite(cle) {
-    return libelleDe(exercicesPrioritaires(), cle) || libelleDe(musclesPrioritaires(), cle) || cle;
+    return libelleDe(exercicesPrioritaires(), cle) || libelleDe(musclesPrioritaires(), cle) || (racine.THModele.figureAViser(cle) ? racine.THModele.LIENS_DE_FIGURES[cle].nom : cle);
   }
 
   // Ce que la ligne « Priorités » montre : `null` (pas répondu → « à renseigner »),
@@ -1957,9 +1977,11 @@
     }
 
     if (e.priorites !== undefined && e.priorites !== null) {
-      var liste = prioritesValides(e.priorites);
+      // La figure choisie sur le même écran part dans sa colonne ; une liste sans figure retire celle d'avant.
+      var choix = Array.isArray(e.priorites) ? champsDuChoix(e.priorites) : { priorites: e.priorites }, liste = prioritesValides(choix.priorites);
       // Une liste inchangée ne s'écrit pas : sinon valider la feuille couperait une troisième priorité gardée.
-      if (liste !== null && !memeListe(e.priorites, p.priorites) && !memeListe(liste, p.priorites)) sortie.priorites = liste;
+      if (liste !== null && !memeListe(choix.priorites, p.priorites) && !memeListe(liste, p.priorites)) sortie.priorites = liste;
+      if (liste !== null && choix.figure_visee !== figureViseeDe(p)) sortie.figure_visee = choix.figure_visee;
     }
 
     // 60-4 — le programme construit. Les listes vides s'écrivent `NULL` (vide = NULL) et se comparent
@@ -2003,11 +2025,11 @@
   // par `preparerChamps` (ci-dessus), donc `objectif_depuis` suit un objectif qui
   // change, et une réponse inchangée n'écrit rien. Les phrases d'aide (#382 les avait
   // retirées : elles promettaient un effet absent) sont revenues avec leurs lecteurs
-  // (60-2b) : voir `AIDE_OBJECTIF`, `AIDE_PRIORITES`, `optionsTemps`. `ouvrir(cle)` ouvre
+  // (60-2b) : voir `AIDE_OBJECTIF`, `optionsTemps`. `ouvrir(cle)` ouvre
   // la feuille de la ligne (`objectif`, `priorites`, `temps_reponse`) : le voile vit chez l'appelant.
   // `sousPriorite` (25/12/2026) : ce que l'app sait de la priorité choisie (« Tes séances n'ont pas changé »), ou `null`.
   function sectionBut(profil, ouvrir, sousPriorite) {
-    var p = profil || {}, priorite = { libelle: 'Ma priorité', valeur: resumeDesPriorites(p.priorites), surChoix: function () { ouvrir('priorites'); } };
+    var p = profil || {}, priorite = { libelle: 'Ma priorité', valeur: resumeDesPriorites(choixRepondu(p)), surChoix: function () { ouvrir('priorites'); } };
     if (sousPriorite) priorite.sous = sousPriorite;
     return {
       titre: 'MON BUT',
@@ -2080,8 +2102,6 @@
     var M = racine.THModele;
     return 'Jusqu’à ' + M.enLettres(ENTRETIEN_MAX) + ' objectifs en plus du principal. Ton programme suit ton but principal : je n’y ajoute pas de séries pour eux. Ils comptent dans certaines de mes propositions, comme les séries plus légères ou tes défis.';
   }
-  var AIDE_PRIORITES = 'Un muscle\u00a0: environ deux séries de plus par semaine, sauf en sèche. Les tractions\u00a0: un chemin jusqu’à six d’affilée. Tu vois tes séances avant et après, puis tu décides. ' +
-    'Une barre est cochée d’office dans un programme.';
   var AIDE_TEMPS = {
     moins: 'Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.',
     varie: 'Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.'
@@ -3182,12 +3202,12 @@
     SEXES: SEXES, INTENTIONS: INTENTIONS,
     sectionIntention: sectionIntention,
     RYTHMES: RYTHMES, RYTHME_DEFAUT: RYTHME_DEFAUT,
-    rythmeDe: rythmeDe, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
+    rythmeDe: rythmeDe, figureMuette: figureMuette, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
     DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, quiPourLeCoach: quiPourLeCoach, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
-    prioritesDe: prioritesDe, prioritesGelees: prioritesGelees,
+    prioritesDe: prioritesDe, choixDe: choixDe, choixRepondu: choixRepondu, champsDuChoix: champsDuChoix, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,
     TAILLE_MIN: TAILLE_MIN, TAILLE_MAX: TAILLE_MAX,
     comptePrive: comptePrive,
@@ -3214,8 +3234,8 @@
     get EXERCICES_PRIORITAIRES() { return exercicesPrioritaires(); }, PRIORITES_MAX: PRIORITES_MAX,
     musclesPrioritaires: musclesPrioritaires, prioritesValides: prioritesValides,
     preparerChamps: preparerChamps,
-    basculerPriorite: basculerPriorite, avecPriorite: avecPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
-    aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, AIDE_PRIORITES: AIDE_PRIORITES, optionsTemps: optionsTemps,
+    basculerPriorite: basculerPriorite, estUnExercicePrioritaire: estUnExercicePrioritaire, avecPriorite: avecPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
+    aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,

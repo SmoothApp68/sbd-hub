@@ -17671,7 +17671,7 @@
   // 202 (MOTEUR §9.32) — LE DÉFAUT PRUDENT : « Série au max » quand le ressenti d'un essai est le moins fiable ou que le max est mal connu —
   // un débutant (moins d'un an), 65 ans ou plus (`plus65`, le fait existant, pas un seuil de plus), ou un max estimé tiré d'une série de
   // plus de 5 reps (au-delà, le calcul est moins fiable : Reynolds 2006). Sinon « Viser mon max ». `f` : `{ debutant, plus65, repsDuMax }` ;
-  // un fait inconnu (`null`, un max sans reps connues) ne compte pas. La façon choisie prime toujours (`testModeValide`).
+  // un fait inconnu (`null`, un max sans reps connues) ne compte pas. `repsDuMax` 0 (26/12/2026) : le max est borné par une charge ratée, pas de tentative d'office. La façon choisie prime toujours (`testModeValide`).
   // 27/11/2026 — le BUT lit la fiche : `f.objectif` dont `Modele.specialiteDe(objectif).testParDefaut` vaut `serie` (Forme, population protégée : aucune source
   // ne soutient un max tenté par défaut) donne la série de mesure ; un but inconnu ou absent, la fiche neutre (« Viser mon max »). Seul le défaut change.
   var TEST_REPS_FIABLES_MAX = 5;
@@ -17681,6 +17681,7 @@
     if (o.plus65 === true) return 'plus65';
     if (Modele().specialiteDe(o.objectif).testParDefaut === TEST_MODE_SERIE) return 'but';
     var r = nombre(o.repsDuMax);
+    if (r === 0) return 'rate';
     if (r !== null && r > TEST_REPS_FIABLES_MAX) return 'reps';
     return null;
   }
@@ -17702,6 +17703,9 @@
     } else if (raison === 'plus65') {
       cle = 'test.defaut.age';
       texte = 'À partir de ' + nombreFr(AGE_PLAFOND_BAS, c) + ' ans, le coach propose une série de mesure. Tu peux viser ton max si tu le connais.';
+    } else if (raison === 'rate') {
+      cle = null;
+      texte = 'Tu as raté ' + enKg(o.chargeDuMax, c) + ' récemment : le coach propose une série de mesure plutôt qu’une tentative. Tu peux viser ton max si tu le connais.';
     } else {
       cle = 'test.defaut.reps';
       var k = nombre(o.chargeDuMax), m = nombre(o.max), r = nombre(o.repsDuMax);
@@ -17833,10 +17837,10 @@
     return liste.length ? liste[0].slug : null;
   }
   // 19/11/2026 (MOTEUR §9.32, « Pas d'essai sur un vieux max ») — UNE BARRE SE TESTE-T-ELLE CETTE SEMAINE ? `o` : { max (le max estimé figé d'avant la
-  // semaine, `unRM`, ou null), reprise (`repriseDe` de la barre au premier jour de la semaine : la notion existante, aucune fenêtre de plus) }.
+  // semaine : `forceDuMoment`, ou null), reprise (`repriseDe` de la barre au premier jour de la semaine : la notion existante, aucune fenêtre de plus) }.
   // Sans max : rien à régler ; en reprise longue (plus de 12 semaines sans la barre) : le max est trop vieux pour régler un essai. La
   // condition est la reprise, jamais la mesure : un max mesuré encore « valable » (90 jours) n'y change rien. `{ testable, raison }`,
-  // `raison` : null · 'sans_max' · 'reprise_longue'. Le max d'une barre testable reste `unRM`, sans décote.
+  // `raison` : null · 'sans_max' · 'reprise_longue'. Le max d'une barre testable est `forceDuMoment` (26/12/2026).
   function testBarreTestable(o) {
     var x = o || {}, m = nombre(x.max);
     if (m === null || m <= 0) return { testable: false, raison: 'sans_max' };
@@ -17848,7 +17852,7 @@
   function phraseSansEssai(nom, source, reference) {
     var t = nom + DEUX_POINTS + 'pas d’essai cette semaine.';
     var c = source ? nombre(source.charge) : null, r = source ? nombre(source.reps) : null;
-    if (c === null || r === null || !source.date) return t;
+    if (c === null || r === null || r === 0 || !source.date) return t;
     var d = quand(source.date, reference, false, regle('test.source_le'));
     if (!d) return t;
     return t + ' Ta force estimée vient de ' + chargeFois(c, r, regle('test.source')) + ', ' + d +
@@ -17924,7 +17928,7 @@
   }
   // Le « Pourquoi ». `f` : { mode, max, pariCharge, serie }. Aucun chiffre écrit à la main (I26) : les rangs se disent en mots.
   function pourquoiTest(f) {
-    var t = 'Ton max estimé est d’environ ' + enKg(f.max, regle('test.max')) + '. ' + phraseDuBruit(f.max);
+    var t = 'Ton max estimé du moment est d’environ ' + enKg(f.max, regle('test.max')) + '. ' + phraseDuBruit(f.max);
     if (f.mode === TEST_MODE_MAX) {
       t += 'Le premier essai à ' + nombreFr(TEST_ESSAI_1, regle('test.pct1')) + INSECABLE + '% te met en confiance, le deuxième à ' +
         nombreFr(TEST_ESSAI_2, regle('test.pct2')) + INSECABLE + '% confirme, le troisième va chercher le record.';
@@ -17953,7 +17957,7 @@
     if (prop.raison === 'semaines') return 'Pas encore : il faut quatre semaines d’entraînement avant de tester.';
     if (prop.raison === 'decharge') return 'Pas maintenant : ta décharge arrive dans moins de deux semaines.';
     if (prop.raison === 'deja') return 'Une semaine de mesure est déjà posée.';
-    if (prop.raison === 'aucune_barre') return 'Pas maintenant : aucune de tes quatre barres n’a de série assez récente pour régler un essai.';
+    if (prop.raison === 'aucune_barre') return 'Pas maintenant : aucune de tes quatre barres n’a de série récente de 10 reps ou moins pour régler un essai.';
     return 'Pas maintenant.';
   }
   function phraseTestEnCours() {
@@ -17974,6 +17978,65 @@
   // Le pari par barre : la charge du max attendu (le max estimé, au cran), module `test`.
   function testPari(max, o) {
     return testArrondi(max, o);
+  }
+  // 26/12/2026 (delta « la mesure part de la forme du moment ») — LA FORCE DU MOMENT, d'où partent la montée, les essais, la série de mesure et le pari.
+  // Elle remplace `unRM` (le meilleur calcul de toute la vie) pour la semaine de mesure : 180 kg × 5 il y a trois ans proposait 192,5 kg à qui fait 130 × 5.
+  //   1. la fenêtre : les `TEST_FENETRE_JOURS` jours qui finissent à la DERNIÈRE séance de l'exercice (coachs : 2 à 6 semaines, jamais 3 à 4 mois) ;
+  //   2. la meilleure preuve de la fenêtre : le calcul d'une série de 3 à 10 reps, ou une série de 1 ou 2 reps lue à sa réserve notée (`maxDuJour`).
+  //      Sans effort noté, ou à « 3 ou + », elle ne prouve que ce qui a été fait : réserve 0 ;
+  //   3. MESURÉ : 1 ou 2 reps à fond, à une charge jamais tenue dans la fenêtre, remplacent les calculs d'avant. Seul un calcul meilleur qu'eux tous les
+  //      rouvre ; refaire cette charge ou une plus lourde peut monter la mesure, jamais la rouvrir ;
+  //   4. PLAFONNÉ : 0 rep (essai compris) à une charge jamais tenue borne le nombre, quel qu'il soit. Un raté ne parle que de ce jour-là : refaire aussi bien
+  //      qu'avant UN AUTRE JOUR le lève, faire mieux aussi ; la charge ratée enfin tenue devient le plafond, à sa propre valeur.
+  // `seances` : `[{ debut, series }]` de l'exercice, les séries dans leur ordre ; `avant` : l'instant du début (exclu) ; `exo` : sa fiche.
+  // `{ valeur, serie: { charge, reps, date } }` (`serie` : d'où vient le nombre ; `reps` 0 : une charge ratée) ou `null`.
+  var TEST_FENETRE_JOURS = 42;
+  function forceDuMoment(seances, avant, exo) {
+    var M = Modele(), fin = new Date(avant).getTime();
+    if (!isFinite(fin) || !M.exerciceAUnMax(exo)) return null;
+    var lues = (seances || []).map(function (h) {
+      return { debut: h && h.debut, t: h && h.debut ? new Date(h.debut).getTime() : NaN, series: ((h && h.series) || []).filter(function (q) { return M.estTravailOuEssai(q); }) };
+    }).filter(function (x) { return x.t < fin && x.series.length > 0; }).sort(function (a, b) { return a.t - b.t; });
+    if (!lues.length) return null;
+    // `preuve` : le meilleur calcul, sans mesure ni plafond ; `lourde` : la charge la plus lourde tenue ; `mesure` : la charge mesurée à fond, ou `null`.
+    var derniere = lues[lues.length - 1].debut, force = null, preuve = 0, lourde = 0, mesure = null, plafond = null;
+    lues.forEach(function (x) {
+      if (joursCivilsEntre(x.debut, derniere) > TEST_FENETRE_JOURS) return;
+      var avantElle = preuve;
+      x.series.forEach(function (serie) {
+        var c = nombre(serie.charge_kg), r = nombre(serie.reps);
+        if (c === null || c <= 0 || r === null || serie.elastique) return;
+        var d = { charge: c, reps: r, date: x.debut }, jamaisTenue = c > lourde + 1e-9;
+        if (r === 0) {
+          // Le plus bas des ratés, la séance du dernier : rater deux fois ne raccourcit pas le premier.
+          if (jamaisTenue) plafond = plafond === null || c < plafond.valeur ? { valeur: c, serie: d, seance: x } : { valeur: plafond.valeur, serie: plafond.serie, seance: x };
+          return;
+        }
+        lourde = Math.max(lourde, c);
+        var q = M.eligibilite1RM(serie, exo), v = null, aFond = false;
+        if (q.mode === 'projection') v = q.valeur;
+        else if (q.mode === 'plancher') {
+          var m = Palier().reserveDeSerie(serie);
+          v = maxDuJour(c, r, m === null || m > RECUL_MARGE_VISEE ? 0 : m);
+          aFond = m === 0;
+        }
+        if (v === null) return;
+        var mieux = v > preuve + 1e-9;
+        if (plafond !== null) {
+          // Le jour même, « mieux » n'a de sens que s'il y avait un avant : 110 kg raté puis 100 × 5 dans la première séance lue ne lève rien.
+          if (plafond.seance === x ? mieux && avantElle > 0 : v >= preuve - 1e-9) plafond = null;
+          else if (c >= plafond.serie.charge - 1e-9 && (plafond.serie.reps === 0 || v >= plafond.valeur)) plafond = { valeur: v, serie: d, seance: x };
+        }
+        if (aFond && jamaisTenue && !mieux) { force = { valeur: v, serie: d }; mesure = c; }
+        else {
+          if (mieux) mesure = null;
+          if (force === null || (v > force.valeur + 1e-9 && (mesure === null || c >= mesure - 1e-9))) force = { valeur: v, serie: d };
+        }
+        preuve = Math.max(preuve, v);
+      });
+    });
+    if (force !== null && plafond !== null && plafond.valeur < force.valeur - 1e-9) force = { valeur: plafond.valeur, serie: plafond.serie };
+    return force;
   }
   // Le max mesuré remplace l'estimation 90 jours : `mesures` `[{ valeur, date, charge, reps }]`, `aDate` : Date ou ISO. `null` hors fenêtre.
   function testMesureValable(mesures, aDate) {
@@ -18816,7 +18879,7 @@
     testSerieAuMax: testSerieAuMax, testMesure: testMesure, testBarreDuJour: testBarreDuJour, testBarresEnConflit: testBarresEnConflit, testBarreTestable: testBarreTestable, phraseSansEssai: phraseSansEssai,
     testProposable: testProposable, testConsigneEssai: testConsigneEssai, testConsigneSerie: testConsigneSerie, pourquoiTest: pourquoiTest,
     phraseProposeTest: phraseProposeTest, phraseTestPropose: phraseTestPropose, phraseTestEnCours: phraseTestEnCours, phraseBilanTest: phraseBilanTest, phraseObjectifTest: phraseObjectifTest,
-    testPari: testPari, testMesureValable: testMesureValable, testClasse: testClasse,
+    testPari: testPari, forceDuMoment: forceDuMoment, TEST_FENETRE_JOURS: TEST_FENETRE_JOURS, testMesureValable: testMesureValable, testClasse: testClasse,
     // §10 bis (108) — le matériel de la salle.
     SALLE_BARRES: SALLE_BARRES,
     salleEnVigueur: salleEnVigueur,

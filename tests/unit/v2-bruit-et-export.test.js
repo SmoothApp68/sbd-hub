@@ -14,7 +14,7 @@ beforeAll(() => {
 describe('Q50 — le bruit d\'un jour à l\'autre, au « Pourquoi » de la mesure', () => {
   test.each(['max', 'serie'])('mode %s : une phrase, le chiffre de la source, les kg sur le max cité', (mode) => {
     const t = sp(M.pourquoiTest({ mode, max: 150, pariCharge: 152.5, serie: null }));
-    expect(t).toMatch(/^Ton max estimé est d’environ 150 kg\. D’un jour à l’autre, ta force varie d’environ 4 %, soit 6 kg sur 150 kg\./);
+    expect(t).toMatch(/^Ton max estimé du moment est d’environ 150 kg\. D’un jour à l’autre, ta force varie d’environ 4 %, soit 6 kg sur 150 kg\./);
     expect(t.match(/D’un jour à l’autre/g)).toHaveLength(1);
   });
   test('un max inconnu : seulement le pourcentage, aucun kg inventé', () => {

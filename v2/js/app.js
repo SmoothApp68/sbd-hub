@@ -15382,7 +15382,7 @@
   //   { r: 'oui', debut, fin, le, bloc, modes: { slug: 'max' | 'serie' }, mesures: { slug: { valeur, charge, reps, source, vrai, avant, le,
   //     seance, date, arret? } }, refus: { slug: jour }, arrets: { slug: jour }, vu }
   // L'app n'y calcule rien : le plan décide (`x.semaineDeTest`), le moteur propose (`Moteur.testProposable`), le fait vient de `faits.js`
-  // (`maxEstimesAvantLeTest`). Ici : poser la réponse, écrire les paris, ranger les mesures, annuler.
+  // (`maxDuMomentAvantLeTest`). Ici : poser la réponse, écrire les paris, ranger les mesures, annuler.
   function testDesCartes() {
     var t = reponsesDesCartes().test;
     return t && typeof t === 'object' && t.r === 'oui' && t.debut && t.fin ? t : null;
@@ -15396,20 +15396,20 @@
     var slugs = (exos || []).map(function (x) { return x && x.exercise_slug; }).filter(Boolean);
     var p65 = plus65AuJour(T.debut);
     var cle = T.debut + '|' + slugs.join(',') + '|' + (local.series || []).length + '|' + p65;
-    if (maxTestMemo.cle !== cle) maxTestMemo = { cle: cle, val: faits.maxEstimesAvantLeTest(corpus(), slugs, T.debut),
-                                                  series: faits.seriesDesMaxEstimesAvantLeTest(corpus(), slugs, T.debut),
+    if (maxTestMemo.cle !== cle) maxTestMemo = { cle: cle, val: faits.maxDuMomentAvantLeTest(corpus(), slugs, T.debut),
+                                                  series: faits.seriesDuMaxDuMoment(corpus(), slugs, T.debut),
                                                   reprises: faits.reprisesAvantLeTest(corpus(), slugs, T.debut, p65) };
     return { debut: T.debut, fin: T.fin, modes: T.modes || {}, mesures: T.mesures || {}, refus: T.refus || {}, arrets: T.arrets || {},
              maxEstimes: maxTestMemo.val, seriesDuMax: maxTestMemo.series, reprises: maxTestMemo.reprises };
   }
-  // 19/11/2026 (MOTEUR §9.32) — les barres qu'une semaine commençant ce `jour` laisse tester : le MÊME fait (`faits.reprisesAvantLeTest`, `maxEstimesAvantLeTest`)
+  // 19/11/2026 (MOTEUR §9.32) — les barres qu'une semaine commençant ce `jour` laisse tester : le MÊME fait (`faits.reprisesAvantLeTest`, `maxDuMomentAvantLeTest`)
   // et la MÊME règle (`Moteur.testBarreTestable`) que le plan. `{ slug: { testable, raison } }`.
   var barresTestablesMemo = { cle: '', val: {} };
   function barresTestablesLe(jour) {
     var p65 = plus65AuJour(jour);
     var cle = jour + '|' + (local.seances || []).length + '|' + (local.series || []).length + '|' + p65;
     if (barresTestablesMemo.cle === cle) return barresTestablesMemo.val;
-    var maxs = faits.maxEstimesAvantLeTest(corpus(), Modele.BARRES, jour), reprises = faits.reprisesAvantLeTest(corpus(), Modele.BARRES, jour, p65);
+    var maxs = faits.maxDuMomentAvantLeTest(corpus(), Modele.BARRES, jour), reprises = faits.reprisesAvantLeTest(corpus(), Modele.BARRES, jour, p65);
     var sortie = {};
     Modele.BARRES.forEach(function (slug) { sortie[slug] = Moteur.testBarreTestable({ max: maxs[slug], reprise: reprises[slug] }); });
     barresTestablesMemo = { cle: cle, val: sortie };
@@ -15426,7 +15426,7 @@
   }
   // Un pari par barre, posé AVANT toute série de la semaine : « ton max tombera vers X kg » (`predictions.module = 'test'`).
   async function poserLesParisDeTest(test) {
-    var maxs = faits.maxEstimesAvantLeTest(corpus(), Modele.BARRES, test.debut);
+    var maxs = faits.maxDuMomentAvantLeTest(corpus(), Modele.BARRES, test.debut);
     var testables = barresTestablesLe(test.debut);
     for (var i = 0; i < Modele.BARRES.length; i++) {
       var slug = Modele.BARRES[i];
@@ -15607,8 +15607,8 @@
     var lundi = lundiQuiSuit(jour);
     // 202 — le MÊME défaut que le plan (`Moteur.testModeParDefaut`, mêmes faits) : le débutant, 65 ans et plus, les reps de la série d'où
     // vient le max estimé. La raison du défaut se dit seulement quand la façon n'a pas été choisie.
-    var maxs = actif ? faits.maxEstimesAvantLeTest(corpus(), Modele.BARRES, T.debut) : {};
-    var series = actif ? faits.seriesDesMaxEstimesAvantLeTest(corpus(), Modele.BARRES, T.debut) : {};
+    var maxs = actif ? faits.maxDuMomentAvantLeTest(corpus(), Modele.BARRES, T.debut) : {};
+    var series = actif ? faits.seriesDuMaxDuMoment(corpus(), Modele.BARRES, T.debut) : {};
     var testables = actif ? barresTestablesLe(T.debut) : {};
     var barres = actif ? Modele.BARRES.map(function (slug) {
       var choisie = Moteur.testModeValide(T.modes && T.modes[slug]);

@@ -214,18 +214,32 @@
       });
       return lignes.length ? { phrase: dep.phrase, mois: dep.mois, debut: dep.debut, fin: fin, mouvements: lignes } : null;
     }
-    // CE QUE LE FILM DU WINTER ARC MONTRE (`annee-film.js`) : la clôture, avec la salle de chaque mouvement. Rien n'a avancé, ou rien à comparer : `court`, la plus lourde
-    // série de travail depuis le départ, seule (au poids du corps, la plus longue). Aucune série depuis : `null`, pas de film.
+    // CE QUE LA PERSONNE A FAIT EN TOUT de `de` à `a`, pour la fin courte du Winter Arc : `{ kg }` (la charge effective, comme au récap) ou `{ reps }` (`auCorps`). `null` sous trois séances
+    // (le chiffre dirait surtout qu'il y en a eu peu), ou quand une série ne peut pas se compter faute de pesée : un total faux ne s'écrit pas.
+    function totalDeLaPeriode(c, de, a, auCorps) {
+      var L = seancesAvecSeries(c).filter(function (s) { var j = s.debut ? jourDeLaSeance(s.debut) : null; return !!j && j >= de && j <= a && s.series.some(function (x) { return Modele.estTravail(x); }); });
+      if (L.length < SEANCES_DU_TOTAL) return null;
+      if (auCorps) return { reps: L.reduce(function (n, s) { return n + s.series.reduce(function (r, x) { return r + (Modele.estTravail(x) ? nombreOuNul(x.reps) || 0 : 0); }, 0); }, 0) };
+      var vols = L.map(function (s) { return tonnageDeLaSeance(c, s.series, s.debut); }), kg = vols.reduce(function (n, v) { return n + v.kg; }, 0);
+      return kg > 0 && !vols.some(function (v) { return v.nonComptees; }) ? { kg: kg } : null;
+    }
+    var SEANCES_DU_TOTAL = 3;
+    // CE QUE LE FILM DU WINTER ARC MONTRE (`annee-film.js`) : la clôture, avec la salle de chaque mouvement. Rien n'a avancé, ou rien à comparer : `court`, une seule série de travail depuis le
+    // départ : d'abord un mouvement TENU (la même série qu'au départ), sinon la plus lourde (au poids du corps, la plus longue). `court` dit ce qu'elle est (`tenu`, `premiere` : aucune série
+    // de ce mouvement avant le contrat) et le total de la période (26/12/2026, specs/deltas/2026-12-26-winter-arc-rien-n-a-monte.md). Aucune série depuis : `null`, pas de film.
     function filmDeWinterArc(c, profil, contrat, jour) {
       if (!contrat || !contrat.debut) return null;
-      var an = Number(String(contrat.debut).slice(0, 4)), dernier = an + '-12-31', fin = jour && jour < dernier ? jour : dernier, k = clotureDeWinterArc(c, contrat, an, jour), catalogue = c.catalogue() || {}, L = k && k.mouvements;
+      var an = Number(String(contrat.debut).slice(0, 4)), dernier = an + '-12-31', fin = jour && jour < dernier ? jour : dernier, k = clotureDeWinterArc(c, contrat, an, jour), catalogue = c.catalogue() || {}, L = k && k.mouvements, court = null;
       if (!L) {
+        var avant = {}; departDeWinterArc(c, contrat).mouvements.forEach(function (d) { avant[d.slug] = d; });
+        var tenu = function (x) { var d = avant[x.slug]; return !!d && d.charge === x.arrivee.charge && d.reps === x.arrivee.reps; };
         var une = (contrat.mouvements || []).filter(function (s) { return winterArcPossible(catalogue[s]); }).map(function (s) { return { slug: s, nom: catalogue[s].nom, depart: null, arrivee: meilleureSerieDeTravail(c, s, contrat.debut, fin) }; })
-          .filter(function (x) { return x.arrivee; }).sort(function (x, y) { return (y.arrivee.charge || 0) - (x.arrivee.charge || 0) || y.arrivee.reps - x.arrivee.reps; })[0];
+          .filter(function (x) { return x.arrivee; }).sort(function (x, y) { return tenu(y) - tenu(x) || (y.arrivee.charge || 0) - (x.arrivee.charge || 0) || y.arrivee.reps - x.arrivee.reps; })[0];
         if (!une) return null;
+        court = { tenu: tenu(une), premiere: !seriesDeTravailDe(c, une.slug).some(function (x) { return x.jour < contrat.debut; }), total: totalDeLaPeriode(c, contrat.debut, fin, une.arrivee.charge === null) };
         une.arrivee = Object.assign({ mesure: mesureDeLaSerie(une.arrivee, une.slug) }, une.arrivee); L = [une];
       }
-      return { an: an, debut: contrat.debut, fin: fin, jour: jour, phrase: contrat.phrase || '', court: !k, mouvements: L.map(function (m) {
+      return { an: an, debut: contrat.debut, fin: fin, jour: jour, phrase: contrat.phrase || '', court: court, mouvements: L.map(function (m) {
         var e = catalogue[m.slug];
         return Object.assign({}, m, { equipement: e.equipement, place: Modele.placeDuGeste(e), salle: salleDeLaScene(c, profil, m.slug, [m.depart && m.depart.charge, m.arrivee.charge], jour),
           disques: racine.THProfil.disquesPresentsDuProfil(profil), barre: racine.THProfil.barreDe(profil) });

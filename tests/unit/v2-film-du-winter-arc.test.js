@@ -4,9 +4,9 @@
 // Des personnes inventées (`tests/banc/fixtures/winter-personnes.js`) ; le film lui-même se joue au navigateur (`tests/banc/film-annee.js`).
 process.env.TZ = 'Europe/Paris';
 const fs = require('fs'), path = require('path');
-const { PERSONNES, filmDe, Film } = require('../banc/fixtures/winter-personnes.js');
+const { PERSONNES, corpus, filmDe, Faits, Film } = require('../banc/fixtures/winter-personnes.js');
 const film = (avant, depuis, sur) => { const w = filmDe(Object.assign({ avant, depuis }, sur)); return w && Film.faitsDuWinterArc(w); };
-const court = (avant, depuis, sur) => film(avant, depuis, sur).court;
+const court = (avant, depuis, sur) => !!film(avant, depuis, sur).court;
 
 describe('ce qui a avancé depuis le départ', () => {
   test('même charge et plus de reps, ou plus lourd sans que la série vaille moins', () => {
@@ -48,7 +48,7 @@ describe('une scène par mouvement, sur son matériel', () => {
   test('barre, haltères, pile, barre de traction, tapis, kettlebell : lus au catalogue', () => {
     expect(vus('deux barres')).toEqual([['Développé militaire', 'barre', 'tete', 'charge'], ['Développé couché', 'barre', 'banc', 'reps']]);
     expect(vus('quatre matériels')).toEqual([['Développé incliné', 'halteres', 'tete', 'charge'], ['Tirage vertical', 'machine', undefined, 'charge'], ['Tractions', 'corps', 'traction', 'reps'], ['Soulevé de terre', 'barre', 'sol', 'reps']]);
-    expect(vus('poids du corps et lest').map((x) => x[2])).toEqual(['traction', 'dips', 'tapis', 'tapis']);
+    expect(vus('poids du corps et lest').map((x) => x[2])).toEqual(['traction', 'dips', 'mains', 'tapis']);
     expect(vus('le reste de la salle').map((x) => x.slice(1, 3))).toEqual([['barre', 'debout'], ['halteres', 'sol'], ['machine', undefined], ['halteres', 'sol']]);
   });
   test('aux haltères : le texte dit la charge notée, chaque haltère porte la sienne', () => {
@@ -60,10 +60,22 @@ describe('une scène par mouvement, sur son matériel', () => {
 });
 
 describe('rien n’a avancé, rien avant, rien depuis', () => {
-  test('la plus lourde série depuis le départ, seule : aucune comparaison', () => {
-    ['rien n’a avancé', 'rien avant'].forEach((nom) => { const f = PERSONNES.find((p) => p.nom === nom).faits; expect(f.mouvements).toHaveLength(1); expect(f.mouvements[0]).toMatchObject({ nom: 'Squat', gain: null, avant: '' }); expect(f.courtDit.replace(/\u00a0/g, ' ')).toBe('Ta plus lourde série depuis le 9 décembre'); });
-    expect(PERSONNES.find((p) => p.nom === 'rien avant, au poids du corps').faits.courtDit).toMatch(/^Ta plus longue série/);
+  const de = (nom) => { const f = PERSONNES.find((p) => p.nom === nom).faits; return { serie: f.mouvements.map((m) => m.nom + ' ' + m.apres).join().replace(/\u00a0/g, ' '), dit: f.courtDit.replace(/\u00a0/g, ' '), dates: f.dates.replace(/\u00a0/g, ' '), f }; };
+  test('moins lourd qu’avant : la plus lourde série depuis le départ, sans comparaison', () => {
+    const x = de('rien n’a avancé'); expect(x).toMatchObject({ serie: 'Squat 95 kg × 5', dit: 'Ta plus lourde série depuis le 9 décembre' }); expect(x.f.mouvements[0]).toMatchObject({ gain: null, avant: '' });
   });
+  test('un mouvement tenu passe devant un plus lourd qui a baissé', () => { expect(de('une barre tenue, l’autre pas')).toMatchObject({ serie: 'Développé couché 80 kg × 5', dit: 'Tu les avais. Tu les as toujours.' }); });
+  test('« point de départ » : seulement si le mouvement n’a aucune série avant, pas seulement en novembre', () => {
+    expect(de('rien avant').dit).toBe('Ton point de départ');
+    const c = corpus([['squat', 140, 5]], [['squat', 60, 8]]); c.seances[1].debut = '2026-06-12T17:00:00Z';
+    expect(Faits.creer().filmDeWinterArc(c, {}, { debut: '2026-12-09', mouvements: ['squat'] }, '2027-01-02').court).toMatchObject({ tenu: false, premiere: false });
+  });
+  test('le total : dès trois séances, la charge effective, ou les reps au poids du corps', () => {
+    expect(de('une barre tenue, l’autre pas').dates).toMatch(/· 3,5 t$/); expect(de('rien avant, au poids du corps').dates).toMatch(/· 45 reps$/); expect(de('rien avant').dates).not.toContain('·');
+    expect(filmDe({ avant: [], depuis: [['tractions_lestees', 10, 5]], fois: 3 }).court.total).toEqual({ kg: 1350 });
+    expect(filmDe({ avant: [], depuis: [['tractions_lestees', 10, 5]], fois: 3, pesees: [] }).court.total).toBeNull();
+  });
+  test('la dernière phrase : ces films-là seulement', () => { PERSONNES.forEach((p) => expect(p.faits.suite.join(' ')).toBe(p.faits.court ? 'Ce n’était que l’échauffement.' : '')); });
   test('aucune série depuis : pas de film', () => { expect(film([['squat', 100, 5]], [])).toBeNull(); });
 });
 
@@ -81,5 +93,13 @@ describe('le bouton, dans la carte du Winter Arc', () => {
   test('l’attente et le titre disent le Winter Arc, jamais l’année', () => {
     const d = Film.documentDuFilm(PERSONNES[0].faits);
     expect(d).toMatch(/Ton Winter Arc/); expect(d).not.toMatch(/Ton année/); expect(d).not.toContain('Tenir trois séances');
+  });
+});
+
+describe('les disques dessinés sont ceux de la salle (retour d’Aurélien du 26/12 : « j’ai pas de poids de 25 »)', () => {
+  const w = (ma_salle) => { const f = filmDe({ avant: [['squat', 100, 5]], depuis: [['squat', 145, 5]], profil: { ma_salle } }); return [f.mouvements[0].disques, f.mouvements[0].salle.disques]; };
+  test('déclarés : exactement ceux de la salle, 25 et 15 compris', () => {
+    expect(w({ disques_absents: [1, 0.5, 0.25] })[0]).toEqual([25, 20, 15, 10, 5, 2.5, 1.25]);
+    expect(w({ disques_absents: [25, 15, 1.25, 1, 0.5, 0.25] })[0]).toEqual([20, 10, 5, 2.5]);
   });
 });

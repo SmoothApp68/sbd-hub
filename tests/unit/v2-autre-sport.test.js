@@ -186,6 +186,15 @@ describe('« Arrêter », avec ce qui a bougé depuis', () => {
     const e = P.defaire(avecMuscle, [muscle], ops);
     expect(sig(P.defaire(e.routines, e.autres, []).routines)).toEqual(sig(rts));
   });
+  test('⚠️ une priorité a raccourci un exercice, le sport l’a retiré : arrêtés dans les deux ordres, toutes ses séries reviennent', () => {
+    const rts = PROG(), cinq = change(rts, 'Bas B', 'leg_curl_assis', (e) => Object.assign({}, e, { series: ligne('leg_curl_assis', 5, 10).series }));
+    const retirees = [4, 3, 2].map((i) => ({ i, e: { type_serie: 'travail', reps: 10 } }));
+    const muscle = { r: 'Bas B', o: 1, plus: [], avant: [], monte: [], moins: [{ s: 'leg_curl_assis', de: 5, a: 2, series: retirees }] };
+    const court = change(cinq, 'Bas B', 'leg_curl_assis', (e) => Object.assign({}, e, { series: e.series.slice(0, 2) }));
+    const c = A.changements(court, faits({ rang: 2 })), ops = c.seances.map((x) => x.op), apres = poser(court, c);
+    expect(dites(apres[3]).join()).not.toMatch(/leg_curl_assis/);
+    [[[muscle], ops], [ops, [muscle]]].forEach(([d, reste]) => { const x = P.defaire(apres, d, reste); expect(sig(P.defaire(x.routines, x.autres, []).routines)).toEqual(sig(cinq)); });
+  });
   test('une série de plus posée après par un muscle : le compte tient dans les deux ordres', () => {
     const rts = PROG(), { apres, ops } = pose(rts), muscle = { r: 'Bas A', o: 2, plus: [], avant: [], monte: [{ s: 'squat_barre', de: 3, a: 4 }], moins: [] };
     const avec = change(apres, 'Bas A', 'squat_barre', (e) => Object.assign({}, e, { series: e.series.concat(Object.assign({}, e.series[2])) }));

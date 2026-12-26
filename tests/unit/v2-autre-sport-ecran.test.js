@@ -68,7 +68,7 @@ describe('la séance du jour (la vraie fonction d’app.js)', () => {
   const FAITE = [{ id: 's', routine_id: 'Haut A', debut: '2026-12-23T18:00:00+01:00', statut: 'terminee' }];
   const bac = (cartes, de) => {
     const ctx = Object.assign({ AutreSport: A, Moteur, Modele, Routines, Deraille, profil: PROFIL({ cartes_semaine: cartes }), routines: ROUTINES, local: { seances: FAITE, semaineChoix: [] },
-      catalogueIndexe: () => CAT, routineDeLaQuestion: () => null, reponsesDesCartes: () => ctx.profil.cartes_semaine,
+      faits: { seancesDEntrainement: (c) => c.seances }, corpus: () => ({ seances: FAITE }), catalogueIndexe: () => CAT, routineDeLaQuestion: () => null, reponsesDesCartes: () => ctx.profil.cartes_semaine,
       dossierSuivi: () => ({ dossier: 'Prog', routines: ROUTINES, choisi: true, question: null }) }, de);
     vm.createContext(ctx);
     ['sportDeLaPersonne', 'laSeanceDuJour'].forEach((n) => vm.runInContext(extraire(n), ctx));

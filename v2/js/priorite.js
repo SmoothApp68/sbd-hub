@@ -369,15 +369,11 @@
       var plusTard = [].concat.apply([], apres.map(comptes)).filter(function (x) { return x.s === m.s; });
       var attendu = plusTard.length ? plusTard[plusTard.length - 1].a : m.a;
       var i = ex.findIndex(function (e) { return e.exercise_slug === m.s && deTravail(e).length === attendu; });
-      if (i < 0) {
-        gardees.forEach(function (g) { if (m.a > m.de && g.e.exercise_slug === m.s && deTravail(g.e).length === m.a) g.e.series = sansLesDernieres(g.e, m.a - m.de).series; });
-        return;
-      }
-      if (m.a > m.de) ex[i] = sansLesDernieres(ex[i], m.a - m.de);
-      else {
-        var series = liste(ex[i].series).slice();
-        liste(m.series).slice().reverse().forEach(function (x) { series.splice(Math.min(x.i, series.length), 0, rendreLaSerie(x.e)); });
-        ex[i] = Object.assign({}, ex[i], { series: series });
+      if (i >= 0) ex[i] = defaireUnCompte(ex[i], m, rendreLaSerie);
+      else {   // la ligne est chez un changement suivant : elle est défaite là-bas, telle qu'il la rendra
+        var g = gardees.filter(function (x) { return x.e.exercise_slug === m.s && deTravail(x.e).length === attendu; })[0];
+        if (!g) return;
+        g.e = defaireUnCompte(g.e, m, function (x) { return x; });
       }
       plusTard.forEach(function (x) { x.de += m.de - m.a; x.a += m.de - m.a; });
     });
@@ -387,6 +383,13 @@
       gardees.forEach(function (g) { if (g.e.exercise_slug === x.s) g.e = garder(rendreLesReps(g.e, x)); });
     });
     return Routines().signatureDesExercices(ex) === Routines().signatureDesExercices(routine.exercices) ? null : ex;
+  }
+  // Un compte de séries revient à ce qu'il était : les séries ajoutées partent, les séries retirées reviennent à leur place. `poser` : la forme d'une série rendue (en service, ou gardée au journal).
+  function defaireUnCompte(e, m, poser) {
+    if (m.a > m.de) return sansLesDernieres(e, m.a - m.de);
+    var series = liste(e.series).slice();
+    liste(m.series).slice().reverse().forEach(function (x) { series.splice(Math.min(x.i, series.length), 0, poser(x.e)); });
+    return Object.assign({}, e, { series: series });
   }
   function sansLesDernieres(e, n) {
     var a = deTravail(e).length, r = a > n ? Routines().retraitDeSeries({ exercices: [e] }, [{ exercise_slug: e.exercise_slug, de: a, a: a - n }]) : null;

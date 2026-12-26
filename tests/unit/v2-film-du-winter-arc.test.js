@@ -102,4 +102,9 @@ describe('les disques dessinés sont ceux de la salle (retour d’Aurélien du 2
     expect(w({ disques_absents: [1, 0.5, 0.25] })[0]).toEqual([25, 20, 15, 10, 5, 2.5, 1.25]);
     expect(w({ disques_absents: [25, 15, 1.25, 1, 0.5, 0.25] })[0]).toEqual([20, 10, 5, 2.5]);
   });
+  test('chaque disque qu’une salle peut avoir a sa taille dans le film : sans elle, la scène plante', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../../v2/annee/objets.js'), 'utf8');
+    const tailles = new Function('return ' + /var TAILLE = (\{[^}]*\});/.exec(src)[1])();
+    w({ disques_absents: [] })[0].forEach((kg) => expect([kg, Array.isArray(tailles[kg])]).toEqual([kg, true]));
+  });
 });

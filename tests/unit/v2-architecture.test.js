@@ -1257,7 +1257,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.23 et ECRAN §7 quater.3 (H3, #371) : le tableau des records, le record de charge et la ' +
       'table par reps d’une page lisent le même périmètre — une page n’en montre jamais deux.' },
   { notion: 'l’éligibilité d’une série au max estimé (l’exercice, la série, les reps : plancher à 1 ou 2 reps, projection de 3 à 10)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'eligibilite1RM', lecteurs: ['faits.js', 'parcours.js'],
+    module: 'modele.js', fonction: 'eligibilite1RM', lecteurs: ['faits.js', 'parcours.js', 'moteur.js'],
     par: ['recordsDeLExercice'],
     parAilleurs: { 'faits.js': ['pointsDeLExercice'] },
     interditAilleurs: {
@@ -2405,26 +2405,29 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'questionDuRecord', lecteurs: ['app.js'],
     raison: 'ECRAN-SAISIE (185, cas 5) : le journal des records est immuable ; une hausse confirmée de plus de 20 % demande ' +
       'un mot de plus avant d’y entrer. La règle vit avec la vraisemblance, l’écran n’en lit que la question.' },
-  { notion: 'le max estimé d’avant la semaine de mesure (la force estimée, figée avant le premier jour)', pr: '193-U4',
-    module: 'faits.js', fonction: 'maxEstimesAvantLeTest', lecteurs: ['app.js'],
-    raison: '193-4 (MOTEUR §9.32) : la montée et les essais se calent sur le max estimé ; il se fige AVANT la semaine (sinon un essai ' +
-      'déplacerait le suivant). Un fait, une lecture de `Modele.recordsDeLExercice` ; l’écran le passe au plan, il ne calcule rien.' },
-  { notion: 'la série d’où vient le max estimé d’avant la semaine de mesure (ses reps : le défaut prudent au-delà de 5)', pr: '202-U1',
-    module: 'faits.js', fonction: 'seriesDesMaxEstimesAvantLeTest', lecteurs: ['app.js'],
-    raison: '202 (MOTEUR §9.32) : les reps de `unRM` remontent au lieu d’être jetées ; le plan et la feuille « Semaine de mesure » du Profil les ' +
+  { notion: 'le max qui règle la semaine de mesure (la force du moment, figée avant le premier jour)', pr: 'correctif 26/12/2026',
+    module: 'faits.js', fonction: 'maxDuMomentAvantLeTest', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['semaineDeTestDesEntrees', 'barresTestablesLe', 'poserLesParisDeTest', 'ouvrirSemaineDeTest'] },
+    raison: 'delta 2026-12-26-mesure-force-du-moment : la montée, les essais, la série de mesure et le pari partent de la force du moment, jamais ' +
+      'du meilleur calcul de toute la vie. Il se fige AVANT la semaine (sinon un essai déplacerait le suivant). Un fait, l’écran ne calcule rien.' },
+  { notion: 'la série d’où vient le max qui règle la semaine de mesure (ses reps : le défaut prudent au-delà de 5)', pr: 'correctif 26/12/2026',
+    module: 'faits.js', fonction: 'seriesDuMaxDuMoment', lecteurs: ['app.js'],
+    raison: '202 (MOTEUR §9.32) : les reps remontent avec le nombre ; le plan et la feuille « Semaine de mesure » du Profil les ' +
       'donnent à la MÊME règle (`Moteur.testModeParDefaut`). Un fait, jamais une règle dans l’écran.' },
+  { notion: 'la force du moment (six semaines finissant à la dernière séance ; la meilleure preuve ; à fond tient jusqu’à mieux, un raté jusqu’à aussi bien)', pr: 'correctif 26/12/2026',
+    module: 'moteur.js', fonction: 'forceDuMoment', lecteurs: ['faits.js'],
+    raison: 'delta 2026-12-26-mesure-force-du-moment : une règle, une fonction. `Modele.recordsDeLExercice(...).unRM` reste le record de toute la vie.' },
   { notion: 'le max mesuré par une semaine de mesure (prioritaire 90 jours sur l’estimation)', pr: '193-U4',
     module: 'moteur.js', fonction: 'testMesureValable', lecteurs: ['modele.js', 'faits.js'],
     parAilleurs: { 'faits.js': ['pointsDeLExercice'] },
     raison: '193-4 (MOTEUR §9.32) : `recordsDeLExercice` expose le max mesuré comme `unRM` daté « mesuré » pendant 90 jours ; la règle de ' +
       'validité est au moteur, `modele.js` la lit, l’écran montre « Max mesuré ». Jamais une ligne du journal des records. ' +
       '275 (§9.51.6.7) : la courbe montre ce même max mesuré, à part de ses points (`pointsDeLExercice`), par la même règle des 90 jours.' },
-  { notion: 'le max estimé d’avant la semaine de mesure (ce que lisent la montée, le pari et les chauffes : `unRM`, jamais le plancher)', pr: 'correctif 15/11/2026',
+  { notion: 'le meilleur max estimé d’avant la séance (ce que lisent les chauffes : `unRM`, jamais le plancher)', pr: 'correctif 15/11/2026',
     module: 'faits.js', fonction: 'maxEstimesAvantLeTest', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['e1rmsDesExercices', 'semaineDeTestDesEntrees', 'poserLesParisDeTest', 'ouvrirSemaineDeTest'] },
-    raison: 'MOTEUR §9.51.4 : le coach lit `unRM` (la meilleure projection de 3 à 10 reps, ou le max mesuré) et jamais `force` : un single ' +
-      'ou un double lourd ne pilote ni la semaine de mesure, ni le pari, ni les chauffes (I172). Les chauffes (`e1rms` du plan), la semaine de ' +
-      'test et les paris la lisent par cette seule fonction.' },
+    parAilleurs: { 'app.js': ['e1rmsDesExercices'] },
+    raison: 'MOTEUR §9.51.4 : les chauffes (`e1rms` du plan) lisent `unRM` (la meilleure projection de 3 à 10 reps, ou le max mesuré) et jamais `force` ' +
+      '(I172). Depuis le 26/12/2026, la semaine de mesure et ses paris lisent `maxDuMomentAvantLeTest`.' },
   // ── 188-1 — « TA SEMAINE ET TES ÉQUILIBRES » (MOTEUR §9.27) ──
   { notion: 'le sens d’un tirage ou d’une poussée (horizontal, vertical : le `schema_mouvement` du catalogue)', pr: '188-U1',
     module: 'modele.js', fonction: 'sensDuMouvement', lecteurs: ['equilibres.js'],

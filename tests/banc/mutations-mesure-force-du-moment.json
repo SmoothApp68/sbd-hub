@@ -1,0 +1,26 @@
+[
+ {
+  "nom": "mfm-toute-la-vie",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "      if (joursCivilsEntre(x.debut, derniere) > TEST_FENETRE_JOURS) return;\n",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-mesure-force-du-moment.test.js"]
+ },
+ {
+  "nom": "mfm-single-a-fond-oublie",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (aFond && jamaisTenue && !mieux)",
+  "nouveau": "if (false)",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-mesure-force-du-moment.test.js"]
+ },
+ {
+  "nom": "mfm-reserve-inventee",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "m === null || m > RECUL_MARGE_VISEE ? 0 : m);",
+  "nouveau": "m === null || m > RECUL_MARGE_VISEE ? 1 : m);",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-mesure-force-du-moment.test.js"]
+ }
+]

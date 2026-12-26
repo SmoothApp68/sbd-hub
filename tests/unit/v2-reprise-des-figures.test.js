@@ -491,7 +491,7 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
   const FIGURES = [{ slug: 'fl_jambe', nom: 'Front Lever Une Jambe', dernier: 10, dessous: { slug: 'fl_avance', nom: 'Front Lever Groupé Avancé', seuil: 12 } }];
   function accueil(o) {
     const noeud = document.createElement('div'), ecrits = [];
-    const ctx = { Profil, Moteur: M, Modele: Mo, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => null }, Date,
+    const ctx = { Accueil: require('../../v2/js/accueil.js'), Profil, Moteur: M, Modele: Mo, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => null }, Date,
       seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: true, niveauProfilLu: true, placeRepondue: false, niveauDeLAccueil: () => null, bilanDeLAccueil: () => null, faitEquilibre: null, garde: { active: false },
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' }, routines: [{ exercices: [{ exercise_slug: 'squat' }, { exercise_slug: 'fl_jambe' }] }],
       Routines: { visibles: (r) => r, enService: (r) => r },
@@ -504,7 +504,7 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
     vm.createContext(ctx);
-    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'figuresDuJour', 'accueilDesFigures', 'repondreAuxFigures', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
+    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'figuresDuJour', 'accueilDesFigures', 'repondreAuxFigures', 'cartesDeLAccueil', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
     ctx.rendreCoachDeLAccueil();
     return { noeud, ecrits, ctx };
   }

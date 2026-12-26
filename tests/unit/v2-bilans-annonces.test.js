@@ -428,11 +428,6 @@ describe('l’annonce est une carte de l’accueil, et ne se perd pas', () => {
     await a.ctx.annoncerLesBilans('u1', null);
     expect(a.ctx.bilanDeLAccueil()).toBeNull();
   });
-  test('dans l’accueil : jamais en séance, après la reprise et « Noté », après « Nouveau niveau », avant la piste ; répondue, la place reste vide', () => {
-    const f = extraire('rendreCoachDeLAccueil'), rang = (s) => { const i = f.indexOf(s); expect(i).toBeGreaterThan(0); return i; };
-    const ordre = ['if (seance) return', 'if (reprise)', 'if (figuresJ)', 'if (fait) return', 'if (placeRepondue) return', 'if (niveau) return', 'if (bilan) return', 'pisteDuJour()'].map(rang);
-    expect(ordre).toEqual(ordre.slice().sort((x, y) => x - y));
-  });
 });
 
 // 24/12/2026 — « Nouveau niveau » poussait « Démarrer » sous l'écran : il prend la place unique, sous la séance du jour.

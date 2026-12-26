@@ -89,6 +89,7 @@ const SHELL = [
   './js/deraille.js',
   './js/equilibres.js',
   './js/seance-proposee.js',
+  './js/etirements.js',
   './js/priorite.js',
   './js/autre-sport.js',
   './js/point.js',

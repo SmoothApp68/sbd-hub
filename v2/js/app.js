@@ -246,6 +246,7 @@
     // 23/12/2026 — LES ÉCRANS EN COURS : ce que la personne avait ouvert, tapé, choisi ou photographié. L'aperçu d'un import
     // Hevy survivait : le compte suivant le voyait, et pouvait l'importer chez lui. La feuille ouverte se ferme SANS sa suite
     // (`apresVoile` redessinerait un écran dont les données viennent de partir).
+    lacherLesEtirements();
     apresVoile = null; fermerVoile(); feuille = null; feuilleProfil = null;
     fichierPret = null; etatExport = '';   // l'export préparé contient tout le compte qui part
     importHevy = null; importDuQuestionnaire = null; chargesDeDepartDuQuestionnaire = []; memoMinutesIsolations = null;
@@ -7806,7 +7807,7 @@
   function ouvrirLesEtirements(retires) {
     etirer = { retires: retires || {}, ouvert: null };
     dessinerLesEtirements();
-    ouvrirVoile($('feuille-seance'), function () { etirer = null; });
+    ouvrirVoile($('feuille-seance'), lacherLesEtirements);
   }
   function dessinerLesEtirements() {
     var M = Etirements.MOTS, e = etirer, zones = Moteur.zonesRaidesConnues(profil && profil.zones_raides) || [];
@@ -7840,10 +7841,12 @@
     guide = { id: p.id, passes: passes, depart: null, tic: 0, vu: null };
     dessinerLeGuide();
     $('feuille-seance').classList.add('voile-page');
-    ouvrirVoile($('feuille-seance'), function () {   // fermé par la croix ou le retour du téléphone : la séance reste, rien n'est compté pour le côté en cours
-      guide = null; arreterMinuteurGuide();
-      $('btn-fermer-feuille').hidden = false;
-    });
+    ouvrirVoile($('feuille-seance'), lacherLesEtirements);   // fermé par la croix ou le retour du téléphone : la séance reste, rien n'est compté pour le côté en cours
+  }
+  // LA SEULE façon de lâcher la liste et le guide : à la fermeture de la feuille, et quand le compte s'en va (`oublierLaMemoireDuCompte` ferme sans suite).
+  function lacherLesEtirements() {
+    etirer = null; guide = null; arreterMinuteurGuide();
+    $('btn-fermer-feuille').hidden = false;
   }
   function arreterMinuteurGuide() { if (minuteurGuide) { clearTimeout(minuteurGuide); minuteurGuide = null; } }
   function vueDuGuide() {
@@ -7879,9 +7882,10 @@
     minuteurGuide = null;
     if (!guide || guide.depart === null) return;
     var maintenant = Date.now(), v = vueDuGuide(), avant = guide.vu;
+    if (!v) return fermerVoile();   // la série a quitté la séance, ou la séance n'est plus là
     guide.depart = Etirements.departApres(guide.depart, guide.tic, maintenant);
     guide.tic = maintenant;
-    if (v && Etirements.moment(maintenant - guide.depart, v.slug).etape === 'fini') { signalerEcheance(); tenirLesDeuxCotes().catch(direLEchecDuGuide); return; }
+    if (Etirements.moment(maintenant - guide.depart, v.slug).etape === 'fini') { signalerEcheance(); tenirLesDeuxCotes().catch(direLEchecDuGuide); return; }
     dessinerLeGuide();
     if (guide && guide.vu !== avant && guide.vu === 'change1') signalerEcheance();
     if (guide) minuteurGuide = setTimeout(battreLeGuide, 200);

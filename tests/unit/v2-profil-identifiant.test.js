@@ -421,7 +421,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       arreterMinuteur: () => {}, arreterDuree: () => {}, arreterMinuteurTenue: () => {},
       lireDossiersReplies: () => ({}), lireAvisVus: () => ({}), Assistant: null,
       // 23/12/2026 — les écrans en cours du compte qui part (`v2-rien-du-compte-qui-part.test.js`) : hors du sujet ici.
-      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), annuaireNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {}, reposNatif: { toutRetirer: () => {} }, oublierLePouls: () => {}, oublierLaMontre: () => {},
+      fermerVoile: () => {}, lacherLesEtirements: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), annuaireNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {}, reposNatif: { toutRetirer: () => {} }, oublierLePouls: () => {}, oublierLaMontre: () => {},
       cacherToastRecap: () => {}, oublierRecap: () => {},
       notifsNeuves: () => ({}), quitterLesNotifications: () => Promise.resolve(),
       Donnees: {

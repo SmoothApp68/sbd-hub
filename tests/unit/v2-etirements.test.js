@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 ['modele', 'semaine', 'palier', 'moteur', 'profil', 'seance', 'etirements', 'rendu'].forEach((m) => require('../../v2/js/' + m + '.js'));
 const E = window.THEtirements, Moteur = window.THMoteur, Seance = window.THSeance, Rendu = window.THRendu;
-const { bac } = require('./aide-bac-app.js');
+const { bac, extraire } = require('./aide-bac-app.js');
 const s = (l) => l.map((x) => x.slug.replace('etirement_', '') + ' ' + x.passages).join(', ');
 
 describe('ce que l’app montre', () => {
@@ -119,6 +119,28 @@ describe('la fin du guide (app.js)', () => {
   test('l’autre fenêtre a la main, ou une question de l’inscription s’ouvre : « Terminé » ne se pose pas dessus', async () => {
     expect(await jouer({ garde: true })).toEqual(['terminée']);
     expect(await jouer({ question: true })).toEqual(['terminée']);
+  });
+});
+
+describe('le compte s’en va pendant un côté tenu (R152-1)', () => {
+  const monter = () => {
+    const croix = { hidden: true }, faits = [];
+    const app = { Date, clearTimeout: (n) => faits.push('arrêté ' + n), setTimeout: () => { faits.push('relancé'); return 8; }, Etirements: E, guide: { id: 'a', passes: {}, depart: Date.now(), tic: Date.now(), vu: 'tient0' }, etirer: {}, minuteurGuide: 7,
+      seance: null, voileOuvert: {}, apresVoile: null, $: () => croix, fermerVoile: () => { faits.push('fermé'); } };
+    return { app, croix, faits };
+  };
+  test('DISCRIMINANT — le guide se lâche, le chrono s’arrête, la croix revient', () => {
+    const { app, croix, faits } = monter();
+    bac(app, ['lacherLesEtirements', 'arreterMinuteurGuide']).lacherLesEtirements();
+    expect([app.guide, app.etirer, app.minuteurGuide, croix.hidden]).toEqual([null, null, null, false]);
+    expect(faits).toEqual(['arrêté 7']);
+    expect(extraire('oublierLaMemoireDuCompte')).toMatch(/lacherLesEtirements\(\);[^}]*?fermerVoile\(\)/);
+    expect(extraire('ouvrirLeGuide')).toMatch(/ouvrirVoile\(\$\('feuille-seance'\), lacherLesEtirements\)/);
+  });
+  test('la série n’existe plus : la feuille se ferme une fois, le chrono ne se relance pas', () => {
+    const { app, faits } = monter();
+    bac(app, ['battreLeGuide', 'vueDuGuide']).battreLeGuide();
+    expect(faits).toEqual(['fermé']);
   });
 });
 

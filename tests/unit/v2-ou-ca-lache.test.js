@@ -96,6 +96,7 @@ describe('l’échange', () => {
     const deja = issues('developpe_couche_barre', [HAUT(), routine('B', 'developpe_couche_avec_pause')]);
     expect([quoi(deja), O.seDemande(deja)]).toEqual([['deja', 'echange', 'echange'], true]);
     expect(O.seDemande([{ quoi: 'deja' }, { quoi: 'conseil' }])).toBe(false);
+    expect(O.seDemande([{ quoi: 'echange' }, null])).toBe(false);
     expect(O.deja(O.choixDe(O.TABLE.developpe_couche, 'bas'))).toBe('Noté. Couché avec pause\u00a0: c’est ce que je t’aurais proposé, et c’est déjà dans ton programme. Il ne change pas.');
   });
   test('seules les grandes barres ont la question : ni un soulevé partiel, ni un sumo', () => {

@@ -32298,11 +32298,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // 27/12/2026 — 5 reps, loin sous la zone, sans effort noté : le coach demande d'abord. Rien d'autre à toucher que les réponses ; la ligne est faite, en gris clair.
     const question236 = await lire236();
     const ligneRatee236 = await page.evaluate(() => { const l = document.querySelector('.serie.fait'), c = getComputedStyle(l.querySelector('.ok-serie'));
-      return { classe: l.className, coche: c.backgroundColor, debord: document.documentElement.scrollWidth > window.innerWidth }; });
+      return { classe: l.className, coche: c.backgroundColor, numero: getComputedStyle(l.querySelector('.no-serie')).backgroundColor, debord: document.documentElement.scrollWidth > window.innerWidth }; });
     ok('[RT236] raté de loin : « Qu’est-ce qui t’a arrêté ? », trois réponses sous la première série (pas de repos avant elle)',
       /^5 au lieu de 13\. Qu’est-ce qui t’a arrêté \?$/.test(sp236(question236.rate.phrase)) && nb236(question236.rate.boutons) === nb236(['force', 'geste', 'coupe']), nb236(question236));
     ok('[RT236] la série sous la cible est faite, en gris clair (jamais verte), sans débord',
-      / sous-cible/.test(ligneRatee236.classe) && ligneRatee236.coche === 'rgb(201, 208, 218)' && !ligneRatee236.debord, nb236(ligneRatee236));
+      / sous-cible/.test(ligneRatee236.classe) && ligneRatee236.coche === 'rgb(201, 208, 218)' && ligneRatee236.numero === ligneRatee236.coche && !ligneRatee236.debord, nb236(ligneRatee236));
     await page.click('.rate-reaction button[data-cle="coupe"]');
     await attendreQue(() => lire236().then((p) => !!p.rate && p.rate.cas === 'K'), 15000, 'coupeRT236');
     const coupe236 = await lire236();

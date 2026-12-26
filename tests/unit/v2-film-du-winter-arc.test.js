@@ -48,7 +48,7 @@ describe('une scène par mouvement, sur son matériel', () => {
   test('barre, haltères, pile, barre de traction, tapis, kettlebell : lus au catalogue', () => {
     expect(vus('deux barres')).toEqual([['Développé militaire', 'barre', 'tete', 'charge'], ['Développé couché', 'barre', 'banc', 'reps']]);
     expect(vus('quatre matériels')).toEqual([['Développé incliné', 'halteres', 'tete', 'charge'], ['Tirage vertical', 'machine', undefined, 'charge'], ['Tractions', 'corps', 'traction', 'reps'], ['Soulevé de terre', 'barre', 'sol', 'reps']]);
-    expect(vus('poids du corps et lest').map((x) => x[2])).toEqual(['traction', 'dips', 'tapis', 'tapis']);
+    expect(vus('poids du corps et lest').map((x) => x[2])).toEqual(['traction', 'dips', 'mains', 'tapis']);
     expect(vus('le reste de la salle').map((x) => x.slice(1, 3))).toEqual([['barre', 'debout'], ['halteres', 'sol'], ['machine', undefined], ['halteres', 'sol']]);
   });
   test('aux haltères : le texte dit la charge notée, chaque haltère porte la sienne', () => {
@@ -81,5 +81,16 @@ describe('le bouton, dans la carte du Winter Arc', () => {
   test('l’attente et le titre disent le Winter Arc, jamais l’année', () => {
     const d = Film.documentDuFilm(PERSONNES[0].faits);
     expect(d).toMatch(/Ton Winter Arc/); expect(d).not.toMatch(/Ton année/); expect(d).not.toContain('Tenir trois séances');
+  });
+});
+
+describe('les disques dessinés sont ceux de la salle (retour d’Aurélien du 26/12 : « j’ai pas de poids de 25 »)', () => {
+  const w = (ma_salle) => { const f = filmDe({ avant: [['squat', 100, 5]], depuis: [['squat', 145, 5]], profil: { ma_salle } }); return [f.mouvements[0].disques, f.mouvements[0].salle.disques]; };
+  test('rien de déclaré : ni 25 ni 15, dans le film comme dans les anciens écrans', () => {
+    expect(w(null)).toEqual([[20, 10, 5, 2.5, 1.25], [20, 10, 5, 2.5, 1.25]]);
+  });
+  test('déclarés : exactement ceux de la salle, 25 et 15 compris', () => {
+    expect(w({ disques_absents: [1, 0.5, 0.25] })[0]).toEqual([25, 20, 15, 10, 5, 2.5, 1.25]);
+    expect(w({ disques_absents: [25, 15, 1.25, 1, 0.5, 0.25] })[0]).toEqual([20, 10, 5, 2.5]);
   });
 });

@@ -1852,10 +1852,10 @@
   // 245 — UNE SEULE NOTION : la charge d'un exercice aux haltères (`equipement = haltere`) est la PAIRE, les deux ensemble —
   // sauf quand on n'en tient qu'un (`unSeulHaltere`) : l'haltère tenu. (Le matériel EFFECTIF `haltere_seul` du moteur n'est plus `haltere` : faux aussi.)
   // Où le geste met la charge, pour la DESSINER (le film du Winter Arc) : une barre au sol, au-dessus de la tête, au banc ou sur les épaules (`debout`) ; un corps à la
-  // barre de traction, aux barres parallèles ou sur un tapis. Une famille inconnue : le sol, le tapis. Aucune décision du coach ne la lit.
+  // barre de traction, aux barres parallèles, les mains à plat (`mains` : les pompes) ou sur un tapis. Une famille inconnue : le sol, le tapis. Aucune décision du coach ne la lit.
   var PLACES_DU_GESTE = { developpe_couche: 'banc', developpe_incline: 'banc', developpe_decline: 'banc', barre_au_front: 'banc', jm_press: 'banc', pull_over: 'banc', squat: 'debout', good_morning: 'debout',
     fentes: 'debout', mollets_debout: 'debout', developpe_epaules: 'tete', push_press: 'tete', jete: 'tete', arrache: 'tete', thruster: 'tete' };
-  var PLACES_DU_CORPS = { tirage_vertical: 'traction', muscle_up: 'traction', dips_torse: 'dips', dips_triceps: 'dips' };
+  var PLACES_DU_CORPS = { tirage_vertical: 'traction', muscle_up: 'traction', dips_torse: 'dips', dips_triceps: 'dips', developpe_couche: 'mains', pompes_pike: 'mains' };
   function placeDuGeste(exo) { var m = exo && exo.mouvement; return { barre: PLACES_DU_GESTE[m] || 'sol', corps: PLACES_DU_CORPS[m] || 'tapis' }; }
   function chargeEstLaPaire(exo, reglage) { return !!exo && exo.equipement === 'haltere' && !unSeulHaltere(exo, reglage); }
   // 14/12/2026 (décision d'Aurélien, maquette « poulie à deux câbles » v5, MOTEUR §10.1 delta) — À LA POULIE, la charge notée est le TOTAL des deux piles quand l'exercice

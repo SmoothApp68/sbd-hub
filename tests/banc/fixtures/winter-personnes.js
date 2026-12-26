@@ -12,7 +12,7 @@ const CATALOGUE = [
   ex('incline', 'Développé Incliné (Haltère)', 'haltere', 'developpe_incline'), ex('curl', 'Curl Biceps (Haltère)', 'haltere', 'curl_biceps'), ex('developpe_couche_un_bras_haltere', 'Exercice à un Bras (Haltère)', 'haltere', 'rowing'),
   ex('tirage', 'Tirage Vertical (Poulie)', 'poulie', 'tirage_vertical'), ex('presse', 'Presse à Cuisses (Machine)', 'machine', 'presse'), ex('swing', 'Swing (Kettlebell)', 'kettlebell', 'hinge'),
   ex('tractions', 'Tractions', 'aucun', 'tirage_vertical', { mesure: 'reps' }), ex('tractions_lestees', 'Tractions Lestées', 'aucun', 'tirage_vertical', { charge: 'ajoutee', coef_pdc: 1 }),
-  ex('dips_lestes', 'Dips Lestés', 'aucun', 'dips_torse', { charge: 'ajoutee', coef_pdc: 1 }), ex('pompes', 'Pompes', 'aucun', 'pompes', { mesure: 'reps' }), ex('gainage_disque', 'Crunch Lesté (Disque)', 'disque', 'crunch')];
+  ex('dips_lestes', 'Dips Lestés', 'aucun', 'dips_torse', { charge: 'ajoutee', coef_pdc: 1 }), ex('pompes', 'Pompes', 'aucun', 'developpe_couche', { mesure: 'reps' }), ex('gainage_disque', 'Crunch Lesté (Disque)', 'disque', 'crunch')];
 const INDEX = Modele.indexerExercices(CATALOGUE);
 // `avant` et `depuis` : [[slug, charge, reps], …], une séance chacun ; le contrat part le 9 décembre
 function corpus(avant, depuis, pesees) {

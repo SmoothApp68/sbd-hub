@@ -79,10 +79,10 @@
   // dessine en `UNE_IMAGE` ms d'après l'essai de vitesse. Les boutons s'affichent d'abord. Tout ce qui fait rebouger l'image passe par `tailleDuFilm` : la taille du film revient.
   var UNE_IMAGE = 250, PARTAGE = 1080 * 1920;
   function affinerLaFin() {
-    cancelAnimationFrame(nette); nette = 0; if (!vitesse || t < D) return;
+    cancelAnimationFrame(nette); nette = 0; if (calme || t < D) return;
     nette = requestAnimationFrame(function () { nette = requestAnimationFrame(function () {
       nette = 0; if (joue || export_ || doigt || t < D || !$('feuille').hidden) return;
-      var r = cadre.getBoundingClientRect(), e = Math.min(window.devicePixelRatio || 1, Math.sqrt(PARTAGE / (r.width * r.height)), echelle * Math.sqrt(UNE_IMAGE / vitesse)); if (e <= echelle) return;
+      var r = cadre.getBoundingClientRect(), e = Math.min(window.devicePixelRatio || 1, Math.sqrt(PARTAGE / (r.width * r.height)), echelle * Math.sqrt(UNE_IMAGE / Math.max(1, vitesse))); if (e <= echelle) return;
       Film.taille(r.width * e, r.height * e); Film.dessiner(D); if (ESSAI) $('mesure').textContent = $('mesure').textContent.replace(/ · fin .*$/, '') + ' · fin ' + Film.L().join(' × '); }); });
   }
   function tailleDuFilm() { cancelAnimationFrame(nette); nette = 0; tailler(); }

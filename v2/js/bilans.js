@@ -576,8 +576,7 @@
     sortie.records = recs;
 
     // L'écran `charge` de l'année (BILANS-V2 §8, delta 2026-12-26-la-barre-qui-a-le-plus-progresse) : un exercice qui a PROGRESSÉ sur l'année, sinon
-    // rien (pas d'écran). Dans l'ordre : une priorité de la personne ; la barre d'un gros mouvement (`e.grosMouvements`) au plus grand gain en part de la charge
-    // d'avant, avec `SERIES_MIN_CHARGE` séries de travail avant l'année aussi (un gain depuis un premier essai ne dit rien) ; sinon le premier de `e.ordre`. Un exercice entre s'il a une scène (`varianteDeCharge`) et au moins `SERIES_MIN_CHARGE` séries de travail dans
+    // rien (pas d'écran). Dans l'ordre : une priorité de la personne ; la barre d'un gros mouvement (`e.grosMouvements`) au plus grand gain ; sinon le premier de `e.ordre`. Un exercice entre s'il a une scène (`varianteDeCharge`) et au moins `SERIES_MIN_CHARGE` séries de travail dans
     // l'année ; il a progressé quand sa plus lourde charge (ou, au poids du corps, son meilleur enchaînement) de l'année dépasse son record
     // d'AVANT l'année — `Modele.recordsDeLExercice` ancré au 1er janvier (le filtre est strict : le 31/12 compte), dans la fenêtre du
     // tableau des records (12 mois pour une machine). Sans record d'avant, aucun constat : l'exercice passe. `vie` : plus que TOUT ce qui précède
@@ -620,11 +619,13 @@
       };
       var ordre = (e.ordre || []).map(function (slug) { return { slug: slug, x: progresDe(slug) }; }).filter(function (o) { return o.x; });
       var priorite = ordre.filter(function (o) { return (e.priorites || []).indexOf(o.slug) >= 0; })[0];
-      var part = function (o) { return o.x.kg / o.x.avant; };
-      var barre = ordre.filter(function (o) {
-        return o.x.variante === 'barre' && (e.grosMouvements || []).indexOf(o.slug) >= 0 &&
-          travail.filter(function (t) { return t.jour < periode.debut && t.serie.exercise_slug === o.slug; }).length >= SERIES_MIN_CHARGE;
-      }).reduce(function (m, o) { return !m || part(o) > part(m) ? o : m; }, null);
+      // La barre se classe sur le gain que l'écran MONTRE (`kg` contre `avant`), jamais compté plus grand que le progrès à reps égales (`gainsDe`, toute la vie d'avant contre l'année) :
+      // un premier essai lourd n'est pas un progrès, et 20 kg de plus au squat passent devant 2,5 kg au couché.
+      var progres = {};
+      gainsDe(travail, { avant: { debut: '0000-01-01', fin: deNumero(numero(periode.debut) - 1) }, apres: periode }, index, nomDe).gains.forEach(function (g) { progres[g.slug] = g.q; });
+      var gain = function (o) { return Math.min(o.x.kg / o.x.avant, progres[o.slug]); };
+      var barre = ordre.filter(function (o) { return o.x.variante === 'barre' && progres[o.slug] && (e.grosMouvements || []).indexOf(o.slug) >= 0; })
+        .reduce(function (m, o) { return !m || gain(o) > gain(m) ? o : m; }, null);
       var choisie = priorite || barre || ordre[0];
       sortie.charge = choisie ? choisie.x : null;
     }

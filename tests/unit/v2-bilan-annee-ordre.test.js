@@ -220,8 +220,10 @@ describe('le moteur : `charge` — les variantes, les exercices sautés, le plan
   // 26/12/2026 (Aurélien) : le disque montrait le squat (+ 5 kg) pour deux séances de plus que le soulevé (+ 12,5 kg)
   describe('la barre qui a le plus progressé', () => {
     const GROS = ['squat_barre', 'developpe_couche_barre', 'developpe_militaire_barre'], ORDRE = GROS.concat('curl_barre');
-    const annee = (l, n) => chaqueSemaine('2025-02-06', '2025-06-26', () => l.map((x) => [x[0], x[1], 5])).slice(0, n || 10)
-      .concat(chaqueSemaine('2026-02-05', '2026-04-16', () => l.map((x) => [x[0], x[2], 5])));
+    // deux nombres de reps, comme en vrai : `gainsDe` compare à reps égales
+    const lignes = (l, k) => l.flatMap((x) => [[x[0], x[k], 5], [x[0], x[k] * .9, 8]]);
+    const annee = (l, n, plus) => chaqueSemaine('2025-02-06', '2025-06-26', () => lignes(l, 1)).slice(0, n || 10)
+      .concat(chaqueSemaine('2026-02-05', '2026-04-16', (k) => lignes(l, 2).concat(k === 3 ? plus || [] : [])));
     const choix = (s, plus) => Bilans.bilanDeLaPeriode(Object.assign({ periode: ANNEE, aujourdhui: '2026-12-31', seances: s, pesees: [], paris: [], ordre: ORDRE, grosMouvements: GROS,
       exercices: CATALOGUE.concat([Object.assign({}, INDEX.squat_barre, { slug: 'curl_barre', nom: 'Curl à la barre' })]) }, plus)).charge;
     const TROIS = [['squat_barre', 140, 145], ['developpe_couche_barre', 100, 110], ['developpe_militaire_barre', 60, 62.5], ['curl_barre', 20, 30]];
@@ -231,6 +233,17 @@ describe('le moteur : `charge` — les variantes, les exercices sautés, le plan
     test('une priorité qui a monté passe devant ; une priorité qui n’a pas monté laisse la place', () => {
       expect(choix(annee(TROIS), { priorites: ['developpe_militaire_barre'] }).slug).toBe('developpe_militaire_barre');
       expect(choix(annee([['squat_barre', 140, 140]].concat(TROIS.slice(1))), { priorites: ['squat_barre'] }).slug).toBe('developpe_couche_barre');
+    });
+    test('le premier essai lourd d’un jour n’est pas un progrès ; une faute de frappe d’un jour non plus', () => {
+      const dixReps = (n, plus) => chaqueSemaine('2025-02-06', '2025-06-26', () => lignes([['squat_barre', 190, 205]], 1).concat([['developpe_militaire_barre', 50, 10]]))
+        .concat(chaqueSemaine('2026-02-05', '2026-04-16', (k) => lignes([['squat_barre', 190, 205]], 2).concat([k === 3 ? plus : ['developpe_militaire_barre', 50, 10]])));
+      expect(choix(dixReps(10, ['developpe_militaire_barre', 65, 1]))).toMatchObject({ slug: 'squat_barre', kg: 205 });
+      expect(choix(dixReps(10, ['developpe_militaire_barre', 500, 10])).slug).toBe('squat_barre');
+    });
+    test('le gain classé est celui que l’écran montre : + 20 kg au squat devant + 2,5 kg au couché, même si le couché a plus avancé à 8 reps', () => {
+      const s = chaqueSemaine('2025-02-06', '2025-06-26', () => [['squat_barre', 190, 1], ['squat_barre', 160, 5], ['squat_barre', 130, 8], ['developpe_couche_barre', 140, 1], ['developpe_couche_barre', 100, 5], ['developpe_couche_barre', 90, 8]])
+        .concat(chaqueSemaine('2026-02-05', '2026-04-16', () => [['squat_barre', 210, 1], ['squat_barre', 178, 5], ['squat_barre', 142, 8], ['developpe_couche_barre', 142.5, 1], ['developpe_couche_barre', 118, 5], ['developpe_couche_barre', 107, 8]]));
+      expect(choix(s)).toMatchObject({ slug: 'squat_barre', kg: 210, avant: 190 });
     });
     test('à peine essayée avant l’année : son gain ne se compare pas ; sans aucune barre à comparer, l’ordre de la période', () => {
       expect(choix(annee([['squat_barre', 140, 145]]).concat(annee([['developpe_couche_barre', 40, 80]], 2))).slug).toBe('squat_barre');

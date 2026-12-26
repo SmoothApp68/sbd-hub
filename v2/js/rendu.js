@@ -4124,7 +4124,15 @@
     var reprise = !vue.modifier && !veille && typeof vue.repriseVeille === 'function' ? vue.repriseVeille() : null;
     if (reprise) cible.appendChild(ligneDeVeilleReprise(reprise, vue));
     if (mob && mob.avant) cible.appendChild(carteDeMobilite(mob.avant, 'avant', vue));
+    var pliee = null;   // dans l'éditeur, les exercices repliés qui se suivent partagent une carte
     blocs.forEach(function (bloc, iBloc) {
+      if (vue.surOuvrirExo && !vue.modifier) {
+        if (!bloc.exercices.some(function (x) { return x._iExo === vue.exoOuvert; })) {
+          if (!pliee) cible.appendChild(pliee = el('div', 'prog-pliee'));
+          return pliee.appendChild(blocDuProgramme(bloc, vue));
+        }
+        pliee = null;
+      }
       // §5.3 — le mode Modifier replie TOUT sur une ligne par bloc. Deux
       // poignées à 360 px, l'une déplaçant six lignes et l'autre une seule, se
       // confondent au pouce ; repliées, elles mesurent pareil.
@@ -4139,6 +4147,30 @@
       classe: 'proposition-mobilite mobilite-silence', texte: silM.texte,
       gestes: [{ texte: silM.annuler, classe: 'pc-annuler-silence', secondaire: true, surClic: function () { vue.surAnnulerSilenceMobilite(); } }]
     }, -1));
+  }
+
+  // 26/12/2026 (écrans légers) — un exercice de la routine, replié : son nom, « 4 × 5 · repos 3:00 · Lourd », sa note. Un toucher l'ouvre ; un superset
+  // s'ouvre en entier. Rien ne se perd à replier : la saisie vit dans le brouillon, jamais dans l'écran.
+  function blocDuProgramme(bloc, vue) {
+    var n = el('div', 'prog-bloc' + (bloc.superset ? ' superset' : ''));
+    if (bloc.superset) n.appendChild(el('div', 'prog-superset', titreDuSuperset(bloc)));
+    bloc.exercices.forEach(function (x) {
+      var b = el('button', 'prog-exo'), t = el('span', 'prog-textes');
+      b.type = 'button';
+      b.setAttribute('data-iexo', String(x._iExo));
+      b.setAttribute('aria-expanded', 'false');
+      t.appendChild(el('span', 'prog-nom', x.nom));
+      t.appendChild(el('span', 'prog-resume num', [resumeStructure(x.series, x.repos_cible_s), x.zone_routine ? vue.libelleDeZone(x.zone_routine).split(' \u00b7 ')[0] : null].filter(Boolean).join(' \u00b7 ')));
+      if (x.note) t.appendChild(el('span', 'prog-note', x.note));
+      b.appendChild(t);
+      b.appendChild(el('span', 'p-fl', '\u203a'));
+      b.addEventListener('click', function () { vue.surOuvrirExo(x._iExo); });
+      n.appendChild(b);
+    });
+    return n;
+  }
+  function titreDuSuperset(bloc) {
+    return 'Superset' + (bloc.nbTours ? ' \u00b7 ' + bloc.nbTours + ' tour' + (bloc.nbTours > 1 ? 's' : '') : '');
   }
 
   function ligneDeVeilleReprise(r, vue) {
@@ -4628,6 +4660,12 @@
       });
     }
     noeud.appendChild(boutonsAjoutSerie(bloc, vue));
+    if (vue.surOuvrirExo) {
+      var plier = el('button', 'discret prog-replier', 'Replier');
+      plier.type = 'button';
+      plier.addEventListener('click', function () { vue.surOuvrirExo(null); });
+      noeud.appendChild(plier);
+    }
     return noeud;
   }
 
@@ -4675,12 +4713,8 @@
     var n = bloc.superset && !vue.programme
       ? Math.min(vue.tourAtteint(bloc.groupe), bloc.nbTours) : 0;
     // 261 — « Superset à 3 » : un triset se dit (une forme de plus à chercher), un superset à deux garde son mot.
-    haut.appendChild(el('div', 'superset-t', bloc.superset
-      ? 'Superset' + (bloc.exercices.length > 2 && !vue.programme ? ' à ' + bloc.exercices.length : '') + (bloc.nbTours
-          ? (vue.programme
-              ? ' · ' + bloc.nbTours + ' tour' + (bloc.nbTours > 1 ? 's' : '')
-              : ' · tour ' + n + '/' + bloc.nbTours)
-          : '') : ''));
+    haut.appendChild(el('div', 'superset-t', !bloc.superset ? '' : vue.programme ? titreDuSuperset(bloc)
+      : 'Superset' + (bloc.exercices.length > 2 ? ' à ' + bloc.exercices.length : '') + (bloc.nbTours ? ' · tour ' + n + '/' + bloc.nbTours : '')));
     // ⚠️ LE MENU DE BLOC EST ACCESSIBLE EN PLEINE SÉANCE (§5 bis). Remplacer un
     // exercice arrive quand la machine est prise : basculer en mode Modifier
     // pour ça, puis revenir, c'est trois gestes pour un.
@@ -4806,7 +4840,7 @@
       // 204 — sauf « CHARGE × REPS » en séance : le grand chiffre « 100 kg × 7 » et l'en-tête KG · REPS se lisent seuls. Quand
       // l'en-tête se tait (mesures mélangées dans un superset), le libellé reste : il est alors la seule orientation.
       // Lot 4 (n° 5) — et « REPS SEULES » : la tête dit déjà « Poids du corps × 9 » et l'en-tête « REPS ».
-      if (g.libelle && (vue.programme || (g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits))) {
+      if (g.libelle && ((g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits))) {
         entree.appendChild(el('div', 'type-mesure', g.libelle));
       }
 
@@ -7711,6 +7745,18 @@
     dessiner();
   }
 
+  // Le « ⋯ » de l'éditeur de routine : ce qu'on ne fait qu'une fois de temps en temps.
+  function rendreFeuilleMenuRoutine(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, vue.nom);
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, 'Dupliquer', { classe: 'menu-dupliquer', surClic: vue.surDupliquer });
+    entreeMenu(menu, 'Supprimer la routine', { classe: 'danger menu-supprimer', surClic: vue.surSupprimer });
+    entreeMenu(menu, 'Fermer', { surClic: vue.surFermer, refus: true });
+    cible.appendChild(menu);
+    return cible;
+  }
+
   function rendreFeuilleMenuSeance(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', 'Séance');
@@ -8532,24 +8578,26 @@
   // dégressives — ou la durée d'un cardio), puis le repos et son origine.
   // `series` au vocabulaire de la saisie (`reps`) ou de la cible (`reps_visees`).
   function resumeStructure(series, repos, origine) {
-    var ch = 0, deg = 0, rec = 0, travail = [], duree = null;
+    var ch = 0, deg = 0, rec = 0, travail = [], durees = [];
     (series || []).forEach(function (x) {
       var t = (x && x.type_serie) || 'travail';
       if (t === 'echauffement') { ch++; return; }
       if (t === 'degressive') { deg++; return; }
       if (t === 'recul') { rec++; return; }   // 193-1 — « 1 × 4 · 3 reculs » : la grosse série, puis ses reculs
       var r = x.reps !== undefined ? x.reps : x.reps_visees;
-      travail.push(r === undefined ? null : r);
+      travail.push(r === undefined || r === null || r === '' ? null : Number(r));
       var d = x.duree_s !== undefined ? x.duree_s : x.duree_cible_s;
-      if (duree === null && d !== null && d !== undefined) duree = Number(d);
+      durees.push(d === undefined || d === null || d === '' ? null : Number(d));
     });
     var parts = [];
     if (ch) parts.push(pluriel(ch, 'chauffe'));
     if (travail.length) {
-      var memes = travail[0] !== null && travail.every(function (r) { return r === travail[0]; });
+      var nb = travail.length, memes = function (l) { return l[0] !== null && l.every(function (v) { return v === l[0]; }); };
       // 119 (audit du 16/10/2026, E10) — une durée s'écrit en durée (« 20 s », « 1 min 30 »), jamais « 0 min ».
-      if (duree !== null && travail.length === 1) parts.push(M().formatDuree(duree));
-      else parts.push(memes ? travail.length + ' \u00d7 ' + travail[0] : pluriel(travail.length, 'série'));
+      // Des reps différentes se disent toutes, dans l'ordre (« 10, 8, 8 reps »).
+      if (memes(durees)) parts.push((nb > 1 ? nb + ' \u00d7 ' : '') + M().formatDuree(durees[0]));
+      else if (memes(travail)) parts.push(nb + ' \u00d7 ' + travail[0]);
+      else parts.push(travail.every(function (r) { return r !== null; }) ? travail.join(', ') + ' reps' : pluriel(nb, 'série'));
     }
     if (rec) parts.push(pluriel(rec, 'recul'));
     if (deg) parts.push(pluriel(deg, 'dégressive'));
@@ -16241,7 +16289,7 @@
     rendreDetail: rendreDetail,
     rendrePageExercice: rendrePageExercice,
     rendreToastAnnuler: rendreToastAnnuler,
-    rendreProfil: rendreProfil, rendreFeuilleReglage: rendreFeuilleReglage, rendreFeuilleACompleter: rendreFeuilleACompleter,
+    rendreProfil: rendreProfil, rendreFeuilleReglage: rendreFeuilleReglage, rendreFeuilleMenuRoutine: rendreFeuilleMenuRoutine, rendreFeuilleACompleter: rendreFeuilleACompleter,
     rendreFeuilleVoirComme: rendreFeuilleVoirComme,
     rendreFeuilleDeGestes: rendreFeuilleDeGestes,
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,

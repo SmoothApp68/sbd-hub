@@ -281,41 +281,25 @@
       <div class="actions">
         <!-- §7 vicies.1 — même entrée que la bibliothèque, même mode. -->
         <button id="btn-ranger-routine" type="button" class="discret" hidden>Ranger</button>
-        <!-- §7 quindecies.4 (52-1) — une copie complète, par le chemin de création. -->
-        <button id="btn-dupliquer-routine" type="button" class="discret" hidden>Dupliquer</button>
+        <!-- Dupliquer (§7 quindecies.4) et Supprimer, derrière « ⋯ » (26/12/2026). -->
+        <button id="btn-menu-routine" type="button" class="menu-pts" aria-label="Actions de la routine" hidden>⋯</button>
       </div>
     </header>
-    <div class="carte">
-      <label for="champ-nom-routine">Nom</label>
-      <input id="champ-nom-routine" type="text" maxlength="60" autocomplete="off"
-             enterkeyhint="done" placeholder="Push, Jambes, Haut du corps…">
-      <!-- §7 duodecies.3 (52-1) — le dossier, une étiquette. -->
-      <div id="dossier-routine"></div>
-    </div>
+    <input id="champ-nom-routine" type="text" maxlength="60" autocomplete="off" aria-label="Nom de la routine"
+           enterkeyhint="done" placeholder="Nom : Push, Jambes, Haut du corps…">
+    <!-- §7 duodecies.3 (52-1) — le dossier, une étiquette. -->
+    <div id="dossier-routine"></div>
     <!-- 60-4 (ES §7 quindecies.9) — la voix du coach après « Je n'en veux pas » : « {ancien} est remplacé par
          {nouveau}. Je ne te le proposerai plus. » Au-dessus des exercices et COLLANTE : sous une longue routine, elle
          serait restée hors de l'écran (revue adverse). -->
     <p id="voix-routine" class="q-voix voix-collante" role="status" aria-live="polite" hidden></p>
     <div id="exos-routine"></div>
     <button id="btn-ajouter-exo" type="button" class="discret bloc-large">Ajouter un exercice</button>
-    <!-- ⚠️ CE TEXTE NE PROMET RIEN QUE LE CODE NE FASSE (chantier 47, réécrit
-         au chantier 52). Il annonçait « le moteur recalcule la cible séance
-         après séance » quand aucun moteur n'existait ; puis « la séance ne te
-         proposera que ce que tu as déjà fait », devenu faux dès que le coach a
-         pris le rang 2 de la cascade (§7 septendecies.3). Ce qui est vrai
-         aujourd'hui : les reps de la routine sont des repères que rien ne
-         réécrit dans la routine, le coach propose les siennes en séance, et
-         la charge est une CHARGE DE DÉPART, lue la première fois seulement
-         (§7 quindecies.3). -->
-    <p id="note-routine" class="note">Une ligne par série, comme en séance. Les reps
-      visées sont des repères : rien ne les recalcule dans la routine, et en séance
-      le coach propose les siennes dès qu'il a tes séances.
-      La charge de départ ne sert que la première fois qu'un exercice est fait ;
-      ensuite, le coach décide d'après tes séances.</p>
+    <!-- ⚠️ CE TEXTE NE PROMET RIEN QUE LE CODE NE FASSE : les reps de la routine sont des repères que rien ne réécrit, le coach propose les siennes en
+         séance. La charge de départ se dit dans l'exercice qui en a une (« Charge de départ : je pars d'ici la première fois. »). -->
+    <p id="note-routine" class="note">Les reps sont des repères : en séance, le coach propose les siennes.</p>
     <p id="erreur-routine" class="erreur" role="alert" aria-live="polite"></p>
     <button id="btn-enregistrer-routine" type="button" class="principal">Enregistrer</button>
-    <!-- 19/12/2026 (revue de l'app, A19) — « Supprimer » loin de « Retour » : en bas, après « Enregistrer », jamais dans l'en-tête. -->
-    <button id="btn-supprimer-routine" type="button" class="discret danger bloc-large" hidden>Supprimer</button>
   </section>
 
   <!-- La séance en cours. Elle vit DANS l'onglet S’entraîner : s'il y en a une, c'est

@@ -16762,7 +16762,7 @@
     reorgOrdre = null;
     var q = surfaceReorg();
     if (q === 'seance') reorgDepart = seance;
-    else if (q === 'routine') reorgDepart = brouillon ? brouillon.exercices.slice() : null;
+    else if (q === 'routine') { reorgDepart = brouillon ? brouillon.exercices.slice() : null; exoOuvert = null; }
     else reorgDepart = Routines.reordonnables(routines).map(function (r) { return r.id; });
     rendreSurfaceCourante();
   }
@@ -20810,6 +20810,7 @@
   // exercice sans ligne le temps d'en ajouter une. L'enregistrement reste
   // EXPLICITE : le brouillon protège du départ accidentel, la routine n'existe
   // que quand l'utilisateur le dit.
+  var exoOuvert = null;   // l'exercice déplié dans l'éditeur (son rang), un seul à la fois
   var CLE_BROUILLON = 'routine';
   var brouillonLocal = null;   // ce que le disque porte (un brouillon par routine, `Routines.garderLeBrouillon`), relu au démarrage
 
@@ -20872,11 +20873,10 @@
     // Un brouillon de la routine Y ne doit pas se déverser dans l'éditeur de X
     // — ni être effacé par le seul fait d'ouvrir X. Il attend son tour ;
     // c'est le bandeau qui y ramène (§7 octodecies.3).
+    if (!brouillon || brouillon.id !== (id || null)) exoOuvert = null;   // revenir de la page d'un exercice le retrouve ouvert
     brouillon = reprise || brouillonDe(routine);
     $('champ-nom-routine').value = brouillon.nom;
-    $('btn-supprimer-routine').hidden = !brouillon.id;
-    // §7 quindecies.4 (52-1) — Dupliquer : une routine enregistrée seulement.
-    $('btn-dupliquer-routine').hidden = !brouillon.id;
+    $('btn-menu-routine').hidden = !brouillon.id;   // « Dupliquer » et « Supprimer » : une routine enregistrée seulement
     $('erreur-routine').textContent = '';
     annoncerDansLEditeur('');
     rendreEditeur();
@@ -20942,6 +20942,8 @@
     Rendu.rendreBlocsSeance($('exos-routine'), null, {
       programme: true,
       blocs: blocs,
+      exoOuvert: exoOuvert,
+      surOuvrirExo: function (i) { exoOuvert = i; rendreEditeur(); },
       // §7 vicies — l'éditeur est la 2ᵉ surface du mode. Le repli vient du MÊME
       // `blocReplie` que la séance : l'éditeur ne l'avait simplement jamais
       // demandé (`modifier` n'était pas passé). Rien de neuf, un branchement.
@@ -21143,6 +21145,7 @@
       surSupprimer: function () {
         fermerVoile();
         brouillon.exercices.splice(i, 1);
+        exoOuvert = null;
         renumeroterBrouillon();
       }
     });
@@ -21383,6 +21386,15 @@
   // liée à sa routine, elle en est ISSUE : `sessions_routine_fk` est
   // ON DELETE SET NULL, donc rien de ce qui a été fait ne bouge. C'est la
   // crainte légitime de quelqu'un qui supprime, et la phrase doit y répondre.
+  function ouvrirMenuRoutine() {
+    if (!brouillon || !brouillon.id) return;
+    Rendu.rendreFeuilleMenuRoutine($('feuille-contenu'), {
+      nom: Routines.nomPropre($('champ-nom-routine').value) || 'Routine',
+      surDupliquer: demanderDuplication, surSupprimer: demanderSuppressionRoutine, surFermer: fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'));
+  }
+
   function demanderSuppressionRoutine() {
     if (!brouillon || !brouillon.id) return;
     Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
@@ -21830,6 +21842,7 @@
         series: [Routines.enSaisie(null)],
         repos_cible_s: null, groupe_superset: null, note: null, zone: null
       });
+      exoOuvert = brouillon.exercices.length - 1;   // on vient de l'ajouter : c'est lui qu'on règle
       apresEditeur();
     };
     var mentions = mentionsExo(o, ctx);
@@ -30068,8 +30081,7 @@
     });
     $('btn-ajouter-exo').addEventListener('click', function () { ouvrirCatalogue(); });
     $('btn-enregistrer-routine').addEventListener('click', enregistrerBrouillon);
-    $('btn-supprimer-routine').addEventListener('click', demanderSuppressionRoutine);
-    $('btn-dupliquer-routine').addEventListener('click', demanderDuplication);
+    $('btn-menu-routine').addEventListener('click', ouvrirMenuRoutine);
     $('btn-fermer-catalogue').addEventListener('click', fermerVoile);
     $('champ-recherche-exo').addEventListener('input', function () { regroupementOuvert = null; ficheEnEntier = false; rendreCatalogue(); });
     $('btn-fermer-muscle').addEventListener('click', fermerVoile);

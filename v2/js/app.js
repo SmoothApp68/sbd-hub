@@ -27934,6 +27934,20 @@
 
   function indexDeLImport() { return Import.indexDesNoms(importHevy.sources); }
 
+  // LES HALTÈRES D'UN IMPORT (26/12/2026, delta `2026-12-26-import-halteres.md`) : `Import` lit le fichier et dit s'il y a une question ; ici, la réponse en
+  // cours (`imp.halteres`, `null` tant que rien n'est touché) et celle d'un import d'avant (`cartes_semaine.halteres_import`). Rien n'est converti avant « Importer ».
+  function halteresDeLImport(imp, index) {
+    var fiches = catalogueIndexe();
+    var constat = Import.constatDesHalteres(imp.lignes, index, { exo: function (slug) { return fiches[slug] || null; }, reglage: reglageDe });
+    return { constat: constat, etat: Import.etatDesHalteres(constat, imp.halteres || null, reponsesDesCartes().halteres_import) };
+  }
+  // Un toucher de la question : la réponse en cours change, l'écran se redessine.
+  function toucherHalteres(etat, champs) {
+    if (!importHevy || importHevy.etape !== 'apercu') return;
+    importHevy.halteres = Object.assign({}, etat, { replie: false }, champs);
+    rendreImportEcran();
+  }
+
   async function lireImport(genre, texte, unite) {
     var imp = importHevy;
     if (!imp || imp.occupe) return;
@@ -27996,6 +28010,7 @@
     imp.fuseau = Import.fuseauDuTelephone();
     imp.lignes = Import.apercu(lues, { sources: imp.sources, base: baseDeLaPersonne(), fuseau: imp.fuseau });
     imp.ignores = {};
+    imp.halteres = null;
     imp.etape = 'apercu';
     rafraichirImport();
   }
@@ -28165,6 +28180,8 @@
     if (!imp || imp.etape !== 'apercu') return;
     var index = indexDeLImport();
     if (!Import.pretAImporter(imp.lignes, index, imp.ignores)) return;
+    var h = halteresDeLImport(imp, index);
+    if (!Import.halteresRepondus(h.constat, h.etat)) return;
     imp.erreur = null;
     var empeche = empechementDImport();
     if (empeche) { imp.erreur = Import.MESSAGES[empeche]; return rendreImportEcran(); }
@@ -28183,6 +28200,14 @@
       deCote: imp.lignes.filter(function (l) { return !l.coche && !Import.intouchable(l); }).length,
       refusees: 0, reste: 0, arret: null
     };
+    // La réponse des haltères se garde AVANT le premier paquet : un import coupé puis relancé ne mélange pas les deux façons de noter.
+    var planHalteres = Import.planDesHalteres(h.constat, h.etat), facteur = Import.facteurDesHalteres(planHalteres);
+    var reponse = Import.reponseDesHalteres(h.constat, h.etat, jourDuJour());
+    if (reponse && !h.etat.replie) {
+      poserProfil({ cartes_semaine: Object.assign({}, reponsesDesCartes(), { halteres_import: reponse }) })
+        .catch(function (e) { console.warn('Haltères : la réponse est restée en attente :', texteErreur(e)); });
+    }
+    imp.finHalteres = Import.finDesHalteres(planHalteres);
     imp.etape = 'en_cours';
     imp.progression = { fait: 0, total: choisies.length };
     rendreImportEcran();
@@ -28223,7 +28248,7 @@
       for (var q = 0; q < prets.length; q++) {
         var lue = prets[q].s, idsLue = prets[q].ids;
         if (dejaEnBase[idsLue.seance] || refsEnBase[lue.ref]) { resultat.dejaLa++; continue; }
-        var m = Import.seanceAEcrire(lue, idsLue, index, uid);
+        var m = Import.seanceAEcrire(lue, idsLue, index, uid, facteur);
         // Tous ses exercices laissés de côté : une séance vide n'est pas importée.
         if (!m) { resultat.deCote++; continue; }
         ops.push({ table: Attente.SESSIONS, op: Attente.UPSERT, id: m.id, donnees: Seance.ligneSession(m), creation: true });
@@ -28312,6 +28337,7 @@
       v.fin = Import.phrasesDeFin(imp.resultat);
       v.fin.alertes = [imp.resultat.arret === 'fenetre' ? M.arretFenetre(imp.resultat.reste) : imp.resultat.arret ? M.arretReseau(imp.resultat.reste) : null,
         imp.resultat.refusees ? M.refusees(imp.resultat.refusees) : null].filter(Boolean);
+      v.fin.halteres = imp.resultat.importees > 0 ? imp.finHalteres : null;
       if (imp.niveau) {
         v.niveau = {
           carte: imp.niveau.carte, choixOuvert: imp.niveau.choixOuvert, reponse: imp.niveau.reponse,
@@ -28343,8 +28369,18 @@
       v.titreNoms = noms.length + (noms.length > 1 ? ' exercices à rattacher' : ' exercice à rattacher');
       v.surChoisirNom = function (nom) { ouvrirCatalogue(null, null, null, nom); };
       var k = imp.lignes.filter(function (l) { return l.coche && !Import.intouchable(l); }).length;
-      v.bouton = { libelle: k ? 'Importer ' + k + (k > 1 ? ' séances' : ' séance') : 'Importer',
-                   actif: Import.pretAImporter(imp.lignes, index, imp.ignores) };
+      var h = halteresDeLImport(imp, index), repondu = Import.halteresRepondus(h.constat, h.etat);
+      v.halteres = Import.vueDesHalteres(h.constat, h.etat);
+      if (v.halteres) {
+        v.halteres.surChoisir = function (r) { toucherHalteres(h.etat, { r: r }); };
+        v.halteres.surBasculer = function (slug, double) { var x = {}; x[slug] = double; toucherHalteres(h.etat, { exos: Object.assign({}, h.etat.exos, x) }); };
+        v.halteres.surToutVoir = function () { toucherHalteres(h.etat, { tout: true }); };
+        v.halteres.surChangerDate = function () { toucherHalteres(h.etat, { changeDate: true }); };
+        v.halteres.surDate = function (jour) { toucherHalteres(h.etat, { avant: jour || null, changeDate: false }); };
+        v.halteres.surChanger = function () { toucherHalteres(h.etat, {}); };
+      }
+      v.bouton = { libelle: !repondu ? (h.etat.r === 'periode' ? M.halteresDate : M.halteres) : k ? 'Importer ' + k + (k > 1 ? ' séances' : ' séance') : 'Importer',
+                   actif: repondu && Import.pretAImporter(imp.lignes, index, imp.ignores) };
       v.attend = k && aRattacher ? M.attend : null;
       v.surImporter = function () { importerHevy().catch(function (e) { console.warn('Import :', texteErreur(e)); }); };
     }

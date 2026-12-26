@@ -759,6 +759,256 @@
     return n > 0 && nomsARattacher(lignes, index, ignores).every(function (x) { return x.ignore; });
   }
 
+  // ══ LES HALTÈRES D'UN IMPORT : UN SEUL, OU LES DEUX ENSEMBLE ? (26/12/2026, delta `2026-12-26-import-halteres.md`) ════════════════
+  //
+  // Dans l'app, la charge notée aux haltères est la PAIRE (`Modele.chargeEstLaPaire`, MOTEUR §10.1). Ailleurs, beaucoup notent un seul haltère, et aucun
+  // export ne le dit : copiés tels quels, leurs kilos font croire à un cran deux fois trop gros, à des tonnes à moitié, puis à un doublement le jour où
+  // la personne note les deux. On le DEMANDE donc, une fois, avec une de ses séries ; rien n'est converti sans sa réponse.
+  //   · `constatDesHalteres` lit le fichier : quels exercices, à quelle date une charge double, et si la paire est nette (la question se tait) ;
+  //   · `planDesHalteres` dit, pour une réponse, ce que devient chaque exercice et jusqu'à quel jour ;
+  //   · `facteurDesHalteres` est ce que `seanceAEcrire` applique : 1 ou 2, jamais autre chose.
+  // ⚠️ LES SEUILS SONT MESURÉS SUR CINQ HISTORIQUES IMPORTÉS (deux vrais changements : de × 1,96 à × 2,8 ; les plus fortes hausses qui n'en sont pas :
+  // × 1,71 ; couché haltères / couché barre en paire : 0,72 à 1,0). Assez pour choisir ce qu'on montre, jamais pour décider à la place de la personne.
+  var SAUT_DES_HALTERES = 1.8, DOUBLE_PROBABLE = 1.4, SEANCES_COMPAREES = 3;
+  var SAUT_JOURS_MAX = 180, CHANGEMENT_JOURS = 21;                       // au-delà de 180 jours sans l'exercice, un écart ne date rien
+  var PAIRE_NETTE = 0.7, REPERE_JOURS = 120;
+  var COUCHE_HALTERES = 'developpe_couche_haltere', COUCHE_BARRE = 'developpe_couche_barre';   // le seul rapport que nous ayons mesuré
+
+  function jourDuFichier(seance) { return String((seance && seance.debut_local) || '').slice(0, 10); }
+  function ecartEnJours(a, b) { return Mo().joursEntre(racine.THPoids.depuisJour(a), racine.THPoids.depuisJour(b)); }
+  function aDesKilos(x) { return typeof x.charge_kg === 'number' && x.charge_kg > 0; }
+  // La meilleure série d'un exercice ce jour-là, à reps comparables ; un portage n'a pas de reps : ses kilos.
+  function meilleurDesSeries(series) {
+    var m = null;
+    (series || []).forEach(function (x) {
+      if (!aDesKilos(x)) return;
+      var v = x.reps > 0 ? racine.THMoteur.unRMEpley(x.charge_kg, x.reps) : x.charge_kg;
+      if (!m || v > m.valeur) m = { valeur: v, charge: x.charge_kg, reps: x.reps > 0 ? x.reps : null };
+    });
+    return m;
+  }
+  function medianeDesPoints(points) { return Mo().mediane(points.map(function (p) { return p.valeur; })); }
+
+  // La charge d'après un jour contre celle d'avant : la médiane des trois séances de chaque côté. `null` : rien d'un des deux côtés.
+  function rapportAutour(points, jour) {
+    var avant = points.filter(function (p) { return p.jour < jour; }), apres = points.filter(function (p) { return p.jour >= jour; });
+    return avant.length && apres.length ? medianeDesPoints(apres.slice(0, SEANCES_COMPAREES)) / medianeDesPoints(avant.slice(-SEANCES_COMPAREES)) : null;
+  }
+  // Les jours où la charge d'un exercice change d'un coup. Autour d'un vrai changement, les frontières voisines passent aussi le seuil : on garde celle où
+  // la marche d'une séance à l'autre est la plus haute, et seulement si cette marche-là existe et n'a pas demandé des mois.
+  function sautsDe(points) {
+    var sauts = [], enCours = null;
+    for (var i = 2; i < points.length - 1; i++) {                        // deux séances au moins de chaque côté
+      var r = rapportAutour(points, points[i].jour);
+      var sens = r >= SAUT_DES_HALTERES ? 1 : r <= 1 / SAUT_DES_HALTERES ? -1 : 0;
+      if (!sens) { enCours = null; continue; }
+      var marche = Math.pow(points[i].valeur / points[i - 1].valeur, sens);
+      if (!enCours || enCours.sens !== sens) { enCours = { sens: sens, marche: 0 }; sauts.push(enCours); }
+      if (marche > enCours.marche) Object.assign(enCours, { marche: marche, jour: points[i].jour, attente: ecartEnJours(points[i - 1].jour, points[i].jour) });
+    }
+    return sauts.filter(function (s) { return s.marche >= DOUBLE_PROBABLE && s.attente <= SAUT_JOURS_MAX; });
+  }
+
+  // Un CHANGEMENT DE FAÇON DE NOTER : au moins deux exercices qui sautent dans le même sens en moins de trois semaines. Un seul peut progresser vite.
+  function changementGroupe(exos, sens) {
+    var tous = [], mieux = null;
+    exos.forEach(function (e) { e.sauts.forEach(function (s) { if (s.sens === sens) tous.push({ slug: e.slug, jour: s.jour }); }); });
+    tous.forEach(function (a) {
+      var vus = {};
+      tous.forEach(function (b) { var d = ecartEnJours(a.jour, b.jour); if (d >= 0 && d <= CHANGEMENT_JOURS) vus[b.slug] = true; });
+      var n = Object.keys(vus).length;
+      if (n > 1 && (!mieux || n > mieux.exercices || (n === mieux.exercices && a.jour > mieux.jour))) mieux = { jour: a.jour, exercices: n };
+    });
+    return mieux;
+  }
+
+  // La paire est NETTE : le couché aux haltères tient au moins 70 % du couché à la barre, au début comme à la fin, et rien ne saute.
+  function paireNette(exos, barre, hausse, baisse) {
+    var couche = exos.filter(function (e) { return e.slug === COUCHE_HALTERES; })[0];
+    if (!couche || couche.sauts.length || hausse || baisse) return false;
+    var rapports = [];
+    couche.points.forEach(function (p) {
+      var proches = barre.filter(function (b) { return Math.abs(ecartEnJours(b.jour, p.jour)) <= REPERE_JOURS; });
+      if (proches.length) rapports.push({ valeur: p.valeur / medianeDesPoints(proches) });
+    });
+    if (rapports.length < SEANCES_COMPAREES) return false;
+    var moitie = Math.ceil(rapports.length / 2);
+    return medianeDesPoints(rapports.slice(0, moitie)) >= PAIRE_NETTE && medianeDesPoints(rapports.slice(-moitie)) >= PAIRE_NETTE;
+  }
+
+  // Ce que le fichier dit des haltères. `outils` : `exo(slug)` (la fiche du catalogue), `reglage(slug)` (ce que la personne a DIT de l'exercice : un seul
+  // haltère, il n'est plus concerné). Les séances déjà là éclairent la lecture ; seules celles qui ENTRENT (cochées) seront converties. `null` : aucun
+  // exercice à deux haltères n'entre, il n'y a rien à demander.
+  function constatDesHalteres(lignes, index, outils) {
+    var par = {}, barre = [];
+    (lignes || []).filter(function (l) { return l.verdict !== 'doublon' && jourDuFichier(l.seance); })
+      .sort(function (a, b) { return a.seance.debut_local < b.seance.debut_local ? -1 : a.seance.debut_local > b.seance.debut_local ? 1 : 0; })
+      .forEach(function (l) {
+        var entre = !!l.coche && !intouchable(l), jour = jourDuFichier(l.seance), duJour = {};
+        l.seance.exercices.forEach(function (e) {
+          var slug = slugDuNom(index, e.nom);
+          if (!slug || (slug !== COUCHE_BARRE && !Mo().chargeEstLaPaire(outils.exo(slug), outils.reglage(slug)))) return;
+          duJour[slug] = (duJour[slug] || []).concat(e.series.filter(aDesKilos));
+        });
+        Object.keys(duJour).forEach(function (slug) {
+          var m = meilleurDesSeries(duJour[slug]);
+          if (!m) return;
+          var point = { jour: jour, valeur: m.valeur, charge: m.charge, reps: m.reps, entre: entre, series: duJour[slug].length };
+          if (slug === COUCHE_BARRE) { barre.push(point); return; }
+          if (!par[slug]) par[slug] = { slug: slug, nom: (outils.exo(slug) || {}).nom || slug, points: [], series: 0 };
+          par[slug].points.push(point);
+          if (entre) par[slug].series += point.series;
+        });
+      });
+    var tous = Object.keys(par).map(function (s) { par[s].sauts = sautsDe(par[s].points); return par[s]; });
+    var exos = tous.filter(function (e) { return e.series > 0; }).sort(function (a, b) {
+      return (b.slug === COUCHE_HALTERES) - (a.slug === COUCHE_HALTERES) || b.series - a.series || (a.nom < b.nom ? -1 : 1);
+    });
+    if (!exos.length) return null;
+    var hausse = changementGroupe(tous, 1);
+    return { exos: exos, changement: hausse, nette: paireNette(tous, barre, hausse, changementGroupe(tous, -1)) };
+  }
+
+  function dernierQuiEntre(points) { return points.filter(function (p) { return p.entre; }).pop() || null; }
+  // La date à proposer : celle du changement groupé ; sinon le dernier exercice qui double (la personne vient de dire qu'elle a changé). `null` : on demande.
+  function dateProposee(constat) {
+    if (constat.changement) return constat.changement.jour;
+    var jours = [];
+    constat.exos.forEach(function (e) { e.sauts.forEach(function (s) { if (s.sens > 0) jours.push(s.jour); }); });
+    return jours.sort().pop() || null;
+  }
+
+  // Ce que devient chaque exercice pour une réponse : `{ slug, nom, charge, double, jusqua, aPart, telQuel }`. `jusqua` : le premier jour NON doublé
+  // (`null` : tout l'est). `etat` : `{ r: 'deux' | 'un' | 'periode', avant: la date choisie, exos: { slug: vrai | faux } (décoché, recoché) }`.
+  function planDesHalteres(constat, etat) {
+    var vide = { jour: null, exos: [] };
+    if (!constat || !etat || (etat.r !== 'un' && etat.r !== 'periode')) return vide;
+    var dit = function (e, defaut) { var x = etat.exos && etat.exos[e.slug]; return typeof x === 'boolean' ? x : defaut; };
+    if (etat.r === 'un') {
+      return { jour: null, exos: constat.exos.map(function (e) {
+        return { slug: e.slug, nom: e.nom, charge: dernierQuiEntre(e.points).charge, double: dit(e, true), jusqua: null, aPart: false, telQuel: null };
+      }) };
+    }
+    var proposee = dateProposee(constat), jour = etat.avant || proposee;
+    if (!jour) return vide;
+    var repere = proposee || jour, exos = [];
+    constat.exos.forEach(function (e) {
+      // Son propre saut, le plus proche de la date : il est « à part » si une séance tombe entre les deux (la date commune la rangerait mal). Un saut d'AVANT
+      // ne vaut plus s'il double encore à la date commune : le premier était un progrès.
+      var loin = function (s) { return Math.abs(ecartEnJours(repere, s.jour)); };
+      var saut = e.sauts.filter(function (s) { return s.sens > 0; }).sort(function (a, b) { return loin(a) - loin(b); })[0] || null;
+      var aPart = !!saut && e.points.some(function (p) { return (p.jour >= repere) !== (p.jour >= saut.jour); }) &&
+        !(saut.jour < repere && rapportAutour(e.points, repere) >= DOUBLE_PROBABLE);
+      var jusqua = aPart ? saut.jour : jour;
+      var avant = e.points.filter(function (p) { return p.jour < jusqua; }), apres = e.points.filter(function (p) { return p.jour >= jusqua; });
+      var dernier = dernierQuiEntre(avant);
+      if (!dernier) return;                                              // rien n'entre avant la date : rien à doubler
+      var defaut = !!saut || !apres.length || rapportAutour(e.points, jusqua) >= DOUBLE_PROBABLE;
+      exos.push({ slug: e.slug, nom: e.nom, charge: dernier.charge, double: dit(e, defaut), jusqua: jusqua, aPart: aPart,
+                  telQuel: defaut ? null : { avant: dernier.charge, apres: apres.slice(0, SEANCES_COMPAREES).pop().charge } });
+    });
+    exos.sort(function (a, b) { return (b.aPart || !!b.telQuel) - (a.aPart || !!a.telQuel); });
+    return { jour: jour, exos: exos };
+  }
+
+  // Ce par quoi une charge est multipliée en entrant : `facteur(slug, 'AAAA-MM-JJ')` rend 1 ou 2.
+  function facteurDesHalteres(plan) {
+    var par = {};
+    plan.exos.forEach(function (e) { if (e.double) par[e.slug] = e; });
+    return function (slug, jour) {
+      var e = Object.prototype.hasOwnProperty.call(par, slug) ? par[slug] : null;
+      return e && (!e.jusqua || jour < e.jusqua) ? 2 : 1;
+    };
+  }
+
+  // Où en est la question. `choisi` : ce que la personne vient de toucher (`null` : rien encore). `garde` : sa réponse d'un import d'avant
+  // (`profiles.cartes_semaine.halteres_import`). Rend `null` quand il n'y a rien à demander.
+  //   · la paire est nette : rien, sauf si la réponse gardée doublerait quand même quelque chose (les deux se contredisent, on redemande) ;
+  //   · une réponse gardée vaut pour les imports suivants, repliée, avec « Changer » ; elle ne vaut plus si un changement est apparu DEPUIS elle.
+  function etatDesHalteres(constat, choisi, garde) {
+    if (!constat) return null;
+    if (choisi) return choisi;
+    var g = garde && ['deux', 'un', 'periode'].indexOf(garde.r) >= 0 ? { r: garde.r, avant: /^\d{4}-\d{2}-\d{2}$/.test(garde.avant) ? garde.avant : null, exos: garde.exos || {}, replie: true } : null;
+    var double = !!g && planDesHalteres(constat, g).exos.some(function (e) { return e.double; });
+    if (constat.nette) return double ? { r: null, avant: null, exos: {} } : null;
+    if (!g || (g.r === 'periode' && !g.avant) || (g.r === 'un' && constat.changement && constat.changement.jour > String(garde.le || ''))) return { r: null, avant: null, exos: {} };
+    return g;
+  }
+  // La réponse suffit pour importer : « ça dépend » attend sa date.
+  function halteresRepondus(constat, etat) {
+    return !etat || etat.r === 'deux' || etat.r === 'un' || (etat.r === 'periode' && !!planDesHalteres(constat, etat).jour);
+  }
+  // Ce qui se garde au profil : la réponse, son jour, et ce que la personne a corrigé elle-même.
+  function reponseDesHalteres(constat, etat, aujourdhui) {
+    if (!etat || !etat.r) return null;
+    var r = { r: etat.r, le: aujourdhui };
+    if (etat.r === 'periode') r.avant = planDesHalteres(constat, etat).jour;
+    if (etat.r !== 'deux' && Object.keys(etat.exos || {}).length) r.exos = Object.assign({}, etat.exos);
+    return r;
+  }
+
+  // Les mots de la question (la maquette du 26/12, au mot près). `etat.tout` : la liste entière est ouverte ; `etat.changeDate` : le champ de date l'est.
+  var HALTERES_VISIBLES = 4;
+  function kilos(v) { return Mo().kgTexte(v); }
+  function jourLong(jour) { return Mo().jourDit(jour, { mois: 'long', annee: true }); }
+  function vueDesHalteres(constat, etat) {
+    if (!constat || !etat) return null;
+    var plan = planDesHalteres(constat, etat);
+    var ex = constat.exos.filter(function (e) { return dernierQuiEntre(e.points).reps; })[0] || constat.exos[0], serie = dernierQuiEntre(ex.points);
+    var v = { titre: 'Tes haltères', repondu: halteresRepondus(constat, etat), replie: null };
+    if (etat.replie) {
+      v.replie = etat.r === 'deux' ? 'Les deux ensemble, comme la dernière fois. Rien à changer.'
+        : etat.r === 'un' ? 'Un seul haltère, comme la dernière fois : tes kilos sont doublés.'
+        : 'Un seul haltère avant le ' + jourLong(plan.jour) + ', comme la dernière fois : avant cette date, tes kilos sont doublés.';
+      return v;
+    }
+    var doublent = constat.changement ? 'tes kilos doublent sur ' + constat.changement.exercices + ' exercices autour du ' + jourLong(constat.changement.jour) + '.' : null;
+    v.question = ex.nom + ', ' + kilos(serie.charge) + (serie.reps ? ' × ' + serie.reps : '') + '. Tu tenais combien dans chaque main ?';
+    v.options = [
+      { cle: 'deux', libelle: kilos(serie.charge / 2), sous: 'Tu notais les deux ensemble.' },
+      { cle: 'un', libelle: kilos(serie.charge), sous: 'Tu notais un seul haltère.' },
+      { cle: 'periode', libelle: 'Ça dépend de la période', sous: 'Tu as changé de façon de noter.' + (doublent ? ' ' + doublent.charAt(0).toUpperCase() + doublent.slice(1) : '') }
+    ].map(function (o) { return Object.assign(o, { choisie: etat.r === o.cle }); });
+    if (!etat.r) return v;
+    v.alerte = doublent && etat.r !== 'periode' ? 'Attention : ' + doublent + ' Si tu as changé de façon de noter, choisis « Ça dépend de la période ».' : null;
+    if (etat.r === 'deux') { v.aide = 'C’est aussi ce que l’app note. Rien à changer.'; return v; }
+    if (etat.r === 'un') v.aide = 'L’app note les deux ensemble : tes kilos sont doublés. Décoche un exercice où tu notais déjà les deux.';
+    else if (!plan.jour) v.aide = 'Quand as-tu commencé à noter les deux ensemble ?';
+    else {
+      if (!etat.avant) v.aide = 'Voilà ce que tes séances montrent :';
+      v.dates = [['Avant le ' + jourLong(plan.jour), 'un seul haltère'], ['Après', 'les deux ensemble']];
+    }
+    if (etat.r === 'periode') {
+      v.date = { jour: plan.jour, ouverte: !plan.jour || !!etat.changeDate, libelle: 'Date du changement' };
+      if (plan.jour && !plan.exos.length) v.aucun = 'Aucune séance aux haltères avant cette date : rien à changer.';
+    }
+    v.lignes = plan.exos.map(function (e) {
+      var deviendra = kilos(e.charge) + ' devient ' + kilos(2 * e.charge), sous = null;
+      if (etat.r === 'periode') {
+        var date = e.aPart ? 'le ' + jourLong(e.jusqua) : 'cette date';
+        sous = e.double ? (e.aPart ? 'Change plus ' + (e.jusqua > plan.jour ? 'tard' : 'tôt') + '. ' : '') + deviendra + ' avant ' + date
+          : e.telQuel ? (e.telQuel.avant === e.telQuel.apres ? kilos(e.telQuel.avant) + ' avant comme après' : kilos(e.telQuel.avant) + ' avant, ' + kilos(e.telQuel.apres) + ' après') + ' : gardé tel quel'
+          : 'Gardé tel quel';
+      }
+      return { slug: e.slug, nom: e.nom, coche: e.double, sous: sous, de: Mo().nombreTexte(e.charge), vers: kilos(2 * e.charge), tel: kilos(e.charge) };
+    });
+    var n = v.lignes.length, part = plan.exos.filter(function (e) { return e.aPart || e.telQuel; }).length;
+    if (etat.r === 'periode') {
+      v.repli = n ? (n > 1 ? 'Voir les ' + n + ' exercices' : 'Voir l’exercice') + (part ? ', dont ' + part + ' à part' : '') : null;
+    } else if (n > HALTERES_VISIBLES + 1 && !etat.tout) {
+      v.lignes = v.lignes.slice(0, HALTERES_VISIBLES);
+      v.plus = 'Voir les ' + (n - HALTERES_VISIBLES) + ' autres';
+    }
+    return v;
+  }
+  // La phrase de la fin, quand des kilos ont été doublés : comment noter la suite.
+  function finDesHalteres(plan) {
+    var e = plan.exos.filter(function (x) { return x.double; })[0];
+    if (!e) return null;
+    return { titre: 'Haltères : les deux ensemble.',
+             texte: kilos(e.charge) + ' dans chaque main, c’est ' + kilos(2 * e.charge) + '. Note-les comme ça en séance aussi.' };
+  }
+
   // ── Ce qui s'écrit ──────────────────────────────────────────────────────
   //
   // La séance sous la forme du modèle de l'app, prête pour
@@ -769,16 +1019,19 @@
   //   `ids` : `{ seance, serie(rang) }` — les identifiants tirés du nom
   //   (`THMoteur.idDImport`), calculés par l'appelant.
   //   `index` : les noms résolus au moment d'écrire.
+  //   `facteur` : ce que la réponse aux haltères multiplie (`facteurDesHalteres`) ; absent, les kilos partent tels quels.
   // Rend null si aucune série ne part : une séance vide n'est pas importée.
   function valeursRefusees(x) {
     return ['duree_s', 'distance_m'].filter(function (c) { return Mo().refuseeParLaBase(c, x[c]); });
   }
-  function seanceAEcrire(s, ids, index, userId) {
+  function seanceAEcrire(s, ids, index, userId, facteur) {
     var rang = 0;
     var exercices = [];
+    var jour = jourDuFichier(s);
     s.exercices.forEach(function (e) {
       var slug = slugDuNom(index, e.nom);
       if (!slug || !e.series.length) return;
+      var fois = facteur ? facteur(slug, jour) : 1;                     // aux haltères, un seul noté : la paire entre
       exercices.push({
         exercise_slug: slug, note: e.note, groupe_superset: e.groupe_superset,
         series: e.series.map(function (x) {
@@ -791,7 +1044,7 @@
           valeursRefusees(x).forEach(function (c) { refusees[c] = null; });
           return Object.assign(vides, {
             id: ids.serie(rang), source: 'hevy', type_serie: x.type_serie,
-            charge_kg: x.charge_kg, reps: x.reps, duree_s: x.duree_s, distance_m: x.distance_m,
+            charge_kg: fois > 1 && aDesKilos(x) ? x.charge_kg * fois : x.charge_kg, reps: x.reps, duree_s: x.duree_s, distance_m: x.distance_m,
             // `sets_rpe_ok` : 0 < rpe ≤ 10. Hors de là, la ligne serait refusée
             // (23514, définitif) et bloquerait la file : le RPE ne part pas.
             rpe: typeof x.rpe === 'number' && x.rpe > 0 && x.rpe <= 10 ? x.rpe : null,
@@ -1062,6 +1315,8 @@
         : 'Une séance a été refusée par le serveur. Elle reste sur ce téléphone.';
     },
     attend: 'Le bouton attend que chaque exercice soit rattaché ou laissé de côté.',
+    halteres: 'Réponds pour tes haltères',
+    halteresDate: 'Choisis la date',
     souvenir: 'Je m’en souviendrai pour tes prochains imports.'
   };
 
@@ -1090,6 +1345,8 @@
     recalculer: recalculer, intouchable: intouchable,
     nomsARattacher: nomsARattacher,
     pretAImporter: pretAImporter,
+    constatDesHalteres: constatDesHalteres, etatDesHalteres: etatDesHalteres, planDesHalteres: planDesHalteres, facteurDesHalteres: facteurDesHalteres,
+    halteresRepondus: halteresRepondus, reponseDesHalteres: reponseDesHalteres, vueDesHalteres: vueDesHalteres, finDesHalteres: finDesHalteres,
     seanceAEcrire: seanceAEcrire,
     avecRecords: avecRecords,
     seriesAEcrire: seriesAEcrire,

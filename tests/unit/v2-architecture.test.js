@@ -661,8 +661,8 @@ const NOTIONS = [
     raison: 'décision du 02/10/2026 : l’allègement s’applique une fois, sur la routine de ' +
       'l’exercice remplacé ; figer la routine aux lignes déjà allégées allégeait deux fois.' },
   { notion: 'la charge d’un exercice aux haltères (la paire, les deux ensemble)', pr: 'correctif 05/11/2026',
-    module: 'modele.js', fonction: 'chargeEstLaPaire', lecteurs: ['plan.js', 'profil.js'],
-    par: ['avecAideDeLUnite'], parAilleurs: { 'plan.js': ['calageDuPlan'], 'profil.js': ['chargesDHalteres'] },   // 23/12/2026 : la liste des haltères de la salle   // 256 : la question du calage dit « les deux haltères »
+    module: 'modele.js', fonction: 'chargeEstLaPaire', lecteurs: ['plan.js', 'profil.js', 'importhevy.js'],
+    par: ['avecAideDeLUnite'], parAilleurs: { 'plan.js': ['calageDuPlan'], 'profil.js': ['chargesDHalteres'], 'importhevy.js': ['constatDesHalteres'] },   // 26/12/2026 : l’import demande combien la personne tenait dans chaque main   // 23/12/2026 : la liste des haltères de la salle   // 256 : la question du calage dit « les deux haltères »
     raison: 'décision d’Aurélien du 05/11/2026 : tous les comptes tapent le total des deux haltères ; bilans et image de l’année ' +
       'écrivent la charge notée (« 40 kg », 06/11/2026, plus de « 2 × moitié »), aide sous le champ de charge et questions de vraisemblance lisent la même unité, jamais « par haltère ».' },
   { notion: 'la dernière séance d’un exercice (la meilleure série du jour)', pr: 'PR 5',
@@ -772,7 +772,7 @@ const NOTIONS = [
       '17/12/2026 : `faits.corpsDeLAnnee` arrondit la moyenne d’un mois de poids et un écart de mesure au dixième.' },
   // « UN SEUL FORMATEUR » (MOTEUR §9.51 quater, 15/11/2026, I201) — un nombre, un volume, un jour, une durée s'écrivent par UNE fonction.
   { notion: 'une charge, un poids, un écart en kilos : « 127,25 kg » (la virgule, au plus 2 décimales, l’espace insécable, le vrai signe moins)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-charge.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'priorite.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-charge.js', 'faits.js', 'importhevy.js', 'parler.js', 'partage-image.js', 'poids.js', 'priorite.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
     motif: /\.\s*kgTexte\s*\(/g,
     par: ['chargeTexte', 'chargeDuJournal', 'chargeDeLaMedaille', 'libelleDeForce', 'kg'],
     interditAilleurs: {
@@ -1326,11 +1326,12 @@ const NOTIONS = [
     parAilleurs: { 'rendu.js': ['boutonResultat'] },
     raison: '268 (lot 2, E) : on sait avant d’ajouter l’exercice ce qu’on va taper ; une table, ici.' },
   { notion: 'le 1RM estimé (Epley)', pr: '55-U1',
-    module: 'moteur.js', fonction: 'unRMEpley', lecteurs: ['modele.js', 'plan.js', 'traces.js'],
+    module: 'moteur.js', fonction: 'unRMEpley', lecteurs: ['modele.js', 'plan.js', 'traces.js', 'importhevy.js'],
     par: ['reportDeZone'],
     parAilleurs: { 'modele.js': ['eligibilite1RM'], 'plan.js': ['verifierReportDeZone'] },
     raison: 'MOTEUR §9.10 et §9.23 : l’estimation du report et la force estimée de la page (120, D1 : une ' +
-      'progression, plus un record) lisent la même formule — jamais recopiée. 255 : l’invariant I143 la relit (il vérifie, il ne décide pas).' },
+      'progression, plus un record) lisent la même formule — jamais recopiée. 255 : l’invariant I143 la relit (il vérifie, il ne décide pas). ' +
+      '26/12/2026 : l’import compare deux séances aux haltères à reps égales, pour voir une charge qui double d’un coup.' },
   { notion: 'la fenêtre des 12 mois d’un matériel (machines, poulies, haltères, Smith)', pr: '55-U1',
     module: 'moteur.js', fonction: 'plancherDuMateriel', lecteurs: ['modele.js', 'faits.js'],
     par: ['chargeVoisineDuMateriel'],
@@ -2370,7 +2371,7 @@ const NOTIONS = [
     raison: 'audit du 16/10/2026 (06 #16, 01 #14) : `ZONES_FORCE` et `ZONES_DE_BLOC` étaient deux listes identiques dans ' +
       'le moteur, et « lourd ou mix » s’écrivait en littéral dans le plan (la série de plus, I23, I48) et la démonstration.' },
   { notion: 'la médiane d’une liste de nombres', pr: '124-U1',
-    module: 'modele.js', fonction: 'mediane', lecteurs: ['moteur.js', 'equilibres.js', 'faits.js', 'routines.js'],
+    module: 'modele.js', fonction: 'mediane', lecteurs: ['moteur.js', 'equilibres.js', 'faits.js', 'routines.js', 'importhevy.js'],
     raison: 'MOTEUR §8.2, §9.1.2 : la moyenne des deux du milieu pour une longueur paire ; les habitudes et le programme ' +
       'déduit la lisent, puis arrondissent par `Routines.arrondiDeduit`.' },
   // 185 (ECRAN-SAISIE « La question de vraisemblance », MOTEUR §9.2) — une saisie n'est pas forcément vraie.

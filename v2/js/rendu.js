@@ -13200,6 +13200,77 @@
     return cible;
   }
 
+  // 26/12/2026 (maquette validée ; delta `2026-12-26-import-halteres.md`) — « TES HALTÈRES » : combien la personne tenait dans chaque main. `v` vient de
+  // `THImportHevy.vueDesHalteres` (les mots, les lignes) ; ce rendu ne calcule rien et n'écrit aucune phrase, sauf « Changer » et « Changer la date ».
+  function rendreHalteresImport(cible, v, bouton, ouvert) {
+    cible.appendChild(el('div', 'imp-groupe', v.titre));
+    var bloc = el('div', 'imp-halteres');
+    cible.appendChild(bloc);
+    if (v.replie) {
+      bloc.appendChild(el('p', 'imp-h-aide', v.replie));
+      bloc.appendChild(bouton('Changer', 'imp-lien imp-h-changer', v.surChanger));
+      return;
+    }
+    var question = el('p', 'imp-h-question', v.question);
+    question.id = 'imp-halteres-question';
+    bloc.appendChild(question);
+    var choix = el('div', 'imp-h-choix');
+    choix.setAttribute('role', 'radiogroup');
+    choix.setAttribute('aria-labelledby', question.id);
+    v.options.forEach(function (o) {
+      var b = bouton('', 'option-zone' + (o.choisie ? ' active' : ''), function () { v.surChoisir(o.cle); });
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', o.choisie ? 'true' : 'false');
+      b.dataset.cle = o.cle;
+      b.appendChild(el('span', 'oz-rond'));
+      b.appendChild(el('span', 'oz-nom', o.libelle));
+      b.appendChild(el('span', 'oz-sous', o.sous));
+      choix.appendChild(b);
+    });
+    bloc.appendChild(choix);
+    if (v.alerte) bloc.appendChild(el('p', 'imp-h-aide imp-h-alerte', v.alerte));
+    if (v.aide) bloc.appendChild(el('p', 'imp-h-aide', v.aide));
+    (v.dates || []).forEach(function (d) {
+      var p = el('p', 'imp-h-date');
+      p.appendChild(el('b', '', d[0]));
+      p.appendChild(doc.createTextNode(' ' + d[1]));
+      bloc.appendChild(p);
+    });
+    if (v.date && v.date.ouverte) {
+      var champ = el('label', 'champ-texte');
+      champ.appendChild(el('span', '', v.date.libelle));
+      var jour = doc.createElement('input');
+      jour.type = 'date';
+      jour.value = v.date.jour || '';
+      jour.addEventListener('change', function () { v.surDate(jour.value); });
+      champ.appendChild(jour);
+      bloc.appendChild(champ);
+    } else if (v.date) bloc.appendChild(bouton('Changer la date', 'imp-lien imp-h-changer-date', v.surChangerDate));
+    if (v.aucun) bloc.appendChild(el('p', 'imp-h-aide', v.aucun));
+    if (!v.lignes || !v.lignes.length) return;
+    var liste = el('div', 'imp-h-exos');
+    v.lignes.forEach(function (l) {
+      var b = bouton('', 'imp-h-exo', function () { v.surBasculer(l.slug, !l.coche); });
+      b.setAttribute('role', 'checkbox');
+      b.setAttribute('aria-checked', l.coche ? 'true' : 'false');
+      b.dataset.slug = l.slug;
+      b.appendChild(el('span', 'imp-case' + (l.coche ? ' on' : '')));
+      var g = el('span', 'imp-g');
+      g.appendChild(el('span', 'imp-h-nom', l.nom));
+      if (l.sous) g.appendChild(el('span', 'imp-e', l.sous));
+      b.appendChild(g);
+      if (!l.sous) {
+        var kg = el('span', 'imp-h-kg', l.coche ? '' : l.tel);
+        if (l.coche) { kg.appendChild(el('span', '', l.de + ' devient ')); kg.appendChild(el('b', '', l.vers)); }
+        b.appendChild(kg);
+      }
+      liste.appendChild(b);
+    });
+    if (v.repli) bloc.appendChild(ligneRepliee('imp-halteres-liste', v.repli, liste, ouvert));
+    else bloc.appendChild(liste);
+    if (v.plus) bloc.appendChild(bouton(v.plus, 'imp-lien imp-h-plus', v.surToutVoir));
+  }
+
   // ── Importer depuis Hevy (69, ECRAN-PROFIL §2.4 quater) ─────────────────
   //
   // Quatre états, un écran : les deux choix (coller, ou le fichier), l'aperçu
@@ -13208,7 +13279,7 @@
   // ce rendu ne décide rien, il pose ce que `vue` dit.
   function rendreImport(cible, vue) {
     if (!cible) return;
-    var listeOuverte = resteOuvert(cible, '.imp-liste');
+    var listeOuverte = resteOuvert(cible, '.imp-liste'), halteresOuverts = resteOuvert(cible, '.imp-halteres-liste');
     vider(cible);
     var bouton = function (libelle, classe, surClic, actif) {
       var b = el('button', classe, libelle);
@@ -13241,6 +13312,12 @@
       (vue.fin.alertes || []).forEach(function (t) { cible.appendChild(el('p', 'imp-ok imp-erreur', t)); });
       var phrase = [vue.fin.detail, vue.fin.suite].filter(Boolean).join(' ');
       if (phrase) cible.appendChild(el('p', 'imp-ok', phrase));
+      if (vue.fin.halteres) {
+        var pH = el('p', 'imp-ok imp-fin-halteres');
+        pH.appendChild(el('b', '', vue.fin.halteres.titre));
+        pH.appendChild(doc.createTextNode(' ' + vue.fin.halteres.texte));
+        cible.appendChild(pH);
+      }
       // 272 (C) — la carte « Ton niveau », avant le bouton de sortie.
       if (vue.niveau) {
         var zoneNiveau = el('div', 'niveau-import-zone');
@@ -13296,6 +13373,7 @@
           liste.appendChild(d);
         }
       });
+      if (vue.halteres) rendreHalteresImport(cible, vue.halteres, bouton, halteresOuverts);
       // 23/12/2026 (revue des écrans, F24) — ce qui bloque et le bouton d'abord ; la liste des séances (60 lignes, 5 000 px) se déplie en dessous.
       if (vue.noms.length) {
         cible.appendChild(el('div', 'imp-groupe', vue.titreNoms));

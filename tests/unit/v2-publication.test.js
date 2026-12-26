@@ -53,6 +53,8 @@ const DOSSIERS = {
   // 24/12/2026 — l'annuaire des salles : la liste officielle (Data ES, Licence Ouverte 2.0), chargée quand on ouvre « Ta salle », jamais dans la coquille.
   // Fabriquée par `v2-atelier/outils/salles-officielles.js`.
   salles: /^france\.json$/,
+  // 26/12/2026 — la page d'arrivée et l'aperçu du lien dans une messagerie (deltas/2026-12-26-partage-et-arrivee.md). Hors coquille.
+  arrivee: /^(film\.webp|apercu\.jpg)$/,
   '.well-known': /^assetlinks\.json$/
 };
 

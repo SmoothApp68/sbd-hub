@@ -120,10 +120,12 @@
   //
   // 247 — `captchaToken` : le jeton Turnstile, quand le captcha est actif ; sans jeton (clé de site vide), AUCUNE
   // option vide n'est envoyée : l'appel est identique à celui d'avant.
-  async function inscrire(email, motDePasse, retour, pseudo, captchaToken) {
+  async function inscrire(email, motDePasse, retour, pseudo, captchaToken, invitation) {
     var options = {};
     if (retour) options.emailRedirectTo = retour;
     if (typeof pseudo === 'string' && pseudo) options.data = { pseudo: pseudo };
+    // 26/12/2026 — le jeton de l'invitation part avec le compte : le serveur le lit avant de créer (`avant_creation_de_compte`).
+    if (invitation) options.data = Object.assign({}, options.data, { invitation: invitation });
     if (captchaToken) options.captchaToken = captchaToken;
     var r = await client().auth.signUp({ email: email, password: motDePasse,
       options: options.emailRedirectTo || options.data || options.captchaToken ? options : undefined });
@@ -310,6 +312,7 @@
     if (/same_password|different from the old/i.test(tout)) return 'Choisis un mot de passe différent de l’ancien.';
     if (/weak_password|password should be|password is too|least \d+ characters/i.test(tout)) return 'Ce mot de passe est trop court ou trop simple. Choisis-en un autre.';
     if (/email_address_invalid|unable to validate email|invalid format/i.test(tout)) return 'Cette adresse e-mail ne semble pas valide.';
+    if (/invitation_requise/i.test(tout)) return 'On entre sur invitation, et celle-ci ne marche plus. Demandes-en une autre.';
     if (/signup_disabled|signups? not allowed|signups? (are )?disabled/i.test(tout)) return 'Les inscriptions sont fermées pour le moment.';
     if (/error sending|sending (confirmation|recovery|magic)|unexpected_failure/i.test(tout)) return 'L’e-mail n’a pas pu partir. Réessaie dans quelques minutes.';
     if (/session_not_found|session missing|jwt expired|refresh_token_not_found|invalid refresh token/i.test(tout)) return 'Ta session a expiré. Connecte-toi de nouveau.';

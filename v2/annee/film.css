@@ -27,7 +27,9 @@ button:focus-visible{outline:2px solid #ffb545;outline-offset:2px}
 .gros{background:#ffb545;color:#15100a}.gros:disabled{opacity:.55;cursor:default}
 .fin{background:rgba(255,255,255,.13);color:#fff}
 .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#choix{display:grid;gap:10px}
+#choix,#envois{display:grid;gap:10px}
+#envois small{text-align:center;margin:-4px 0 4px}
+.discret{min-height:44px;color:#ffb545}
 .jauge{height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
 .jauge .trait{background:#ffb545}
 #fin{background:linear-gradient(transparent 78%,rgba(3,3,4,.86) 92%);pointer-events:none}

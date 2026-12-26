@@ -77,13 +77,13 @@
   // ── l'image et la vidéo : le même film, rendu en 1080 × 1920, image par image (jamais saccadé, même si l'écran l'était) ──
   var pret = null, stop = false, aFin = false, BASE = 'trainbase-' + (FAITS.genre === 'hiver' ? 'winter-arc' : 'annee') + '-' + FAITS.an + '-', encodeur = null;
   function encoder() { return encodeur || (encodeur = new Promise(function (ok, non) { var s = document.createElement('script'); s.src = '/vendor/mediabunny.js'; s.onload = function () { ok(window.Mediabunny); }; s.onerror = function () { encodeur = null; non(new Error('La vidéo n’a pas pu se préparer. Vérifie ta connexion.')); }; document.body.appendChild(s); })); }
-  function ouvrir() { aFin = t >= D; pause(); C.style.opacity = 1; pret = null; $('fin').hidden = true; $('feuille').hidden = false; $('choix').hidden = false; $('envoyer').hidden = true; $('favance').hidden = true; $('ftitre').textContent = 'Partager'; $('fdit').textContent = 'Écran : ' + CH[chapitre(t)].nom + '.'; $('ferme').textContent = 'Fermer'; }
+  function ouvrir() { aFin = t >= D; pause(); C.style.opacity = 1; pret = null; $('fin').hidden = true; $('feuille').hidden = false; $('choix').hidden = false; $('envois').hidden = true; $('favance').hidden = true; $('ftitre').textContent = 'Partager'; $('fdit').textContent = 'Écran : ' + CH[chapitre(t)].nom + '.'; $('ferme').textContent = 'Fermer'; }
   function fermer() { if (export_) { stop = true; return; } $('feuille').hidden = true; tailler(); if (aFin) { Film.dessiner(D); finir(); } else lire(); }
   function rendre(quoi) {
     if (export_) return; export_ = true; stop = false; veiller(true); Film.regard.x = 0; tour = elan = 0; $('choix').hidden = true; $('favance').hidden = false; $('ferme').textContent = 'Annuler'; cadre.classList.add('muet'); $('ftitre').textContent = quoi === 'image' ? 'Je prépare ton image' : 'Je filme'; var k = chapitre(t), h0 = performance.now();
     Film.taille(1080, 1920); var trait = $('favance').firstElementChild; trait.style.transform = 'scaleX(0)';
     var travail = quoi === 'image' ? image(k) : video(quoi === 'film' ? 0 : CH[k].de, quoi === 'film' ? D : CH[k].a, quoi === 'film' ? 5e6 : 9e6, function (p) { trait.style.transform = 'scaleX(' + p + ')'; var r = (performance.now() - h0) / 1000 / Math.max(.02, p) * (1 - p); $('fdit').textContent = p > .04 ? 'Encore ' + Math.max(1, Math.round(r)) + ' s environ.' : 'Je calcule chaque image.'; });
-    travail.then(function (f) { pret = f; $('ftitre').textContent = quoi === 'image' ? 'Ton image est prête' : 'Ta vidéo est prête'; $('fdit').textContent = '1080 × 1920, ' + (f.data.size / 1048576).toFixed(1).replace('.', ',') + ' Mo, faite en ' + Math.round((performance.now() - h0) / 1000) + ' s.'; $('envoyer').hidden = false; },
+    travail.then(function (f) { pret = f; $('ftitre').textContent = quoi === 'image' ? 'Ton image est prête' : 'Ta vidéo est prête'; $('fdit').textContent = '1080 × 1920, ' + (f.data.size / 1048576).toFixed(1).replace('.', ',') + ' Mo, faite en ' + Math.round((performance.now() - h0) / 1000) + ' s.'; $('envois').hidden = false; },
       function (e) { if (stop) { export_ = false; cadre.classList.remove('muet'); fermer(); return; } $('ftitre').textContent = 'Ça n’a pas marché'; $('fdit').textContent = String(e && e.message || e).slice(0, 160); })
       .then(function () { export_ = false; veiller(false); $('favance').hidden = true; $('ferme').textContent = 'Fermer'; cadre.classList.remove('muet'); });
   }
@@ -103,8 +103,10 @@
   }
   // le fichier part par l'app (`Annee.envoyerLeFichier` : la feuille de partage du téléphone, sinon un téléchargement), dans le toucher
   var DITS = { partage: 'C’est parti.', telechargement: 'Enregistré. Tu le trouves dans tes téléchargements.', a_envoyer: 'Touche encore une fois pour envoyer.', annule: 'Pas envoyé. Il est toujours là.', rien: 'Ça n’a pas marché.' };
-  $('envoyer').onclick = function () { if (pret) versLApp('fichier', { nom: pret.nom, data: pret.data }); };
-  window.addEventListener('message', function (e) { var m = e.data; if (e.source !== window.parent || !m) return; if (m.film === 'envoye') $('fdit').textContent = DITS[m.issue] || DITS.rien; if (m.film === 'arret') { stop = true; pause(); } });
+  function envoyer(pour) { if (pret) versLApp('fichier', { nom: pret.nom, data: pret.data, pour: pour }); }
+  $('envoyer').onclick = function () { envoyer('ami'); }; $('publier').onclick = function () { envoyer('tous'); }; $('copier').onclick = function () { versLApp('copier'); };
+  function copie(ok) { $('copier').textContent = ok ? 'Lien copié' : 'Copie impossible'; setTimeout(function () { $('copier').textContent = 'Copier le lien'; }, 2500); }
+  window.addEventListener('message', function (e) { var m = e.data; if (e.source !== window.parent || !m) return; if (m.film === 'envoye') $('fdit').textContent = (DITS[m.issue] || DITS.rien) + (m.sansInvitation ? ' L’invitation n’a pas pu se faire : c’est le lien général.' : ''); if (m.film === 'copie') copie(m.ok); if (m.film === 'arret') { stop = true; pause(); } });
   $('pimage').onclick = function () { rendre('image'); }; $('pclip').onclick = function () { rendre('clip'); }; $('pfilm').onclick = function () { rendre('film'); };
   $('ferme').onclick = fermer; $('bpart').onclick = $('fpart').onclick = ouvrir; $('revoir').onclick = function () { images = temps = 0; aller(0); };
   $('bson').onclick = function () { if (son) eteindre(); else allumer(); };

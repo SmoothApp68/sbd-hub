@@ -43,6 +43,17 @@ describe('le nom de l\'app', () => {
     expect(restes).toEqual([]);
   });
 
+  // Le nom en deux couleurs s'y pose en deux morceaux de texte : aucune recherche dans le code ne le voit. On lit donc la page dessinée.
+  test('la page d\'arrivée dessinée porte « TrainBase », sur invitation comme sans', () => {
+    const Arrivee = require('../../v2/js/arrivee.js');
+    [null, { etat: 'valide', pseudo: 'profil A' }, { etat: 'morte' }].forEach((invitation) => {
+      const cible = document.createElement('div');
+      Arrivee.rendre(cible, Arrivee.vue(false, invitation), {});
+      expect(cible.querySelector('.entree-marque').textContent).toBe('TrainBase');
+      expect(cible.textContent).not.toMatch(/Trainbase/);
+    });
+  });
+
   test('le manifeste s\'appelle TrainBase et porte une icône masquable à part', () => {
     const m = JSON.parse(fs.readFileSync(path.join(racine, 'manifest.webmanifest'), 'utf8'));
     expect(m.name).toBe('TrainBase');

@@ -48,7 +48,7 @@
     haut.appendChild(image);
     haut.appendChild(bouton('arr-connexion', 'Se connecter', gestes.surConnexion));
     cible.appendChild(haut);
-    var marque = el('div', 'entree-marque', 'Train'); marque.appendChild(el('b', null, 'base'));
+    var marque = el('div', 'entree-marque', 'Train'); marque.appendChild(el('b', null, 'Base'));
     cible.appendChild(marque);
     cible.appendChild(el('h1', 'arr-titre', v.titre));
     var liste = el('ul', 'arr-lignes');

@@ -3214,16 +3214,20 @@
     // La poussée est déjà une pompe pike (sans barres, ou pour la base d'une figure) : la place du volume reprend les pompes, jamais la marche suivante du pike, pas encore gagnée.
     var dejaPike = !!marches.cal_poussee && racine.THModele.echelleDe(catalogue[marches.cal_poussee.slug]) === racine.THModele.echelleDe(catalogue[CAL_POUSSEE_HAUTE]);
     marches.cal_pike = (!dejaPike && marcheDePousseeHaute(catalogue, CAL_POUSSEE_HAUTE, p, departs, ecartes, ok, prises)) || marches.cal_pompes || null;
-    // 26/12/2026 — DEUX VERSIONS DANS LA SEMAINE (« un jour lourd, un jour avec plus de reps ») : le programme d'avant avait la version choisie ET une plus facile, dans deux
-    // séances. Les deux restent, un jour sur deux, la plus dure d'abord ; sinon « Refaire mon programme » effacerait ce que la personne a choisi.
-    var avant = liste(p.programme_actuel), fois = {};
-    var autreVersion = function (slug) {
-      return avant.some(function (r) { return contient(r, slug); }) ? [].concat.apply([], avant.filter(function (r) { return !contient(r, slug); }))
-        .filter(function (s) { return s && !contient(ecartes, s) && ok(s) && racine.THModele.versionPlusDure(catalogue, s, slug); })[0] || null : null;
+    // 26/12/2026 — LES VERSIONS QUE LA PERSONNE A CHOISIES restent quand on refait le programme. `programme_actuel` : les exercices de chaque séance d'avant ;
+    // `versions_gardees` : celles d'un « Oui » de fin de séance, encore là. La plus dure des deux versions d'avant, ou celle gardée, passe devant la version que les
+    // séances montrent ; une plus facile, dans une séance qui n'a pas l'autre, garde un jour sur deux (« un jour lourd, un jour avec plus de reps »).
+    var avant = liste(p.programme_actuel), fois = {}, plusDure = racine.THModele.versionPlusDure;
+    var ailleursQue = function (slug) {
+      return [].concat.apply([], avant.filter(function (r) { return !contient(r, slug); })).filter(function (s) { return s && !contient(ecartes, s) && ok(s); });
     };
     var versionDuJour = function (motif, slug) {
+      var haute = [].concat.apply([], avant).filter(function (s) {
+        return s && !contient(ecartes, s) && ok(s) && plusDure(catalogue, slug, s) && (contient(p.versions_gardees, s) || contient(ailleursQue(s), slug));
+      }).sort(function (x, y) { return plusDure(catalogue, x, y) ? 1 : -1; })[0] || slug;
+      var basse = avant.some(function (r) { return contient(r, haute); }) ? ailleursQue(haute).filter(function (s) { return plusDure(catalogue, s, haute); })[0] : null;
       fois[motif] = (fois[motif] || 0) + 1;
-      return fois[motif] % 2 === 0 ? autreVersion(slug) || slug : slug;
+      return fois[motif] % 2 === 0 && basse ? basse : haute;
     };
     // Une place hors échelle (mollets, arrière d'épaule, biceps) : le choix ordinaire du générateur, jamais une barre chargée ; rien de faisable : la place reste vide.
     var ligneDuBloc = function (motif, series) {

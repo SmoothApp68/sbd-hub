@@ -127,11 +127,38 @@ describe('« Refaire mon programme » garde les deux versions', () => {
   const CAT = {};
   F.echelles.forEach((e) => { CAT[e.slug] = Object.assign({ muscles_primaires: ['dos'], equipement: null }, e, { echelle_rang: e.rang, actif: true }); });
   const base = { jours: 3, objectif: 'calisthenie', materiel: ['barre_traction'], barre_traction: true, ecartes: [], faits: { tractions_elastique: 6, tractions: 3 }, marches_tenues: { tractions_elastique: 6, tractions: 3 } };
-  const tirages = (avant) => G.genererCalisthenie(CAT, Object.assign({}, base, { programme_actuel: avant })).map((r) => r.exercices.filter((l) => l.motif === 'cal_tirage').map((l) => l.exercise_slug).join());
+  const tirages = (avant, extra) => G.genererCalisthenie(CAT, Object.assign({}, base, { programme_actuel: avant }, extra || {})).map((r) => r.exercices.filter((l) => l.motif === 'cal_tirage').map((l) => l.exercise_slug).join());
   test('DISCRIMINANT — les deux dans deux séances : un jour sur deux ; une seule version : partout', () => {
     expect(new Set(tirages([['tractions'], ['tractions_elastique']]))).toEqual(new Set(['tractions', 'tractions_elastique']));
     expect(tirages([['tractions'], ['tractions_elastique']])[0]).toBe('tractions');
     expect(new Set(tirages([['tractions'], ['tractions']]))).toEqual(new Set(['tractions']));
     expect(new Set(tirages([]))).toEqual(new Set(['tractions']));
+  });
+  test('DISCRIMINANT (contradicteur) — les séances ne montrent que la facile (une série trop courte) : la dure gardée reste', () => {
+    const facile = { marches_tenues: { tractions_elastique: 6 } };
+    expect(new Set(tirages([['tractions'], ['tractions_elastique']], facile))).toEqual(new Set(['tractions', 'tractions_elastique']));
+    expect(new Set(tirages([['tractions'], ['tractions']], Object.assign({ versions_gardees: ['tractions'] }, facile)))).toEqual(new Set(['tractions']));
+    expect(new Set(tirages([['tractions'], ['tractions']], facile))).toEqual(new Set(['tractions_elastique']));
+  });
+});
+
+describe('le retour, dans le plan', () => {
+  const T = require('../../v2/js/plan.js');
+  const id = (() => { let n = 0; return () => 'r' + (++n); })();
+  const plan = (reps, fois) => {
+    let se = S.creer({ id: 'S1', userId: 'u', idSerie: id, routine: routine('A', fois === 2 ? ['tractions', 'pompes', 'tractions'] : ['tractions']) });
+    reps.forEach((liste, i) => liste.forEach((r, k) => { se = S.valider(S.modifierSerie(se, i, k, { reps: r }), i, k, new Date()); }));
+    const e = { seance: { id: 'S1', debut: '2026-12-26T10:00:00Z', edition: false, exercices: se.exercices, gestes: [] }, consignes: {}, reglage: 'normal', paris: [], suites: {}, catalogue: INDEX, intention: 'progresser', modes: {},
+      lestReponse: null, echelles: {}, marcheReponses: {}, essaisDeMarche: { seances: { 'tractions|tractions_elastique': ['A', 'B'] }, retours: { tractions: { depart: 'tractions_elastique', nom: 'Tractions (Élastique)', nomDepart: 'Tractions', secondes: false } } } };
+    return T.planDeSeance(e).exercices.map((x) => x.retourDeVersion);
+  };
+  test('2 reps encore : la même question, dans l’autre sens', () => {
+    const f = plan([[2, 1]])[0].fin;
+    expect([f.titre, f.note].concat(f.choix.map((c) => c.texte + (c.conseil ? ' *' : ''))).map(sp)).toEqual(['Tractions (Élastique) à la place de Tractions ?',
+      '2 reps à ta première série. La dernière fois aussi, c’était court.', 'Juste aujourd’hui', 'Seulement dans « A »', 'Dans « A » et « B » *']);
+  });
+  test('DISCRIMINANT — 3 reps : rien ; un second passage court dans la séance ne compte pas', () => {
+    expect(plan([[3, 1]])[0]).toBeNull();
+    expect(plan([[8, 8], [], [2, 1]], 2)).toEqual([null, null, null]);
   });
 });

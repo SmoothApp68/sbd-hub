@@ -3342,11 +3342,10 @@
           essaiVu = !!(x.essaiPose || x.carteEssai);
         }
         x.carteMarche = null;
-        var enEssai = !!exo.essai_marche && exo.essai_marche.lest !== true;   // le lest garde ses cartes : sa charge se cherche, rien ne s'annule
         var ech = slug && Object.prototype.hasOwnProperty.call(echelles, slug) ? echelles[slug] : null;
         var zm = kl ? Moteur().zoneParCle(kl.zone) : null;
         if (ech && kl && zm && !kl.allegee && !x.carteLest && !x.carteEssai && !marchesPosees[slug] && intentionX !== 'entretien' &&
-            !seance.edition && !enEssai) {
+            !seance.edition && !exo.essai_marche) {
           var M4 = Moteur(), V4 = Voix();
           var ds = kl.fondement && Array.isArray(kl.fondement.deuxSeances) ? kl.fondement.deuxSeances : [];
           // Une réponse donnée AVANT que la marche visée ne retombe à 0 rep ne ferme plus le chemin (`reponsePerimee`, un fait de l'app).
@@ -3376,7 +3375,7 @@
         // 23/12/2026 — LE RETOUR VERS L'EXERCICE QUITTÉ À 0 REP (`Moteur.retourAUneRep`) : la place de la carte « marche suivante », jamais en plus d'elle.
         var ret = slug && e.retours && Object.prototype.hasOwnProperty.call(e.retours, slug) ? e.retours[slug] : null;
         if (ret && coachee && !sansCoachX && !x.carteMarche && !x.carteLest && !marchesPosees[slug] && !(kl && kl.allegee) && intentionX !== 'entretien' &&
-            !seance.edition && !enEssai) {
+            !seance.edition && !exo.essai_marche) {
           var M6 = Moteur(), V6 = Voix();
           var dR = M6.retourAUneRep({ depart: ret.depart, nom: ret.nom, le: ret.le, refuseLe: ret.refuseLe || null, aujourdHui: seance.debut,
             dejaLa: ret.dansLaRoutine === true || (seance.exercices || []).some(function (q) { return !!q && q.exercise_slug === ret.depart; }),
@@ -3515,11 +3514,12 @@
   // aujourd'hui. La même question, dans l'autre sens. Jamais sur une séance allégée.
   function retourDeVersionDuPlan(e, seance, exo, i, x) {
     var slug = exo && exo.exercise_slug, rt = slug ? ((e.essaisDeMarche || {}).retours || {})[slug] : null;
+    if ((seance.exercices || []).slice(0, i).some(function (q) { return !!q && q.exercise_slug === slug; })) return null;   // un second passage dans la séance : la fatigue parle, pas la version
     if (!rt || seance.edition || (x.consigne && x.consigne.allegee) || versionEnBloc(e, seance, rt.depart, slug)) return null;
     var S = Seance(), faites = (exo.series || []).filter(function (q) { return !!q && S.partEnBase(q); });
     if ((rt.secondes ? Tenues().premiereTropCourte(faites) : Moteur().premiereSerieTropCourte(faites)) !== true) return null;
     var s1 = faites.filter(function (q) { return racine.THModele.estTravail(q) && !racine.THModele.estHorsCalcul(q); })[0];
-    var fin = questionDeFin(e, rt.depart, slug, rt.nomDepart, rt.nom, rt.secondes ? Tenues().dureesDites([nombre(s1.duree_s)]) : Moteur().repsEnListe([nombre(s1.reps)]), 'retour', {});
+    var fin = questionDeFin(e, rt.depart, slug, rt.nom, rt.nomDepart, rt.secondes ? Tenues().dureesDites([nombre(s1.duree_s)]) : Moteur().repsEnListe([nombre(s1.reps)]), 'retour', {});
     return fin ? { depart: rt.depart, fin: fin } : null;
   }
 
@@ -7343,7 +7343,7 @@
         var S49 = Seance(), Mo49 = racine.THModele;
         var rest49 = exo49 ? (exo49.series || []).filter(function (q) { return !!q && !S49.partEnBase(q) && Mo49.estTravail(q); }).length : 0;
         if (rest49 < M.SERIES_ESSAI_MIN) e49('une carte avec ' + rest49 + ' série(s) de travail restante(s) : au moins ' + M.SERIES_ESSAI_MIN);
-        if (exo49 && exo49.essai_marche && exo49.essai_marche.lest !== true) e49('une carte sur une marche déjà essayée');
+        if (exo49 && exo49.essai_marche) e49('une carte sur une marche déjà essayée');
         var cib49 = Array.isArray(cm.cible) ? cm.cible : [cm.cible];
         if (entrees && entrees.seance && (entrees.seance.exercices || []).some(function (q) { return !!q && cib49.indexOf(q.exercise_slug) >= 0; })) {
           e49('une carte alors que la marche est déjà dans la séance');

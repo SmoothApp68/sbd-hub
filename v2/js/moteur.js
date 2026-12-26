@@ -13522,8 +13522,8 @@
     var suite = x.genre === 'dur' ? ' C’est le même exercice, en plus dur.' : x.genre === 'lest' && !seule ? ' Un jour lourd, un jour avec plus de reps.' : '';
     var conseil = x.genre === 'dur' || x.genre === 'retour' ? (seule ? 'ici' : 'partout') : x.genre === 'lest' && !seule ? 'ici' : null;
     var choix = [['non', JUSTE_AUJOURDHUI_MARCHE], ['ici', (seule ? 'Oui, dans ' : 'Seulement dans ') + noms[0]]];
-    if (!seule) choix.push(['partout', noms.length === 2 ? 'Dans ' + noms[0] + ' et ' + noms[1] : 'Dans les ' + nombreFr(noms.length) + ' séances qui l’ont']);
-    return { titre: x.nom + ' à la place de ' + x.nomDepart + '\u00a0?', note: x.fait + (x.genre === 'retour' ? ' à ta première série, deux séances de suite.' : ' aujourd’hui.') + suite,
+    if (!seule) choix.push(['partout', noms.length === 2 && noms[0] !== noms[1] ? 'Dans ' + noms[0] + ' et ' + noms[1] : 'Dans les ' + nombreFr(noms.length) + ' séances qui l’ont']);
+    return { titre: x.nom + ' à la place de ' + x.nomDepart + '\u00a0?', note: x.fait + (x.genre === 'retour' ? ' à ta première série. La dernière fois aussi, c’était court.' : ' aujourd’hui.') + suite,
              choix: choix.map(function (c) { return { cle: c[0], texte: c[1], conseil: c[0] === conseil ? MARCHE_CONSEILLEE : null }; }) };
   }
   function repsEnListe(reps) {

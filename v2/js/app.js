@@ -9639,11 +9639,12 @@
     // la contiendrait déjà, et l'apport serait nul.
     var jeuDuRecap = jeuDeLaFeuille();
     // 16/11/2026 (« Essayer la marche ») — les cartes de fin lues sur le plan AVANT de terminer (le plan d'une séance terminée n'en a plus).
-    var finsMarche = finsDeMarcheDuPlan();
+    // Un refus ne se note que si la question a été montrée : « Terminer à <heure> » n'ouvre pas la feuille.
+    var finsMarche = finsDeMarcheDuPlan(), feuilleVue = !(options && (options.sansFeuille === true || options.sansRecap === true));
     finsMarche.forEach(function (f) {
       var rep = reponseDeFinDeMarche(f);
       if (rep !== 'non') seance = Seance.noterGeste(seance, { geste: 'marche_routine', slug: f.depart, vers: f.vers });
-      else if (f.retour) seance = Seance.noterGeste(seance, { geste: 'marche_gardee', slug: f.depart, vers: f.vers });
+      else if (f.retour && feuilleVue) seance = Seance.noterGeste(seance, { geste: 'marche_gardee', slug: f.depart, vers: f.vers });
     });
     // 25/11/2026 (lot 3, changement 3) — la salle proposée s'écrit ICI, à « Terminer », et nulle part avant.
     seance = Seance.avecSalleDeFin(seance, salleFin.proposee, salleFin.effacee);
@@ -15123,7 +15124,8 @@
       heriterRoutine(iExo, leste);
       // La même marque qu'une version essayée : la question de fin demande où garder le lest.
       var zoneLest = Moteur.zoneParCle(x.consigne && x.consigne.zone);
-      seance = Seance.essayerMarche(seance, iExo, leste, uuid, { bas: zoneLest ? zoneLest.bas : null, nomDepart: Modele.nommer(catalogueIndexe(), x.slug), lest: true });
+      // Sur une version déjà essayée, le lest la remplace simplement : deux essais ne s'empilent pas.
+      seance = exo.essai_marche ? Seance.remplacerExercice(seance, iExo, leste, uuid) : Seance.essayerMarche(seance, iExo, leste, uuid, { bas: zoneLest ? zoneLest.bas : null, nomDepart: Modele.nommer(catalogueIndexe(), x.slug), lest: true });
       await apresStructure();
       await poserLesChauffesDuRemplacant(chauffesLest, avantLest, leste);
       return;
@@ -20323,7 +20325,7 @@
     var fo = Seance.finOubliee(seance, Modele.indexerExercices(local.exercices), new Date());
     var quand = fin || (fo && fo.derniere ? new Date(fo.derniere) : null);
     if (!quand) return;
-    await terminerSeance(Seance.ecartsRoutine(seance, routineDeLaSeance()), quand, { heureRattrapee: !fin });
+    await terminerSeance(Seance.ecartsRoutine(seance, routineDeLaSeance()), quand, { heureRattrapee: !fin, sansFeuille: true });
   }
   // La feuille s'ouvre DEPUIS l'accueil : à sa fermeture on redessine la carte, on ne saute pas dans la séance.
   function ouvrirFeuilleDeLAccueil(quoi) {
@@ -23911,7 +23913,8 @@
       recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
       // 16/11/2026 (« Essayer la marche ») — une marche n'est acquise que TENUE (`faits.marchesTenues`).
       marches_tenues: faits.marchesTenues(corpus()),
-      programme_actuel: routinesDuProgramme().routines.map(function (r) { return (r.exercices || []).map(function (l) { return l && l.exercise_slug; }); }),   // 26/12/2026 : deux versions du même exercice y restent
+      // 26/12/2026 — les versions que la personne a choisies (`Generateur.genererCalisthenie`) : ce que chaque séance a, et ce qu'un « Oui » de fin de séance y a mis.
+      programme_actuel: programmeActuelEnSlugs(), versions_gardees: versionsGardees(),
       marches_faites: faits.faitsDesMarches(corpus()),   // 23/12/2026 : tout l'historique des marches, la lecture du chat (`Modele.ouEnEstPourFigure`)
       depart_calisthenie: p.depart_calisthenie || null,   // 195 : les quatre chiffres du questionnaire
       figure_visee: Profil.figureViseeDe(p),   // 14/12/2026 : la figure que la personne vise (colonne facultative), ou `null`
@@ -23923,6 +23926,13 @@
       cardioMots: cardioDuProgramme().mots,
       dureeMin: p.duree_seance_min || null   // T02 Q35 : lue par la phrase des 65 ans et plus, jamais par la construction
     };
+  }
+  function programmeActuelEnSlugs() { return routinesDuProgramme().routines.map(function (r) { return (r.exercices || []).map(function (l) { return l && l.exercise_slug; }); }); }
+  function versionsGardees() {
+    var index = catalogueIndexe();
+    return [].concat.apply([], programmeActuelEnSlugs()).filter(function (s, i, l) {
+      return s && l.indexOf(s) === i && faits.versionGardee(corpus(), s, index) !== null && faits.essaiAZero(corpus(), s, index) === null;
+    });
   }
   function cardioDuProgramme() { return AutreSport.commeCardio(sportDeLaPersonne()) || cardioReguliers(); }
   function cardioReguliers() { return faits.joursDeCardioReguliers(corpus(), new Date()); }

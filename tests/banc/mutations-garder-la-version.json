@@ -1,5 +1,5 @@
 [
  {"nom": "gar-une-seule-serie", "fichier": "v2/js/moteur.js", "ancien": "return r !== null && r >= seuil; }).length >= SERIES_TENUE_MARCHE;", "nouveau": "return r !== null && r >= seuil; }).length >= 1;", "banc": "aucun", "unitaires": ["tests/unit/v2-garder-la-version.test.js"]},
  {"nom": "gar-ici-ecrit-partout", "fichier": "v2/js/app.js", "ancien": "if (rep === 'ici') cibles = cibles.slice(0, 1);", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-garder-la-version.test.js"]},
- {"nom": "gar-refaire-efface", "fichier": "v2/js/generateur.js", "ancien": "return fois[motif] % 2 === 0 ? autreVersion(slug) || slug : slug;", "nouveau": "return slug;", "banc": "aucun", "unitaires": ["tests/unit/v2-garder-la-version.test.js"]}
+ {"nom": "gar-refaire-efface", "fichier": "v2/js/generateur.js", "ancien": "return fois[motif] % 2 === 0 && basse ? basse : haute;", "nouveau": "return slug;", "banc": "aucun", "unitaires": ["tests/unit/v2-garder-la-version.test.js"]}
 ]

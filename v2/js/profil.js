@@ -2029,7 +2029,7 @@
   // la feuille de la ligne (`objectif`, `priorites`, `temps_reponse`) : le voile vit chez l'appelant.
   // `sousPriorite` (25/12/2026) : ce que l'app sait de la priorité choisie (« Tes séances n'ont pas changé »), ou `null`.
   function sectionBut(profil, ouvrir, sousPriorite) {
-    var p = profil || {}, priorite = { libelle: 'Ma priorité', valeur: resumeDesPriorites(p.priorites), surChoix: function () { ouvrir('priorites'); } };
+    var p = profil || {}, priorite = { libelle: 'Ma priorité', valeur: resumeDesPriorites(choixRepondu(p)), surChoix: function () { ouvrir('priorites'); } };
     if (sousPriorite) priorite.sous = sousPriorite;
     return {
       titre: 'MON BUT',

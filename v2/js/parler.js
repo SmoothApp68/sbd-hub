@@ -482,7 +482,7 @@
     var r = reponse && typeof reponse === 'object' ? reponse : { intention: 'hors_liste' };
     switch (r.intention) {
       case 'priorites':
-        return { compris: { titre: 'Ta priorité : ' + P.libelleDePriorite(r.cle), sous: sous(Array.isArray(p.priorites) && p.priorites.length ? P.resumeDesPriorites(p.priorites) : null) },
+        return { compris: { titre: 'Ta priorité : ' + P.libelleDePriorite(r.cle), sous: sous(P.choixDe(p).length ? P.resumeDesPriorites(P.choixDe(p)) : null) },
                  texte: null, puce: puce('priorites', { cle: r.cle }) };
       case 'duree':
         return { compris: { titre: 'Durée d’une séance : ' + dureeTexte(r.cle), sous: sous(p.duree_seance_min ? dureeTexte(p.duree_seance_min) : null) },

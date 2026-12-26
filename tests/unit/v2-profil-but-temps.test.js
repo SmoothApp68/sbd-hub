@@ -85,6 +85,12 @@ describe('60-2a — les règles pures du Profil : priorités, sections, ligne du
     const sec = Profil.sectionBut({ objectif: null, priorites: null }, () => {});
     expect(sec.lignes.map((l) => l.valeur)).toEqual([null, 'Aucun', null]);
     expect(Profil.sectionBut(null, () => {}).lignes.map((l) => l.valeur)).toEqual([null, 'Aucun', null]);
+    // ⚠️ DISCRIMINANT — une figure vit dans sa colonne : la ligne la nomme, seule ou après un muscle, et le chat dit la même chose.
+    const Parler = require('../../v2/js/parler.js');
+    [[{ priorites: [], figure_visee: 'front_lever' }, 'Front lever'], [{ priorites: ['dos'], figure_visee: 'muscle_up' }, 'Dos, Muscle-up']].forEach(([p, dit]) => {
+      expect(Profil.sectionBut(p, () => {}).lignes.filter((l) => l.libelle === 'Ma priorité')[0].valeur).toBe(dit);
+      expect(Parler.actionDe({ intention: 'priorites', cle: 'bras' }, { profil: p }).compris.sous).toContain(dit);
+    });
   });
 
   test('`ligneTemps` : « Mon temps », la réponse en toutes lettres, sans phrase', () => {

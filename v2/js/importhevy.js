@@ -1003,7 +1003,8 @@
   }
   // La phrase de la fin, quand des kilos ont été doublés : comment noter la suite.
   function finDesHalteres(plan) {
-    var e = plan.exos.filter(function (x) { return x.double; })[0];
+    var doubles = plan.exos.filter(function (x) { return x.double; });
+    var e = doubles.filter(function (x) { return !x.aPart; })[0] || doubles[0];
     if (!e) return null;
     return { titre: 'Haltères : les deux ensemble.',
              texte: kilos(e.charge) + ' dans chaque main, c’est ' + kilos(2 * e.charge) + '. Note-les comme ça en séance aussi.' };

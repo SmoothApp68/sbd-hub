@@ -2602,10 +2602,11 @@
   }
   // La ligne « Fait » d'une carte d'équilibre qui a écrit des routines (`geste`) et sa réponse : posée et peinte AVANT toute attente ; un
   // échec la remplace, « Annuler » rend les routines et les réponses d'avant. `noms` : les routines, pour dire l'échec.
-  async function direLeGesteDesRoutines(texte, geste, reponse, reponses, noms) {
+  // `carte` : la carte d'où vient le geste (« forme » : « Ma semaine »), qui le dit elle-même ; sinon « Mes équilibres ».
+  async function direLeGesteDesRoutines(texte, geste, reponse, reponses, noms, carte) {
     var toutEcrit = Promise.all([geste.ecriture, reponse]);
     faitEquilibre = {
-      texte: texte,
+      texte: texte, carte: carte || null,
       surAnnuler: async function () {
         // « Annuler » attend la fin de l'écriture du geste (sinon il rendrait une routine pas encore écrite, puis elle s'écrirait).
         try { await toutEcrit; } catch (e) { return; }
@@ -2864,7 +2865,7 @@
     var a = equilibres();
     if (!a) return null;
     return {
-      analyse: a, fait: faitEquilibre,
+      analyse: a, fait: faitEquilibre && faitEquilibre.carte ? null : faitEquilibre,
       surProposition: function (carte, p) {
         accepterUneProposition(carte, p).catch(function (e) { console.warn('Proposition non appliquée :', texteErreur(e)); });
       },
@@ -2887,6 +2888,7 @@
                 reste: f.cardio.reste > 0 ? 'Marcher d’un bon pas, pédaler, nager\u00a0: tout compte.' : 'Tes ' + f.cardio.cible + ' min de la semaine sont faites.',
                 ajout: f.cardio.reste > 0 ? lienDuCardio() : null,
                 intense: f.cardio.intenses > 0 ? 'Dont ' + f.cardio.intenses + ' min intenses, comptées double.' : null },
+      fait: faitEquilibre && faitEquilibre.carte === 'forme' ? faitEquilibre : null,
       pourquoi: Moteur.FORME_REPERES_PHRASE,
       alerte: Moteur.FORME_ALERTE_PHRASE,
       surMasquer: function () {
@@ -2933,7 +2935,7 @@
       surOui: function () {
         fermerVoile();
         direLeGesteDesRoutines('Fait\u00a0: ' + p.quoi + ' à la fin de «\u00a0' + c.rt.nom + '\u00a0».', ecrireDesRoutines([{ rt: c.rt, voulues: c.voulues }]), null,
-          { rendre: function () { return Promise.resolve(); } }, [c.rt.nom]);
+          { rendre: function () { return Promise.resolve(); } }, [c.rt.nom], 'forme');
       }
     });
     montrerLaFeuille($('feuille-seance'));

@@ -2523,7 +2523,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .carte-fin-bloc .cfb-faire-test{margin-top:10px}
 /* 27/12/2026 — sous la barre qui n'a pas bougé, dans sa ligne. */
 .carte-fin-bloc .cfb-ligne:has(.cfb-priorite){flex-wrap:wrap}
-.carte-fin-bloc button.cfb-priorite{flex-basis:100%;width:auto;margin:-6px 0 -8px;padding:0 2px;font-size:14px;font-weight:600;text-align:left}
+.carte-fin-bloc button.cfb-priorite{flex-basis:100%;width:auto;margin:-6px 0 -8px;padding:0;font-size:14px;font-weight:600;text-align:left}
 .carte-fin-bloc .cfb-petits{background:transparent;color:var(--texte-2);border:0;text-align:left;padding:0 2px}
 .petits-liste{list-style:none;margin:var(--e2) 0 0;padding:0}
 .petits-ligne{padding:12px 0;border-top:1px solid var(--trait)}
@@ -3864,6 +3864,7 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .forme-semaine .forme-libelle{color:inherit}
 .forme-semaine .forme-pourquoi{margin:8px 0;font-size:14px}
 .forme-semaine .forme-ajout{display:block;text-align:left;margin:4px 0;padding:0}
+.forme-semaine .coach-pose{margin-top:8px}
 .eq-barre{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:9px 0 5px}
 .eq-barre i{display:block}
 .eq-barre .eq-a{background:var(--donnees)}

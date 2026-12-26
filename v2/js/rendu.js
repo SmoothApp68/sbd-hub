@@ -2830,6 +2830,7 @@
       k.appendChild(l);
     });
     k.appendChild(el('div', 'eq-calme-texte', vue.cardio.reste));
+    if (vue.fait) k.appendChild(noteDuCoach(vue.fait));
     if (vue.cardio.ajout) {
       var aj = el('button', 'coach-lien forme-ajout', vue.cardio.ajout.libelle);
       aj.type = 'button';

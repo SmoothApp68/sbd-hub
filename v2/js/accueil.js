@@ -36,7 +36,8 @@
     return carte.ailleurs === true || jour < racine.THMoteur.ajouterJours(v.le, JOURS_DE_PAUSE);
   }
 
-  // `etat` : `{ enSeance, note: « Noté… Annuler » est affiché, pret: tout ce que les cartes lisent est arrivé, jour, memoire }`. `lire(cle)` : ce que la carte a à dire, ou `null`.
+  // `etat` : `{ enSeance, note: « Noté… Annuler » est affiché, suite: la clé de la carte qui continue celle qu'on vient de répondre, pret: tout ce que les cartes lisent est arrivé,
+  // jour, memoire }`. `lire(cle)` : ce que la carte a à dire, ou `null`.
   // Rend `{ cle, vue }`, ou `null`. Répondue, la carte du jour n'a plus rien à dire : la place reste vide jusqu'au lendemain ; « Annuler » la rend.
   // ⚠️ Les cartes se lisent une à une, dans l'ordre, et la lecture S'ARRÊTE à la première : lire le niveau le note « vu ».
   function choisir(etat, lire) {
@@ -44,7 +45,8 @@
     var m = memoireLue(etat.memoire), duJour = m.jour === etat.jour ? m : null;
     for (var i = 0; i < CARTES.length; i++) {
       var c = CARTES[i], attente = c.famille === 'attente';
-      if (attente && (etat.note || !etat.pret)) return null;
+      if (attente && !etat.pret) return null;
+      if (attente && etat.note && c.cle !== etat.suite) continue;   // sous la note, seule la suite de la carte répondue
       if (attente && duJour && duJour.cle !== c.cle) continue;
       var vue = lire(c.cle);
       if (!vue || (attente && (duJour ? duJour.id !== idDe(vue) : enPause(c, vueDe(m, c.cle, idDe(vue)), etat.jour)))) continue;
@@ -53,11 +55,12 @@
     return null;
   }
   // La mémoire une fois `choix` montré : la même (rien à écrire) si c'est déjà la carte du jour, ou une carte de la séance qui vient.
-  function montree(memoire, choix, jour) {
+  // `suite` : la même clé que `choisir`. Une carte à qui on vient de répondre n'est pas une carte ignorée : les jours vus de ce qui la continue repartent de zéro.
+  function montree(memoire, choix, jour, suite) {
     var m = memoireLue(memoire), id = idDe(choix.vue);
-    if (carteDe(choix.cle).famille !== 'attente' || m.jour === jour) return memoire;
-    var v = vueDe(m, choix.cle, id), vues = Object.assign({}, m.vues), revient = v.n >= JOURS_VUE;
-    vues[choix.cle] = { id: id, n: revient ? 1 : v.n + 1, le: jour };
+    var v = vueDe(m, choix.cle, id), vues = Object.assign({}, m.vues), suit = choix.cle === suite;
+    if (carteDe(choix.cle).famille !== 'attente' || (m.jour === jour && !(suit && v.n > 1))) return memoire;
+    vues[choix.cle] = { id: id, n: suit || v.n >= JOURS_VUE ? 1 : v.n + 1, le: jour };
     return { jour: jour, cle: choix.cle, id: id, vues: vues };
   }
 

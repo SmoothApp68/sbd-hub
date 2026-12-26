@@ -45,3 +45,32 @@ test('une séance réécrite sort de tous les journaux ; un muscle qui n’a plu
   const c = CARTES();
   expect(J.sansLesSeances(c, ['z'])).toBe(c);
 });
+
+describe('26/12/2026 — un exercice posé au milieu d’une séance (« Où ça lâche ? »)', () => {
+  const l = (slug) => ({ exercise_slug: slug, groupe_superset: null, note: null, zone: null, repos_cible_s: 90, series: [serie(10)] });
+  const noms = (rts) => rts[0].exercices.map((e) => e.exercise_slug).join(' ');
+  // `prend` sort de la séance ; `pose` (s'il y en a un) entre au rang `ou`.
+  const oui = (e, qui, prend, pose, ou) => {
+    const op = J.nouvelOp('a', J.rangSuivant(e.cartes)), ex = e.routines[0].exercices.slice();
+    J.retirerUneLigne(ex, ex.findIndex((x) => x.exercise_slug === prend), op);
+    if (pose) { op.plus.push(pose); ex.splice(ou, 0, l(pose)); }
+    const x = J.poser(Object.assign({}, e.cartes, { pistes: e.cartes.pistes || {} }), qui, [op]);
+    return { routines: [Object.assign({}, e.routines[0], { exercices: R.renumeroter(ex) })], cartes: x };
+  };
+  const depart = () => ({ routines: [{ id: 'a', nom: 'a', exercices: R.renumeroter(['curl_barre', 'dips', 'rowing_barre', 'squat_barre'].map(l)) }], cartes: {} });
+  const arreter = (e, ...qui) => noms(qui.reduce((x, q) => J.arreter(x.routines, x.cartes, q), e).routines);
+  test.each([
+    ['la ligne prise juste après la variante revient à sa place', 'rowing_barre', 'dips'],
+    ['la ligne prise qui suivait celle de l’essai revient après elle', 'dips', 'rowing_barre'],
+    ['la première ligne aussi', 'rowing_barre', 'curl_barre']
+  ])('⚠️ DISCRIMINANT — %s, dans les deux ordres', (_, essai, autre) => {
+    const e = oui(oui(depart(), 'piste:squat_barre', essai, 'squat_avant', 1), 'sport', autre);
+    expect(arreter(e, 'piste:squat_barre', 'sport')).toBe('curl_barre dips rowing_barre squat_barre');
+    expect(arreter(e, 'sport', 'piste:squat_barre')).toBe('curl_barre dips rowing_barre squat_barre');
+  });
+  test('`touche` : posé ou changé par un « oui » en cours, dans cette séance seulement', () => {
+    const e = oui(depart(), 'piste:squat_barre', 'dips', 'squat_avant', 1), c = J.poser(e.cartes, 'sport', [op(2, 3, 2)]);
+    expect(['squat_avant', 'curl_barre', 'dips', 'rowing_barre'].map((s) => J.touche(c, 'a', s))).toEqual([true, true, false, false]);
+    expect(J.touche(c, 'b', 'squat_avant')).toBe(false);
+  });
+});

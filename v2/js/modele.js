@@ -162,7 +162,7 @@
   //   remplacerParLeMateriel  `{ mouvements, ordre }` ou null : dans « Remplacer » d'un de ces mouvements, les exercices JAMAIS faits se rangent par matériel dans cet ordre (20/12/2026, Force : la barre d'abord, puis l'haltère, puis le reste ; la spécificité du geste, Haugen 2023 ; l'historique de la personne garde la priorité, X08)
   //   isolationsEnPlus vrai pour Muscle et Les deux : l'écran facultatif « Des exercices en plus ? » (23/12/2026 ; table `ISOLATIONS_EN_PLUS`, reco `THReco`)
   //   supersetsAuProgramme  vrai pour Force, Muscle et Les deux : la question « Enchaîner des exercices ? » à la création du programme (23/12/2026 ; `profiles.supersets`, `Generateur.associer`) ; jamais le débutant (`Profil.supersetsPourConstruire`)
-  //   pistesDeBlocage  vrai pour Force, Muscle et Les deux : à un exercice qui stagne, une question facultative « où ça lâche ? » puis une PISTE à tester (20/12/2026, décision d'Aurélien ; table `PISTES_DE_BLOCAGE`, `pisteDeBlocage`) ; jamais pour le débutant, Forme, Calisthénie
+  //   pistesDeBlocage  vrai pour Force, Muscle et Les deux : à un exercice qui stagne, une question facultative « où ça lâche ? » puis un échange de six semaines (20/12 et 26/12/2026, décisions d'Aurélien ; `THOuCaLache`) ; jamais pour le débutant, Forme, Calisthénie
   //   testParDefaut  la façon proposée d'abord en semaine de mesure : `max` (« Viser mon max ») · `serie` (« Série de mesure ») ; le choix de la personne prime (27/11/2026, Forme seule)
   // ── 18/12/2026 — LA RECO DU COACH PAR SPÉCIALITÉ (`reco.js`, décision d'Aurélien : « sur chaque choix, la reco du coach selon le profil ») ──────────
   //   reco.seances  les séances par semaine conseillées, par NIVEAU (`debutant` = moins d'un an, `intermediaire` = 1 à 3 ans, `avance` = 3 ans et plus) :
@@ -421,43 +421,6 @@
       textes: Object.freeze({ utile: 'Les développés font beaucoup travailler l’avant de l’épaule : l’arrière l’équilibre.', pasUtile: 'Le rowing travaille déjà l’arrière d’épaule.' }) })
   ]);
 
-  var PISTES_DE_BLOCAGE = Object.freeze({
-    souleve_de_terre: Object.freeze({
-      question: 'Où ça lâche d’habitude ?',
-      source: 'Avis de coachs (Layne Norton ; Stronger By Science pour la prise). Aucune étude ne l’établit.',
-      choix: Object.freeze([
-        Object.freeze({ cle: 'sol', libelle: 'Au décollage', muscles: Object.freeze(['quadriceps', 'ischio_jambiers']) }),
-        Object.freeze({ cle: 'genoux', libelle: 'Aux genoux', muscles: Object.freeze(['haut_du_dos']) }),
-        Object.freeze({ cle: 'verrouillage', libelle: 'Au verrouillage', muscles: Object.freeze(['fessiers']) }),
-        Object.freeze({ cle: 'prise', libelle: 'C’est la prise', muscles: Object.freeze(['avant_bras']) })
-      ])
-    }),
-    squat: Object.freeze({
-      question: 'Où ça lâche d’habitude ?',
-      source: 'Avis de coachs (Stronger By Science). Aucune étude ne l’établit.',
-      choix: Object.freeze([
-        Object.freeze({ cle: 'hanches', libelle: 'Les hanches montent avant les épaules', muscles: Object.freeze(['quadriceps']) })
-      ])
-    }),
-    developpe_couche: Object.freeze({
-      question: 'Où ça lâche d’habitude ?',
-      source: 'Avis de coachs (Greg Nuckols, Stronger By Science). Une étude de 2020, lue de seconde main, n’a pas vu le développé monter en ajoutant des triceps.',
-      choix: Object.freeze([
-        Object.freeze({ cle: 'bas', libelle: 'En bas, près de la poitrine', muscles: Object.freeze(['pectoraux', 'deltoide_anterieur']) }),
-        Object.freeze({ cle: 'milieu', libelle: 'Au milieu', muscles: Object.freeze(['pectoraux', 'triceps']) }),
-        Object.freeze({ cle: 'haut', libelle: 'En haut, au verrouillage', muscles: Object.freeze(['triceps', 'pectoraux']) })
-      ])
-    })
-  });
-  // La question et ses choix pour un exercice, ou `null` : la fiche du but ne les ouvre pas, `protege` (débutant, 65 ans et plus, « Me ménager » : décidé par l'appelant, jamais ici),
-  // l'exercice n'est pas la barre d'un mouvement de la table. UNE fonction ; l'app lit, rien ne se décide ailleurs.
-  function pisteDeBlocage(index, slug, objectif, protege) {
-    if (!specialiteDe(objectif).pistesDeBlocage || protege === true) return null;
-    var f = index && index[slug];
-    if (!f || f.equipement !== 'barre') return null;
-    var t = PISTES_DE_BLOCAGE[mouvementDe(index, slug)];
-    return t || null;
-  }
   // ══ LES CATÉGORIES D'ACTIVITÉ (17/12/2026, décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ») ══════════
   // UNE seule lecture, ici : la catégorie d'un exercice se déduit de sa `nature` et de sa `mesure` du catalogue (jamais d'une liste
   // de noms) ; ce qui est PRINCIPAL pour une personne se lit dans la fiche de spécialité (`categoriesPrincipales`), pour son objectif
@@ -5162,7 +5125,7 @@
     SPECIALITES: SPECIALITES, estUneBarreDuProgramme: estUneBarreDuProgramme,
     specialiteDe: specialiteDe,
     suiteDeLAnnee: suiteDeLAnnee,
-    REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, PROPRIETES: PROPRIETES, RELAIS: RELAIS, proprietesDe: proprietesDe, pasDOffice: pasDOffice, listePourElle: listePourElle, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
+    REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, PROPRIETES: PROPRIETES, RELAIS: RELAIS, proprietesDe: proprietesDe, pasDOffice: pasDOffice, listePourElle: listePourElle, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,

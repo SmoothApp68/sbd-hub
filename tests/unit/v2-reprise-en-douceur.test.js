@@ -449,6 +449,11 @@ describe('l’écran', () => {
       return [n.firstElementChild.querySelector('span').textContent, (n.querySelector('.avis-nom') || { textContent: null }).textContent]; };
     expect(sousLaNote({ debuts, piste, equilibre })).toEqual(['Noté.', 'On repart en douceur ?']);
     expect(sousLaNote({ debuts: recent, piste, equilibre })).toEqual(['Noté.', null]);
+    // « Où ça lâche ? » répondu : l'exercice à essayer vient tout de suite sous sa note (delta « Où ça lâche ? et sa suite »), la reprise passant toujours devant.
+    const suite = { texte: 'Noté.', suite: 'piste' };
+    expect(sousLaNote({ debuts: recent, piste, equilibre, fait: suite })).toEqual(['Noté.', 'Où ça lâche d’habitude ?']);
+    expect(sousLaNote({ debuts, piste, equilibre, fait: suite })).toEqual(['Noté.', 'On repart en douceur ?']);
+    expect(sousLaNote({ debuts: recent, equilibre, fait: suite })).toEqual(['Noté.', null]);
     expect(tete({ debuts, piste, equilibre })).toBe('On repart en douceur ?');
     expect(tete({ debuts: recent, piste, equilibre })).toBe('Où ça lâche d’habitude ?');
     expect(tete({ debuts: recent, equilibre })).toBe('Le coach te dit');

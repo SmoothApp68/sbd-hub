@@ -2793,6 +2793,13 @@ const NOTIONS = [
       raison: 'une proposition = une réaction à bouton se lit par `Moteur.estUneProposition`, jamais par un second compte des leviers écrit à la main' },
     raison: 'MOTEUR §9.39 : le plan comptait « ignorée » toute réaction passée, y compris une phrase seule (cas B, X, G, M) : le coach se taisait après deux CONSTATS. ' +
       'Une seule définition de la proposition ; la mesure (`rate_ignoree`, avec ses `boutons`) reste une autre notion et note tout, sans le compteur.' },
+  // 27/12/2026 — « Qu'est-ce qui t'a arrêté ? » : la réponse se lit dans les gestes en un seul endroit, et « interrompue » a une seule définition.
+  { notion: 'la réponse à « Qu’est-ce qui t’a arrêté ? » portée par une série', pr: 'delta 27/12/2026',
+    module: 'moteur.js', fonction: 'avecLesCauses', lecteurs: ['plan.js', 'app.js'],
+    raison: 'le plan la lit à l’entrée de la séance ; `app.js` seulement pour écarter le pari d’une série interrompue.' },
+  { notion: 'une série interrompue ne juge pas la charge', pr: 'delta 27/12/2026',
+    module: 'moteur.js', fonction: 'estInterrompue', lecteurs: ['plan.js', 'app.js'],
+    raison: 'tous les juges (consigne, réaction, porte du cran, forme du jour, paris) lisent la même définition.' },
   // 16/11/2026 (MOTEUR §9.27 quater, I212) — « la routine apprend de tes gestes » : UN décompte, qui lit UNE lecture des gestes,
   // la même que les causes des cartes d'équilibre. Aucun écran ne compte un geste.
   { notion: 'le geste qui explique l’absence d’un exercice dans une séance', pr: 'correctif 16/11/2026',

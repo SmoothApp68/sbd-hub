@@ -206,7 +206,7 @@ describe('66A — relireSemaine est pure', () => {
     // Un seul compte de séries dans tout le générateur : `musclesPonderes` est la table du jeu (24/12/2026).
     expect(code.indexOf('musclesPonderes')).toBe(-1);
     // Ni les poids, ni les mois, ni les libellés, ni les singuliers recopiés.
-    ['0.25', "'janvier'", "'sept.'", "'Deltoïde latéral'", 'SINGULIERS', 'LIBELLES'].forEach((x) =>
+    ['0.25', "'janvier'", "'sept.'", "'Côté de l’épaule'", 'SINGULIERS', 'LIBELLES'].forEach((x) =>
       expect([x, code.indexOf(x) >= 0]).toEqual([x, false]));
   });
 

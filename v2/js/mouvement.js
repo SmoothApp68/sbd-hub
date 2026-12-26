@@ -551,11 +551,6 @@
       ischio_jambiers: ['ischio_jambiers'], mollets: ['mollets'], pectoraux: ['pectoraux'], quadriceps: ['quadriceps'],
       trapezes: ['trapezes'], triceps: ['triceps']
     };
-    // libellés par défaut (ceux de `Semaine.LIBELLES_MUSCLE`) ; l'app peut passer les siens (options.libelles)
-    var LIBELLES = { abdominaux: 'Abdominaux', abducteurs: 'Abducteurs', adducteurs: 'Adducteurs', avant_bras: 'Avant-bras', bas_du_dos: 'Bas du dos',
-      biceps: 'Biceps', deltoide_anterieur: 'Deltoïde antérieur', deltoide_lateral: 'Deltoïde latéral', deltoide_posterieur: 'Deltoïde postérieur',
-      fessiers: 'Fessiers', grand_dorsal: 'Grand dorsal', haut_du_dos: 'Haut du dos', ischio_jambiers: 'Ischio-jambiers', mollets: 'Mollets',
-      pectoraux: 'Pectoraux', quadriceps: 'Quadriceps', trapezes: 'Trapèzes', triceps: 'Triceps' };
     // des clés de l'app → rôles par groupe du corps ; une clé inconnue n'est jamais devinée : elle est rendue dans `inconnues`
     function rolesDuCatalogue(m) {
       var r = { prim: [], sec: [], stab: [] }, inconnues = [];
@@ -783,7 +778,7 @@
     return { add: add, sub: sub, mul: mul, dot: dot, cross: cross, len: len, norm: norm, qMul: qMul, qRot: qRot, qInv: qInv, qAxe: qAxe, qEuler: qEuler, qBase: qBase,
       compose: compose, appliquer: appliquer, inverser: inverser, locale: locale, developper: developper, placer: placer, pointDe: pointDe, repereSolide: repereSolide,
       pointsSolide: pointsSolide, pointsCadre: pointsCadre, poseA: poseA, slerp: slerp, marges: marges, chercherCamera: chercherCamera, angles: angles, vuesDe: vuesDe,
-      hauteurDe: hauteurDe, instants12: instants12, MARGE: MARGE, LARGEUR: LARGEUR, FOV: FOV, VUES: VUES, MUSCLES_APP: MUSCLES_APP, LIBELLES: LIBELLES,
+      hauteurDe: hauteurDe, instants12: instants12, MARGE: MARGE, LARGEUR: LARGEUR, FOV: FOV, VUES: VUES, MUSCLES_APP: MUSCLES_APP,
       rolesDuCatalogue: rolesDuCatalogue };
   })();
 
@@ -1225,7 +1220,7 @@
       }
       carte.surEtat = marquer; marquer();
       if (options.legende !== false) {
-        var lib = options.libelles || Commun.LIBELLES, ul = el('ul', 'thm-leg');
+        var lib = options.libelles || {}, ul = el('ul', 'thm-leg');
         [['prim', 'primaires', 'Travaille'], ['sec', 'secondaires', 'Aide'], ['stab', 'stabilisateurs', 'Stabilise']].forEach(function (x) {
           var cles = ((options.muscles || {})[x[1]] || []).filter(function (k) { return Commun.MUSCLES_APP[k]; }); if (!cles.length) return;
           var li = el('li'); li.appendChild(el('i', 'thm-' + x[0])); li.appendChild(el('b', null, x[2]));

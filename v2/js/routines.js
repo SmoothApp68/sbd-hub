@@ -1843,6 +1843,31 @@
   // main a été rangée exprès, elle ne se fait pas doubler par une inconnue.
   // Les routines EN SERVICE : visibles, ni archivées ni rangées dans les anciennes séances d'un changement de format. Tout lecteur qui
   // propose, compte une semaine prévue ou analyse le programme lit celle-ci ; la bibliothèque, elle, montre tout (`visibles`).
+  // CE QUI SUIT D'HABITUDE (carnet importé) : ses séances d'avant se rattachent à la routine qui leur ressemble (le seuil du programme déduit), puis la routine qui a le plus souvent suivi
+  // celle de la dernière séance ; à égalité, celle qui attend depuis le plus longtemps. `null` : la dernière séance ne ressemble à aucune routine, ou ce dossier n'est pas ses séances d'avant (une routine vue
+  // trop peu) ; un programme neuf commence par sa première.
+  function suiteHabituelle(groupe, passees) {
+    var profils = groupe.map(function (r) {
+      var p = {};
+      (r.exercices || []).forEach(function (x) { p[x.exercise_slug] = true; });
+      return p;
+    });
+    var rangs = (passees || []).map(function (s) {
+      var p = plusProche(s.signature, profils);
+      return p.jaccard >= DEDUIT.seuil ? p.groupe : -1;
+    });
+    var fin = rangs.length ? rangs[rangs.length - 1] : -1;
+    var connues = groupe.every(function (r, i) { return rangs.filter(function (g) { return g === i; }).length >= DEDUIT.seancesMin; });
+    if (fin < 0 || !connues) return null;
+    var suite = rangs.filter(function (g) { return g >= 0; }), apres = groupe.map(function () { return 0; });
+    for (var i = 1; i < suite.length; i++) if (suite[i - 1] === fin) apres[suite[i]]++;
+    var choix = null;
+    groupe.forEach(function (r, g) {
+      if (choix === null || apres[g] > apres[choix] || (apres[g] === apres[choix] && suite.lastIndexOf(g) < suite.lastIndexOf(choix))) choix = g;
+    });
+    return groupe[choix];
+  }
+
   function enService(routines) {
     return visibles(routines).filter(function (r) { return !r.archivee_a && dossierPropre(r.dossier) !== DOSSIER_DES_ANCIENNES; });
   }
@@ -1869,7 +1894,8 @@
   // dossier. `dossiersOrdonnes` : le dossier que le coach suit (`dossierSuivi`) (l'app les donne, le premier qui
   // a une routine gagne). Sans programme, rien ne se déduit (des routines faites à la main n'ont pas d'ordre voulu) : `null`.
   // `seances` : `[{ routine_id, gestes, debut }]`, dans n'importe quel ordre.
-  function routineSuivante(routines, seances, dossiersOrdonnes) {
+  // `passees` : fonction qui rend ses séances d'avant (`Faits.signaturesDesSeances`), lue seulement quand aucune routine n'est faite.
+  function routineSuivante(routines, seances, dossiersOrdonnes, passees) {
     var vis = enService(routines).filter(function (r) { return r.id; });
     var parId = {};
     vis.forEach(function (r) { parId[r.id] = r; });
@@ -1885,7 +1911,7 @@
     var duDossier = function (d) { return vis.filter(function (r) { return dossierPropre(r.dossier) === d; }); };
     if (!derniere) {
       var premier = (dossiersOrdonnes || []).filter(function (d) { return !!d && duDossier(d).length > 0; })[0];
-      return premier ? { routine: duDossier(premier)[0], derniere: null } : null;
+      return premier ? { routine: suiteHabituelle(duDossier(premier), passees ? passees() : []) || duDossier(premier)[0], derniere: null } : null;
     }
     var groupe = duDossier(dossierPropre(derniere.dossier));
     var i = groupe.indexOf(derniere);

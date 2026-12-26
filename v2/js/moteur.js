@@ -12397,10 +12397,7 @@
   // ont de la place (§14.6) : une série de plus, gardée tant que l'exercice avance (`vieDeLaMarche`).
   // Référence : `coach49.py` (`marche_isolee_2c`, `carte_serie_de_plus`,
   // `niveau_sur_la_routine`) ; cas `cas-49u17-serie-de-plus.json`.
-  // Les muscles au SINGULIER (« ton grand dorsal reste… ») ; les autres se
-  // disent au pluriel (« tes pectoraux restent… »). Tous masculins.
-  var MUSCLES_SINGULIERS = ['bas_du_dos', 'haut_du_dos', 'grand_dorsal',
-    'deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur'];
+  // Les noms et leur accord (« ton grand dorsal reste… », « tes pectoraux restent… ») : `Semaine.tonMuscle`.
 
   // Les marches de `exercice` écrites DEPUIS SON DERNIER PROGRÈS : la marche
   // (`marche`), une réponse parmi `reponses`, un compteur au plus égal à celui
@@ -12669,9 +12666,7 @@
   // s'accorde au pluriel ; `plusieurs` : il y a plus d'un muscle.
   function motsDesMuscles(muscles) {
     var l = (muscles || []).map(function (m) {
-      var lib = String(m.libelle || m.cle || '');
-      var sing = MUSCLES_SINGULIERS.indexOf(m.cle) >= 0;
-      return { mots: (sing ? 'ton ' : 'tes ') + lib.charAt(0).toLowerCase() + lib.slice(1), sing: sing };
+      return { mots: racine.THSemaine.tonMuscle(m.cle), sing: racine.THSemaine.estAuSingulier(m.cle) };
     });
     if (!l.length) return null;
     var liste = Modele().enumerer(l.map(function (x) { return x.mots; }));

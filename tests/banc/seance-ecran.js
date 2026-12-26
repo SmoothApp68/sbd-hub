@@ -32034,7 +32034,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const v1 = await lire1882();
     const cj = v1.cartes.filter((c) => c.cle === 'jours')[0];
     ok('[EQ1882] la carte des jours : le fait (4 jours au programme, 2 le plus souvent), « Refaire mon programme sur 2 jours » et « Garder 4 jours »',
-      !!cj && /Ton programme a 4 jours\./.test(sp1882(cj.texte)) && /La plupart de tes \d+ dernières semaines d’entraînement en ont eu 2(,5)?\./.test(sp1882(cj.texte)) &&
+      !!cj && /Ton programme a 4 jours\./.test(sp1882(cj.texte)) && /Sur tes \d+ dernières semaines d’entraînement, c’était plutôt 2\./.test(sp1882(cj.texte)) &&
         cj.boutons.some((b) => b.prop === 'refaire_jours' && /^Refaire mon programme sur 2 jours$/.test(sp1882(b.t))) &&
         cj.boutons.some((b) => /^Garder 4 jours$/.test(sp1882(b.t))) && cj.boutons.every((b) => b.h >= 44),
       nb1882(v1.cartes.map((c) => [c.cle, sp1882(c.texte).slice(0, 140), c.boutons.map((b) => b.t)])));

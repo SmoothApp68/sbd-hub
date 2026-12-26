@@ -1956,6 +1956,17 @@
     function seancesDatees(c) {
       return seancesAvecSeries(c).filter(function (s) { return s && s.debut && !isNaN(new Date(s.debut).getTime()); });
     }
+    // Ce qu'elle a fait, séance par séance, dans sa fenêtre : `[{ debut, signature }]` (`Routines.signatureDeSeance`), de la plus ancienne à la plus récente. Une séance sans signature n'y est pas.
+    function signaturesDesSeances(c) {
+      var index = c.catalogue() || {}, mesures = {}, Routines = racine.THRoutines, datees = seancesDatees(c);
+      if (!datees.length) return [];
+      Object.keys(index).forEach(function (slug) { mesures[slug] = index[slug] ? index[slug].mesure || null : null; });
+      var fenetre = Routines.fenetreDeLaPersonne(derniereSeance(c));
+      return datees.filter(function (s) { return Periode.dans(s.debut, fenetre); })
+        .map(function (s) { return { debut: s.debut, signature: Routines.signatureDeSeance(s, mesures) }; })
+        .filter(function (s) { return s.signature !== null; })
+        .sort(function (a, b) { return new Date(a.debut) - new Date(b.debut); });
+    }
     function derniereSeance(c) {
       var datees = seancesDatees(c);
       if (!datees.length) return null;
@@ -2216,6 +2227,7 @@
       };
       return {
         seances_par_semaine: mediane(Object.keys(parSemaine).map(function (k) { return parSemaine[k]; })),
+        seances: comptees.length,
         taille_de_seance: mediane(tailles),
         reps: medianes(reps),
         series: medianes(series)
@@ -3689,6 +3701,7 @@
       tempsParSerie: tempsParSerie,
       habitudes: habitudes,
       derniereSeance: derniereSeance,
+      signaturesDesSeances: signaturesDesSeances,
       datesDeLaFenetre: datesDeLaFenetre,
       seancesDesRoutines: seancesDesRoutines,
       semaineDuProgramme: semaineDuProgramme,

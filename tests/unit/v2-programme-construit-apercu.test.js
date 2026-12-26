@@ -1266,7 +1266,7 @@ describe('revue adverse — « Remplacer » dans l’aperçu range les écartés
 // un muscle avec son fait du coach. Les règles sont celles du générateur (leurs cas sont dans `v2-generateur-fin`) :
 // ici, le CÂBLAGE — le choix, l'assemblage, « Retirer » / « Remettre », les retouches, la création.
 const HISTORIQUE = () => ({
-  habitudes: { seances_par_semaine: 2, taille_de_seance: 16, reps: {}, series: {} },
+  habitudes: { seances_par_semaine: 2, seances: 16, taille_de_seance: 16, reps: {}, series: {} },
   deduit: [
     { nom: 'Haut', fois: 8, derniere: '2026-10-01', cochee: true, exercices: [
       { exercise_slug: 'developpe_couche_barre', series: 4, reps: 6, chauffes: 2 },

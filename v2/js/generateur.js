@@ -51,13 +51,14 @@
               'pompes_declinees'],
     militaire: ['developpe_militaire_barre', 'developpe_militaire_haltere', 'presse_epaules_assis_machine', 'pompes_pike'],
     // 23/12/2026 — la poulie d'abord : on ne sait pas si la personne fait une traction ; faites dans l'historique, le tri les remet devant.
-    tirage_vertical: ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tractions', 'tirage_vertical_elastique'],
+    tirage_vertical: ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tractions', 'tirage_poitrine_prise_neutre', 'tirage_vertical_elastique'],
     rowing: ['rowing_poulie_assis', 'rowing_penche_barre', 'rowing_haltere', 'rowing_assis_machine',
              'rowing_incline_poitrine_haltere', 'rowing_elastique', 'rowing_inverse'],
     // 23/12/2026 — le rowing qui se fait sur le même banc que l'incliné ou l'écarté aux haltères : un seul poste, donc un superset possible en salle. Après `rowing` :
     // `motifDe` garde `rowing` pour ces exercices.
     rowing_banc: ['rowing_haltere', 'rowing_incline_poitrine_haltere', 'rowing_poulie_assis', 'rowing_assis_machine', 'rowing_elastique', 'rowing_inverse'],
-    elev_lat: ['elevation_laterale_poulie', 'elevation_laterale_haltere', 'elevation_laterale_elastique'],
+    // 26/12/2026 — la machine, puis la poulie dans le dos, avant l'élastique : une troisième élévation dans la semaine donnait un élastique à qui a une salle entière.
+    elev_lat: ['elevation_laterale_poulie', 'elevation_laterale_haltere', 'elevation_laterale_machine', 'elevation_laterale_derriere_dos_poulie', 'elevation_laterale_elastique'],
     arriere: ['tirage_vers_visage', 'oiseau_haltere', 'face_pull_elastique'],
     // 23/12/2026 — « Des exercices en plus ? » : deux motifs de plus, jamais dans un gabarit : seulement posées par `avecIsolations` quand la personne les a choisies.
     avant_bras: ['curl_poignets_haltere', 'curl_poignets_poulie'],
@@ -77,6 +78,9 @@
     // dans l'historique (le tri par historique de `choisirBrut` les remet devant), jamais d'office (Flanagan et al. 2003).
     forme_tirage_vertical: ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tractions', 'tirage_vertical_elastique'],
     forme_tirage: ['rowing_haltere', 'rowing_poulie_assis', 'rowing_elastique', 'rowing_inverse'],
+    // La poussée au-dessus de la tête : sans elle, le côté de l'épaule n'avait aucune série au but Forme, à aucun nombre de séances (rejoué sur huit profils).
+    // Coachs : 7 programmes de débutant lus sur 9 travaillent l'épaule ; pas une règle prouvée. Les pompes piquées restent hors de ce but (trop dures).
+    forme_epaules: ['developpe_militaire_haltere', 'presse_epaules_assis_machine', 'developpe_epaules_elastique'],
     // Le porté : AUCUN exercice du catalogue (relevé du 31/10/2026) — la place saute tant qu'il n'y en a pas (rapport du 197).
     forme_porte: [],
     forme_gainage: ['planche', 'gainage_rkc', 'gainage_dorsal'],
@@ -97,6 +101,9 @@
     dips: ['dips_torse', 'dips_triceps', 'dips_banc', 'dips_negatif', 'dips_torse_assiste', 'dips_triceps_assiste', 'dips_torse_elastique',
       'dips_triceps_elastique', 'dips_torse_lestes', 'dips_triceps_lestes', 'machine_dips_assis', 'dips_anneaux']
   };
+
+  // Les places qui sautent ENTIÈRES quand la séance dépasse la durée choisie, avant toute coupe chez les autres (`Construction.raccourcirLeProgramme`).
+  var PLACES_FACULTATIVES = ['forme_epaules'];
 
   // Rien de faisable dans un motif : son voisin (même muscle, autre angle).
   var VOISIN = { goblet: 'presse', rowing_banc: 'rowing', tirage_vertical: 'rowing', rowing: 'tirage_vertical', quad_iso: 'presse', leg_curl: 'jambes_tendues',
@@ -268,9 +275,11 @@
   var POUSSEE_A = [nomDeSeance('poussee', 'A'), GABARITS[6][0][1], PUR_POUSSEE];
   var TIRAGE_A = [nomDeSeance('tirage', 'A'), GABARITS[6][1][1], PUR_TIRAGE];
   var JAMBES_A = [nomDeSeance('jambes', 'A'), GABARITS[6][2][1], PUR_JAMBES];
+  // Une seule écriture de la place des épaules, lue par le corps entier et par « Haut ».
+  function epaulesDeForme() { return acc('forme_epaules', 'S', 2, 10); }
   function formeHaut(lettre) {
     return [nomDeSeance('haut', lettre), [revient(acc('forme_tirage_vertical', 'S', 3, 10)), revient(acc('forme_tirage', 'S', 3, 10)), revient(acc('forme_poussee', 'S', 3, 10)),
-                                          tenue('forme_gainage', 'T', 2, 30)]];
+                                          revient(epaulesDeForme()), tenue('forme_gainage', 'T', 2, 30)]];
   }
   function formeBas(lettre) {
     return [nomDeSeance('bas', lettre), [revient(acc('forme_jambes', 'P', 3, 10)), revient(acc('forme_charniere', 'S', 2, 10)), tenue('forme_porte', 'T', 2, 30),
@@ -348,8 +357,10 @@
     // Avant, 3 séries de tirage horizontal pour 6 ou 9 de poussée : 0,50 à 2 séances, 0,33 à 3, sous le seuil de 0,60 de la carte d'équilibre.
     var places = [acc('forme_jambes', 'P', 3, 10)];
     if (i % 2 === 0) places.push(acc('forme_tirage_vertical', 'S', 3, 10));
-    places.push(acc('forme_tirage', 'S', 3, 10), acc('forme_poussee', 'S', 3, 10), acc('forme_charniere', 'S', 2, 10),
-                tenue('forme_porte', 'T', 2, 30), tenue('forme_gainage', 'T', 2, 30));
+    places.push(acc('forme_tirage', 'S', 3, 10), acc('forme_poussee', 'S', 3, 10), acc('forme_charniere', 'S', 2, 10));
+    // Les épaules vont à la séance sans tirage vertical, après la charnière : deux poussées ne se suivent pas.
+    if (i % 2 === 1) places.push(epaulesDeForme());
+    places.push(tenue('forme_porte', 'T', 2, 30), tenue('forme_gainage', 'T', 2, 30));
     return [nom, places.map(function (x) { return i % 2 === 0 || (enB || []).indexOf(x[0]) >= 0 ? revient(x) : x; })];
   }
   // 25/12/2026 (oui d'Aurélien, carte de 17 h 14) — À DEUX SÉANCES, LE DÉBUTANT RETROUVE SES JAMBES, SON ROWING ET SA POUSSÉE : sans troisième séance, aucun geste ne revenait et chaque
@@ -368,8 +379,19 @@
     var motifs = [];
     trois.forEach(function (rt) { rt[1].forEach(function (pl) { if (motifs.indexOf(pl[0]) < 0) motifs.push(pl[0]); }); });
     var k = 0;
+    var facultatives = [];
     motifs.forEach(function (m) {
-      trois.forEach(function (rt) { rt[1].forEach(function (pl) { if (pl[0] === m) seances[k++ % n].push(pl); }); });
+      trois.forEach(function (rt) { rt[1].forEach(function (pl) {
+        if (pl[0] !== m) return;
+        if (contient(PLACES_FACULTATIVES, m)) facultatives.push(pl); else seances[k++ % n].push(pl);
+      }); });
+    });
+    // Une place facultative va à la séance qui a le moins de séries, avant la tenue de fin.
+    var seriesDe = function (s) { return s.reduce(function (t, pl) { return t + (Number(pl[2] && pl[2].n) || 0); }, 0); };
+    facultatives.forEach(function (pl) {
+      var courte = seances.reduce(function (a, b) { return seriesDe(b) < seriesDe(a) ? b : a; });
+      var fin = courte.length && courte[courte.length - 1][1] === 'T' ? courte.length - 1 : courte.length;
+      courte.splice(fin, 0, pl);
     });
     var noms = 'ABCDEF'.split('').map(function (l) { return nomDeSeance('seance', l); });
     return seances.map(function (places, i) { return [noms[i], places]; });
@@ -410,7 +432,10 @@
   var SERREE = pl('couche_serre', 'S', { zone: 'hypertrophie', n: 3, reps: 8, variante: true });
   var ROUMAIN = function (n) { return acc('jambes_tendues', 'S', n, 8, 'mix'); };
 
-  var BAS_DU_CORPS = [NOMS_DE_SEANCE.basDuCorps, [['presse', 'S'], ['presse', 'S'], ['leg_curl', 'I'], ['hip_thrust', 'S'], ['mollets', 'I']]];
+  // Le sixième jour de « Les deux », troisième jour de jambes de la semaine. 26/12/2026 : ni seconde presse ni hip thrust, les fessiers montaient à 25 séries (le repère est 20,
+  // I302) pour 12 de pectoraux, sans que la personne les ait choisis. La place va à ce que les grandes barres touchent mal : devant de la cuisse, ischios, mollets, tronc.
+  // « Fessiers et ischios » en priorité garde son hip thrust (`GARANTIS`).
+  var BAS_DU_CORPS = [NOMS_DE_SEANCE.basDuCorps, [['presse', 'S'], ['quad_iso', 'I'], ['leg_curl', 'I'], ['mollets', 'I'], ['abdos', 'T']]];
 
   // 14/12/2026 — FORCE à 5 et 6 jours, entraîné (recherche + contradicteur : recherche/FORCE-5-6-JOURS-*). Aucune source ne demande une exposition de lift de
   // plus [S : à volume égal, la fréquence ne change presque rien à la force, Ralston 2018] et le minimum de 3 à 6 séries lourdes par lift est déjà tenu à 4 jours ;
@@ -1886,7 +1911,8 @@
   // `deduites` : les noms de ses séances qui reviennent ; `montrees` : ceux de l'aperçu ; `garder` : la personne garde les siennes. Rend la phrase et le bouton
   // qui change d'avis (`bouton` : libellé, `null` sans choix à faire), ou `null` quand le compte y est.
   // `nouveauBut` (25/12/2026) : son but a changé depuis ses séances ; la phrase le dit, et le même bouton change d'avis.
-  function nombreDeSeances(choisi, deduites, montrees, garder, nouveauBut) {
+  // `faites` : combien de séances par semaine elles font, répétitions comprises (`rythmeDe`). Moins de types que de jours, mais assez de séances : elles tournent, on ne dit pas qu'il en manque.
+  function nombreDeSeances(choisi, deduites, montrees, garder, nouveauBut, faites) {
     var d = liste(deduites), m = liste(montrees), n = d.length;
     if ((!choisi && !nouveauBut) || !n) return null;
     var seances = function (k) { return k + (k > 1 ? ' séances' : ' séance'); };
@@ -1896,14 +1922,21 @@
         ? { phrase: 'Tu gardes ' + (n > 1 ? 'tes ' + n + ' séances' : 'ta séance') + '. ' + (n > 1 ? 'Elles datent' : 'Elle date') + ' d\u2019avant ton nouveau but.', bouton: 'Construire pour mon nouveau but' }
         : { phrase: 'Ton but a changé : je construis ' + seances(m.length) + ' pour lui, au lieu de repartir des tiennes.', bouton: 'Garder ' + siennes };
     }
+    var tournent = n > 1 ? 'Tes ' + n + ' séances tournent sur tes ' + choisi + ' jours : je les garde.' : 'Tu refais la même séance sur tes ' + choisi + ' jours : je la garde.';
+    if (n < choisi && faites >= choisi) {
+      return garder
+        ? { phrase: tournent, bouton: 'Construire ' + seances(choisi) }
+        : { phrase: (n > 1 ? 'Tu fais ' + n + ' séances qui tournent' : 'Tu refais la même séance') + '. Je t\u2019en construis ' + m.length + ' différentes.', bouton: 'Garder ' + siennes };
+    }
     if (n < choisi) {
       return garder
         ? { phrase: 'Tu gardes ' + (n > 1 ? 'tes ' + n + ' séances' : 'ta séance') + ', pas les ' + choisi + ' que tu avais choisies.', bouton: 'Construire ' + seances(choisi) }
-        : { phrase: 'Tu as choisi ' + seances(choisi) + ' et je n\u2019en lis que ' + n + ' qui reviennent chez toi : j\u2019en construis ' + m.length + '.', bouton: 'Garder ' + siennes };
+        : { phrase: 'Tu as choisi ' + seances(choisi) + ' et je n\u2019en lis qu' + (n > 1 ? 'e ' + n + ' qui reviennent' : '\u2019une qui revient') + ' chez toi : j\u2019en construis ' + m.length + '.', bouton: 'Garder ' + siennes };
     }
     var laissees = d.filter(function (x) { return !contient(m, x); });
     var citees = racine.THModele.enumerer(laissees.map(function (x) { return '\u00ab\u00a0' + x + '\u00a0\u00bb'; }));
     var phrase = null;
+    if (m.length > choisi && faites > 0 && faites <= choisi) return { phrase: tournent, bouton: null };
     if (m.length > choisi) phrase = 'Tu as choisi ' + seances(choisi) + ', mais ' + m.length + ' reviennent chaque semaine chez toi : je les garde toutes.';
     else if (laissees.length) phrase = 'Tu as choisi ' + seances(choisi) + ' : je laisse de côté ' + citees + '.';
     return phrase ? { phrase: phrase, bouton: null } : null;
@@ -2111,6 +2144,12 @@
     return racine.THSemaine.sommeDesSeries([].concat.apply([], routines.map(function (r) {
       return liste(r.exercices).map(function (x) { return { exo: ficheDu(cat, x.exercise_slug), n: racine.THModele.seriesDeLaLigne(x) }; });
     })));
+  }
+
+  // UNE SÉANCE DIFFÉRENTE N'EST PAS UNE SÉANCE PAR SEMAINE : A et B alternées trois fois par semaine se font chacune une fois et demie. `par_semaine` : lu dans le carnet
+  // (`aUnHistorique`). Rend combien de séances par semaine ses séances reconnues font, répétitions comprises.
+  function rythmeDe(deduit) {
+    return Math.round(liste(deduit).reduce(function (t, r) { return t + (r.cochee === false ? 0 : Number(r.par_semaine) || 0); }, 0));
   }
 
   // LES INVARIANTS DU COMPLÉMENT (§5 quater.3) : V1 rien n'est retiré ; V2 aucune habileté ajoutée ; V3 aucune barre
@@ -3292,7 +3331,7 @@
     estTirage: estTirage,
     estPoussee: estPoussee,
     familleDeBarre: familleDeBarre,
-    MOTIFS: MOTIFS,
+    MOTIFS: MOTIFS, PLACES_FACULTATIVES: PLACES_FACULTATIVES,
     GABARITS: GABARITS,
     FAMILLES: FAMILLES,
     familleApplicable: familleApplicable, assistanceDe: assistanceDe, rangDe: rangDe, ROLES: ROLES, chargeLeBasDuDos: chargeLeBasDuDos,
@@ -3349,7 +3388,7 @@
     ECART: ECART,
     SERIES_MAX: SERIES_MAX,
     MARGE_SEANCE: MARGE_SEANCE,
-    completer: completer, nombreDeSeances: nombreDeSeances, phraseDuNombreHorsBornes: phraseDuNombreHorsBornes, phraseSansBarreADisques: phraseSansBarreADisques,
+    completer: completer, nombreDeSeances: nombreDeSeances, rythmeDe: rythmeDe, phraseDuNombreHorsBornes: phraseDuNombreHorsBornes, phraseSansBarreADisques: phraseSansBarreADisques,
     verifierComplement: verifierComplement,
     // 66D — la fin : l'ordre, les supersets, l'aperçu (QUESTIONNAIRE-COACH-V2 §5 quater.4-5)
     ranger: ranger,

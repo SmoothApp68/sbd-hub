@@ -2364,7 +2364,7 @@ const NOTIONS = [
     raison: 'MOTEUR §10 bis (108) : la plus lourde se lit sur les crans de la salle (`chargesDeLaSalle`), une fois.' },
   { notion: 'les noms des muscles, accordés (« tes pectoraux », « ton grand dorsal »)', pr: '124-U1',
     module: 'moteur.js', fonction: 'motsDesMuscles', lecteurs: ['generateur.js'],
-    raison: 'un format de la voix du coach : les singuliers sont écrits une fois (`MUSCLES_SINGULIERS`).' },
+    raison: 'un format de la voix du coach : les noms et leur accord sont écrits une fois (`Semaine.tonMuscle`).' },
   { notion: 'la phase effective (vide ou inconnue : maintien)', pr: '124-U2',
     module: 'profil.js', fonction: 'phaseDe', lecteurs: ['app.js', 'plan.js'],
     parAilleurs: { 'plan.js': ['phaseDuPlan'] },

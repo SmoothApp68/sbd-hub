@@ -88,6 +88,11 @@
       }); });
     }).map(function (z) { return z.cle; });
   }
+  // Une place facultative (`Generateur.PLACES_FACULTATIVES`) saute ENTIÈRE quand sa séance déborde, avant les enchaînements et avant toute coupe : elle ne coûte ni une série ni un
+  // superset aux autres. Un muscle en priorité n'en a pas besoin : `servirLesPriorites` lui donne déjà ses séries, elle les compterait deux fois.
+  function sansLesFacultatives(routines, retirer) {
+    return routines.map(function (rt) { return Object.assign({}, rt, { exercices: rt.exercices.filter(function (l) { return !contient(racine.THGenerateur.PLACES_FACULTATIVES, l.motif) || !retirer(rt, l); }) }); });
+  }
   function raccourcirLeProgramme(routinesDuProgramme, ctx) {
     var cible = ctx.cible;
     if (cible === null) return routinesDuProgramme;
@@ -216,7 +221,11 @@
     }
     var Moteur = ctx.Moteur || racine.THMoteur;
     var dureeDe = typeof ctx.structureDe === 'function' ? function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); } : null;
-    var s = Cibles.servirLesPriorites(routines, { catalogue: catalogue, entree: e, dureeDe: dureeDe });
+    var servir = function (rts, entreeDe) { return Cibles.servirLesPriorites(rts, { catalogue: catalogue, entree: entreeDe, dureeDe: dureeDe }); };
+    // La priorité que rien n'a pu servir garde sa place facultative, telle quelle : choisir un muscle ne doit jamais en donner moins que ne rien choisir.
+    var aServir = {}, s = servir(sansLesFacultatives(routines, function (rt, l) { var zs = zonesPrioritaires(ctx, l.exercise_slug); zs.forEach(function (z) { aServir[z] = true; }); return zs.length > 0; }), e);
+    var sansSerie = Object.keys(aServir).filter(function (z) { return !(Cibles.seriesDirectes(s.routines, z, catalogue) > 0); });
+    if (sansSerie.length) s = Object.assign(servir(routines, Object.assign({}, e, { priorites: e.priorites.filter(function (z) { return !contient(sansSerie, z); }) })), { manques: s.manques });
     if (Object.keys(s.servies).length || s.manques.length) faits = Object.assign({}, faits, { priorites: { servies: s.servies, manques: s.manques } });
     routines = s.routines;
     // 24/12/2026 (B11-4) — le temps déclaré au-delà de la table, en Force : un ou deux exercices d'assistance par séance. Sans durée, la table seule.
@@ -226,6 +235,7 @@
       routines = enPlus.routines;
     }
     routines = fondreLesVoisins(routines);
+    if (cible !== null) routines = sansLesFacultatives(routines, function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) > cible * 60; });
     var avantCoupe = routines, natifs = dejaEnSupersets(routines);
     var coupees = {};
     var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees, pairesApres: prioriteDabord }));

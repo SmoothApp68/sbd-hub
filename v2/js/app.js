@@ -2455,7 +2455,7 @@
 
   function entreeDesEquilibres() {
     var maintenant = new Date();
-    var prog = routinesDuProgramme();
+    var prog = routinesDuProgramme(), renfort = deuxSeancesSuivies() !== null;
     var p = profil || {};
     return {
       jour: Moteur.jourCivil(maintenant),
@@ -2474,9 +2474,12 @@
       priorites: Profil.prioritesDe(p),
       volume: function () { return volumeDuCoach(maintenant.toISOString()); },
       // 27/11/2026 (MOTEUR §9.27) — ce que « Je corrige » produirait : les routines refaites, à la demande, rien d'écrit.
-      refait: programmeRefaitDeLaCarte,
+      // En renfort d'un autre sport, « Je corrige » ouvrirait le programme ordinaire et ferait perdre le renfort : rien à proposer.
+      refait: renfort ? null : programmeRefaitDeLaCarte,
+      // Ce que le coach construirait aujourd'hui de zéro, sans lire ses séances : un muscle qu'il n'y met pas est son choix (but, temps, matériel), la carte ne le relève pas.
+      neuf: renfort ? function () { return prog.routines; } : programmeNeufDeLaCarte,
       ecartes: Profil.ecartesDe(p),
-      sansAjout: AutreSport.musclesAlleges(JournalSeances.enService(reponsesDesCartes(), AutreSport.JOURNAL, prog.routines), catalogueIndexe(), sportDeLaPersonne() !== null && deuxSeancesSuivies() !== null),
+      sansAjout: AutreSport.musclesAlleges(JournalSeances.enService(reponsesDesCartes(), AutreSport.JOURNAL, prog.routines), catalogueIndexe(), sportDeLaPersonne() !== null && renfort),
       cartes: reponsesDesCartes()
     };
   }
@@ -2484,14 +2487,16 @@
   // Les routines que « Je corrige » (le questionnaire, `refaire`) construirait : le MÊME chemin que l'aperçu (`completer` avec un
   // historique, le gabarit sinon), sur un état jetable — ni `construit`, ni aucun écran, ni aucune écriture. `null` : le catalogue
   // n'est pas arrivé (la carte ne propose alors pas de corriger : elle ne sait pas si la correction corrige).
+  function programmeNeufDeLaCarte() {
+    if (etatRoutines.code !== 'ok' || !local.exercices.length) return null;
+    var entree = entreeDuProgramme();
+    return Construction.construireLeProgramme(catalogueIndexe(), entree, ctxDeConstruction(entree)).filter(function (rt) { return rt.exercices.length; });
+  }
   function programmeRefaitDeLaCarte() {
     if (etatRoutines.code !== 'ok' || !local.exercices.length) return null;
     var entree = entreeDuProgramme();
     var historique = habitudesDuProgramme(entree.objectif);
-    if (construitDuNeuf(historique, profil && profil.seances_par_semaine, false, butPlusRecentQueLeProgramme())) {
-      return Construction.construireLeProgramme(catalogueIndexe(), entree, ctxDeConstruction(entree))
-        .filter(function (rt) { return rt.exercices.length; });
-    }
+    if (construitDuNeuf(historique, profil && profil.seances_par_semaine, false, butPlusRecentQueLeProgramme())) return programmeNeufDeLaCarte();
     var jetable = { entree: entree, routines: [], faites: [], changements: [], ajouts: {}, reprises: {},
                     historique: Object.assign(historique, { refus: { muscles: [], reprises: [], tirage: false }, refusPaires: [], retouches: [] }) };
     assemblerLeProgramme(jetable);
@@ -20225,7 +20230,7 @@
       var r = id ? routines.filter(function (x) { return x.id === id; })[0] : null;
       if (r) return { routine: r, derniere: null };
     }
-    var suivi = dossierSuivi(), suivante = Routines.routineSuivante(suivi.choisi ? suivi.routines : routines, faites, [suivi.dossier]);
+    var suivi = dossierSuivi(), suivante = Routines.routineSuivante(suivi.choisi ? suivi.routines : routines, faites, [suivi.dossier], function () { return faits.signaturesDesSeances(corpus()); });
     // 26/12/2026 — « Mon sport principal » : ce qui charge les jambes attend quand le sport est ce jour-là ou le lendemain (`AutreSport.seanceDuJour`), jamais deux fois de suite.
     var sport = suivante && !suivi.question ? sportDeLaPersonne() : null;
     var x = sport ? AutreSport.seanceDuJour(suivi.routines, { sport: sport, catalogue: catalogueIndexe(), jour: Moteur.jourCivil(date), suivante: suivante.routine.id,
@@ -23870,6 +23875,8 @@
     if (!habitudes) return null;
     var deduit = faits.programmeDeduit(c, gardeMesReculs());
     if (!deduit.length) return null;
+    // Chaque séance autant de fois qu'elle se fait : sa part des séances de la fenêtre, sur la semaine habituelle (`faits.habitudes`, la seule lecture du rythme).
+    deduit = deduit.map(function (r) { return Object.assign({}, r, { par_semaine: r.fois / habitudes.seances * habitudes.seances_par_semaine }); });
     var avant = Semaine.decalerSemaine(Semaine.bornesSemaine(faits.derniereSeance(c)).lundi, 1).lundi;
     var volume = volumeDuCoach(avant.toISOString());
     if (!Object.keys(volume).some(function (m) { return !!volume[m]; })) return null;
@@ -24171,7 +24178,7 @@
       // Lot 5, n° 5 : sans historique, la phrase du récapitulatif (une seule source) ; avec, la sienne. « Touche un exercice… » reste, en dessous.
       .concat(h ? ['Je te propose tes charges à chaque séance. Touche un exercice pour le changer.']
                 : [Questionnaire.phraseDeLaPremiereSeance(!!c.nombre), 'Touche un exercice pour le changer.']);
-    var nombre = c.nombre ? Generateur.nombreDeSeances(c.nombre.choisi, c.nombre.deduites, c.routines.map(function (rt) { return rt.nom; }), c.nombre.garder, c.nombre.but) : null;
+    var nombre = c.nombre ? Generateur.nombreDeSeances(c.nombre.choisi, c.nombre.deduites, c.routines.map(function (rt) { return rt.nom; }), c.nombre.garder, c.nombre.but, c.nombre.faites) : null;
     if (nombre) voix.push(nombre.phrase);
     // 25/12/2026 — ce que la personne a demandé et n'a pas : le nombre de séances hors de ce que le programme sait construire, la barre, sa priorité.
     var horsBornes = Generateur.phraseDuNombreHorsBornes(profil && profil.seances_par_semaine, c.routines.length, !!h);
@@ -24593,7 +24600,7 @@
     var choisi = historique && Questionnaire.joursValides(profil && profil.seances_par_semaine) ? profil.seances_par_semaine : null;
     // 25/12/2026 — et quand le but a changé depuis : repartir de ses séances referait le programme de l'ancien but, alors que la feuille du but promet « je le construis pour ton nouveau but ».
     var but = !!historique && (deja ? !!(deja.nombre && deja.nombre.but) : nouveauBut === true || butPlusRecentQueLeProgramme());
-    var nombre = choisi || but ? { choisi: choisi, deduites: historique.deduit.map(function (r) { return r.nom; }), garder: !!(bascule && bascule.garder), but: but } : null;
+    var nombre = choisi || but ? { choisi: choisi, deduites: historique.deduit.map(function (r) { return r.nom; }), faites: Generateur.rythmeDe(historique.deduit), garder: !!(bascule && bascule.garder), but: but } : null;
     // PRG-6 — voir l'autre type de programme puis revenir ne défait pas les retouches : chaque côté garde son état, repris tel quel tant que
     // rien de ce qui le construit n'a changé.
     var essais = (deja && deja.essais) || {};

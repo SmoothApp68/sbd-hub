@@ -29,8 +29,8 @@
   var LIBELLES_MUSCLE = {
     abdominaux: 'Abdominaux', abducteurs: 'Abducteurs', adducteurs: 'Adducteurs',
     avant_bras: 'Avant-bras', bas_du_dos: 'Bas du dos', biceps: 'Biceps',
-    deltoide_anterieur: 'Deltoïde antérieur', deltoide_lateral: 'Deltoïde latéral',
-    deltoide_posterieur: 'Deltoïde postérieur', fessiers: 'Fessiers',
+    deltoide_anterieur: 'Avant de l’épaule', deltoide_lateral: 'Côté de l’épaule',
+    deltoide_posterieur: 'Arrière de l’épaule', fessiers: 'Fessiers',
     grand_dorsal: 'Grand dorsal', haut_du_dos: 'Haut du dos',
     ischio_jambiers: 'Ischio-jambiers', mollets: 'Mollets', pectoraux: 'Pectoraux',
     quadriceps: 'Quadriceps', trapezes: 'Trapèzes', triceps: 'Triceps'
@@ -44,6 +44,19 @@
   function libelleMuscle(cle) {
     if (Object.prototype.hasOwnProperty.call(LIBELLES_MUSCLE, cle)) return LIBELLES_MUSCLE[cle];
     return String(cle == null ? '' : cle);
+  }
+
+  // LE MUSCLE DANS UNE PHRASE. Avec son article : « pour le côté de l’épaule », « pour les mollets » ; à toi : « ton grand dorsal », « tes mollets » (une partie de l’épaule se dit par sa
+  // place et garde l’article). Les muscles absents de la liste se disent au pluriel. Tous masculins.
+  var AU_SINGULIER = ['bas_du_dos', 'deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur', 'grand_dorsal', 'haut_du_dos'];
+  function estAuSingulier(cle) { return AU_SINGULIER.indexOf(cle) >= 0; }
+  function muscleAvecArticle(cle) {
+    var nom = libelleMuscle(cle), petit = nom.charAt(0).toLowerCase() + nom.slice(1);
+    return !estAuSingulier(cle) ? 'les ' + petit : (/^[aeiouyéè]/.test(petit) ? 'l’' : 'le ') + petit;
+  }
+
+  function tonMuscle(cle) {
+    return /^deltoide_/.test(cle) ? muscleAvecArticle(cle) : muscleAvecArticle(cle).replace(/^les /, 'tes ').replace(/^le /, 'ton ');
   }
 
   // Lundi 00:00:00 et dimanche 23:59:59 de la semaine contenant `date`.
@@ -523,6 +536,9 @@
 
   var api = {
     LIBELLES_MUSCLE: LIBELLES_MUSCLE,
+    muscleAvecArticle: muscleAvecArticle,
+    estAuSingulier: estAuSingulier,
+    tonMuscle: tonMuscle,
     libelleMuscle: libelleMuscle,
     ZONES: ZONES,
     zoneDuMuscle: zoneDuMuscle,

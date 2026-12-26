@@ -29847,16 +29847,28 @@
     return Arrivee.souvre(vue, { active: !!(racine.THConfig && racine.THConfig.PAGE_D_ARRIVEE), installee: appInstallee(), creer: peutCreerUnCompte() });
   }
   function montrerLArrivee(oui) { $('arrivee').hidden = !oui; $('entree').hidden = oui; }
+  // La liste d'attente (`liste-attente.js`) se dessine à la place de la page : une lecture d'invitation qui finit après ne la recouvre pas.
+  var listeOuverte = false;
+  function ouvrirLaListe() {
+    listeOuverte = true;
+    racine.THListeAttente.ouvrir($('arrivee'), {
+      inscrire: function (cle, reponses) { return Donnees.listeInscrire(cle, reponses); },
+      retirer: function (cle) { return Donnees.listeRetirer(cle); },
+      retour: function () { listeOuverte = false; dessinerLArrivee(); }
+    });
+  }
   function dessinerLArrivee() {
-    if (modeEntree !== 'arrivee' || ecranCourant !== 'connexion') return;
+    if (modeEntree !== 'arrivee' || ecranCourant !== 'connexion' || listeOuverte) return;
     Arrivee.rendre($('arrivee'), Arrivee.vue(!!racine.THConfig.INSCRIPTION_OUVERTE, invitationDeLArrivee()), {
       surConnexion: function () { allerA(Routeur.CONNEXION, {}); rendreEntree('connexion'); },
       surCreer: versLInscription,
-      surReessayer: function () { rendreArrivee(); }
+      surReessayer: function () { rendreArrivee(); },
+      surListe: ouvrirLaListe
     });
   }
   function rendreArrivee() {
     modeEntree = 'arrivee';
+    listeOuverte = false;
     fermerCode();
     montrer('connexion', Routeur.CONNEXION);
     montrerLArrivee(true);

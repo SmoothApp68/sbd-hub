@@ -1385,6 +1385,18 @@
     if (r.error) throw r.error;
   }
   // Ce que l'invité voit avant de répondre : le pseudo de l'invitant et si le lien est encore bon (`null` : lien inconnu).
+  // La liste d'attente (`liste-attente.js`, v2_199) : sans session. La base ne rend jamais une ligne ; le cle de l'écran permet seul de
+  // corriger ou de retirer.
+  async function listeInscrire(cle, r) {
+    var x = await client().rpc('liste_attente_inscrire', { p_cle: cle, p_email: r.email, p_telephone: r.telephone, p_depuis: r.depuis,
+      p_frequence: r.frequence, p_outil: r.outil, p_majeur: r.majeur === true, p_piege: r.piege || '' });
+    if (x.error) throw x.error;
+  }
+  async function listeRetirer(cle) {
+    var x = await client().rpc('liste_attente_retirer', { p_cle: cle });
+    if (x.error) throw x.error;
+  }
+
   async function invitationLire(jeton) {
     var l = (await rpc('invitation_lire', { p_code: jeton })) || [];
     return l.length ? { pseudo: l[0].pseudo, valide: !!l[0].valide } : null;
@@ -1817,7 +1829,7 @@
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
     socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialSignalerMedia: socialSignalerMedia, socialSignalerMessage: socialSignalerMessage, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
-    invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
+    invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, listeInscrire: listeInscrire, listeRetirer: listeRetirer, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
     envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, mesMedias: mesMedias, maPlaceMedias: maPlaceMedias, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,

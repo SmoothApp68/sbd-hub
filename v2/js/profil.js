@@ -3129,12 +3129,15 @@
   // F22 (24/12/2026) — `{ champ: phrase }`, vide quand elle peut partir. Le bouton reste actif et l'écran dit, sous chaque champ, ce qui
   // manque : éteint sans un mot, il laissait un nouvel inscrit devant un mur. Un pseudo dont on ne sait pas s'il est pris ne bloque
   // PAS : on ne retient personne sur une question sans réponse.
+  // UNE lecture d'une adresse complète : l'inscription et la liste d'attente.
+  function emailComplet(email) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || '').trim()); }
+
   function manquesInscription(etat) {
     var e = etat || {}, manques = {};
     var v = verdictPseudo(e.pseudo, e.pseudoPris, e);
     var email = String(e.email || '').trim();
     if (v.code !== 'libre' && v.code !== 'inconnu') manques.pseudo = v.message || 'Choisis un pseudo.';
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) manques.email = email ? 'Cette adresse n’est pas complète.' : 'Écris ton e-mail.';
+    if (!emailComplet(email)) manques.email = email ? 'Cette adresse n’est pas complète.' : 'Écris ton e-mail.';
     if (!mdpValide(e.mdp)) manques.mdp = AIDE_MDP;
     if (e.age18 !== true) manques.age18 = 'Coche la case : TrainBase est réservé aux 18 ans et plus.';   // 212 : obligatoire à l'inscription seulement
     return manques;
@@ -3258,7 +3261,7 @@
     alternatives: alternatives,
     verdictPseudo: verdictPseudo,
     mdpValide: mdpValide,
-    manquesInscription: manquesInscription,
+    manquesInscription: manquesInscription, emailComplet: emailComplet,
     // 108 — ma salle (MOTEUR §10 bis).
     SALLE_BARRE_MIN: SALLE_BARRE_MIN, SALLE_BARRE_MAX: SALLE_BARRE_MAX, SALLE_BARRES_MAX: SALLE_BARRES_MAX,
     SALLE_HALTERES_MIN: SALLE_HALTERES_MIN, SALLE_HALTERES_MAX: SALLE_HALTERES_MAX,

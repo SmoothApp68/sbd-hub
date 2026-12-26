@@ -110,8 +110,14 @@ describe('faits.bilanDePeriode — les priorités et le compte dans la clé de m
   const f = Faits.creer();
   const auj = new Date(2026, 11, 31, 12);
   test('l’entrée porte l’ordre ; les priorités changent la clé ; les mêmes la gardent (même objet)', () => {
-    const e0 = f.entreeDuBilan(c, ANNEE, auj, { priorites: ['curl_halteres'], avecOrdre: true });
+    const muscles = { curl_halteres: { muscles_primaires: ['biceps'], muscles_secondaires: ['avant_bras'], muscles_stabilisateurs: [] },
+      squat_barre: { muscles_primaires: ['quadriceps', 'fessiers'], muscles_secondaires: ['adducteurs'], muscles_stabilisateurs: ['bas_du_dos'] } };
+    const avecMuscles = Object.fromEntries(Object.entries(INDEX).map(([k, x]) => [k, Object.assign({}, x, muscles[k])]));
+    const e0 = f.entreeDuBilan(Object.assign({}, c, { catalogue: () => avecMuscles }), ANNEE, auj, { priorites: ['curl_halteres'], avecOrdre: true });
     expect(e0.ordre[0]).toBe('curl_halteres');
+    expect(e0.priorites).toEqual(['curl_halteres']);
+    expect(e0.grosMouvements).toContain('squat_barre');
+    expect(e0.grosMouvements).not.toContain('curl_halteres');
     const a = f.bilanDePeriode(c, ANNEE, auj, { priorites: [] });
     expect(f.bilanDePeriode(c, ANNEE, auj, { priorites: [] })).toBe(a);
     const b = f.bilanDePeriode(c, ANNEE, auj, { priorites: ['curl_halteres'] });
@@ -210,6 +216,26 @@ describe('le moteur : `charge` — les variantes, les exercices sautés, le plan
     // 200 kg en mars 2024 (hors fenêtre), 180 en juin 2025 : l'année à 190 a progressé sur la fenêtre, mais n'est pas la plus lourde de la vie.
     const s = [avant('presse', 200, 10, '2024-03-01'), avant('presse', 180, 10, '2025-06-01')].concat(dix('presse', 190, 10));
     expect(bilan(s, ['presse']).charge).toMatchObject({ slug: 'presse', variante: 'machine', kg: 190, avant: 180, vie: false });
+  });
+  // 26/12/2026 (Aurélien) : le disque montrait le squat (+ 5 kg) pour deux séances de plus que le soulevé (+ 12,5 kg)
+  describe('la barre qui a le plus progressé', () => {
+    const GROS = ['squat_barre', 'developpe_couche_barre', 'developpe_militaire_barre'], ORDRE = GROS.concat('curl_barre');
+    const annee = (l, n) => chaqueSemaine('2025-02-06', '2025-06-26', () => l.map((x) => [x[0], x[1], 5])).slice(0, n || 10)
+      .concat(chaqueSemaine('2026-02-05', '2026-04-16', () => l.map((x) => [x[0], x[2], 5])));
+    const choix = (s, plus) => Bilans.bilanDeLaPeriode(Object.assign({ periode: ANNEE, aujourdhui: '2026-12-31', seances: s, pesees: [], paris: [], ordre: ORDRE, grosMouvements: GROS,
+      exercices: CATALOGUE.concat([Object.assign({}, INDEX.squat_barre, { slug: 'curl_barre', nom: 'Curl à la barre' })]) }, plus)).charge;
+    const TROIS = [['squat_barre', 140, 145], ['developpe_couche_barre', 100, 110], ['developpe_militaire_barre', 60, 62.5], ['curl_barre', 20, 30]];
+    test('en part de la charge d’avant, pas la plus travaillée ; un curl, qui part de peu, ne passe pas devant', () => {
+      expect(choix(annee(TROIS))).toMatchObject({ slug: 'developpe_couche_barre', kg: 110, avant: 100 });
+    });
+    test('une priorité qui a monté passe devant ; une priorité qui n’a pas monté laisse la place', () => {
+      expect(choix(annee(TROIS), { priorites: ['developpe_militaire_barre'] }).slug).toBe('developpe_militaire_barre');
+      expect(choix(annee([['squat_barre', 140, 140]].concat(TROIS.slice(1))), { priorites: ['squat_barre'] }).slug).toBe('developpe_couche_barre');
+    });
+    test('à peine essayée avant l’année : son gain ne se compare pas ; sans aucune barre à comparer, l’ordre de la période', () => {
+      expect(choix(annee([['squat_barre', 140, 145]]).concat(annee([['developpe_couche_barre', 40, 80]], 2))).slug).toBe('squat_barre');
+      expect(choix(annee([['developpe_couche_barre', 40, 80]], 2)).slug).toBe('developpe_couche_barre');
+    });
   });
   test('un exercice commencé cette année (rien avant) : aucun constat, pas d’écran', () => {
     expect(bilan(dix('squat_barre', 120, 5), ['squat_barre']).charge).toBeNull();

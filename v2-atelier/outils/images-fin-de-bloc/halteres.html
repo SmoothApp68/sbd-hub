@@ -1,0 +1,27 @@
+<!DOCTYPE html><body style="margin:0;background:#000"><script src="/vendor/three-r160.min.js"></script><script src="/js/bilan-rendu.js"></script><script>
+const T=THREE,K=THRendu;
+window.dessiner=function(){const W=1560,H=1000;const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H,false);K.reglerRenderer(r,{exposition:1.0});document.body.append(r.domElement);
+const s=new T.Scene();s.background=new T.Color(0x07090d);s.fog=new T.Fog(0x07090d,1.0,3.4);s.environment=K.environnement(r,{sombre:.8});
+const L=K.lumieres(s,{taille:.7,force:.55,cle:[1.4,2.2,1.6]});
+const cam=new T.PerspectiveCamera(30,W/H,.05,20);cam.position.set(.40,.27,.80);cam.lookAt(.115,.035,.0);
+// caoutchouc du sol
+const n=K.texGrain().clone();n.needsUpdate=true;n.repeat.set(26,26);const sol=new T.Mesh(new T.PlaneGeometry(9,9),new T.MeshStandardMaterial({color:0x0b0c0f,roughness:.8,metalness:.05,bumpMap:n,bumpScale:.5,envMapIntensity:.22}));sol.rotation.x=-Math.PI/2;sol.receiveShadow=true;s.add(sol);
+const li=new T.Mesh(new T.PlaneGeometry(.05,7),new T.MeshStandardMaterial({color:0x7a4a08,roughness:.85,envMapIntensity:.3}));li.rotation.x=-Math.PI/2;li.rotation.z=.5;li.position.set(-.62,.0008,-.5);li.receiveShadow=true;s.add(li);
+// la gravure d'une tête
+function face(){const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d');g.clearRect(0,0,1024,1024);g.translate(512,512);g.fillStyle='#c9ccd0';g.font='800 128px "Barlow Condensed"';g.textAlign='center';g.textBaseline='middle';
+ const arc=(t,ray,haut)=>{const w=[...t].map(x=>g.measureText(x).width+10),tot=w.reduce((a,b)=>a+b,0);let a=-tot/2/ray;[...t].forEach((x,i)=>{const m=a+w[i]/2/ray;g.save();g.rotate(haut?m:-m);g.translate(0,haut?-ray:ray);g.fillText(x,0,0);g.restore();a+=w[i]/ray})};arc('TRAINBASE',372,true);return new T.CanvasTexture(c)}
+const tf=face();tf.colorSpace=T.SRGBColorSpace;tf.anisotropy=8;
+function halt(x,z,ry,o){const R=.088,th=.075,ga=.135,h=K.haltere({R,th,poignee:ga,couleur:0x17191d});const g=h.groupe;[-1,1].forEach(e=>{const zz=e*(ga/2+th);
+ const an=new T.Mesh(new T.TorusGeometry(.0415,.0052,20,96),new T.MeshPhysicalMaterial({color:0xe08a18,roughness:.35,metalness:.55,clearcoat:.5,envMapIntensity:1.2}));an.position.z=zz+e*.0005;an.castShadow=true;g.add(an);
+ const f=new T.Mesh(new T.CircleGeometry(R-.012,96),new T.MeshStandardMaterial({map:tf,transparent:true,roughness:.5,metalness:.3,polygonOffset:true,polygonOffsetFactor:-2}));f.position.z=zz+e*.0009;if(e<0)f.rotation.y=Math.PI;f.rotation.z=o||0;g.add(f)});
+ g.position.set(x,R,z);g.rotation.y=ry;s.add(g)}
+halt(-.02,.08,.38,.12);halt(.235,-.06,.62,-.2);[[-.02,.08,.38],[.235,-.06,.62]].forEach(([x,z,a])=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),d=g.createRadialGradient(128,128,8,128,128,128);d.addColorStop(0,'rgba(0,0,0,.95)');d.addColorStop(.5,'rgba(0,0,0,.6)');d.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=d;g.fillRect(0,0,256,256);const m=new T.Mesh(new T.PlaneGeometry(.26,.42),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.rotation.z=a;m.position.set(x+.01,.0015,z);s.add(m)});
+// au fond, le râtelier, dans l'ombre
+const fer=new T.MeshStandardMaterial({color:0x14171c,roughness:.5,metalness:.5});[.16,.52,.9].forEach((y,j)=>{const b=new T.Mesh(new T.BoxGeometry(4,.05,.34),fer);b.position.set(0,y,-1.55);b.receiveShadow=true;s.add(b);for(let i=0;i<13;i++){const q=K.haltere({R:.075-.0*j,th:.06,poignee:.12,couleur:0x23262b}).groupe;q.position.set(-1.6+i*.25,y+.1,-1.5);s.add(q)}});
+const am=new T.PointLight(0xffa63a,1.0,3,1.6);am.position.set(-.55,.35,-.35);s.add(am);
+r.render(s,cam);
+// un flou de fond : la netteté reste sur la paire
+const o=document.createElement('canvas');o.width=780;o.height=500;const g=o.getContext('2d');g.drawImage(r.domElement,0,0,780,500);
+const f=document.createElement('canvas');f.width=780;f.height=500;const q=f.getContext('2d');q.filter='blur(5px)';q.drawImage(o,0,0);q.globalCompositeOperation='destination-in';const d=q.createLinearGradient(0,0,0,500);d.addColorStop(0,'#000');d.addColorStop(.24,'#000');d.addColorStop(.40,'#0000');q.filter='none';q.fillStyle=d;q.fillRect(0,0,780,500);
+window.sansFlou=o.toDataURL('image/png');return o.toDataURL('image/png')}
+</script></body>

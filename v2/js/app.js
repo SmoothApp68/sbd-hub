@@ -765,12 +765,14 @@
   function bilanDe(bloc) {
     var index = catalogueIndexe();
     var instantBilan = instantDuCalcul();
-    var parSlug = {};
+    var parSlug = {}, corps = {};
     (bloc.exercices || []).forEach(function (slug) {
-      parSlug[slug] = Moteur.chargesDeTravailDe(faits.seancesDeLExercice(corpus(), slug), etatsExercices[slug],
-        optionsDeConsigne(slug, index[slug], instantBilan));
+      var options = optionsDeConsigne(slug, index[slug], instantBilan);
+      corps[slug] = options.corps;
+      parSlug[slug] = Moteur.chargesDeTravailDe(faits.seancesDeLExercice(corpus(), slug), etatsExercices[slug], options);
     });
-    return Moteur.bilanDuBloc(bloc, parSlug, parisDeConsigneConnus(), comparaisonDeMontee(bloc));
+    // `corps` : la part du corps portée avec un lest (`Modele.corpsPorte`), pour dire ce qui a le plus avancé (`avanceDuBloc`).
+    return Object.assign(Moteur.bilanDuBloc(bloc, parSlug, parisDeConsigneConnus(), comparaisonDeMontee(bloc)), { corps: corps });
   }
   // 25/12/2026 — un bloc fait en montée se lit contre le bloc d'avant (`Moteur.bilanDuBloc`) ; `null` pour les autres.
   function comparaisonDeMontee(bloc) {
@@ -874,6 +876,14 @@
     return vue;
   }
 
+  // 26/12/2026 (delta `2026-12-26-fin-de-bloc-en-image.md`) — L'IMAGE DE LA FIN D'UN BLOC (`v2/blocs/`) : le matériel de ce qui a avancé. Sans image à lui
+  // (poids du corps, élastique, kettlebell), une médaille, seulement si cet exercice en a vraiment gagné une pendant le bloc. `null` : la carte sans image.
+  var IMAGES_DE_BLOC = { barre: 'barre', machine_smith: 'barre', disque: 'barre', haltere: 'halteres', machine: 'machine', poulie: 'machine' };
+  function imageDeFinDeBloc(avance) {
+    var image = IMAGES_DE_BLOC[(catalogueIndexe()[avance.slug] || {}).equipement], f = avance.fenetre;
+    if (image) return image;
+    return f && faits.recordsDeLaFenetre(corpus(), f.debut, f.fin).some(function (r) { return r.slug === avance.slug; }) ? 'medaille' : null;
+  }
   function programmeDuDossierCalcule(dossier) {
     if (dossier === null) return null;
     // 60-2a (MOTEUR I13, précisé le 07/10/2026) — « JUSTE UN CARNET » : ni le
@@ -905,6 +915,7 @@
     var pari = pariDuBloc(b);
     var fin = Moteur.carteFinDeBloc(b, bilan, nomsDuCatalogue(),
       pari ? { predite: pari.valeur_predite, observee: Moteur.progresDuBilan(bilan) } : null, phases, profil && profil.objectif);
+    if (fin && fin.avance) fin.avance.image = imageDeFinDeBloc(fin.avance);
     // 193-4 — la proposition de la semaine de mesure, à la fin de la 2ᵉ phase (la chaîne `precedent` des phases du dossier).
     if (fin && phases) {
       var prop = proposerSemaineDeTestDuProgramme(b);

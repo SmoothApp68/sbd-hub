@@ -1704,7 +1704,9 @@ function ok(nom, cond, detail) {
       await page.evaluate(() => window.scrollBy(0, -20));
       await capture('profil-groupes-fermes');
       const clic = (nom) => page.evaluate((n) => document.querySelector('#profil-corps .p-gr[data-groupe="' + n + '"] .p-gr-tete').click(), nom);
-      await clic('Mon coach');
+      // R171-3 — la page qui arrive ne prend pas le second toucher d'un double toucher.
+      const attend = await page.evaluate(() => { document.querySelector('#profil-corps .p-gr[data-groupe="Mon coach"] .p-gr-tete').click(); return getComputedStyle(document.body).pointerEvents; });
+      ok('[R171-3] DISCRIMINANT — la page « Mon coach » attend un nouveau toucher', attend === 'none', attend);
       const e1 = await etat();
       ok('[213] toucher « Mon coach » ouvre sa page, à son adresse', e1.groupes[0].ouvert && e1.groupes[0].visible && !e1.groupes[1].visible && e1.route === '/profil/coach' && e1.titre === 'Mon coach', JSON.stringify(e1.groupes));
       await page.evaluate(() => document.querySelector('#profil-corps .p-gr').scrollIntoView({ block: 'start' }));

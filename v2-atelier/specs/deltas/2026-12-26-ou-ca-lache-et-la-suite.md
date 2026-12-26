@@ -58,6 +58,8 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 20/12/2026 — la piste du blo
 Corrigé : le leg curl qui partait, le second soulevé le même jour, l'essai qui restait à « semaine 1 » pour toujours, la barre lourde cachée par le jour léger, la marche du fermier contre une
 extension de jambes, la variante en fin de séance. Gardé : la prise serrée peut prendre la place de la dernière extension triceps (elle vise les triceps, six semaines, et la personne le voit).
 
+**Décision d'Aurélien (26/12, sur carte)** : au soulevé, « En haut » donne le soulevé avec pause (plus le hip thrust) et « La prise » un conseil (plus la marche du fermier).
+
 **Seconde relecture (26/12, 960 programmes de l'app rejoués).** Trouvé : une réponse sur deux, au soulevé, ne menait à rien ; l'extension de jambes partait pour un soulevé. Corrigé avec les règles
 ci-dessus (0 réponse vide). Conséquence assumée : dans un programme de l'app, la question ne vient jamais au squat (rien n'y est échangeable sans abîmer la séance, ou la pause y est déjà) ; elle vient
 dans les séances faites à la main qui ont une presse ou une extension de jambes le jour du squat.

@@ -7,6 +7,6 @@ Avant d'ajouter un écran, une carte ou un bouton, écrire ces quatre réponses 
 3. **Que pousse-t-il** ? « Démarrer » reste visible sans défiler, et reste le seul bouton plein de l'accueil.
 4. **Que retire-t-on** en échange ? Un geste rare va dans un menu (« ＋ », « ⋯ »), pas en bouton permanent.
 
-- Sur l'accueil, ce qui est facultatif passe par la place du coach (`rendreCoachDeLAccueil`), une carte à la fois. Rien ne flotte au-dessus des écrans.
+- Sur l'accueil, ce qui est facultatif passe par la place du coach, une carte à la fois, à son rang dans la liste (`accueil-une-place.md`). Rien ne flotte au-dessus des écrans.
 - Une carte qu'on n'a pas répondue n'est pas « vue » : elle revient. Fermée, elle se retrouve ailleurs, et elle dit où.
 - Le regarder pour un débutant, un confirmé et « Juste un carnet », un jour où tout tombe ensemble.

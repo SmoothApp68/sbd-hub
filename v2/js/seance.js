@@ -643,6 +643,11 @@
       series.forEach(function (q, j) { if (q && q.test_pose === true) dernier = j; });
       if (dernier >= 0) a = dernier + 1;
     }
+    // 26/12/2026 — « Série d'approche » après une série ratée (`apres` : « reste ») : juste avant la prochaine série de travail pas faite.
+    if (apres === 'reste') {
+      var suivante = series.findIndex(function (q) { return q && estTravail(q) && !partEnBase(q); });
+      if (suivante >= 0) a = suivante;
+    }
     var neuves = (lignes || []).map(function (q) {
       var s = serieVide(idSerie);
       s.type_serie = 'echauffement';

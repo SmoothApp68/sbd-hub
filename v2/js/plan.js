@@ -4042,6 +4042,24 @@
     return intention === 'entretien' || !!allegee || !!edition || debutant === true;
   }
 
+  // 26/12/2026 (specs/deltas/2026-12-26-boutons-apres-un-rate.md) — UN BOUTON SOUS UNE SÉRIE RATÉE CHANGE LA SÉANCE, ou il n'existe pas (ni affiché, ni compté comme
+  // une proposition ignorée). « Avec un élastique » est la version plus facile du catalogue (`escalier.dessous`, la même que la carte) : sans elle, ou quand sa
+  // carte est déjà là, rien. « Plus d'aide » n'a pas de geste à lui : l'aide se règle dans la case de la série suivante.
+  function sansBoutonMort(x, e, d) {
+    var dessous = e.escalier && e.escalier.dessous, carte = x.escalier && x.escalier.carte && x.escalier.marche === Moteur().MARCHE_DESSOUS;
+    return Object.assign({}, d, { leviers: (d.leviers || []).filter(function (cle) {
+      return cle === 'elastique' ? !!(dessous && dessous[x.slug]) && !carte : cle !== 'plus_d_aide';
+    }) });
+  }
+  // `vers` : ce que « Essayer <version> » lit (`essayerLaMarche`) ; son « Annuler » rend le bouton, il n'est donc jamais « pris ».
+  function boutonDeLaReaction(x, e, d, cle, pris) {
+    var M = Moteur();
+    if (cle !== 'elastique') return { cle: cle, texte: M.boutonDeRate(cle, d), pris: pris.indexOf(cle) >= 0 };
+    var f = e.escalier.dessous[x.slug], cat = e.catalogue && e.catalogue[x.slug];
+    return { cle: cle, texte: M.ouiMarche(f.nom), pris: false,
+             vers: { cible: f.slug, aZero: true, bas: M.bornesDuBut({ slug: f.slug, objectif: e.objectif }).bas, nomDepart: cat && cat.nom ? cat.nom : x.slug } };
+  }
+
   function reactionDExercice(plan, x, exo, e, seance, gs, resumes) {
     var M = Moteur(), V = Voix(), P = Palier();
     var k = x.consigne;
@@ -4123,7 +4141,7 @@
       // Une série à 0 rep (charge > 0) : SA réaction, la même que sous la dernière série (`zeroDeLaSerie`), jamais `reactionDeSerie` ; muette, elle reste muette.
       var zrn = zrs.filter(function (q) { return q.iSerie === l.iSerie; })[0] || null;
       ctx.verdict = function () { return verdictSurLaCharge(x, faites.slice(0, n + 1), series, ch); };
-      var d = zrn !== null ? zrn.d : M.reactionAuRate(ctx);
+      var d = zrn !== null ? zrn.d : sansBoutonMort(x, e, M.reactionAuRate(ctx));
       var estLaDerniere = n === faites.length - 1;
       apres = !d.silence && d.cas !== 'R';
       if (reps !== null && reps < zone.bas && l.type === 'travail') sousAvant++;
@@ -4208,7 +4226,7 @@
     if (nombre(d.zero) !== null) chiffres.charge.push(d.zero);   // la charge restée à 0 rep, dite par la même phrase (`phraseDeRate`)
     x.rate = {
       iSerie: iSerie, niveau: d.niveau, cas: d.cas, base: d.base || null, phrase: cap.texte,
-      boutons: (d.leviers || []).map(function (cle) { return { cle: cle, texte: M.boutonDeRate(cle, d), pris: pris.indexOf(cle) >= 0 }; }),
+      boutons: (d.leviers || []).map(function (cle) { return boutonDeLaReaction(x, e, d, cle, pris); }),
       charge: d.charge || null, garde: d.garde === undefined ? null : d.garde, fourchette: d.fourchette || null, recale: d.recale === true,
       approche: d.approche === true, recalculeReculs: d.recalculeReculs === true,
       faites: d.faites === undefined ? null : d.faites, visees: d.visees === undefined ? null : d.visees,

@@ -491,7 +491,7 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
   const FIGURES = [{ slug: 'fl_jambe', nom: 'Front Lever Une Jambe', dernier: 10, dessous: { slug: 'fl_avance', nom: 'Front Lever Groupé Avancé', seuil: 12 } }];
   function accueil(o) {
     const noeud = document.createElement('div'), ecrits = [];
-    const ctx = { Profil, Moteur: M, Modele: Mo, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => null }, Date,
+    const ctx = { Accueil: require('../../v2/js/accueil.js'), Profil, Moteur: M, Modele: Mo, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => null }, Date,
       seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: true, niveauProfilLu: true, placeRepondue: false, niveauDeLAccueil: () => null, bilanDeLAccueil: () => null, faitEquilibre: null, garde: { active: false },
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' }, routines: [{ exercices: [{ exercise_slug: 'squat' }, { exercise_slug: 'fl_jambe' }] }],
       Routines: { visibles: (r) => r, enService: (r) => r },
@@ -499,12 +499,12 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
       faits: { debutsDesSeances: () => [new Date(Date.now() - (o.jours || 40) * 864e5).toISOString()],
                figuresAReprendre: (c, slugs, depuis) => { ctx.slugsLus = slugs; ctx.depuisLu = depuis; return o.figures === undefined ? FIGURES : o.figures; } },
       corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
-      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, questionsDuJour: () => [], programmeDeLInscriptionAProposer: () => null, programmeAProposer: () => null, questionDuDossier: () => null, pointAMontrerSurLAccueil: () => null, prioriteAProposer: () => null, descentesAProposer: () => null, pointDeLaPrioriteAMontrer: () => null, pisteDuJour: () => null, pisteRepondue: null, equilibres: () => null, contexteDeLAccueil: () => ({}),
+      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, questionsDuJour: () => [], programmeDeLInscriptionAProposer: () => null, programmeAProposer: () => null, questionDuDossier: () => null, pointAMontrerSurLAccueil: () => null, prioriteAProposer: () => null, descentesAProposer: () => null, pointDeLaPrioriteAMontrer: () => null, pisteDuJour: () => null, equilibres: () => null, contexteDeLAccueil: () => ({}),
       afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
     vm.createContext(ctx);
-    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'figuresDuJour', 'accueilDesFigures', 'repondreAuxFigures', 'sousLaNote', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
+    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'figuresDuJour', 'accueilDesFigures', 'repondreAuxFigures', 'cartesDeLAccueil', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
     ctx.rendreCoachDeLAccueil();
     return { noeud, ecrits, ctx };
   }

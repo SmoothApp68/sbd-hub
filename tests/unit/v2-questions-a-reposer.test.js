@@ -228,11 +228,6 @@ describe('le câblage d’`app.js`', () => {
     b.ctx.continuerLesQuestions(true);
     expect(b.ctx.placeRepondue).toBe(true);
   });
-  test('l’ordre de l’accueil : la reprise et les figures, le fait noté, le niveau, le bilan, les questions, puis la piste et les équilibres', () => {
-    const f = extraire('rendreCoachDeLAccueil');
-    const rangs = ['figuresDuJour()', 'if (fait)', 'if (placeRepondue)', 'if (niveau)', 'if (bilan)', 'questionsDuJour()', 'programmeDeLInscriptionAProposer()', 'pisteDuJour()'].map((t) => f.indexOf(t));
-    expect(rangs.every((r, i) => r >= 0 && (i === 0 || r > rangs[i - 1]))).toBe(true);
-  });
   test('⚠️ le Profil : une question sans réponse est vide (elle compte dans « À compléter ») ; « Non précisé » touché en est une', () => {
     const b = bac();
     expect(b.ctx.ligneQuestion('sexe', 'Sexe').valeur).toBeNull();

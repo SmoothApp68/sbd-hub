@@ -54,6 +54,11 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 20/12/2026 — la piste du blo
 - Au bout : deux chiffres, les six semaines d'avant contre l'essai, dans la fourchette de reps du repère (un jour léger qui monte ne cache pas la barre lourde), puis son choix. Un fait, jamais une
   cause : « Je ne sais pas si c'est elle qui a fait bouger la barre. »
 
+## Ce que la proposition a demandé à l'accueil
+
+La proposition suit la réponse sans attendre la prochaine ouverture. La liste des cartes (`2026-12-26-accueil-une-liste.md`) laissait la place vide sous « Noté… Annuler » : elle connaît
+maintenant la SUITE d'une carte. La note porte sa clé (`noterLaReponse`, `suite`), `THAccueil.choisir` ne laisse passer qu'elle, après la reprise et les figures ; elle part avec la note.
+
 ## Ce que l'essai a demandé au journal
 
 Une variante se pose au milieu d'une séance, là où les priorités posent surtout à la fin. Une ligne prise juste après elle perdait son voisin quand la variante partait, et revenait à la fin.

@@ -686,7 +686,7 @@ const NOTIONS = [
     raison: 'aucun écran ne lit le palier brut : les faits passent par `Modele`, les mots du ' +
       'coach par la consigne. La page et Progression l’appelaient chacune à part.' },
   { notion: 'la série de travail (le type, `travail` quand il manque)', pr: 'PR 6',
-    module: 'modele.js', fonction: 'estTravail', lecteurs: ['journal-seances.js', 'seance.js', 'semaine.js', 'plan.js', 'app.js', 'bilan.js', 'faits.js', 'routines.js', 'jeu.js', 'generateur.js', 'reserve.js', 'bilans.js', 'deraille.js', 'objectif.js', 'moteur.js', 'equilibres.js', 'tours.js', 'partage-image.js', 'priorite.js'],
+    module: 'modele.js', fonction: 'estTravail', lecteurs: ['figure.js', 'journal-seances.js', 'seance.js', 'semaine.js', 'plan.js', 'app.js', 'bilan.js', 'faits.js', 'routines.js', 'jeu.js', 'generateur.js', 'reserve.js', 'bilans.js', 'deraille.js', 'objectif.js', 'moteur.js', 'equilibres.js', 'tours.js', 'partage-image.js', 'priorite.js'],
     motif: /\.\s*estTravail\s*\(/g,
     par: ['exercicesFaits', 'tableParReps', 'construireBlocs'],
     interditAilleurs: { motif: /type_serie\s*[!=]==?\s*(['"])travail\1|typeDe\([^()]*\)\s*[!=]==?\s*(['"])travail\2|\|\|\s*(['"])travail\3\s*\)\s*[!=]==?/,
@@ -2176,8 +2176,11 @@ const NOTIONS = [
   { notion: 'la visée d’une série selon son rang (au poids du corps, chaque série a la sienne : 7, 6, 5)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'viseDeLaSerie', lecteurs: ['seance.js'],
     raison: 'Delta du 23/12/2026 : le plan de la consigne et la couverture de la séance lisent la même visée par rang.' },
+  { notion: 'le nombre de reps qui fait une marche tenue', pr: 'correctif 26/12/2026',
+    module: 'moteur.js', fonction: 'seuilDeTenueDeMarche', lecteurs: ['figure.js'],
+    raison: 'Delta du 26/12/2026 : la carte « Passer à la suite » dit le nombre que `marcheTenue` demande, jamais une copie.' },
   { notion: 'la marche tenue (chaque série de travail faite, au moins 2, à au moins max(3, min(5, bas)) reps)', pr: 'correctif 16/11/2026',
-    module: 'moteur.js', fonction: 'marcheTenue', lecteurs: ['faits.js'],
+    module: 'moteur.js', fonction: 'marcheTenue', lecteurs: ['figure.js', 'faits.js'],
     raison: 'MOTEUR §9.17 bis (delta du 16/11/2026) : la carte de fin de séance (`finDeLaMarche`, par le plan) et le générateur ' +
       '(`faits.marchesTenues`) lisent la même tenue, écrite une fois : un essai raté ne fait ni changer la routine ni monter le programme.' },
   { notion: 'la marche suivante d’un exercice d’échelle (`echelle`, `echelle_rang` au catalogue)', pr: '127-U1',
@@ -2653,7 +2656,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js', 'autre-sport.js', 'priorite.js'],
+    lecteurs: ['figure.js', 'moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js', 'autre-sport.js', 'priorite.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '26/12/2026 (« Un autre sport à côté ») : les jours du sport et les noms des séances. 251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
@@ -2805,7 +2808,7 @@ const NOTIONS = [
     raison: 'B : les routines se regroupent par (exercice, rôle) ; le décompte et sa relecture lisent la même définition, par rapport au ' +
       'premier et au dernier exercice de volume (`estFinition`).' },
   { notion: 'la signature de ce qu’un geste a écrit dans une routine (« Annuler » ne touche qu’une routine inchangée)', pr: 'correctif 16/11/2026',
-    module: 'routines.js', fonction: 'signatureDesExercices', lecteurs: ['journal-seances.js', 'app.js', 'priorite.js'],
+    module: 'routines.js', fonction: 'signatureDesExercices', lecteurs: ['figure.js', 'journal-seances.js', 'app.js', 'priorite.js'],
     parAilleurs: { 'app.js': ['ecrireDesRoutines'] },
     raison: 'I219 : « Annuler » réécrivait la routine d’avant même modifiée depuis ailleurs.' },
   // 16/11/2026 — « Le coach te dit » sur l'accueil (I214, I215) : UNE fonction choisit la carte ; l'écran lit.

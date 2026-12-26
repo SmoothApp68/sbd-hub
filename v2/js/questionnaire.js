@@ -327,7 +327,7 @@
       dep_tractions: departDe(p, 'tractions'), dep_pompes: departDe(p, 'pompes'), dep_dips: departDe(p, 'dips'),
       dep_pistol: departDe(p, 'pistol'),
       phase: phaseSaisie(p),
-      priorites: Array.isArray(p.priorites) ? p.priorites.slice() : null,
+      priorites: Profil().choixRepondu(p),
       temps: nul(p.temps_reponse),
       materiel: nul(p.materiel),
       // 190 — le plus petit disque (kg par côté) et la barre de traction (`true`, `false`), `null` : pas dit / « Je ne sais pas ».

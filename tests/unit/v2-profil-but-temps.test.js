@@ -195,7 +195,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       }
     };
     vm.createContext(ctx);
-    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'validerLesPriorites', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'figuresSansJournal', 'prioritesAMontrer', 'validerLesPriorites', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, ecrits, refaits, ouvertures, vues, ouvrir: (cle) => vm.runInContext('ouvrirReponseProfil(' + JSON.stringify(cle) + ')', ctx),
              ecrire: (e) => { ctx.e = e; vm.runInContext('ecrireReponse(e)', ctx); }, rendus: () => rendus };
   }
@@ -309,7 +309,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     const b = bac({ id: 'u1', priorites: null });
     b.ouvrir('priorites');
     const v = b.vues.priorite;
-    expect([v.titre, v.aide, v.pre, v.bloc.etat.liste]).toEqual(['Ma priorité', 'Choisis-en un ou deux, dont un seul exercice.', null, null]);
+    expect([v.titre, v.aide, v.pre, v.bloc.etat.liste]).toEqual(['Ma priorité', 'Choisis-en un ou deux, dont un seul exercice ou une seule figure.', null, null]);
     M.toucher(v.bloc.etat, 'dos');
     v.surAnnuler();
     expect([b.ecrits, b.ctx.ferme]).toEqual([[], 1]);

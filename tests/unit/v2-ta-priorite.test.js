@@ -6,7 +6,7 @@
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
 const fs = require('fs');
 const path = require('path');
-['modele', 'semaine', 'palier', 'periode', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'priorite', 'figure']
+['modele', 'semaine', 'palier', 'periode', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'priorite']
   .forEach((m) => require('../../v2/js/' + m + '.js'));
 const P = window.THPriorite, J = window.THJournalSeances, R = window.THRoutines, Moteur = window.THMoteur;
 const fiche = (slug, equipement, prim, sec, o) => Object.assign({ slug, nom: slug, mesure: 'charge_reps', charge: 'machine', equipement, muscles_primaires: prim, muscles_secondaires: sec, muscles_stabilisateurs: [], mouvement: null, actif: true }, o);
@@ -190,7 +190,7 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
   const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
   const f = (n) => { const m = new RegExp('^  (async )?function ' + n + '\\(', 'm').exec(app); if (!m) throw new Error(n); return app.slice(m.index, app.indexOf('\n  }\n', m.index) + 5).replace(/\n  \/\/[\s\S]*$/, ''); };
   const bac = (o) => {
-    const ctx = Object.assign({ Priorite: P, JournalSeances: J, Moteur, Profil: window.THProfil, Object, Date, Promise, Array, profil: { intention: 'progresser', priorites: [], cartes_semaine: {} }, vu: true, enCours: null,
+    const ctx = Object.assign({ Priorite: P, JournalSeances: J, Moteur, Modele: window.THModele, Profil: window.THProfil, seuilDeLaFigureEnCours: () => ctx.seuilFigure || null, Object, Date, Promise, Array, profil: { intention: 'progresser', priorites: [], cartes_semaine: {} }, vu: true, enCours: null,
       changees: [{}], n: 1, etatRoutines: { code: 'ok' }, premiereLecture: () => false, prioriteEnCours: () => ctx.enCours, faitDesLestees: () => ctx.lestees === true, tractionsAMettre: () => (ctx.rien ? [] : [{}]), nombreDeTractions: () => ctx.n, tractionsVues: () => ctx.vu, meilleurDeTractions: () => ctx.n,
       faitsDeLaPriorite: () => ({}), routinesDuProgramme: () => ({ routines: [] }), reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, journal: [] }, o);
     vm.createContext(ctx);
@@ -241,6 +241,8 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
     expect(lire({ enCours: {} }, '"traction_assistee", null, false')).toBeNull();
     expect(lire({ enCours: {} }, '"tractions", null, true')).toBeNull();
     expect(lire({}, '"tractions", null, false')).toBeNull();
+    // Une figure qui en demande huit : le chemin continue au-delà de six (26/12/2026).
+    expect([lire({ enCours: {}, n: 7 }, '"tractions", null, false'), lire({ seuilFigure: 8, n: 7 }, '"tractions", null, false')]).toEqual([null, { vises: [4, 3] }]);
     expect(lire({ enCours: {}, n: 6 }, '"tractions", null, false')).toBeNull();
     expect(lire({ enCours: {}, n: 4, lestees: true }, '"tractions", null, false')).toBeNull();   // R119-2
   });
@@ -360,7 +362,7 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
     const jouer = (cedees, prio, liste) => {
       let vue, ecrit;
       const ctx = { seance: null, routines: [], Priorite: P, voileOuvert: null, profil: { priorites: prio }, Modele: window.THModele, $: () => null, fermerVoile() {}, ouvrirVoile() {}, jourDuJour: () => '2026-12-25',
-        Routines: { enService: (r) => r }, Profil: { prioritesDe: (p) => p.priorites, PRIORITES_MAX: 2, libelleDePriorite: (c) => c }, prioriteEnCours: () => ({ ops: [], cedees }), musclesEnCours: () => ({}), aDesSeries: () => false, MaPriorite: require('../../v2/js/ma-priorite.js'), musclesQuiChangent: () => ({}), phraseDesManques: () => '',
+        Routines: { enService: (r) => r }, Profil: { choixDe: (p) => p.priorites, champsDuChoix: (l) => ({ priorites: l }), PRIORITES_MAX: 2, libelleDePriorite: (c) => c }, prioriteEnCours: () => ({ ops: [], cedees }), musclesEnCours: () => ({}), aDesSeries: () => false, MaPriorite: require('../../v2/js/ma-priorite.js'), musclesQuiChangent: () => ({}), phraseDesManques: () => '',
         JournalSeances: J, poserLesMuscles: (r, cartes) => ({ routines: r, cartes, manques: [] }), reponsesDesCartes: () => ({}),
         lignesDesSeances: () => [], ecrituresDe: () => [], Rendu: { rendreFeuilleDePriorite: (_, v) => { vue = v; } }, ecrireLaPriorite: (c) => { ecrit = c; } };
       vm.runInNewContext(joints + f + ';ouvrirLArretDeLaPriorite(' + JSON.stringify(liste) + ')', ctx);
@@ -472,12 +474,12 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
         Rendu: { rendreFeuilleDePriorite: (_, v) => { c.vue = v; } }, ecrireLaPriorite: (champs, t, texte, cartes) => { c.ecrit = { champs, muscles: cartes.ta_priorite_muscles, texte }; } };
       c.reponsesDesCartes = () => c.profil.cartes_semaine; c.routinesDuProgramme = () => ({ routines: c.routines }); c.tractionsVues = () => true; c.nombreDeTractions = () => 1; c.meilleurDeTractions = () => 1; c.ouvrirPrioritesProfil = () => {};
       vm.createContext(c);
-      vm.runInContext(['musclesEnCours', 'avecLaReponse', 'finirLaSeanceDAbord', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'phraseDeLaBarre', 'dossierDeLaPriorite', 'musclesQuiChangent', 'poserLesMuscles', 'phraseDesManques', 'plusLongue', 'tempsDeLaPriorite', 'nomsDesSeances', 'rendreLaPrioriteAffichee', 'ouvrirLesMuscles', 'ouvrirLArretDeLaPriorite', 'ouvrirLaPriorite', 'prioritesAvecLesTractions'].map(f2).join('\n'), c);
+      vm.runInContext(['musclesEnCours', 'avecLaReponse', 'finirLaSeanceDAbord', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'figuresSansJournal', 'faitsDeLaFigure', 'prioritesAMontrer', 'phraseDeLaBarre', 'dossierDeLaPriorite', 'musclesQuiChangent', 'poserLesMuscles', 'phraseDesManques', 'plusLongue', 'tempsDeLaPriorite', 'nomsDesSeances', 'rendreLaPrioriteAffichee', 'ouvrirLesMuscles', 'ouvrirLArretDeLaPriorite', 'ouvrirLaPriorite', 'prioritesAvecLesTractions'].map(f2).join('\n'), c);
       return c;
     };
     test('⚠️ DISCRIMINANT R130-1 — arrêter Bras ne propose pas Dos, refusé plus tôt ; « Valider » au Profil, si', () => {
       const c = bac({ bras: true, dos: { non: 'Mon programme' } }, ['bras', 'dos']);
-      vm.runInContext("ouvrirLesMuscles(['dos'], true)", c);
+      vm.runInContext("ouvrirLesMuscles(['dos'], { arret: true })", c);
       expect([c.vue.titre, c.vue.oui]).toEqual(['Bras\u00a0: arrêter la priorité', 'Arrêter']);
       c.vue.surOui();
       expect(c.ecrit.champs.priorites).toEqual(['dos']);

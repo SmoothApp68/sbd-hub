@@ -369,11 +369,12 @@
     });
     liste(voulu.ajouter).forEach(function (z) {
       var siennes = rts.filter(function (r) { return liste(f.programme).indexOf(r.id) >= 0; }), etat = Object.assign({}, c[CARTE_MUSCLES]);
-      var figure = racine.THFigure.estUneFigure(z), rang = J.rangSuivant(c);
+      var figure = Modele().figureAViser(z), rang = J.rangSuivant(c);
       var s = figure ? racine.THFigure.changements(siennes, f.cheminDe(z), Object.assign({}, f, { rang: rang, aidees: racine.THFigure.AIDEES[z] })) : servirUnMuscle(siennes, z, f, rang);
       if (s.manque) { manques.push({ zone: z, cause: s.manque, demande: s.demande }); return; }
       servis.push(z);
-      etat[z] = figure ? { le: f.depuis || f.jour, etapes: s.etapes, fois: s.fois } : { le: f.jour, n: seriesDuMuscle(siennes, z, f.catalogue) };
+      // `f.garde` : ce qu'une figure garde quand elle passe à la suite (son début, d'où elle partait).
+      etat[z] = figure ? Object.assign({ le: f.jour, depart: f.departDe(z) }, f.garde, { etapes: s.etapes, fois: s.fois }, f.quandMeme ? { quandMeme: true } : {}) : { le: f.jour, n: seriesDuMuscle(siennes, z, f.catalogue) };
       c = J.poser(ecrire(c, etat), MUSCLE + z, s.seances.map(function (x) { return x.op; }));
       rts = rts.map(function (r) { var v = s.seances.filter(function (x) { return x.routine_id === r.id; })[0]; return v ? Object.assign({}, r, { exercices: v.voulues }) : r; });
     });
@@ -428,6 +429,8 @@
   // grande des reps ; des reps différentes se disent « 2, 1, 1 ».
   function fois(e) {
     var s = deTravail(e), reps = s.map(function (x) { return x.reps; }).filter(function (r) { return r > 0; });
+    var tenues = s.map(function (x) { return Number(x.duree_s) || 0; });
+    if (s.length && !reps.length && tenues[0] > 0 && tenues.every(function (d) { return d === tenues[0]; })) return s.length + '\u00a0\u00d7\u00a0' + tenues[0] + '\u00a0s';
     if (!s.length || !reps.length) return s.length + (s.length > 1 ? ' séries' : ' série');
     return reps.every(function (r) { return r === reps[0]; }) ? s.length + '\u00a0\u00d7\u00a0' + reps[0] : reps.join(', ');
   }
@@ -572,7 +575,13 @@
     equilibre: 'je n’ajoute rien, le reste de ta semaine n’aurait plus tenu.',
     but: 'avec ton but, je mets en priorité le muscle, pas la barre.',
     debutant: 'au début, tes barres montent déjà à chaque séance, je garde ton choix sans ajouter de série.',
-    absente: 'aucune de tes séances n’en contient. Mets-la d’abord dans une séance.'
+    absente: 'aucune de tes séances n’en contient. Mets-la d’abord dans une séance.',
+    // Une figure.
+    demande: 'je te demande juste après où tu en es.',
+    barre: 'il faut une barre de traction. Tu peux dire que tu en as une dans Profil, «\u00a0Matériel\u00a0».',
+    aide: 'il faut une machine à tractions assistées ou un élastique pour commencer.',
+    seances: 'il faut d’abord une séance du haut du corps dans ton programme.',
+    figure: 'je n’ai pas trouvé d’étape à te proposer.'
   };
   // `manques` : `[{ nom, cause }]`.
   function phraseDesManques(manques) {
@@ -598,7 +607,7 @@
     changements: changements, muscles: muscles, ligneNeuve: ligneNeuve, autant: autant, touche: touche, enTete: enTete, seancesDuChemin: seancesDuChemin, tenirLaDuree: tenirLaDuree, enleverUneSerie: enleverUneSerie, journalDuProgramme: journalDuProgramme,
     prochainEssai: prochainEssai, essaiOuvert: essaiOuvert, essaiRate: essaiRate, descentes: descentes, faitDesDescentes: faitDesDescentes, joursDuChemin: joursDuChemin,
     pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, pointDeLaBarre: pointDeLaBarre, phraseDeLaBarre: phraseDeLaBarre, repsLourdes: repsLourdes, enAttente: enAttente, sansAttente: sansAttente, faitDeLAttente: faitDeLAttente, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,
-    musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,
+    musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, fois: fois, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,
     faitDeLaCarte: faitDeLaCarte, phraseDuTemps: phraseDuTemps, ligneDuProgramme: ligneDuProgramme, etapes: etapes
   };
   racine.THPriorite = api;

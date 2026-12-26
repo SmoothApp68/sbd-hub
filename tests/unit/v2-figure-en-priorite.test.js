@@ -31,7 +31,8 @@ describe('ce qu’une figure met dans les séances', () => {
   test('la base manque : les tractions d’abord, jusqu’au seuil de la figure ; les dips connus ne bloquent pas', () => {
     const v = F.changements(semaine(), chemin('muscle_up', { tractions: { reps: 2 }, dips_torse: { reps: 10 } }), f({ n: 2 }));
     expect([v.manque, v.tractions, v.etapes]).toEqual([null, 5, ['base:tractions:reps', 'dips_barre_droite']]);
-    expect(pose(v)).toEqual([['Haut A', '+tractions 3 × 1', '+traction_assistee 3 × 8', '-tirage_poitrine_poulie 3 × 10'], ['Haut B', '+tractions 3 × 1', '+dips_barre_droite 3 × 3', '+traction_assistee 3 × 8', '-tirage_poitrine_poulie 3 × 12']]);
+    // Douze séries de dos dans la séance A : le rowing en rend une (onze au plus).
+    expect(pose(v)).toEqual([['Haut A', '+tractions 3 × 1', '+traction_assistee 3 × 8', '+rowing_poulie_assis 2 × 10'], ['Haut B', '+tractions 3 × 1', '+dips_barre_droite 3 × 3']]);
   });
   test('⚠️ DISCRIMINANT — sept tractions, front lever (il en faut huit) : le chemin continue au-delà de six', () => {
     const v = F.changements(semaine(), chemin('front_lever', { tractions: { reps: 7 } }), f({ n: 7 }));
@@ -61,13 +62,13 @@ describe('ce qu’une figure met dans les séances', () => {
 });
 
 describe('le même journal que les muscles et les barres', () => {
-  const faits = (o) => Object.assign(f(o), { programme: semaine().map((r) => r.id), dossier: 'P', jour: '2026-12-26', entree: { objectif: 'muscle' }, dosees: [], cheminDe: (cle) => chemin(cle, bases) });
+  const faits = (o) => Object.assign(f(o), { programme: semaine().map((r) => r.id), dossier: 'P', jour: '2026-12-26', entree: { objectif: 'muscle' }, dosees: [], cheminDe: (cle) => chemin(cle, bases), departDe: () => ({ tractions: 8, dips_torse: 10 }) });
   const signature = (rts) => rts.map((r) => R.signatureDesExercices(r.exercices));
   test('⚠️ DISCRIMINANT — une figure et un muscle, arrêtés dans un ordre ou dans l’autre : les séances reviennent à la série près', () => {
     [['muscle_up', 'dos'], ['dos', 'muscle_up']].forEach((ordre) => [0, 1].forEach((premier) => [false, true].forEach((seche) => {
       let m = { routines: semaine(), cartes: {} };
       ordre.forEach((z) => { m = P.muscles(m.routines, m.cartes, { ajouter: [z] }, faits({ seche })); });
-      expect(m.cartes.ta_priorite_muscles.muscle_up).toMatchObject({ le: '2026-12-26', etapes: ['tractions_explosives', 'dips_barre_droite'] });
+      expect(m.cartes.ta_priorite_muscles.muscle_up).toMatchObject({ le: '2026-12-26', etapes: ['tractions_explosives', 'dips_barre_droite'], depart: { tractions: 8, dips_torse: 10 } });
       [ordre[premier], ordre[1 - premier]].forEach((z) => { m = P.muscles(m.routines, m.cartes, { retirer: [z] }, faits({ seche })); });
       expect(signature(m.routines)).toEqual(signature(semaine()));
     })));
@@ -80,11 +81,11 @@ describe('passer à la suite', () => {
   test('⚠️ DISCRIMINANT — une seule bonne séance ne suffit pas, deux oui', () => {
     const c = chemin('muscle_up', passees);
     expect(F.suite(posees, c, f({ tenues: () => 1 }))).toBe(null);
-    expect(F.suite(posees, c, f({ tenues: () => 2 }))).toEqual({ passees: ['tractions_explosives'], etapes: ['tractions_poitrine_barre', 'dips_barre_droite'] });
+    expect(F.suite(posees, c, f({ tenues: () => 2 }))).toEqual({ passees: ['tractions_explosives'], etapes: ['tractions_poitrine_barre', 'dips_barre_droite'], neuves: ['tractions_poitrine_barre'] });
     expect(F.suite(posees, chemin('muscle_up', bases), f({ tenues: () => 5 }))).toBe(null);
   });
   test('la base atteinte : la figure prend le relais tout de suite', () => {
-    expect(F.suite(['base:tractions:reps', 'dips_barre_droite'], chemin('muscle_up', bases), f())).toEqual({ passees: ['base:tractions:reps'], etapes: posees });
-    expect(F.suite(['base:tractions:aide'], chemin('front_lever', { tractions: { reps: 1 } }), f({ n: 1 }))).toEqual({ passees: ['base:tractions:aide'], etapes: ['base:tractions:reps'] });
+    expect(F.suite(['base:tractions:reps', 'dips_barre_droite'], chemin('muscle_up', bases), f())).toEqual({ passees: ['base:tractions:reps'], etapes: posees, neuves: ['tractions_explosives'] });
+    expect(F.suite(['base:tractions:aide'], chemin('front_lever', { tractions: { reps: 1 } }), f({ n: 1 }))).toEqual({ passees: ['base:tractions:aide'], etapes: ['base:tractions:reps'], neuves: ['base:tractions:reps'] });
   });
 });

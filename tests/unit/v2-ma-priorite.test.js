@@ -57,7 +57,7 @@ describe('choisir', () => {
   });
   test('trois anciennes priorités restent ; deux exercices : à la personne de dire lequel', () => {
     const v = etat(['squat_barre', COUCHE, 'dos']);
-    expect([v.liste.length, M.trop(v.liste), net(vue(v).refus)]).toEqual([3, true, 'Un seul exercice à la fois : retires-en un en haut.']);
+    expect([v.liste.length, M.trop(v.liste), net(vue(v).refus)]).toEqual([3, true, 'Un seul exercice ou une seule figure à la fois : retires-en un en haut.']);
     expect(M.trop(M.toucher(v, 'squat_barre').liste)).toBe(false);
   });
   test('« Rien en particulier » est une réponse ; pas répondu n’en est pas une', () => {
@@ -87,7 +87,7 @@ describe('la recherche', () => {
   });
   test('un sport se range à part ; rien trouvé se dit', () => {
     expect(chercher('course à pied').sport).toBe(true);
-    expect(net(chercher('zzzz').vide)).toBe('Je ne trouve pas. Essaie un muscle ou un exercice.');
+    expect(net(chercher('zzzz').vide)).toBe('Je ne trouve pas. Essaie un muscle, un exercice ou une figure.');
   });
 });
 

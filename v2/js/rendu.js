@@ -662,19 +662,14 @@
     return cible;
   }
 
-  // 23/12/2026 (maquette `maquette-muscle-up-deux-colonnes-v2.html`, validée par Aurélien) — LE CHEMIN D'UNE FIGURE dans « Parler au coach » : la conclusion,
-  // ce que montrent les séances, puis le chemin, la figure tout en haut, le tronc, et une colonne par base (tirer, pousser). Tout arrive écrit par `THParler`
-  // (`vue.echelles`), lu par `Modele.ouEnEstPourFigure` : ici, rien ne se calcule.
-  function rendreCheminDeFigure(b, t) {
-    var v = b.echelles, carte = el('div', 'parler-carte parler-echelles');
+  // Le dessin seul, lu aussi par la page « Ma priorité » (26/12/2026).
+  function dessinerLesChemins(chemins, carte) {
     var tuile = function (m, classe) {
       var d = el('div', (classe || 'pf-marche') + (m.etat ? ' pf-' + m.etat : ''), m.nom);
       if (m.sous) d.appendChild(el('small', '', m.sous));
       return d;
     };
-    carte.appendChild(el('p', 'pf-conclusion', v.conclusion.replace(/ :/g, '\u00a0:')));
-    if (v.force) carte.appendChild(el('p', 'parler-sous', v.force));
-    v.chemins.forEach(function (c) {
+    chemins.forEach(function (c) {
       var ch = el('div', 'pf-chemin');
       if (c.titre) ch.appendChild(el('div', 'pf-titre', c.titre));
       if (c.sommet) ch.appendChild(tuile(c.sommet, 'pf-but'));
@@ -701,6 +696,15 @@
       }
       carte.appendChild(ch);
     });
+  }
+  // 23/12/2026 (maquette `maquette-muscle-up-deux-colonnes-v2.html`, validée par Aurélien) — LE CHEMIN D'UNE FIGURE dans « Parler au coach » : la conclusion,
+  // ce que montrent les séances, puis le chemin, la figure tout en haut, le tronc, et une colonne par base (tirer, pousser). Tout arrive écrit par `THParler`
+  // (`vue.echelles`), lu par `Modele.ouEnEstPourFigure` : ici, rien ne se calcule.
+  function rendreCheminDeFigure(b, t) {
+    var v = b.echelles, carte = el('div', 'parler-carte parler-echelles');
+    carte.appendChild(el('p', 'pf-conclusion', v.conclusion.replace(/ :/g, '\u00a0:')));
+    if (v.force) carte.appendChild(el('p', 'parler-sous', v.force));
+    dessinerLesChemins(v.chemins, carte);
     if (v.demande && b.surDire) {
       var f = el('form', 'pf-demande'), champs = {};
       v.demande.champs.forEach(function (c) {
@@ -725,7 +729,7 @@
     if (v.viser && b.surViser) {
       var bv = el('button', 'parler-puce parler-viser');
       bv.type = 'button';
-      bv.appendChild(el('span', '', v.viser.vise ? t.visee : v.viser.libelle));
+      bv.appendChild(el('span', '', v.viser.libelle));
       bv.addEventListener('click', b.surViser);
       carte.appendChild(bv);
     }
@@ -10216,7 +10220,7 @@
     var t = el('span');
     t.appendChild(doc.createTextNode('Ma priorité\u00a0: '));
     t.appendChild(el('b', null, p.nom));
-    t.appendChild(doc.createTextNode(', ' + p.etape));
+    if (p.etape) t.appendChild(doc.createTextNode(', ' + p.etape));
     cible.appendChild(ligneDuCoach(t, p.surOuvrir));
   }
   // 26/12/2026 — « À côté : trail, mercredi et dimanche », sous la priorité du dossier que le coach suit.
@@ -10313,6 +10317,7 @@
         point.appendChild(suite);
         cible.appendChild(point);
       }
+      if (p.chemins) dessinerLesChemins(p.chemins, cible);   // une figure
       if (p.etapes.length) {
         var chemin = el('ol', 'pt-etapes');
         p.etapes.forEach(function (e) {

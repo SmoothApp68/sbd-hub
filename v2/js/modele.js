@@ -2482,6 +2482,8 @@
   function figuresVisables(index) {
     return Object.keys(LIENS_DE_FIGURES).filter(function (f) { return propresDeLaFigure(index, f).length > 0; });
   }
+  // Celle qu'on peut mettre en priorité (26/12/2026) : `Profil.choixDe`, l'écran « Ma priorité » et `THFigure` lisent la même règle.
+  function figureAViser(cle) { return typeof cle === 'string' && Object.prototype.hasOwnProperty.call(LIENS_DE_FIGURES, cle) && LIENS_DE_FIGURES[cle].sansViser !== true; }
   // 23/12/2026 — la voie d'une marche (`exercises.echelle_voie`, v2_183) : `tirer`, `pousser`, ou `null` (le tronc commun, et toute échelle à une seule colonne).
   // La seule lecture de la colonne.
   function voieDe(x) { return echelleDe(x) !== null && (x.echelle_voie === 'tirer' || x.echelle_voie === 'pousser') ? x.echelle_voie : null; }
@@ -5293,7 +5295,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
-    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
+    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, figureAViser: figureAViser, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,

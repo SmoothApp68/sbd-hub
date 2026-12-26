@@ -15,22 +15,25 @@
 
   var TRACTIONS = 'tractions', LIMITE = 8;
   var TITRE = 'Ma priorité';
-  var AIDE = 'Choisis-en un ou deux, dont un seul exercice.';
-  var UN_SEUL = 'Un seul exercice à la fois\u00a0: retires-en un en haut.';
+  var AIDE = 'Choisis-en un ou deux, dont un seul exercice ou une seule figure.';
+  var UN_SEUL = 'Un seul exercice ou une seule figure à la fois\u00a0: retires-en un en haut.';
   var REFUS = 'Deux au plus\u00a0: retires-en un en haut.';
   var INCONNU = 'Je ne sais pas encore le mettre en priorité.';
   var LEUR_MUSCLE = 'Pour ceux-là, je mets leur muscle en priorité.';
-  var RIEN_TROUVE = 'Je ne trouve pas. Essaie un muscle ou un exercice.';
+  var LEUR_FIGURE = 'Pour ceux-là, je mets en priorité le nom de droite.';
+  var RIEN_TROUVE = 'Je ne trouve pas. Essaie un muscle, un exercice ou une figure.';
   // Les autres façons de dire la même chose : la recherche de l'app y tolère une faute, comme sur un nom.
   var SYNONYMES = {
     squat_barre: ['Squat barre', 'Back squat'], developpe_couche_barre: ['Développé couché', 'Bench press'], souleve_de_terre_barre: ['Soulevé de terre', 'Deadlift'],
     developpe_militaire_barre: ['Développé militaire', 'Overhead press'], tractions: ['Pull up'],
     quadriceps: ['Cuisses', 'Jambes', 'Adducteurs'], fessiers_ischios: ['Fesses', 'Jambes', 'Ischio jambiers', 'Cuisses arrière'], mollets: ['Jambes'], dos: ['Grand dorsal', 'Dorsaux', 'Lats'],
-    poitrine: ['Pecs', 'Poitrine'], epaules: ['Deltoïdes'], bras: ['Biceps', 'Triceps'], tronc: ['Abdominaux', 'Ventre', 'Tronc', 'Gainage']
+    poitrine: ['Pecs', 'Poitrine'], epaules: ['Deltoïdes'], bras: ['Biceps', 'Triceps'], tronc: ['Abdominaux', 'Ventre', 'Tronc', 'Gainage'],
+    muscle_up: ['Muscle up barre'], drapeau: ['Human flag', 'Drapeau humain'], planche_street: ['Full planche', 'Planche street'], poirier: ['Handstand', 'Équilibre sur les mains']
   };
   var FAMILLES = {
     exercice: { titre: 'Un exercice', sous: 'Couché, squat, tractions…' },
-    muscle: { titre: 'Un muscle', sous: 'Fessiers, bras, dos…' }
+    muscle: { titre: 'Un muscle', sous: 'Fessiers, bras, dos…' },
+    figure: { titre: 'Une figure', sous: 'Muscle-up, front lever…' }
   };
 
   function estUneBarre(cle) { return contient(Modele().BARRES, cle); }
@@ -69,14 +72,22 @@
     return refus === 'debutant' ? 'Au début, tes barres montent déjà à chaque séance\u00a0: je garde ton choix, sans ajouter de série.'
       : refus === 'seche' ? 'En sèche, je garde tes séries et je n’en ajoute pas.' : null;
   }
+  // `f.figures` : celles qu'on lui propose (`THFigure.proposables`) ; vide : 65 ans et plus, « Me ménager ». Sans barre de traction, c'est dit avant de choisir.
+  function lignesDesFigures(f, etat) {
+    return liste(f.figures).map(function (c) {
+      var tire = Modele().LIENS_DE_FIGURES[c].liens.some(function (l) { return l.voie === 'tirer'; });
+      return Object.assign(ligne(c, f, etat), { sous: tire && f.sansBarreDeTraction ? 'Il faut une barre de traction' : null });
+    });
+  }
   function lignesDeLaFamille(cle, f, etat) {
+    if (cle === 'figure') return lignesDesFigures(f, etat);
     if (cle === 'muscle') return Profil().musclesPrioritaires().map(function (m) { return ligne(m.cle, f, etat); });
     var tous = exercices(f).map(function (c) { return ligne(c, f, etat); });
     return tous.filter(function (l) { return !l.vers; }).concat(tous.filter(function (l) { return !!l.vers; }));   // ceux qui se mettent vraiment en priorité d'abord
   }
   function famille(cle, f, etat) {
     var ouverte = etat.ouvertes[cle] === true, x = FAMILLES[cle];
-    var lignes = ouverte ? lignesDeLaFamille(cle, f, etat) : [], note = !ouverte ? null : cle === 'exercice' ? noteDesBarres(f) : f.phase === 'seche' ? 'En sèche, je garde tes séries et je n’en ajoute pas.' : null;
+    var lignes = ouverte ? lignesDeLaFamille(cle, f, etat) : [], note = !ouverte ? null : cle === 'exercice' ? noteDesBarres(f) : cle === 'figure' ? (f.phase === 'seche' ? 'En sèche, la figure remplace des séries\u00a0: elle n’en ajoute presque pas.' : null) : f.phase === 'seche' ? 'En sèche, je garde tes séries et je n’en ajoute pas.' : null;
     // La note se lit juste avant les lignes dont elle parle.
     return { cle: cle, titre: x.titre, sous: ouverte ? null : x.sous, ouverte: ouverte, note: note, rangDeLaNote: cle === 'exercice' ? lignes.filter(function (l) { return !l.vers && !estUneBarre(l.cle); }).length : 0, lignes: lignes };
   }
@@ -85,7 +96,8 @@
   var nommes = null;   // les priorités, comme des exercices : la même recherche que partout (accents, une faute, noms alternatifs)
   function priorites() {
     if (nommes === null) {
-      var fiches = Profil().EXERCICES_PRIORITAIRES.concat(Profil().musclesPrioritaires()).map(function (x) { return { slug: x.cle, nom: x.libelle }; });
+      var fiches = Profil().EXERCICES_PRIORITAIRES.concat(Profil().musclesPrioritaires()).map(function (x) { return { slug: x.cle, nom: x.libelle }; })
+        .concat(Object.keys(Modele().LIENS_DE_FIGURES).filter(Modele().figureAViser).map(function (c) { return { slug: c, nom: Profil().libelleDePriorite(c) }; }));
       nommes = { fiches: fiches, alias: [].concat.apply([], Object.keys(SYNONYMES).map(function (c) { return SYNONYMES[c].map(function (a) { return { alias: a, slug: c }; }); })) };
     }
     return nommes;
@@ -93,26 +105,30 @@
   // `{ directs, note, autres, inconnu, sport, vide }` ; `null` : rien de tapé.
   function chercher(texte, f, etat) {
     if (!String(texte || '').trim()) return null;
-    var R = racine.THRoutines, p = priorites(), directs = R.chercher(p.fiches, texte, { alias: p.alias }).map(function (e) { return ligne(e.slug, f, etat); });
+    var R = racine.THRoutines, p = priorites(), figures = lignesDesFigures(f, etat);
+    var directs = R.chercher(p.fiches, texte, { alias: p.alias }).map(function (e) { return Modele().figureAViser(e.slug) ? figures.filter(function (l) { return l.cle === e.slug; })[0] : ligne(e.slug, f, etat); }).filter(Boolean);
     var vus = {}, autres = [], inconnus = [];
     directs.forEach(function (l) { vus[l.cle + '|' + l.libelle] = true; });
     R.chercher(f.exercices, texte, { alias: f.alias, faits: f.seances, limite: LIMITE * 2 }).forEach(function (e) {
       var pause = racine.THGenerateur.barreDeLaPause(e.slug), cle = contient(Profil().EXERCICES_PRIORITAIRES.map(function (x) { return x.cle; }), e.slug) ? e.slug : pause;
       if (cle === e.slug) { if (!directs.some(function (l) { return l.libelle === Profil().libelleDePriorite(cle); })) directs.push(ligne(cle, f, etat)); return; }
       if (pause) { var l = ligne(pause, f, etat, e.nom); autres.push(Object.assign(l, { sous: null, vers: l.vers || Profil().libelleDePriorite(pause) })); return; }
+      // Une étape d'une figure mène à la figure ; la figure elle-même est déjà au-dessus.
+      var figure = figures.filter(function (l) { return l.cle === e.echelle; })[0];
+      if (figure) { if (e.slug !== figure.cle) autres.push(Object.assign({}, figure, { libelle: e.nom, sous: null, vers: figure.libelle })); return; }
       var z = zoneDeLExercice(e);
       if (z) autres.push({ cle: z, libelle: e.nom, sous: null, vers: Profil().libelleDePriorite(z), choisi: contient(etat.liste, z) }); else inconnus.push(e.nom);
     });
     autres = autres.slice(0, LIMITE);
     var sport = racine.THAutreSport.lire(texte) !== null && !directs.length;
     var rien = !directs.length && !autres.length;
-    return { directs: directs, note: autres.length ? LEUR_MUSCLE : null, autres: autres, inconnu: rien && inconnus.length && !sport ? { nom: inconnus[0], dit: INCONNU } : null,
+    return { directs: directs, note: !autres.length ? null : autres.some(function (l) { return Modele().figureAViser(l.cle); }) ? LEUR_FIGURE : LEUR_MUSCLE, autres: autres, inconnu: rien && inconnus.length && !sport ? { nom: inconnus[0], dit: INCONNU } : null,
              sport: sport, vide: rien && !inconnus.length && !sport ? RIEN_TROUVE : null };
   }
 
   // ── L'état ───────────────────────────────────────────────────────────────
   // La famille d'un choix s'ouvre d'elle-même. `liste` `null` : pas encore répondu.
-  function familleDe(cle) { return contient(Profil().EXERCICES_PRIORITAIRES.map(function (x) { return x.cle; }), cle) ? 'exercice' : 'muscle'; }
+  function familleDe(cle) { return Modele().figureAViser(cle) ? 'figure' : contient(Profil().EXERCICES_PRIORITAIRES.map(function (x) { return x.cle; }), cle) ? 'exercice' : 'muscle'; }
   function etatDepart(choisies) {
     var ouvertes = {};
     liste(choisies).forEach(function (c) { ouvertes[familleDe(c)] = true; });
@@ -133,13 +149,13 @@
   // « Ma priorité : couché », partout où l'app nomme ce qui est choisi.
   function titre(cles) { return TITRE + (liste(cles).length ? '\u00a0: ' + liste(cles).map(enMinuscule).join(', ') : ''); }
   function enMinuscule(cle) { var n = Profil().libelleDePriorite(cle); return n.charAt(0).toLowerCase() + n.slice(1); }
-  // `f` : `{ objectif, phase, anciennete (ce que lit `Profil.estDebutant`), but: son nom, sansBarre, tractionsFinies, catalogue (indexé), exercices, alias, seances: { slug: nombre },
+  // `f` : `{ objectif, phase, anciennete (ce que lit `Profil.estDebutant`), but: son nom, sansBarre, sansBarreDeTraction, figures: [clés], tractionsFinies, catalogue (indexé), exercices, alias, seances: { slug: nombre },
   // faits: { cle: « 100 kg × 4, 3 séances par semaine » }, frequences: { cle: séances par semaine } }`.
   function vueDe(etat, f) {
     var resultats = chercher(etat.texte, f, etat);
     return { titre: TITRE, aide: AIDE, texte: etat.texte, refus: trop(etat.liste) ? UN_SEUL : etat.refus ? REFUS : null,
              choisis: liste(etat.liste).map(function (c) { return { cle: c, libelle: Profil().libelleDePriorite(c) }; }),
-             resultats: resultats, familles: resultats ? [] : Modele().specialiteDe(f.objectif).famillesDePriorite.filter(function (c) { return !!FAMILLES[c]; }).map(function (c) { return famille(c, f, etat); }),
+             resultats: resultats, familles: resultats ? [] : Modele().specialiteDe(f.objectif).famillesDePriorite.filter(function (c) { return c !== 'figure' || liste(f.figures).length > 0; }).map(function (c) { return famille(c, f, etat); }),
              rien: { libelle: 'Rien en particulier', sous: 'Mon programme reste équilibré', choisi: Array.isArray(etat.liste) && !etat.liste.length } };
   }
   // « 100 kg × 4, 3 séances par semaine » ; `null` : elle n'est pas dans les séances.

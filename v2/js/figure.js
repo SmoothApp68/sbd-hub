@@ -25,9 +25,8 @@
 
   // Celles qu'on propose, dans l'ordre de la maquette. Les anneaux viennent après un premier muscle-up ; le grand écart est de la souplesse (`sansViser`).
   function proposables(index, faite) {
-    return Modele().figuresVisables(index).filter(function (f) { return !Modele().LIENS_DE_FIGURES[f].sansViser && (f !== ANNEAUX || faite(SOMMET)); });
+    return Modele().figuresVisables(index).filter(function (f) { return Modele().figureAViser(f) && (f !== ANNEAUX || faite(SOMMET)); });
   }
-  function estUneFigure(cle) { return typeof cle === 'string' && Object.prototype.hasOwnProperty.call(Modele().LIENS_DE_FIGURES, cle); }
   function nom(cle) { return Modele().LIENS_DE_FIGURES[cle].nom; }
 
   // ── La recette ───────────────────────────────────────────────────────────
@@ -43,17 +42,19 @@
     if (!chemin.etapes.length) return chemin.sommet ? [{ slug: chemin.sommet.slug, colonne: null, socle: false, connu: true }] : [];
     return chemin.etapes[0].colonne === null ? chemin.etapes.slice(0, 1) : chemin.etapes;
   }
-  // `f.quandMeme` : la base manque et la personne commence avec de l'aide : la version aidée ou en descente, jamais le geste complet.
+  // `f.quandMeme` : la base manque et la personne commence quand même : la version aidée ou en descente, sinon la plus facile du chemin ; jamais le geste complet. `null` : rien à proposer.
   function versionAidee(chemin, f) {
-    var tronc = liste(f.aidees).filter(f.possible);
-    return tronc.length ? [{ slug: tronc[0], colonne: null, socle: false, connu: true }] : null;
+    var slug = liste(f.aidees).filter(f.possible)[0] || (chemin.tronc.length > 1 && f.possible(chemin.tronc[0].marches[0].slug) ? chemin.tronc[0].marches[0].slug : null);
+    return slug ? [{ slug: slug, colonne: null, socle: false, connu: true }] : null;
   }
+  function baseManquante(chemin) { return chemin.colonnes.filter(function (c) { return !c.socle.acquise; }); }
   function recette(chemin, f) {
     if (!chemin) return { manque: 'figure' };
     if (chemin.colonnes.some(function (c) { return c.voie === 'tirer'; }) && f.barre === false) return { manque: 'barre' };
     var inconnues = chemin.colonnes.filter(function (c) { return !c.socle.connu && !!c.socle.depart; });
     if (inconnues.length) return { manque: 'demande', demande: inconnues.map(function (c) { return { cle: c.socle.depart, titre: c.titre, seuil: c.socle.seuil }; }) };
-    var etapes = (f.quandMeme && versionAidee(chemin, f)) || etapesDe(chemin), lignes = [], tractions = null;
+    var manquante = baseManquante(chemin), aidee = manquante.length ? versionAidee(chemin, f) : null;
+    var etapes = (f.quandMeme && aidee) || etapesDe(chemin), lignes = [], tractions = null;
     etapes.forEach(function (e) {
       var s = e.socle ? chemin.colonnes[e.colonne].socle : null, voie = voieDe(e, chemin);
       if (s && s.echelle === 'tractions') { tractions = s.seuil; return; }
@@ -65,7 +66,7 @@
       else lignes.push({ slug: e.slug, voie: voie, reps: REPS, zone: s ? null : 'lourd' });
     });
     if (!lignes.length && tractions === null) return { manque: 'materiel' };
-    return { manque: null, lignes: lignes, tractions: tractions, etapes: etapes.map(function (e) { return cleDe(e, chemin, f); }), base: etapes.some(function (e) { return e.socle; }) };
+    return { manque: null, lignes: lignes, tractions: tractions, etapes: etapes.map(function (e) { return cleDe(e, chemin, f); }), base: etapes.some(function (e) { return e.socle; }), aidee: aidee !== null };
   }
 
   // ── Dans les séances ─────────────────────────────────────────────────────
@@ -142,12 +143,75 @@
   function suite(etapes, chemin, f) {
     var rec = recette(chemin, f);
     if (rec.manque || !liste(etapes).length) return null;
+    // Commencée sans la base : tant qu'elle manque, rien ne change ; là, le chemin ordinaire prend la suite.
+    if (f.quandMeme) return baseManquante(chemin).length ? null : { passees: ['base'], etapes: rec.etapes, neuves: rec.etapes };
     var passees = etapes.filter(function (e) { return !contient(rec.etapes, e); });
     if (!passees.length || !passees.every(function (e) { return e.indexOf('base:') === 0 || f.tenues(e) >= SEANCES_TENUES; })) return null;
-    return { passees: passees, etapes: rec.etapes };
+    return { passees: passees, etapes: rec.etapes, neuves: rec.etapes.filter(function (e) { return !contient(etapes, e); }) };
   }
 
-  var api = { SERIES: SERIES, REPS: REPS, SECONDES: SECONDES, SEANCES_TENUES: SEANCES_TENUES, AIDEES: AIDEES, proposables: proposables, estUneFigure: estUneFigure, nom: nom, recette: recette, changements: changements, suite: suite };
+  // Combien de séances ont tenu cette étape : son seuil en secondes, ou les reps d'une marche acquise (`Moteur.marcheTenue`). `groupes` : ses séances.
+  function tenues(groupes, fiche) {
+    var seuil = fiche && fiche.mesure === 'temps' ? Modele().seuilDeLaMarche(fiche) : null;
+    return liste(groupes).filter(function (g) {
+      return fiche && fiche.mesure === 'temps' ? deTravail(g).some(function (s) { return Number(s.duree_s) >= (seuil || SECONDES); }) : racine.THMoteur.marcheTenue({ series: g.series, bas: null });
+    }).length;
+  }
+  // Les exercices de la figure, pour compter ses séances : ses marches, et la base tant qu'elle se travaille.
+  function exercicesDe(chemin, etapes) {
+    var l = [];
+    chemin.colonnes.forEach(function (c) {
+      if (liste(etapes).some(function (e) { return e.indexOf('base:' + c.socle.echelle + ':') === 0; })) l = l.concat(c.socle.slug, c.socle.dessous ? c.socle.dessous.slug : [], c.socle.echelle === 'tractions' ? Priorite().AIDES : []);
+      l = l.concat(c.marches.map(function (m) { return m.slug; }));
+    });
+    chemin.tronc.forEach(function (r) { r.marches.forEach(function (m) { l.push(m.slug); }); });
+    return l.concat(liste(etapes).filter(function (e) { return e.indexOf('base') !== 0; })).filter(function (s, i, t) { return t.indexOf(s) === i; });
+  }
+  // Le seuil que ses tractions doivent atteindre, ou `null` : elles ne sont pas l'étape du moment.
+  function seuilDesTractions(cle, etapes) {
+    if (!liste(etapes).some(function (e) { return e.indexOf('base:tractions:') === 0; })) return null;
+    var l = Modele().LIENS_DE_FIGURES[cle].liens.filter(function (x) { return x.echelle === 'tractions'; })[0];
+    return l ? l.repere.n : null;
+  }
+
+  // ── Les mots ─────────────────────────────────────────────────────────────
+  function bas(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+  function mon(cle) { return Modele().LIENS_DE_FIGURES[cle].le.replace(/^le /, 'mon ').replace(/^la /, 'ma '); }
+  function ton(cle) { return mon(cle).replace(/^m/, 't'); }
+  // La tête de l'avant / après : où elle en est, et par quoi on commence. Les nombres sont des repères de coachs (« environ »).
+  function phraseDuDepart(chemin) {
+    var M = Modele(), manquent = baseManquante(chemin), nom = function (c) { return bas(c.titre); };
+    var fait = function (c) { return c.socle.reps + ' ' + (c.socle.reps === 1 ? nom(c).replace(/s$/, '') : nom(c)); };
+    var connues = (manquent.length ? manquent : chemin.colonnes).filter(function (c) { return c.socle.reps > 0; }), tu = connues.length ? 'Tu fais ' + M.enumerer(connues.map(fait)) : null;
+    if (!chemin.colonnes.length) return null;
+    if (!manquent.length) return (connues.length === chemin.colonnes.length ? tu : 'Tu as la base') + '\u00a0: tu peux commencer.';
+    var faut = manquent.length === 1 && tu ? 'Il en faut environ ' + manquent[0].socle.seuil : 'Il faut environ ' + M.enumerer(manquent.map(function (c) { return c.socle.seuil + ' ' + nom(c); })) + ' d’affilée';
+    return (tu ? tu + ' d’affilée. ' : '') + faut + ' pour commencer\u00a0: je travaille d’abord ' + M.enumerer(manquent.map(function (c) { return 'tes ' + nom(c); })) + '.';
+  }
+  function nomDeLEtape(cle, cat) { return cat[cle] ? cat[cle].nom.toLowerCase() : null; }
+  // La carte de l'accueil : ce qui est passé, puis la suite. `s` : `suite(…)`.
+  function faitDeLaSuite(cle, s, chemin, cat) {
+    var M = Modele(), neuves = s.neuves.filter(function (e) { return e.indexOf('base:') !== 0; }).map(function (e) { return nomDeLEtape(e, cat); }).filter(Boolean);
+    var base = s.passees.filter(function (e) { return e.indexOf('base') === 0; }), tenues = s.passees.filter(function (e) { return e.indexOf('base') !== 0; });
+    var faits = [];
+    if (base.length) {
+      var cols = chemin.colonnes.filter(function (c) { return base.indexOf('base') >= 0 || base.some(function (e) { return e.indexOf('base:' + c.socle.echelle + ':') === 0; }); }).filter(function (c) { return c.socle.reps > 0; });
+      if (cols.length) faits.push('Tu fais ' + M.enumerer(cols.map(function (c) { return c.socle.reps + ' ' + bas(c.titre); })) + ' d’affilée.');
+    }
+    tenues.forEach(function (e) {
+      var x = cat[e], seuil = x && x.mesure === 'temps' ? M.seuilDeLaMarche(x) : null;
+      if (x) faits.push(x.nom + '\u00a0: ' + (x.mesure === 'temps' ? (seuil || SECONDES) + ' secondes tenues' : racine.THMoteur.seuilDeTenueDeMarche(null) + ' reps à chaque série') + ', sur deux séances.');
+    });
+    return faits.join(' ') + ' La suite pour ' + ton(cle) + '\u00a0: ' + (neuves.length ? M.enumerer(neuves) : 'tes ' + M.enumerer(chemin.colonnes.filter(function (c) { return s.neuves.some(function (e) { return e.indexOf('base:' + c.socle.echelle + ':') === 0; }); }).map(function (c) { return bas(c.titre); }))) + '.';
+  }
+  // Le point des 8 semaines. `c` : `{ reussie, faits: [« tractions d'affilée : 8, puis 9 »], seances }`.
+  function pointDeLaFigure(cle, c, semaines) {
+    if (c.reussie) return 'C’est fait\u00a0: ' + ton(cle) + ' est là' + (c.date ? ', depuis le ' + c.date : '') + '.';
+    return semaines + ' semaines avec ' + ton(cle) + ' en priorité\u00a0: ' + (c.faits.length ? c.faits.join(', ') : c.seances + ' séances faites, et tu travailles toujours la même étape') + '.';
+  }
+
+  var api = { tenues: tenues, exercicesDe: exercicesDe, seuilDesTractions: seuilDesTractions, mon: mon, ton: ton, phraseDuDepart: phraseDuDepart, faitDeLaSuite: faitDeLaSuite, pointDeLaFigure: pointDeLaFigure,
+    SERIES: SERIES, REPS: REPS, SECONDES: SECONDES, SEANCES_TENUES: SEANCES_TENUES, AIDEES: AIDEES, proposables: proposables, nom: nom, recette: recette, changements: changements, suite: suite };
   racine.THFigure = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -460,7 +460,7 @@
           lignes: premier.map(function (x) { return { n: x.nom + ' · ' + x.type, v: x.mesure + ', ' + x.jour }; }),
           txt: phr }));
     }
-    // charge : le premier exercice de l'ordre de la période qui a progressé (barre, machine, poids du corps).
+    // charge : `bilan.charge` choisit l'exercice (une priorité, la barre qui a le plus progressé, sinon le premier qui a progressé).
     var cg = b.charge;
     if (cg) {
       var corps = cg.variante === 'corps', salle = vue.salleCharge || null;

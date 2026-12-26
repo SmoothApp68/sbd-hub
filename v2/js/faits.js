@@ -2672,12 +2672,17 @@
       seances.sort(function (a, b) { return a.jour < b.jour ? -1 : (a.jour > b.jour ? 1 : 0); });
       var index = c.catalogue() || {};
       var auj = Moteur.jourCivil(aujourdhui);
+      var ordre = o.avecOrdre ? ordreDeLaPeriode(c, periode, o.priorites) : [];
       return {
         periode: periode,
         aujourdhui: auj,
         compte: o.compte || '',   // le tirage stable de l'objet des tonnes (par compte et par période)
         // BILANS-V2 §1.1 : l'ordre des exercices de la période (les priorités du profil d'abord), lu par `avance` et `charge`.
-        ordre: o.avecOrdre ? ordreDeLaPeriode(c, periode, o.priorites) : [],
+        ordre: ordre,
+        // la barre de l'année (`bilan.charge`) : une priorité d'abord, puis un gros mouvement, jamais un curl
+        priorites: o.priorites || [], grosMouvements: ordre.filter(function (slug) {
+          var x = index[slug]; return !Moteur.estIsolation({ prim: x.muscles_primaires, sec: x.muscles_secondaires, stab: x.muscles_stabilisateurs });
+        }),
         // BILANS-V2 delta §3 — le nombre de records du mois (`recordsDuMois`, la seule fonction) : l'un des écrans de contenu du plancher.
         nRecords: o.avecOrdre && periode.type === 'mois' ? recordsDuMois(c, periode.cle).length : 0,
         seances: seances,

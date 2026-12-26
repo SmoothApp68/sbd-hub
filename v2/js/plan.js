@@ -3472,7 +3472,7 @@
                 texte: null, annuler: null, repli: null, fin: null };
     if (!faites.length) {
       var cE = cat[exo.exercise_slug];
-      out.texte = em.secondes === true ? Tenues().phraseEssai({ duree: x.tenir ? x.tenir.vises[0] : Tenues().DEPART_S, nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart }) : M.phraseEssaiDeMarche({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart, charge: em.dessous === true && !!cE && cE.mesure === 'charge_reps' });
+      out.texte = em.secondes === true ? Tenues().phraseEssai({ faites: faitesDepart, nomDepart: nomDepart }) : M.phraseEssaiDeMarche({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart, charge: em.dessous === true && !!cE && cE.mesure === 'charge_reps' });
       out.annuler = M.ANNULER_ESSAI_MARCHE;
     }
     // Vers une version plus facile, aucun repli : le départ est à 0 rep, y revenir ne donnerait rien.
@@ -3504,7 +3504,7 @@
     var blocs = jour ? M.exercicesEnBloc((e.programme && e.programme.blocs) || [], jour) : {};
     out.enBloc = !!(blocs[em.depart] || blocs[exo.exercise_slug]); out.dessous = false; out.manuelle = fm.manuelle === true; out.secondes = true;
     var r = T.repli({ series: faites, repondu: !!em.repli });
-    if (r) out.repli = { duree: r.duree, texte: T.phraseRepli({ nom: nom, duree: r.duree, nomDepart: nomDepart }), remettre: M.remettreDepart(nomDepart), continuer: M.CONTINUER_MARCHE };
+    if (r) out.repli = { duree: r.duree, texte: T.phraseRepli({ slug: exo.exercise_slug, duree: r.duree }), remettre: T.revenir(nomDepart), continuer: M.CONTINUER_MARCHE };
     var f = em.repli === 'remis' ? null : T.fin({ faites: faites, manuelle: out.manuelle, enBloc: out.enBloc });
     if (f) out.fin = { durees: f.durees, routine: fm.routine || '', oui: M.ouiFinDeMarche(fm.routine || ''), non: M.JUSTE_AUJOURDHUI_MARCHE,
       texte: T.phraseFin({ nom: nom, durees: f.durees, nomDepart: nomDepart, routine: fm.routine || '' }) };

@@ -14,12 +14,13 @@
   var PAS_S = 5;            // la visée monte d'au plus un pas au-dessus de la moyenne tenue
   var COUPURE_J = 28;       // après une coupure, une séance d'avant ne compte plus pour « deux de suite »
   var SERIES_ESSAI = 2;
-  var REPERE = ' C\'est un repère de coachs, pas une règle prouvée.';
+  var REPERE = ' C’est un repère de coachs, pas une règle prouvée.';
   var VOIR = 'Voir comment faire';
   // Ce que chaque version change, en mots : le nom court du bouton, la phrase de la carte, le repère dessiné sur l'image, et les aides sous la fiche.
   var VERSIONS = {
     gainage_coudes_en_avant: {
       court: 'Coudes en Avant', change: 'Même gainage, coudes avancés sous ton nez\u00a0: bien plus dur.', repere: { texte: 'coudes sous le nez', x: 20 },   // x : la place du coude sur l'image, en % de sa largeur
+      moins: 'Avance les coudes de moitié.',
       aides: [{ titre: 'Trop dur\u00a0?', texte: 'Avance les coudes de moitié.' },
               { titre: 'Bien fait\u00a0?', texte: 'Filme-toi de côté\u00a0: dès que le bas du dos se creuse, la série est finie.' }]
     }
@@ -80,13 +81,13 @@
   function titre(d) { return secondes(d.vises[0], cite('tenue_visee')) + (d.tenue ? ' ou plus' : ' par série'); }
   // La ligne grise, ou `null`. La carte, quand elle est là, le dit déjà : le plan ne pose alors pas la ligne.
   function dit(d) {
-    if (d.premiere) return 'Première fois ici. Tiens plus si ' + (d.cote ? 'tes hanches restent hautes.' : 'ton dos reste plat.');
-    if (d.ouvre && !d.acquise) return 'À ' + secondes(d.seuil, regle()) + ' ' + surTesSeries(d.n) + (d.franc ? '' : ', deux séances de suite') + ', je te propose plus dur.';
+    if (d.premiere) return 'Première fois ici. Tiens plus longtemps si ' + (d.cote ? 'tes hanches restent hautes.' : 'ton dos reste plat.');
+    if (d.ouvre && !d.acquise) return Modele().nombre(d.n, undefined, cite('series')) + ' × ' + secondes(d.seuil, regle()) + (d.franc ? '' : ', deux séances de suite') + '\u00a0: je te propose plus dur.';
     return null;
   }
   function pourquoi(d) {
     var limite = 'Au-delà de ' + secondes(d.seuil, regle()) + ', les coachs préfèrent une version plus dure à une tenue plus longue.' + REPERE;
-    if (d.premiere) return 'Une tenue courte et bien droite d\'abord. Je partirai ensuite de ce que tu auras tenu.';
+    if (d.premiere) return 'Une tenue courte et bien droite d’abord. Je partirai ensuite de ce que tu auras tenu.';
     var avant = 'La dernière fois' + '\u00a0: ' + Modele().enumerer(d.dernieres.map(function (v) { return secondes(v, cite('tenue_derniere')); })) + '. ';
     if (d.tenue) return avant + 'Tu refais au moins pareil. ' + limite;
     if (d.coupure) return avant + 'Je repars de ta tenue la plus courte, ' + secondes(d.seuil, regle()) + ' au plus. ' + limite;
@@ -107,7 +108,7 @@
   }
   function carteDetail(c) {
     var v = version(c.cible);
-    return (v ? v.change : 'La suivante\u00a0: ' + c.nom + '.') + ' Tu tiendras moins longtemps, c\'est normal.';
+    return (v ? v.change : 'La suivante\u00a0: ' + c.nom + '.') + ' Tu tiendras moins longtemps, c’est normal.';
   }
   function boutons(c) {
     var v = version(c.cible);
@@ -131,12 +132,13 @@
   }
   function phraseEssai(e) {
     var f = nombre(e.faites);
-    return 'C\'est fait\u00a0: ' + e.nom + ', ' + Modele().nombre(e.n) + (e.n > 1 ? ' séries' : ' série') + ' de ' + secondes(e.duree) + ' pour commencer.' +
-      (f === 1 ? ' Ta série de ' + e.nomDepart + ' déjà faite reste notée.' : f > 1 ? ' Tes ' + Modele().nombre(f) + ' séries de ' + e.nomDepart + ' déjà faites restent notées.' : '');
+    return e.nomDepart + ' remplacé pour aujourd’hui.' + (f === 1 ? ' Ta série déjà faite reste notée.' : f > 1 ? ' Tes ' + Modele().nombre(f) + ' séries déjà faites restent notées.' : '');
   }
-  function phraseRepli(e) { return e.nom + '\u00a0: ' + secondes(e.duree) + '. Pour la suite, je remets ' + e.nomDepart + '.'; }
+  // Une tenue courte ne remet rien toute seule : d'abord la même version en moins dur, quand elle existe ; revenir est un geste.
+  function phraseRepli(e) { var v = version(e.slug); return secondes(e.duree) + ', c’est court.' + (v && v.moins ? ' ' + v.moins : ''); }
+  function revenir(nomDepart) { return 'Revenir au ' + nomDepart; }
   function phraseFin(e) {
-    return e.nom + '\u00a0: ' + Modele().enumerer(e.durees.map(function (v) { return secondes(v); })) + ' aujourd\'hui. Je la mets à la place de ' + e.nomDepart + ' dans ' + e.routine + '\u00a0?';
+    return e.nom + '\u00a0: ' + Modele().enumerer(e.durees.map(function (v) { return secondes(v); })) + ' aujourd’hui. Je le mets à la place de ' + e.nomDepart + ' dans ' + e.routine + '\u00a0?';
   }
 
   // Les aides sous les étapes de la fiche (`[{ titre, texte }]`), jamais dans la liste numérotée.
@@ -146,7 +148,7 @@
     DEPART_S: DEPART_S, PAS_S: PAS_S, COUPURE_J: COUPURE_J,
     duJour: duJour, plusDurDOffice: plusDurDOffice, titre: titre, dit: dit, pourquoi: pourquoi,
     carteDecidee: carteDecidee, carteTitre: carteTitre, carteDetail: carteDetail, boutons: boutons,
-    repli: repli, fin: fin, phraseEssai: phraseEssai, phraseRepli: phraseRepli, phraseFin: phraseFin, aides: aides
+    repli: repli, fin: fin, phraseEssai: phraseEssai, phraseRepli: phraseRepli, revenir: revenir, phraseFin: phraseFin, aides: aides
   };
   racine.THTenues = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

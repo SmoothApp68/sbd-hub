@@ -5898,16 +5898,16 @@
   // tant qu'aucune série n'est faite ; puis, une fois, le repli « Remettre <départ> » / « Continuer ». Le texte vient du plan.
   function propositionDEssaiDeMarche(em, iExo, vue) {
     if (em.repli) {
+      // en reps, revenir est le conseil ; pour une tenue, la phrase conseille de continuer en moins dur : le geste conseillé est le plein, le premier.
+      var remettre = { texte: em.repli.remettre, classe: 'pme-remettre', secondaire: em.secondes === true, surClic: function () { vue.surEssaiMarche(iExo, 'remettre'); } };
+      var continuer = { texte: em.repli.continuer, classe: 'pme-continuer', secondaire: em.secondes !== true, surClic: function () { vue.surEssaiMarche(iExo, 'continuer'); } };
       return propositionDExercice({
         classe: 'proposition-marche-essai proposition-marche-repli', texte: em.repli.texte,
-        gestes: [
-          { texte: em.repli.remettre, classe: 'pme-remettre', surClic: function () { vue.surEssaiMarche(iExo, 'remettre'); } },
-          { texte: em.repli.continuer, classe: 'pme-continuer', secondaire: true, surClic: function () { vue.surEssaiMarche(iExo, 'continuer'); } }
-        ]
+        gestes: em.secondes ? [continuer, remettre] : [remettre, continuer]
       }, iExo);
     }
     return propositionDExercice({
-      classe: 'proposition-marche-essai', texte: em.texte,
+      classe: 'proposition-marche-essai' + (em.secondes ? ' en-ligne' : ''), texte: em.texte,
       gestes: em.annuler ? [{ texte: em.annuler, classe: 'pme-annuler', secondaire: true, surClic: function () { vue.surEssaiMarche(iExo, 'annuler'); } }] : []
     }, iExo);
   }

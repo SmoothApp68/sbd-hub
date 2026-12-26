@@ -72,9 +72,9 @@ describe('ce que le coach demande', () => {
     expect(Te.plusDurDOffice({ premierRang: false, plus65: false, protegee: false })).toBe(true);
   });
   test('ce qui n’est pas ouvert n’est pas promis ; la convention est dite comme telle', () => {
-    expect(sp(Te.dit(jour(passees([4, 20, 18, 15]))))).toBe('À 30 s sur tes 3 séries, deux séances de suite, je te propose plus dur.');
+    expect(sp(Te.dit(jour(passees([4, 20, 18, 15]))))).toBe('3 × 30 s, deux séances de suite : je te propose plus dur.');
     expect(Te.dit(jour(passees([4, 20, 18, 15]), { ouvre: false }))).toBeNull();
-    expect(sp(Te.dit(jour([], { cote: true })))).toBe('Première fois ici. Tiens plus si tes hanches restent hautes.');
+    expect(sp(Te.dit(jour([], { cote: true })))).toBe('Première fois ici. Tiens plus longtemps si tes hanches restent hautes.');
     expect(sp(Te.pourquoi(jour(passees([4, 45, 40, 35]))))).toContain('un repère de coachs, pas une règle prouvée');
   });
 });
@@ -113,7 +113,7 @@ describe('dans le plan (I325)', () => {
     expect(x.tenir.dit).toBeNull();
     expect(x.lignes.map((l) => l.prerempli.duree_s)).toEqual([45, 40, 35]);
     expect(sp(x.carteMarche.titre)).toBe('30 s sur tes 3 séries, deux séances de suite.');
-    expect(sp(x.carteMarche.detail)).toBe('Même gainage, coudes avancés sous ton nez : bien plus dur. Tu tiendras moins longtemps, c\'est normal.');
+    expect(sp(x.carteMarche.detail)).toBe('Même gainage, coudes avancés sous ton nez : bien plus dur. Tu tiendras moins longtemps, c’est normal.');
     expect(x.carteMarche).toMatchObject({ oui: 'Essayer Coudes en Avant', non: 'Rester au Gainage', voir: 'Voir comment faire', cible: 'gainage_coudes_en_avant', tenue: true });
     expect(erreurs(p, e)).toEqual([]);
   });
@@ -160,22 +160,22 @@ describe('l’essai, à la place des séries restantes', () => {
     expect(se.exercices[0].exercise_slug).toBe('gainage_coudes_en_avant');
     const { e, p } = planDe(se), x = p.exercices[0];
     expect(x.tenir.vises).toEqual([10, 10, 10]);
-    expect(sp(x.essaiMarche.texte)).toBe('C\'est fait : Gainage Coudes en Avant, 3 séries de 10 s pour commencer.');
+    expect(sp(x.essaiMarche.texte)).toBe('Gainage remplacé pour aujourd’hui.');
     expect(erreurs(p, e)).toEqual([]);
   });
-  test('la version plus dure déjà faite il y a longtemps : la phrase dit la durée demandée', () => {
+  test('la version plus dure déjà faite il y a longtemps : on repart de la plus courte', () => {
     const se = essai(), e = entrees(se, 'gainage_coudes_en_avant', passees([40, 25, 22, 20])), x = T.planDeSeance(e).exercices[0];
     expect(x.tenir.vises).toEqual([20, 20, 20]);
-    expect(sp(x.essaiMarche.texte)).toContain('3 séries de 20 s pour commencer');
+    expect(sp(x.tenir.titre)).toBe('20 s par série');
   });
-  test('8 s à la première : remettre le gainage se propose', () => {
+  test('8 s à la première : la même version en moins dur d’abord, revenir est un geste', () => {
     const { e, p } = planDe(tenir(essai(), 0, 8));
-    expect(sp(p.exercices[0].essaiMarche.repli.texte)).toBe('Gainage Coudes en Avant : 8 s. Pour la suite, je remets Gainage.');
+    expect(sp(p.exercices[0].essaiMarche.repli.texte)).toBe('8 s, c’est court. Avance les coudes de moitié.');
     expect(erreurs(p, e)).toEqual([]);
   });
   test('tenue partout, routine de la personne : la fin demande avant de changer la routine', () => {
     const { e, p } = planDe(tenir(tenir(tenir(essai(), 0, 14), 1, 12), 2, 11));
-    expect(sp(p.exercices[0].essaiMarche.fin.texte)).toBe('Gainage Coudes en Avant : 14 s, 12 s et 11 s aujourd\'hui. Je la mets à la place de Gainage dans Dos ?');
+    expect(sp(p.exercices[0].essaiMarche.fin.texte)).toBe('Gainage Coudes en Avant : 14 s, 12 s et 11 s aujourd’hui. Je le mets à la place de Gainage dans Dos ?');
     expect(erreurs(p, e)).toEqual([]);
   });
 });

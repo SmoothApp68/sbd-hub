@@ -18,7 +18,7 @@ Une échelle dont toutes les marches sont en secondes ET de nature « force » (
 - **Première fois** : la durée de la routine ; 10 s si la version d'en dessous est déjà faite, ou pour un essai.
 - **Après plus de 28 jours** : la plus courte des dernières tenues, au multiple de 5 s du dessous, seuil au plus.
 - **La carte « plus dur »** : deux séances de suite (Franc : une), à 28 jours d'écart au plus, chacune avec au moins deux séries et toutes au seuil. Le nombre de séries prévu aujourd'hui ne juge pas une séance passée : « + Série » n'efface rien. Elle montre l'image, le repère qui change et la fiche.
-- **L'essai** : la même place que « Essayer la marche ». Première tenue sous 10 s : remettre le gainage est proposé une fois. À la fin, au moins deux tenues de 10 s ou plus : « Je la mets à la place… ? », sur une routine de la personne.
+- **L'essai** : la même place que « Essayer la marche ». Première tenue sous 10 s : « Avance les coudes de moitié », avec « Revenir au Gainage » (une fois ; rien ne revient en arrière tout seul). À la fin, au moins deux tenues de 10 s ou plus : « Je le mets à la place… ? », sur une routine de la personne.
 - **D'office** : jamais à 65 ans et plus ; débutant et but Forme, seulement depuis la version facile vers le gainage. La page de l'exercice montre l'échelle entière à tous.
 - **Silences** : ceux des figures (entretien, exercice sans coach, correction d'une séance), et la semaine allégée.
 

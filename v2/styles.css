@@ -1521,6 +1521,10 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .marche-image.avec-repere img{object-fit:cover;object-position:50% 52%}
 .marche-repere{position:absolute;top:10px;bottom:24px;border-left:2px dashed var(--accent);color:var(--accent);font-size:13px;line-height:1}
 .marche-repere b{position:absolute;top:calc(100% + 5px);left:-6px;white-space:nowrap;font-weight:600}
+.proposition-marche-essai.en-ligne{display:flex;align-items:center;gap:10px}
+.proposition-marche-essai.en-ligne .pc-texte{flex:1}
+.proposition-marche-essai.en-ligne .pc-gestes.pc-choix{margin:0}
+.proposition-marche-essai.en-ligne .pc-gestes button{width:auto}
 .etape-aide{margin:var(--e3) 0 0;font-size:14px;line-height:1.5;color:var(--texte-2)}
 .etape-aide b{color:var(--texte)}
 /* §9.17 (50-1) — la carte du lest : le même composant, le titre dit la chose. */

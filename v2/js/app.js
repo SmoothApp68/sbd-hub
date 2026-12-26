@@ -17834,8 +17834,10 @@
   function ouvrirPourquoi(slug, section) {
     var pq = pourquoiDe(slug);
     if (!pq) return;
+    // Le point ambre annonce la raison de la chauffe : tant qu'elle n'a pas été lue, elle s'ouvre avec la feuille.
+    var vers = typeof section === 'string' ? section : (pq.chauffe && pourquoiNeuf(slug) ? 'chauffe' : null);
     pourquoiOuvert(!!pq.chauffe);
-    feuille = { quoi: 'pourquoi', slug: slug, vue: 'fiche', section: typeof section === 'string' ? section : null, conv: { bulles: [], saisie: '', enCours: false } };
+    feuille = { quoi: 'pourquoi', slug: slug, vue: 'fiche', section: vers, conv: { bulles: [], saisie: '', enCours: false } };
     rendreFeuille();
     ouvrirVoile($('feuille-seance'), function () {
       feuille = null;

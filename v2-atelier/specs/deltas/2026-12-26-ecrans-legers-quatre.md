@@ -15,7 +15,8 @@ Aucun calcul, aucune consigne et aucun record ne change : seule la place des cho
 
 ## « Pourquoi ? »
 - Dans l'ordre où on se pose la question : la conclusion en grand, la raison, la dernière séance sur une ligne, ce qui a changé aujourd'hui.
-- « Ma zone et mes séries », « La chauffe » et « D'où ça vient » s'ouvrent ; venir de la tête d'un exercice pour sa chauffe ouvre la chauffe.
+- « Ma zone et mes séries », « La chauffe » et « D'où ça vient » s'ouvrent ; venir de la tête d'un exercice pour sa chauffe ouvre la chauffe. Tant que la raison de
+  la chauffe n'a pas été lue (le point ambre de « Pourquoi ? »), elle s'ouvre avec la feuille.
 - La liste des séries déjà à l'écran n'y est plus, sauf une ligne qui a sa propre raison. La limite de messages du jour se lit dans la discussion avec le coach.
 
 ## Volume par muscle

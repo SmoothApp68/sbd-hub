@@ -93,6 +93,49 @@
     var f = familleDe(slug);
     return f !== null && slugs.filter(function (s) { return familleDe(s) === f; }).length > 1;
   }
+  // « ÇA NE VA PAS AVEC CET EXERCICE » (delta `2026-12-26-ca-ne-va-pas.md`) : ce qu'un coach met à la place de cette machine à quelqu'un qui débute, le plus simple d'abord. Jamais une
+  // variante de la même machine (absente, elle l'est aussi), jamais une barre. Aucun de libre : la liste « Changer d'exercice », comme avant.
+  var A_LA_PLACE = {
+    chest_press_machine: ['developpe_couche_haltere', 'pompes_genoux'],
+    chest_press_incline_machine: ['developpe_couche_incline_haltere', 'chest_press_machine'],
+    presse_epaules_assis_machine: ['developpe_militaire_assis_haltere'],
+    tirage_poitrine_poulie: ['tirage_poitrine_machine', 'traction_assistee'],
+    tirage_poitrine_machine: ['tirage_poitrine_poulie', 'traction_assistee'],
+    rowing_poulie_assis: ['rowing_assis_machine', 'rowing_haltere'],
+    leg_curl_assis: ['leg_curl_allonge_machine', 'souleve_de_terre_roumain_haltere', 'pont_fessier'],
+    extension_jambes: ['squat_goblet_haltere', 'fente_arriere_haltere', 'squat_poids_du_corps'],
+    hip_thrust_machine: ['pont_fessier', 'hip_thrust_haltere'],
+    extension_mollets_debout_machine: ['presse_mollets_machine', 'extension_mollets_debout_haltere'],
+    extension_mollets_assis: ['extension_mollets_debout_machine', 'extension_mollets_debout_haltere'],
+    extension_des_triceps_au_dessus_de_la_tete_cable: ['extension_triceps_haltere', 'extension_triceps_machine'],
+    extension_triceps_poulie_haute: ['extension_triceps_machine', 'extension_triceps_haltere'],
+    tirage_vers_visage: ['oiseau_machine', 'oiseau_haltere'],
+    elevation_laterale_poulie: ['elevation_laterale_haltere', 'elevation_laterale_machine'],
+    crunch_poulie: ['crunch_machine', 'crunch'],
+    presse: ['squat_goblet_haltere', 'fente_arriere_haltere', 'squat_poids_du_corps']
+  };
+  // Le premier que `libre` accepte (au catalogue, avec son matériel, ni écarté ni déjà là), ou `null`.
+  function aLaPlace(slug, libre) { return (A_LA_PLACE[familleDe(slug) || slug] || []).filter(libre)[0] || null; }
+  // Cette machine et ses autres modèles : absente de la salle, ou pas à l'aise dessus, la question n'est plus celle du modèle.
+  function memesMachines(slug) { var f = familleDe(slug); return f ? FAMILLES[f].modeles.map(function (m) { return m.slug; }) : [slug]; }
+  var NE_VA_PAS = 'Ça ne va pas avec cet exercice';
+  // Trois sorties, jamais « pourquoi ? » : la réponse n'est écrite nulle part. `carnet` : le coach se tait, la personne choisit elle-même.
+  // `modele` : la machine existe en plusieurs modèles et le sien se change encore.
+  function sorties(carnet, modele) {
+    var autre = carnet ? 'Tu choisis un autre exercice.' : 'Le coach te propose un autre exercice.';
+    return (modele ? [{ cle: 'modele', nom: 'Ce n’est pas ce modèle', detail: 'Tu choisis le tien parmi les images.' }] : []).concat([{ cle: 'prise', nom: 'Elle est prise', detail: 'Plus tard, ou un autre exercice pour aujourd’hui.' },
+      { cle: 'absente', nom: 'Absente de ta salle', detail: autre },
+      { cle: 'pas_a_l_aise', nom: 'Pas à l’aise dessus', detail: autre }]);
+  }
+  // La case « Remplacer aussi dans ton programme ». `seances` : [{ nom, vers }], ce que chacune recevrait (`vers` nul : rien à y mettre) ; `vers`, `nommer` : le remplaçant du jour et les noms.
+  function motsDuProgramme(seances, vers, nommer) {
+    var guillemets = function (l) { return racine.THModele.enumerer(l.map(function (x) { return '«\u00a0' + x.nom + '\u00a0»'; })); };
+    var pareil = seances.filter(function (x) { return x.vers === vers; }), rien = seances.filter(function (x) { return !x.vers; });
+    var phrases = pareil.length ? ['Dans ' + guillemets(pareil) + '.'] : [];
+    seances.forEach(function (x) { if (x.vers && x.vers !== vers) phrases.push('Dans ' + guillemets([x]) + ', ce sera ' + nommer(x.vers) + '.'); });
+    if (rien.length) phrases.push(guillemets(rien) + (rien.length > 1 ? ' ne changent pas.' : ' ne change pas.'));
+    return phrases.concat('Et le coach ne te proposera plus cette machine.').join(' ');
+  }
   function piedsDe(slug) { return familleDe(slug) === 'presse' ? PIEDS : null; }
   function imageDe(slug) { return '/widget/' + slug + '.webp'; }
 
@@ -203,8 +246,26 @@
     developpe_couche_incline_haltere: 'Sur un banc au dossier relevé, tu pousses deux haltères vers le haut.',
     pompes_inclinees: 'Des pompes, les mains sur un appui haut.',
     extension_mollets_debout_haltere: 'Un haltère en main, l’avant des pieds au bord d’une marche, tu montes et tu descends les talons.',
+    // Les remplaçants de « Ça ne va pas avec cet exercice ».
+    developpe_militaire_assis_haltere: 'Sur un banc à dossier droit, tu pousses deux haltères au-dessus de ta tête.',
+    traction_assistee: 'Une machine te porte en partie : tu montes le menton à hauteur des poignées.',
+    rowing_assis_machine: 'Poitrine contre le coussin, tu tires deux poignées vers toi.',
+    leg_curl_allonge_machine: 'Sur le ventre, tu ramènes les talons vers les fesses.',
+    fente_arriere_haltere: 'Un haltère dans chaque main, tu recules un pied, tu plies les jambes et tu reviens.',
+    squat_poids_du_corps: 'Sans rien porter, tu plies les jambes et tu remontes.',
+    hip_thrust_haltere: 'Haut du dos sur un banc, un haltère sur les hanches, tu les montes.',
+    presse_mollets_machine: 'L’avant des pieds au bord du plateau, jambes tendues, tu pousses avec la pointe.',
+    extension_triceps_haltere: 'Un haltère tenu à deux mains au-dessus de la tête : tu plies les coudes, puis tu les tends.',
+    extension_triceps_machine: 'Coudes sur le coussin, tu tends les bras.',
+    oiseau_machine: 'Face au dossier, tu écartes les bras vers l’arrière.',
+    oiseau_haltere: 'Le buste penché en avant, un haltère dans chaque main, tu écartes les bras.',
+    elevation_laterale_haltere: 'Un haltère dans chaque main, tu montes les bras sur les côtés.',
+    elevation_laterale_machine: 'Sur le siège, les coussins contre les bras, tu les montes sur les côtés.',
+    crunch_machine: 'Sur le siège, tu enroules le dos vers l’avant.',
+    crunch: 'Sur le dos, genoux pliés, tu décolles les épaules du sol.',
     l_sit_pieds_sol: 'Au sol, jambes tendues, tu pousses sur les mains pour décoller les fesses. Les talons restent posés.'
   };
+  function gesteEnMots(slug) { return possede(GESTES, slug) ? GESTES[slug] : null; }
   var LIEN_PREMIERE = 'Ta première séance, comment ça se passe';
   // Au-delà de ce nombre d'exercices, on dit qu'on peut s'arrêter là : une convention, pas une règle prouvée. En dessous, on dit seulement que rien n'est perdu.
   var ASSEZ_POUR_UNE_PREMIERE = 4;
@@ -220,7 +281,7 @@
         { titre: 'En arrivant', texte: 'Vestiaire, puis 5 minutes de marche sur un tapis, le temps de repérer ' + (machines ? 'tes machines.' : 'les lieux.') }
       ],
       titreExercices: 'Tes exercices',
-      exercices: ex.map(function (e) { return { slug: e.slug, nom: e.nom, image: imageDe(e.slug), geste: possede(GESTES, e.slug) ? GESTES[e.slug] : null }; }),
+      exercices: ex.map(function (e) { return { slug: e.slug, nom: e.nom, image: imageDe(e.slug), geste: gesteEnMots(e.slug) }; }),
       fin: ex.length > ASSEZ_POUR_UNE_PREMIERE ? 'Tu peux t’arrêter après ' + racine.THModele.enLettres(ASSEZ_POUR_UNE_PREMIERE) + ' exercices : touche «\u00a0Terminer\u00a0», ce que tu as fait est gardé.' : 'Tu peux t’arrêter avant la fin : touche «\u00a0Terminer\u00a0», ce que tu as fait est gardé.'
     };
   }
@@ -228,6 +289,7 @@
   var api = {
     premiereSeance: premiereSeance, GESTES: GESTES, ASSEZ_POUR_UNE_PREMIERE: ASSEZ_POUR_UNE_PREMIERE,
     AIDE: AIDE, REGLAGE_MAX: REGLAGE_MAX, FICHES: FICHES,
+    aLaPlace: aLaPlace, memesMachines: memesMachines, sorties: sorties, motsDuProgramme: motsDuProgramme, gesteEnMots: gesteEnMots, NE_VA_PAS: NE_VA_PAS, A_LA_PLACE: A_LA_PLACE,
     ficheDe: ficheDe, choixDuModele: choixDuModele, plusieursModeles: plusieursModeles, piedsDe: piedsDe, imageDe: imageDe, etapesDe: etapesDe, etat: etat, exerciceQuiAttend: exerciceQuiAttend,
     cleDuReglage: cleDuReglage, reglageNote: reglageNote, reglageAEcrire: reglageAEcrire, motsDuReglage: motsDuReglage, cleDuModele: cleDuModele, modeleRepondu: modeleRepondu
   };

@@ -28,7 +28,8 @@ const CAT = [
   fiche('chest_press_machine', 'Chest Press (Machine)', 'machine', ['pectoraux'], { mouvement: 'poussee_horizontale', description: DIT }),
   fiche('souleve_de_terre_roumain_haltere', 'Soulevé de Terre Roumain (Haltère)', 'haltere', ['ischios'], { mouvement: 'charniere', description: DIT }),
   fiche('presse_a_cuisses_horizontal', 'Presse à Cuisses Horizontale (Machine)', 'machine', ['quadriceps'], { mouvement: 'squat', description: DIT }),
-  fiche('presse_cuisses_verticale_machine', 'Presse à Cuisses Verticale (Machine)', 'machine', ['quadriceps'], { mouvement: 'squat', description: DIT })
+  fiche('presse_cuisses_verticale_machine', 'Presse à Cuisses Verticale (Machine)', 'machine', ['quadriceps'], { mouvement: 'squat', description: DIT }),
+  fiche('squat_goblet_haltere', 'Squat Goblet (Haltère)', 'haltere', ['quadriceps'], { mouvement: 'squat', description: DIT })
 ];
 const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routine: CAT.slice(0, 3).map((x) => ({ slug: x.slug, series: 2, reps: 10, repos: 90 })),
   profil: Object.assign({ anciennete: 'moins_1_an', historique_declare: 'debutant', seances_par_semaine: 2, date_naissance: '1995-05-12', objectif: 'forme', materiel: 'salle_complete', programme_construit_dossier: 'Mon programme' }, profil) });
@@ -139,7 +140,8 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
       verifier(lignes() === 'presse_a_cuisses_horizontal chest_press_machine souleve_de_terre_roumain_haltere', o.nom + 'la routine en base porte le modèle choisi, à la même place', lignes());
       verifier(await page.locator('#vue-seance .ligne-serie input').nth(3).getAttribute('placeholder') === '10', o.nom + 'les reps de la routine restent (10)');
       await page.locator('#vue-seance .legende-exo').first().locator('text=Ma presse, au fond').first().waitFor({ timeout: 5000 }).then(() => verifier(true, o.nom + 'la note de la routine reste'), () => verifier(false, o.nom + 'la note de la routine reste'));
-      await page.locator('.fiche-machine button', { hasText: 'Ce n’est pas ce modèle' }).click();
+      await page.locator('.fiche-ne-va-pas').click();
+      await page.locator('#feuille-contenu .choix-mp', { hasText: 'Ce n’est pas ce modèle' }).click();
       await calme(page);
       verifier((await o.etats()).indexOf('presse_a_cuisses_horizontal:modele') === 0, o.nom + 'on peut revoir les modèles', await o.etats());
       await page.locator('.fiche-choix', { hasText: 'Assise' }).click();
@@ -184,6 +186,51 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
     verifier(!/ouverte|modele|noter/.test(await c.etats()) && /presse_a_cuisses:lien/.test(await c.etats()), c.nom + 'aucune fiche ouverte, « Comment faire » seul', await c.etats());
     await c.ecran('Confirmé');
     await c.fermer();
+    // 26/12/2026 — « Ça ne va pas avec cet exercice » (specs/deltas/2026-12-26-ca-ne-va-pas.md).
+    for (const largeur of LARGEURS) {
+      const x = await ouvrir('neva', largeur, {}), pg = x.page, feuille = pg.locator('#feuille-contenu');
+      const lien = () => pg.locator('.fiche-ne-va-pas');
+      const routine = () => (x.routines[0].routine_exercises || x.routines[0].exercices || []).slice().sort((a, b) => a.rang - b.rang).map((l) => l.exercise_slug).join(' ');
+      const ecartes = () => pg.evaluate(() => window.THCache.lireMeta('profil').then((p) => ((p && (p.exercices_ecartes || (p.valeur || {}).exercices_ecartes)) || []).length));
+      const jusqua = async (f) => { for (let i = 0; i < 50; i++) { if (await f()) return true; await pg.waitForTimeout(100); } return false; };
+      const premier = async () => (await x.fiches())[0].slug;
+      verifier(await lien().count() === 1, x.nom + 'un seul lien, dans la fiche de l’exercice qui attend', await lien().count());
+      await x.ecran('Le lien');
+      await lien().click();
+      await feuille.locator('.choix-mp').first().waitFor({ timeout: 5000 });
+      verifier(/Elle est prise.*Absente de ta salle.*Pas à l’aise dessus/.test(sain(await feuille.textContent())) && !/ourquoi/.test(await feuille.textContent()), x.nom + 'trois sorties, sans demander pourquoi');
+      await x.ecran('Les trois sorties');
+      await feuille.locator('.choix-mp', { hasText: 'Elle est prise' }).click();
+      await feuille.locator('.plus-tard').waitFor({ timeout: 5000 }).then(() => verifier(true, x.nom + '« Elle est prise » ouvre « Machine prise »'), () => verifier(false, x.nom + '« Elle est prise » ouvre « Machine prise »'));
+      await pg.keyboard.press('Escape'); await pg.goBack().catch(() => {}); await calme(pg);
+      const versLaProposition = async (quoi) => {
+        await lien().click();
+        await feuille.locator('.choix-mp', { hasText: quoi }).click();
+        await feuille.locator('.bilan-case').waitFor({ timeout: 5000 });
+      };
+      await versLaProposition('Absente');
+      verifier(/^Squat Goblet \(Haltère\)À la place de Presse à Cuisses \(Machine\), aujourd’hui\./.test(sain(await feuille.textContent())), x.nom + 'le remplaçant est montré avant tout geste', sain(await feuille.textContent()));
+      verifier(await feuille.locator('.bilan-case').getAttribute('aria-checked') === 'false', x.nom + 'la case du programme n’est pas cochée d’avance');
+      await x.ecran('Le remplaçant');
+      await feuille.locator('button', { hasText: 'Garder la machine' }).click();
+      await calme(pg);
+      verifier(await premier() === 'presse_a_cuisses', x.nom + '« Garder » ne change rien');
+      await versLaProposition('Absente');
+      await feuille.locator('.bilan-case').click();
+      await feuille.locator('button', { hasText: /^Remplacer$/ }).click();
+      verifier(await jusqua(async () => await premier() === 'squat_goblet_haltere') && await jusqua(() => /^squat_goblet_haltere chest/.test(routine())), x.nom + 'case cochée : la séance et la routine en base changent', routine());
+      verifier(await ecartes() === 3, x.nom + 'la presse et ses modèles sont écartés', await ecartes());
+      await x.ecran('Remplacé, avec Annuler');
+      await pg.locator('#toast-seance button', { hasText: 'Annuler' }).click();
+      verifier(await jusqua(async () => await premier() === 'presse_a_cuisses' && /^presse_a_cuisses chest/.test(routine()) && await ecartes() === 0), x.nom + '« Annuler » rend la séance, la routine et les écartés', (await premier()) + ' ' + routine() + ' ' + await ecartes());
+      await calme(pg);
+      await versLaProposition('Pas à l’aise');
+      await feuille.locator('button', { hasText: /^Remplacer$/ }).click();
+      verifier(await jusqua(async () => await premier() === 'squat_goblet_haltere'), x.nom + 'sans la case : la séance change');
+      await calme(pg);
+      verifier(/^presse_a_cuisses chest/.test(routine()) && await ecartes() === 0, x.nom + 'et le programme ne bouge pas', routine());
+      await x.fermer();
+    }
     const m = await ouvrir('maison', 390, { materiel: 'maison_equipee' }, premiere(false));
     await m.fermer();
     const k = await ouvrir('carnet', 390, { intention: 'entretien' });
@@ -191,6 +238,10 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
     await k.page.locator('[data-fiche="presse_a_cuisses_horizontal"].fiche-etat-ouverte').waitFor({ timeout: 10000 });
     verifier(!/Mets la charge/.test((await k.fiches())[0].texte), k.nom + '« Juste un carnet » : la fiche ne dit rien de la charge');
     await k.ecran('Juste un carnet');
+    await k.page.locator('.fiche-ne-va-pas').click();
+    await k.page.locator('#feuille-contenu .choix-mp', { hasText: 'Absente' }).click();
+    await calme(k.page);
+    verifier(!/Squat Goblet.*À la place/.test(sain(await k.page.locator('#feuille-contenu').textContent())) && await k.page.locator('input[type=search]:visible, .catalogue input:visible').count() > 0, k.nom + '« Juste un carnet » : la personne choisit dans le catalogue, rien n’est proposé');
     await k.fermer();
   } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }
   console.log(ko ? '\n❌ ' + ko + ' échec(s)' : '\n✅ la fiche des machines tient');

@@ -35,13 +35,15 @@ Un sport demande un GESTE, pas un exercice : une jambe à la fois, les mollets, 
 [Coachs pour les gestes ; études pour le lourd et les mollets, en course seulement. Deux gestes, 2 séries, 8 ou 10 reps : conventions.]
 
 ## Retour
-« La muscu redevient mon sport principal » : on montre ce qui revient, puis le oui. Séances allégées : elles redeviennent celles d'avant, ce que la personne a changé reste. 2 séances : le coach suit de nouveau l'ancien dossier, son nombre de jours revient, les 2 séances restent rangées dans Programme.
+« La muscu redevient mon sport principal » : on montre ce qui revient, puis le oui. Séances allégées : elles redeviennent celles d'avant, ce que la personne a changé reste. 2 séances : le coach suit de nouveau l'ancien dossier, son nombre de jours et ce que ses priorités y avaient changé reviennent, les 2 séances restent rangées dans Programme. Un dossier renommé est suivi.
+Le trail devient l'escalade (un sport qui ne change pas les séances) : le même retour est proposé, le sport reste.
 
 ## Séance du jour
 Une séance charge la zone dès 3 séries (4 avant) : trois séries lourdes de soulevé fatiguent les jambes, la veille d'un trail elles ne passent pas pour « le haut du corps ».
 
 ## Ce qui s'écrit
-`profiles.cartes_semaine.autre_sport` : `{ non: true, le, … }` ou `{ sport, nom, zone, jours, dabord: 'sport', le, ops, garde, depuis, deux }`. `deux` : `{ neuf, dossier, jours, plus }`, le dossier créé, celui d'avant, son nombre de jours, les exercices de renfort posés. Aucune colonne, aucune migration.
+`profiles.cartes_semaine.autre_sport` : `{ non: true, le, … }` ou `{ sport, nom, zone, jours, dabord: 'sport', le, ops, garde, depuis, deux }`. `deux` : `{ neuf, dossier, jours, plus, construit, journaux }`, le dossier créé, celui d'avant, son nombre de jours, les exercices de renfort posés, le programme du coach d'avant, les changements de ses priorités. Aucune colonne, aucune migration.
 
 ## Pas dans cette version
+Passer du trail au foot avec des séances déjà réglées : les jours suivent, les gestes qui manquent se disent sur la page, rien n'est reposé.
 Plusieurs sports, sortie de temps en temps, saison, date de course, 3 séances hors saison.

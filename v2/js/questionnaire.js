@@ -1476,7 +1476,7 @@
       manque: function (p) { return possede(p, 'supersets') && Profil().choixDesSupersets(p) === null; } },
     // `seule` : la carte de l'accueil la pose telle quelle. `reponse` : le bouton qui répond ; l'autre (`ouvre`) mène à l'écran. `carte` : sa réponse vit dans `cartes_semaine`, pas dans une colonne.
     sport_principal: { quand: 'accueil', ecran: SPORT, seule: true, reponse: 'oui', ouvre: 'non', carte: 'autre_sport', change: 'tes séances de jambes',
-      fait: 'La muscu est ton sport principal\u00a0? Si c’est le trail, le foot ou le vélo, je règle tes séances pour lui.', voix: null, refus: 'La muscu est mon sport principal',
+      fait: 'La muscu est ton sport principal\u00a0? Si c’est le trail, le foot ou le vélo, j’en tiens compte dans tes séances.', voix: null, refus: 'La muscu est mon sport principal',
       concerne: function () { return true; },
       manque: function (p) { var r = AutreSport().reponse(p.cartes_semaine); return r === null || r.aConfirmer === true; } },
     as_sport: { quand: 'jamais', pourquoi: DU_SPORT }, as_nom: { quand: 'jamais', pourquoi: DU_SPORT }, as_zone: { quand: 'jamais', pourquoi: DU_SPORT },

@@ -45,3 +45,10 @@ test('une séance réécrite sort de tous les journaux ; un muscle qui n’a plu
   const c = CARTES();
   expect(J.sansLesSeances(c, ['z'])).toBe(c);
 });
+test('un programme neuf puis le retour de celui d’avant : ce qui s’était vidé se remet, à la suite de ce qui a été fait depuis', () => {
+  const c = CARTES(), retenus = J.retenir(c, 'sport'), vide = J.sansLesSeances(c, null);
+  expect(Object.keys(retenus)).toEqual(['tractions', 'muscle:bras']);
+  const neuf = Object.assign(op(1, 2, 3), { r: 'neuf' }), s = J.remettre(J.poser(vide, 'tractions', [neuf]), retenus);
+  expect([J.lire(s, 'tractions'), J.lire(s, 'muscle:bras'), J.lire(s, 'sport')]).toEqual([[neuf, op(1, 2, 3)], [op(2, 3, 4)], []]);
+  expect(J.remettre(c, undefined)).toBe(c);
+});

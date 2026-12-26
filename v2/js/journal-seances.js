@@ -77,6 +77,14 @@
     }, cartes);
   }
 
+  // Un programme neuf vide les journaux ; si celui d'avant doit pouvoir revenir entier, ses changements se retiennent (`{ qui: ops }`, sauf ceux de `sauf`) et se remettent.
+  function retenir(cartes, sauf) {
+    return proprietaires(cartes).filter(function (q) { return q !== sauf; }).reduce(function (s, q) { s[q] = lire(cartes, q); return s; }, {});
+  }
+  function remettre(cartes, retenus) {
+    return Object.keys(retenus || {}).reduce(function (c, q) { return poser(c, q, lire(c, q).concat(liste(retenus[q]))); }, cartes);
+  }
+
   // ── Écrire un changement ─────────────────────────────────────────────────
   // Une ligne telle qu'on la rendra : sans identifiant (la base en donne un neuf), sans champ vide (l'état reste petit).
   function sansVide(o) {
@@ -208,7 +216,7 @@
   var api = {
     lire: lire, poser: poser, reporter: reporter, enService: enService, arreter: arreter, rangSuivant: rangSuivant, sansLesSeances: sansLesSeances,
     nouvelOp: nouvelOp, retirerUneLigne: retirerUneLigne, baisserLesReps: baisserLesReps, sansVide: sansVide,
-    defaire: defaire, changees: changees
+    defaire: defaire, changees: changees, retenir: retenir, remettre: remettre
   };
   racine.THJournalSeances = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

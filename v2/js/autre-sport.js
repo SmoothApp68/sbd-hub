@@ -90,7 +90,8 @@
   //   `nom`, `zone` : pour « Autre » seulement (`zone` : dite par la personne, elle passe devant la liste) ; `jours` : [1…7] (lundi = 1), ou 'change' (aucun jour fixe) ;
   //   `dabord` : 'sport' ; 'muscu' (une réponse d'avant) se lit « la muscu est mon sport principal » ; absent, ce sport a été dit avant la question : il compte, et elle se pose ;
   //   `ops` : ce qui a changé dans ses séances (`depuis` : ce jour-là) ; `garde` : le dossier dont elle a gardé les séances ;
-  //   `deux` : le programme de deux séances construit pour ce sport : `{ neuf: son dossier, dossier: celui d'avant, jours: son nombre de séances d'avant, plus: [exercices de renfort posés] }`.
+  //   `deux` : le programme de deux séances construit pour ce sport : `{ neuf: son dossier, dossier: celui d'avant, jours: son nombre de séances d'avant, plus: [exercices de renfort posés],
+  //   construit: { dossier, le } du programme d'avant, journaux: ce que les priorités y avaient changé }`.
   function joursValides(j) {
     if (j === CHANGE) return CHANGE;
     var l = liste(j).filter(function (x, i, t) { return x >= 1 && x <= 7 && x % 1 === 0 && t.indexOf(x) === i; }).sort();
@@ -118,6 +119,19 @@
     var c = Object.assign({}, carte, { non: true, le: jour });
     ['dabord', 'garde'].concat(rendu ? ['deux', 'ops'] : []).forEach(function (k) { delete c[k]; });
     return c;
+  }
+  // La même carte, son sport gardé : ses séances d'avant sont revenues.
+  function sansReglage(carte) {
+    var c = Object.assign({}, carte);
+    ['garde', 'deux', 'ops'].forEach(function (k) { delete c[k]; });
+    return c;
+  }
+  // Un dossier change de nom : la carte le suit. Rend la même carte si elle ne le cite pas.
+  function dossierRenomme(carte, ancien, nouveau) {
+    var d = deuxSeances({ autre_sport: carte }), c = carte;
+    if (d && (d.neuf === ancien || d.dossier === ancien)) c = Object.assign({}, c, { deux: Object.assign({}, d, { neuf: d.neuf === ancien ? nouveau : d.neuf, dossier: d.dossier === ancien ? nouveau : d.dossier },
+      d.construit && d.construit.dossier === ancien ? { construit: Object.assign({}, d.construit, { dossier: nouveau }) } : {}) });
+    return c && c.garde === ancien ? Object.assign({}, c, { garde: nouveau }) : c;
   }
   // LE BROUILLON DE L'ÉCRAN (`Questionnaire`) : les réponses en cours, une clé par question. `sport_principal` : 'oui', c'est la muscu ; 'non', un autre sport. `as_jours` : une liste.
   function brouillon(cartes) {
@@ -408,12 +422,12 @@
     if (!sport || sport.non || f.protegee || !f.dossier || !chargeLesJambes(sport.zone) || f.nombre < SEANCES_POUR_CHOISIR) return null;
     return { conseille: !(Array.isArray(sport.jours) && sport.jours.length === 1) && !liste(f.priorites).length };
   }
-  // Ce que la réponse demande de faire aux séances : 'poser' (rien n'a encore changé), 'rendre' (la muscu est son sport principal, des séances sont encore réglées pour l'autre), ou `null`.
+  // Ce que la réponse demande de faire aux séances : 'poser' (rien n'a encore changé), 'rendre' (des séances sont encore réglées, et la muscu est son sport principal, ou son nouveau sport ne change pas les séances), ou `null`.
   // `sport` : `reponse(cartes)` ; `deux` : son programme de deux séances ; `dossier` : le programme d'aujourd'hui ; si la personne en a gardé les séances, on ne repropose pas.
   function aFaire(sport, changees, dossier, deux) {
     if (!sport) return null;
     var regle = changees || (!!deux && deux.neuf === dossier);
-    if (sport.non) return regle ? 'rendre' : null;
+    if (sport.non || (regle && !changeLesSeances(sport))) return regle ? 'rendre' : null;
     return regle || sport.aConfirmer || (possede(sport, 'garde') && sport.garde === dossier) ? null : 'poser';
   }
   function deuxSeances(cartes) { var c = possede(cartes, CARTE) && cartes[CARTE], d = c && c.deux; return d && typeof d === 'object' && d.neuf && d.dossier ? d : null; }
@@ -491,7 +505,7 @@
   var api = {
     CARTE: CARTE, JOURNAL: JOURNAL, SPORTS: SPORTS, FATIGUES: FATIGUES, AUTRE: AUTRE, CHANGE: CHANGE, OUI: OUI, NON: NON, SEANCES_CONSEILLEES: SEANCES_CONSEILLEES, MINUTES_CONSEILLEES: MINUTES_CONSEILLEES, JAMBES: JAMBES, HAUT: HAUT, PEU: PEU, NOM_MAX: NOM_MAX, MANQUES: MANQUES, PHRASE_INCONNU: PHRASE_INCONNU,
     brouillon: brouillon, sportDuBrouillon: sportDuBrouillon, carteDuBrouillon: carteDuBrouillon, basculerJour: basculerJour,
-    lire: lire, nomPropre: nomPropre, reponse: reponse, joursValides: joursValides, changeLesSeances: changeLesSeances, renfortDe: renfortDe, motsDuRenfort: motsDuRenfort, programme: programme, choixDesSeances: choixDesSeances, deuxSeances: deuxSeances, muscuPrincipale: muscuPrincipale, seriesEnTout: seriesEnTout, seanceDuJour: seanceDuJour, joursPourLaMuscu: joursPourLaMuscu, changements: changements,
+    lire: lire, nomPropre: nomPropre, reponse: reponse, joursValides: joursValides, changeLesSeances: changeLesSeances, renfortDe: renfortDe, motsDuRenfort: motsDuRenfort, programme: programme, choixDesSeances: choixDesSeances, deuxSeances: deuxSeances, muscuPrincipale: muscuPrincipale, sansReglage: sansReglage, dossierRenomme: dossierRenomme, seriesEnTout: seriesEnTout, seanceDuJour: seanceDuJour, joursPourLaMuscu: joursPourLaMuscu, changements: changements,
     commeCardio: commeCardio, phraseDesGardees: phraseDesGardees, aFaire: aFaire, dernierChangement: dernierChangement, musclesAlleges: musclesAlleges, seriesParSemaine: seriesParSemaine, joursDits: joursDits, phraseDuSport: phraseDuSport, phraseDuDecalage: phraseDuDecalage, lienDuDecalage: lienDuDecalage,
     phraseDeLaVeille: phraseDeLaVeille, phraseDesJours: phraseDesJours, phraseDuProgramme: phraseDuProgramme, phraseDeLaFeuille: phraseDeLaFeuille, ligneDuProgramme: ligneDuProgramme, questionDuPoint: questionDuPoint
   };

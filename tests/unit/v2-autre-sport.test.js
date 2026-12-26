@@ -238,6 +238,24 @@ describe('deux séances pour tout le corps', () => {
   });
 });
 
+test('le trail devient l’escalade : des séances encore réglées reviennent, le sport reste', () => {
+  const grimpe = sport({ sport: 'escalade', ops: [{ r: 'a', o: 1 }], garde: 'x', deux: { neuf: 'n', dossier: 'd' } });
+  expect([A.aFaire(grimpe, true, 'Prog', null), A.aFaire(grimpe, false, 'n', { neuf: 'n', dossier: 'd' })]).toEqual(['rendre', 'rendre']);
+  expect(A.sansReglage(carte({ ops: [1], garde: 'x', deux: {} }).autre_sport)).toEqual(carte().autre_sport);
+});
+test('un dossier renommé : la réponse le suit ; un autre nom ne touche à rien', () => {
+  const c = carte({ garde: 'Prog', deux: { neuf: 'Muscu pour le trail', dossier: 'Prog', jours: 4, construit: { dossier: 'Prog', le: 'J' } } }).autre_sport;
+  expect(A.dossierRenomme(c, 'Prog', 'Hiver')).toMatchObject({ garde: 'Hiver', deux: { neuf: 'Muscu pour le trail', dossier: 'Hiver', jours: 4, construit: { dossier: 'Hiver', le: 'J' } } });
+  expect(A.dossierRenomme(c, 'Muscu pour le trail', 'Trail').deux.neuf).toBe('Trail');
+  expect(A.dossierRenomme(c, 'Autre', 'X')).toBe(c);
+  expect(A.dossierRenomme(undefined, 'Autre', 'X')).toBeUndefined();
+});
+test('⚠️ programme neuf plein : le renfort ne prend une place que si la séance tient, à trois minutes près', () => {
+  const rts = [{ exercices: [{ exercise_slug: 'squat_barre', series: 3, reps: 8 }, { exercise_slug: 'souleve_de_terre_roumain_barre', series: 2, reps: 8 }] }, { exercices: [{ exercise_slug: 'souleve_de_terre_barre', series: 3, reps: 8 }] }];
+  const jouer = (enPlus) => A.programme(rts, faits({ peut: (s) => /^step_up|^split_squat/.test(s), limite: 100, duree: (rt) => (rt.exercices.some((l) => /^step_up|^split_squat/.test(l.exercise_slug)) ? 100 + enPlus : 100) })).poses;
+  expect([jouer(180).length, jouer(181).length]).toEqual([1, 0]);
+});
+
 describe('le brouillon de la question', () => {
   const b = (o) => Object.assign({ sport_principal: 'non', as_sport: 'trail', as_nom: null, as_zone: null, as_jours: [] }, o);
   test('aucun jour touché : aucun jour fixe ; un sport inconnu attend sa réponse', () => {

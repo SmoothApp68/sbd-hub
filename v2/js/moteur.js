@@ -11894,6 +11894,10 @@
     var j = numeroDuJour(jourCivil(jour)), f = numeroDuJour(finDuBloc(bloc));
     return !!bloc && bloc.statut === BLOC_EN_COURS && j !== null && f !== null && j > f;
   }
+  // Un programme neuf arrête les blocs en cours des autres dossiers : son aperçu le dit avant la création. `phases` : ils sont tous des phases.
+  function phraseDeLArretDesBlocs(n, phases) {
+    return (n > 1 ? 'Tes ' + (phases ? 'phases' : 'blocs') + ' en cours s’arrêtent' : (phases ? 'Ta phase' : 'Ton bloc') + ' en cours s’arrête') + ' quand tu crées ce programme.';
+  }
   // Le bandeau de la décharge planifiée — jamais présentée comme
   // scientifiquement requise.
   var FIN_DECHARGE = 'Moins de séries, avec de la marge.';
@@ -19339,7 +19343,7 @@
     progresDuBilan: progresDuBilan,
     blocEnCours: blocEnCours,
     exercicesEnBloc: exercicesEnBloc,
-    badgeDuBloc: badgeDuBloc,
+    badgeDuBloc: badgeDuBloc, phraseDeLArretDesBlocs: phraseDeLArretDesBlocs,
     libelleZoneDeBloc: libelleZoneDeBloc,
     blocTermine: blocTermine,
     bandeauDecharge: bandeauDecharge,

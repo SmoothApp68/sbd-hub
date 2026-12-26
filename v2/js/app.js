@@ -1322,12 +1322,20 @@
   async function arreterProgramme(dossier) {
     var b = Moteur.blocEnCours(local.blocs, dossier);
     if (!b) return;
+    await arreterLeBloc(b);
+    rendreSaisie();
+  }
+  async function arreterLeBloc(b) {
     var fini = Moteur.blocTermine(b, jourDuJour());
     await terminerBloc(b, fini ? 'termine' : 'arrete', fini);
     var arrete = (local.blocs || []).filter(function (x) { return x && x.id === b.id; })[0] || b;
     var lignes = Moteur.lignesDArret(arrete, local.blocs || [], local.zones || [], instantDuJour(), uuid, idUtilisateur());
     await poserLignesDeZone(lignes, b.id);
-    rendreSaisie();
+  }
+  // 27/12/2026 — UN PROGRAMME NEUF ARRÊTE LES BLOCS EN COURS : le coach ne suit plus que lui, et un bloc d'avant posait sa décharge et sa fin sur le nouveau. Un programme pour un sport
+  // est une parenthèse : l'ancien revient après lui, avec son bloc.
+  function blocsQueLeProgrammeArrete(c) {
+    return c.sport ? [] : (local.blocs || []).filter(function (b) { return !!b && !!b.dossier && Moteur.blocEnCours(local.blocs, b.dossier) === b; });
   }
   // 23/12/2026 (revue des écrans, M31) — L'ARRÊT SE DEMANDE : un toucher arrêtait un programme de plusieurs semaines, sans question. La même
   // feuille que « Supprimer cette routine ? », pour les deux portes (la feuille du bloc en cours et la carte de fin de cycle). L'aide dit ce que
@@ -24188,6 +24196,8 @@
     if (h) Construction.phrasesDesPrioritesAvecHistorique(c.prioritesSansAjout).forEach(function (t) { voix.push(t); });
     var aPoser = phraseDesTractionsAPoser(c.routines);
     if (aPoser) voix.push(aPoser);
+    var arretes = blocsQueLeProgrammeArrete(c).filter(function (b) { return !Moteur.blocTermine(b, jourDuJour()); });
+    if (arretes.length) voix.push(Moteur.phraseDeLArretDesBlocs(arretes.length, arretes.every(function (b) { return Moteur.blocAPhases(b, routines); })));
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
     Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe(), c.routines).forEach(function (t) { voix.push(t); });
@@ -24871,13 +24881,18 @@
     var creees = await creerDansUnDossier(c, choisies, c.sport ? 'Muscu pour ' + c.sport.sport.mots.pour : DOSSIER_DU_PROGRAMME, rendreApercuDuProgramme, true);
     // Avant tout retour : la feuille fermée pendant l'écriture, ou une panne au milieu, laisse des séances servies ; un nouvel essai réécrit le journal entier.
     if (creees) noterLeJournalDuProgramme(c.routines.map(function (rt) { return { id: (c.aCreer[rt.nom] || {}).idNeuf, lignes: rt.exercices }; }));
+    // Toutes ses séances écrites, feuille fermée ou non : le programme commence. Jamais dans le compte d'un autre.
+    if (!c.erreur && userId() === c.compte && c.routines.every(function (rt, i) { return c.faites[i]; })) {
+      var arretes = blocsQueLeProgrammeArrete(c);
+      for (var i = 0; i < arretes.length; i++) await arreterLeBloc(arretes[i]);
+      await creerLaPhaseDuProgramme(c);
+    }
     var ouverte = construit === c;
     if (!ouverte) { if (!vues.saisie.hidden) rendreSaisie(); return; }
     if (c.erreur) {
       if (creees && !vues.saisie.hidden) rendreSaisie();
       return rendreApercuDuProgramme();
     }
-    await creerLaPhaseDuProgramme(c);
     fermerVoile();
     await ouvrirBibliothequeSur(c.dossier);
     proposerLaSuiteDuProgramme();
@@ -24886,14 +24901,12 @@
   // 193-2 — LA PHASE du programme construit : Force et Les deux, par les familles, hors débutant (ses barres restent en 3 × 5, sans reculs), sans
   // historique (193-2b). Un bloc de 5 semaines, la dernière allégée, nommant les barres lourdes (les lignes à zone Lourd) ; ni ligne
   // de zone (`sansZones`) ni pari : le coach n'a rien changé aux zones, elles sont celles des routines. Après la DERNIÈRE routine écrite
-  // (jamais pendant une panne : `c.erreur` vide) ; une reprise ne recrée pas un bloc qui existe. Une panne du bloc ne défait pas les
-  // routines : la phase manque, rien d'autre.
+  // (jamais pendant une panne : `c.erreur` vide). Une panne du bloc ne défait pas les routines : la phase manque, rien d'autre.
   // `phaseDuProgramme` : la phase que ce programme aura (l'aperçu la lit pour l'effort), ou `null`.
   function phaseDuProgramme(c) {
     if (!c || c.historique || c.sport || (c.entree && c.entree.famille === false)) return null;
     if (Moteur.coachSeTait(profil && profil.intention)) return null;
     if (!Generateur.familleApplicable(catalogueIndexe(), c.entree) || Profil.estDebutant(c.entree)) return null;
-    if (Moteur.blocEnCours(local.blocs, c.dossier)) return null;
     var vus = {}, barres = [];
     c.routines.forEach(function (rt) {
       rt.exercices.forEach(function (l) {
@@ -24904,7 +24917,7 @@
   }
   async function creerLaPhaseDuProgramme(c) {
     var phase = phaseDuProgramme(c);
-    if (!phase || !c.routines.every(function (rt, i) { return c.faites[i]; })) return;
+    if (!phase) return;
     try {
       await creerBloc(Object.assign({ dossier: c.dossier, debut: jourDuJour(), sansZones: true, effort: c.effort }, phase));
     } catch (e) { /* la phase manque ; les routines sont écrites */ }

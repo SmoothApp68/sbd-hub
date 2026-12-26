@@ -384,13 +384,13 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
-  'creerLeProgramme', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
+  'creerLeProgramme', 'blocsQueLeProgrammeArrete', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
   'reponsesDesCartes', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'proposerLaFigure', 'figuresSansJournal', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'phraseDesTractionsAPoser', 'proposerLaSuiteDuProgramme', 'proposerLesTractions', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
 
 function bac(options) {
   const o = options || {};
   const journal = { feuilles: [], voile: 0, ferme: 0, saisie: 0, chargements: 0,
-                    profil: [], catalogue: [], confirmer: [], choix: [], machine: [], rendreSaisie: 0, blocs: [], apres: [] };
+                    profil: [], catalogue: [], confirmer: [], choix: [], machine: [], rendreSaisie: 0, blocs: [], arrets: [], apres: [] };
   // Les routines écrites, dans l'ordre où elles arrivent en base.
   const base = baseDeRoutines({
     liste: (o.routines || []).map((r) => ({ id: r.id, nom: r.nom, dossier: r.dossier, rang: r.rang })),
@@ -429,6 +429,7 @@ function bac(options) {
     local: { exercices: o.catalogueVide ? [] : CATALOGUE, blocs: o.blocs || [] },
     jourDuJour: () => '2026-11-02',
     questionDEffort: (q) => (o.effort ? { choix: q.choix || 'garder', bloc: q.bloc } : null),
+    arreterLeBloc: async (b) => { journal.arrets.push(b.id); ctx.local.blocs = ctx.local.blocs.map((x) => (x.id === b.id ? Object.assign({}, x, { statut: 'arrete' }) : x)); },
     creerBloc: async (b) => { if (o.panneBloc) throw new Error('Failed to fetch'); journal.blocs.push(b); },
     profil,
     // Le vrai `poserProfil` met `profil` à jour AVANT son premier `await` et ne rejette jamais : hors ligne, l'envoi
@@ -1498,13 +1499,65 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     }
   });
 
-  test('pas de phase : débutant, bloc déjà en cours, « Juste un carnet », panne pendant les routines, sans le générateur de familles', async () => {
+  test('pas de phase : débutant, « Juste un carnet », panne pendant les routines, sans le générateur de familles', async () => {
     const cas0 = async (o) => { const b = famille(o); await b.appel('ouvrirApercuProgramme()'); await b.vue().surCreer(); return b.journal.blocs.length; };
     expect([1, await cas0({ profil: { anciennete: 'moins_1_an' } })]).toEqual([1, 0]);
-    expect([2, await cas0({ blocs: [{ id: 'x', dossier: 'Mon programme', statut: 'en_cours', zone: 'lourd', debut: '2026-10-01', semaines: 5, exercices: ['squat_barre'] }] })]).toEqual([2, 0]);
     expect([3, await cas0({ profil: { intention: 'entretien' } })]).toEqual([3, 0]);
     expect([4, await cas0({ generateur: GENERATEUR_D_AVANT })]).toEqual([4, 0]);
     expect([5, await cas0({ panne: (n) => n === 2 })]).toEqual([5, 0]);
+  });
+
+  // 27/12/2026 — l'ancienne phase posait sa décharge et sa carte de fin sur le programme neuf.
+  describe('un programme neuf arrête les blocs en cours', () => {
+    const bloc = (id, dossier, debut, statut) => ({ id, dossier, statut: statut || 'en_cours', zone: 'lourd', debut, semaines: 5, exercices: ['squat_barre'] });
+    const PHRASE = /en cours s.arrête(nt)? quand tu crées ce programme/;
+    const dit = (b) => b.vue().voix.filter((t) => PHRASE.test(t));
+
+    test('⚠️ DISCRIMINANT — l’aperçu le dit, la création arrête l’ancien puis pose le sien ; rien ne s’arrête avant « Créer »', async () => {
+      const b = famille({ blocs: [bloc('x', 'Mon programme', '2026-10-20'), bloc('y', 'Sèche', '2026-05-01', 'termine')] });
+      await b.appel('ouvrirApercuProgramme()');
+      expect(dit(b)).toEqual(['Ton bloc en cours s’arrête quand tu crées ce programme.']);
+      expect(b.journal.arrets).toEqual([]);
+      await b.vue().surCreer();
+      expect(b.journal.arrets).toEqual(['x']);
+      expect(b.journal.blocs.length).toBe(1);          // l'ancien portait le même nom de dossier : la phase neuve naît quand même
+    });
+
+    test('un but sans phase, un historique, un débutant : l’ancien s’arrête aussi ; plusieurs blocs : la phrase est au pluriel', async () => {
+      for (const o of [{ profil: { objectif: 'muscle' } }, { profil: { anciennete: 'moins_1_an' } }]) {
+        const b = famille(Object.assign({ blocs: [bloc('x', 'A', '2026-10-20'), bloc('z', 'B', '2026-10-27')] }, o));
+        await b.appel('ouvrirApercuProgramme()');
+        expect(dit(b)).toEqual(['Tes blocs en cours s’arrêtent quand tu crées ce programme.']);
+        await b.vue().surCreer();
+        expect(b.journal.arrets).toEqual(['x', 'z']);
+      }
+    });
+
+    test('un bloc déjà fini se referme sans phrase ; une panne pendant les routines n’arrête rien ; un programme pour un sport non plus', async () => {
+      const fini = famille({ blocs: [bloc('x', 'A', '2026-08-01')] });
+      await fini.appel('ouvrirApercuProgramme()');
+      expect(dit(fini)).toEqual([]);
+      await fini.vue().surCreer();
+      expect(fini.journal.arrets).toEqual(['x']);
+      const panne = famille({ blocs: [bloc('x', 'A', '2026-10-20')], panne: (n) => n === 2 });
+      await panne.appel('ouvrirApercuProgramme()');
+      await panne.vue().surCreer();
+      expect(panne.journal.arrets).toEqual([]);
+      expect(await panne.appel('blocsQueLeProgrammeArrete({ sport: { cle: "course" } })')).toEqual([]);
+      expect(await panne.appel('blocsQueLeProgrammeArrete({})')).toHaveLength(1);
+    });
+
+    test('la feuille fermée pendant l’écriture : le programme est créé, l’ancien s’arrête et la phase neuve naît', async () => {
+      const b = famille({ blocs: [bloc('x', 'A', '2026-10-20')], retenirRechargement: true });
+      await b.appel('ouvrirApercuProgramme()');
+      const fin = b.vue().surCreer();
+      for (let i = 0; i < 200 && !b.ctx.__lacher; i++) await new Promise((r) => setTimeout(r, 0));
+      b.ctx.construit = null;
+      b.ctx.__lacher();
+      await fin;
+      expect(b.journal.arrets).toEqual(['x']);
+      expect(b.journal.blocs.length).toBe(1);
+    });
   });
 
   test('une panne du bloc ne défait pas les routines écrites', async () => {

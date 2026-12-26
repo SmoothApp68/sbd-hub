@@ -2310,9 +2310,8 @@
 
   // ── 75 — « TON PARCOURS » (ECRAN-SAISIE §7 bis.14 ter, maquette v3) ─────
   //
-  // Le bloc de « Bilans » : sa phrase en deux lignes, il s'ouvre sur la page. La page, dans l'ordre de M1 : la phrase
-  // · les courbes des grands mouvements · par muscle (les six groupes, leurs exercices au toucher) · tes équilibres ·
-  // ton levier · ta phase · tous tes exercices (replié). L'écran LIT le parcours (`THParcours`, par `faits.js`) : il
+  // Le bloc de « Bilans » : sa phrase en deux lignes, il s'ouvre sur la page. La page (26/12/2026, écrans légers) : la phrase
+  // · les grands mouvements · par muscle (leurs exercices au toucher) · tes équilibres · tous tes exercices et le calcul (repliés). L'écran LIT le parcours (`THParcours`, par `faits.js`) : il
   // ne calcule aucun verdict, aucun rapport. Ambre pour le coach, or pour « ton meilleur », aucun rouge.
   // PR 6 des mots : la phrase vide dit la fenêtre qu'elle regarde (6 derniers mois), sans verbe de progression.
   var PHRASE_VIDE = 'Pas assez de séances comparables sur les 6 derniers mois.';
@@ -2500,26 +2499,27 @@
     return l;
   }
 
-  // Le pied d'une courbe : un MOIS et sa valeur par cellule (au plus trois : le début, le meilleur, le dernier mois). Un mois qui
-  // porte deux repères n'est écrit qu'une fois ; « ton meilleur » n'existe qu'avec au moins deux mois distincts ; « (en cours) »
-  // vient de `libelleDePeriode` (le mois qui contient J), jamais d'un verdict.
-  function piedDeLaCourbe(c, J) {
-    var r = c.reperes;
-    var cellules = [];
-    [['debut', r.debut], ['meilleur', r.meilleur], ['dernier', r.dernier]].forEach(function (x) {
-      var cell = cellules.filter(function (k) { return k.mois === x[1].mois; })[0];
-      if (!cell) { cell = { mois: x[1].mois, kg: x[1].kg, meilleur: false }; cellules.push(cell); }
-      if (x[0] === 'meilleur') cell.meilleur = true;
-    });
-    var plusieurs = cellules.length > 1;
-    var pied = el('div', 'pc-lift-pied');
-    cellules.forEach(function (k) {
-      var cel = el('span', 'pc-cell' + (k.meilleur && plusieurs ? ' pc-or' : ''));
-      cel.appendChild(el('span', 'pc-mois', M().libelleDePeriode({ genre: 'mois', cle: k.mois, forme: 'pied' }, J)));
-      cel.appendChild(el('span', 'pc-val', ' ' + kg(k.kg) + (k.meilleur && plusieurs ? ' · mon meilleur' : '')));
-      pied.appendChild(cel);
-    });
-    return pied;
+  // Un grand mouvement tient en une ligne : son nom, « 110 → 125 kg » (le premier mois, le dernier), puis sa courbe. La flèche verte ne se pose que si le
+  // verdict des 6 derniers mois ET les deux charges disent la même chose. `depuis` : le premier mois, écrit ici quand il change d'un mouvement à l'autre.
+  function ligneDuGrand(c, J, depuis) {
+    var l = el('div', 'pc-lift'), tete = el('div', 'pc-lift-tete'), r = c.reperes, seul = c.mois.length < 2, v = el('span', 'pc-val');
+    var nom = el('span', 'pc-lift-nom', nomDuGrand(c.slug));
+    if (depuis) nom.appendChild(el('small', null, ' depuis ' + depuis));
+    if (!seul && classeDuVerdict(c.etat) === 'pc-monte' && r.dernier.kg > r.debut.kg) v.appendChild(el('i', 'pc-hausse', c.etat + ' '));
+    v.appendChild(doc.createTextNode((seul ? '' : M().nombreTexte(r.debut.kg) + ' → ') + kg(r.dernier.kg)));
+    tete.appendChild(nom);
+    tete.appendChild(v);
+    l.appendChild(tete);
+    if (!seul) l.appendChild(courbeDuParcours(c, J));
+    return l;
+  }
+  // Une ligne qui s'ouvre sur place : `droite` est un texte ou un nœud.
+  function ligneQuiSOuvre(classe, gauche, droite) {
+    var d = el('details', 'pc-ouvre' + (classe ? ' ' + classe : '')), t = el('summary', null);
+    t.appendChild(el('span', 'pc-ouvre-nom', gauche));
+    if (droite) t.appendChild(typeof droite === 'string' ? el('span', 'pc-gris', droite) : droite);
+    d.appendChild(t);
+    return d;
   }
 
   // ══ 188-1 — « TA SEMAINE ET TES ÉQUILIBRES » (MOTEUR §9.27, maquette-semaine-equilibres-v6) ═══════════════════════════
@@ -2528,16 +2528,17 @@
   // constats, les mesures calmes. Il dessine, il ne compte pas. Les gestes (une proposition, « Pas maintenant »,
   // « Annuler ») sont des rappels : rien ne s'écrit ici. `vue.fait` : `{ texte, surAnnuler }`, ce que la dernière
   // proposition acceptée vient de faire — elle se voit et s'annule.
-  function carteDEquilibre(c, vue, parle) {
-    var carte = el('div', 'carte-mois eq-carte' + (parle ? '' : ' eq-constat') + (c.coach ? ' eq-coach' : ''));
+  // Le coach dit le fait et ce qu'il propose ; le repère, la cause et les semaines comptées sont dans « D'où ça vient » (`ecrans-legers.md`).
+  function carteDEquilibre(c, vue, parle, a) {
+    var carte = el('div', 'eq-carte' + (parle ? '' : ' eq-constat') + (c.coach ? ' eq-coach' : ''));
     carte.setAttribute('data-equilibre', c.cle);
     // 16/11/2026 (MOTEUR §9.27 quater) — une carte où le coach parle : sa tête est celle des avis en séance (« Le coach te dit »).
     carte.appendChild(el('div', 'eq-titre' + (c.coach ? ' avis-nom' : ''), c.titre));
+    var pourquoi = [];
     if (c.kind === 'geste') {
       // Le fait, puis la proposition (et sa conséquence). En constat (silence), le fait seul, sans bouton.
       (parle ? (c.phrases || [c.fait]) : [c.fait]).forEach(function (t, i) { carte.appendChild(el(i === 0 ? 'div' : 'p', i === 0 ? 'eq-fait' : 'pc-note', t)); });
     } else if (c.kind === 'priorites' || c.kind === 'frequence') {
-      if (c.fait) { /* le fait vient après le tableau */ }
       var tab = el('div', 'eq-tab');
       (c.lignes || []).forEach(function (l) {
         var r = el('div', 'eq-ligne-tab' + (l.gris ? ' gris' : ''));
@@ -2547,15 +2548,14 @@
       });
       carte.appendChild(tab);
       if (c.fait) carte.appendChild(el('p', 'pc-note', c.fait));
-      // 188-2 : le repère de la fréquence vient sous le tableau.
-      if (c.kind === 'frequence' && c.repere) carte.appendChild(el('p', 'pc-note', c.repere));
+      if (c.kind === 'frequence' && c.repere) pourquoi.push(c.repere);
     } else {
       carte.appendChild(el('div', 'eq-fait', c.fait));
       if (c.kind === 'rapport' && c.barre) {
         var barre = el('div', 'eq-barre');
-        var a = el('i', 'eq-a'); a.style.width = c.barre.a + '%';
-        var b = el('i', 'eq-b'); b.style.width = c.barre.b + '%';
-        barre.appendChild(a); barre.appendChild(b);
+        var ia = el('i', 'eq-a'); ia.style.width = c.barre.a + '%';
+        var ib = el('i', 'eq-b'); ib.style.width = c.barre.b + '%';
+        barre.appendChild(ia); barre.appendChild(ib);
         carte.appendChild(barre);
         var et = el('div', 'eq-etiq');
         et.appendChild(el('span', null, c.etiquettes.a));
@@ -2563,78 +2563,93 @@
         carte.appendChild(et);
       }
       // 188-2 : un repère ou plusieurs (la carte du temps en a deux : la durée et la règle).
-      if (c.reperes && c.reperes.length && parle) c.reperes.forEach(function (t) { carte.appendChild(el('p', 'pc-note', t)); });
-      else if (c.repere) carte.appendChild(el('p', 'pc-note', c.repere + (c.tendance ? ' ' + c.tendance : '')));
+      if (c.reperes && c.reperes.length && parle) pourquoi = pourquoi.concat(c.reperes);
+      else if (c.repere) pourquoi.push(c.repere + (c.tendance ? ' ' + c.tendance : ''));
     }
     if (parle) {
-      if ((c.causes || []).length) {
-        carte.appendChild(el('div', 'eq-sous', 'D’où ça vient'));
-        var ul = el('ul', 'eq-causes');
-        c.causes.forEach(function (x) { ul.appendChild(el('li', null, x.texte)); });
-        carte.appendChild(ul);
-      }
       // 224 — la carte dit tout avant le geste : un ajout multiple (« Ajouter un 2e passage à mes priorités ») liste ce qui sera ajouté, et où.
       (c.propositions || []).forEach(function (p) { (p.details || []).forEach(function (t) { carte.appendChild(el('p', 'pc-note', t)); }); });
+      // Une seule proposition d'ajout : la question se lit au-dessus, le bouton tient en un mot. Plusieurs : chaque bouton dit la sienne.
+      var seule = (c.propositions || []).length === 1 && c.propositions[0].demande ? c.propositions[0] : null;
+      if (seule) carte.appendChild(el('p', 'eq-demande', seule.demande));
       var actions = el('div', 'eq-actions');
       (c.propositions || []).forEach(function (p, i) {
-        var bt = el('button', i === 0 ? 'principal' : 'discret', p.libelle);
+        var bt = el('button', i === 0 ? 'principal' : 'discret', p === seule ? 'Ajouter' : p.libelle);
         bt.type = 'button';
         bt.setAttribute('data-proposition', p.type);
         bt.addEventListener('click', function () { vue.surProposition(c, p); });
         actions.appendChild(bt);
       });
       // 188-2 : « Garder 6 jours », « Garder 90 min » — la même réponse que « Pas maintenant », dite avec les mots de la carte.
-      var pm = el('button', 'discret', c.libelleRefus || 'Pas maintenant');
+      var pm = el('button', 'discret eq-non', c.libelleRefus || 'Pas maintenant');
       pm.type = 'button';
       pm.setAttribute('data-pas-maintenant', c.cle);
       pm.addEventListener('click', function () { vue.surPlusTard(c); });
       actions.appendChild(pm);
       carte.appendChild(actions);
     }
+    var causes = parle ? (c.causes || []) : [];
+    if (causes.length || pourquoi.length) {
+      var d = ligneQuiSOuvre('eq-pourquoi', 'D’où ça vient');
+      if (causes.length) {
+        var ul = el('ul', 'eq-causes');
+        causes.forEach(function (x) { ul.appendChild(el('li', null, x.texte)); });
+        d.appendChild(ul);
+      }
+      pourquoi.concat([a.quand, a.quandDates]).forEach(function (t) { if (t) d.appendChild(el('p', 'pc-note', t)); });
+      carte.appendChild(d);
+    }
     return carte;
   }
 
-  function rendreEquilibres(parent, vue) {
-    var a = vue && vue.analyse;
+  // `rangs` : les rapports de force de « Mon parcours » (squat / couché…), des lignes déjà faites, au bas de la même carte.
+  function rendreEquilibres(parent, vue, rangs) {
+    var a = (vue && vue.analyse) || { etat: 'peu' }, lignes = rangs || [], fait = vue && vue.fait;
     // §9.27 quater : peu de recul, mais une carte des gestes de la routine (ou le geste qu'on vient d'y faire) : la section s'ouvre pour elle.
-    if (!a || (a.etat === 'peu' && !(a.cartes || []).length && !vue.fait)) return;
-    parent.appendChild(el('div', 'section-t', 'Ma semaine et mes équilibres'));
+    if (a.etat === 'peu' && !(a.cartes || []).length && !fait && !lignes.length) return;
+    parent.appendChild(el('div', 'section-t', 'Mes équilibres'));
     var section = el('div', 'eq-section');
     section.setAttribute('data-equilibres', a.etat);
-    if (a.quand) section.appendChild(el('div', 'eq-quand', a.quand));
-    if (a.quandDates) section.appendChild(el('div', 'eq-quand-dates', a.quandDates));   // PR 6 des mots : les dates des semaines comptées
-    if (vue.fait) {
-      var f = el('div', 'eq-fait-pose' + (vue.fait.calme ? ' calme' : ''));
-      f.appendChild(el('span', null, vue.fait.texte));
+    if (fait) {
+      var f = el('div', 'eq-fait-pose' + (fait.calme ? ' calme' : ''));
+      f.appendChild(el('span', null, fait.texte));
       // 188-2 : une suite proposée, jamais faite d'office (« Refaire mon programme pour 70 min »).
-      if (vue.fait.suite) {
-        var su = el('button', 'principal', vue.fait.suite.libelle);
+      if (fait.suite) {
+        var su = el('button', 'principal', fait.suite.libelle);
         su.type = 'button';
         su.setAttribute('data-suite-equilibre', '1');
-        su.addEventListener('click', function () { vue.fait.suite.surClic(); });
+        su.addEventListener('click', function () { fait.suite.surClic(); });
         f.appendChild(su);
       }
       // 16/11/2026 — un fait sans retour possible (« « Haut B » a changé depuis : je ne la touche pas. ») n'a pas d'« Annuler ».
-      if (vue.fait.surAnnuler) {
-        var an = el('button', 'discret', vue.fait.libelleBouton || 'Annuler');
+      if (fait.surAnnuler) {
+        var an = el('button', 'discret', fait.libelleBouton || 'Annuler');
         an.type = 'button';
         an.setAttribute('data-annuler-equilibre', '1');
-        an.addEventListener('click', function () { vue.fait.surAnnuler(); });
+        an.addEventListener('click', function () { fait.surAnnuler(); });
         f.appendChild(an);
       }
-      section.appendChild(f);
+      parent.appendChild(f);
     }
     var parlent = {};
-    (a.cartes || []).forEach(function (c) { parlent[c.cle] = true; section.appendChild(carteDEquilibre(c, vue, true)); });
-    (a.constats || []).forEach(function (c) { if (!parlent[c.cle]) section.appendChild(carteDEquilibre(c, vue, false)); });
-    (a.calmes || []).forEach(function (c) {
-      var k = el('div', 'carte-mois eq-carte eq-calme');
-      k.setAttribute('data-equilibre', c.cle);
-      k.appendChild(el('div', 'eq-titre', c.titre));
-      k.appendChild(el('div', 'eq-calme-texte', c.texte));
-      section.appendChild(k);
-    });
-    parent.appendChild(section);
+    (a.cartes || []).forEach(function (c) { parlent[c.cle] = true; section.appendChild(carteDEquilibre(c, vue, true, a)); });
+    (a.constats || []).forEach(function (c) { if (!parlent[c.cle]) section.appendChild(carteDEquilibre(c, vue, false, a)); });
+    // Ce qui va bien tient en une ligne ; elle s'ouvre sur chaque mesure.
+    var calmes = a.calmes || [];
+    if (calmes.length) {
+      var n = calmes.length, d = ligneQuiSOuvre('eq-calmes', section.firstChild ? (n > 1 ? 'Les ' + M().enLettres(n) + ' autres' : 'L’autre')
+        : (n > 1 ? M().majuscule(M().enLettres(n)) + ' équilibres suivis' : 'Un équilibre suivi'), 'rien à signaler');
+      calmes.forEach(function (c) {
+        var k = el('div', 'eq-calme');
+        k.setAttribute('data-equilibre', c.cle);
+        k.appendChild(el('div', 'eq-calme-nom', c.titre));
+        k.appendChild(el('div', 'eq-calme-texte', c.texte));
+        d.appendChild(k);
+      });
+      section.appendChild(d);
+    }
+    lignes.forEach(function (l) { section.appendChild(l); });
+    if (section.firstChild) parent.appendChild(section);
   }
 
   // 218 — « LE BONHOMME DES MUSCLES » (maquette-bonhomme-v2) : où sont passées les séries de travail de la semaine affichée
@@ -2945,20 +2960,12 @@
     p.exercices.forEach(function (o) { noms[o.slug] = o.nom; });
     cible.appendChild(el('h2', 'titre-vue', 'Mon parcours'));
 
-    // La phrase.
+    // La phrase, puis ce qu'elle compare. Les dates des deux fenêtres sont dans « Comment c'est calculé ».
     cible.appendChild(el('div', 'pc-phrase', p.phrase || PHRASE_VIDE));
     var J = p.aujourdhui;
-    // PR 6 des mots : les deux fenêtres du verdict, DATÉES, visibles (jamais au toucher). Sans verdict, aucune fenêtre à dire.
-    if (p.phrase && p.bornes) {
-      var datees = el('div', 'pc-dates');
-      datees.appendChild(el('div', null, '6 derniers mois : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.R[0], fin: p.bornes.R[1] }, J)));
-      datees.appendChild(el('div', null, '6 mois d’avant : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.P[0], fin: p.bornes.P[1] }, J)));
-      cible.appendChild(datees);
-    }
+    if (p.phrase && p.bornes) cible.appendChild(el('p', 'pc-note', '6 derniers mois, comparés aux 6 mois d’avant.'));
 
-    // 188-1 — « Ta semaine et tes équilibres » : en tête, au-dessus de « Tes équilibres » (les barres sur 12 mois).
     rendreSemaineForme(cible, vue.forme);
-    rendreEquilibres(cible, vue.equilibres);
     // 189 — « Juste un carnet » : le constat de la baisse, une carte sans proposition (aucune section de plus).
     if (vue.fatigue) {
       var kf = el('div', 'carte-mois eq-carte eq-fatigue');
@@ -2968,44 +2975,23 @@
       cible.appendChild(kf);
     }
 
-    // Les courbes des grands mouvements.
+    // Les grands mouvements : une seule carte, un filet entre chaque.
     if (p.courbes.length) {
-      cible.appendChild(el('div', 'section-t', 'Mes grands mouvements'));
-      p.courbes.forEach(function (c) {
-        var carte = el('div', 'carte-mois pc-lift');
-        var tete = el('div', 'pc-lift-tete');
-        tete.appendChild(el('span', 'pc-lift-nom', nomDuGrand(c.slug)));
-        if (c.etat) tete.appendChild(el('span', classeDuVerdict(c.etat), MOTS_DU_VERDICT[c.etat] || ''));
-        carte.appendChild(tete);
-        carte.appendChild(courbeDuParcours(c, J));
-        carte.appendChild(piedDeLaCourbe(c, J));
-        cible.appendChild(carte);
-      });
-      // La plage de reps est celle du calcul (`REPS_HISTO_MIN` à `REPS_CELLULE_MAX`) ; le verdict et la courbe n'ont pas la même durée.
-      cible.appendChild(el('p', 'pc-note', 'Meilleure charge, 5 à 15 reps, mois par mois. La ligne dorée garde ton meilleur atteint ' +
-        'jusque-là. Le verdict compare tes 6 derniers mois aux 6 mois d’avant ; la courbe montre tout ton historique.'));
+      var debuts = p.courbes.map(function (c) { return M().libelleDePeriode({ genre: 'mois', cle: c.reperes.debut.mois, forme: 'pied' }, J); });
+      var commun = debuts.every(function (d) { return d === debuts[0]; });
+      var titreG = el('div', 'section-t', 'Mes grands mouvements');
+      if (commun) titreG.appendChild(el('small', null, ' depuis ' + debuts[0]));
+      cible.appendChild(titreG);
+      var lifts = el('div', 'pc-carte');
+      p.courbes.forEach(function (c, i) { lifts.appendChild(ligneDuGrand(c, J, commun ? null : debuts[i])); });
+      cible.appendChild(lifts);
     }
 
-    // Par muscle.
-    cible.appendChild(el('div', 'section-t', 'Par muscle · 6 derniers mois'));
-    cible.appendChild(el('p', 'pc-note', 'Chaque exercice est comparé à lui-même, au même nombre de reps. Au détail : la charge la plus ' +
-      'lourde à N reps, 6 mois d’avant → 6 derniers mois. Touche un groupe pour le détail.'));
-    var avec = p.zones.filter(function (z) { return z.verdict; }).length;
-    p.zones.forEach(function (z) {
-      var groupe = el('details', 'pc-groupe');
+    // Par muscle : ceux qui se comparent, une ligne chacun ; les autres dans une seule ligne qui s'ouvre.
+    cible.appendChild(el('div', 'section-t', 'Par muscle'));
+    function groupeDuMuscle(z) {
+      var groupe = ligneQuiSOuvre('pc-groupe', z.libelle, z.verdict ? el('span', classeDuVerdict(z.verdict), MOTS_DU_VERDICT[z.verdict]) : z.raison);
       groupe.setAttribute('data-zone', z.zone);
-      var resume = el('summary', null);
-      resume.appendChild(el('span', null, z.libelle));
-      if (z.verdict) {
-        // Le levier : « le plus lentement » s'il avance, « le moins bien des groupes » sinon (jamais « le plus lent » pour un groupe qui recule).
-        var lent = p.levier === z.zone && avec > 1;
-        var avance = z.verdict === '↑' || z.verdict === '↗';
-        resume.appendChild(el('span', classeDuVerdict(z.verdict),
-          MOTS_DU_VERDICT[z.verdict] + (lent ? (avance ? ' · le plus lentement' : ' · le moins bien des groupes') : '')));
-      } else {
-        resume.appendChild(el('span', 'pc-gris', z.raison));
-      }
-      groupe.appendChild(resume);
       var corps = el('div', 'pc-groupe-corps');
       var siens = p.exercices.filter(function (o) { return o.zone === z.zone && o.etat !== 'peu'; });
       siens.forEach(function (o) { corps.appendChild(ligneDExercice(o, noms)); });
@@ -3018,79 +3004,44 @@
         } else corps.appendChild(el('div', 'pc-gris', 'Aucun exercice suivi en charge.'));
       }
       groupe.appendChild(corps);
-      cible.appendChild(groupe);
-    });
-
-    // Tes équilibres.
-    if (p.rapports.length) {
-      cible.appendChild(el('div', 'section-t', 'Mes équilibres'));
-      // 12 mois = les deux fenêtres ensemble (P ∪ R), dites par leurs dates.
-      cible.appendChild(el('p', 'pc-note', 'Tes vraies barres, au même nombre de reps, sur 12 mois' + (p.bornes
-        ? ' (' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.P[0], fin: p.bornes.R[1] }, J) + ')' : '') + '.'));
-      p.rapports.forEach(function (r) {
-        var carte = el('div', 'carte-mois pc-rapport');
-        carte.appendChild(ligneMois(M().majuscule(vue.nomsCourts[r.num]) + ' / ' + vue.nomsCourts[r.den],
-          el('span', r.lecture === 'en dessous' ? 'pc-neutre' : 'pc-gris', r.affiche)));
-        if (r.repere !== null) {
-          // 179 (D1) — un fait : le rapport et le repère de pratiquants, sans « pour t’y aligner » (descriptif, jamais prescriptif).
-          // 19/12/2026 (revue de l'app, maquette validée) — en kilos : TES forces estimées (jamais des charges soulevées) et ce que font,
-          // à la même force sur l'autre barre, les pratiquants du repère. Sans kilos connus, la phrase d'avant.
-          var t;
-          if (r.kg && r.kg.repere !== null) {
-            t = M().MOTS_DE_FORCE.force + ' : ton ' + vue.nomsCourts[r.den] + ' à ' + M().kgTexte(r.kg.den) + ', ton ' + vue.nomsCourts[r.num] + ' à ' +
-              M().kgTexte(r.kg.num) + '. Avec un ' + vue.nomsCourts[r.den] + ' à ' + M().kgTexte(r.kg.den) + ', les pratiquants font environ ' +
-              M().kgTexte(r.kg.repere) + ' au ' + vue.nomsCourts[r.num] + ' (repère de pratiquants, une moyenne, pas une cible).';
-          } else {
-            t = 'Ton ' + vue.nomsCourts[r.num] + ' vaut ' + r.affiche + ' × ton ' + vue.nomsCourts[r.den] +
-              ' ; repère de pratiquants ' + M().nombreFixe(r.repere, 2) + '.';
-          }
-          carte.appendChild(el('p', 'pc-note', t));
-        }
-        cible.appendChild(carte);
-      });
-      var pourquoi = el('details', 'pc-pourquoi');
-      pourquoi.appendChild(el('summary', null, 'Pourquoi possible'));
-      pourquoi.appendChild(el('p', 'pc-note', 'La morphologie, un mouvement travaillé plus tôt et plus souvent, tes priorités ' +
-        'passées. Ce sont des repères de pratiquants, pas de compétiteurs. Ce n’est pas une alerte.'));
-      cible.appendChild(pourquoi);
+      return groupe;
     }
-
-    // Ton levier.
-    // 19/12/2026 — le titre dit ce que le bloc dit : « Ce qui avance le plus doucement » quand le groupe avance, « Le moins bien des groupes »
-    // sinon (la phrase dessous le disait déjà, jamais « avance » pour un groupe qui stagne ou recule).
-    var zLevier = p.zones.filter(function (z) { return z.zone === p.levier; })[0];
-    var levierAvance = !!zLevier && (zLevier.verdict === '↑' || zLevier.verdict === '↗');
-    cible.appendChild(el('div', 'section-t', levierAvance ? 'Ce qui avance le plus doucement' : 'Le moins bien des groupes'));
-    var lev = el('div', 'pc-levier');
-    if (zLevier) {
-      lev.appendChild(el('b', null, zLevier.libelle + '.'));
-      lev.appendChild(doc.createTextNode(' ' + (levierAvance
-        ? (vue.priorites.length
-          ? 'De tes priorités (' + vue.priorites.join(', ') + '), c’est celle qui avance le plus lentement.'
-          : 'De tes groupes, c’est celui qui avance le plus lentement.')
-        : (vue.priorites.length
-          ? 'De tes priorités (' + vue.priorites.join(', ') + '), c’est le moins bien des groupes.'
-          : 'C’est le moins bien des groupes.'))));
+    var compares = p.zones.filter(function (z) { return z.verdict; }), sans = p.zones.filter(function (z) { return !z.verdict; });
+    if (compares.length) {
+      var muscles = el('div', 'pc-carte');
+      compares.forEach(function (z) { muscles.appendChild(groupeDuMuscle(z)); });
+      if (sans.length) {
+        var reste = ligneQuiSOuvre('pc-sans', sans.map(function (z) { return z.libelle; }).join(', ') + ' : pas encore de comparaison');
+        sans.forEach(function (z) { reste.appendChild(groupeDuMuscle(z)); });
+        muscles.appendChild(reste);
+      }
+      cible.appendChild(muscles);
     } else {
-      lev.appendChild(doc.createTextNode('Pas encore de groupe à comparer.'));
+      cible.appendChild(el('p', 'pc-note', 'Pour comparer un muscle, il me faut ' + racine.THParcours.MIN_SEANCES + ' séances d’un même exercice sur les 6 derniers mois, et autant sur les 6 mois ' +
+        'd’avant. Tes muscles s’affichent ici au fur et à mesure.'));
     }
-    cible.appendChild(lev);
 
-    // Ta phase.
-    cible.appendChild(el('div', 'section-t', 'Ma phase'));
-    var phase = el('div', 'carte-mois pc-phase');
-    phase.appendChild(el('div', null, vue.phase));
-    if (vue.noteDePhase) phase.appendChild(el('p', 'pc-note', vue.noteDePhase));   // 189 : « Tes séries reviennent à ta routine. »
-    // 246 : la tendance existe → sa phrase (`THPoids.phraseDeTendance`, lue par l'app) ; sinon les deux invitations.
-    phase.appendChild(el('p', 'pc-note', vue.pesees.phraseTendance ? vue.pesees.phraseTendance : vue.pesees.assez
-      ? vue.pesees.nombre + ' pesées en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines.'
-      : 'Pas assez de pesées pour une tendance : ' + vue.pesees.nombre + ' en ' + racine.THModele.enLettres(vue.pesees.semaines) + ' semaines. Il en faut ' + racine.THModele.enLettres(vue.pesees.parSemaine, 'f') + ' par semaine, ' + racine.THModele.enLettres(vue.pesees.semainesMin) + ' semaines de suite : c’est le minimum choisi par l’app.'));
-    cible.appendChild(phase);
+    // 188-1 — les équilibres viennent après les progrès ; les rapports de force finissent la même carte.
+    rendreEquilibres(cible, vue.equilibres, p.rapports.map(function (r) {
+      var l = ligneQuiSOuvre('pc-rapport', M().majuscule(vue.nomsCourts[r.num]) + ' / ' + vue.nomsCourts[r.den],
+        el('span', r.lecture === 'en dessous' ? 'pc-neutre' : 'pc-gris', r.affiche));
+      // 179 (D1) — un fait : le rapport et le repère de pratiquants, sans « pour t’y aligner » (descriptif, jamais prescriptif).
+      // 19/12/2026 (revue de l'app, maquette validée) — en kilos : TES forces estimées (jamais des charges soulevées) et ce que font,
+      // à la même force sur l'autre barre, les pratiquants du repère. Sans kilos connus, la phrase d'avant.
+      if (r.repere !== null && r.kg && r.kg.repere !== null) {
+        l.appendChild(el('p', 'pc-note', M().MOTS_DE_FORCE.force + ' : ton ' + vue.nomsCourts[r.den] + ' à ' + M().kgTexte(r.kg.den) + ', ton ' + vue.nomsCourts[r.num] + ' à ' +
+          M().kgTexte(r.kg.num) + '. Avec un ' + vue.nomsCourts[r.den] + ' à ' + M().kgTexte(r.kg.den) + ', les pratiquants font environ ' +
+          M().kgTexte(r.kg.repere) + ' au ' + vue.nomsCourts[r.num] + ' (repère de pratiquants, une moyenne, pas une cible).'));
+      } else {
+        l.appendChild(el('p', 'pc-note', 'Ton ' + vue.nomsCourts[r.num] + ' vaut ' + r.affiche + ' × ton ' + vue.nomsCourts[r.den] +
+          (r.repere !== null ? ' ; repère de pratiquants ' + M().nombreFixe(r.repere, 2) : '') + '.'));
+      }
+      l.appendChild(el('p', 'pc-note', 'Ce qui peut l’expliquer : la morphologie, un mouvement travaillé plus tôt et plus souvent, tes priorités passées. Ce n’est pas une alerte.'));
+      return l;
+    }));
 
-    // Tous tes exercices.
-    cible.appendChild(el('div', 'section-t', 'Tous mes exercices'));
-    var tous = el('details', 'pc-tous');
-    tous.appendChild(el('summary', null, pluriel(p.exercices.length, 'exercice') + ' · ouvrir'));
+    var bas = el('div', 'pc-carte pc-bas');
+    var tous = ligneQuiSOuvre('pc-tous', 'Tous mes exercices', String(p.exercices.length));
     p.exercices.forEach(function (o) {
       var b = el('button', 'pc-tous-ligne');
       b.type = 'button';
@@ -3101,7 +3052,17 @@
       b.addEventListener('click', function () { vue.surExercice(o.slug); });
       tous.appendChild(b);
     });
-    cible.appendChild(tous);
+    bas.appendChild(tous);
+    // PR 6 des mots : les fenêtres restent DATÉES, ici. Les bornes de reps sont celles du calcul (`REPS_HISTO_MIN` à `REPS_CELLULE_MAX`).
+    var comment = ligneQuiSOuvre('pc-comment', 'Comment c’est calculé');
+    (p.bornes ? ['6 derniers mois : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.R[0], fin: p.bornes.R[1] }, J) +
+        '. 6 mois d’avant : ' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.P[0], fin: p.bornes.P[1] }, J) + '.'] : []).concat([
+      'Les courbes : ta meilleure charge entre 5 et 15 reps, mois par mois, sur tout ton historique. La ligne dorée garde ton meilleur atteint jusque-là.',
+      'Par muscle : chaque exercice est comparé à lui-même, au même nombre de reps. Au détail, la charge la plus lourde à N reps, 6 mois d’avant → 6 derniers mois.'
+    ], p.rapports.length ? ['Les barres comparées entre elles : tes vraies barres, au même nombre de reps, sur les deux périodes réunies. Les repères sont ceux de pratiquants, pas de compétiteurs.'] : [])
+      .forEach(function (t) { comment.appendChild(el('p', 'pc-note', t)); });
+    bas.appendChild(comment);
+    cible.appendChild(bas);
   }
 
   function rendreSommaire(cible, vue) {

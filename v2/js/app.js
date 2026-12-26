@@ -2354,12 +2354,7 @@
   // ── 75 — « TON PARCOURS » (ECRAN-SAISIE §7 bis.14 ter, maquette v3) ───────
   //
   // ⚠️ L'ÉCRAN LIT LE PARCOURS, IL NE LE REFAIT PAS : `faits.parcoursDe` (le module des faits, qui l'assemble et le
-  // mémorise) rend les verdicts, les rapports, le levier et la phrase. Ce que l'écran ajoute ne décide rien : les
-  // libellés des priorités, la phase du profil et le nombre de pesées des huit dernières semaines. Rien n'est écrit.
-  // 246 : PESEES_SUFFISANTES n'est pas une seconde tendance — il décide seulement entre deux phrases d'invitation
-  // (quand `Poids.tendance` n'existe pas).
-  // Le seuil se LIT sur la règle de la tendance (`Poids.TENDANCE_MIN` semaines × `Poids.PESEES_PAR_SEMAINE` pesées), jamais un 4 posé à côté.
-  var JOURS_DES_PESEES = 56, PESEES_SUFFISANTES = Poids.TENDANCE_MIN * Poids.PESEES_PAR_SEMAINE;
+  // mémorise) rend les verdicts, les rapports et la phrase. Rien n'est écrit.
   // ⚠️ LE PROFIL ARRIVE APRÈS L'ÉCRAN (trouvé par le banc [P75]). « Ton parcours » lit le sexe (les repères) et les
   // priorités (le levier) : affiché avec le profil du cache (ou sans), la phrase perdait son rapport. On retient ce
   // que l'écran a lu ; quand la ligne arrive et qu'il diffère, « Bilans » ou la page se repeint — et seulement
@@ -3355,7 +3350,7 @@
         return choix && {
           id: choix.carte.cle,
           accueil: choix,
-          surAutres: afficherParcours,
+          surAutres: afficherLesEquilibres,
           surProposition: function (carte, p) {
             accepterUneProposition(carte, p).catch(function (e) { console.warn('Proposition non appliquée :', texteErreur(e)); });
           },
@@ -4181,27 +4176,25 @@
     demanderLesRoutinesDeLAccueil();   // une LECTURE, au montage de la vue, jamais dans le rendu
     rendreParcours();
   }
+  // Depuis l'accueil (« N autres › ») : les équilibres sont au milieu de l'écran, on y arrive.
+  function afficherLesEquilibres() {
+    afficherParcours();
+    var section = $('parcours').querySelector('[data-equilibres]');
+    if (section) section.previousSibling.scrollIntoView();
+  }
   function rendreParcours() {
     montrer('parcours', Routeur.PARCOURS);
     var p = faits.parcoursDe(corpus(), new Date(), profil);
     profilDuParcours = cleDuParcoursDuProfil(profil);
-    var libelles = {};
-    p.zones.forEach(function (z) { libelles[z.zone] = z.libelle.toLowerCase(); });
-    var pesees = Poids.filtrer(local.pesees, JOURS_DES_PESEES, new Date()).length;
     Rendu.rendreParcours($('parcours'), {
       parcours: p,
       nomsCourts: Parcours.NOM_COURT,
-      priorites: Profil.prioritesDe(profil).filter(function (c) { return libelles[c]; }).map(function (c) { return libelles[c]; }),
-      phase: Profil.phraseRappelDePhase(profil) || Profil.LIBELLE_PHASE_VIDE,
-      pesees: { nombre: pesees, assez: pesees >= PESEES_SUFFISANTES, semaines: JOURS_DES_PESEES / 7, parSemaine: Poids.PESEES_PAR_SEMAINE, semainesMin: Poids.TENDANCE_MIN,
-                phraseTendance: Poids.phraseDeTendance(Poids.tendanceDuPoids(local.pesees, new Date())) },
-      // 188-1 — « Ta semaine et tes équilibres », en tête.
+      // 188-1 — « Mes équilibres ».
       equilibres: vueDesEquilibres(),
       // 197 — « Ta semaine » en Forme et santé (renforcement, cardio modéré), cachable.
       forme: vueDeLaSemaineForme(),
       // 189 — « Juste un carnet » : aucune carte, le constat de la baisse se lit ici, en une ligne.
       fatigue: constatDeFatigue(),
-      noteDePhase: seriesRevenues ? Moteur.PHRASE_SERIES_REVENUES : null,
       // « Tous tes exercices » : chacun ouvre sa page par la porte commune (§7 quater).
       surExercice: function (slug) { afficherExercice(slug); }
     });

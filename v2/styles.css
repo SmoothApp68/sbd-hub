@@ -3124,38 +3124,37 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .pc-monte{color:var(--reussi);font-size:13px;text-align:right}
 .pc-neutre{color:var(--accent);font-size:13px;text-align:right}
 .pc-gris{color:var(--texte-2);font-size:13px;text-align:right}
-.pc-lift-tete{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e2)}
-.pc-lift-nom{font:600 18px var(--pile-c)}
-.pc-courbe{display:block;width:100%;height:90px;margin:4px 0}
+/* 26/12/2026 (écrans légers) — une carte par sujet, un filet entre les lignes ; une ligne qui s'ouvre porte une seule flèche. */
+.pc-carte,.eq-section{background:var(--panneau);border-radius:var(--r-grand);padding:0 14px;box-shadow:inset 0 1px 0 var(--reflet)}
+.pc-carte>*+*,.eq-section>*+*{border-top:1px solid var(--filet)}
+.pc-bas{margin-top:var(--e4)}
+#parcours .section-t small{font-weight:400;font-size:13px;color:var(--texte-2)}
+.pc-ouvre>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0;cursor:pointer;font-size:16px;line-height:1.35}
+.pc-ouvre>summary::-webkit-details-marker{display:none}
+.pc-ouvre>summary::after{content:'›';color:var(--texte-2);transition:transform .15s}
+.pc-ouvre[open]>summary::after{transform:rotate(90deg)}
+.pc-ouvre>summary .pc-gris,.pc-ouvre>summary .pc-monte,.pc-ouvre>summary .pc-neutre{font-size:14px}
+.pc-ouvre-nom{flex:1 1 auto;min-width:0}
+.pc-sans>summary{color:var(--texte-2)}
+.pc-lift{padding:12px 0}
+.pc-lift-tete{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e2);font-size:16px;font-weight:600}
+.pc-lift-nom small{font-weight:400;font-size:13px;color:var(--texte-2)}
+.pc-val{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pc-hausse{font-style:normal;color:var(--reussi)}
+.pc-courbe{display:block;width:100%;height:54px;margin:4px 0 0}
 .pc-meilleur{fill:none;stroke:var(--record);stroke-width:2;stroke-dasharray:5 3;vector-effect:non-scaling-stroke}
 .pc-point{fill:var(--donnees);opacity:.9}
 .pc-maintenant{fill:var(--texte)}
-.pc-lift-pied{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--texte-2);
-  font-variant-numeric:tabular-nums}
-.pc-or{color:var(--medaille)}
-/* PR 6 des mots : une cellule du pied = le mois (au-dessus) et la valeur (dessous), pour tenir à 380 px (« oct. 2026 (en cours) »). */
-.pc-cell{display:flex;flex-direction:column;min-width:0}
-.pc-cell:last-child:not(:only-child){text-align:right;align-items:flex-end}
-.pc-mois,.pc-val{display:block}
-.pc-dates{font-size:12px;line-height:1.5;color:var(--texte-2);margin:-8px 0 var(--e3);font-variant-numeric:tabular-nums}
-.pc-groupe{background:var(--panneau);border-radius:var(--r-petit);margin-bottom:6px}
-.pc-groupe summary{list-style:none;display:flex;justify-content:space-between;gap:var(--e2);padding:10px 12px;
-  cursor:pointer;font-size:15px}
-.pc-groupe summary::-webkit-details-marker{display:none}
-.pc-groupe-corps{padding:0 12px 10px}
-.pc-exo{padding:6px 0;border-top:1px solid var(--trait)}
-.pc-exo-haut{display:flex;justify-content:space-between;gap:var(--e2);font-size:13px}
+.pc-groupe-corps{padding:0 0 10px}
+.pc-exo{padding:8px 0;border-top:1px solid var(--trait)}
+.pc-exo-haut{display:flex;justify-content:space-between;gap:var(--e2);font-size:14px}
 .pc-exo-nom{min-width:0;overflow-wrap:anywhere}
-.pc-exo-detail{font-size:12px;color:var(--texte-2);margin-top:2px;font-variant-numeric:tabular-nums}
-.pc-pourquoi summary{cursor:pointer;color:var(--texte-2);font-size:13px;padding:4px 0}
-.pc-levier{background:linear-gradient(180deg,var(--accent-fond),var(--panneau));border:1px solid var(--accent-sombre);
-  border-radius:var(--r-grand);padding:12px 14px;font-size:14px;line-height:1.45}
-.pc-levier b{color:var(--accent)}
-.pc-tous summary{background:var(--panneau);border-radius:var(--r-petit);padding:10px 12px;cursor:pointer}
-.pc-tous-ligne{display:flex;justify-content:space-between;gap:var(--e2);width:100%;text-align:left;
-  background:none;border:0;border-bottom:1px solid var(--trait);color:var(--texte);padding:10px 4px;font:inherit;
+.pc-exo-detail{font-size:13px;color:var(--texte-2);margin-top:2px;font-variant-numeric:tabular-nums}
+.pc-tous-ligne{display:flex;justify-content:space-between;gap:var(--e2);width:100%;min-height:44px;text-align:left;
+  background:none;border:0;border-top:1px solid var(--trait);color:var(--texte);padding:10px 0;font:inherit;
   font-size:14px;cursor:pointer}
-.pc-note{font-size:12px;line-height:1.45;color:var(--texte-2);margin:6px 0 var(--e2)}
+.pc-note{font-size:14px;line-height:1.45;color:var(--texte-2);margin:6px 0 var(--e2)}
+@media (prefers-reduced-motion:reduce){.pc-ouvre>summary::after{transition:none}}
 
 /* ══ 87 — LE SOCIAL, ÉTAGE 1 (SOCIAL-V1, maquette `maquette-social-etage1-v2.html`) ══════════════════════════
    Aucun ambre (la voix du coach) : l'or des médailles et le gris. Le blason, le gabarit de la maquette. */
@@ -3806,11 +3805,13 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 
 /* 188-1 — « Ta semaine et tes équilibres » (maquette-semaine-equilibres-v6) : des cartes, un fait, une barre, les causes
    en faits, des gestes à 44 px. Les données (barres) sont bleues, l'ambre est la voix du coach. */
-.eq-section{margin-bottom:var(--e3)}
-.eq-quand,.eq-quand-dates{color:var(--texte-3);font-size:13px;margin:0 0 var(--e2)}
+.eq-section .eq-carte{padding:14px 0 0}
 .eq-carte .eq-titre{font-weight:700;font-size:16px;margin-bottom:6px}
-.eq-carte .eq-fait{font-size:15px;line-height:1.45}
-.eq-carte.eq-coach{border-left:3px solid var(--accent)}   /* 16/11/2026 (§9.27 quater) : la carte où le coach parle, la marque des avis du coach */
+.eq-section .eq-titre{font-weight:400;font-size:14px;margin-bottom:2px;color:var(--texte-2)}
+.eq-section .eq-titre.avis-nom{font-weight:700;color:var(--accent)}   /* 16/11/2026 (§9.27 quater) : la carte où le coach parle */
+.eq-carte .eq-fait{font-size:16px;line-height:1.4}
+.eq-section .eq-fait{font-weight:600}
+.eq-demande{margin:12px 0 0;font-size:16px;line-height:1.4}
 .forme-semaine .forme-ligne{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:2px 0}
 .forme-semaine .forme-libelle{color:inherit}
 .forme-semaine .forme-pourquoi{margin:8px 0;font-size:14px}
@@ -3819,13 +3820,18 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .eq-barre .eq-a{background:var(--donnees)}
 .eq-barre .eq-b{background:var(--trait-bleute)}
 .eq-etiq{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--texte-2)}
-.eq-sous{font-weight:700;font-size:14px;margin-top:12px}
-.eq-causes{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.45;color:var(--texte-2)}
+.eq-causes{margin:0 0 8px;padding-left:18px;font-size:14px;line-height:1.45;color:var(--texte-2)}
 .eq-causes li{margin-bottom:5px}
 .eq-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .eq-actions button{min-height:44px}
+.eq-section .eq-actions{gap:18px;align-items:center}
+.eq-section .eq-actions .principal{width:auto;margin:0;padding:0 24px}
+.eq-section .eq-actions .discret{background:none;border:0;padding:0}
+.eq-section .eq-carte>:last-child:not(details){padding-bottom:14px}
+.eq-pourquoi>summary{font-size:15px;color:var(--texte-2)}
 .eq-constat{opacity:.92}
-.eq-calme .eq-titre{font-size:15px;margin-bottom:2px}
+.eq-calme{padding:0 0 10px}
+.eq-calme-nom{font-size:15px}
 .eq-calme-texte{color:var(--texte-2);font-size:14px}
 .eq-tab .eq-ligne-tab{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--trait);font-size:14px}
 .eq-tab .eq-ligne-tab.gris{color:var(--texte-3)}

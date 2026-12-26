@@ -33,11 +33,11 @@ describe('chaque question du questionnaire a sa fiche', () => {
   test('⚠️ DISCRIMINANT — une question posée sans fiche dans `REPOSER` fait échouer ce test', () => {
     const cles = new Set();
     const etats = [{}, { historique: true, programme: 'construit' }, { programme: 'construit', objectif: 'muscle', temps: 'moins', depuis: '1_3_ans' }, { objectif: 'calisthenie', programme: 'construit' },
-      { autre_sport: 'oui', as_sport: 'autre', as_nom: 'zorbing', as_jours: [3], anciennete: '3_a_5_ans' }, { as_sport: 'trail', as_jours: [3], anciennete: '3_a_5_ans' }, { as_sport: 'autre', as_nom: 'judo', as_jours: [3] }];
+      { sport_principal: 'non', as_sport: 'autre', as_nom: 'zorbing', as_jours: [3], anciennete: '3_a_5_ans' }, { as_sport: 'trail', as_jours: [3], anciennete: '3_a_5_ans' }, { as_sport: 'autre', as_nom: 'judo', as_jours: [3] }];
     const inscription = [Q.BUT, Q.TOI, Q.ANCIENNETE, Q.SALLE, Q.TEMPS, Q.SPORT, Q.PRET];
     Q.ECRANS.concat([Q.SPORT, Q.SEXE, Q.TRACTIONS, Q.SUPERSETS, Q.PRET]).forEach((id) => etats.forEach((x) => [false, true].forEach((court) => {
       if (court && inscription.indexOf(id) < 0) return;
-      const v = Q.vueDe(id, { rep: Object.assign(Q.reponsesInitiales({}, {}), x), aDesSeances: !!x.historique, faits: null, court, blocs: Q.blocsDInscription({ objectif: 'calisthenie', programme: 'construis', autreSport: 'oui', aDesSeances: true, affiner: true }), textes: {}, erreurs: {}, profil: {}, catalogue: {} });
+      const v = Q.vueDe(id, { rep: Object.assign(Q.reponsesInitiales({}, {}), x), aDesSeances: !!x.historique, faits: null, court, blocs: Q.blocsDInscription({ objectif: 'calisthenie', programme: 'construis', sportPrincipal: 'non', aDesSeances: true, affiner: true }), textes: {}, erreurs: {}, profil: {}, catalogue: {} });
       ((v && v.blocs) || []).forEach((b) => (b.champs || [b]).forEach((c) => { if (c.cle) cles.add(/^rec_/.test(c.cle) ? 'recente' : c.cle); }));
     })));
     // Ni des questions : le volet « ma salle » qui s'ouvre, et « Aucune » qui vide les priorités.
@@ -52,7 +52,7 @@ describe('chaque question du questionnaire a sa fiche', () => {
       if (f.quand === 'accueil') ['ecran', 'change', f.seule ? 'fait' : 'voix'].forEach((k) => expect(typeof f[k]).toBe('string'));
       else expect(f.pourquoi.length).toBeGreaterThan(8);
     });
-    expect(Object.keys(Q.REPOSER).filter((id) => Q.REPOSER[id].quand === 'accueil')).toEqual(['sexe', 'supersets', 'autre_sport']);
+    expect(Object.keys(Q.REPOSER).filter((id) => Q.REPOSER[id].quand === 'accueil')).toEqual(['sexe', 'supersets', 'sport_principal']);
   });
 });
 
@@ -88,7 +88,7 @@ describe('quand', () => {
     expect(carte(p, { jour: '2026-12-30' })).toEqual([]);
     expect(carte(p, { jour: '2026-12-31' })).toEqual(['sexe', 'supersets']);
     const deux = Q.questionsRemises(un, ['sexe', 'supersets'], '2026-12-31');
-    expect(carte(profil({ cartes_semaine: deux }), { jour: '2027-06-01' })).toEqual(['autre_sport']);   // la question posée seule prend enfin son tour
+    expect(carte(profil({ cartes_semaine: deux }), { jour: '2027-06-01' })).toEqual(['sport_principal']);   // la question posée seule prend enfin son tour
     expect(Q.questionManque('sexe', profil({ cartes_semaine: deux }))).toBe(true);   // « À compléter » du Profil la garde
   });
   test('une question vue ne revient jamais ; une autre attend sept jours', () => {
@@ -145,7 +145,7 @@ describe('les mots', () => {
 });
 
 describe('le câblage d’`app.js`', () => {
-  const FONCTIONS = ['questionsDuJour', 'avantLesQuestions', 'cartesRemises', 'direLesQuestions', 'remettreLesQuestions', 'ecransDuQuestionnaire', 'contexteDuQuestionnaire', 'continuerLesQuestions', 'champsDeLaQuestion', 'refuserLaQuestion', 'champsDuChoixProfil', 'ligneQuestion', 'defObjet'];
+  const FONCTIONS = ['questionsDuJour', 'avantLesQuestions', 'cartesRemises', 'direLesQuestions', 'remettreLesQuestions', 'ecransDuQuestionnaire', 'contexteDuQuestionnaire', 'continuerLesQuestions', 'champsDeLaQuestion', 'repondreSurLaCarte', 'champsDuChoixProfil', 'ligneQuestion', 'defObjet'];
   function bac(de, etat) {
     const poses = [];
     const ctx = Object.assign({

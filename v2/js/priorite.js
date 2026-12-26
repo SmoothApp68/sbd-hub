@@ -532,7 +532,7 @@
   }
 
   var api = {
-    CARTE: CARTE, CARTE_MUSCLES: CARTE_MUSCLES, MUSCLE: MUSCLE, TRACTIONS: TRACTIONS, NEGATIVE: NEGATIVE, AIDES: AIDES, FIN: FIN, REPOS_S: REPOS_S, MANQUES: MANQUES,
+    ligneNeuve: ligneNeuve, CARTE: CARTE, CARTE_MUSCLES: CARTE_MUSCLES, MUSCLE: MUSCLE, TRACTIONS: TRACTIONS, NEGATIVE: NEGATIVE, AIDES: AIDES, FIN: FIN, REPOS_S: REPOS_S, MANQUES: MANQUES,
     meilleur: meilleur, tient: tient, lestees: lestees, vuEnSeance: vuEnSeance, prochaineEtape: prochaineEtape, repsDuJour: repsDuJour, recette: recette,
     changements: changements, muscles: muscles, journalDuProgramme: journalDuProgramme,
     prochainEssai: prochainEssai, essaiOuvert: essaiOuvert, essaiRate: essaiRate, descentes: descentes, faitDesDescentes: faitDesDescentes, joursDuChemin: joursDuChemin,

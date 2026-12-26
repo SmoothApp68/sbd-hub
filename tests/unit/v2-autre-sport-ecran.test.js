@@ -1,5 +1,5 @@
 /** @jest-environment node */
-// « Un autre sport à côté » (26/12/2026, specs/deltas/2026-12-26-un-autre-sport-a-cote.md) : la question, ce qui s'écrit, et le câblage d'`app.js`. La règle pure : `v2-autre-sport.test.js`.
+// « Mon sport principal » (26/12/2026, specs/deltas/2026-12-26-mon-sport-principal.md) : la question, ce qui s'écrit, et le câblage d'`app.js`. La règle pure : `v2-autre-sport.test.js`.
 process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
@@ -17,39 +17,50 @@ const extraire = (nom) => {
 };
 const JOUR = '2026-12-26';   // un samedi : la veille du dimanche
 const PROFIL = (de) => Object.assign({ objectif: 'muscle', anciennete: '3_a_5_ans', intention: 'progresser', sexe: 'homme', supersets: { choix: 'non', refus: [] }, date_naissance: '1990-01-01', cartes_semaine: {} }, de);
-const TRAIL = (de) => ({ autre_sport: Object.assign({ sport: 'trail', jours: [3, 7], dabord: 'muscu', le: JOUR }, de) });
+const TRAIL = (de) => ({ autre_sport: Object.assign({ sport: 'trail', jours: [3, 7], dabord: 'sport', le: JOUR }, de) });
 
 describe('la question', () => {
-  const ouvrir = (p) => Q.reponsesAReposer(p, ['autre_sport']);
+  const ouvrir = (p) => Q.reponsesAReposer(p, ['sport_principal']);
   const repondre = (rep, ...choix) => choix.reduce((r, [cle, v]) => Q.appliquerChoix(r, cle, v), rep);
   const ecrit = (rep, p, de) => Q.champsDeLEcran(Q.SPORT, rep, p, Object.assign({ jour: JOUR, maintenant: new Date(JOUR + 'T10:00:00') }, de)).champs;
   test('⚠️ DISCRIMINANT — ouverte depuis la carte de l’accueil, la réponse s’écrit (elle ne vit dans aucune colonne) et garde les autres cartes', () => {
     const p = PROFIL({ cartes_semaine: { autre: { a: 1 } } });
-    const rep = repondre(ouvrir(p), ['as_sport', 'trail'], ['as_jour', 3], ['as_jour', 7], ['as_dabord', 'sport']);
+    const rep = repondre(ouvrir(p), ['as_sport', 'trail'], ['as_jour', 3], ['as_jour', 7]);
     expect(Q.ecranRepondu(Q.SPORT, rep)).toBe(true);
     expect(ecrit(rep, p)).toEqual({ cartes_semaine: { autre: { a: 1 }, autre_sport: { sport: 'trail', jours: [3, 7], le: JOUR, dabord: 'sport' } } });
   });
-  test('« Non » est une réponse : écrite, jamais redemandée', () => {
-    const p = PROFIL(), champs = ecrit(Q.reponsesDuRefus('autre_sport', Q.reponsesAReposer(p)), p);
+  test('« Oui » se répond sur la carte : écrit, jamais redemandé', () => {
+    const p = PROFIL(), champs = ecrit(Q.reponsesDeLaCarte('sport_principal', Q.reponsesAReposer(p)), p);
     expect(champs.cartes_semaine.autre_sport).toEqual({ non: true, le: JOUR });
-    expect(Q.questionManque('autre_sport', PROFIL(champs))).toBe(false);
-    expect(Q.reponsesDuRefus('supersets', Q.reponsesAReposer(p))).toBeNull();
+    expect(Q.questionManque('sport_principal', PROFIL(champs))).toBe(false);
+    expect(Q.reponsesDeLaCarte('supersets', Q.reponsesAReposer(p))).toBeNull();
   });
-  test('sans les jours, l’écran n’est pas répondu ; rien ne s’écrit à moitié', () => {
-    const rep = repondre(ouvrir(PROFIL()), ['as_sport', 'trail']);
-    expect(Q.ecranRepondu(Q.SPORT, rep)).toBe(false);
-    expect(ecrit(rep, PROFIL())).toEqual({});
+  test('⚠️ un sport déjà dit : la question se pose à qui n’a pas dit ce qui passe d’abord, et à lui seul', () => {
+    expect([undefined, 'sport', 'muscu'].map((dabord) => Q.questionManque('sport_principal', PROFIL({ cartes_semaine: TRAIL({ dabord }) })))).toEqual([true, false, false]);
+  });
+  test('sans sport, rien ne s’écrit ; sans jour, c’est « aucun jour fixe »', () => {
+    expect(Q.ecranRepondu(Q.SPORT, ouvrir(PROFIL()))).toBe(false);
+    expect(ecrit(ouvrir(PROFIL()), PROFIL())).toEqual({});
+    expect(ecrit(repondre(ouvrir(PROFIL()), ['as_sport', 'trail']), PROFIL()).cartes_semaine.autre_sport).toMatchObject({ sport: 'trail', jours: 'change' });
+  });
+  test('l’écran : la muscu n’est pas dans la liste ; le bouton annonce l’avant / après seulement quand il y en a un ; un lien pour qui s’est trompé', () => {
+    const vue = (de, ...choix) => { const p = PROFIL(de), rep = repondre(ouvrir(p), ...choix); return Q.vueDe(Q.SPORT, { rep, faits: null, visibles: [Q.SPORT], reposer: true, profil: p, textes: {}, erreurs: {} }); };
+    const v = vue({}, ['as_sport', 'trail']);
+    expect(v.blocs.find((b) => b.cle === 'as_sport').options.map((o) => o.libelle).join()).not.toMatch(/muscu/i);
+    expect([v.titre, v.bouton, v.passer]).toEqual(['Mon sport principal', { libelle: 'Voir ce qui change', actif: true }, 'La muscu est mon sport principal']);
+    expect([vue({}, ['as_sport', 'escalade']).bouton.libelle, vue({ anciennete: 'moins_1_an' }, ['as_sport', 'trail']).bouton.libelle]).toEqual(['Enregistrer', 'Enregistrer']);
+    expect(vue({}).bouton.actif).toBe(false);
   });
   test('changer ses jours garde le journal des séances déjà changées', () => {
-    const p = PROFIL({ cartes_semaine: TRAIL({ dabord: 'sport', ops: [{ r: 'a', o: 1 }], depuis: '2026-12-01' }) });
+    const p = PROFIL({ cartes_semaine: TRAIL({ ops: [{ r: 'a', o: 1 }], depuis: '2026-12-01' }) });
     const rep = repondre(ouvrir(p), ['as_jour', 7]);
     expect(ecrit(rep, p).cartes_semaine.autre_sport).toMatchObject({ jours: [3], ops: [{ r: 'a', o: 1 }], depuis: '2026-12-01' });
   });
-  test('l’inscription : l’écran du sport vient après « Oui », et seulement après « Oui »', () => {
-    const ecrans = (autreSport) => [].concat(...Q.blocsDInscription({ objectif: 'muscle', programme: 'construis', autreSport }).map((b) => b.ecrans));
-    expect(ecrans('oui').indexOf(Q.SPORT)).toBe(ecrans('oui').indexOf(Q.TEMPS) + 1);
-    [null, 'non'].forEach((r) => expect(ecrans(r)).not.toContain(Q.SPORT));
-    expect(extraire('contexteDuQuestionnaire')).toContain('autreSport: questionnaire.rep.autre_sport');
+  test('l’inscription : l’écran du sport vient après « Non », et seulement après « Non »', () => {
+    const ecrans = (sportPrincipal) => [].concat(...Q.blocsDInscription({ objectif: 'muscle', programme: 'construis', sportPrincipal }).map((b) => b.ecrans));
+    expect(ecrans('non').indexOf(Q.SPORT)).toBe(ecrans('non').indexOf(Q.TEMPS) + 1);
+    [null, 'oui'].forEach((r) => expect(ecrans(r)).not.toContain(Q.SPORT));
+    expect(extraire('contexteDuQuestionnaire')).toContain('sportPrincipal: questionnaire.rep.sport_principal');
   });
   test('⚠️ elle ne surgit pas derrière une question remise à plus tard, et ne se mêle jamais aux autres', () => {
     const faits = (jour) => ({ seances: 10, jour });
@@ -57,7 +68,7 @@ describe('la question', () => {
     expect(Q.questionsAReposer(deux, faits(JOUR))).toEqual(['sexe', 'supersets']);
     const remis = Object.assign({}, deux, { cartes_semaine: Q.questionsRemises({}, ['sexe', 'supersets'], JOUR) });
     expect(Q.questionsAReposer(remis, faits(JOUR))).toEqual([]);
-    expect(Q.questionsAReposer(PROFIL(), faits(JOUR))).toEqual(['autre_sport']);
+    expect(Q.questionsAReposer(PROFIL(), faits(JOUR))).toEqual(['sport_principal']);
   });
 });
 
@@ -71,7 +82,7 @@ describe('la séance du jour (la vraie fonction d’app.js)', () => {
       faits: { seancesDEntrainement: (c) => c.seances }, corpus: () => ({ seances: FAITE }), catalogueIndexe: () => CAT, routineDeLaQuestion: () => null, reponsesDesCartes: () => ctx.profil.cartes_semaine,
       dossierSuivi: () => ({ dossier: 'Prog', routines: ROUTINES, choisi: true, question: null }) }, de);
     vm.createContext(ctx);
-    ['sportDeLaPersonne', 'laSeanceDuJour'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['reponseDuSport', 'sportDeLaPersonne', 'laSeanceDuJour'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return ctx;
   };
   const quoi = (ctx, jour) => { const x = ctx.laSeanceDuJour(new Date(jour + 'T12:00:00')); return [x.routine.id, x.attend ? x.attend.id : null, x.cause || null]; };
@@ -92,29 +103,30 @@ describe('après la réponse, ou sur un programme neuf', () => {
   const bac = (cartes, de) => {
     const vus = [];
     const ctx = Object.assign({ AutreSport: A, JournalSeances, Moteur, Routines, profil: PROFIL({ cartes_semaine: cartes }), seance: null, voileOuvert: null, etatRoutines: { code: 'ok' }, routines: [{ id: 'a', archivee_a: null }],
-      routinesDuProgramme: () => ({ routines: [{ id: 'a' }] }), dossierDeLaPriorite: () => 'Prog', changementsDuSport: () => ({ manque: null }), reponsesDesCartes: () => ctx.profil.cartes_semaine,
-      ouvrirLeSport: () => vus.push('avant / après'), ouvrirLeRetourDuSport: () => vus.push('rendre') }, de);
+      routinesDuProgramme: () => ({ routines: [{ id: 'a' }] }), dossierDeLaPriorite: () => 'Prog', reponsesDesCartes: () => ctx.profil.cartes_semaine,
+      reglerLesSeancesDuSport: (s, siUtile) => vus.push(siUtile ? 'avant / après' : 'demandé'), ouvrirLeRetourDuSport: () => vus.push('rendre') }, de);
     vm.createContext(ctx);
-    ['sportDeLaPersonne', 'sportAChange', 'proposerLeSport'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['reponseDuSport', 'sportAChange', 'proposerLeSport'].forEach((n) => vm.runInContext(extraire(n), ctx));
     ctx.proposerLeSport();
     return vus;
   };
   test('⚠️ « Mon trail » ouvre l’avant / après ; déjà fait ou gardé, rien ; « La muscu » après coup propose de rendre', () => {
-    expect(bac(TRAIL({ dabord: 'sport' }))).toEqual(['avant / après']);
-    expect(bac(TRAIL({ dabord: 'sport', ops: [{ r: 'a', o: 1 }] }))).toEqual([]);
-    expect(bac(TRAIL({ dabord: 'sport', garde: 'Prog' }))).toEqual([]);
-    expect(bac(TRAIL({ dabord: 'sport', garde: 'Ancien' }))).toEqual(['avant / après']);
-    expect(bac(TRAIL())).toEqual([]);
-    expect(bac(TRAIL({ ops: [{ r: 'a', o: 1 }] }))).toEqual(['rendre']);
+    expect(bac(TRAIL())).toEqual(['avant / après']);
+    expect(bac(TRAIL({ ops: [{ r: 'a', o: 1 }] }))).toEqual([]);
+    expect(bac(TRAIL({ garde: 'Prog' }))).toEqual([]);
+    expect(bac(TRAIL({ garde: 'Ancien' }))).toEqual(['avant / après']);
+    expect(bac(TRAIL({ dabord: undefined }))).toEqual([]);
+    expect(bac(TRAIL({ non: true }))).toEqual([]);
+    expect(bac(TRAIL({ non: true, ops: [{ r: 'a', o: 1 }] }))).toEqual(['rendre']);
   });
-  test('rien à changer, séance en cours, autre feuille ouverte, routines pas lues : aucune feuille', () => {
-    const t = TRAIL({ dabord: 'sport' });
-    [{ changementsDuSport: () => ({ manque: 'rien' }) }, { seance: {} }, { voileOuvert: {} }, { etatRoutines: { code: 'charge' } }].forEach((de) => expect(bac(t, de)).toEqual([]));
+  test('séance en cours, autre feuille ouverte, routines pas lues : aucune feuille', () => {
+    const t = TRAIL();
+    [{ seance: {} }, { voileOuvert: {} }, { etatRoutines: { code: 'charge' } }].forEach((de) => expect(bac(t, de)).toEqual([]));
   });
 });
 
 test('rendre un journal : les autres journaux gardent leurs changements, celui-ci se vide', () => {
-  const cartes = Object.assign({ ta_priorite: { r: 'oui', cle: 'tractions', n: 1, le: JOUR, ops: [{ r: 'z', o: 1, plus: [], avant: [], moins: [], monte: [] }] } }, TRAIL({ dabord: 'sport', ops: [{ r: 'a', o: 2, plus: [], avant: [], moins: [], reps: [{ s: 'squat_barre', a: 5, avant: [8, 8] }] }] }));
+  const cartes = Object.assign({ ta_priorite: { r: 'oui', cle: 'tractions', n: 1, le: JOUR, ops: [{ r: 'z', o: 1, plus: [], avant: [], moins: [], monte: [] }] } }, TRAIL({ ops: [{ r: 'a', o: 2, plus: [], avant: [], moins: [], reps: [{ s: 'squat_barre', a: 5, avant: [8, 8] }] }] }));
   const a = { id: 'a', nom: 'a', exercices: Routines.renumeroter([{ exercise_slug: 'squat_barre', series: [5, 5].map((r) => Routines.enSaisie({ type_serie: 'travail', reps_visees: r })) }]) };
   const d = JournalSeances.arreter([a], cartes, A.JOURNAL);
   expect(d.routines[0].exercices[0].series.map((s) => Number(s.reps))).toEqual([8, 8]);

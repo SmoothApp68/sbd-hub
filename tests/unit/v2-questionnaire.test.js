@@ -454,7 +454,7 @@ describe('60-2a — les réponses de départ sont ce qui est DÉJÀ en base', ()
     expect(rep.programme).toBeNull();
     delete rep.programme;
     expect(rep).toEqual({
-      autre_sport: null, as_sport: null, as_nom: null, as_zone: null, as_jours: [], as_dabord: null,   // 26/12/2026 : « Un autre sport à côté », jamais dit
+      sport_principal: null, as_sport: null, as_nom: null, as_zone: null, as_jours: [],   // 26/12/2026 : « Mon sport principal », jamais dit
       entretien: [], historique: 'import', anciennete: '3_a_5_ans', debutantFin: null, depuis: '3_a_5_ans', notees: 'import', seances: 5, duree: 90, sexe: 'homme', naissance: '1997-10-28',
       taille: 182, poids: 98, objectif: 'force', phase: 'seche', priorites: ['squat_barre'], temps: 'max', volume: null, isolations: null, supersets: null,
       materiel: 'salle_complete', plusPetitDisque: null, disquesAbsents: null, barreKg: null, barreTraction: null,

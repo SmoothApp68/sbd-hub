@@ -1,5 +1,5 @@
 /**
- * « Un autre sport à côté » (26/12/2026, specs/deltas/2026-12-26-un-autre-sport-a-cote.md) : le sport reconnu, la séance du jour, « Mon sport d'abord » et son inverse.
+ * « Mon sport principal » (26/12/2026, specs/deltas/2026-12-26-mon-sport-principal.md) : le sport reconnu, la séance du jour, les séances de jambes et leur inverse, le renfort, les deux séances.
  */
 process.env.TZ = 'Europe/Paris';
 ['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'deraille', 'equilibres', 'generateur', 'construction', 'construction-par-cibles'].forEach((f) => require('../../v2/js/' + f + '.js'));
@@ -17,7 +17,7 @@ const HAUT_B = () => routine('Haut B', [ligne('developpe_couche_barre', 3, 8), l
 const BAS_A = () => routine('Bas A', [ligne('squat_barre', 3, 8), ligne('leg_curl_allonge_machine', 3, 10), ligne('presse_a_cuisses', 3, 10), ligne('extension_jambes', 3, 12)]);
 const BAS_B = () => routine('Bas B', [ligne('hip_thrust_barre', 3, 9), ligne('split_squat_bulgare', 3, 10), ligne('leg_curl_assis', 3, 10), ligne('presse_a_cuisses', 2, 12)]);
 const PROG = () => [HAUT_A(), BAS_A(), HAUT_B(), BAS_B()].map((r, i) => Object.assign(r, { rang: i + 1 }));
-const carte = (o) => ({ autre_sport: Object.assign({ sport: 'trail', jours: [3, 7], dabord: 'muscu', le: '2026-12-26' }, o) });
+const carte = (o) => ({ autre_sport: Object.assign({ sport: 'trail', jours: [3, 7], dabord: 'sport', le: '2026-12-26' }, o) });
 const sport = (o) => A.reponse(carte(o));
 const dites = (r) => r.exercices.map((e) => e.exercise_slug + ' ' + e.series.map((s) => s.reps).join('/') + (e.zone ? ' ' + e.zone : ''));
 const poser = (rts, c) => rts.map((r) => { const s = c.seances.find((x) => x.routine_id === r.id); return s ? Object.assign({}, r, { exercices: s.voulues }) : r; });
@@ -28,6 +28,10 @@ describe('le sport tapé', () => {
     ['boxe thaïlandaise', 'boxe thaïlandaise', 'tout'], ['VTT', 'VTT', 'jambes'], ['tenis', 'tennis', 'jambes'], ['pêche', 'pêche', 'peu'], ['tennis de table', 'tennis de table', 'peu'], ['Escalade en salle', 'escalade', 'haut']])('%s', (t, nom, zone) => {
     expect(A.lire(t)).toEqual({ nom, zone });
   });
+  test('« Autre » rejoint le renfort de sa famille ; un sport sans renfort écrit n’en a pas', () => {
+    const b = (nom) => sport({ sport: 'autre', nom }).besoins.map((x) => x.cle);
+    expect([b('Marathon'), b('tennis'), b('hockey'), b('VTT'), b('judo'), b('danse')]).toEqual([['mollets', 'une_jambe'], ['cote', 'une_jambe'], ['genou', 'cote'], ['une_jambe', 'mollets'], [], []]);
+  });
   test.each(['capoeira', 'plongée', 'salsa', 'spéléo', '', '  ', '12', '<b>', null])('« %s » : inconnu, jamais deviné', (t) => expect(A.lire(t)).toBeNull());
 });
 
@@ -37,14 +41,15 @@ describe('la réponse', () => {
     expect(A.reponse({})).toBeNull();
     expect(A.reponse(carte({ non: true }))).toEqual({ non: true });
     expect(sport({ jours: [] })).toBeNull();
+    expect(sport({ dabord: 'muscu' })).toEqual({ non: true });   // dit avant le 26/12 : « la muscu d'abord »
+    expect([sport().aConfirmer, sport({ dabord: undefined }).aConfirmer, sport({ dabord: undefined }).zone]).toEqual([false, true, 'jambes']);   // sans ce mot : le sport compte, la question se pose
     expect(sport({ sport: 'constructor' })).toBeNull();
     expect(sport({ sport: 'autre', nom: 'capoeira' })).toBeNull();
     expect(sport({ jours: [7, 3, 3, 9, 1.5] }).jours).toEqual([3, 7]);
   });
-  test('« Autre » : la réponse de la personne passe devant la liste ; « d’abord » seulement pour les jambes ou tout le corps', () => {
-    expect(sport({ sport: 'autre', nom: 'judo' })).toMatchObject({ zone: 'haut', dabord: 'muscu', mots: { nom: 'judo', mon: 'Mon sport', ton: 'ton sport' } });
-    expect(sport({ sport: 'autre', nom: 'judo', zone: 'tout', dabord: 'sport' })).toMatchObject({ zone: 'tout', dabord: 'sport' });
-    expect(sport({ sport: 'escalade', dabord: 'sport' }).dabord).toBe('muscu');
+  test('« Autre » : la réponse de la personne passe devant la liste', () => {
+    expect(sport({ sport: 'autre', nom: 'judo' })).toMatchObject({ zone: 'haut', besoins: [], mots: { nom: 'judo', titre: 'judo', pour: 'mon sport', ton: 'ton sport' } });
+    expect(sport({ sport: 'autre', nom: 'judo', zone: 'tout' })).toMatchObject({ zone: 'tout' });
   });
 });
 
@@ -111,16 +116,16 @@ describe('la séance du jour', () => {
 describe('les jours à préférer', () => {
   test('mercredi et dimanche : vendredi, puis lundi et jeudi ; mardi et samedi sont la veille', () => {
     expect(A.joursPourLaMuscu([3, 7])).toEqual({ mieux: [5], vont: [1, 4], veille: [2, 6] });
-    expect(A.phraseDesJours(sport())).toBe('Le meilleur jour\u00a0: vendredi. Lundi et jeudi vont aussi. Mardi et samedi, c’est la veille de ton trail.');
+    expect(A.phraseDesJours(sport())).toBe('Le meilleur jour\u00a0: vendredi. Lundi et jeudi vont aussi. Mardi et samedi, c’est la veille.');
   });
   test('tous les jours, un jour sur deux, « ça change » : la phrase ne ment pas', () => {
     expect(A.phraseDesJours(sport({ jours: [1, 2, 3, 4, 5, 6, 7] }))).toMatch(/toute la semaine/);
-    expect(A.phraseDesJours(sport({ jours: [1, 3, 5] }))).toBe('Le meilleur jour\u00a0: samedi va.'.replace(' va.', '.') + ' Mardi, jeudi et dimanche, c’est la veille de ton trail.');
+    expect(A.phraseDesJours(sport({ jours: [1, 3, 5] }))).toBe('Le meilleur jour\u00a0: samedi. Mardi, jeudi et dimanche, c’est la veille.');
     expect(A.phraseDesJours(sport({ jours: 'change' }))).toMatch(/la veille, quand tu la connais/);
   });
 });
 
-describe('« Mon trail d’abord »', () => {
+describe('ses séances de jambes', () => {
   test('gros mouvements : mêmes séries, 5 ou 6 reps ; petits exercices en moins, un tiers au plus ; le haut intact', () => {
     const rts = PROG(), c = A.changements(rts, faits()), apres = poser(rts, c);
     expect([c.manque, c.avant, c.apres, c.seances.map((s) => s.routine_id)]).toEqual([null, 23, 17, ['Bas A', 'Bas B']]);
@@ -137,6 +142,7 @@ describe('« Mon trail d’abord »', () => {
   test('débutant, 65 ans et plus : rien ; pas de jambes : rien ; déjà fait : rien', () => {
     expect(A.changements(PROG(), faits({ protegee: true }))).toMatchObject({ manque: 'protegee', seances: [] });
     expect(A.changements([HAUT_A()], faits())).toMatchObject({ manque: 'seances', seances: [] });
+    expect(A.changements(PROG(), faits({ sport: sport({ sport: 'escalade' }) }))).toMatchObject({ manque: 'sport', seances: [] });
     const rts = PROG(), une = poser(rts, A.changements(rts, faits()));
     expect(A.changements(une, faits()).seances.every((s) => !s.op.reps.length)).toBe(true);
   });
@@ -162,6 +168,89 @@ describe('« Mon trail d’abord »', () => {
       if (c.seances.length) vus++;
     }));
     expect(vus).toBeGreaterThan(10);
+  });
+});
+
+describe('le renfort', () => {
+  const duree = (ex) => Mo.dureeEstimee(Mo.structureDeRoutine(R.renumeroter(ex), cat), null);
+  const avec = (o, f) => faits(Object.assign({ sport: sport(o), peut: () => true, duree }, f));
+  const slugs = (rts) => [].concat(...rts.map((r) => r.exercices.map((e) => e.exercise_slug)));
+  const total = (rts) => rts.reduce((n, r) => n + r.exercices.reduce((m, e) => m + e.series.length, 0), 0);
+  test('⚠️ un geste manque : un exercice à deux séries, à la place des petits partis ; jamais plus de séries ni de temps ; « arrêter » rend tout', () => {
+    const rts = PROG(), c = A.changements(rts, avec()), apres = poser(rts, c);
+    expect(c.poses).toHaveLength(1);                                  // le squat bulgare fait déjà « une jambe à la fois »
+    expect(c.poses[0]).toMatch(/mollets/);
+    const l = [].concat(...apres.map((r) => r.exercices)).find((e) => e.exercise_slug === c.poses[0]);
+    expect(l.series.map((x) => Number(x.reps))).toEqual([10, 10]);
+    apres.forEach((r, i) => { expect(duree(r.exercices)).toBeLessThanOrEqual(duree(rts[i].exercices)); expect(r.exercices.length && total([r])).toBeLessThanOrEqual(total([rts[i]])); });
+    expect(J.defaire(apres, c.seances.map((x) => x.op), []).routines.map((r) => R.signatureDesExercices(r.exercices))).toEqual(rts.map((r) => R.signatureDesExercices(r.exercices)));
+    expect(A.phraseDeLaFeuille(c, sport())).toMatch(/, un exercice de renfort\. Le coach recalcule tes charges\.$/);
+  });
+  test('rien de possible (matériel, exercices écartés) : rien de posé, et la page le dit', () => {
+    const c = A.changements(PROG(), avec({}, { peut: () => false }));
+    expect(c.poses).toEqual([]);
+    expect(A.renfortDe(poser(PROG(), c), sport(), []).manque).toEqual(['les mollets']);
+  });
+  test('la page : ce qui y était déjà, ce que le coach a posé', () => {
+    const rts = PROG(), c = A.changements(rts, avec()), x = A.renfortDe(poser(rts, c), sport(), c.poses);
+    expect(x.manque).toEqual([]);
+    expect(x.lignes.map((l) => [l.slug, l.neuf, l.valeur])).toEqual([['split_squat_bulgare', false, 'Déjà là'], [c.poses[0], true, '2\u00a0×\u00a010']]);
+  });
+  test('le haut du corps, ou une personne protégée : aucun renfort', () => {
+    [avec({ sport: 'escalade' }), avec({}, { protegee: true })].forEach((f) => expect(A.changements(PROG(), f).poses).toEqual([]));
+  });
+  test('aucun mot ne promet : ni blessure, ni prévention, ni vitesse', () => {
+    slugs(PROG()).concat('step_up_haltere', 'leg_curl_assis', 'fente_laterale').map(A.motsDuRenfort).filter(Boolean).forEach((m) => expect(m).not.toMatch(/bless|prév|protèg|vite|évite/i));
+  });
+});
+
+describe('deux séances pour tout le corps', () => {
+  const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({ exercise_slug: l.exercise_slug, series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' })) })), cat);
+  const duree = (ex) => Mo.dureeEstimee(Mo.structureDeRoutine(R.renumeroter(ex), cat), null);
+  test('⚠️ sur les programmes du coach : le renfort y est, aucun muscle de jambes ne sort, la durée tient', () => {
+    ['muscle', 'force', 'les_deux', 'forme'].forEach((objectif) => ['trail', 'velo', 'equipe'].forEach((s) => {
+      const p = C.construireLeProgramme(cat, { jours: 2, objectif, materiel: 'salle_complete', anciennete: '3_5_ans', plus65: null, faits: {}, priorites: [], ecartes: [], cible: 45 }, { cible: 45, priorites: [], catalogue: cat, refusPaires: [], structureDe });
+      const rts = p.routines || p, x = A.programme(rts, faits({ sport: sport({ sport: s }), peut: () => true, duree, limite: 45 * 60 }));
+      const vus = [].concat(...x.routines.map((r) => r.exercices));
+      expect(x.routines).toHaveLength(rts.length);
+      vus.forEach((l) => { expect(l.exercise_slug in cat).toBe(true); expect(l.series).toBeGreaterThan(0); });
+      const direct = (l, m) => l.some((r) => r.exercices.some((e) => cat[e.exercise_slug].muscles_primaires.includes(m)));
+      ['quadriceps', 'ischio_jambiers', 'fessiers'].forEach((m) => { if (direct(rts, m)) expect([objectif, s, m, direct(x.routines, m)]).toEqual([objectif, s, m, true]); });
+      const r = A.renfortDe(x.routines, sport({ sport: s }), x.poses);
+      expect(r.lignes.length + r.manque.length).toBe(2);
+      expect(r.lignes.length).toBeGreaterThan(0);
+      expect(x.series).toBe(vus.reduce((n, l) => n + l.series + (l.reculs || 0), 0));
+    }));
+  });
+  test('le choix : quatre séances ou plus, un sport de jambes, un dossier à retrouver ; pas conseillé avec un seul jour de sport ou une priorité', () => {
+    const f = (o) => Object.assign({ protegee: false, dossier: 'Prog', nombre: 4, priorites: [] }, o);
+    expect(A.choixDesSeances(sport(), f())).toEqual({ conseille: true });
+    expect(A.choixDesSeances(sport({ jours: 'change' }), f())).toEqual({ conseille: true });
+    expect([A.choixDesSeances(sport({ jours: [7] }), f()), A.choixDesSeances(sport(), f({ priorites: ['dos'] }))]).toEqual([{ conseille: false }, { conseille: false }]);
+    expect([f({ nombre: 3 }), f({ dossier: null }), f({ protegee: true })].map((x) => A.choixDesSeances(sport(), x))).toEqual([null, null, null]);
+    expect([A.choixDesSeances(sport({ sport: 'escalade' }), f()), A.choixDesSeances({ non: true }, f())]).toEqual([null, null]);
+  });
+  test('ce qui reste à faire : poser une fois ; rendre quand la muscu redevient principale ; rien tant que la question n’est pas répondue', () => {
+    const deux = { neuf: 'Muscu pour le trail', dossier: 'Prog' }, non = { non: true };
+    expect([A.aFaire(sport(), false, 'Prog', null), A.aFaire(sport(), true, 'Prog', null), A.aFaire(sport(), false, deux.neuf, deux), A.aFaire(sport({ garde: 'Prog' }), false, 'Prog', null), A.aFaire(sport({ dabord: undefined }), false, 'Prog', null)]).toEqual(['poser', null, null, null, null]);
+    expect([A.aFaire(non, false, 'Prog', deux), A.aFaire(non, true, 'Prog', null), A.aFaire(non, false, deux.neuf, deux), A.aFaire(null, true, 'Prog', null)]).toEqual([null, 'rendre', 'rendre', null]);
+  });
+});
+
+describe('le brouillon de la question', () => {
+  const b = (o) => Object.assign({ sport_principal: 'non', as_sport: 'trail', as_nom: null, as_zone: null, as_jours: [] }, o);
+  test('aucun jour touché : aucun jour fixe ; un sport inconnu attend sa réponse', () => {
+    expect(A.carteDuBrouillon(b(), {}, 'J')).toEqual({ sport: 'trail', jours: 'change', dabord: 'sport', le: 'J' });
+    expect(A.carteDuBrouillon(b({ as_sport: 'autre', as_nom: 'capoeira' }), {}, 'J')).toBeNull();
+    expect(A.carteDuBrouillon(b({ sport_principal: null }), {}, 'J')).toBeNull();
+  });
+  test('« Oui, la muscu » garde le journal des séances changées, qui les rendra ; rendues, il part', () => {
+    const c = carte({ ops: [{ r: 'a', o: 1 }], garde: 'Prog', deux: { neuf: 'n', dossier: 'd' } });
+    expect(A.carteDuBrouillon(b({ sport_principal: 'oui' }), c, 'J')).toEqual({ non: true, sport: 'trail', jours: [3, 7], le: 'J', ops: [{ r: 'a', o: 1 }], deux: { neuf: 'n', dossier: 'd' } });
+    expect(A.muscuPrincipale(c.autre_sport, 'J', true)).toEqual({ non: true, sport: 'trail', jours: [3, 7], le: 'J' });
+  });
+  test('la question relue : répondue, ou à confirmer', () => {
+    expect([A.brouillon({}), A.brouillon(carte()), A.brouillon(carte({ dabord: undefined })), A.brouillon(carte({ dabord: 'muscu' }))].map((x) => x.sport_principal)).toEqual([null, 'non', null, 'oui']);
   });
 });
 

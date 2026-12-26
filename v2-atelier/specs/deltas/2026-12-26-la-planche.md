@@ -1,6 +1,6 @@
 # Le gainage qui progresse, et des reps qui disent ce qu'elles ouvrent
 
-Complète : MOTEUR-PROGRESSION-V2.md (§9.17, §9.17 bis, §9.26) ; ECRAN-SAISIE.md
+Complète : MOTEUR-PROGRESSION-V2.md (§9.17, §9.17 bis, §9.26) ; ECRAN-SAISIE-V1.md
 
 Demandé par Aurélien le 26/12/2026 ; maquettes validées le même jour (la ligne des reps, puis « Oui, comme ça » pour coudes en avant). Recherche, sources et objections : `recherche/poids-du-corps/que-viser-26-12/` (REGLE-v3.md, ECHELLE-PLANCHE.md).
 

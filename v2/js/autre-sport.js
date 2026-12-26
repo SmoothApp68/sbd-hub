@@ -307,7 +307,7 @@
   // travaillé (un autre exercice direct ; pour le haut du corps, un gros mouvement qui le fait travailler aussi suffit : coachs, peu d'isolation), sinon du second squat, soulevé ou
   // exercice à une jambe. Jamais le premier de la séance, une priorité, ni ce qui sert déjà un geste de ce sport. Son voisin de superset, resté seul, se fait à part.
   // Des séances GARDÉES (pas de `f.limite`, 26/12/2026) : la même règle, mais seuls partent les petits exercices que le coach a lui-même écrits (`chauffes_du_coach`, sans note de la
-  // personne), dans une séance qui a déjà des jambes et d'abord loin du sport, et les séries de jambes de la semaine ne montent pas.
+  // personne), dans une séance qui a déjà des jambes et d'abord loin du sport, et les séries de jambes de la semaine ne montent pas, ni ne baissent de plus d'un tiers.
   function prendreLaPlaceDUnDoublon(plans, rts, b, ligne, f) {
     var cat = f.catalogue, duree = f.duree, besoins = liste(f.sport.besoins), exemptes = racine.THGenerateur.exemptsDesPriorites(Object.keys(cat), f.priorites, cat), l = [];
     var tous = [].concat.apply([], plans.map(function (p) { return p.ex; })), duHaut = musclesDe(HAUT), garde = !f.limite;
@@ -332,7 +332,8 @@
         if (!double) return;
         var ex = sansSonSuperset(p.ex, i);
         ex.splice(placeApresLesJambes(ex, cat), 0, ligne);
-        if (duree(ex) > Math.max(f.limite || 0, auDepart) + MARGE_S || garde && deJambes(plans.map(function (q) { return q === p ? ex : q.ex; })) > jambesAvant + 0.01) return;
+        var jambes = garde ? deJambes(plans.map(function (q) { return q === p ? ex : q.ex; })) : 0;
+        if (duree(ex) > Math.max(f.limite || 0, auDepart) + MARGE_S || garde && (jambes > jambesAvant + 0.01 || jambes < jambesAvant * PART_GARDEE - 0.01)) return;
         l.push({ p: p, ex: ex, part: i, gros: gros, n: n, pres: garde && pres });
       });
     });

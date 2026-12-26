@@ -221,6 +221,12 @@ describe('le renfort', () => {
       expect(parts(plein(), { priorites: ['bras'] })).toEqual([0, []]);
       expect(parts(plein({}, 'souleve_de_terre_roumain_barre'))).toEqual([0, []]);
     });
+    test('jamais plus d’un tiers des séries de jambes en moins, l’allègement compris', () => {
+      // Trois exercices : l'allègement n'en retire aucun. Le pont fessier du coach peut partir s'il pèse au plus un tiers des séries de jambes.
+      const jouer = (pont) => { const c = A.changements([routine('A', [ligne('squat_barre', 2, 8, COACH), ligne('split_squat_bulgare', 2, 10, COACH), ligne('pont_fessier', pont, 12, COACH)])], avec()); return [c.poses.length, c.avant, c.apres]; };
+      expect(jouer(2)).toEqual([1, 6, 4]);
+      expect(jouer(3)).toEqual([0, 7, 7]);
+    });
     test('jamais plus de séries de jambes qu’avant ; une séance sans jambes ne reçoit rien', () => {
       const fentes = plein().map((r) => Object.assign(r, { exercices: r.exercices.filter((e) => e.exercise_slug !== 'split_squat_bulgare').concat(r.id === 'A' ? [ligne('extension_mollets_debout_machine', 3, 10, COACH)] : []) }));
       expect(parts(fentes)).toEqual([0, []]);                        // une jambe à la fois ajouterait deux séries de jambes

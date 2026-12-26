@@ -9,7 +9,7 @@ Remplace, dans « Le renfort », la ligne « Dans ses séances : la place vient 
 3. En plus, dans des séances gardées :
    - aucun gros exercice ne part (un second soulevé reste) ;
    - seule une ligne écrite par le coach peut partir (`chauffes_du_coach`), sans note de la personne ; dans le doute, rien ne part ;
-   - les séries de jambes de la semaine ne montent pas (les mollets n'y sont pas comptés, comme partout dans cet écran) ;
+   - les séries de jambes de la semaine ne montent pas, et ne baissent jamais de plus d'un tiers, allègement compris (les mollets n'y sont pas comptés, comme partout dans cet écran) ;
    - la séance a déjà des jambes, et celle qui est loin du sport passe d'abord.
 4. L'avant / après montre la ligne qui part et celle qui arrive. Le retour à la muscu rend la ligne, sa place et son superset (`op.avant`).
 5. Pas de place : la page le dit, comme avant.

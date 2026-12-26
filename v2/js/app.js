@@ -56,6 +56,7 @@
   var Deraille = racine.THDeraille;
   var FichesMachines = racine.THFichesMachines;   // 25/12/2026 — régler une machine, la charger, s'y installer : les textes, et où en est la fiche
   var Etirements = racine.THEtirements;   // 26/12/2026 — « Tu t'étires » : ce que l'app sait montrer, la liste du jour, le chrono des deux côtés
+  var Accueil = racine.THAccueil;   // 26/12/2026 — la place de l'accueil : la liste ordonnée des cartes, et laquelle vient
   var SeanceProposee = racine.THSeanceProposee;   // 25/12/2026 — « Le coach te propose une séance » : les zones, le conseil et les mots
   var Point = racine.THPoint;         // 25/12/2026 — le point des 8 semaines : ce qui avance, et au plus un changement
   var Priorite = racine.THPriorite;   // 25/12/2026 — « Ta priorité » : ce qu'elle change dans les séances, et l'inverse
@@ -3099,146 +3100,150 @@
     var cartes = Object.assign({}, reponsesDesCartes()); cartes[SeanceProposee.CARTE] = { vu: jourDuJour() };
     poserProfil({ cartes_semaine: cartes }).catch(function (e) { console.warn('Réponse non écrite :', texteErreur(e)); });
   }
+  // 26/12/2026 — ce que chaque carte de la place a à dire (sa vue et ses gestes), ou `null`. L'ORDRE N'EST PAS ICI : `THAccueil.CARTES` le tient, et lui seul.
+  function cartesDeLAccueil() {
+    return {
+      reprise: function () {
+        var reprise = repriseDuJour();
+        return reprise && {
+          accueil: accueilDeLaReprise(reprise),
+          surProposition: function () { repondreALaReprise(reprise, true); },
+          surPlusTard: function () { repondreALaReprise(reprise, false); }
+        };
+      },
+      figures: function () {
+        var figuresJ = figuresDuJour();
+        return figuresJ && {
+          accueil: accueilDesFigures(figuresJ),
+          surProposition: function (carte, p) { repondreAuxFigures(figuresJ, String(p.type).slice('figure:'.length)); },
+          surPlusTard: function () { repondreAuxFigures(figuresJ, null); }
+        };
+      },
+      niveau: function () { return niveauDeLAccueil(); },
+      bilan: function () { return bilanDeLAccueil(); },
+      questions: function () {
+        var questions = questionsDuJour();
+        return !questions.length ? null : {
+          accueil: accueilDesQuestions(questions),
+          surProposition: function () { ouvrirQuestionnaire({ reposer: questions }); },
+          surPlusTard: function () {
+            if (Questionnaire.REPOSER[questions[0]].seule) refuserLaQuestion(questions[0]); else remettreLesQuestions(questions);
+            repeindreLesEquilibres();
+          }
+        };
+      },
+      programme_inscription: function () {
+        var programme = programmeDeLInscriptionAProposer();
+        return programme && {
+          accueil: accueilDuProgramme(programme),
+          surProposition: function () {
+            if (seance || voileOuvert) return;
+            if (programme === 'construire') ouvrirLeProgrammeDeLInscription(); else ouvrirApercuProgramme();
+          },
+          surPlusTard: function () { noterLaReponse(Questionnaire.CLE_INSCRIPTION, { ou: 'tard' }, true, Questionnaire.PROGRAMME_REMIS); }
+        };
+      },
+      // Après trois séances proposées.
+      programme_propose: function () {
+        var aFaire = programmeAProposer();
+        return aFaire && {
+          accueil: { tete: 'Le coach te dit', fait: aFaire.tete + ' ' + aFaire.fait, detail: [], autres: 0,
+            carte: { cle: aFaire.cle, libelleRefus: aFaire.non, propositions: [{ type: 'programme:voir', libelle: aFaire.oui }] } },
+          surProposition: function () {
+            programmeRepondu();
+            // Jamais dit où ni combien de jours (l'inscription passée) : les questions d'abord, l'aperçu ensuite.
+            if (Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu()) === 'construire') refaireMonProgramme(); else ouvrirApercuProgramme();
+          },
+          surPlusTard: function () { programmeRepondu(); repeindreLesEquilibres(); }
+        };
+      },
+      // Quel dossier le coach suit : avant toute proposition sur le programme.
+      dossier: function () {
+        var dossiers = questionDuDossier();
+        if (!dossiers) return null;
+        var mots = Routines.carteDuDossier(dossiers);
+        return {
+          accueil: { tete: 'Le coach te demande', fait: mots.fait, detail: [], autres: 0, precision: mots.note,
+            carte: { cle: Routines.CARTE_DU_DOSSIER, egales: true, sansRefus: true, propositions: [{ type: 'dossier:autre', libelle: dossiers.autre }, { type: 'dossier:suivi', libelle: dossiers.dossier }] } },
+          surProposition: function (carte, p) { var choisi = p.type === 'dossier:autre' ? dossiers.autre : dossiers.dossier; choisirLeDossier(choisi, Routines.dossiersLaisses(dossiers, choisi)); }
+        };
+      },
+      // Le point des 8 semaines, seulement quand il y a UN changement à proposer.
+      point: function () {
+        var point = pointAMontrerSurLAccueil();
+        return point && {
+          accueil: { tete: 'Le coach te dit', fait: Point.faitDeLaCarte(point, Modele.nommer(catalogueIndexe(), point.proposition.slug)), detail: [], autres: 0,
+            carte: { cle: Point.CARTE, libelleRefus: 'Plus tard', propositions: [{ type: 'point:voir', libelle: 'Voir le point' }] } },
+          surProposition: function () { ouvrirLePoint(false); },
+          surPlusTard: function () {
+            noterLaReponse(Point.CARTE, Object.assign({}, reponsesDesCartes()[Point.CARTE], { tard: point.fin }), true, 'Noté. Tu le retrouves dans Programme.');
+          }
+        };
+      },
+      // « Ma priorité » : seulement sur un fait vu en séance (une traction réussie), jusqu'à la réponse. `priorite` peut valoir 0.
+      priorite: function () {
+        var priorite = prioriteAProposer();
+        return priorite === null ? null : {
+          accueil: { tete: 'Le coach te dit', fait: Priorite.faitDeLaCarte(priorite), detail: [], autres: 0,
+            carte: { cle: Priorite.CARTE, libelleRefus: 'Plus tard', propositions: [{ type: 'priorite:voir', libelle: 'Voir ce que ça change' }] } },
+          surProposition: function () { ouvrirLaPriorite(null); },
+          surPlusTard: remettreLaPriorite
+        };
+      },
+      priorite_descentes: function () {
+        var rate = descentesAProposer();
+        return rate && {
+          accueil: { tete: 'Le coach te dit', fait: Priorite.faitDesDescentes(rate.essai), detail: [], autres: 0,
+            carte: { cle: Priorite.CARTE, propositions: [{ type: 'priorite:descentes', libelle: 'Voir ce que ça change' }] } },
+          surProposition: function () { ouvrirLesDescentes(); },
+          surPlusTard: function () { laisserLesDescentes(rate.essai); }
+        };
+      },
+      priorite_point: function () {
+        var pointP = pointDeLaPrioriteAMontrer();
+        return pointP && {
+          accueil: { tete: 'Le coach te dit', fait: pointP.texte, detail: [], autres: 0, carte: { cle: Priorite.CARTE, libelleRefus: 'Arrêter',
+            propositions: [{ type: 'priorite:continuer', libelle: pointP.continuer }, { type: 'priorite:changer', libelle: 'Changer' }] } },
+          surProposition: function (carte, p) { if (p.type === 'priorite:continuer') continuerLaPriorite(pointP); else ouvrirPrioritesProfil(); },
+          surPlusTard: arreterDepuisLePoint
+        };
+      },
+      piste: function () {
+        var piste = pisteDuJour();
+        return piste && {
+          accueil: accueilDeLaPiste(piste),
+          surProposition: function (carte, p) { repondreALaPiste(piste, String(p.type).slice('piste:'.length)); },
+          surPlusTard: function () { repondreALaPiste(piste, null); }
+        };
+      },
+      equilibres: function () {
+        var a = equilibres(), jour = Moteur.jourCivil(new Date()), ctx = contexteDeLAccueil();
+        var choix = a ? Equilibres.carteDeLAccueil(a, reponsesDesCartes(), jour, ctx) : null;
+        if (garde.active) {
+          var fautes = Equilibres.verifierCarteDeLAccueil(a, reponsesDesCartes(), jour, ctx, choix);
+          if (fautes.length) console.warn('Carte de l’accueil :', fautes.join(' · '));
+        }
+        return choix && {
+          accueil: choix,
+          surAutres: afficherParcours,
+          surProposition: function (carte, p) {
+            accepterUneProposition(carte, p).catch(function (e) { console.warn('Proposition non appliquée :', texteErreur(e)); });
+          },
+          surPlusTard: pasMaintenantEquilibre
+        };
+      }
+    };
+  }
   function rendreCoachDeLAccueil() {
     var noeud = $('coach-accueil');
     if (!noeud) return;
-    if (seance) return Rendu.rendreCoachDeLAccueil(noeud, null);
-    // « Noté… Annuler » tient la place des cartes qui peuvent attendre (la piste, les équilibres). Une question de la reprise décide de la séance qui vient : elle
-    // se pose SOUS la note (après « Oui » aux charges, la carte des figures suit sans attendre la prochaine ouverture : « Démarrer » touché aussitôt, la figure
-    // se cherchait au max comme un jour ordinaire).
-    var fait = faitEquilibre && faitEquilibre.texte ? faitEquilibre : null;
-    var reprise = repriseDuJour();
-    if (reprise) {
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        fait: fait, accueil: accueilDeLaReprise(reprise),
-        surProposition: function () { repondreALaReprise(reprise, true); },
-        surPlusTard: function () { repondreALaReprise(reprise, false); }
-      });
-    }
-    var figuresJ = figuresDuJour();
-    if (figuresJ) {
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        fait: fait, accueil: accueilDesFigures(figuresJ),
-        surProposition: function (carte, p) { repondreAuxFigures(figuresJ, String(p.type).slice('figure:'.length)); },
-        surPlusTard: function () { repondreAuxFigures(figuresJ, null); }
-      });
-    }
-    if (fait) return Rendu.rendreCoachDeLAccueil(noeud, { fait: fait });
-    // 24/12/2026 (« Ranger les nouveautés », point 2) — CE QUI PEUT ATTENDRE N'A QU'UNE PLACE, sous la séance du jour, dans cet ordre : nouveau niveau, bilan
-    // prêt, questions ajoutées après coup, programme de l'inscription, programme après trois séances proposées, piste, équilibres. Une carte à la fois : répondue, la place reste vide jusqu'à la prochaine ouverture.
-    if (placeRepondue) return Rendu.rendreCoachDeLAccueil(noeud, null);
-    var niveau = niveauDeLAccueil();
-    if (niveau) return Rendu.rendreAnnonceDeNiveau(noeud, niveau);
-    var bilan = bilanDeLAccueil();
-    if (bilan) return Rendu.rendreBilanDeLAccueil(noeud, bilan);
-    var questions = questionsDuJour();
-    if (questions.length) {
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: accueilDesQuestions(questions),
-        surProposition: function () { ouvrirQuestionnaire({ reposer: questions }); },
-        surPlusTard: function () {
-          if (Questionnaire.REPOSER[questions[0]].seule) refuserLaQuestion(questions[0]); else remettreLesQuestions(questions);
-          repeindreLesEquilibres();
-        }
-      });
-    }
-    var programme = programmeDeLInscriptionAProposer();
-    if (programme) {
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: accueilDuProgramme(programme),
-        surProposition: function () {
-          if (seance || voileOuvert) return;
-          if (programme === 'construire') ouvrirLeProgrammeDeLInscription(); else ouvrirApercuProgramme();
-        },
-        surPlusTard: function () { noterLaReponse(Questionnaire.CLE_INSCRIPTION, { ou: 'tard' }, true, Questionnaire.PROGRAMME_REMIS); }
-      });
-    }
-    var aFaire = programmeAProposer();
-    if (aFaire) {
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: { tete: 'Le coach te dit', fait: aFaire.tete + ' ' + aFaire.fait, detail: [], autres: 0,
-          carte: { cle: aFaire.cle, libelleRefus: aFaire.non, propositions: [{ type: 'programme:voir', libelle: aFaire.oui }] } },
-        surProposition: function () {
-          programmeRepondu();
-          // Jamais dit où ni combien de jours (l'inscription passée) : les questions d'abord, l'aperçu ensuite.
-          if (Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu()) === 'construire') refaireMonProgramme(); else ouvrirApercuProgramme();
-        },
-        surPlusTard: function () { programmeRepondu(); repeindreLesEquilibres(); }
-      });
-    }
-    // 26/12/2026 — quel dossier le coach suit : avant toute proposition sur le programme.
-    var dossiers = questionDuDossier();
-    if (dossiers) {
-      var mots = Routines.carteDuDossier(dossiers);
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: { tete: 'Le coach te demande', fait: mots.fait, detail: [], autres: 0, precision: mots.note,
-          carte: { cle: Routines.CARTE_DU_DOSSIER, egales: true, sansRefus: true, propositions: [{ type: 'dossier:autre', libelle: dossiers.autre }, { type: 'dossier:suivi', libelle: dossiers.dossier }] } },
-        surProposition: function (carte, p) { var choisi = p.type === 'dossier:autre' ? dossiers.autre : dossiers.dossier; choisirLeDossier(choisi, Routines.dossiersLaisses(dossiers, choisi)); }
-      });
-    }
-    // 25/12/2026 — le point des 8 semaines, seulement quand il y a UN changement à proposer.
-    var point = pointAMontrerSurLAccueil();
-    if (point) {
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: { tete: 'Le coach te dit', fait: Point.faitDeLaCarte(point, Modele.nommer(catalogueIndexe(), point.proposition.slug)), detail: [], autres: 0,
-          carte: { cle: Point.CARTE, libelleRefus: 'Plus tard', propositions: [{ type: 'point:voir', libelle: 'Voir le point' }] } },
-        surProposition: function () { ouvrirLePoint(false); },
-        surPlusTard: function () {
-          noterLaReponse(Point.CARTE, Object.assign({}, reponsesDesCartes()[Point.CARTE], { tard: point.fin }), true, 'Noté. Tu le retrouves dans Programme.');
-        }
-      });
-    }
-    // 25/12/2026 — « Ta priorité » : seulement sur un fait vu en séance (une traction réussie), jusqu'à la réponse.
-    var priorite = prioriteAProposer();
-    if (priorite !== null) {
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: { tete: 'Le coach te dit', fait: Priorite.faitDeLaCarte(priorite), detail: [], autres: 0,
-          carte: { cle: Priorite.CARTE, libelleRefus: 'Plus tard', propositions: [{ type: 'priorite:voir', libelle: 'Voir ce que ça change' }] } },
-        surProposition: function () { ouvrirLaPriorite(null); },
-        surPlusTard: remettreLaPriorite
-      });
-    }
-    // 25/12/2026 — son suivi : les descentes après un essai raté, puis le point des 8 semaines.
-    var rate = descentesAProposer();
-    if (rate) {
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: { tete: 'Le coach te dit', fait: Priorite.faitDesDescentes(rate.essai), detail: [], autres: 0,
-          carte: { cle: Priorite.CARTE, propositions: [{ type: 'priorite:descentes', libelle: 'Voir ce que ça change' }] } },
-        surProposition: function () { ouvrirLesDescentes(); },
-        surPlusTard: function () { laisserLesDescentes(rate.essai); }
-      });
-    }
-    var pointP = pointDeLaPrioriteAMontrer();
-    if (pointP) {
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: { tete: 'Le coach te dit', fait: pointP.texte, detail: [], autres: 0, carte: { cle: Priorite.CARTE, libelleRefus: 'Arrêter',
-          propositions: [{ type: 'priorite:continuer', libelle: pointP.continuer }, { type: 'priorite:changer', libelle: 'Changer' }] } },
-        surProposition: function (carte, p) { if (p.type === 'priorite:continuer') continuerLaPriorite(pointP); else ouvrirPrioritesProfil(); },
-        surPlusTard: arreterDepuisLePoint
-      });
-    }
-    var piste = pisteDuJour();
-    if (piste) {
-      return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: accueilDeLaPiste(piste),
-        surProposition: function (carte, p) { repondreALaPiste(piste, String(p.type).slice('piste:'.length)); },
-        surPlusTard: function () { repondreALaPiste(piste, null); }
-      });
-    }
-    var a = equilibres(), jour = Moteur.jourCivil(new Date()), ctx = contexteDeLAccueil();
-    var choix = a ? Equilibres.carteDeLAccueil(a, reponsesDesCartes(), jour, ctx) : null;
-    if (garde.active) {
-      var fautes = Equilibres.verifierCarteDeLAccueil(a, reponsesDesCartes(), jour, ctx, choix);
-      if (fautes.length) console.warn('Carte de l’accueil :', fautes.join(' · '));
-    }
-    Rendu.rendreCoachDeLAccueil(noeud, {
-      accueil: choix,
-      surAutres: afficherParcours,
-      surProposition: function (carte, p) {
-        accepterUneProposition(carte, p).catch(function (e) { console.warn('Proposition non appliquée :', texteErreur(e)); });
-      },
-      surPlusTard: pasMaintenantEquilibre
-    });
+    // « Noté… Annuler » tient la place des cartes qui peuvent attendre. Une question de la reprise se pose SOUS la note (après « Oui » aux charges, la carte des figures suit
+    // sans attendre la prochaine ouverture : « Démarrer » touché aussitôt, la figure se cherchait au max comme un jour ordinaire).
+    var fait = !seance && faitEquilibre && faitEquilibre.texte ? faitEquilibre : null;
+    var cartes = cartesDeLAccueil(), choix = Accueil.choisir({ enSeance: !!seance, note: !!fait, servie: placeRepondue }, function (cle) { return cartes[cle](); });
+    if (choix && choix.cle === 'niveau') return Rendu.rendreAnnonceDeNiveau(noeud, choix.vue);
+    if (choix && choix.cle === 'bilan') return Rendu.rendreBilanDeLAccueil(noeud, choix.vue);
+    return Rendu.rendreCoachDeLAccueil(noeud, fait ? Object.assign({ fait: fait }, choix && choix.vue) : choix && choix.vue);
   }
 
   // ══ « TA PRIORITÉ » (25/12/2026, delta 2026-12-25-ta-priorite.md ; maquette validée par Aurélien) ══

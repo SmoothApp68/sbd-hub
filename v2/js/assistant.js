@@ -331,7 +331,7 @@
   // la table n'a pas de colonne de compte, mais quelqu'un peut écrire son nom dans sa question.
   var JOURS_QUESTIONS = 30, JOURS_COMPTEUR = 3;
   var CONSERVATION = {
-    questions: 'Tes questions sont gardées ' + JOURS_QUESTIONS + ' jours chez Trainbase, sans lien avec ton compte',
+    questions: 'Tes questions sont gardées ' + JOURS_QUESTIONS + ' jours chez TrainBase, sans lien avec ton compte',
     compteur: 'Le nombre de messages que tu envoies au coach chaque jour est gardé avec ton compte, puis effacé au bout de ' + JOURS_COMPTEUR + ' jours.'
   };
   var TEXTES = {

@@ -126,7 +126,7 @@
     return out;
   }
 
-  // ⚠️ LE COMPTAGE DES COMPOSÉS (convention Trainbase, 11/12/2026 ; étendue à tout compte de séries le 24/12/2026, réponse d'Aurélien du 16/12 :
+  // ⚠️ LE COMPTAGE DES COMPOSÉS (convention TrainBase, 11/12/2026 ; étendue à tout compte de séries le 24/12/2026, réponse d'Aurélien du 16/12 :
   // une seule règle partout). Un exercice ne met pas plus de DEUX muscles à 1 ; ses autres muscles principaux passent à ½ (squat : quadriceps et
   // fessiers 1, adducteurs ½ ; soulevé : ischios et fessiers 1, bas du dos ½). Les adducteurs et le bas du dos passent à ½ avant tout autre, sauf
   // quand la fiche les nomme en PREMIER (fente latérale, squat cosaque : c'est leur exercice). Secondaires et stabilisateurs ne changent pas.

@@ -1,4 +1,4 @@
-// Le nom de l'app (18/12/2026) : « Trainbase » partout où la personne le lit. « TrainHub » ne subsiste que dans les
+// Le nom de l'app (18/12/2026 ; un B majuscule depuis le 26/12/2026) : « TrainBase » partout où la personne le lit. « TrainHub » ne subsiste que dans les
 // IDENTIFIANTS INTERNES (noms de cache, de base locale, format des mouvements), jamais dans un texte, une page
 // publique, un fichier exporté ou le manifeste.
 const fs = require('fs');
@@ -29,10 +29,24 @@ describe('le nom de l\'app', () => {
     expect(restes).toEqual([]);
   });
 
-  test('le manifeste s\'appelle Trainbase et porte une icône masquable à part', () => {
+  // « TRAINBASE » (gravures en capitales) et « trainbase » (adresses, paquet, noms de fichiers) restent permis.
+  test('jamais « Trainbase » avec un petit b, ni en deux couleurs, dans l\'app, l\'enveloppe Android et la fonction du coach', () => {
+    const depot = path.join(racine, '..');
+    const lus = fichiers(racine, []).concat(['android/app/src/main/res/values/strings.xml', 'supabase/functions/demander-coach/index.ts',
+      'v2-atelier/outils/pages-publiques.js'].map((f) => path.join(depot, f)));
+    const restes = [];
+    lus.forEach((p) => {
+      fs.readFileSync(p, 'utf8').split('\n').forEach((l, i) => {
+        if (/Train(<b>)?base/.test(l) || /(fillText|measureText)\('base'/.test(l)) restes.push(path.relative(depot, p) + ':' + (i + 1));
+      });
+    });
+    expect(restes).toEqual([]);
+  });
+
+  test('le manifeste s\'appelle TrainBase et porte une icône masquable à part', () => {
     const m = JSON.parse(fs.readFileSync(path.join(racine, 'manifest.webmanifest'), 'utf8'));
-    expect(m.name).toBe('Trainbase');
-    expect(m.short_name).toBe('Trainbase');
+    expect(m.name).toBe('TrainBase');
+    expect(m.short_name).toBe('TrainBase');
     const masquables = m.icons.filter((i) => i.purpose === 'maskable');
     expect(masquables.length).toBe(1);
     m.icons.forEach((i) => expect(fs.existsSync(path.join(racine, i.src))).toBe(true));

@@ -67,7 +67,7 @@
 
   function jsonComplet(tables, quand) {
     return JSON.stringify({
-      app: 'Trainbase', version: VERSION, exporte_le: new Date(quand || Date.now()).toISOString(), tables: tables || {}
+      app: 'TrainBase', version: VERSION, exporte_le: new Date(quand || Date.now()).toISOString(), tables: tables || {}
     }, null, 1);
   }
 

@@ -87,7 +87,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     await f.click('#envoyer'); await b.page.waitForFunction(() => window.PARTIS.length >= 3, null, { timeout: 5000 }).catch(() => {});
     await f.click('#publier'); await b.page.waitForFunction(() => window.PARTIS.length >= 4, null, { timeout: 5000 }).catch(() => {});
     const partis = await b.page.evaluate(() => window.PARTIS.slice(1).join(' ~ '));
-    verifier(partis === 'Mon année 2026. Je t’invite sur Trainbase :\nhttps://app.test/i/JETON ~ partie ~ Mon année 2026.\nhttps://app.test', 'à un ami part l’invitation, en story le lien général', partis);
+    verifier(partis === 'Mon année 2026. Je t’invite sur TrainBase :\nhttps://app.test/i/JETON ~ partie ~ Mon année 2026.\nhttps://app.test', 'à un ami part l’invitation, en story le lien général', partis);
     await b.page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false }); });
     const [recu] = await Promise.all([b.page.waitForEvent('download', { timeout: 20000 }), f.click('#envoyer')]);
     verifier(recu.suggestedFilename() === 'trainbase-annee-2026-ouverture.png' && await f.waitForFunction(() => /Enregistré/.test(document.getElementById('fdit').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'l’image part par l’app, et le film le dit', recu.suggestedFilename());

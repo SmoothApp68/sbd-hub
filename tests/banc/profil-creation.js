@@ -1365,9 +1365,9 @@ function ok(nom, cond, detail) {
         'Object.defineProperty(navigator,"maxTouchPoints",{get:()=>' + n + '});';
       const installee = 'Object.defineProperty(navigator,"standalone",{get:()=>true});';
       const PH = {
-        connexion: ['Sur iPhone, installe Trainbase d’abord.', 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.'],
-        saisie: ['Tu utilises Trainbase dans Safari.', 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.'],
-        mdp: ['Ton mot de passe est changé.', 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi avec le nouveau.']
+        connexion: ['Sur iPhone, installe TrainBase d’abord.', 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.'],
+        saisie: ['Tu utilises TrainBase dans Safari.', 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.'],
+        mdp: ['Ton mot de passe est changé.', 'Ouvre TrainBase depuis ton écran d’accueil et connecte-toi avec le nouveau.']
       };
       const bandeau = (page, id) => page.evaluate((i) => {
         const n = document.querySelector('#' + i);
@@ -1433,10 +1433,10 @@ function ok(nom, cond, detail) {
             await feuilleOuverte(page);
             const f = await feuille(page);
             ok('DISCRIMINANT [138 2] — la feuille : titre, trois étapes numérotées, la phrase des 7 jours, « Fermer » — au mot près',
-              !!f && f.titre === 'Installer Trainbase sur ton iPhone' && JSON.stringify(f.etapes.map((e) => e.n)) === '["1","2","3"]' &&
+              !!f && f.titre === 'Installer TrainBase sur ton iPhone' && JSON.stringify(f.etapes.map((e) => e.n)) === '["1","2","3"]' &&
               JSON.stringify(f.etapes.map((e) => e.texte)) === JSON.stringify(['Ouvre le menu à côté de l’adresse, puis touche Partager. Si Partager est déjà à l’écran, touche-le.',
-                'Fais défiler, déplie la liste s’il le faut, puis touche « Sur l’écran d’accueil ».', 'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.']) &&
-              f.sept === 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.' &&
+                'Fais défiler, déplie la liste s’il le faut, puis touche « Sur l’écran d’accueil ».', 'Touche « Ajouter », puis ouvre TrainBase depuis son icône et connecte-toi.']) &&
+              f.sept === 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, TrainBase garde tes séances.' &&
               f.fermer === 'Fermer', JSON.stringify(f));
             ok('[138 2] — le pictogramme Partager est un SVG en ligne, pas une image', !!f && f.svg && !f.image, JSON.stringify(f));
             await page.click('#btn-fermer-feuille');
@@ -1453,7 +1453,7 @@ function ok(nom, cond, detail) {
         const { ctx, page, erreurs } = await dansLaPage(nav, bd, { agent: IPHONE, stockage: sessionDe(A) }, '/saisie', saisieVue);
         await attendreQue(page, async () => !!(await bandeau(page, 'bandeau-installer')), 8000);
         const b = await bandeau(page, 'bandeau-installer');
-        ok('DISCRIMINANT [138 4] — iPhone connectée : « Tu utilises Trainbase dans Safari. », Plus tard · Comment faire',
+        ok('DISCRIMINANT [138 4] — iPhone connectée : « Tu utilises TrainBase dans Safari. », Plus tard · Comment faire',
           !!b && b.quoi === PH.saisie[0] && b.sujet === PH.saisie[1] && JSON.stringify(b.boutons) === '["Plus tard","Comment faire"]', JSON.stringify(b));
         const ordre = await page.evaluate(() => {
           const ids = ['bandeau-questionnaire', 'bandeau-phase', 'bandeau-installer'].map((i) => document.getElementById(i));
@@ -1524,7 +1524,7 @@ function ok(nom, cond, detail) {
         await cliquerLigne(page, 'Installer sur');
         await feuilleOuverte(page);
         const f = await feuille(page);
-        ok('[138 7] — elle ouvre la feuille « Comment faire »', !!f && f.titre === 'Installer Trainbase sur ton iPhone', JSON.stringify(f && f.titre));
+        ok('[138 7] — elle ouvre la feuille « Comment faire »', !!f && f.titre === 'Installer TrainBase sur ton iPhone', JSON.stringify(f && f.titre));
         ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
         await ctx.close();
       }

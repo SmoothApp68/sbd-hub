@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Trainbase</string>
+    <string name="app_name" translatable="false">TrainBase</string>
     <string name="host" translatable="false">trainbase.dev</string>
     <string name="launch_url" translatable="false">https://trainbase.dev/</string>
     <!-- L'app dit quel site elle ouvre ; le site répond par /.well-known/assetlinks.json. Les deux sens sont nécessaires. -->
@@ -37,16 +37,16 @@
     <string name="widget_demarrer">Démarrer</string>
     <string name="widget_ouvrir">Ouvrir</string>
     <string name="widget_sans_seance">Aucune séance à proposer pour l’instant.</string>
-    <string name="widget_relier">Relie ce widget dans Trainbase : Profil, Mon compte, Mes données, Widget d’accueil.</string>
-    <string name="widget_retire">Ce widget n’est plus relié. Dans Trainbase : Profil, Mon compte, Mes données, Widget d’accueil.</string>
+    <string name="widget_relier">Relie ce widget dans TrainBase : Profil, Mon compte, Mes données, Widget d’accueil.</string>
+    <string name="widget_retire">Ce widget n’est plus relié. Dans TrainBase : Profil, Mon compte, Mes données, Widget d’accueil.</string>
     <string name="widget_lecture">Lecture de ta séance…</string>
     <string name="widget_sans_reseau">Pas de réseau. Ta séance s’affichera dès qu’il revient.</string>
     <string name="widget_hors_ligne">Sans réseau, vu à %1$s</string>
     <string name="widget_jour_fait">%1$s, séance faite</string>
-    <string name="widget_remplacer">Ton widget est déjà relié. Le relier à ce nouveau lien ? Si tu ne viens pas de le demander dans Trainbase, annule.</string>
+    <string name="widget_remplacer">Ton widget est déjà relié. Le relier à ce nouveau lien ? Si tu ne viens pas de le demander dans TrainBase, annule.</string>
     <string name="widget_remplacer_oui">Relier</string>
     <string name="widget_relie">Widget relié.</string>
-    <string name="widget_a_poser">Relié. Pose le widget Trainbase depuis ton écran d’accueil : appui long, Widgets.</string>
+    <string name="widget_a_poser">Relié. Pose le widget TrainBase depuis ton écran d’accueil : appui long, Widgets.</string>
     <plurals name="widget_seances">
         <item quantity="one">%1$d séance cette semaine</item>
         <item quantity="other">%1$d séances cette semaine</item>

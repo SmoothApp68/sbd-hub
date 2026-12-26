@@ -73,18 +73,18 @@
 
   // Les phrases de ECRAN-PROFIL §3.5, au mot près : UN SEUL ENDROIT (les six écrans les lisent ici).
   var PHRASES_IPHONE = {
-    connexion: { quoi: 'Sur iPhone, installe Trainbase d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' },
+    connexion: { quoi: 'Sur iPhone, installe TrainBase d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' },
     feuille: {
-      titre: 'Installer Trainbase sur ton iPhone',
+      titre: 'Installer TrainBase sur ton iPhone',
       // F23 (24/12/2026) — Partager change de place selon la version : à l'écran (jusqu'à iOS 18, et dans deux des trois dispositions d'iOS 26),
       // derrière « ••• » à droite de l'adresse (iOS 26), derrière les trois traits à gauche (iOS 27). La phrase vaut pour les trois.
       etapes: ['Ouvre le menu à côté de l’adresse, puis touche Partager. Si Partager est déjà à l’écran, touche-le.',
         'Fais défiler, déplie la liste s’il le faut, puis touche « Sur l’écran d’accueil ».',
-        'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.'],
-      sept: 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.'
+        'Touche « Ajouter », puis ouvre TrainBase depuis son icône et connecte-toi.'],
+      sept: 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, TrainBase garde tes séances.'
     },
-    saisie: { quoi: 'Tu utilises Trainbase dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' },
-    motDePasse: { quoi: 'Ton mot de passe est changé.', sujet: 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi avec le nouveau.' },
+    saisie: { quoi: 'Tu utilises TrainBase dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' },
+    motDePasse: { quoi: 'Ton mot de passe est changé.', sujet: 'Ouvre TrainBase depuis ton écran d’accueil et connecte-toi avec le nouveau.' },
     ligne: 'Installer sur l’écran d’accueil'
   };
 

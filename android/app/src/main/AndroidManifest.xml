@@ -92,7 +92,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- « Partager » vers Trainbase, depuis une autre app : l'export de Hevy ou de Strong. Le même CSV porte des types différents selon
+            <!-- « Partager » vers TrainBase, depuis une autre app : l'export de Hevy ou de Strong. Le même CSV porte des types différents selon
                  l'app et la version d'Android ; un texte simple est aussi une séance copiée de Hevy. -->
             <meta-data
                 android:name="android.support.customtabs.trusted.METADATA_SHARE_TARGET"

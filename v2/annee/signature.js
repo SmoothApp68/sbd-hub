@@ -12,10 +12,10 @@ var Signature = (function () {
     g.translate(50.5, 52); g.rotate(-33 * Math.PI / 180); trace([[-36, -3.6], [36, -3.6], [36, 3.6], [-36, 3.6]]);
     g.globalCompositeOperation = 'destination-out'; g.lineWidth = 2.8; g.fill(); g.stroke(); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#f1ece4'; g.fill(); return dessin;
   }
-  // le logo et « Trainbase » sur une ligne, centrés ; `s` : la taille du nom, `y` : son milieu
+  // le logo et « TrainBase » sur une ligne, centrés ; `s` : la taille du nom, `y` : son milieu
   function marque(g, W, y, s) {
-    g.font = '600 ' + s + 'px Barlow'; g.textAlign = 'left'; g.textBaseline = 'middle'; var a = g.measureText('Train').width, b = g.measureText('base').width, l = s * 1.34, x = (W - l - a - b) / 2;
-    g.drawImage(logo(), x - s * .16, y - l * .52, l, l); x += l; g.fillStyle = '#fff'; g.fillText('Train', x, y); g.fillStyle = AMBRE; g.fillText('base', x + a, y);
+    g.font = '600 ' + s + 'px Barlow'; g.textAlign = 'left'; g.textBaseline = 'middle'; var a = g.measureText('Train').width, b = g.measureText('Base').width, l = s * 1.34, x = (W - l - a - b) / 2;
+    g.drawImage(logo(), x - s * .16, y - l * .52, l, l); x += l; g.fillStyle = '#fff'; g.fillText('Train', x, y); g.fillStyle = AMBRE; g.fillText('Base', x + a, y);
   }
   // les petits textes du bas (`y` : leur place en pixels), remontés dans ce qu'on partage, sur un fond qui les garde lisibles
   S.bas = function (y, H) { return S.partage && y > H * .8 ? y - H * .18 : y; };

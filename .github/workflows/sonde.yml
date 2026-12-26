@@ -1,0 +1,21 @@
+name: Sonde mouvement (à ne pas fusionner)
+on:
+  push:
+    branches: [claude/sonde-mouvement]
+permissions: { contents: read }
+env:
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+  TZ: Europe/Paris
+jobs:
+  sonde:
+    strategy: { fail-fast: false, matrix: { m: [1, 2, 3, 4, 5, 6] } }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/preparer-banc
+      - shell: bash
+        run: |
+          for c in "4 25 1" "8 14 1" "10 10 1500"; do
+            echo "SONDE [$c]"; BANC_SANS_VERROU=1 timeout 230 node tests/banc/sonde.js $c 2>&1 | cut -c1-3500 | tail -25
+          done

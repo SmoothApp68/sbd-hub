@@ -17706,7 +17706,7 @@
       texte = 'À partir de ' + nombreFr(AGE_PLAFOND_BAS, c) + ' ans, le coach propose une série de mesure. Tu peux viser ton max si tu le connais.';
     } else if (raison === 'rate') {
       cle = null;
-      texte = 'Tu n’as pas encore tenu ' + enKg(o.chargeDuMax, c) + ' : le coach propose une série de mesure plutôt qu’une tentative. Tu peux viser ton max si tu le connais.';
+      texte = 'Tu as raté ' + enKg(o.chargeDuMax, c) + ' récemment : le coach propose une série de mesure plutôt qu’une tentative. Tu peux viser ton max si tu le connais.';
     } else {
       cle = 'test.defaut.reps';
       var k = nombre(o.chargeDuMax), m = nombre(o.max), r = nombre(o.repsDuMax);
@@ -18003,12 +18003,14 @@
     var derniere = lues[lues.length - 1].debut, force = null, preuve = 0, lourde = 0, mesure = null, plafond = null;
     lues.forEach(function (x) {
       if (joursCivilsEntre(x.debut, derniere) > TEST_FENETRE_JOURS) return;
+      var avantElle = preuve;
       x.series.forEach(function (serie) {
         var c = nombre(serie.charge_kg), r = nombre(serie.reps);
         if (c === null || c <= 0 || r === null || serie.elastique) return;
         var d = { charge: c, reps: r, date: x.debut }, jamaisTenue = c > lourde + 1e-9;
         if (r === 0) {
-          if (jamaisTenue && (plafond === null || c < plafond.valeur)) plafond = { valeur: c, serie: d, seance: x };
+          // Le plus bas des ratés, la séance du dernier : rater deux fois ne raccourcit pas le premier.
+          if (jamaisTenue) plafond = plafond === null || c < plafond.valeur ? { valeur: c, serie: d, seance: x } : { valeur: plafond.valeur, serie: plafond.serie, seance: x };
           return;
         }
         lourde = Math.max(lourde, c);
@@ -18022,8 +18024,9 @@
         if (v === null) return;
         var mieux = v > preuve + 1e-9;
         if (plafond !== null) {
-          if (mieux || (plafond.seance !== x && v >= preuve - 1e-9)) plafond = null;
-          else if (c >= plafond.serie.charge - 1e-9) plafond = { valeur: Math.max(v, plafond.serie.reps > 0 ? plafond.valeur : 0), serie: d, seance: x };
+          // Le jour même, « mieux » n'a de sens que s'il y avait un avant : 110 kg raté puis 100 × 5 dans la première séance lue ne lève rien.
+          if (plafond.seance === x ? mieux && avantElle > 0 : v >= preuve - 1e-9) plafond = null;
+          else if (c >= plafond.serie.charge - 1e-9 && (plafond.serie.reps === 0 || v >= plafond.valeur)) plafond = { valeur: v, serie: d, seance: x };
         }
         if (aFond && jamaisTenue && !mieux) { force = { valeur: v, serie: d }; mesure = c; }
         else {

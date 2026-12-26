@@ -117,8 +117,12 @@ describe('une limite borne ce qui la précède', () => {
   test('⚠️ DISCRIMINANT (R184-3) : rater, puis finir ses séries le même jour, ne lève pas le raté ; les refaire un autre jour, si', () => {
     expect(kg(vie([20, [100, 5]], [9, [112.5, 0], [100, 5]]))).toBe(112.5);
     expect(kg(vie([20, [100, 5]], [9, [112.5, 0], [100, 5]], [2, [100, 5]]))).toBe(116.7);
+    // Raté deux séances de suite : le second jour non plus ; et sans séance d'avant, rien à refaire.
+    expect(kg(vie([20, [100, 5]], [9, [110, 0]], [2, [110, 0], [100, 5]]))).toBe(110);
+    expect(kg(vie([20, [100, 5]], [9, [110, 0]], [2, [112.5, 0], [100, 5]]))).toBe(110);
+    expect(kg(vie([2, [110, 0], [100, 5]]))).toBe(110);
   });
-  test('⚠️ DISCRIMINANT (R184-4) : la charge ratée enfin tenue donne le nombre, plus « pas encore tenu »', () => {
+  test('⚠️ DISCRIMINANT (R184-4) : la charge ratée enfin tenue donne le nombre, plus le raté', () => {
     expect(force(vie([20, [100, 5]], [9, [112.5, 0]], [2, [112.5, 1]]))).toMatchObject({ valeur: 112.5, serie: { charge: 112.5, reps: 1 } });
     expect(force(vie([20, [100, 5]], [2, [112.5, 0], [112.5, 1]]))).toMatchObject({ valeur: 112.5, serie: { charge: 112.5, reps: 1 } });
     expect(force(vie([20, [100, 5]], [9, [112.5, 0]], [2, [115, 1]]))).toMatchObject({ valeur: 115, serie: { charge: 115, reps: 1 } });
@@ -156,7 +160,7 @@ describe('un max borné par un raté : une série de mesure d’office, et sa ph
     expect(M.testModeParDefaut({ repsDuMax: 5 })).not.toBe(M.testModeParDefaut({ repsDuMax: 0 }));
     const f = M.testPhraseDuDefaut({ repsDuMax: 0, chargeDuMax: 112.5, max: 112.5 });
     expect(f.raison).toBe('rate');
-    expect(f.texte.replace(/[\u00a0\u202f]/g, ' ')).toMatch(/^Tu n’as pas encore tenu 112,5 kg : le coach propose une série de mesure/);
+    expect(f.texte.replace(/[\u00a0\u202f]/g, ' ')).toMatch(/^Tu as raté 112,5 kg récemment : le coach propose une série de mesure/);
   });
   test('la phrase d’une barre sans essai ne cite jamais « × 0 »', () => {
     expect(M.phraseSansEssai('Squat', { charge: 112.5, reps: 0, date: '2026-04-18' }, '2026-11-16')).not.toMatch(/0/);

@@ -253,7 +253,9 @@ describe('câblage de l’écran (app.js)', () => {
     expect(APP).toMatch(/Moteur\.carteRaccourcir\(avantCoupe, resultat, minutes/);
     expect(APP).toMatch(/Seance\.appliquerLeRaccourci\(seance, t\.reste, applique\)/);
     // SEQ-3 — un exercice dont une série de test reste à faire est exempté de la coupe, comme une priorité
-    expect(APP).toMatch(/Profil\.prioritesDe\(profil\), t\.index\)\s*\.concat\(t\.reste\.exemptes\)/);
+    // (27/12/2026 : la même liste que « J'ai peu de temps », priorités et exercice d'équilibre des 65 ans et plus)
+    expect(APP).toMatch(/gardesQuandLeTempsManque\(t\.reste\.exercices, t\.index\)\.concat\(t\.reste\.exemptes\)/);
+    expect(APP).toMatch(/gardesQuandLeTempsManque\(servie\.exercices, index\)/);
   });
   test('la fiche de sécurité s’ouvre à la création de la séance, pas pendant l’effort', () => {
     expect(APP).toMatch(/await apresCreationPourLeGroupe\(\);\n    \/\/ 23\/12\/2026[^\n]*\n    ouvrirLaFicheDeSecurite\(\);/);

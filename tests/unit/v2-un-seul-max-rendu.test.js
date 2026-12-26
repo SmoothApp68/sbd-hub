@@ -53,14 +53,14 @@ describe('la courbe : fenêtre, pic ancien, point creux', () => {
     expect(c.querySelectorAll('circle.courbe-gris')).toHaveLength(2);
     expect(c.querySelectorAll('circle.courbe-pale')).toHaveLength(3);
     expect(c.querySelector('polyline.courbe-trait').getAttribute('points').split(' ')).toHaveLength(3);
-    expect(texte(c.querySelector('.courbe-note'))).toMatch(/Séries de 1 à 10 reps ; à 1 ou 2 reps, la charge elle-même\./);
-    expect(texte(c.querySelector('.courbe-note'))).toMatch(/creux : avant les 12 mois, hors de la tendance\./);
+    expect(texte(c.querySelector('.exo-calcul-courbe'))).toMatch(/Séries de 1 à 10 reps ; à 1 ou 2 reps, la charge elle-même\./);   // la méthode : « Comment c'est calculé »
+    expect(texte(c.querySelector('.courbe-note'))).toMatch(/avant les 12 mois$/);
   });
   test('sans point creux ni pic : ni phrase, ni note « creux » ; l\'écart signé revient', () => {
     const d = page(HISTOIRE.slice(2));
     expect(d.querySelector('.courbe-pic')).toBeNull();
     expect(d.querySelector('.courbe-note .creux')).toBeNull();
-    expect(texte(d.querySelector('.courbe-trajet'))).toMatch(/^Force estimée par séance : 175 → 187 kg, du /);
+    expect(texte(d.querySelector('.courbe-trajet'))).toMatch(/^175 → 187 kg, du /);
   });
   test('seuls des points creux dans la vue : « Aucune séance sur cette période. » et le pic, seul', () => {
     const d = page(HISTOIRE.slice(0, 2));

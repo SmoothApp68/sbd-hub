@@ -8490,6 +8490,12 @@
     seance = Seance.noterGeste(seance, Object.assign({ slug: seance.exercices[i].exercise_slug }, geste));
     seance = Seance.insererChauffes(seance, i, lignes, uuid);
   }
+  // UNE ligne de chauffe que le plan charge (« + Chauffe », « Série d'approche ») ; `apres` : sa place (`Seance.insererChauffes`).
+  function ajouterUneChauffe(i, apres) {
+    var id = uuid();
+    seance = Seance.insererChauffes(seance, i, [[null, null]], function () { return id; }, apres);
+    if (!enEdition()) seance = Seance.noterGeste(seance, { geste: 'chauffe_plus', slug: seance.exercices[i].exercise_slug, serie: id });
+  }
   // 23/12/2026 — LE REMPLAÇANT REÇOIT SES PROPRES CHAUFFES quand le coach avait posé celles de l'ancien (`pose`, lue AVANT le remplacement ; `avant` : la
   // liste d'exercices d'alors). Jamais sur un exercice dont la personne ne veut plus qu'on lui en propose.
   async function poserLesChauffesDuRemplacant(pose, avant, slug) {
@@ -14804,6 +14810,9 @@
     var x = planDeLExercice(iExo);
     var r = x && x.rate;
     if (!r || r.iSerie !== iSerie) return;
+    // 26/12/2026 — la version plus facile prend la place des séries qui restent : le geste d'« Essayer », avec son « Annuler » (le bouton revient alors).
+    var bouton = r.boutons.filter(function (b) { return b.cle === cle; })[0];
+    if (bouton && bouton.vers) return essayerLaMarche(iExo, x, bouton.vers);
     reponseEnCours = true;
     try {
       var ligneDuGeste = seance.exercices[iExo] && seance.exercices[iExo].series[iSerie];
@@ -14818,6 +14827,8 @@
         else demarrerChrono(Moteur.RATE_PLUS_REPOS_S, iExo, x.slug, -1);
       } else if (cle === 'degressive') {
         seance = Seance.ajouterDegressive(seance, iExo, uuid);
+      } else if (cle === 'approche') {
+        ajouterUneChauffe(iExo, 'reste');
       }
       seance = Seance.noterGeste(seance, g);
     } finally {
@@ -16265,9 +16276,7 @@
       surAjoutChauffe: async function (i) {
         if (!seance || !seance.exercices[i]) return;
         if (!enEdition() && await poserLesChauffes(i, true)) return;
-        var idPlus = uuid();
-        seance = Seance.insererChauffes(seance, i, [[null, null]], function () { return idPlus; });
-        if (!enEdition()) seance = Seance.noterGeste(seance, { geste: 'chauffe_plus', slug: seance.exercices[i].exercise_slug, serie: idPlus });
+        ajouterUneChauffe(i);
         await apresGeste({ structure: false });
       },
       // MOTEUR §9.15.2 (49-U10) — la proposition de chauffes, lue sur le plan.

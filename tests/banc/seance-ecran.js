@@ -11731,9 +11731,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       }
       await page.click('#feuille-contenu .feuille-pied .pri');
       await attendre(1200);
-      // 26/12/2026 — une séance est ouverte : le choix est gardé, et la feuille dit quand le coach le montre.
+      // 26/12/2026 — une séance est ouverte : le choix est gardé, et la feuille dit ce que le coach en fera.
       const attend = await page.textContent('#feuille-contenu');
-      ok('[P60] en pleine séance, « Je te montre tes séances quand celle-ci est finie. »', /Je te montre tes séances quand celle-ci est finie\./.test(attend), attend.slice(0, 200));
+      ok('[P60] en pleine séance, la feuille répond tout de suite : ici, le dos ne peut rien recevoir, et pourquoi', /Dos\s*: je n’ajoute rien/.test(attend), attend.slice(0, 200));
       await page.click('#feuille-contenu .feuille-pied .sec');
       await page.waitForSelector('#feuille-contenu', { state: 'hidden' });
     };

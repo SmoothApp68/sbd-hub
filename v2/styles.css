@@ -685,7 +685,7 @@ button{font-family:inherit;cursor:pointer}
 .bloc-exo{display:flex;align-items:baseline;gap:var(--e2);padding:5px 0;
   width:100%;text-align:left;border:none;background:transparent;
   color:inherit;font-family:inherit}
-.bloc-exo + .bloc-exo{border-top:1px solid var(--trait)}
+.bloc-exo + .bloc-exo{border-top:1px solid var(--filet)}
 button.bloc-exo:active{background:var(--panneau-2)}
 .bloc-exo-nom{flex:1;min-width:0;font-size:13px;line-height:1.4;color:var(--texte-2);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

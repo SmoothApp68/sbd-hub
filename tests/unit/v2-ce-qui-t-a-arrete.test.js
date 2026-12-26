@@ -126,6 +126,10 @@ describe('les quatre suites', () => {
     expect(se.exercices[0].series[1].ressenti).toBeNull();
     expect(x.rate.cause).toBe('geste');
   });
+  test('« mon geste se dégradait » allège aussi avec « Me pousser », où la charge tient d’ordinaire au premier raté', async () => {
+    const F = { reglage: 'franc' };
+    expect(lire(await toucher(seanceDe(LOIN), 1, 'geste', F), F).rate.charge).toEqual({ action: 'baisse', kg: 15 });
+  });
   test('« on m’a interrompu » : rien ne change, et la série d’après repart comme si de rien n’était', async () => {
     let se = await toucher(seanceDe(LOIN), 1, 'coupe');
     const x = lire(se);
@@ -156,6 +160,11 @@ describe('le débutant', () => {
     expect(x.message).toBeNull();
     expect(x.rate.charge).toEqual({ action: 'baisse', kg: 15 });
     expect(cles(x)).toEqual(['prendre']);
+  });
+  test('un petit raté à fond : la réaction se tait encore', () => {
+    const d = (reps) => M.reactionAuRate({ niveau: 'serie', role: 'travail', debutant: true, charge: 17.5, reps, vise: 13, bas: 13, haut: 20, loin: 4, rang: 1, derniere: false, reserve: 0, reglage: 'normal', objectif: 'muscle', materiel: 'poulie', pas: 2.5 });
+    expect(d(11).silence).toBe(true);
+    expect(d(8).silence).toBe(false);
   });
   test('ignorée : la suite se tait, comme avant', () => {
     expect(lire(seanceDe(LOIN.concat([[17.5, 8, 13]])), D).rate).toBeNull();

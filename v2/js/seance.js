@@ -1152,17 +1152,22 @@
     });
     return pose;
   }
+  // 26/12/2026 — UN JOUR QUI NE DIT RIEN D'UNE HABITUDE, lu sur les gestes de la séance entière : écourté (« J'ai peu de temps », « Je manque de temps ») ou de reprise
+  // (le coach a retiré des séries), même si le geste vient après. LA seule lecture (la marque, le plan du jour, la routine).
+  function jourHorsHabitude(gestes) {
+    return (Array.isArray(gestes) ? gestes : []).some(function (g) { return !!g && (g.geste === 'raccourci' || g.geste === 'reprise_series'); });
+  }
   // 26/12/2026 — CE QU'UNE SÉANCE DIT DES CHAUFFES D'UN EXERCICE, une seule marque : le dernier geste clair (`null` : rien). `sens` : '+' ajoutée, '-' refusée ou
   // enlevée, '=' posée d'office et laissée, 'acquis' posée d'office avant le 26/12/2026 (l'habitude d'alors, gardée), '0' « Me la reproposer ». Annuler sa propre demande, ou son refus, efface ce geste-là. `routine` : c'était une ligne de sa
   // routine (l'habitude des routines, `Equilibres`). LA seule lecture (le plan pour aujourd'hui, `faits` pour les séances d'avant).
   function marqueDesChauffes(gestes, slug) {
-    var pile = [];
+    var pile = [], jourNeutre = jourHorsHabitude(gestes);
     var retirer = function (sens) { if (pile.length && pile[pile.length - 1].sens === sens) pile.pop(); };
     (Array.isArray(gestes) ? gestes : []).forEach(function (g) {
       if (!g || g.slug !== slug || GESTES_CHAUFFES.indexOf(g.geste) < 0) return;
       // Avant le 26/12/2026, la place ne s'écrivait pas : « Ajouter » n'existait qu'au premier exercice du muscle ; les autres gestes ne disent pas la leur.
       var place = g.place || (g.geste === 'chauffes_ajoutees' ? 'premier' : null);
-      var poser = function (sens, routine) { pile.push({ sens: sens, place: place, neutre: g.neutre === true || place === null, routine: routine === true, ancien: !g.place }); };
+      var poser = function (sens, routine) { pile.push({ sens: sens, place: place, neutre: jourNeutre || g.neutre === true || place === null, routine: routine === true, ancien: !g.place }); };
       if (g.geste === 'chauffes_ajoutees' || g.geste === 'chauffe_plus') poser('+');
       else if (g.geste === 'chauffes_auto') {
         if (g.place || g.programme === true) poser('=');
@@ -4407,7 +4412,7 @@
     freresProposes: freresProposes, CHOISI_AU_MOINS: CHOISI_AU_MOINS, foisChoisi: foisChoisi, phraseDeLHabitude: phraseDeLHabitude,
     exercicesProposes: exercicesProposes,
     COUSINS_PROPOSES: COUSINS_PROPOSES,
-    remplacerExercice: remplacerExercice, gesteDesChauffes: gesteDesChauffes, marqueDesChauffes: marqueDesChauffes, gesteDeLaChauffeRetiree: gesteDeLaChauffeRetiree, chauffesPoseesParLeCoach: chauffesPoseesParLeCoach,
+    remplacerExercice: remplacerExercice, gesteDesChauffes: gesteDesChauffes, marqueDesChauffes: marqueDesChauffes, jourHorsHabitude: jourHorsHabitude, gesteDeLaChauffeRetiree: gesteDeLaChauffeRetiree, chauffesPoseesParLeCoach: chauffesPoseesParLeCoach,
     insererExercice: insererExercice, essaiRemis: essaiRemis,
     essayerMarche: essayerMarche, finirEnPlusFacile: finirEnPlusFacile,
     annulerEssaiMarche: annulerEssaiMarche,

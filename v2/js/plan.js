@@ -3189,11 +3189,11 @@
         x.semaineDeTest = semaineDeTestDExercice(jourDeTest, e, seance, exos, i, x,
           intentionX === 'entretien' || salleEl ? null : materielDe(exos, i, e.catalogue || null, c, e.refusChauffes || {}, ctxChauffes), intentionX, coachee && !sansCoachX);
         if (x.escalier && x.escalier.copie) x.escalier = null;
-        // 26/12/2026 — ce que l'app écrit dans un geste de chauffe : la place du jour, et `neutre` un jour qui ne dit rien d'une habitude (« J'ai peu de temps », une
+        // 26/12/2026 — ce que l'app écrit dans un geste de chauffe : la place du jour, et `neutre` un jour qui ne dit rien d'une habitude (`Seance.jourHorsHabitude`, une
         // semaine allégée, une mesure). `etat` : l'habitude lue ; `marques` : les séances d'avant à cette place.
         var matH = intentionX === 'entretien' || salleEl ? null : materielDe(exos, i, e.catalogue || null, c, e.refusChauffes || {}, ctxChauffes);
         x.habitudeChauffes = matH ? { place: matH.place, etat: matH.habitude, marques: matH.marques,
-                                      neutre: !!e.raccourci || !!esc.allegee || !!x.semaineDeTest } : null;
+                                      neutre: Seance().jourHorsHabitude(seance.gestes) || !!esc.allegee || !!x.semaineDeTest } : null;
         x.chauffesPosees = chauffesPoseesDe(seance.gestes, slug, x);
         x.silenceChauffes = silenceChauffesDe(seance.gestes, slug, (e.catalogue && e.catalogue[slug] && e.catalogue[slug].nom) || null, x);
         // MOTEUR §14.6 (49-U16) — LA PLACE POUR UNE SÉRIE DE PLUS : de la place

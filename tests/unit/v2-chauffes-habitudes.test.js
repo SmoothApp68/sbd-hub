@@ -81,6 +81,12 @@ describe('Seance.marqueDesChauffes : une marque par séance, à la place du jour
     expect(m({ geste: 'chauffe_retiree', de: 'routine' })).toBe('-r');
     expect(m({ geste: 'chauffes_refusees', neutre: true })).toBe('-n');
   });
+  test('DISCRIMINANT (R191-1) — un jour écourté ou de reprise est neutre, le geste noté avant ou après', () => {
+    ['raccourci', 'reprise_series'].forEach((geste) => {
+      expect(m({ geste: 'chauffes_refusees' }, { geste, slug: 'b' })).toBe('-n');
+      expect(m({ geste, slug: 'b' }, { geste: 'chauffe_retiree', de: 'routine' })).toBe('-nr');
+    });
+  });
   test('la place ne se mélange pas : refusée après un autre exercice ne dit rien du premier', () => {
     const s = (id, jour, place) => ({ id, debut: '2026-12-' + jour + 'T10:00:00Z', statut: 'terminee', gestes: [{ geste: 'chauffes_refusees', slug: 'a', place }] });
     const seances = [s('1', '01', 'deja'), s('2', '05', 'premier'), s('3', '09', 'deja')];
@@ -120,6 +126,7 @@ describe('la chauffe écrite dans la routine : la question de fin de séance, ja
   test('un jour neutre n’entre pas dans le compte ; aujourd’hui neutre : pas de question', () => {
     expect(E.chauffesEnleveesDeLaRoutine(duJour(), corpus('nx.x'))).toEqual(['a']);
     expect(E.chauffesEnleveesDeLaRoutine(duJour({ neutre: true }), corpus('xxx'))).toEqual([]);
+    ['raccourci', 'reprise_series'].forEach((geste) => expect(E.chauffesEnleveesDeLaRoutine(S.noterGeste(duJour(), { geste, slug: 'b', retires: [] }), corpus('xxx'))).toEqual([]));
   });
   test('DISCRIMINANT — un écart de plus dans la question ; « Reporter » enlève cette chauffe et rien d’autre', () => {
     const s = duJour(), r = ROUTINE();
@@ -129,6 +136,21 @@ describe('la chauffe écrite dans la routine : la question de fin de séance, ja
     expect(v.ecarts).toEqual([{ type: 'chauffe', exercise_slug: 'a' }]);
     expect(s.routine_depart.id).toBe('R');   // la vraie fusion, celle de l’envoi
     expect(v.voulues.map((x) => x.series.map((q) => q.type_serie))).toEqual([['travail', 'travail'], ['echauffement', 'travail']]);
+  });
+});
+
+describe('au plan : le 4e refus un jour écourté ou de reprise ne fait pas l’habitude (R191-1)', () => {
+  const CAT = { a: { nom: 'A', equipement: 'machine', mesure: 'charge_reps', cran: 5, muscles_primaires: ['quadriceps'], muscles_secondaires: ['fessiers'], muscles_stabilisateurs: [] } };
+  const x = (gestes) => {
+    let n = 0; const id = () => 'q' + (++n);
+    const se = S.ajouterExercice(S.creer({ id: 'S1', userId: 'u', idSerie: id }), 'a', id, { series: 3 });
+    const k = { etat: 'progression', zone: 'hypertrophie', palier: 100, niveau: 10, n: 3, ligne: { charge: 100, vise: 10 }, haut: null, fondement: {} };
+    return T.planDeSeance({ seance: { id: 'S1', debut: '2026-12-26T10:00:00+00:00', edition: false, exercices: se.exercices, gestes }, consignes: { a: { consigne: k, libelles: M.libellesConsigne(k), pas: 5 } },
+      catalogue: CAT, reglage: null, paris: [], suites: {}, marquesChauffes: { a: { premier: ['-', '-', '-'], deja: [] } } }).exercices[0];
+  };
+  test('DISCRIMINANT — jour ordinaire : oui ; écourté ou de reprise : non', () => {
+    const fait = (gestes) => T.refusQuiFaitLHabitude(x(gestes), { geste: 'chauffes_refusees' });
+    expect([fait([]), fait([{ geste: 'raccourci', retires: [] }]), fait([{ geste: 'reprise_series', slug: 'a' }])]).toEqual([true, false, false]);
   });
 });
 

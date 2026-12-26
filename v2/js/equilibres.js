@@ -1645,7 +1645,7 @@
       vus[slug] = true;
       var avant = liste(c && c.seances).filter(function (s) {
         if (!s || s.id === s0.id || s.routine_id !== s0.routine_id || s.statut === 'en_cours' || s.decharge === true || !(Date.parse(s.debut) < Date.parse(s0.debut))) return false;
-        if (liste(s.gestes).some(function (g) { return g && (g.geste === 'raccourci' || g.geste === 'reprise_series'); })) return false;
+        if (racine.THSeance.jourHorsHabitude(s.gestes)) return false;
         var q = marque(s, slug);
         return !(q && q.neutre) && exerciceFaitDansLaSeance(c.seriesDe(s.id), slug);
       }).sort(function (a, b) { return Date.parse(b.debut) - Date.parse(a.debut); }).slice(0, GESTES_FENETRE - 1);

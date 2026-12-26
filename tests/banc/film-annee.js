@@ -183,9 +183,10 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
       const pret = await joue.page.waitForFunction(() => document.getElementById('annee').dataset.film || document.getElementById('annee').dataset.repli, null, { timeout: 100000 }).then(() => joue.page.evaluate(() => document.getElementById('annee').dataset.repli || ''), () => 'rien');
       const e = pret ? { repli: pret } : await joue.film().evaluate(() => LecteurDuFilm.etat()); await joue.ctx.close(); return e;
     };
-    const honor = await simule(14, 32), moyen = await simule(110, 32), lent = await simule(700, 32), dits = JSON.stringify([honor, moyen, lent]);
+    const honor = await simule(14, 32), moyen = await simule(110, 32), endormi = await simule(130, 90), lent = await simule(700, 32), dits = JSON.stringify([honor, moyen, endormi, lent]);
     verifier(honor.echelle >= 1.3 && !honor.leger, 'un bon téléphone que l’attente endort : le film, en image nette, disques entiers', dits);
     verifier(moyen.echelle >= .9 && moyen.leger && moyen.ms <= 42, 'un téléphone moyen : le film, image réduite et disques allégés', dits);
+    verifier(!endormi.repli && endormi.ms <= 42, 'un téléphone moyen dont la carte graphique est longue à se réveiller : le film aussi, le réveil ne compte pas', dits);
     verifier(lent.repli === 'lent', 'un téléphone trop lent même au plus bas : les écrans d’avant', dits);
 
     console.log('\n══ LE SECOURS : LES ÉCRANS D’AVANT');

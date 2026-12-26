@@ -75,7 +75,7 @@ test('la signature du film : aucune adresse de site dans une image, l’app et s
 });
 
 test('ce que dit un refus du serveur : l’invitation, ou le contrôle en panne, jamais « l’e-mail n’a pas pu partir »', () => {
-  const Auth = require('../../v2/js/auth.js');
+  global.THModele = require('../../v2/js/modele.js'); require('../../v2/js/auth.js'); const Auth = global.THAuth;
   expect(Auth.phraseDErreur({ message: 'invitation_requise', status: 403 })).toMatch(/On entre sur invitation/);
   [{ message: 'Error running hook URI: pg-functions://postgres/public/avant_creation_de_compte', code: 'unexpected_failure', status: 500 }, { message: 'Failed to reach hook within maximum time of 2.000000 seconds', code: 'hook_timeout', status: 422 }]
     .forEach((e) => expect(Auth.phraseDErreur(e)).toBe('Ton compte n’a pas pu se créer. Réessaie dans quelques minutes.'));

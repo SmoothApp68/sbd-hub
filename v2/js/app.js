@@ -12457,6 +12457,14 @@
     var exo = (seance.exercices || []).filter(function (x) { return x && x.exercise_slug === slug; })[0];
     return exo && exo.zone_plan ? exo.zone_plan : null;
   }
+  // 27/12/2026 — la zone des reps que la séance du jour demande pour cet exercice (la visée de sa première série de travail, copiée de la routine), `null` sans séance ou sans visée. Une recherche
+  // de charge pas finie reprend pour ces reps-là (`rechercheDepuisLeFait`) ; aucune autre consigne ne la lit.
+  function zoneEcriteDe(slug) {
+    var exo = seance && !rejeuEnCours ? (seance.exercices || []).filter(function (x) { return x && x.exercise_slug === slug; })[0] : null;
+    var visee = exo ? (exo.series || []).filter(function (s) { return Modele.estTravail(s) && s.reps_visees >= 1; })[0] : null;
+    var zone = visee ? Moteur.zoneDe(visee.reps_visees) : null;
+    return zone === null ? null : zone.cle;
+  }
   // 20/11/2026 (MOTEUR §9.41 delta, I250) — les exercices de la séance dont le COACH choisit les chauffes : la ligne de routine porte
   // `chauffes_du_coach` (colonne facultative : absente, rien, la carte d'avant). `{ slug: true }`.
   function chauffesDuCoachDeLaSeance(exos) {
@@ -12621,6 +12629,7 @@
       // sa clé : `poserZone` le remet à zéro, et la synchronisation passe
       // par `recalculerEtats`, qui fait déjà de même.
       correction: zoneDe(slug),
+      zoneEcrite: zoneEcriteDe(slug),
       // 193-3 (MOTEUR §9.29) — LA ZONE QUE LA ROUTINE FIXE pour ce jour (`zone_plan` de l'exercice de la séance en cours, copiée de
       // la ligne de routine au démarrage, ou réécrite par « Juste pour aujourd'hui »), `null` : Automatique. Elle passe avant la
       // correction de l'exercice et le bloc ; `zonesDeRoutine` dit la zone de la ligne de chaque routine pour cet exercice

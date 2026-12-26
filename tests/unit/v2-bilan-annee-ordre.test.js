@@ -234,7 +234,7 @@ describe('le moteur : `charge` — les variantes, les exercices sautés, le plan
       expect(choix(annee(TROIS), { priorites: ['developpe_militaire_barre'] }).slug).toBe('developpe_militaire_barre');
       expect(choix(annee([['squat_barre', 140, 140]].concat(TROIS.slice(1))), { priorites: ['squat_barre'] }).slug).toBe('developpe_couche_barre');
     });
-    test('le premier essai lourd d’un jour n’est pas un progrès ; une faute de frappe d’un jour non plus', () => {
+    test('le premier essai lourd d’un jour n’est pas un progrès ; un seul nombre de reps en commun ne se compare pas', () => {
       const dixReps = (n, plus) => chaqueSemaine('2025-02-06', '2025-06-26', () => lignes([['squat_barre', 190, 205]], 1).concat([['developpe_militaire_barre', 50, 10]]))
         .concat(chaqueSemaine('2026-02-05', '2026-04-16', (k) => lignes([['squat_barre', 190, 205]], 2).concat([k === 3 ? plus : ['developpe_militaire_barre', 50, 10]])));
       expect(choix(dixReps(10, ['developpe_militaire_barre', 65, 1]))).toMatchObject({ slug: 'squat_barre', kg: 205 });

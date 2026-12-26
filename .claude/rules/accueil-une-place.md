@@ -22,8 +22,10 @@ Sous la séance du jour, UNE carte à la fois. L'ordre est dans `v2/js/accueil.j
 | 6 | `questions` | attente | Questions ajoutées après coup | 3 séances faites, la réponse manque | note |
 | 7 | `programme` | attente | Un programme à construire | celui de l'inscription resté en route ; sinon 3 séances proposées depuis le dernier « Plus tard », aucun programme en cours | note, ou l'écran s'ouvre |
 | 8 | `point` | attente | Le point des 8 semaines | un changement à proposer | note, ou l'écran s'ouvre |
-| 9 | `priorite` | attente | Ma priorité, les tractions | une traction réussie en séance | note, ou l'écran s'ouvre |
-| 10 | `priorite_descentes` | attente | Des descentes lentes | un essai raté | note, ou l'écran s'ouvre |
-| 11 | `priorite_point` | attente | Le point de ma priorité | 8 semaines | note, ou l'écran s'ouvre |
-| 12 | `piste` | attente | Où ça lâche ? | la barre stagne, une fois par exercice ; puis le retour de l'essai | note, puis l'exercice à essayer dessous |
-| 13 | `equilibres` | attente | Les équilibres de la semaine | un écart tenu | note |
+| 9 | `priorite_attendue` | attente | Ma priorité, comme promis | un choix gardé pendant une sèche ou une séance ; devant les tractions, parce que la personne l'a demandé | l'écran s'ouvre, ou place rendue |
+| 10 | `priorite` | attente | Ma priorité, les tractions | une traction réussie en séance | note, ou l'écran s'ouvre |
+| 11 | `priorite_descentes` | attente | Des descentes lentes | un essai raté | note, ou l'écran s'ouvre |
+| 12 | `priorite_suite` | attente | Ma figure, l'étape suivante | l'étape en cours est tenue sur deux séances ; devant le point, qui se lit après | l'écran s'ouvre, ou place rendue jusqu'à l'étape d'après |
+| 13 | `priorite_point` | attente | Le point de ma priorité | 8 semaines | note, ou l'écran s'ouvre |
+| 14 | `piste` | attente | Où ça lâche ? | la barre stagne, une fois par exercice ; puis le retour de l'essai | note, puis l'exercice à essayer dessous |
+| 15 | `equilibres` | attente | Les équilibres de la semaine | un écart tenu | note |

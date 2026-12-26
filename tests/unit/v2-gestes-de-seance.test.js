@@ -160,12 +160,25 @@ describe('SWK-3 — ce qui s’ouvre par-dessus se ferme en premier', () => {
     const ctx = bac(['ouvrirVoile', 'fermerVoile', 'reculerDansLeVoile', 'retenirLaSaisie', 'oublierLaSaisieDuVoile', 'noterLaSaisieDuVoile'], {
       Rendu: { direLaSaisieDuVoile: () => {} },
       ajouterGarde: (g) => { gardes.push(g); }, retirerGarde: (g) => { gardes = gardes.filter((x) => x !== g); }
-    }, 'var voileOuvert = null, apresVoile = null, cranDuVoile = null, gardeOverlay = null;');
+    }, 'var voileOuvert = null, apresVoile = null, cranDuVoile = null, gardeOverlay = null; function attendreUnNouveauToucher() {}');
     ctx.ajouterGarde(() => ({ raison: 'recap' }));
     ctx.ouvrirVoile({ hidden: true, addEventListener: () => {}, querySelectorAll: () => [], classList: { remove: () => {} } }, null);
     expect(R.premiereGardeBloquante(gardes).raison).toBe('voile');
     R.premiereGardeBloquante(gardes).afficher();
     expect(R.premiereGardeBloquante(gardes).raison).toBe('recap');
+  });
+  test('⚠️ DISCRIMINANT — une feuille qui s’ouvre, se ferme ou passe à l’étape d’après attend un nouveau toucher ; fermer sans feuille ouverte, non', () => {
+    const feuille = () => ({ hidden: true, addEventListener: () => {}, querySelectorAll: () => [], classList: { remove: () => {} } });
+    let attentes = 0;
+    const ctx = bac(['ouvrirVoile', 'fermerVoile', 'montrerLaFeuille', 'oublierLaSaisieDuVoile', 'noterLaSaisieDuVoile'], {
+      Rendu: { direLaSaisieDuVoile: () => {} }, ajouterGarde: () => {}, retirerGarde: () => {}, attendreUnNouveauToucher: () => { attentes++; }
+    }, 'var voileOuvert = null, apresVoile = null, cranDuVoile = null, gardeOverlay = null;');
+    const f = feuille(), apres = (faire) => { attentes = 0; faire(); return attentes; };
+    expect(apres(() => ctx.fermerVoile())).toBe(0);
+    expect(apres(() => ctx.montrerLaFeuille(f))).toBe(1);
+    expect(apres(() => ctx.montrerLaFeuille(f))).toBe(1);   // « Combien de dips ? » après « Combien de tractions ? »
+    expect(f.hidden).toBe(false);
+    expect(apres(() => ctx.fermerVoile())).toBe(1);         // « Changer ces séances » : la barre du bas est dessous
   });
   test('aucune garde ne regarde elle-même si une feuille est ouverte : l’ordre suffit', () => {
     ['gardeDesModes', 'gardeParler', 'gardeQuestionnaire'].forEach((n) => {

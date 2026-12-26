@@ -6,6 +6,7 @@ const Profil = require('../../v2/js/profil.js');
 const G = require('../../v2/js/generateur.js');
 require('../../v2/js/moteur.js');
 require('../../v2/js/autre-sport.js');
+require('../../v2/js/ma-priorite.js');
 require('../../v2/js/reco.js');
 const Q = require('../../v2/js/questionnaire.js');
 

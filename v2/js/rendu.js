@@ -662,19 +662,14 @@
     return cible;
   }
 
-  // 23/12/2026 (maquette `maquette-muscle-up-deux-colonnes-v2.html`, validée par Aurélien) — LE CHEMIN D'UNE FIGURE dans « Parler au coach » : la conclusion,
-  // ce que montrent les séances, puis le chemin, la figure tout en haut, le tronc, et une colonne par base (tirer, pousser). Tout arrive écrit par `THParler`
-  // (`vue.echelles`), lu par `Modele.ouEnEstPourFigure` : ici, rien ne se calcule.
-  function rendreCheminDeFigure(b, t) {
-    var v = b.echelles, carte = el('div', 'parler-carte parler-echelles');
+  // Le dessin seul, lu aussi par la page « Ma priorité » (26/12/2026).
+  function dessinerLesChemins(chemins, carte) {
     var tuile = function (m, classe) {
       var d = el('div', (classe || 'pf-marche') + (m.etat ? ' pf-' + m.etat : ''), m.nom);
       if (m.sous) d.appendChild(el('small', '', m.sous));
       return d;
     };
-    carte.appendChild(el('p', 'pf-conclusion', v.conclusion.replace(/ :/g, '\u00a0:')));
-    if (v.force) carte.appendChild(el('p', 'parler-sous', v.force));
-    v.chemins.forEach(function (c) {
+    chemins.forEach(function (c) {
       var ch = el('div', 'pf-chemin');
       if (c.titre) ch.appendChild(el('div', 'pf-titre', c.titre));
       if (c.sommet) ch.appendChild(tuile(c.sommet, 'pf-but'));
@@ -701,6 +696,15 @@
       }
       carte.appendChild(ch);
     });
+  }
+  // 23/12/2026 (maquette `maquette-muscle-up-deux-colonnes-v2.html`, validée par Aurélien) — LE CHEMIN D'UNE FIGURE dans « Parler au coach » : la conclusion,
+  // ce que montrent les séances, puis le chemin, la figure tout en haut, le tronc, et une colonne par base (tirer, pousser). Tout arrive écrit par `THParler`
+  // (`vue.echelles`), lu par `Modele.ouEnEstPourFigure` : ici, rien ne se calcule.
+  function rendreCheminDeFigure(b, t) {
+    var v = b.echelles, carte = el('div', 'parler-carte parler-echelles');
+    carte.appendChild(el('p', 'pf-conclusion', v.conclusion.replace(/ :/g, '\u00a0:')));
+    if (v.force) carte.appendChild(el('p', 'parler-sous', v.force));
+    dessinerLesChemins(v.chemins, carte);
     if (v.demande && b.surDire) {
       var f = el('form', 'pf-demande'), champs = {};
       v.demande.champs.forEach(function (c) {
@@ -725,7 +729,7 @@
     if (v.viser && b.surViser) {
       var bv = el('button', 'parler-puce parler-viser');
       bv.type = 'button';
-      bv.appendChild(el('span', '', v.viser.vise ? t.visee : v.viser.libelle));
+      bv.appendChild(el('span', '', v.viser.libelle));
       bv.addEventListener('click', b.surViser);
       carte.appendChild(bv);
     }
@@ -3872,7 +3876,8 @@
 
   function texteEffort(serie) {
     if (serie.rpe !== null && serie.rpe !== undefined) return nombreFr(serie.rpe);
-    if (serie.ressenti) return '−' + serie.ressenti.replace('reste_', '').replace('3_plus', '3+').replace('3_5', '3-5').replace('6_9', '6-9').replace('10_plus', '10+');
+    // UNE écriture : le signe, puis les mots du bouton (26/12/2026 : « −3-5 » ne se lisait pas). Espaces insécables : la case fait 44 px.
+    if (serie.ressenti) return '−' + serie.ressenti.replace('reste_', '').replace('3_plus', '3+').replace('3_5', '3\u00a0à\u00a05').replace('6_9', '6\u00a0à\u00a09').replace('10_plus', '10+');
     return '';
   }
 
@@ -6231,7 +6236,7 @@
     });
 
     if (g.effort && !vue.programme) {
-      var eff = el('button', 'eff-serie num' + (texteEffort(s) ? ' plein' : '') + (s.faite ? '' : ' eff-attente'), texteEffort(s));
+      var eff = el('button', 'eff-serie num' + (texteEffort(s) ? ' plein' : '') + (texteEffort(s).length > 4 ? ' longue' : '') + (s.faite ? '' : ' eff-attente'), texteEffort(s));
       eff.type = 'button';
       eff.setAttribute('aria-label', 'Effort de la série ' + eti.texte + (texteEffort(s) ? '\u00a0: ' + texteEffort(s) : ''));
       // Lot 4 (n° 4a) — le MOT « fait » est retiré (la ligne verte, le numéro plein et la coche le disent déjà) ; la case d'effort d'une série validée sans effort s'éteint seulement.
@@ -10244,7 +10249,7 @@
     var t = el('span');
     t.appendChild(doc.createTextNode('Ma priorité\u00a0: '));
     t.appendChild(el('b', null, p.nom));
-    t.appendChild(doc.createTextNode(', ' + p.etape));
+    if (p.etape) t.appendChild(doc.createTextNode(', ' + p.etape));
     cible.appendChild(ligneDuCoach(t, p.surOuvrir));
   }
   // 26/12/2026 — « À côté : trail, mercredi et dimanche », sous la priorité du dossier que le coach suit.
@@ -10343,7 +10348,7 @@
     vider(cible);
     cible.appendChild(el('h1', 'rl-titre', vue.titre));
     vue.parties.forEach(function (p) {
-      cible.appendChild(el('h2', 'pt-partie', p.titre));
+      if (!vue.seule) cible.appendChild(el('h2', 'pt-partie', p.titre));   // seule, la page porte déjà son nom
       if (p.point) {   // le point des 8 semaines, tant qu'il n'a pas sa réponse
         var point = el('div', 'pt-faits');
         point.appendChild(el('p', 'pt-point', p.point.texte));
@@ -10353,6 +10358,7 @@
         point.appendChild(suite);
         cible.appendChild(point);
       }
+      if (p.chemins) dessinerLesChemins(p.chemins, cible);   // une figure
       if (p.etapes.length) {
         var chemin = el('ol', 'pt-etapes');
         p.etapes.forEach(function (e) {
@@ -12592,6 +12598,11 @@
     if (b.titre && b.type !== 'carte') cible.appendChild(el('div', 'q-sous-titre', b.titre));   // une carte porte son titre en grand
     if (b.type === 'options') cible.appendChild(blocOptions(b, a));
     else if (b.type === 'puces') cible.appendChild(blocPuces(b, a));
+    else if (b.type === 'ma-priorite') {
+      var mp = a.maPriorite();
+      cible.appendChild(el('p', 'q-voix', mp.lire(mp.etat).aide));   // la phrase ne nomme que ce que la liste propose
+      cible.appendChild(blocMaPriorite(mp));
+    }
     else if (b.type === 'champs') cible.appendChild(blocChamps(b, a));
     else if (b.type === 'date') cible.appendChild(blocDate(b, a));
     else if (b.type === 'carte') {
@@ -12883,6 +12894,98 @@
       { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: vue.surValider }
     ]);
+    return cible;
+  }
+
+  // ══ « MA PRIORITÉ » (26/12/2026, delta 2026-12-26-ma-priorite.md) ══ Le même bloc pour la feuille du Profil et l'écran de l'inscription. `m` = { etat, lire(etat) : ce que
+  // `THMaPriorite.vueDe` en dit, gestes : `THMaPriorite`, surChange(etat), surSport }. Il se redessine lui-même, le champ de recherche jamais : le clavier reste ouvert.
+  function blocMaPriorite(m) {
+    var bloc = el('div', 'mp'), choisis = el('div', 'mp-choisis'), champ = doc.createElement('input'), corps = el('div', 'mp-corps'), etat = m.etat, refus = el('p', 'mp-refus');
+    refus.setAttribute('role', 'status');
+    champ.type = 'search';
+    champ.className = 'mp-champ';
+    champ.placeholder = 'Chercher\u00a0: couché, fessiers…';
+    champ.setAttribute('aria-label', 'Chercher un exercice ou un muscle');
+    champ.autocomplete = 'off';
+    champ.setAttribute('enterkeyhint', 'done');
+    champ.addEventListener('keydown', function (e) { if (e.key === 'Enter') champ.blur(); });
+    champ.addEventListener('input', function () { changer(m.gestes.taper(etat, champ.value)); });
+    [choisis, refus, champ, corps].forEach(function (n) { bloc.appendChild(n); });
+    function changer(neuf) { etat = neuf; dessiner(); m.surChange(etat); }
+    function bouton(classe, faire) { var b = el('button', classe); b.type = 'button'; b.addEventListener('click', faire); return b; }
+    function toucher(cle) { return function () { changer(m.gestes.toucher(etat, cle)); }; }
+    function ligne(l) {
+      var b = bouton('mp-ligne' + (l.choisi ? ' choisi' : ''), toucher(l.cle)), t = el('span', 'mp-nom', l.libelle);
+      b.dataset.cle = l.cle;
+      b.setAttribute('aria-pressed', l.choisi ? 'true' : 'false');
+      if (l.sous) t.appendChild(el('small', '', l.sous));
+      b.appendChild(t);
+      if (l.vers) b.appendChild(el('span', 'mp-vers', '+ ' + l.vers));
+      if (l.choisi) b.appendChild(el('span', 'choix-coche', '\u2713'));
+      return b;
+    }
+    function tete(x, signe, faire) {
+      var b = bouton('mp-famille', faire), t = el('span', 'mp-titre', x.libelle || x.titre);
+      if (x.sous) t.appendChild(el('small', '', x.sous));
+      b.appendChild(t);
+      if (signe) b.appendChild(el('span', signe === '\u2713' ? 'choix-coche' : 'mp-signe', signe));
+      return b;
+    }
+    function dessiner() {
+      var v = m.lire(etat);
+      vider(choisis); vider(corps);
+      v.choisis.forEach(function (c) {
+        var b = bouton('mp-choisi', toucher(c.cle));
+        b.dataset.cle = c.cle;
+        b.setAttribute('aria-label', 'Retirer ' + c.libelle);
+        b.appendChild(el('span', '', c.libelle));
+        b.appendChild(el('span', 'mp-croix', '\u2715'));
+        choisis.appendChild(b);
+      });
+      refus.textContent = v.refus || '';
+      if (champ.value !== v.texte) champ.value = v.texte;
+      if (v.resultats) {
+        var r = v.resultats;
+        r.directs.forEach(function (l) { corps.appendChild(ligne(l)); });
+        if (r.note) corps.appendChild(el('p', 'mp-note', r.note));
+        r.autres.forEach(function (l) { corps.appendChild(ligne(l)); });
+        if (r.inconnu) corps.appendChild(el('p', 'mp-note', r.inconnu.nom + '\u00a0: ' + r.inconnu.dit.charAt(0).toLowerCase() + r.inconnu.dit.slice(1)));
+        if (r.sport && m.surSport) corps.appendChild(tete({ libelle: 'Un autre sport à côté', sous: 'Ce n’est pas une priorité\u00a0: il se range à part' }, '\u203a', m.surSport));
+        else if (r.sport) corps.appendChild(el('p', 'mp-note', 'Un autre sport ne se met pas en priorité\u00a0: il se range à part, dans «\u00a0Un autre sport à côté\u00a0».'));
+        if (r.vide) corps.appendChild(el('p', 'mp-note', r.vide));
+        return;
+      }
+      v.familles.forEach(function (f) {
+        var t = tete(f, f.ouverte ? '\u25b4' : '\u25be', function () { changer(m.gestes.deplier(etat, f.cle)); });
+        t.dataset.famille = f.cle;
+        t.setAttribute('aria-expanded', f.ouverte ? 'true' : 'false');
+        corps.appendChild(t);
+        f.lignes.forEach(function (l, i) {
+          if (f.note && i === f.rangDeLaNote) corps.appendChild(el('p', 'mp-note', f.note));
+          corps.appendChild(ligne(l));
+        });
+      });
+      var rien = tete(v.rien, v.rien.choisi ? '\u2713' : null, function () { changer(m.gestes.rien(etat)); });
+      rien.dataset.cle = 'aucune';
+      rien.setAttribute('aria-pressed', v.rien.choisi ? 'true' : 'false');
+      corps.appendChild(rien);
+    }
+    dessiner();
+    return bloc;
+  }
+  // La feuille : `vue` = { titre, aide, pre, bloc (voir `blocMaPriorite`), pret(etat) : « Valider » agit, surValider(etat), surAnnuler }.
+  function rendreFeuilleMaPriorite(cible, vue) {
+    vider(cible);
+    var feuille = el('div', 'mp-feuille'), haut = el('div', 'mp-defile'), etat = vue.bloc.etat, change = vue.bloc.surChange;
+    teteFeuille(haut, vue.titre, null, vue.aide);
+    if (vue.pre) haut.appendChild(el('p', 'feuille-aide feuille-pre', vue.pre));
+    feuille.appendChild(haut);
+    var pied = piedFeuille(feuille, [{ classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true }, { classe: 'pri', texte: 'Valider', surClic: function () { if (vue.pret(etat)) vue.surValider(etat); } }]);
+    var valider = pied.querySelector('.pri');
+    var suivre = function () { valider.disabled = !vue.pret(etat); };
+    haut.appendChild(blocMaPriorite(Object.assign({}, vue.bloc, { surChange: function (e) { etat = e; suivre(); if (change) change(e); } })));
+    suivre();
+    cible.appendChild(feuille);
     return cible;
   }
 
@@ -16244,7 +16347,7 @@
     rendreFicheRoutine: rendreFicheRoutine,
     rendreSeanceAReprendre: rendreSeanceAReprendre,
     rendreProchaineSeance: rendreProchaineSeance, rendreFeuillePremiereSeance: rendreFeuillePremiereSeance,
-    rendreRelecture: rendreRelecture, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendreAutreSport: rendreAutreSport, rendreFeuilleDeLEssai: rendreFeuilleDeLEssai, rendrePriorite: rendrePriorite,
+    rendreRelecture: rendreRelecture, rendreFeuilleMaPriorite: rendreFeuilleMaPriorite, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendreAutreSport: rendreAutreSport, rendreFeuilleDeLEssai: rendreFeuilleDeLEssai, rendrePriorite: rendrePriorite,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
     rendreFeuilleReculs: rendreFeuilleReculs,
     rendreFeuilleEffort: rendreFeuilleEffort,

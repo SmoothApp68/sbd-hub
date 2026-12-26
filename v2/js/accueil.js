@@ -16,8 +16,10 @@
     { cle: 'questions', famille: 'attente' },
     { cle: 'programme', famille: 'attente' },
     { cle: 'point', famille: 'attente', ailleurs: true },
+    { cle: 'priorite_attendue', famille: 'attente' },
     { cle: 'priorite', famille: 'attente' },
     { cle: 'priorite_descentes', famille: 'attente' },
+    { cle: 'priorite_suite', famille: 'attente' },
     { cle: 'priorite_point', famille: 'attente', ailleurs: true },
     { cle: 'piste', famille: 'attente' },
     { cle: 'equilibres', famille: 'attente' }

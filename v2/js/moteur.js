@@ -14740,7 +14740,8 @@
     var ecart = Math.abs(s.charge - s.depuis), pas = s.crans > 1 ? 'de ' + enKg(ecart) : 'd’un cran';
     var fait = nombre(s.repsFaites) !== null && s.bande ? { charge: s.depuis, reps: s.repsFaites, ressenti: s.ressenti, bande: s.bande } : null;
     switch (s.pourquoi) {
-      case 'plancher': return (c.equipement === 'barre' ? 'La barre vide, pour commencer.' : 'La charge la plus légère, pour commencer.') +
+      // `vide` : la machine qui pèse déjà sans disque (26/12/2026 : sans son cas, la première proposition lisait « Sans ta réponse », avant toute question).
+      case 'vide': case 'plancher': return (s.pourquoi === 'vide' ? 'Sans disque, pour commencer.' : c.equipement === 'barre' ? 'La barre vide, pour commencer.' : 'La charge la plus légère, pour commencer.') +
         (c.mode === 'debutant' ? ' Tu connais déjà une charge facile ? Tape-la, je pars de là.' : '');
       case 'habituelle': return 'Je pars de là, et je m’ajuste à ce que tu fais.';
       case 'habituelle_bas': return 'Tu as dit ' + enKg(s.declaree) + ' : je pars d’un cran en dessous, et je corrige dès la première série.';

@@ -733,7 +733,7 @@
     return reps;
   }
 
-  // Une ligne : séries et reps du rôle. Une priorité d'EXERCICE (une barre, les tractions) ajoute une série ici ; une priorité de ZONE (les pectoraux, les bras…) se sert
+  // Une ligne : séries et reps du rôle. Les tractions en priorité ajoutent une série ici ; une barre ou une ZONE (les pectoraux, les bras…) se sert
   // APRÈS, sur la semaine entière (`THCibles.servirLesPriorites`, 23/12/2026) : posée place par place, elle se perdait dans 43 programmes sur 100.
   function ligne(catalogue, slug, motif, role, p, spec) {
     var objectif = p.objectif;
@@ -746,16 +746,18 @@
       (contient(PETITS, motif) && (role === 'I' || role === 'T') ? 3 : 0);
     var n = seriesDe(role, objectif);
     var prioEx = contient(priorites, slug) || (contient(priorites, 'tractions') && contient(TIRAGES_AIDES, slug)) || (barreDeLaPause(slug) !== null && contient(priorites, barreDeLaPause(slug)));   // 266 : la pause suit la priorité de sa barre
-    if (prioEx) n += 1;
-    if (spec) return ligneDeFamille(fiche, slug, motif, role, spec, prioEx);
+    // 26/12/2026 — une BARRE en priorité se sert aussi sur la semaine entière (`THCibles.servirLesPriorites`) : ici, elle passe devant et ne se coupe pas.
+    var enPlus = prioEx && !contient(priorites, barreDeLaPause(slug) || (contient(racine.THModele.BARRES, slug) ? slug : null)) ? 1 : 0;
+    n += enPlus;
+    if (spec) return ligneDeFamille(fiche, slug, motif, role, spec, prioEx, enPlus);
     reps = repsDeLaPlace(reps, motif, slug);
     return { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps,
              prioritaire: prioEx, barre_fixe: demandeUneBarreFixe(slug, fiche) };
   }
 
-  // 193-2 — une place de FAMILLE : séries, reps et zone viennent de la table. La priorité (un exercice prioritaire) ajoute UNE série.
-  function ligneDeFamille(fiche, slug, motif, role, spec, prioEx) {
-    var n = spec.n + (prioEx ? 1 : 0), reps = spec.reps, zone = spec.zone || null;
+  // 193-2 — une place de FAMILLE : séries, reps et zone viennent de la table. Les tractions en priorité ajoutent UNE série.
+  function ligneDeFamille(fiche, slug, motif, role, spec, prioEx, enPlus) {
+    var n = spec.n + enPlus, reps = spec.reps, zone = spec.zone || null;
     reps = repsDeLaPlace(reps, motif, slug);
     var l = { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps, prioritaire: prioEx,
               barre_fixe: demandeUneBarreFixe(slug, fiche), spec: spec };
@@ -1442,6 +1444,18 @@
     });
   }
 
+  // Ce qu'une coupe pour tenir la durée ne prend jamais : les exercices des priorités et, pour le couché, les triceps qui le poussent [coachs].
+  function protegesDesPriorites(slugs, priorites, cat) {
+    var exemptes = exemptsDesPriorites(slugs, priorites, cat);
+    var aides = musclesQuiAident(priorites);
+    return !aides.length ? exemptes : exemptes.concat(liste(slugs).filter(function (sl) {
+      return !contient(exemptes, sl) && liste((ficheDu(cat, sl) || {}).muscles_primaires).some(function (m) { return contient(aides, m); });
+    }));
+  }
+  // Le muscle qu'une barre en priorité ne laisse pas couper (coachs) : une donnée, lue aussi par la construction.
+  var AIDE_DE_LA_BARRE = { developpe_couche_barre: 'triceps' };
+  function musclesQuiAident(priorites) { return liste(priorites).filter(function (b) { return possede(AIDE_DE_LA_BARRE, b); }).map(function (b) { return AIDE_DE_LA_BARRE[b]; }); }
+
   // ── La carte « Passer en cycles » ────────────────────────────────────────────────
   // MOTEUR §9.22 (décidée le 08/10/2026, question 4) : Force ou Les deux, 21 jours après la création du dossier et au
   // moins 6 séances faites depuis ses routines, UNE SEULE FOIS, ni en « Juste un carnet », ni si le dossier est déjà
@@ -1625,9 +1639,9 @@
         var rp = racine.THParcours.repereSquatCouche(ratio, sexe);
         if (rp.lecture === 'en dessous') {
           var deja = contient(liste(e.priorites), SQUAT);
-          // Plus de place (66B, E1) : on en refuse une de plus et `Profil.basculerPriorite` rendrait
-          // la liste inchangée — un « oui » qui ne ferait rien. Pas de proposition ; le gris renvoie au profil.
-          var pleines = !deja && liste(e.priorites).length >= Profil.PRIORITES_MAX;
+          // Plus de place (66B, E1) : deux priorités, ou un autre exercice déjà choisi que celui-ci remplacerait sans
+          // le dire (26/12/2026). Pas de proposition ; le gris renvoie au profil.
+          var pleines = !deja && (liste(e.priorites).length >= Profil.PRIORITES_MAX || liste(e.priorites).some(Profil.estUnExercicePrioritaire));
           var gris = 'Ces repères viennent de carnets d\'entraînement, et ta morphologie peut jouer. Ce qu\'on voit chez toi : ' +
             'le couché ' + co.semaines + ' semaines sur 26, le squat ' + sq.semaines + '.';
           sortie.ratio = {
@@ -3306,6 +3320,8 @@
     placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS, NOMS_DE_SEANCE: NOMS_DE_SEANCE, nomDeSeance: nomDeSeance, estNomDuCoach: estNomDuCoach, nomAvecAccent: nomAvecAccent,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDesPriorites: exemptsDesPriorites,
+    protegesDesPriorites: protegesDesPriorites, musclesQuiAident: musclesQuiAident,
+    barreDeLaPause: barreDeLaPause,
     sansPaireInterdite: sansPaireInterdite,
     carteCycles: carteCycles, CARTE_FENETRE_JOURS: CARTE_FENETRE_JOURS,
     FORMATS: FORMATS,

@@ -663,7 +663,7 @@ const NOTIONS = [
   { notion: 'la charge d’un exercice aux haltères (la paire, les deux ensemble)', pr: 'correctif 05/11/2026',
     module: 'modele.js', fonction: 'chargeEstLaPaire', lecteurs: ['plan.js', 'profil.js', 'importhevy.js'],
     par: ['avecAideDeLUnite'], parAilleurs: { 'plan.js': ['calageDuPlan'], 'profil.js': ['chargesDHalteres'], 'importhevy.js': ['constatDesHalteres'] },   // 26/12/2026 : l’import demande combien la personne tenait dans chaque main   // 23/12/2026 : la liste des haltères de la salle   // 256 : la question du calage dit « les deux haltères »
-    raison: 'décision d’Aurélien du 05/11/2026 : tous les comptes tapent le total des deux haltères ; bilans et image de l’année ' +
+    raison: 'décision d’Aurélien du 05/11/2026 : la charge notée est le total des deux haltères (l’import demande ce que portait l’autre appli, 26/12/2026) ; bilans et image de l’année ' +
       'écrivent la charge notée (« 40 kg », 06/11/2026, plus de « 2 × moitié »), aide sous le champ de charge et questions de vraisemblance lisent la même unité, jamais « par haltère ».' },
   { notion: 'la dernière séance d’un exercice (la meilleure série du jour)', pr: 'PR 5',
     module: 'modele.js', fonction: 'meilleureSerieDe', lecteurs: ['app.js'],

@@ -1,0 +1,52 @@
+[
+ {
+  "nom": "ih-paire-nette-a-la-fin-seulement",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "medianeDesPoints(rapports.slice(0, moitie)) >= PAIRE_NETTE && ",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-le-jour-du-changement-double",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "(!e.jusqua || jour < e.jusqua) ? 2 : 1",
+  "nouveau": "(!e.jusqua || jour <= e.jusqua) ? 2 : 1",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-un-seul-exercice-suffit",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "if (n > 1 && (!mieux",
+  "nouveau": "if (n > 0 && (!mieux",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-importer-sans-reponse",
+  "fichier": "v2/js/app.js",
+  "ancien": "    if (!Import.halteresRepondus(h.constat, h.etat)) return;\n",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ },
+ {
+  "nom": "ih-double-une-paire-nette-en-silence",
+  "fichier": "v2/js/importhevy.js",
+  "ancien": "return double ? { r: null, avant: null, exos: {} } : null;",
+  "nouveau": "return double ? g : null;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-import-halteres.test.js"
+  ]
+ }
+]

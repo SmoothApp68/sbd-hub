@@ -99,7 +99,7 @@
       // 24/12/2026 — ni l'exercice d'équilibre (65 ans et plus) : sans muscle, il passait pour du cardio de fin et partait le premier. Il reste aussi quand la
       // durée maximum reprend les séries des priorités.
       var equilibre = rt.exercices.filter(function (l) { return l.motif === 'forme_equilibre'; }).map(function (l) { return l.exercise_slug; });
-      var exemptes = Generateur.exemptsDesPriorites(
+      var exemptes = Generateur.protegesDesPriorites(
         rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue).concat(equilibre);
       // 23/12/2026 — le temps manque : les deux places que la table a prévues pour s'enchaîner se groupent AVANT toute coupe. « Non » : le raccourci ne groupe rien.
       var ferme = ctx.supersets === 'non', ecartee = pairesEcartees(ctx, rt.nom);
@@ -233,7 +233,7 @@
     var regard = { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60,
       // Les paires se posent après : la séance se mesure avec celles que ses exercices permettront.
       dureeDe: dureeDe, enchainer: prioriteDabord ? function (rt) { return enchainerLesOpposes([rt], ctx, true)[0]; } : null,
-      exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
+      exemptes: Generateur.protegesDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
     finie = Cibles.equilibrerLaSemaine(finie, regard);
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
     if (prioriteDabord) finie = fondreLesVoisins(enchainerLesOpposes(finie, ctx, true));
@@ -492,7 +492,7 @@
 
   // Une priorité de zone qui n'a reçu AUCUNE série de plus se dit (23/12/2026) : un fait et sa cause, jamais un silence. `null` : rien à dire.
   function nommerLesZones(cles) {
-    return racine.THModele.enumerer(cles.map(function (c) { return racine.THSemaine.ZONES.filter(function (z) { return z.cle === c; })[0].libelle.toLowerCase(); }));
+    return racine.THModele.enumerer(cles.map(function (c) { return racine.THModele.NOM_DE_BARRE[c] || racine.THSemaine.ZONES.filter(function (z) { return z.cle === c; })[0].libelle.toLowerCase(); }));
   }
   // 25/12/2026 — LE PROGRAMME REPARTI DE SES SÉANCES : une priorité qui n'y ajoute rien se dit aussi, avec sa cause (`Generateur.completer(...).priorites`). Une phrase par cause.
   var CAUSES_AVEC_HISTORIQUE = {
@@ -507,6 +507,8 @@
       return zones.length ? 'Priorité ' + nommerLesZones(zones) + ' : ' + CAUSES_AVEC_HISTORIQUE[cause] : null;
     }).filter(Boolean);
   }
+  var MANQUES_DE_LA_BARRE = { debutant: 'en début de parcours, elle avance déjà à chaque séance, je n\u2019ajoute pas de série.', but: 'avec ton but, je ne fais pas monter une barre seule.',
+    absente: 'elle n\u2019est pas dans ces séances.', plein: 'ta semaine en compte déjà beaucoup, je n\u2019ajoute pas de série.' };
   function phraseDesPriorites(faits) {
     var p = faits && faits.priorites, coupees = (p && p.coupees) || [], nommer = nommerLesZones;
     var enSeche = (p ? p.manques : []).filter(function (x) { return x.cause === 'seche'; }), manques = (p ? p.manques : []).filter(function (x) { return x.cause !== 'seche'; });
@@ -516,6 +518,8 @@
     if (!manques.length) return coupe;
     var noms = nommer(manques.map(function (x) { return x.zone; }));
     var tete = (coupe ? coupe + ' ' : '') + 'Priorité ' + noms + ' : ';
+    var barre = MANQUES_DE_LA_BARRE[manques[0].cause];
+    if (manques.length === 1 && barre && racine.THModele.BARRES.indexOf(manques[0].zone) >= 0) return tete + barre;
     var toutes = function (c) { return manques.every(function (x) { return x.cause === c; }); };
     return tete + (toutes('materiel') ? 'je n\u2019ai pas trouvé d\u2019exercice à ajouter.' : toutes('complet') ? 'je n\u2019ai rien ajouté, tes séances sont déjà pleines.'
       : toutes('plein') ? 'ta semaine compte déjà ' + racine.THModele.enumerer(manques.map(function (x) { return String(x.series); })) + ' séries, je n\u2019en ajoute pas.' + (manques.every(function (x) { return x.enTete; }) ? ' Je les place en début de séance.' : '')

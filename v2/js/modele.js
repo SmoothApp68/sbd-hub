@@ -267,7 +267,7 @@
     return Object.freeze({ explique: f.explique || null, programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), annee: f.annee, seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, repsDuCorps: f.repsDuCorps, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, changerAuPoint: f.changerAuPoint === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, seanceSeule: f.seanceSeule, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, changerAuPoint: f.changerAuPoint === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, famillesDePriorite: Object.freeze(f.famillesDePriorite || ['muscle', 'figure', 'exercice']), pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, seanceSeule: f.seanceSeule, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
   // 25/12/2026 — « LE COACH TE PROPOSE UNE SÉANCE » (specs/deltas/2026-12-25-seance-proposee.md) : les zones que chaque but propose, sans programme en cours (`libre`) et avec
   // (`programme`). `simple` : celles d'un débutant et des 65 ans et plus (absent : les mêmes). `assistance` : { avec, quand } — ces zones-là se prennent dans la semaine du but
@@ -296,10 +296,11 @@
       effortAuFilDuBloc: true,   // 25/12/2026 — l'effort monte sur le bloc, en option, dans ses phases comprises
       // 20/12/2026 (Aurélien, après recherche : Haugen 2023, Dave Tate) — en Force, « Remplacer » un squat, un couché ou un soulevé propose la barre avant l'haltère, puis le reste.
       remplacerParLeMateriel: Object.freeze({ mouvements: Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre']), ordre: Object.freeze(['barre', 'haltere']) }),
-      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false },
+      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true },
       blocs: { menu: 'force', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       // 17/12/2026 (Q22, décision d'Aurélien) — le débutant en Force monte d'un cran à chaque séance réussie (Rippetoe, Helms), au lieu du test d'une série.
       debutantParSeance: true,
+      famillesDePriorite: ['exercice', 'muscle', 'figure'],   // 26/12/2026 — « Ma priorité » : ce qui va avec ce but s'ouvre en premier
       // 19/12/2026 — la Force progresse par la CHARGE, reps fixes, à tout niveau (5/3/1, Texas, GZCLP, RTS) : les reps d'abord (C6) ne la concernent pas.
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
@@ -329,9 +330,9 @@
       seanceSeule: seuleAvecBarres('programme'),
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
-      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, volume: 'socle', equilibre: true },
+      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true, volume: 'socle', equilibre: true },
       blocs: { menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
-      reculs: 'conseille', effortAuFilDuBloc: true,
+      reculs: 'conseille', effortAuFilDuBloc: true, famillesDePriorite: ['exercice', 'muscle', 'figure'],
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
       explique: explique('T’entretenir avec la muscu, à ton rythme, à tout âge.',
@@ -350,7 +351,7 @@
     calisthenie: fiche(Object.assign({}, NEUTRE, {
       explique: explique('Tractions, dips, pompes et figures, avec le poids de ton corps.',
         'Tu ajoutes des reps, puis, vers 8, je te propose une version plus dure. Si tu vises une figure, comme le front lever, elle ouvre des séances.'),
-      annee: Object.freeze({ suite: ' au poids du corps', barre: false }),
+      annee: Object.freeze({ suite: ' au poids du corps', barre: false }), famillesDePriorite: ['figure', 'exercice', 'muscle'],
       repsDuCorps: repsDuCorps(4, 8, 12),
       reco: { seances: SEANCES_CONSEILLEES.calisthenie },
       // Le créateur y mêle tirer et pousser le même jour : les séparer demanderait une autre semaine.
@@ -754,16 +755,22 @@
     var n = nombreFini(v);
     return n === null ? '' : nombreTexte(n, decimales === undefined ? 0 : decimales) + NBSP_FORMAT + '%';
   }
-  // Un volume soulevé : en tonnes, TOUJOURS au dixième (« 12,3 t »), les milliers séparés (« 1 234,5 t »). `tonnesValeur` : le
-  // nombre arrondi, pour un compteur qui défile.
+  // Un volume soulevé : en tonnes au dixième (« 12,3 t »), les milliers séparés (« 1 234,5 t ») ; SOUS UNE TONNE, en kilos entiers
+  // (26/12/2026 : une première séance à 45 kg s'écrivait « 0 t »). `tonnesValeur` : le nombre de tonnes arrondi, pour un compteur
+  // qui défile ; `tonnesNombre` : ce nombre écrit SANS unité, pour un compteur qui pose la sienne à part.
   function tonnesValeur(kg) {
     var n = nombreFini(kg);
     return arrondi(n === null ? 0 : n / 1000, 1);
   }
-  function tonnesTexte(kg) {
+  function tonnesNombre(kg) {
     var v = tonnesValeur(kg);
     var t = nombreTexte(Math.abs(v), 1), i = t.indexOf(',');
-    return (v < 0 ? MOINS_FORMAT : '') + nombreGroupe(i < 0 ? t : t.slice(0, i)) + (i < 0 ? '' : t.slice(i)) + NBSP_FORMAT + 't';
+    return (v < 0 ? MOINS_FORMAT : '') + nombreGroupe(i < 0 ? t : t.slice(0, i)) + (i < 0 ? '' : t.slice(i));
+  }
+  function tonnesTexte(kg) {
+    var n = nombreFini(kg);
+    if (Math.abs(Math.round(n === null ? 0 : n)) < 1000) return kgTexte(n === null ? 0 : n, 0);
+    return tonnesNombre(n) + NBSP_FORMAT + 't';
   }
   // Le quantième d'un jour : « 1er » le premier du mois, « 2 » ensuite. Jamais « 01 », jamais « 1 ».
   function quantieme(n) { return Number(n) === 1 ? '1er' : String(Number(n)); }
@@ -2408,6 +2415,8 @@
   var NOTE_SANS_SEUIL = 'de 5 à 15 reps selon l\u2019auteur, aucun seuil commun';
   // Le bas de la fourchette lue (5 à 15) : la base d'un lien sans repère chiffré.
   var SOCLE_SANS_REPERE = 5;
+  // Les reps qu'un lien demande à sa base, qu'il ait un repère chiffré ou non. Le chemin et la séance lisent celle-ci.
+  function seuilDuLien(l) { return l.repere ? l.repere.n : SOCLE_SANS_REPERE; }
   var LIEN_TRACTIONS = { echelle: 'tractions', voie: 'tirer', titre: 'Tractions', un: 'traction complète', depart: 'tractions', marche: 'tractions', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL };
   var LIEN_DIPS = { echelle: 'dips_torse', voie: 'pousser', titre: 'Dips', un: 'dip complet', depart: 'dips', marche: 'dips_torse', repere: null, niveau: 'C', note: NOTE_SANS_SEUIL };
   function lienAvecRepere(lien, n, unite) { return Object.assign({}, lien, { repere: { n: n, unite: unite }, note: 'FitnessVolt' }); }
@@ -2444,6 +2453,8 @@
   function figuresVisables(index) {
     return Object.keys(LIENS_DE_FIGURES).filter(function (f) { return propresDeLaFigure(index, f).length > 0; });
   }
+  // Celle qu'on peut mettre en priorité (26/12/2026) : `Profil.choixDe`, l'écran « Ma priorité » et `THFigure` lisent la même règle.
+  function figureAViser(cle) { return typeof cle === 'string' && Object.prototype.hasOwnProperty.call(LIENS_DE_FIGURES, cle) && LIENS_DE_FIGURES[cle].sansViser !== true; }
   // 23/12/2026 — la voie d'une marche (`exercises.echelle_voie`, v2_183) : `tirer`, `pousser`, ou `null` (le tronc commun, et toute échelle à une seule colonne).
   // La seule lecture de la colonne.
   function voieDe(x) { return echelleDe(x) !== null && (x.echelle_voie === 'tirer' || x.echelle_voie === 'pousser') ? x.echelle_voie : null; }
@@ -2452,6 +2463,7 @@
   // calisthénie (`Generateur.genererCalisthenie`) et par sa phrase : les trois disent la même étape.
   //   · `lire(slug)` : ce que ses séances disent d'un exercice (`faits.faitsDesMarches`) : `{ date, reps (la meilleure série), duree, tenue, meilleure }`, ou `null` ;
   //   · `o.depart` : ce qu'elle a dit au questionnaire (`profiles.depart_calisthenie`) ; `o.libre(slug)` : faux pour une marche écartée ou infaisable.
+  //     `o.compte(slug)` : cette marche de la figure compte-t-elle comme faite ? Absent : dès une fois ; une figure en priorité attend plusieurs séances (`THFigure`).
   // Rend `{ figure, nom, def, chemins: [{ echelle, titre, colonnes, tronc, sommet, etapes, commence }] }`, ou `null` (figure inconnue).
   //   · une COLONNE par lien : `{ voie, titre, un, socle, marches }` : la base (la marche du lien, `seuil` = son repère, sinon SOCLE_SANS_REPERE), puis les marches
   //     de l'échelle qui portent sa voie, de la plus facile à la plus dure ;
@@ -2469,9 +2481,9 @@
     var libre = typeof opt.libre === 'function' ? opt.libre : function () { return true; };
     var depart = opt.depart || {};
     var vue = function (x) {
-      var f = lire(x.slug);
+      var f = lire(x.slug), compte = !!f && (typeof opt.compte !== 'function' || opt.compte(x.slug));
       return { slug: x.slug, nom: x.nom || x.slug, precision: (def.precisions && def.precisions[x.slug]) || null, rang: x.echelle_rang,
-               aide: x.charge === 'assistance', fait: f || null, acquise: acquise(x, f) };
+               aide: x.charge === 'assistance', fait: f || null, compte: compte, acquise: compte && acquise(x, f) };
     };
     var chemins = propres.map(function (E, k) {
       var toutes = marchesTriees(index, E).filter(function (x) { return libre(x.slug) || !!lire(x.slug); });
@@ -2483,11 +2495,11 @@
         r.marches.push(m);
       });
       var sansAide = function (m) { return !m.aide; };
-      var troncFait = rangs.some(function (r) { return r.marches.some(function (m) { return sansAide(m) && !!m.fait; }); });
+      var troncFait = rangs.some(function (r) { return r.marches.some(function (m) { return sansAide(m) && m.compte; }); });
       var colonnes = (k === 0 ? def.liens : []).map(function (l) {
         var cle = marchesDe(index, l.echelle).filter(function (x) { return x.slug === l.marche; })[0] || null;
         var marches = toutes.filter(function (x) { return voieDe(x) === l.voie; }).map(vue);
-        var seuil = l.repere ? l.repere.n : SOCLE_SANS_REPERE;
+        var seuil = seuilDuLien(l);
         var dit = l.depart && typeof depart[l.depart] === 'number' ? depart[l.depart] : null;
         var f = cle ? lire(cle.slug) : null;
         var connue = marchesDe(index, l.echelle).filter(function (x) { return !!lire(x.slug); });
@@ -2499,7 +2511,7 @@
           echelle: l.echelle, depart: l.depart || null, slug: cle ? cle.slug : l.marche, nom: l.titre, un: l.un, seuil: seuil, reps: reps, fait: f || null,
           connu: connue.length > 0 || dit !== null || troncFait || marches.some(function (m) { return !!m.fait; }),
           // la base est là : assez de reps, une marche plus dure de son échelle, ou déjà une marche de cette colonne ou du tronc
-          acquise: auDessus || (reps !== null && reps >= seuil) || (!!f && typeof f.reps !== 'number' && f.tenue === true) || troncFait || marches.some(function (m) { return !!m.fait; }),
+          acquise: auDessus || (reps !== null && reps >= seuil) || (!!f && typeof f.reps !== 'number' && f.tenue === true) || troncFait || marches.some(function (m) { return m.compte; }),
           // pas encore une répétition complète : la marche d'en dessous (la négative)
           dessous: !(reps >= 1) && dessous ? { slug: dessous.slug, nom: dessous.nom || dessous.slug } : null,
           lestee: lestee ? { slug: lestee.slug, nom: lestee.nom || lestee.slug, meilleure: lire(lestee.slug).meilleure } : null
@@ -2517,7 +2529,7 @@
       var dernier = rangs[rangs.length - 1] || null;
       if (!etapes.length && dernier) {
         // le rang le plus haut qui a une marche acquise ; le sommet est fait dès sa première répétition ou seconde
-        var h = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && (m.acquise || (r === dernier && !!m.fait)); }) ? j : a; }, -1);
+        var h = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && (m.acquise || (r === dernier && m.compte)); }) ? j : a; }, -1);
         var enCours = rangs.reduce(function (a, r, j) { return r.marches.some(function (m) { return sansAide(m) && !!m.fait; }) ? j : a; }, -1);
         var suite = rangs[Math.max(h + 1, enCours)];
         if (h < rangs.length - 1 && suite) {
@@ -5196,6 +5208,7 @@
     pourcentTexte: pourcentTexte,
     tonnesTexte: tonnesTexte,
     tonnesValeur: tonnesValeur,
+    tonnesNombre: tonnesNombre,
     quantieme: quantieme,
     jourDit: jourDit, moisDit: moisDit,
     numeroDuJourDe: numeroDuJourDe, joursEntre: joursEntre,
@@ -5244,7 +5257,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
-    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
+    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, seuilDuLien: seuilDuLien, figureAViser: figureAViser, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,

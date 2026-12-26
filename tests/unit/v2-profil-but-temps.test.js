@@ -25,8 +25,10 @@ require('../../v2/js/moteur.js');   // `Profil.aideObjectif` lit `Moteur.ZONES`
 require('../../v2/js/semaine.js');
 require('../../v2/js/periode.js');
 require('../../v2/js/autre-sport.js');
+require('../../v2/js/ma-priorite.js');
 const Profil = require('../../v2/js/profil.js');
 const { profilEcran } = require('./aide-profil-ecran.js');
+const M = require('../../v2/js/ma-priorite.js'), C = require('../../v2/js/construction-par-cibles.js');
 
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 const extraire = (nom) => {
@@ -38,15 +40,18 @@ const extraire = (nom) => {
 describe('60-2a — les règles pures du Profil : priorités, sections, ligne du questionnaire', () => {
   test('`basculerPriorite` : on ajoute, on retire, deux au plus (la troisième est sans effet)', () => {
     expect(Profil.basculerPriorite(null, 'squat_barre')).toEqual(['squat_barre']);
-    expect(Profil.basculerPriorite(['squat_barre'], 'tractions')).toEqual(['squat_barre', 'tractions']);
-    expect(Profil.basculerPriorite(['squat_barre', 'tractions'], 'squat_barre')).toEqual(['tractions']);
+    expect(Profil.basculerPriorite(['squat_barre'], 'dos')).toEqual(['squat_barre', 'dos']);
+    expect(Profil.basculerPriorite(['squat_barre', 'dos'], 'squat_barre')).toEqual(['dos']);
+    expect(Profil.basculerPriorite(['squat_barre', 'dos'], 'bras')).toEqual(['squat_barre', 'dos']);
+    // 26/12/2026 — UN exercice : un autre prend sa place, le muscle reste.
+    expect(Profil.basculerPriorite(['squat_barre', 'dos'], 'tractions')).toEqual(['dos', 'tractions']);
     const trois = ['squat_barre', 'tractions', 'developpe_couche_barre'];     // gardées : on ne peut que retirer
-    expect(Profil.basculerPriorite(trois, 'souleve_de_terre_barre')).toEqual(trois);
+    expect(Profil.basculerPriorite(trois, 'bras')).toEqual(trois);
     expect(Profil.basculerPriorite(trois, 'tractions')).toEqual(['squat_barre', 'developpe_couche_barre']);
   });
 
   test('`avecPriorite` (« En faire ma priorité ») : un second « oui » ne retire rien', () => {
-    expect(Profil.avecPriorite(['tractions'], 'squat_barre')).toEqual(['tractions', 'squat_barre']);
+    expect(Profil.avecPriorite(['tractions'], 'squat_barre')).toEqual(['squat_barre']);   // le bouton ne se montre pas dans ce cas (`Generateur`, `pleines`)
     expect(Profil.avecPriorite(['tractions', 'squat_barre'], 'squat_barre')).toEqual(['tractions', 'squat_barre']);
     expect(Profil.avecPriorite(null, 'squat_barre')).toEqual(['squat_barre']);
   });
@@ -80,6 +85,12 @@ describe('60-2a — les règles pures du Profil : priorités, sections, ligne du
     const sec = Profil.sectionBut({ objectif: null, priorites: null }, () => {});
     expect(sec.lignes.map((l) => l.valeur)).toEqual([null, 'Aucun', null]);
     expect(Profil.sectionBut(null, () => {}).lignes.map((l) => l.valeur)).toEqual([null, 'Aucun', null]);
+    // ⚠️ DISCRIMINANT — une figure vit dans sa colonne : la ligne la nomme, seule ou après un muscle, et le chat dit la même chose.
+    const Parler = require('../../v2/js/parler.js');
+    [[{ priorites: [], figure_visee: 'front_lever' }, 'Front lever'], [{ priorites: ['dos'], figure_visee: 'muscle_up' }, 'Dos, Muscle-up']].forEach(([p, dit]) => {
+      expect(Profil.sectionBut(p, () => {}).lignes.filter((l) => l.libelle === 'Ma priorité')[0].valeur).toBe(dit);
+      expect(Parler.actionDe({ intention: 'priorites', cle: 'bras' }, { profil: p }).compris.sous).toContain(dit);
+    });
   });
 
   test('`ligneTemps` : « Mon temps », la réponse en toutes lettres, sans phrase', () => {
@@ -154,7 +165,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     const ecrits = [];
     const refaits = [];
     const ouvertures = [];
-    const vues = { choix: null, multiple: null };
+    const vues = { choix: null, priorite: null };
     let rendus = 0;
     const ctx = {
       Profil, Date, Object, Array,
@@ -166,9 +177,12 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       ecrireProfil: (champs) => { ecrits.push(champs); },
       // 23/12/2026 — changer de but : ce que la feuille lit de l'app (le programme vient-il du coach, un bloc est-il en cours) et « Refaire mon programme »
       Moteur: require('../../v2/js/moteur.js'), local: { blocs: (decor && decor.blocs) || [] },
-      routinesDuProgramme: () => ({ routines: [], coach: !!(decor && decor.duCoach) }),
+      routinesDuProgramme: () => ({ routines: decor && decor.suivi ? [{ dossier: decor.suivi }] : [], coach: !!(decor && decor.duCoach) }),
       // 25/12/2026 — « Ma priorité » : ce que `Valider` lit pour savoir s'il faut montrer un avant / après.
       Priorite: require('../../v2/js/priorite.js'), prioriteEnCours: () => (decor && decor.chemin) || null, routinesPretes: () => true,
+      MaPriorite: M, Modele: global.THModele, Parler: { PHRASE_PRE: 'pré' }, racine: { THCibles: C }, entreeDuProgramme: () => ({ objectif: 'force', anciennete: '3_a_5_ans' }),
+      poserLesMuscles: () => ({ manques: (decor && decor.manques) || [] }), phraseDesManques: (m) => m.map((x) => x.zone + ' : ' + x.cause).join(' '),
+      blocDeMaPriorite: (p, etat) => ({ etat, lire: (e) => M.vueDe(e, { objectif: 'muscle', figures: ['muscle_up'], frequences: {}, faits: {}, seances: {}, catalogue: {}, exercices: [], alias: [] }) }), mesurerMaPriorite: () => {}, figureMuette: () => false, rendreLaHauteurDeMaPriorite: () => {}, finirLaSeanceDAbord: (titre, aide) => { ouvertures.push(['seance', titre, aide]); },
       routines: [], reponsesDesCartes: () => (ctx.profil && ctx.profil.cartes_semaine) || {}, Routines: { enService: () => (decor && decor.routines) || [], dossierPropre: (d) => d },
       ouvrirLesMuscles: (l) => { ouvertures.push(['muscles', l]); },
       ouvrirLaPriorite: (n, duProfil) => { ouvertures.push(['avant-apres', duProfil]); }, ouvrirLArretDeLaPriorite: (l) => { ouvertures.push(['arret', l]); },
@@ -178,11 +192,11 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       ouvrirFeuilleProfil: () => { ctx.feuilleProfil({}); },
       Rendu: {
         rendreFeuilleChoix: (c, v) => { vues.choix = v; rendus++; },
-        rendreFeuilleChoixMultiple: (c, v) => { vues.multiple = v; rendus++; }
+        rendreFeuilleMaPriorite: (c, v) => { vues.priorite = v; rendus++; }
       }
     };
     vm.createContext(ctx);
-    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'estUnMuscle', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'figuresSansJournal', 'prioritesAMontrer', 'dossierAvecSaFigure', 'leProgrammeSertLaFigure', 'figureARefaire', 'validerLesPriorites', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, ecrits, refaits, ouvertures, vues, ouvrir: (cle) => vm.runInContext('ouvrirReponseProfil(' + JSON.stringify(cle) + ')', ctx),
              ecrire: (e) => { ctx.e = e; vm.runInContext('ecrireReponse(e)', ctx); }, rendus: () => rendus };
   }
@@ -284,91 +298,90 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     expect(b.ecrits).toEqual([{ temps_reponse: 'varie' }]);
   });
 
-  test('« Ma priorité » : la feuille à cocher (exercices, muscles, « Rien en particulier »), deux au plus, sa phrase d’aide', () => {
+  // 26/12/2026 — « Ma priorité » : le bloc garde son état et le rend à « Valider ». `valider(b, touches)` : ouvre, touche, valide si le bouton agit.
+  const valider = (b, ...touches) => {
+    b.ouvrir('priorites');
+    const v = b.vues.priorite, etat = touches.reduce((e, t) => (t === 'rien' ? M.rien(e) : M.toucher(e, t)), v.bloc.etat);
+    if (v.pret(etat)) v.surValider(etat);
+    return etat;
+  };
+
+  test('« Ma priorité » : rien ne s’écrit avant « Valider », et le brouillon repart de ce qui est en base', () => {
     const b = bac({ id: 'u1', priorites: null });
     b.ouvrir('priorites');
-    let v = b.vues.multiple;
-    expect(v.titre).toBe('Ma priorité');
-    expect(v.aide).toBe('Un muscle\u00a0: environ deux séries de plus par semaine, sauf en sèche. Les tractions\u00a0: un chemin jusqu’à six d’affilée. Tu vois tes séances avant et après, puis tu décides. ' +
-      'Une barre est cochée d’office dans un programme.');
-    expect(v.max).toBe(2);
-    expect(v.groupes.map((g) => g.titre)).toEqual(['Un exercice', 'Un muscle']);
-    expect(v.groupes[0].options.map((o) => o.cle)).toContain('squat_barre');
-    expect(v.aucune).toEqual({ libelle: 'Rien en particulier', actif: false });
-    expect(v.valeurs).toEqual([]);
-
-    v.surBasculer('squat_barre'); v = b.vues.multiple;
-    v.surBasculer('tractions'); v = b.vues.multiple;
-    v.surBasculer('developpe_couche_barre'); v = b.vues.multiple;     // la troisième : sans effet
-    expect(v.valeurs).toEqual(['squat_barre', 'tractions']);
-    v.surBasculer('tractions'); v = b.vues.multiple;                   // on en retire une
-    expect(v.valeurs).toEqual(['squat_barre']);
-    expect(b.ecrits).toEqual([]);                                      // rien n'est écrit avant « Valider »
-
-    v.surValider();
-    expect(b.ecrits).toEqual([{ priorites: ['squat_barre'] }]);
+    const v = b.vues.priorite;
+    expect([v.titre, v.aide, v.pre, v.bloc.etat.liste]).toEqual(['Ma priorité', 'Choisis-en un ou deux, dont un seul exercice ou une seule figure.', null, null]);
+    M.toucher(v.bloc.etat, 'dos');
+    v.surAnnuler();
+    expect([b.ecrits, b.ctx.ferme]).toEqual([[], 1]);
+    valider(b, 'dos');
+    expect(b.ecrits).toEqual([{ priorites: ['dos'], cartes_semaine: { ta_priorite_muscles: { dos: { non: '' } } } }]);
+    expect(b.ouvertures).toEqual([['muscles', ['dos']]]);
   });
 
   test('⚠️ DISCRIMINANT — « Rien en particulier » est une RÉPONSE : `[]` s’écrit, et vide la liste', () => {
-    const b = bac({ id: 'u1', priorites: ['squat_barre'] });
-    b.ouvrir('priorites');
-    b.vues.multiple.surAucune();
-    expect(b.vues.multiple.valeurs).toEqual([]);
-    expect(b.vues.multiple.aucune.actif).toBe(true);
-    b.vues.multiple.surValider();
+    const b = bac({ id: 'u1', priorites: ['dos'] });
+    expect(valider(b, 'rien').liste).toEqual([]);
     expect(b.ecrits).toEqual([{ priorites: [] }]);
   });
 
   test('⚠️ DISCRIMINANT — les tractions choisies ouvrent l’avant / après ; retirées en chemin, elles ouvrent l’arrêt et rien ne s’écrit avant son oui', () => {
     const a = bac({ id: 'u1', priorites: null });
-    a.ouvrir('priorites'); a.vues.multiple.surBasculer('tractions'); a.vues.multiple.surValider();
+    valider(a, 'tractions');
     expect([a.ecrits, a.ouvertures]).toEqual([[{ priorites: ['tractions'] }], [['avant-apres', true]]]);
     const b = bac({ id: 'u1', priorites: ['tractions'] }, { chemin: { n: 1 } });
-    b.ouvrir('priorites'); b.vues.multiple.surAucune(); b.vues.multiple.surValider();
+    valider(b, 'rien');
     expect([b.ecrits, b.ouvertures]).toEqual([[], [['arret', []]]]);
     const c = bac({ id: 'u1', priorites: null, intention: 'entretien' });
-    c.ouvrir('priorites'); c.vues.multiple.surBasculer('tractions'); c.vues.multiple.surValider();
+    valider(c, 'tractions');
     expect(c.ouvertures).toEqual([]);
   });
 
-  test('« Valider » sans rien toucher n’écrit rien : pas répondu reste pas répondu, répondu reste répondu', () => {
+  test('« Valider » attend un changement : pas répondu reste pas répondu, répondu reste répondu ; une barre d’avant le 26/12, que rien ne servait, se valide telle quelle', () => {
     const a = bac({ id: 'u1', priorites: null });
-    a.ouvrir('priorites');
-    a.vues.multiple.surValider();
-    expect(a.ecrits).toEqual([]);
+    valider(a);
     const c = bac({ id: 'u1', priorites: ['tractions'] });
-    c.ouvrir('priorites');
-    c.vues.multiple.surValider();
-    expect(c.ecrits).toEqual([]);
+    valider(c);
+    expect([a.ecrits, c.ecrits, a.ouvertures, c.ouvertures]).toEqual([[], [], [], []]);
+    const b = bac({ id: 'u1', priorites: ['squat_barre'], programme_construit_dossier: 'Ailleurs' });
+    valider(b);
+    expect(b.ouvertures).toEqual([['muscles', ['squat_barre']]]);
+    // La création du programme a pu lui donner ses séries, sans journal : la feuille ne dit pas « pas changé », et « Valider » reste ouvert.
+    const d = bac({ id: 'u1', priorites: ['squat_barre'], programme_construit_dossier: 'Force' }, { suivi: 'Force' });
+    valider(d);
+    expect(d.ouvertures).toEqual([['muscles', ['squat_barre']]]);   // le programme du coach a pu la servir, ou pas : l'avant / après le dit
   });
 
-  test('« Annuler » ferme sans rien écrire, même après avoir coché', () => {
-    const b = bac({ id: 'u1', priorites: null });
+  test('⚠️ DISCRIMINANT — deux exercices d’un ancien compte : « Valider » attend qu’il n’en reste qu’un', () => {
+    const b = bac({ id: 'u1', priorites: ['squat_barre', 'developpe_couche_barre', 'dos'] });
     b.ouvrir('priorites');
-    b.vues.multiple.surBasculer('squat_barre');
-    b.vues.multiple.surAnnuler();
-    expect(b.ecrits).toEqual([]);
-    expect(b.ctx.ferme).toBe(1);
+    const v = b.vues.priorite, sansDos = M.toucher(v.bloc.etat, 'dos');
+    expect([v.pret(v.bloc.etat), v.pret(sansDos), v.pret(M.toucher(sansDos, 'squat_barre'))]).toEqual([false, false, true]);
   });
 
-  test('chaque tap redessine la feuille (la coche suit), le brouillon est celui de la feuille', () => {
-    const b = bac({ id: 'u1', priorites: ['tractions'] });
-    b.ouvrir('priorites');
-    const avant = b.rendus();
-    b.vues.multiple.surBasculer('squat_barre');
-    expect(b.rendus()).toBe(avant + 1);
-    expect(b.vues.multiple.valeurs).toEqual(['tractions', 'squat_barre']);
-    // Rouverte, la feuille repart de ce qui est en base, pas du brouillon d'avant.
-    b.ouvrir('priorites');
-    expect(b.vues.multiple.valeurs).toEqual(['tractions']);
+  test('⚠️ DISCRIMINANT — pendant une séance, le choix est gardé et l’app dit quand elle le montre', () => {
+    const b = bac({ id: 'u1', priorites: null }, { seance: { id: 's' } });
+    valider(b, 'squat_barre', 'dos');
+    expect(b.ecrits[0].priorites).toEqual(['squat_barre', 'dos']);
+    expect(b.ecrits[0].cartes_semaine.ta_priorite_muscles).toEqual({ squat_barre: { non: '', attend: 'seance' }, dos: { non: '', attend: 'seance' } });
+    expect(b.ouvertures).toEqual([['seance', 'Ma priorité\u00a0: squat, dos', 'C’est noté. Je te montre tes séances quand celle-ci est finie.']]);
+    const t = bac({ id: 'u1', priorites: null }, { seance: { id: 's' } });
+    valider(t, 'tractions');
+    expect([t.ecrits[0].cartes_semaine.ta_priorite_muscles, t.ouvertures.length]).toEqual([{ tractions: { non: '', attend: 'seance' } }, 1]);
+    // En sèche, ce qui ne reçoit rien attend la fin de la sèche, pas celle de la séance ; un but qui la refuse n'attend rien.
+    const s = bac({ id: 'u1', priorites: null }, { seance: { id: 's' }, manques: [{ zone: 'squat_barre', cause: 'seche' }] });
+    valider(s, 'squat_barre', 'dos');
+    expect(s.ecrits[0].cartes_semaine.ta_priorite_muscles).toEqual({ squat_barre: { non: '', attend: 'seche' }, dos: { non: '', attend: 'seance' } });
+    expect(s.ouvertures[0][2]).toBe('squat_barre : seche C’est noté. Je te montre tes séances quand celle-ci est finie.');
+    const n = bac({ id: 'u1', priorites: null }, { seance: { id: 's' }, manques: [{ zone: 'squat_barre', cause: 'but' }] });
+    valider(n, 'squat_barre');
+    expect([n.ecrits[0].cartes_semaine.ta_priorite_muscles, n.ouvertures[0][2]]).toEqual([{ squat_barre: { non: '' } }, 'squat_barre : but']);
   });
 });
 
 describe('60-2b — les phrases d\'aide, écrites une fois dans profil.js', () => {
-  test('⚠️ DISCRIMINANT — les trois phrases sont celles d’ECRAN-PROFIL §4 bis, au mot près', () => {
+  test('⚠️ DISCRIMINANT — les phrases sont celles d’ECRAN-PROFIL §4 bis, au mot près', () => {
     expect(Profil.aideObjectif()).toBe('Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.');
-    expect(Profil.AIDE_PRIORITES).toBe('Un muscle\u00a0: environ deux séries de plus par semaine, sauf en sèche. Les tractions\u00a0: un chemin jusqu’à six d’affilée. Tu vois tes séances avant et après, puis tu décides. ' +
-      'Une barre est cochée d’office dans un programme.');
     const o = {};
     Profil.optionsTemps().forEach((x) => { o[x.cle] = x.sous || null; });
     expect(o.moins).toBe('Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.');

@@ -12335,6 +12335,8 @@
       if (typeof f.zone === 'string') m.zone = f.zone;
       if (f.meilleur && nombre(f.meilleur.palier) !== null) m.meilleur = { palier: nombre(f.meilleur.palier), niveau: nombre(f.meilleur.niveau) };
       if (f.marche === MARCHE_REPOS) m.repos = nombre(f.repos);
+      // 26/12/2026 — « alléger » : la charge acceptée ce jour-là. Elle ne se recalcule jamais ; `null` quand seule une série part.
+      if (f.marche === MARCHE_ALLEGER) m.charge = nombre(f.charge);
       // §10 bis (113) — une marche AU PLAFOND DE LA SALLE : son origine et le plafond qu'elle parie de tenir.
       if (f.origine === ORIGINE_SALLE_MAX) {
         m.origine = ORIGINE_SALLE_MAX;
@@ -12808,7 +12810,8 @@
   var ALLEGER_QUI = { serie: 'une série de moins', cran: 'un cran plus bas', force: 'moins lourd' };
   function grisAlleger(a) {
     var m = a && ALLEGER_QUI[a.mode];
-    return m ? m + ', sans dégressive, jusqu\'à ton prochain progrès' : null;
+    // Une charge plus légère se fait une fois, puis la consigne ordinaire remonte ; une série de moins, elle, dure jusqu'au progrès.
+    return m ? m + (a.mode === 'serie' ? ', sans dégressive, jusqu\'à ton prochain progrès' : ' cette fois, sans dégressive, puis tu remontes') : null;
   }
   // « 107 kg × 10 depuis 13 séances. Une série de moins reste la sortie. » — le rappel d'une marche refusée.
   function phraseRappelAlleger(meilleur, compteur, mode) {
@@ -12990,6 +12993,27 @@
     var a = marchesDepuisProgres(exercice, jour, compteur, marches, compteurs, MARCHE_ALLEGER, ['acceptee']);
     if (!a.length) return null;
     return a.slice().sort(function (x, y) { return avantAlpha(String(y.jour), String(x.jour)); })[0];
+  }
+
+  // 26/12/2026 — CE QUE LA MARCHE ACCEPTÉE DEMANDE AUJOURD'HUI, ou `null` (la consigne ordinaire parle). La charge allégée a été fixée à l'acceptation (`m.charge`) :
+  // recalculée sur la charge du jour, déjà allégée, elle descendait à chaque séance. Une fois faite (`m.faite`, lu par l'app : `chargeAllegeeFaite`), elle a servi. Elle ne passe
+  // jamais au-dessus d'une charge plus prudente (une reprise), ni dans une autre zone que la sienne.
+  function allegementDuJour(m, consigne, nRoutine) {
+    if (!m || !consigne) return null;
+    var fixe = nombre(m.charge), prop = propositionAlleger(consigne, { cran: fixe, cinq: fixe }, nRoutine);
+    if (!prop || (prop.charge === null) !== (fixe === null)) return null;
+    if (fixe === null) return prop;
+    if (m.faite === true || (m.zone && nomDeZone(m.zone) !== nomDeZone(consigne.zone))) return null;
+    return nombre(consigne.ligne.charge) < fixe - 1e-9 ? null : prop;
+  }
+  // La charge allégée a-t-elle été faite ? `seances` : celles de l'exercice depuis l'acceptation, `[{ zone, charges, neutre }]`, les charges de ses séries de travail validées. Une
+  // décharge ne compte pas, ni une séance dans une autre zone.
+  function chargeAllegeeFaite(m, seances) {
+    var fixe = m ? nombre(m.charge) : null;
+    return fixe !== null && (seances || []).some(function (s) {
+      return !s.neutre && s.charges.length > 0 && !(m.zone && s.zone && nomDeZone(m.zone) !== nomDeZone(s.zone)) &&
+        s.charges.every(function (c) { return nombre(c) !== null && nombre(c) <= fixe + 1e-9; });
+    });
   }
 
   // ══ §10 bis (113, décidé le 16/10/2026) — AU PLAFOND DE LA SALLE, LE COACH PROPOSE ══
@@ -14716,7 +14740,8 @@
     var ecart = Math.abs(s.charge - s.depuis), pas = s.crans > 1 ? 'de ' + enKg(ecart) : 'd’un cran';
     var fait = nombre(s.repsFaites) !== null && s.bande ? { charge: s.depuis, reps: s.repsFaites, ressenti: s.ressenti, bande: s.bande } : null;
     switch (s.pourquoi) {
-      case 'plancher': return (c.equipement === 'barre' ? 'La barre vide, pour commencer.' : 'La charge la plus légère, pour commencer.') +
+      // `vide` : la machine qui pèse déjà sans disque (26/12/2026 : sans son cas, la première proposition lisait « Sans ta réponse », avant toute question).
+      case 'vide': case 'plancher': return (s.pourquoi === 'vide' ? 'Sans disque, pour commencer.' : c.equipement === 'barre' ? 'La barre vide, pour commencer.' : 'La charge la plus légère, pour commencer.') +
         (c.mode === 'debutant' ? ' Tu connais déjà une charge facile ? Tape-la, je pars de là.' : '');
       case 'habituelle': return 'Je pars de là, et je m’ajuste à ce que tu fais.';
       case 'habituelle_bas': return 'Tu as dit ' + enKg(s.declaree) + ' : je pars d’un cran en dessous, et je corrige dès la première série.';
@@ -18938,6 +18963,8 @@
     phraseRappelAlleger: phraseRappelAlleger,
     allegerProposee: allegerProposee,
     allegerActive: allegerActive,
+    allegementDuJour: allegementDuJour,
+    chargeAllegeeFaite: chargeAllegeeFaite,
     cransDAlleger: crans,
     MARCHE_SILENCE: MARCHE_SILENCE,
     FENETRE_REPLI_JOURS: FENETRE_REPLI_JOURS,

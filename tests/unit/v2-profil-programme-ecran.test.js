@@ -21,6 +21,7 @@ require('../../v2/js/moteur.js');   // `Profil.phraseRaides` lit `Moteur.MOBILIT
 const Profil = require('../../v2/js/profil.js');
 const Generateur = require('../../v2/js/generateur.js');
 require('../../v2/js/autre-sport.js');
+require('../../v2/js/ma-priorite.js');
 const Questionnaire = require('../../v2/js/questionnaire.js');
 require('../../v2/js/rendu.js');
 const { profilEcran } = require('./aide-profil-ecran.js');

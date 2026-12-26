@@ -55,6 +55,9 @@ const VERITE = {
   'changerAuPoint': [true, true, true, false, true, true],
   // 20/12/2026 — « Remplacer » : en Force seulement, squat, couché et soulevé se rangent barre, haltère, le reste (jamais faits)
   'remplacerParLeMateriel': [{ mouvements: ['squat', 'developpe_couche', 'souleve_de_terre'], ordre: ['barre', 'haltere'] }, null, null, null, null, null],
+  // 26/12/2026 — « Ma priorité » : la famille qui s'ouvre en premier selon le but ; une barre en priorité ajoute des séries en Force et en Force et muscle seulement
+  'famillesDePriorite': [['exercice', 'muscle', 'figure'], ['muscle', 'figure', 'exercice'], ['exercice', 'muscle', 'figure'], ['muscle', 'figure', 'exercice'], ['figure', 'exercice', 'muscle'], ['muscle', 'figure', 'exercice']],
+  'programme.barreEnPriorite': [true, undefined, true, undefined, undefined, undefined],
   // 20/12/2026 — la piste du blocage : Force, Muscle et Les deux (la question « où ça lâche ? » d'une barre qui stagne)
   'pistesDeBlocage': [true, true, true, false, false, false],
   // 23/12/2026 — « Des exercices en plus ? » : Muscle et Les deux seulement (facultatif, jamais Force, Forme, Calisthénie, sans objectif)

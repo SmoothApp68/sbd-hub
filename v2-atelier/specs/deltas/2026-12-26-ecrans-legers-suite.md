@@ -36,4 +36,6 @@ directement à « Mes équilibres ».
 - La ligne « CHARGE × REPS » ou « REPS SEULES » au-dessus des séries part ; elle reste quand elle apprend quelque chose (temps, distance, lest, superset mêlé).
 - La note du bas tient en une phrase : les reps sont des repères, en séance le coach propose les siennes.
 
+Un exercice qui s'ouvre et une page du Profil qui arrive ne prennent pas le second toucher d'un double toucher (`attendreUnNouveauToucher`).
+
 Règle : `.claude/rules/ecrans-legers.md`. Test : `tests/unit/v2-ecrans-legers-suite.test.js`.

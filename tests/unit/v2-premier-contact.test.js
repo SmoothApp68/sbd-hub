@@ -66,9 +66,15 @@ describe('les refus de l’authentification parlent français', () => {
   test('DISCRIMINANT — le 429 dit d’attendre une minute', () => {
     const p = 'Trop de demandes. Réessaie dans une minute.';
     expect(Auth.phraseDErreur({ status: 429, message: 'x' })).toBe(p);
-    expect(Auth.phraseDErreur({ message: 'email rate limit exceeded' })).toBe(p);
     expect(Auth.phraseDErreur({ code: 'over_email_send_rate_limit', message: 'x' })).toBe(p);
     expect(Auth.phraseDErreur({ message: 'For security purposes, you can only request this after 45 seconds.' })).toBe(p);
+  });
+
+  test('DISCRIMINANT — la limite d’e-mails de toute l’app dit une heure, le délai d’une personne une minute (même code)', () => {
+    const code = 'over_email_send_rate_limit';
+    expect(Auth.phraseDErreur({ status: 429, code, message: 'email rate limit exceeded' })).toBe('Trop d’e-mails sont partis en même temps. Réessaie dans une heure.');
+    expect(Auth.phraseDErreur({ status: 429, code, message: 'For security purposes, you can only request this after 45 seconds.' }))
+      .toBe('Trop de demandes. Réessaie dans une minute.');
   });
 
   test('les autres refus connus', () => {

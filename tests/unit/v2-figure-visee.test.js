@@ -35,20 +35,18 @@ describe('figure visée : la carte du chat', () => {
   const ouEnEst = (cle) => Modele.ouEnEstPourFigure(index, cle, () => null);
   const ctx = (extra) => Object.assign({ ouEnEst, jourEnTexte: String }, extra);
   const rep = { intention: 'competence', cle: 'muscle_up' };
-  test('la carte porte « viser », non visée au départ', () => {
+  test('la carte propose d’en faire sa priorité ; déjà choisie, le bouton le dit ; à 65 ans et plus, aucun bouton', () => {
     const a = Parler.actionDe(rep, ctx({ figureVisee: null }));
-    expect(a.echelles.viser).toEqual({ cle: 'muscle_up', vise: false, libelle: 'Viser le muscle-up' });
+    expect(a.echelles.viser).toEqual({ cle: 'muscle_up', libelle: 'En faire ma priorité' });
     expect(a.puce).toBeNull();
+    expect(Parler.actionDe(rep, ctx({ figureVisee: 'muscle_up' })).echelles.viser.libelle).toBe('Ma priorité');
+    expect(Parler.actionDe(rep, ctx({ figureVisee: null, muet: true })).echelles.viser).toBeNull();
   });
-  test('déjà visée : le bouton propose de retirer', () => {
-    const a = Parler.actionDe(rep, ctx({ figureVisee: 'muscle_up' }));
-    expect(a.echelles.viser.vise).toBe(true);
-  });
-  test('l’app n’écrit que par le toucher, et par poserProfil', () => {
+  // 26/12/2026 — le chat n'écrit plus la figure : il ouvre l'écran « Ma priorité », cochée, et « Valider » montre l'avant / après.
+  test('⚠️ DISCRIMINANT — le bouton ouvre « Ma priorité », il n’écrit rien', () => {
     const app = lire('app.js');
-    const f = app.slice(app.indexOf('function viserLaFigure'), app.indexOf('function rendreParlerEcran'));
-    expect(f).toMatch(/poserProfil\(\{ figure_visee: vise \}\)/);
-    expect(app).toMatch(/x\.surViser = function/);
+    expect(app).not.toMatch(/viserLaFigure|poserProfil\(\{ figure_visee/);
+    expect(app).toMatch(/x\.surViser = function \(\) \{ ouvrirPrioritesProfil\(\{ cle: b\.echelles\.viser\.cle \}\); \}/);
     expect(lire('rendu.js')).toMatch(/addEventListener\('click', b\.surViser\)/);
   });
 });

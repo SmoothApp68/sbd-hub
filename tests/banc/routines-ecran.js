@@ -645,10 +645,10 @@ const direLException = async (e) => {
     !!etatVide && JSON.stringify(etatVide.phrases) === JSON.stringify(['Aucune routine pour l’instant.',
       'Une routine, c’est une liste d’exercices dans un ordre. Je décide des charges à chaque séance.']),
     JSON.stringify(etatVide && etatVide.phrases));
-  // 60-3 (ES §7 quindecies.7) — « Retrouver tes séances qui reviennent », à côté de la création.
+  // 60-3 (ES §7 quindecies.7) — « Retrouver mes séances qui reviennent », à côté de la création.
   ok('[54-1] les boutons, dans cet ordre : créer, retrouver ses séances qui reviennent (60-3), depuis une séance passée, séance libre, une activité (225)',
     !!etatVide && JSON.stringify(etatVide.boutons) === JSON.stringify(['Créer une routine',
-      'Retrouver tes séances qui reviennent', 'En faire une depuis une séance passée', 'Ou commencer une séance libre', 'Ajouter une activité']),
+      'Retrouver mes séances qui reviennent', 'En faire une depuis une séance passée', 'Ou commencer une séance libre', 'Ajouter une activité']),
     JSON.stringify(etatVide && etatVide.boutons));
   await page.click('#liste-routines .depuis-seance');
   await jusqua('vue des séances', () => vueVisible(page, 'vue-liste'));
@@ -1685,9 +1685,9 @@ const direLException = async (e) => {
   // se vérifie à l'appareil, un appui long synthétique ne prouvant que le
   // minuteur.
   await page.click('#btn-ajouter-programme');
-  ok('[46] « Ranger tes routines » est dans le « ＋ » quand il y a de quoi ranger, une seule fois, à 44 px',
+  ok('[46] « Ranger mes routines » est dans le « ＋ » quand il y a de quoi ranger, une seule fois, à 44 px',
     await page.evaluate(() => { const b = document.querySelectorAll('#feuille-contenu .ajouter-ranger');
-      return b.length === 1 && b[0].textContent === 'Ranger tes routines' && b[0].getBoundingClientRect().height >= 44; }), 'entrée présente');
+      return b.length === 1 && b[0].textContent === 'Ranger mes routines' && b[0].getBoundingClientRect().height >= 44; }), 'entrée présente');
   await page.click('#feuille-contenu .ajouter-ranger');
   await jusqua('mode ranger ouvert', modeOuvert);
   ok('[46] le mode s’ouvre : un pied Annuler / Enregistrer',

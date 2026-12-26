@@ -484,7 +484,7 @@
   }
   function rendreTeteRecords(cible, t) {
     var carte = el('div', 'exo-records');
-    var h = el('div', 'section-t', 'TES RECORDS');
+    var h = el('div', 'section-t', 'MES RECORDS');
     carte.appendChild(h);
     var fiche = el('div', 'exo-fiche');
     if (t.lourde) {
@@ -539,11 +539,11 @@
     }
 
     if (t.travail) {
-      carte.appendChild(el('div', 'section-t', 'RAPPORTÉ À TON POIDS'));
+      carte.appendChild(el('div', 'section-t', 'RAPPORTÉ À MON POIDS'));
       if (t.rapport) {
         var r = el('div', 'exo-fiche');
-        ligneFiche(r, 'Ta charge de travail', null, M().chargeFois(t.travail.palier, t.travail.niveau));
-        ligneFiche(r, 'Ton poids', 'pesée du ' + dateCourte(t.rapport.pesee.date),
+        ligneFiche(r, 'Ma charge de travail', null, M().chargeFois(t.travail.palier, t.travail.niveau));
+        ligneFiche(r, 'Mon poids', 'pesée du ' + dateCourte(t.rapport.pesee.date),
           M().kgTexte(t.rapport.pesee.poids));
         ligneFiche(r, 'Rapport', null, nombreFr(t.rapport.rapport));
         carte.appendChild(r);
@@ -583,7 +583,7 @@
   // texte ordinaire. Sans objectif, un seul bouton. Absente sans la table `objectifs` (migration v2_089).
   function rendreCarteObjectif(cible, o) {
     var carte = el('section', 'exo-objectif');
-    carte.appendChild(el('div', 'section-t', 'TON OBJECTIF'));
+    carte.appendChild(el('div', 'section-t', 'MON OBJECTIF'));
     var v = o.vue;
     if (v) {
       var fiche = el('div', 'exo-fiche objectif-fiche');
@@ -746,7 +746,7 @@
   // ne se calcule.
   function rendreTonEchelle(cible, v, surMarche) {
     var carte = el('section', 'ton-echelle');
-    carte.appendChild(el('h3', 'te-titre', 'Ton échelle'));
+    carte.appendChild(el('h3', 'te-titre', 'Mon échelle'));
     var ol = el('ol', 'te-marches');
     (v.marches || []).forEach(function (m) {
       var faite = (m.exercices || []).some(function (x) { return x.fait; });
@@ -764,7 +764,7 @@
         if (x.voie) b.appendChild(el('span', 'te-etiq voie', x.voie));   // 23/12/2026 : l'échelle à deux colonnes (tirer, pousser)
         if (x.habilete) b.appendChild(el('span', 'te-etiq hab', 'habileté'));
         if (x.fait && x.meilleur) {
-          var det = el('span', 'te-det', 'Ton meilleur : ');
+          var det = el('span', 'te-det', 'Mon meilleur : ');
           det.appendChild(el('b', 'num', x.meilleur));
           if (x.quand) det.appendChild(doc.createTextNode(' \u00b7 ' + x.quand));
           b.appendChild(det);
@@ -772,7 +772,7 @@
         b.addEventListener('click', function () { if (surMarche) surMarche(x.slug); });
         ligne.appendChild(b);
       });
-      if (m.tienne) ligne.appendChild(el('span', 'te-etiq ici', 'ta marche'));
+      if (m.tienne) ligne.appendChild(el('span', 'te-etiq ici', 'ma marche'));
       if (m.suivante) ligne.appendChild(el('span', 'te-etiq next', 'la suivante'));
       corps.appendChild(ligne);
       li.appendChild(corps);
@@ -826,14 +826,14 @@
     var carte = el('button', 'carte-echelles');
     carte.type = 'button';
     carte.setAttribute('data-slug', vue.echelles[0].ouvre);
-    carte.appendChild(el('span', 'ce-etiquette', 'Tes échelles \u00b7 semaine du ' + vue.libelle));
+    carte.appendChild(el('span', 'ce-etiquette', 'Mes échelles \u00b7 semaine du ' + vue.libelle));
     vue.echelles.forEach(function (e) {
       var bloc = el('span', 'ce-ech');
       var tete = el('span', 'ce-tete');
       tete.appendChild(el('span', 'ce-nom', e.nom));
       // L'échelle porte le nom de son plus haut exercice connu : quand c'est ta marche, il ne se redit pas (« Dips Torse | ta marche : Dips Torse »).
       var memeNom = e.marche.nom === e.nom;
-      var marche = el('span', 'ce-marche', memeNom ? 'ta marche' : 'ta marche : ');
+      var marche = el('span', 'ce-marche', memeNom ? 'ma marche' : 'ma marche : ');
       if (!memeNom) marche.appendChild(el('b', null, e.marche.nom));
       if (e.nouvelle) marche.appendChild(el('span', 'ce-nouvelle', 'nouvelle'));
       tete.appendChild(marche);
@@ -861,7 +861,7 @@
       carte.appendChild(bloc);
     });
     var lien = el('span', 'ce-lien');
-    lien.appendChild(el('b', null, vue.echelles.length > 1 ? 'Tes échelles' : 'Ton échelle'));
+    lien.appendChild(el('b', null, vue.echelles.length > 1 ? 'Mes échelles' : 'Mon échelle'));
     lien.appendChild(doc.createTextNode(' \u203a'));
     carte.appendChild(lien);
     carte.addEventListener('click', function () { if (vue.surOuvrir) vue.surOuvrir(vue.echelles[0].ouvre); });
@@ -2116,7 +2116,7 @@
   function blocExercices(v) {
     // 206 — « TES EXERCICES », en tête de Progression : les exercices les plus faits, chacun avec sa mini-courbe (la moyenne
     // glissante, la même que sur la page d'exercice) et « 141 → 152 kg ». L'écran dessine ce qu'il reçoit (THCourbe.mini).
-    var bloc = coquilleBloc('Tes exercices', '', true);
+    var bloc = coquilleBloc('Mes exercices', '', true);
     bloc.classList.add('bloc-courbes');
     if (v.legende && (v.lignes || []).length) bloc.appendChild(el('div', 'bloc-legende', v.legende));
     if (v.vide && !(v.lignes || []).length) bloc.appendChild(el('div', 'bloc-rien', v.vide));   // 23/12/2026 (L27) : une carte sans ligne le dit
@@ -2285,7 +2285,7 @@
   // 24/12/2026 — « TES MÉDAILLES » (maquette « Où tombent tes médailles », validée) : le total de l'année, ce qui domine (rien quand rien ne domine), puis
   // les types, les exercices et les groupes. L'écran LIT `v` (`faits.medaillesDuSommaire`) : aucun compte, aucun mot décidé ici. Il ne s'ouvre pas.
   function blocMedailles(v) {
-    var bloc = coquilleBloc('Tes médailles', 'en ' + v.an, true);
+    var bloc = coquilleBloc('Mes médailles', 'en ' + v.an, true);
     bloc.classList.add('neuf', 'bloc-medailles');
     bloc.setAttribute('data-bloc', 'medailles');
     var n = el('div', 'bloc-ligne bloc-heros');
@@ -2319,7 +2319,7 @@
   // PR 6 des mots : la phrase vide dit la fenêtre qu'elle regarde (6 derniers mois), sans verbe de progression.
   var PHRASE_VIDE = 'Pas assez de séances comparables sur les 6 derniers mois.';
   function blocParcours(v) {
-    var bloc = coquilleBloc('Ton parcours', '', false);
+    var bloc = coquilleBloc('Mon parcours', '', false);
     bloc.classList.add('neuf', 'bloc-parcours');
     bloc.appendChild(el('div', 'bloc-ligne', v.phrase || PHRASE_VIDE));
     bloc.addEventListener('click', v.surChoix);
@@ -2327,17 +2327,17 @@
   }
   // 24/12/2026 — « Ton année en détail » : les écrans de l'année, quand « Ton année » joue un film. `v` : `{ surChoix }`.
   function blocAnneeDetail(v) {
-    var bloc = coquilleBloc('Ton année en détail', '', false);
+    var bloc = coquilleBloc('Mon année en détail', '', false);
     bloc.classList.add('neuf', 'bloc-annee-detail');
-    bloc.appendChild(el('div', 'bloc-ligne', 'Tous tes chiffres, écran par écran.'));
+    bloc.appendChild(el('div', 'bloc-ligne', 'Tous mes chiffres, écran par écran.'));
     bloc.addEventListener('click', v.surChoix);
     return bloc;
   }
   // 95 — « Ton année » (BILANS-V1) : il s'ouvre plein écran.
   function blocAnnee(v) {
-    var bloc = coquilleBloc('Ton année ' + v.an, '', false);
+    var bloc = coquilleBloc('Mon année ' + v.an, '', false);
     bloc.classList.add('neuf', 'bloc-annee');
-    bloc.appendChild(el('div', 'bloc-ligne', 'Ton année' + v.suite + ', en plein écran.'));
+    bloc.appendChild(el('div', 'bloc-ligne', 'Mon année' + v.suite + ', en plein écran.'));
     bloc.addEventListener('click', v.surChoix);
     return bloc;
   }
@@ -2384,7 +2384,7 @@
   // facultative que la personne écrit. Rien ne part avant « Activer » ; `vue.surActiver(slugs, phrase)`.
   function rendreFeuilleWinterArc(cible, vue) {
     vider(cible);
-    teteFeuille(cible, 'Ton Winter Arc', null, 'Choisis 1 à 4 mouvements. Aucun objectif n’est écrit à ta place ; tu peux arrêter quand tu veux, sans trace.');
+    teteFeuille(cible, 'Mon Winter Arc', null, 'Choisis 1 à 4 mouvements. Aucun objectif n’est écrit à ta place ; tu peux arrêter quand tu veux, sans trace.');
     var choisis = vue.coches.slice();
     var liste = el('div', 'retrouver-liste');
     var activer = null;
@@ -2419,7 +2419,7 @@
     });
     cible.appendChild(liste);
     var env = el('label', 'champ-texte');
-    env.appendChild(el('span', '', 'Une phrase à toi (facultatif)'));
+    env.appendChild(el('span', '', 'Ma phrase (facultatif)'));
     var champ = doc.createElement('input');
     champ.type = 'text';
     champ.maxLength = vue.maxPhrase;
@@ -2518,7 +2518,7 @@
     cellules.forEach(function (k) {
       var cel = el('span', 'pc-cell' + (k.meilleur && plusieurs ? ' pc-or' : ''));
       cel.appendChild(el('span', 'pc-mois', M().libelleDePeriode({ genre: 'mois', cle: k.mois, forme: 'pied' }, J)));
-      cel.appendChild(el('span', 'pc-val', ' ' + kg(k.kg) + (k.meilleur && plusieurs ? ' · ton meilleur' : '')));
+      cel.appendChild(el('span', 'pc-val', ' ' + kg(k.kg) + (k.meilleur && plusieurs ? ' · mon meilleur' : '')));
       pied.appendChild(cel);
     });
     return pied;
@@ -2600,7 +2600,7 @@
     var a = vue && vue.analyse;
     // §9.27 quater : peu de recul, mais une carte des gestes de la routine (ou le geste qu'on vient d'y faire) : la section s'ouvre pour elle.
     if (!a || (a.etat === 'peu' && !(a.cartes || []).length && !vue.fait)) return;
-    parent.appendChild(el('div', 'section-t', 'Ta semaine et tes équilibres'));
+    parent.appendChild(el('div', 'section-t', 'Ma semaine et mes équilibres'));
     var section = el('div', 'eq-section');
     section.setAttribute('data-equilibres', a.etat);
     if (a.quand) section.appendChild(el('div', 'eq-quand', a.quand));
@@ -2654,7 +2654,7 @@
     var sexe = S.sexeValide(vue.sexe);
     var carte = el('div', 'carte-mois eq-carte bonhomme');
     carte.setAttribute('data-bonhomme', sexe);
-    carte.appendChild(el('div', 'eq-titre', 'Tes muscles'));
+    carte.appendChild(el('div', 'eq-titre', 'Mes muscles'));
     carte.appendChild(el('div', 'bh-sous', vue.sous || 'Séries de travail'));
 
     var choix = el('div', 'bh-sexe');
@@ -2798,7 +2798,7 @@
     if (!vue) return;
     var k = el('div', 'carte-mois eq-carte forme-semaine');
     k.setAttribute('data-forme-semaine', '1');
-    k.appendChild(el('div', 'eq-titre', 'Ta semaine'));
+    k.appendChild(el('div', 'eq-titre', 'Ma semaine'));
     [vue.renforcement, vue.cardio].forEach(function (x) {
       var l = el('div', 'forme-ligne');
       l.appendChild(el('span', 'forme-libelle', x.libelle));
@@ -2943,7 +2943,7 @@
     var p = vue.parcours;
     var noms = {};
     p.exercices.forEach(function (o) { noms[o.slug] = o.nom; });
-    cible.appendChild(el('h2', 'titre-vue', 'Ton parcours'));
+    cible.appendChild(el('h2', 'titre-vue', 'Mon parcours'));
 
     // La phrase.
     cible.appendChild(el('div', 'pc-phrase', p.phrase || PHRASE_VIDE));
@@ -2970,7 +2970,7 @@
 
     // Les courbes des grands mouvements.
     if (p.courbes.length) {
-      cible.appendChild(el('div', 'section-t', 'Tes grands mouvements'));
+      cible.appendChild(el('div', 'section-t', 'Mes grands mouvements'));
       p.courbes.forEach(function (c) {
         var carte = el('div', 'carte-mois pc-lift');
         var tete = el('div', 'pc-lift-tete');
@@ -3023,7 +3023,7 @@
 
     // Tes équilibres.
     if (p.rapports.length) {
-      cible.appendChild(el('div', 'section-t', 'Tes équilibres'));
+      cible.appendChild(el('div', 'section-t', 'Mes équilibres'));
       // 12 mois = les deux fenêtres ensemble (P ∪ R), dites par leurs dates.
       cible.appendChild(el('p', 'pc-note', 'Tes vraies barres, au même nombre de reps, sur 12 mois' + (p.bornes
         ? ' (' + M().libelleDePeriode({ genre: 'fenetre', debut: p.bornes.P[0], fin: p.bornes.R[1] }, J) + ')' : '') + '.'));
@@ -3077,7 +3077,7 @@
     cible.appendChild(lev);
 
     // Ta phase.
-    cible.appendChild(el('div', 'section-t', 'Ta phase'));
+    cible.appendChild(el('div', 'section-t', 'Ma phase'));
     var phase = el('div', 'carte-mois pc-phase');
     phase.appendChild(el('div', null, vue.phase));
     if (vue.noteDePhase) phase.appendChild(el('p', 'pc-note', vue.noteDePhase));   // 189 : « Tes séries reviennent à ta routine. »
@@ -3088,7 +3088,7 @@
     cible.appendChild(phase);
 
     // Tous tes exercices.
-    cible.appendChild(el('div', 'section-t', 'Tous tes exercices'));
+    cible.appendChild(el('div', 'section-t', 'Tous mes exercices'));
     var tous = el('details', 'pc-tous');
     tous.appendChild(el('summary', null, pluriel(p.exercices.length, 'exercice') + ' · ouvrir'));
     p.exercices.forEach(function (o) {
@@ -6018,6 +6018,10 @@
   function chronoDeTenue(info, vue, iExo, iSerie) {
     var n = el('div', 'tenue' + (info.actif ? ' en-cours' : ''));
     n.setAttribute('data-tenue', '1');
+    if (info.guide) {   // 26/12/2026 — un étirement que l'app sait montrer : le guide des deux côtés à la place du chrono qu'on arrête soi-même
+      n.appendChild(boutonDeFiche('tenue-go', info.guide, function () { vue.surEtirer(iExo, iSerie); }));
+      return n;
+    }
     if (!info.actif) {
       var go = el('button', 'tenue-go', '\u25b6\u00a0Chrono');
       go.type = 'button';
@@ -6536,13 +6540,13 @@
   // vaut tant que le nombre de séries validées ne change pas). Un champ de note en cours d'édition le garde ouvert. Les mots sont ceux de la personne.
   var choixEncadres = {};
   function titreDeNote(note) {
-    return note.mode === 'epinglee' ? 'Ta note pour cet exercice' : 'Ta note du ' + M().jourCourtDeNote(note.jour);
+    return note.mode === 'epinglee' ? 'Ma note pour cet exercice' : 'Ma note du ' + M().jourCourtDeNote(note.jour);
   }
   function ligneTaNote(x, vue) {
     var b = el('button', 'note-exo pleine note-sous-nom ta-note');
     b.type = 'button';
-    b.setAttribute('aria-label', 'Ta note, ' + x.nom + ' : ' + x.note + '. Modifier');
-    b.appendChild(el('span', 'ta-note-mot', 'Ta note'));
+    b.setAttribute('aria-label', 'Ma note, ' + x.nom + ' : ' + x.note + '. Modifier');
+    b.appendChild(el('span', 'ta-note-mot', 'Ma note'));
     b.appendChild(el('span', 'ta-note-texte', x.note));
     if (typeof vue.surNote === 'function') b.addEventListener('click', function () { vue.surNote(x._iExo); });
     return b;
@@ -6555,7 +6559,7 @@
     var choix = choixEncadres[cle];
     var ouvert = edition ? true : (choix && choix.n === faites ? choix.ouvert : (faites === 0 || perso === true));
     var parts = [];
-    if (x.note) parts.push(perso === true ? 'Ta note' : 'Consigne');
+    if (x.note) parts.push(perso === true ? 'Ma note' : 'Consigne');
     if (note) parts.push(titreDeNote(note));
     var n = el('div', 'encadre-exo' + (ouvert ? ' ouvert' : ''));
     n.setAttribute('data-encadre', x.slug || '');
@@ -6613,7 +6617,7 @@
     }
     function editer(depart) {
       vider(boite);
-      boite.appendChild(el('p', 'note-derniere-t', 'Ta note pour cet exercice'));
+      boite.appendChild(el('p', 'note-derniere-t', 'Ma note pour cet exercice'));
       var champ = doc.createElement('textarea');
       champ.rows = 3;
       champ.maxLength = NOTE_MAX;
@@ -6985,9 +6989,9 @@
     var inp = el('input');
     inp.type = 'text';
     inp.maxLength = vue.max;
-    inp.placeholder = 'Ta question\u2026';
+    inp.placeholder = 'Ma question\u2026';
     inp.value = vue.saisie || '';
-    inp.setAttribute('aria-label', 'Ta question');
+    inp.setAttribute('aria-label', 'Ma question');
     inp.autocomplete = 'off';
     inp.addEventListener('input', function () { vue.surSaisie(inp.value); });
     var env = el('button', 'assistant-envoyer', 'Envoyer');
@@ -7077,7 +7081,7 @@
     inp.maxLength = vue.max;
     inp.placeholder = vue.horsLigne ? vue.horsLigne : t.placeholder;
     inp.value = vue.saisie || '';
-    inp.setAttribute('aria-label', 'Ta demande');
+    inp.setAttribute('aria-label', 'Ma demande');
     inp.autocomplete = 'off';
     inp.addEventListener('input', function () { vue.surSaisie(inp.value); });
     var env = el('button', 'principal parler-envoyer', t.envoyer);
@@ -7145,7 +7149,7 @@
       cible.appendChild(b);
     });
     if (vue.choisie) {
-      var retour = el('button', 'discret bloc-large', 'Revenir à celle d\'après tes séances');
+      var retour = el('button', 'discret bloc-large', 'Revenir à celle d\'après mes séances');
       retour.type = 'button';
       retour.addEventListener('click', function () { vue.surChoix(null); });
       cible.appendChild(retour);
@@ -7161,7 +7165,7 @@
   function rendreFeuilleMateriel(cible, vue) {
     vider(cible);
     var m = vue.materiel;
-    cible.appendChild(el('div', 'feuille-t', 'Ton matériel'));
+    cible.appendChild(el('div', 'feuille-t', 'Mon matériel'));
     cible.appendChild(el('div', 'feuille-sous', vue.nom));
     cible.appendChild(el('p', 'feuille-aide', m.question));
     m.options.forEach(function (o) {
@@ -7970,7 +7974,7 @@
     return b;
   }
 
-  // 24/12/2026 — « SÉANCE LIBRE » (maquette validée par Aurélien) : ce que la personne veut du coach. `vue` : { suivante: { nom, surClic } | null, surCoach (ou `null`), surChoisir, surNoter }.
+  // 24/12/2026 — « SÉANCE LIBRE » (maquette validée par Aurélien) : ce que la personne veut du coach. `vue` : { suivante: { nom, surClic } | null, surCoach (ou `null`), surChoisir, surNoter, etirer: { titre, sous, surClic } | null }.
   function rendreFeuilleSeanceLibre(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', 'Séance libre'));
@@ -7983,6 +7987,7 @@
     }
     choixMachinePrise(menu, 'Tu choisis tes exercices', 'Le coach propose seulement les charges.', vue.surChoisir).classList.add('libre-choisir');
     choixMachinePrise(menu, 'Tu notes, le coach se tait', 'Aucun conseil. Tes séries comptent quand même pour tes prochaines charges.', vue.surNoter).classList.add('libre-noter');
+    if (vue.etirer) choixMachinePrise(menu, vue.etirer.titre, vue.etirer.sous, vue.etirer.surClic).classList.add('libre-etirer');
     cible.appendChild(menu);
     return cible;
   }
@@ -8086,6 +8091,97 @@
     entreeMenu(menu, 'Garder en routine', { surClic: vue.surGarder });
     cible.appendChild(menu);
     return piedDeLaProposition(cible, 'Commencer', vue.surCommencer, vue.surRetour);
+  }
+
+  // ── « TU T'ÉTIRES » (26/12/2026, delta 2026-12-26-tu-t-etires.md ; maquette validée par Aurélien) ──
+  // vue = { titre, intro, sansImage (ou `null`), raides: { texte, surClic }, lignes: [{ nom, dose, image, ouvert, surOuvrir, surRetirer }], surRemettre (ou `null`), surCommencer (ou `null`), surRetour }
+  function rendreLesEtirements(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'prop-aide', vue.intro));
+    if (vue.sansImage) cible.appendChild(el('p', 'prop-aide etir-sans', vue.sansImage));
+    cible.appendChild(boutonDeFiche('prop-lien', vue.raides.texte, vue.raides.surClic));
+    vue.lignes.forEach(function (l) {
+      var b = boutonDeFiche('prop-ligne etir-ligne', null, l.surOuvrir), t = el('span');
+      b.setAttribute('aria-expanded', l.ouvert ? 'true' : 'false');
+      b.appendChild(imageDeFiche('etir-vignette', l.image));
+      t.appendChild(el('b', null, l.nom));
+      t.appendChild(el('small', null, l.dose));
+      b.appendChild(t);
+      cible.appendChild(b);
+      if (!l.ouvert) return;
+      var outils = el('div', 'prop-outils'), x = boutonDeFiche('discret', 'Retirer', l.surRetirer);
+      x.setAttribute('aria-label', 'Retirer ' + l.nom);
+      outils.appendChild(x);
+      cible.appendChild(outils);
+    });
+    if (vue.surRemettre) cible.appendChild(boutonDeFiche('prop-lien', 'Remettre les étirements retirés', vue.surRemettre));
+    return piedDeLaProposition(cible, 'Commencer', vue.surCommencer, vue.surRetour);
+  }
+  // Le guide, un étirement à la fois. Avant : { nom, rang, image, consigne, cote, lancer, surLancer, surPasser }.
+  function rendreEtirementAvant(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('p', 'prop-aide', vue.rang));
+    cible.appendChild(imageDeFiche('etir-image', vue.image));
+    cible.appendChild(el('div', 'feuille-t', vue.nom));
+    cible.appendChild(el('p', 'etir-texte', vue.consigne));
+    var c = el('p', 'etir-texte');
+    c.appendChild(el('b', null, vue.cote + ' d’abord'));
+    c.appendChild(document.createTextNode(', comme sur l’image.'));
+    cible.appendChild(c);
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, vue.lancer, { classe: 'principal', surClic: vue.surLancer });
+    entreeMenu(menu, 'Passer', { surClic: vue.surPasser });
+    cible.appendChild(menu);
+    return cible;
+  }
+  // Pendant : lisible de loin, le téléphone est posé par terre. { nom, image, titre, reste, part, ensuite, surArreter } ; `change` : { mot, cote }, plein écran.
+  function rendreEtirementPendant(cible, vue) {
+    vider(cible);
+    if (vue.change) {
+      var plein = el('div', 'etir-change');
+      plein.setAttribute('role', 'alert');
+      plein.appendChild(el('b', null, vue.change.mot));
+      plein.appendChild(el('span', null, vue.change.cote));
+      cible.appendChild(plein);
+      return cible;
+    }
+    cible.appendChild(el('div', 'feuille-t', vue.nom));
+    cible.appendChild(imageDeFiche('etir-image moitie', vue.image));
+    var t = el('p', 'etir-cote', vue.titre);
+    t.setAttribute('role', 'status');
+    cible.appendChild(t);
+    var n = el('div', 'etir-reste num'), j = el('div', 'etir-jauge');
+    n.setAttribute('role', 'timer');
+    j.appendChild(el('i'));
+    cible.appendChild(n);
+    cible.appendChild(j);
+    cible.appendChild(el('p', 'prop-aide etir-ensuite', vue.ensuite));
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, 'Arrêter', { surClic: vue.surArreter });
+    cible.appendChild(menu);
+    return majEtirement(cible, vue);
+  }
+  // Le tic : le chiffre et la jauge, sans redessiner.
+  function majEtirement(cible, vue) {
+    var n = cible.querySelector('.etir-reste'), i = cible.querySelector('.etir-jauge i');
+    if (!n || !i) return cible;
+    if (n.textContent !== String(vue.reste)) n.textContent = String(vue.reste);
+    i.style.width = Math.round(vue.part * 1000) / 10 + '%';
+    return cible;
+  }
+  // La fin : { titre, lignes: [{ nom, dose }], phrase, surFermer }.
+  function rendreEtirementsFinis(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    vue.lignes.forEach(function (l) {
+      var d = el('div', 'copie-ligne');
+      d.appendChild(el('b', null, l.nom));
+      d.appendChild(el('span', 'copie-visee', l.dose));
+      cible.appendChild(d);
+    });
+    cible.appendChild(el('p', 'prop-aide prop-fait', vue.phrase));
+    return cible;
   }
 
   // En haut d'une séance où le coach se tait : le fait, et le geste pour le remettre. `vue` : { surRemettre } | null ; `surRemettre`
@@ -8941,7 +9037,7 @@
     }
     if (vue.etape === 'prete') {
       var r = el('div', 'video-ligne');
-      r.appendChild(lecteurVideo(vue.url + '#t=0.1', 'Aperçu de ta vidéo'));
+      r.appendChild(lecteurVideo(vue.url + '#t=0.1', 'Aperçu de ma vidéo'));
       r.appendChild(el('span', null, vue.resume));
       r.appendChild(boutonFeuille('Retirer', 's-b3', vue.surRetirer));
       bloc.appendChild(r);
@@ -8959,7 +9055,7 @@
       return bloc;
     }
     if (vue.etape === 'choix') {
-      var film = lecteurVideo(vue.url, 'Ta vidéo, à la position du curseur');
+      var film = lecteurVideo(vue.url, 'Ma vidéo, à la position du curseur');
       film.preload = 'auto';
       film.addEventListener('loadedmetadata', function () { if (vue.duree) film.currentTime = vue.debut; else vue.surDuree(film.duration); });
       film.addEventListener('error', vue.surIllisible);
@@ -9091,7 +9187,7 @@
     // 25/11/2026 (lot 3, changement 1) — LE RÉCAP COURT, AVANT « TERMINER » : les quatre chiffres, les records, ce que le coach avait
     // visé (la phrase et les paris ratés), « Détail » replié. Le même corps que le récap d'après (`recapCorps`), lu sur
     // `faits.recapDeLaSeance` : aucun calcul ici. Absent (`vue.recap` nul) : la feuille est celle d'avant.
-    if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre }, { accord: false });
+    if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre, premiersGains: vue.premiersGains }, { accord: false });
 
     // ECRAN §7 septies.4 (prompt 131, maquette mesures-cardio écran 6) — UNE donnée facultative restée vide : sa
     // phrase, la série, la case. Rien d'obligatoire : laissée vide, « Terminer » ne demande rien de plus.
@@ -9259,7 +9355,7 @@
   function rendreChoixDeSalle(cible, vue) {
     enGardantLaSaisie(cible, function () {
       vider(cible);
-      enteteDeSalle(cible, 'Ta salle', vue.surRetour, vue.message);
+      enteteDeSalle(cible, 'Ma salle', vue.surRetour, vue.message);
       var q = el('input', 'salle-recherche');
       q.type = 'search';
       q.id = 'salle-recherche';
@@ -9400,23 +9496,8 @@
     }
     if (r.pesee_loin) cible.appendChild(el('p', 'recap-comp', M().phraseDeLaPesee(r.pesee_loin)));
     if (o && o.accord) placeDuPouls(cible, vue.surPlacePouls);
-    // La séance d'après, dite à un débutant (`THFichesMachines.phraseDeLaSuite`) : jamais sur un partage.
-    if (o && o.accord && vue.suite) cible.appendChild(el('p', 'recap-comp recap-suite', vue.suite));
-    // La phrase des premiers gains (Profil.phraseDesPremiersGains) : le récap d'une première séance de débutant seulement, jamais sur un partage.
-    if (o && o.accord && vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
-
-    // T03 Q54 A — « Le jeu est allumé. » : une ligne et deux gestes, au premier récap seulement (`vue.jeuAllume`, posé par l'app).
-    if (o && o.accord && vue.jeuAllume) {
-      var bj0 = el('div', 'recap-jeu-allume');
-      bj0.appendChild(el('p', 'recap-comp', 'Le jeu est allumé : tes séances te font monter de niveau. Il se change dans le Profil.'));
-      [['Garder', vue.jeuAllume.surGarder], ['L’éteindre', vue.jeuAllume.surEteindre]].forEach(function (x) {
-        var bt = el('button', 'discret', x[0]);
-        bt.type = 'button';
-        bt.addEventListener('click', x[1]);
-        bj0.appendChild(bt);
-      });
-      cible.appendChild(bj0);
-    }
+    // La phrase des premiers gains (Profil.phraseDesPremiersGains) : seul l'écran « Terminer » la donne (`vue.premiersGains`), jamais le récap ni un partage.
+    if (vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 
     // 250 (L9) — « LIRE MES NOTES » : l'accord (une seule fois), puis le bloc « Dans tes notes ». Ce rendu ne calcule rien et n'écrit rien :
     // `vue.accord` et `vue.notes` viennent de `app.js`, les phrases de `notes-ia.js`. Absents, il n'y a RIEN (ni titre, ni bloc vide).
@@ -9525,7 +9606,7 @@
     }
     if (r.note) {
       dit.push('note');
-      groupe('Ta note', null, detail);
+      groupe('Ma note', null, detail);
       detail.appendChild(el('p', 'recap-note', r.note));
     }
     if (!dit.length && r.phraseVolume) dit.push('comparaison');
@@ -9822,7 +9903,7 @@
     });
     var champ = el('textarea', 'retour-texte'); champ.id = 'retour-texte'; champ.maxLength = vue.longueurMax || 2000;
     champ.placeholder = P.placeholder; champ.value = vue.texte || '';
-    champ.setAttribute('aria-label', 'Ton message à l’équipe');
+    champ.setAttribute('aria-label', 'Mon message à l’équipe');
     champ.setAttribute('data-garde', '');   // le brouillon du message reste sur le téléphone (`THRetours`)
     var env = el('button', 's-btn s-b1 s-principal', P.envoyer); env.type = 'button'; env.id = 'retour-envoyer';
     // « Envoyer » suit ce qui est tapé : la feuille n'est pas redessinée à chaque lettre (le clavier se fermerait).
@@ -9886,7 +9967,7 @@
     if (!vue || !vue.groupes || !vue.groupes.length) { cible.hidden = true; return cible; }
     cible.hidden = false;
     var c = el('div', 'carte-manque');
-    c.appendChild(el('p', 'manque-titre', 'Ce qui manque à tes séances'));
+    c.appendChild(el('p', 'manque-titre', 'Ce qui manque à mes séances'));
     c.appendChild(el('p', 'manque-phrase', vue.phrase || ''));
     vue.groupes.forEach(function (g) {
       var bloc = el('div', 'manque-groupe');
@@ -10163,7 +10244,7 @@
     var p = v.priorite && !v.reorganiser ? v.priorite(dossier) : null;
     if (!p) return;
     var t = el('span');
-    t.appendChild(doc.createTextNode('Ta priorité\u00a0: '));
+    t.appendChild(doc.createTextNode('Ma priorité\u00a0: '));
     t.appendChild(el('b', null, p.nom));
     t.appendChild(doc.createTextNode(', ' + p.etape));
     cible.appendChild(ligneDuCoach(t, p.surOuvrir));
@@ -10391,7 +10472,7 @@
   // reviennent » : à côté de « Créer une routine » quand la bibliothèque est vide ;
   // sinon, dans le « ＋ » de l'en-tête. Elle ouvre la feuille « Tes séances qui reviennent ».
   function ligneRetrouver(v) {
-    var b = el('button', 'discret bloc-large retrouver-seances', 'Retrouver tes séances qui reviennent');
+    var b = el('button', 'discret bloc-large retrouver-seances', 'Retrouver mes séances qui reviennent');
     b.type = 'button';
     b.addEventListener('click', function () { v.surRetrouver(); });
     return b;
@@ -10723,7 +10804,7 @@
     var barres = h.barres || [];
     if (barres.length || h.ratio || h.peu_travailles) {
       var hist = el('section', 'rl-bloc rl-historique');
-      hist.appendChild(el('h2', 'rl-h2', 'Ton historique'));
+      hist.appendChild(el('h2', 'rl-h2', 'Mon historique'));
       if (v.fait && v.fait.section === 'historique') hist.appendChild(el('p', 'rl-fait', v.fait.texte));
       barres.forEach(function (b) {
         var l = el('div', 'rl-barre');
@@ -10768,7 +10849,7 @@
     }
 
     var semaine = el('section', 'rl-bloc rl-semaine');
-    semaine.appendChild(el('h2', 'rl-h2', 'Ta semaine'));
+    semaine.appendChild(el('h2', 'rl-h2', 'Ma semaine'));
     if (v.fait && v.fait.section === 'semaine') semaine.appendChild(el('p', 'rl-fait', v.fait.texte));
     if ((sem.verifs || []).length) {
       var ok = el('ul', 'rl-ok');
@@ -11268,6 +11349,7 @@
       bp.addEventListener('click', function () { vue.surPremiere(); });
       carte.appendChild(bp);
     }
+    if (vue.revient) carte.appendChild(el('p', 'prochaine-revient', vue.revient));   // 26/12/2026 — ce qui revient, dit à un débutant (`THFichesMachines.phraseDeCeQuiRevient`)
     cible.appendChild(carte);
     return cible;
   }
@@ -11420,7 +11502,7 @@
     if (!vue || !vue.carte) { cible.hidden = true; return cible; }
     cible.hidden = false;
     var carte = el('div', 'niveau-carte niveau-import');
-    carte.appendChild(el('div', 'prochaine-eti niveau-surtitre', 'Ton niveau'));
+    carte.appendChild(el('div', 'prochaine-eti niveau-surtitre', 'Mon niveau'));
     carte.appendChild(el('div', 'niveau-titre', vue.carte.titre));
     carte.appendChild(el('p', 'niveau-fait', vue.carte.fait));
     if (vue.reponse) {
@@ -12382,7 +12464,7 @@
   // Ce qu'une réponse change dans le programme, sous la réponse touchée (le but).
   function detailDOption(texte) {
     var d = el('span', 'opt-detail');
-    d.appendChild(el('span', 'opt-detail-t', 'Dans ton programme'));
+    d.appendChild(el('span', 'opt-detail-t', 'Dans mon programme'));
     d.appendChild(el('span', '', texte));
     return d;
   }
@@ -12880,7 +12962,7 @@
     var P = racine.THProfil, M = racine.THModele;
     var carte = el('div', 'el-carte ha-carte');
     carte.dataset.reglage = 'halteres';
-    carte.appendChild(el('div', 'choix-groupe salle-titre', 'Les haltères de ta salle'));
+    carte.appendChild(el('div', 'choix-groupe salle-titre', 'Les haltères de ma salle'));
     carte.appendChild(el('p', 'feuille-aide', P.PHRASE_HALTERES_DE_SALLE));
     var modeles = el('div', 'q-puces');
     var courant = P.modeleDeSalleDe(b);
@@ -13135,7 +13217,7 @@
         corps.appendChild(el('div', 'el-ordre')).appendChild(el('span', '', 'le plus fort'));
       } else {
         var lab = el('label', 'champ-texte');
-        lab.appendChild(el('span', '', 'Le poids de ton aide, en kg (plusieurs : 10, 20, 35)'));
+        lab.appendChild(el('span', '', 'Le poids de mon aide, en kg (plusieurs : 10, 20, 35)'));
         champKg = doc.createElement('input');
         champKg.type = 'text';
         champKg.inputMode = 'decimal';
@@ -13313,7 +13395,7 @@
     cible.appendChild(barre);
     // 17/12/2026 — « Dans ton bilan » : ce que la personne passe dans « Ton année » (rien par défaut). Une entrée discrète, jamais une carte.
     if (surBilan) {
-      var bb = el('button', 'carnet-bilan', 'Dans ton bilan');
+      var bb = el('button', 'carnet-bilan', 'Dans mon bilan');
       bb.type = 'button';
       bb.addEventListener('click', surBilan);
       cible.appendChild(bb);
@@ -13340,7 +13422,7 @@
   // surAnnuler }`. Elle dit ce que chaque case ajoute ; elle ne juge rien.
   function rendreFeuilleBilanCorps(cible, vue) {
     vider(cible);
-    teteFeuille(cible, 'Dans ton bilan', null, 'Choisis ce qui passe dans « Ton année ». Rien n’y passe tant que tu ne l’as pas choisi.');
+    teteFeuille(cible, 'Dans mon bilan', null, 'Choisis ce qui passe dans « Mon année ». Rien n’y passe tant que tu ne l’as pas choisi.');
     var etat = { poids: !!vue.poids, mensurations: !!vue.mensurations };
     var liste = el('div', 'bilan-cases');
     [{ cle: 'poids', titre: 'Poids', sous: 'La courbe de tes moyennes, mois par mois.' },
@@ -14365,7 +14447,7 @@
     if (!cible) return;
     vider(cible);
     cible.appendChild(enteteJeu('Titres', 'un seul à la fois'));
-    var ba = blocJeu('Ce que tes amis lisent', 'in-amis');
+    var ba = blocJeu('Ce que mes amis lisent', 'in-amis');
     ba.appendChild(rangInsolite(hexInsolite('or', String(vue.niveau), 'in-70'), null, vue.pseudo, vue.ligne));
     cible.appendChild(ba);
 
@@ -14402,7 +14484,7 @@
     cible.appendChild(bt);
     if (vue.surMedailles) {
       var bp = blocJeu(null, 'j-portes');
-      bp.appendChild(porteJeu('Où tombent tes médailles', '', vue.surMedailles, 'jeu-porte-medailles'));
+      bp.appendChild(porteJeu('Où tombent mes médailles', '', vue.surMedailles, 'jeu-porte-medailles'));
       cible.appendChild(bp);
     }
   }
@@ -14780,7 +14862,7 @@
     champ.id = 'commentaire-texte';
     champ.rows = 2;
     champ.maxLength = vue.texteMax || 280;
-    champ.placeholder = vue.reponseA ? 'Ta réponse' : 'Un mot sur cette séance';
+    champ.placeholder = vue.reponseA ? 'Ma réponse' : 'Un mot sur cette séance';
     champ.setAttribute('aria-label', 'Écrire un commentaire');
     barre.appendChild(champ);
     var envoi = boutonSocial('Envoyer', 's-b1 s-comm-envoyer', function () {
@@ -15348,7 +15430,7 @@
       });
       cible.appendChild(m);
       var rg = el('div', 's-carte s-rangs');
-      rg.appendChild(el('b', null, 'Ton rang'));
+      rg.appendChild(el('b', null, 'Mon rang'));
       rg.appendChild(el('p', 's-gris s-cache', 'Un nom que tu choisis. Il ne donne aucun pouvoir, et tu le changes quand tu veux.'));
       var pr2 = el('div', 's-choix');
       vue.rangs.forEach(function (r) { pr2.appendChild(puceSocial(r.mot || r.rang, r.actif, r.sur, { 'data-rang': r.rang })); });
@@ -15889,7 +15971,7 @@
       dt.appendChild(el('small', null, 't’invite à t’entraîner ensemble'));
       d.appendChild(dt);
       cible.appendChild(d);
-      cible.appendChild(el('p', 's-gris g-titre-s', 'Ta séance'));
+      cible.appendChild(el('p', 's-gris g-titre-s', 'Ma séance'));
       vue.choix.forEach(function (x) {
         var b = el('button', 's-carte g-option');
         b.type = 'button';
@@ -16051,7 +16133,8 @@
     majDureeBandeau: majDureeBandeau,
     majEnvoiBandeau: majEnvoiBandeau,
     libelleDuree: libelleDuree,
-    majTenue: majTenue,
+    majTenue: majTenue, rendreLesEtirements: rendreLesEtirements, rendreEtirementAvant: rendreEtirementAvant, rendreEtirementPendant: rendreEtirementPendant,
+    majEtirement: majEtirement, rendreEtirementsFinis: rendreEtirementsFinis,
     rendreBlocsSeance: rendreBlocsSeance, carteDeMobilite: carteDeMobilite,
     majConstat: majConstat,
     demanderReps: demanderReps,

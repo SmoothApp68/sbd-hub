@@ -1,0 +1,5 @@
+# Les exercices que le coach propose d'office
+
+**UNE source** (26/12/2026, `v2-atelier/specs/deltas/2026-12-26-exercices-selon-le-profil.md`) : partout où le COACH choisit un exercice, `Modele.pasDOffice` dit s'il peut
+le mettre d'office (propriétés de l'exercice × `Profil.quiPourLeCoach`), et `Modele.RELAIS` ce qui prend sa place. Jamais une liste par type de personne ailleurs, jamais un exercice
+caché : une liste que la personne ouvre montre tout. Déjà fait, choisi ou déclaré : passe toujours. Test : `tests/unit/v2-exercices-selon-le-profil.test.js`.

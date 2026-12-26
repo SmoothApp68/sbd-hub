@@ -194,7 +194,7 @@
   }
   function motsDuReglage(slug) {
     var f = ficheDe(slug);
-    return { invite: 'Note ton réglage' + (f && f.note ? ' (' + f.note + ')' : ''), titre: 'Ton réglage',
+    return { invite: 'Noter mon réglage' + (f && f.note ? ' (' + f.note + ')' : ''), titre: 'Mon réglage',
       aide: 'Tel qu’il est écrit sur la machine, par exemple « cran 4 ». Tu le retrouves ici à chaque fois.' };
   }
 
@@ -240,6 +240,11 @@
     rowing_inverse: 'Sous une barre basse, tu tires ta poitrine vers elle.',
     traction_negative: 'Tu pars du haut de la barre et tu descends lentement.',
     dips_negatif: 'Entre deux barres, tu pars du haut et tu descends lentement.',
+    developpe_militaire_haltere: 'Debout, tu pousses deux haltères au-dessus de ta tête.',
+    fente_arriere: 'Tu recules un pied, tu plies les jambes et tu reviens.',
+    tractions_elastique: 'Un élastique te porte en partie : tu montes le menton au-dessus de la barre.',
+    dips_torse_assiste: 'Une machine te porte en partie : entre deux barres, tu descends et tu remontes.',
+    dips_torse_elastique: 'Entre deux barres, un élastique sous les genoux t’aide à remonter.',
     split_squat_bulgare_poids_du_corps: 'Un pied derrière toi sur un banc, tu plies la jambe de devant.',
     split_squat_bulgare: 'Un pied derrière toi sur un banc, un haltère dans chaque main, tu plies la jambe de devant.',
     developpe_couche_haltere: 'Sur un banc, tu pousses deux haltères au-dessus de ta poitrine.',
@@ -266,7 +271,7 @@
     l_sit_pieds_sol: 'Au sol, jambes tendues, tu pousses sur les mains pour décoller les fesses. Les talons restent posés.'
   };
   function gesteEnMots(slug) { return possede(GESTES, slug) ? GESTES[slug] : null; }
-  var LIEN_PREMIERE = 'Ta première séance, comment ça se passe';
+  var LIEN_PREMIERE = 'Ma première séance, comment ça se passe';
   // Au-delà de ce nombre d'exercices, on dit qu'on peut s'arrêter là : une convention, pas une règle prouvée. En dessous, on dit seulement que rien n'est perdu.
   var ASSEZ_POUR_UNE_PREMIERE = 4;
   // `o` : { debutant, enSalle, dejaVenu (au moins une séance dans l'historique), duree (la phrase de la carte, ou `null`), exercices: [{ slug, nom }] }. `null` : rien à montrer.
@@ -275,39 +280,29 @@
     if (!ex.length || o.debutant !== true || o.enSalle !== true || o.dejaVenu !== false) return null;
     var machines = ex.some(function (e) { return ficheDe(e.slug) !== null; });
     return {
-      lien: LIEN_PREMIERE, titre: 'Ta première séance', duree: o.duree ? o.duree + ', sans compter le vestiaire ni la marche.' : null,
+      lien: LIEN_PREMIERE, titre: 'Ma première séance', duree: o.duree ? o.duree + ', sans compter le vestiaire ni la marche.' : null,
       blocs: [
         { titre: 'Dans ton sac', texte: 'Tenue de sport, baskets propres, serviette, cadenas, gourde.' },
         { titre: 'En arrivant', texte: 'Vestiaire, puis 5 minutes de marche sur un tapis, le temps de repérer ' + (machines ? 'tes machines.' : 'les lieux.') }
       ],
-      titreExercices: 'Tes exercices',
+      titreExercices: 'Mes exercices',
       exercices: ex.map(function (e) { return { slug: e.slug, nom: e.nom, image: imageDe(e.slug), geste: gesteEnMots(e.slug) }; }),
       fin: ex.length > ASSEZ_POUR_UNE_PREMIERE ? 'Tu peux t’arrêter après ' + racine.THModele.enLettres(ASSEZ_POUR_UNE_PREMIERE) + ' exercices : touche «\u00a0Terminer\u00a0», ce que tu as fait est gardé.' : 'Tu peux t’arrêter avant la fin : touche «\u00a0Terminer\u00a0», ce que tu as fait est gardé.'
     };
   }
 
-  // 26/12/2026 — LA FIN D'UNE SÉANCE DE DÉBUTANT (specs/deltas/2026-12-26-la-suite-en-fin-de-seance.md) : ce qui revient dans la séance d'après, ou ce qu'elle a de neuf. Un fait et la suite.
-  // Elle se tait d'elle-même : seulement tant que la séance d'après n'a jamais été faite. Rien n'y compte ce qui a été sauté ou remplacé : un exercice pas fait n'est jamais nommé.
-  // `o` : { debutant, sansCoach (le coach se tait), suivante: { nom, dejaFaite, exercices: [{ slug, nom, neuf }] } ou `null`, faits: [les exercices faits aujourd'hui], notes: [ceux qui ont
-  // un réglage noté] }. `null` : rien à dire.
-  var REVIENNENT_DITS = 3;
-  function phraseDeLaSuite(o) {
-    var s = o && o.suivante;
-    if (!s || !s.nom || !(s.exercices || []).length || s.dejaFaite || o.debutant !== true || o.sansCoach) return null;
-    var M = racine.THModele, faits = o.faits || [], notes = o.notes || [];
-    var reviennent = s.exercices.filter(function (e) { return faits.indexOf(e.slug) >= 0; })
-      .filter(function (e, i, l) { return l.findIndex(function (x) { return x.nom === e.nom; }) === i; });
-    if (!reviennent.length) {
-      var neufs = s.exercices.filter(function (e) { return e.neuf; }).length, compte = M.enLettres(neufs);
-      return 'Prochaine séance : ' + s.nom + '.' + (neufs ? ' ' + compte.charAt(0).toUpperCase() + compte.slice(1) + (neufs > 1 ? ' exercices nouveaux.' : ' exercice nouveau.') : '');
-    }
-    var dits = reviennent.slice(0, REVIENNENT_DITS).map(function (e) { return e.nom; }), autres = reviennent.length - dits.length;
-    if (autres > 0) dits.push(M.enLettres(autres) + (autres > 1 ? ' autres' : ' autre'));
-    return M.enumerer(dits) + (reviennent.length > 1 ? ' reviennent' : ' revient') + ' dans ' + s.nom + (reviennent.some(function (e) { return notes.indexOf(e.slug) >= 0; }) ? ', avec tes notes.' : '.');
+  // 26/12/2026 — CE QUI REVIENT DANS LA SÉANCE D'AUJOURD'HUI, dit à un débutant sous « Démarrer » (specs/deltas/2026-12-26-recap-souvenir.md) : seulement tant que cette séance n'a jamais
+  // été faite, et seulement si quelque chose revient. Des nombres, pas des noms : ils font le total de la carte. « Déjà fait » n'est pas dit : ça se lirait comme l'avancement du jour.
+  // `o` : { debutant, sansCoach (le coach se tait), dejaFaite (cette séance), exercices: [déjà fait ou non, un par ligne] }. `null` : rien à dire.
+  function phraseDeCeQuiRevient(o) {
+    var tous = (o && o.exercices) || [], reviennent = tous.filter(Boolean).length, nouveaux = tous.length - reviennent;
+    if (!reviennent || o.dejaFaite || o.debutant !== true || o.sansCoach) return null;
+    if (!nouveaux && reviennent > 1) return 'Tous les exercices reviennent.';
+    return reviennent + (reviennent > 1 ? ' exercices reviennent' : ' exercice revient') + (nouveaux ? ', ' + nouveaux + (nouveaux > 1 ? ' sont nouveaux' : ' est nouveau') : '') + '.';
   }
 
   var api = {
-    phraseDeLaSuite: phraseDeLaSuite, premiereSeance: premiereSeance, GESTES: GESTES, ASSEZ_POUR_UNE_PREMIERE: ASSEZ_POUR_UNE_PREMIERE,
+    phraseDeCeQuiRevient: phraseDeCeQuiRevient, premiereSeance: premiereSeance, GESTES: GESTES, ASSEZ_POUR_UNE_PREMIERE: ASSEZ_POUR_UNE_PREMIERE,
     AIDE: AIDE, REGLAGE_MAX: REGLAGE_MAX, FICHES: FICHES,
     aLaPlace: aLaPlace, memesMachines: memesMachines, sorties: sorties, motsDuProgramme: motsDuProgramme, gesteEnMots: gesteEnMots, NE_VA_PAS: NE_VA_PAS, A_LA_PLACE: A_LA_PLACE,
     ficheDe: ficheDe, choixDuModele: choixDuModele, plusieursModeles: plusieursModeles, piedsDe: piedsDe, imageDe: imageDe, etapesDe: etapesDe, etat: etat, exerciceQuiAttend: exerciceQuiAttend,

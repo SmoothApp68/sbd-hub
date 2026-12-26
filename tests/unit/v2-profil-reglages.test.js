@@ -146,22 +146,22 @@ describe('« Voir comme les autres me voient »', () => {
   test('lit les règles du social : l\'inconnu ne voit ni le fil ni le détail, l\'abonné le fil, le mutuel le détail', () => {
     const a = Profil.apercuDeMonProfil({ comptePrive: true, jeu: true }, Social);
     const voit = (cle) => a.cercles.filter((c) => c.cle === cle)[0].voit;
-    expect(voit('inconnu')).toEqual(['Ton pseudo et ton blason']);   // 23/12/2026 : le niveau ne part plus à un inconnu (v2_167)
-    expect(voit('suivi')).toEqual(expect.arrayContaining(['Le fil de tes séances : titre, date, records avec leur charge, tonnage', 'Ton calendrier : les jours, un résumé au toucher']));
+    expect(voit('inconnu')).toEqual(['Mon pseudo et mon blason']);   // 23/12/2026 : le niveau ne part plus à un inconnu (v2_167)
+    expect(voit('suivi')).toEqual(expect.arrayContaining(['Le fil de mes séances : titre, date, records avec leur charge, tonnage', 'Mon calendrier : les jours, un résumé au toucher']));
     expect(voit('suivi').join('|')).not.toContain('Le détail');
-    expect(voit('mutuel').join('|')).toContain('Le détail de tes séances');
+    expect(voit('mutuel').join('|')).toContain('Le détail de mes séances');
     expect(a.phraseCompte).toContain('Compte privé');
     expect(a.jamais.join('|')).toContain('poids');
   });
   test('jeu éteint : le niveau n\'est plus cité ; compte ouvert : la phrase change', () => {
     const a = Profil.apercuDeMonProfil({ comptePrive: false, jeu: false }, Social);
-    expect(a.cercles[0].voit).toEqual(['Ton pseudo et ton blason',
-      'Tes séances partagées, dans Découvrir : le titre, la légende, la date, la durée et le nombre d’exercices']);
+    expect(a.cercles[0].voit).toEqual(['Mon pseudo et mon blason',
+      'Mes séances partagées, dans Découvrir : le titre, la légende, la date, la durée et le nombre d’exercices']);
     expect(a.phraseCompte).toContain('Compte ouvert');
     // Le réglage que lit Découvrir, en entier ; un compte privé n'y est pas.
     const inconnu = (o) => Profil.apercuDeMonProfil(Object.assign({ comptePrive: false, jeu: false }, o), Social).cercles[0].voit;
     expect(inconnu({ apercuInconnus: 'charge' })[1]).toMatch(/nombre d’exercices ; la liste de tes exercices, dans l’ordre ; ta charge la plus lourde/);
-    expect(inconnu({ comptePrive: true, apercuInconnus: 'charge' })).toEqual(['Ton pseudo et ton blason']);
+    expect(inconnu({ comptePrive: true, apercuInconnus: 'charge' })).toEqual(['Mon pseudo et mon blason']);
   });
   test('la feuille : des blocs « Visible par » puis « Privé », en lecture seule (aucun bouton)', () => {
     const cible = document.createElement('div');

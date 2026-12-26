@@ -1237,6 +1237,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .fiche-machine .fiche-ne-va-pas{min-height:44px;padding:0 2px;border:none;background:none;color:var(--texte-2);font:inherit;font-size:13px;text-align:left;text-decoration:underline;text-underline-offset:3px}
 /* 25/12/2026 — « Ta première séance, comment ça se passe ». */
 .prochaine-premiere{display:block;width:100%;min-height:44px;margin-top:var(--e2);padding:0;border:none;background:none;color:var(--texte-2);font:inherit;font-size:14px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.prochaine-revient{margin:var(--e3) 0 0;color:var(--texte-2);font-size:14px;line-height:1.4}
 .premiere-texte{margin:0 0 var(--e3);font-size:14px;line-height:1.45;color:var(--texte)}
 .premiere-exos{list-style:none;margin:0 0 var(--e3);padding:0}
 .premiere-exo{display:flex;align-items:center;gap:10px;padding:4px 0}
@@ -1853,6 +1854,25 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .prop-ligne small{display:block;color:var(--texte-2);font-size:12px;font-weight:400}
 .prop-outils{display:flex;gap:var(--e2);padding:var(--e2) 0;border-bottom:1px solid var(--trait)}
 .prop-outils .discret{flex:1;min-height:44px;margin:0}
+/* 26/12/2026 — « Tu t'étires » : la liste, puis le guide, lisible de loin (le téléphone est posé par terre). */
+.seance-libre .libre-etirer{margin-top:var(--e4)}
+.etir-sans{margin-top:var(--e2)}
+.etir-ligne{display:flex;align-items:center;gap:var(--e3);min-height:72px;padding:var(--e2) 0;font-size:15px}
+.etir-ligne small{font-size:13px;margin-top:2px}
+.etir-vignette,.etir-image{object-fit:contain;filter:brightness(1.7)}
+.etir-vignette{flex:none;width:72px;height:60px}
+.etir-image{display:block;width:100%;max-height:44vh;margin:0 auto var(--e3)}
+.etir-image.moitie{width:50%;max-height:24vh}
+.etir-texte{margin:var(--e2) 0 0;font-size:16px;line-height:1.4;color:var(--texte)}
+.etir-cote{margin:0;text-align:center;font-size:30px;font-weight:700;line-height:1.1;color:var(--texte)}
+.etir-reste{text-align:center;font-size:min(170px,46vw);font-weight:700;line-height:1;color:var(--texte)}
+.etir-jauge{height:6px;margin:var(--e3) 0;border-radius:3px;overflow:hidden;background:var(--panneau-2)}
+.etir-jauge i{display:block;height:100%;width:0;background:var(--accent)}
+.etir-ensuite{text-align:center;font-size:15px}
+.etir-change{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--e4);padding:var(--e4);
+  text-align:center;background:var(--accent);color:var(--sur-accent)}
+.etir-change b{font-size:60px;line-height:1.05}
+.etir-change span{font-size:22px;font-weight:600}
 .coach-se-tait:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin:0 0 var(--e2);font-size:13px;color:var(--texte-2)}
 .coach-se-tait .discret{min-height:44px;width:auto;margin:0;flex:0 0 auto}
 
@@ -3057,8 +3077,6 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 /* La phrase se rapproche des quatre chiffres QUE si elle les suit : dans « Détail » elle ouvre le bloc, une marge négative
    la faisait passer sous la bordure du bouton (19/12, signalé par Aurélien). */
 .recap-tuiles + .recap-comp:not(.detail-comp){margin-top:-8px}
-.recap-suite{color:var(--texte)}
-.recap-tuiles + .recap-comp.recap-suite{margin-top:0}
 .recap-groupe{font:600 12px var(--pile-c);text-transform:uppercase;letter-spacing:1.2px;color:var(--texte-3);
   margin:16px 0 6px;display:flex;gap:6px;align-items:center}
 .recap-point{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -4039,7 +4057,7 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
 .proposition-exercice.chauffes-auto button{min-height:44px}
 
 /* 250 (L9) — « Lire mes notes » : l'accord et le bloc « Dans tes notes » du récap. Même liseré (ambre) pour toutes les lignes, la douleur comprise. */
-.recap-accord,.recap-notes,.recap-jeu-allume{margin:0 0 14px}
+.recap-accord,.recap-notes{margin:0 0 14px}
 .nia-accord{background:var(--panneau-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .nia-titre{font-size:18px;font-weight:600;margin:0}
 .nia-liste{margin:0;padding-left:18px;color:var(--texte-2);font-size:14px}

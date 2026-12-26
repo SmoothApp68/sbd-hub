@@ -7,14 +7,16 @@
 //   · `echange(...)`    : quel exercice sort, dans quelle séance, et la ligne qui le remplace ;
 //   · `enCours(...)`, `compte(...)`, `bilan(...)` : l'essai, LU dans les réponses, les routines et les séances ;
 //   · les mots.
-// `app.js` donne les faits et écrit ; l'état vit dans `cartes_semaine.pistes[barre]`.
+// `app.js` donne les faits et écrit ; la réponse vit dans `cartes_semaine.pistes[barre]`, l'échange dans le journal des séances (`journal-seances.js`, `qui(barre)`).
 (function (racine) {
   'use strict';
 
   function Modele() { return racine.THModele; }
   function Moteur() { return racine.THMoteur; }
+  function Journal() { return racine.THJournalSeances; }
 
   var CLE = 'pistes';
+  function qui(barre) { return 'piste:' + barre; }
   // Six semaines d'entraînement : convention (les coachs lus vont de 4 à 8), aucune étude ne la fixe.
   var SEMAINES = 6;
   var COACHS = 'coachs', NOUS = 'nous';
@@ -40,7 +42,7 @@
       choix('sol', 'Au décollage', 'ça lâche au décollage', 'souleve_de_terre_deficit_barre', 'soulevé en déficit', 'le', 'Comme ton soulevé, mais les pieds sur une cale de 3 à 5 cm.', COACHS),
       choix('genoux', 'Aux genoux', 'ça lâche aux genoux', 'souleve_de_terre_avec_pause', 'soulevé avec pause', 'le', 'Comme ton soulevé, mais tu arrêtes la barre un instant sous les genoux.', COACHS),
       choix('verrouillage', 'En haut', 'ça lâche en haut', 'souleve_de_terre_avec_pause', 'soulevé avec pause', 'le', 'Comme ton soulevé, mais tu arrêtes la barre un instant sous les genoux.', COACHS),
-Object.freeze({ cle: 'prise', libelle: 'C’est la prise', dit: 'c’est la prise qui lâche', vers: null,
+      Object.freeze({ cle: 'prise', libelle: 'C’est la prise', dit: 'c’est la prise qui lâche', vers: null,
         conseil: 'Sur tes séries lourdes\u00a0: de la craie, une main dans chaque sens, et tiens la dernière rep 5 à 10 secondes en haut. Des sangles si ça ne suffit pas.' })
     ])
   });
@@ -75,16 +77,6 @@ Object.freeze({ cle: 'prise', libelle: 'C’est la prise', dit: 'c’est la pris
       return s !== barre && cat[s].mesure === 'charge_reps' && !(cat[s].equipement === 'barre' && possede(TABLE, Modele().mouvementDe(cat, s)));
     });
   }
-  // Une séance touchée par « Ta priorité » (ou tout journal du même genre) se défait ligne par ligne : ses exercices ne bougent pas.
-  function dansUnJournal(cartes, routine, slug) {
-    var trouve = false;
-    (function lire(x) {
-      if (trouve || !x || typeof x !== 'object') return;
-      if (Array.isArray(x.ops) && x.ops.some(function (o) { return o && o.r === routine && JSON.stringify(o).indexOf('"' + slug + '"') >= 0; })) { trouve = true; return; }
-      Object.keys(x).forEach(function (c) { if (c !== 'ops') lire(x[c]); });
-    })(objet(cartes));
-    return trouve;
-  }
   // Le bas du dos est pris : un soulevé (ou un mouvement qui le vise) est là, ou déjà deux exercices qui le chargent. La prudence de `THCibles.poserUnePlace`, sur des séances écrites.
   // `tire` (un soulevé de plus) : un seul suffit, jamais le jour du squat.
   function dosPris(cat, exercices, tire) {
@@ -92,10 +84,10 @@ Object.freeze({ cle: 'prise', libelle: 'C’est la prise', dit: 'c’est la pris
       exercices.filter(function (l) { return racine.THGenerateur.chargeLeBasDuDos(l.exercise_slug, cat); }).length >= (tire ? 1 : 2);
   }
   // `e` : `{ barre, choix, routines, catalogue, profil, cartes, faits, gardes: { slug: true } }`. `gardes` : ce que l'appelant interdit (un exercice du bloc, sous un essai du coach, sur
-  // « Entretenir », gardé par la personne). Rend `{ de, vers, routine, nom, ailleurs, voulues, ligne, rang }`, ou `null` : rien à échanger sans rien abîmer.
+  // « Entretenir », gardé par la personne). `rang` : celui du « oui ». Rend `{ de, vers, routine, nom, ailleurs, series, moins, voulues, op }`, ou `null` : rien à échanger sans rien abîmer.
   function echange(e) {
     var c = e.choix, cat = e.catalogue, Profil = racine.THProfil, vers = c && cat[c.vers], rts = liste(e.routines);
-    if (!vers || contient(Profil.ecartesDe(e.profil), c.vers)) return null;
+    if (!vers || contient(Profil.ecartesDe(e.profil), c.vers) || Modele().pasDOffice(c.vers, Profil.quiPourLeCoach(e.profil), vers)) return null;
     if (!racine.THGenerateur.faisable(cat, e.profil.materiel, objet(e.faits), Profil.barreTractionDe(e.profil))(c.vers)) return null;
     var lignes = [];
     rts.forEach(function (rt) { liste(rt.exercices).forEach(function (l) { lignes.push({ rt: rt, l: l }); }); });
@@ -127,7 +119,7 @@ Object.freeze({ cle: 'prise', libelle: 'C’est la prise', dit: 'c’est la pris
         if (dos && !(tire && tient && frere && racine.THGenerateur.chargeLeBasDuDos(slug, cat)) && dosPris(cat, sans(ex, i), tire)) return;
         if (l.groupe_superset !== null && l.groupe_superset !== undefined) return;
         if (contient(priorites, slug) || principaux(cat, slug).some(function (m) { var z = racine.THSemaine.zoneDuMuscle(m); return !!z && contient(priorites, z.cle); })) return;
-        if (possede(e.gardes, slug) || dansUnJournal(e.cartes, rt.id, slug) || !resteVise(slug, rt)) return;
+        if (possede(e.gardes, slug) || Journal().touche(objet(e.cartes), rt.id, slug) || !resteVise(slug, rt)) return;
         candidats.push({ rt: rt, r: r, l: l, i: i, rang: rang, n: n, tient: tient, frere: frere });
       });
     });
@@ -137,8 +129,11 @@ Object.freeze({ cle: 'prise', libelle: 'C’est la prise', dit: 'c’est la pris
     if (!x) return null;
     var n = Math.min(x.n, plafond), neuve = ligneDeLaVariante(vers, n, Modele().specialiteDe(racine.THProfil.objectifDe(e.profil)).programme.reps[1]);
     if (possede(x.l, 'chauffes_du_coach')) neuve.chauffes_du_coach = x.l.chauffes_du_coach;
-    return { de: x.l.exercise_slug, vers: c.vers, routine: x.rt.id, nom: x.rt.nom, ailleurs: !x.tient, series: n, moins: n < x.n, ligne: racine.THPriorite.garderLaLigne(x.l), rang: x.i,
-             voulues: placer(sans(x.rt.exercices, x.i), neuve, rangDeLaVariante(cat, x.rt.exercices, x.i)) };
+    var op = Journal().nouvelOp(x.rt.id, e.rang), reste = x.rt.exercices.slice();
+    Journal().retirerUneLigne(reste, x.i, op);
+    op.plus.push(c.vers);
+    return { de: x.l.exercise_slug, vers: c.vers, routine: x.rt.id, nom: x.rt.nom, ailleurs: !x.tient, series: n, moins: n < x.n, op: op,
+             voulues: placer(reste, neuve, rangDeLaVariante(cat, x.rt.exercices, x.i)) };
   }
   // CE QUE DEVIENT UNE RÉPONSE : `{ quoi: 'conseil' }`, `{ quoi: 'deja' }` (la variante est déjà au programme), `{ quoi: 'echange', echange }`, ou `null` : elle ne mènerait à rien.
   function issue(e) {
@@ -150,7 +145,7 @@ Object.freeze({ cle: 'prise', libelle: 'C’est la prise', dit: 'c’est la pris
   // La question se pose si CHAQUE réponse mène quelque part, et une au moins à un échange.
   function seDemande(issues) { return issues.every(Boolean) && issues.some(function (x) { return x.quoi === 'echange'; }); }
   function sans(l, i) { return liste(l).filter(function (_, j) { return j !== i; }); }
-  // Une barre se fait avant les petits exercices : la variante prend le rang du premier d'entre eux, ou celui de l'exercice qui part s'il venait avant. L'exercice rendu retrouve le sien.
+  // Une barre se fait avant les petits exercices : la variante prend le rang du premier d'entre eux, ou celui de l'exercice qui part s'il venait avant.
   // Jamais au milieu d'un superset.
   function rangDeLaVariante(cat, exercices, i) {
     var p = exercices.findIndex(function (l) { return isolation(objet(cat[l.exercise_slug])); });
@@ -166,22 +161,14 @@ Object.freeze({ cle: 'prise', libelle: 'C’est la prise', dit: 'c’est la pris
   function ligneDeLaVariante(fiche, n, reps) {
     return racine.THPriorite.ligneNeuve(fiche.slug, Array.from({ length: n }, function () { return reps; }), null, fiche);
   }
-  // La routine avec l'ancien exercice remis à la place de la variante, tel qu'il était ; `null` si la variante n'y est plus, ou si l'ancien y est déjà revenu (elle seule part alors).
-  function remise(essai, routine) {
-    var ex = liste(routine && routine.exercices);
-    if (!ex.some(function (l) { return l.exercise_slug === essai.vers; })) return null;
-    var reste = ex.filter(function (l) { return l.exercise_slug !== essai.vers; });
-    return ex.some(function (l) { return l.exercise_slug === essai.de; }) ? reste : placer(reste, racine.THPriorite.rendreLaLigne(essai.ligne), essai.rang);
-  }
-
   // ── L'essai, lu ──────────────────────────────────────────────────────────
   function pistes(cartes) { return objet(objet(cartes)[CLE]); }
   // Les essais acceptés et pas encore conclus dont la séance porte toujours la variante, la barre encore au programme : enlever l'une ou l'autre (ou refaire son programme) l'arrête, sans rien écrire.
   function enCours(cartes, routines) {
     var p = pistes(cartes);
     return Object.keys(p).map(function (barre) { return Object.assign({ barre: barre }, p[barre]); }).filter(function (x) {
-      return x.r === 'oui' && !x.fin && !!x.ligne && liste(routines).some(function (r) {
-        return r.id === x.routine && porte(r, x.vers);
+      return x.r === 'oui' && !x.fin && Journal().enService(cartes, qui(x.barre), routines).some(function (o) {
+        return liste(routines).some(function (r) { return r.id === o.r && porte(r, x.vers); });
       }) && liste(routines).some(function (r) { return porte(r, x.barre); });
     });
   }
@@ -282,7 +269,7 @@ Object.freeze({ cle: 'prise', libelle: 'C’est la prise', dit: 'c’est la pris
 
   var api = {
     CLE: CLE, SEMAINES: SEMAINES, TABLE: TABLE, DETAIL_QUESTION: DETAIL_QUESTION, DETAIL_PROPOSITION: DETAIL_PROPOSITION, SANS_REPONSE: SANS_REPONSE, GARDEE: GARDEE,
-    table: table, choixDe: choixDe, echange: echange, issue: issue, seDemande: seDemande, remise: remise, pistes: pistes, enCours: enCours, compte: compte, repere: repere, bilan: bilan, avecReponse: avecReponse,
+    table: table, choixDe: choixDe, echange: echange, issue: issue, seDemande: seDemande, qui: qui, pistes: pistes, enCours: enCours, compte: compte, repere: repere, bilan: bilan, avecReponse: avecReponse,
     avecArticle: avecArticle, question: question, proposition: proposition, precision: precision, note: note, deja: deja, conseil: conseil, ligne: ligne, feuille: feuille, retour: retour, auCas: auCas
   };
   racine.THOuCaLache = api;

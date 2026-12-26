@@ -1,9 +1,7 @@
 /**
- * La phrase des premiers gains (T02 Q1, décision d'Aurélien du 17/12/2026, M07 §6) : dite UNE fois, au récap de la première séance d'un
- * DÉBUTANT. Elle se lit dans les faits (aucune colonne) : `faits.recapDeLaSeance(...).premiere` et `Profil.phraseDesPremiersGains`.
+ * La phrase des premiers gains (T02 Q1, décision d'Aurélien du 17/12/2026, M07 §6) : dite UNE fois, sur l'écran « Terminer » de la première séance d'un
+ * DÉBUTANT (sa place : `v2-recap-souvenir.test.js`). Elle se lit dans les faits (aucune colonne) : `faits.recapDeLaSeance(...).premiere` et `Profil.phraseDesPremiersGains`.
  */
-const fs = require('fs');
-const path = require('path');
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/bilan.js');
@@ -38,12 +36,5 @@ describe('la phrase des premiers gains', () => {
     expect(faits.recapDeLaSeance(corpus([s1]), s1).premiere).toBe(true);
     expect(faits.recapDeLaSeance(corpus([s1, s2]), s2).premiere).toBe(false);
     expect(faits.recapDeLaSeance(corpus([s1, s2]), s1).premiere).toBe(false);
-  });
-
-  test('le récap la montre seulement quand l’app la donne, et jamais sur un partage', () => {
-    const rendu = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
-    expect(rendu).toMatch(/o && o\.accord && vue\.premiersGains/);
-    const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-    expect(app).toMatch(/r && r\.premiere \? Profil\.phraseDesPremiersGains\(profil\)/);
   });
 });

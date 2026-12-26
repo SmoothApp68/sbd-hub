@@ -12,7 +12,7 @@ qui s'y montre, `etapesDe` porte les textes : aucun écran n'en écrit. Une fich
   (`v2-atelier/specs/deltas/2026-12-25-ta-premiere-seance.md`).
 - « Ça ne va pas avec cet exercice » (`2026-12-26-ca-ne-va-pas.md`) : une fiche neuve a sa ligne dans `A_LA_PLACE` (jamais un modèle de la même machine, jamais une barre) et chaque remplaçant sa
   ligne dans `GESTES`. On ne demande jamais pourquoi ; le programme ne change que si la case est cochée. Remplacer dans toutes les routines : `remplacerDansLesRoutines`, nulle part ailleurs.
-- La fin d'une séance de débutant (`phraseDeLaSuite`, `2026-12-26-la-suite-en-fin-de-seance.md`) ne nomme que ce qui a été fait et qui revient ; jamais ce qui a été sauté, jamais ce que la
-  personne « sait ». Elle se tait dès que la séance d'après a déjà été faite une fois.
+- Ce qui revient dans la séance d'aujourd'hui (`phraseDeCeQuiRevient`, `2026-12-26-recap-souvenir.md`) se dit à un débutant sous « Démarrer », en nombres ; jamais ce qui a été sauté, jamais ce
+  que la personne « sait ». La ligne se tait dès que cette séance a été faite une fois.
 
-Tests : `tests/unit/v2-la-suite-en-fin-de-seance.test.js`, `tests/unit/v2-ca-ne-va-pas.test.js`, `tests/unit/v2-ta-premiere-seance.test.js`, `tests/unit/v2-fiche-machines.test.js`, `tests/banc/fiche-machines.js`.
+Tests : `tests/unit/v2-recap-souvenir.test.js`, `tests/unit/v2-ca-ne-va-pas.test.js`, `tests/unit/v2-ta-premiere-seance.test.js`, `tests/unit/v2-fiche-machines.test.js`, `tests/banc/fiche-machines.js`.

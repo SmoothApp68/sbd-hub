@@ -1,5 +1,5 @@
 //
-// 206 — LES COURBES À L'ÉCRAN : « Tes exercices » en tête de Statistiques (mini-courbes), ce qui se relit dans Bilans, et la
+// 206 — LES COURBES À L'ÉCRAN : « Mes exercices » en tête de Statistiques (mini-courbes), ce qui se relit dans Bilans, et la
 // courbe en tête de la page d'exercice (périodes, toucher un point → bulle), l'historique replié par mois.
 global.self = global;
 require('../../v2/js/modele.js');
@@ -46,7 +46,7 @@ const titres = (c) => [...c.querySelectorAll('.bloc-quoi')].map((e) => e.textCon
 describe('206 — Statistiques en courbes', () => {
   test('l\'ordre : Tes exercices, Records, Volume, Poids ; rien de ce qui est dans Bilans', () => {
     const c = sommaire();
-    expect(titres(c)).toEqual(['Tes exercices', 'Records', 'Volume par muscle', 'Poids de corps']);
+    expect(titres(c)).toEqual(['Mes exercices', 'Records', 'Volume par muscle', 'Poids de corps']);
   });
 
   test('une ligne par exercice : nom, « 141 → 152 kg », mini-courbe ; sans deux points, pas de courbe', () => {
@@ -71,7 +71,7 @@ describe('206 — Statistiques en courbes', () => {
     const vus = [], note = (x) => () => vus.push(x);
     const c = bilans({ mois: { titre: 'Octobre', kg: 1, surChoix: note('mois') }, parcours: { phrase: 'Ta phrase.', surChoix: note('parcours') },
       annee: { an: 2026, suite: '', surChoix: note('année'), detail: () => {} }, winter: { etat: 'proposer', surActiver: note('winter') } });
-    expect(titres(c)).toEqual(['Ton année 2026', 'Octobre', 'Ton parcours', 'Winter Arc']);
+    expect(titres(c)).toEqual(['Mon année 2026', 'Octobre', 'Mon parcours', 'Winter Arc']);
     [...c.querySelectorAll('button')].forEach((b) => b.click());
     expect(vus).toEqual(['année', 'mois', 'parcours', 'winter']);
   });
@@ -84,9 +84,9 @@ describe('206 — Statistiques en courbes', () => {
     });
   });
 
-  test('⚠️ sans contenu, ni « Ton année », ni « Ton parcours » : le mois seul', () => {
+  test('⚠️ sans contenu, ni « Mon année », ni « Mon parcours » : le mois seul', () => {
     expect(titres(bilans({ parcours: { phrase: '' }, annee: null }))).toEqual(['Octobre']);
-    expect(titres(bilans({ parcours: { phrase: '', cartes: 1 }, annee: null }))).toEqual(['Octobre', 'Ton parcours']);
+    expect(titres(bilans({ parcours: { phrase: '', cartes: 1 }, annee: null }))).toEqual(['Octobre', 'Mon parcours']);
   });
 });
 

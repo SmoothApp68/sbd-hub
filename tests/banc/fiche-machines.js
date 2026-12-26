@@ -121,7 +121,7 @@ const secondeSeance = (r, qui) => {
     await page.locator('#feuille-contenu .premiere-exo').first().waitFor({ timeout: 5000 });
     await page.waitForFunction(() => Array.from(document.querySelectorAll('.premiere-exo img')).every((i) => i.complete && i.naturalWidth), null, { timeout: 10000 });
     const t = sain(await page.locator('#feuille-contenu').textContent());
-    verifier(/Ta première séance.*sans compter le vestiaire.*Dans ton sac.*En arrivant.*Tes exercices.*Presse à Cuisses.*tu pousses un plateau.*ce que tu as fait est gardé/.test(t), nom + 'la feuille dit le sac, l’arrivée et chaque exercice, dans l’ordre', t);
+    verifier(/Ma première séance.*sans compter le vestiaire.*Dans ton sac.*En arrivant.*Mes exercices.*Presse à Cuisses.*tu pousses un plateau.*ce que tu as fait est gardé/.test(t), nom + 'la feuille dit le sac, l’arrivée et chaque exercice, dans l’ordre', t);
     if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'premiere-' + innerNom(nom) + '.png') });
     verifier(await page.evaluate(() => { const f = document.querySelector('#feuille-contenu'); return f.scrollWidth <= f.clientWidth && Array.from(document.querySelectorAll('#feuille-seance button')).filter((b) => b.textContent.trim() === 'Fermer').length === 1; }), nom + 'la feuille ne déborde pas, un seul « Fermer »');
     await page.locator('#feuille-seance button', { hasText: 'Fermer' }).click();
@@ -156,9 +156,9 @@ const secondeSeance = (r, qui) => {
       await page.locator('.fiche-choix', { hasText: 'Assise' }).click();
       await calme(page);
       await o.valider();
-      verifier((await o.etats()).indexOf('presse_a_cuisses_horizontal:noter') === 0, o.nom + 'après la première série : « Note ton réglage »', await o.etats());
-      await o.ecran('Note ton réglage');
-      await page.locator('.fiche-machine button', { hasText: 'Note ton réglage' }).first().click();
+      verifier((await o.etats()).indexOf('presse_a_cuisses_horizontal:noter') === 0, o.nom + 'après la première série : « Noter mon réglage »', await o.etats());
+      await o.ecran('Noter mon réglage');
+      await page.locator('.fiche-machine button', { hasText: 'Noter mon réglage' }).first().click();
       await page.locator('#feuille-contenu input').fill('  Cran 4 ');
       await o.ecran('Feuille du réglage');
       await page.locator('#feuille-contenu button', { hasText: 'Garder' }).click();
@@ -242,21 +242,28 @@ const secondeSeance = (r, qui) => {
       if (await annule.count()) { await x.valider(); verifier(await annule.count() === 0, x.nom + 'une série faite : « Annuler » s’en va'); }
       await x.fermer();
     }
-    // 26/12/2026 — la séance d'après, dite à la fin (specs/deltas/2026-12-26-la-suite-en-fin-de-seance.md).
-    const NOTE = { notes_exercices: { 'presse_a_cuisses:reglage': { texte: 'Siège 4', a: '2026-12-20T10:00:00Z' } } };
-    for (const [qui, largeur, profil, attendu] of [['fin', 390, NOTE, 'Presse à Cuisses revient dans Corps entier B, avec tes notes.'], ['fin', 360, {}, 'Presse à Cuisses revient dans Corps entier B.'],
-      ['finneuf', 390, {}, 'Prochaine séance : Corps entier B. Deux exercices nouveaux.'], ['fincarnet', 390, { intention: 'entretien' }, null]]) {
+    // 26/12/2026 — le récap est un souvenir (specs/deltas/2026-12-26-recap-souvenir.md) : les premiers gains sur « Terminer », ce qui revient sous « Démarrer », plus rien au récap.
+    for (const [qui, largeur, profil, attendu] of [['fin', 390, {}, '1 exercice revient, 1 est nouveau.'], ['fin', 360, {}, '1 exercice revient, 1 est nouveau.'], ['finneuf', 390, {}, null], ['fincarnet', 390, { intention: 'entretien' }, null]]) {
       const z = await ouvrir(qui, largeur, profil), zp = z.page, cases = zp.locator('#vue-seance .ligne-serie').first().locator('input:visible');
       for (let i = 0; i < 2; i++) await cases.nth(i).fill(i ? '10' : '40');
       await z.valider();
       await zp.locator('#btn-terminer-bas').click();
-      await zp.locator('button', { hasText: 'Enregistrer la séance' }).first().click();
+      const enregistrer = zp.locator('button', { hasText: 'Enregistrer la séance' }).first();
+      await enregistrer.waitFor();
+      verifier(/système nerveux/.test(await zp.locator('#feuille-contenu').textContent()) === (qui !== 'fincarnet'), z.nom + (qui === 'fincarnet' ? '« Juste un carnet » : « Terminer » ne dit rien de plus' : '« Terminer » dit les premiers gains'));
+      if (CAPTURES) await zp.screenshot({ path: path.join(CAPTURES, qui + '-terminer-' + largeur + '.png') });
+      await enregistrer.click();
       await zp.locator('#toast-recap button').first().click({ timeout: 30000 });
       await zp.locator('#recap-corps .recap-tuiles').waitFor({ timeout: 30000 });
-      const dit = await zp.locator('.recap-suite').allTextContents();
-      verifier(attendu === null ? !dit.length : dit.length === 1 && sain(dit[0]) === attendu, z.nom + (attendu ? 'le récap dit la séance d’après' : '« Juste un carnet » : rien'), JSON.stringify(dit));
-      verifier(await zp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), z.nom + 'le récap ne déborde pas');
-      if (CAPTURES) await zp.screenshot({ path: path.join(CAPTURES, qui + '-' + largeur + '.png') });
+      const recap = sain(await zp.locator('#recap-corps').textContent());
+      verifier(!/système nerveux|revien|Prochaine séance|Le jeu est allumé/.test(recap), z.nom + 'le récap ne porte plus rien à lire ni à décider', recap);
+      await zp.goto(base + '/', { waitUntil: 'load' });
+      await zp.locator('#prochaine-seance .prochaine-nom', { hasText: 'Corps entier B' }).waitFor({ timeout: 30000 });
+      await calme(zp);
+      const dit = await zp.locator('.prochaine-revient').allTextContents();
+      verifier(attendu === null ? !dit.length : dit.length === 1 && sain(dit[0]) === attendu, z.nom + (attendu ? 'l’accueil dit ce qui revient, sous « Démarrer »' : 'l’accueil n’ajoute rien'), JSON.stringify(dit));
+      verifier(await zp.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.prochaine-go').getBoundingClientRect().bottom <= innerHeight), z.nom + '« Démarrer » reste visible, rien ne déborde');
+      if (CAPTURES) await zp.screenshot({ path: path.join(CAPTURES, qui + '-accueil-' + largeur + '.png') });
       await z.fermer();
     }
     const m = await ouvrir('maison', 390, { materiel: 'maison_equipee' }, premiere(false));

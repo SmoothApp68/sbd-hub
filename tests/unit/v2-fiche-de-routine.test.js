@@ -106,7 +106,7 @@ describe('Programme : le « ＋ » et le menu du dossier', () => {
   const deux = [Object.assign(ROUTINE(), { id: 'a', nom: 'A' }), Object.assign(ROUTINE(), { id: 'b', nom: 'B' })];
   test('« ＋ » : tout ce qui s’ajoute, puis ranger ; chaque geste ferme la feuille d’abord', () => {
     const f = ouvrir('ouvrirAjouterAuProgramme', undefined, { routines: deux, local: { seances: [{ id: 's' }] } });
-    expect(f.textes).toEqual(['Nouvelle routine', 'Ajouter une activité', 'Retrouver tes séances qui reviennent', 'Ranger tes routines']);
+    expect(f.textes).toEqual(['Nouvelle routine', 'Ajouter une activité', 'Retrouver mes séances qui reviennent', 'Ranger mes routines']);
     f.textes.forEach(f.toucher);
     expect(f.gestes).toEqual(['ferme', 'routine null', 'ferme', 'activité', 'ferme', 'retrouver', 'ferme', 'ranger']);
   });

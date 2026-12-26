@@ -15,14 +15,14 @@ const PROFIL = {
 // Les lignes du Profil AVANT 173 (liste relevée sur l'écran de main, dans l'ordre de l'écran), « Objectif » devenu « But d’entraînement » ; 190 : + « Ma salle ».
 const LIGNES_D_AVANT = [
   'Matériel', 'Ma salle', 'Exercices écartés', 'Exporter mes données', 'Refaire mon programme', 'Zones raides',   // 190 : « Ma salle » toujours là
-  'But d’entraînement', 'Objectifs en entretien', 'Ta priorité', 'Entraînement régulier', 'Importer depuis Hevy ou Strong', 'Widget d’accueil',
-  'Poids', 'Taille', 'Date de naissance', 'Sexe', 'Séances par semaine', 'Durée d’une séance', 'Ton temps',
+  'But d’entraînement', 'Objectifs en entretien', 'Ma priorité', 'Entraînement régulier', 'Importer depuis Hevy ou Strong', 'Widget d’accueil',
+  'Poids', 'Taille', 'Date de naissance', 'Sexe', 'Séances par semaine', 'Durée d’une séance', 'Mon temps',
   'Jalons', 'Faits seulement',   // 273
   'Garder l’écran allumé en séance',   // 26/11/2026
   'Tester l’alerte de repos',   // 16/12/2026
   'Pseudo', 'Bio', 'E-mail de connexion', 'Mot de passe', 'Activer le jeu',
-  'À propos de ton coach',   // 29/11/2026 (« Les paris en coulisse »)
-  'Comment ton coach décide',   // 23/12/2026 (Q7, maquette validée)
+  'À propos de mon coach',   // 29/11/2026 (« Les paris en coulisse »)
+  'Comment mon coach décide',   // 23/12/2026 (Q7, maquette validée)
   'Les mots du coach',   // 201
   'Mentions légales', 'Confidentialité', 'Santé',   // 212
   'Crédits',   // 218 : le crédit et la licence des silhouettes
@@ -56,10 +56,10 @@ describe('le Profil rangé par fréquence (173)', () => {
     const groupes = Array.from(cible.querySelectorAll('.p-gr')).map((n) => n.dataset.groupe);
     expect(groupes).toEqual(['Mon coach', 'Mon programme', 'Moi', 'Mon compte', 'À propos']);
     const sections = (g) => Array.from(cible.querySelectorAll('.p-gr[data-groupe="' + g + '"] .p-sect')).map((n) => n.textContent);
-    expect(sections('Mon coach')).toEqual(['POURQUOI', 'TON RYTHME', 'TA PHASE', 'TON BUT', 'TA SEMAINE']);
+    expect(sections('Mon coach')).toEqual(['POURQUOI', 'MON RYTHME', 'MA PHASE', 'MON BUT', 'MA SEMAINE']);
     // Navigation PR 2 : « Tous mes exercices » n'est plus une ligne d'ici (la tuile « Exercices » ouvre le même écran).
     expect(sections('Mon programme')).toEqual(['CE QUE JE FAIS']);
-    expect(sections('Moi')).toEqual(['TON POIDS', 'MON PROFIL', 'MA SALLE', 'MON CORPS', 'DEPUIS QUAND', 'JALONS']);
+    expect(sections('Moi')).toEqual(['MON POIDS', 'MON PROFIL', 'MA SALLE', 'MON CORPS', 'DEPUIS QUAND', 'JALONS']);
     expect(sections('Mon compte')).toEqual(['L’APP', 'AFFICHAGE', 'MES DONNÉES', 'LE JEU']);
     expect(sections('À propos')).toEqual(['ÉCRIRE À L’ÉQUIPE', 'LES MOTS DU COACH', 'MENTIONS']);
     // 213 — tout est fermé à l'arrivée, et chaque groupe a son résumé.
@@ -76,7 +76,7 @@ describe('le Profil rangé par fréquence (173)', () => {
 
   test('le but d\'entraînement ouvre la même feuille qu\'avant', () => {
     const { e } = rendu();
-    const ligne = e.section('TON BUT').lignes[0];
+    const ligne = e.section('MON BUT').lignes[0];
     expect(ligne.libelle).toBe('But d’entraînement');
     ligne.surChoix();
     expect(e.ouverts).toEqual(['objectif']);

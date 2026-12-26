@@ -18,7 +18,7 @@ const EX = ['presse_a_cuisses', 'tirage_poitrine_poulie', 'rowing_poulie_assis',
 const o = (plus) => Object.assign({ debutant: true, enSalle: true, dejaVenu: false, duree: 'Environ 45 min (estimation)', exercices: EX }, plus);
 
 test('⚠️ un débutant, en salle, sans aucune séance : le lien ; dès qu’une condition tombe, rien', () => {
-  expect(F.premiereSeance(o()).lien).toBe('Ta première séance, comment ça se passe');
+  expect(F.premiereSeance(o()).lien).toBe('Ma première séance, comment ça se passe');
   [{ debutant: false }, { enSalle: false }, { dejaVenu: true }, { exercices: [] }, { dejaVenu: undefined }].forEach((x) => expect(F.premiereSeance(o(x))).toBeNull());
 });
 test('la feuille : la durée de la carte, le sac, l’arrivée, chaque exercice avec son image', () => {

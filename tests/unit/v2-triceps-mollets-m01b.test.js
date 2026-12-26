@@ -82,7 +82,7 @@ describe('M01b — le débutant à 2 séances (Q1)', () => {
 describe('M01b — `ajouter` appelle `Generateur.choisir` dans l\'ordre de ses paramètres', () => {
   test('aucun argument orphelin entre « pris » et « faits »', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/construction-par-cibles.js'), 'utf8');
-    expect(src).toContain('semaine, e.faits || {}, e.materiel, debutant, session, allonge, equipementDe, e.recents');
+    expect(src).toContain('semaine, e.faits || {}, e.materiel, racine.THProfil.quiPourLeCoach(e), session, allonge, equipementDe, e.recents');
     expect(src).not.toContain('semaine, [], e.faits');
   });
 });

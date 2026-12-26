@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "profil-relais",
+  "fichier": "v2/js/modele.js",
+  "ancien": "var ici = pasDOffice(s, qui, null, connu(s)) ? RELAIS[s] || [] : [s];",
+  "nouveau": "var ici = pasDOffice(s, qui, null, connu(s)) ? [] : [s];",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-exercices-selon-le-profil.test.js"
+  ]
+ },
+ {
+  "nom": "profil-deja-fait",
+  "fichier": "v2/js/modele.js",
+  "ancien": "if (connu === true || !qui) return null;",
+  "nouveau": "if (!qui) return null;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-exercices-selon-le-profil.test.js"
+  ]
+ },
+ {
+  "nom": "profil-marche-plus-dure",
+  "fichier": "v2/js/generateur.js",
+  "ancien": "Mo.rangDeLEchelle(f) === Mo.rangDeLEchelle(reste[0]) && !Mo.pasDOffice(",
+  "nouveau": "!Mo.pasDOffice(",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-exercices-selon-le-profil.test.js"
+  ]
+ }
+]

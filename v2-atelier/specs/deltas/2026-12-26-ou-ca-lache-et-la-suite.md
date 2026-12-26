@@ -36,7 +36,7 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 20/12/2026 — la piste du blo
   la barre n'en a. La charge se trouve à la première séance.
 - La variante reste dans la séance de sa barre. Un soulevé ne prend la place QUE d'un exercice du même geste (jamais l'extension de jambes ni le leg curl), là ou un autre jour : le second jour de
   tirage, à la place du roumain.
-- Ce qui ne bouge jamais : un superset, une priorité, ce qui est dans le journal de « Ta priorité », un exercice du bloc, gardé, sur « Entretenir » ou sous un essai du coach ; un muscle que
+- Ce qui ne bouge jamais : un superset, une priorité, ce qu'un autre « oui » a posé ou changé (`JournalSeances.touche`), un exercice du bloc, gardé, sur « Entretenir » ou sous un essai du coach ; un muscle que
   ni la variante ni un autre exercice ne travaillerait plus.
 - **Le bas du dos** : une variante du squat ne va pas là où il est déjà pris (un soulevé, ou deux exercices qui le chargent). Un soulevé de plus ne va jamais dans une séance où un autre exercice le
   charge, donc jamais le jour du squat (Silverberg le déconseille aussi) ; une exception : dans la séance du soulevé, à la place d'un exercice du même geste qui le chargeait déjà.
@@ -44,7 +44,8 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 20/12/2026 — la piste du blo
 
 ## L'essai et le retour
 
-- L'état vit dans `cartes_semaine.pistes[barre]` : `{ ou, le, r, de, vers, routine, depuis, ligne, rang, avant, fin, suite }`. « En cours » se LIT : la routine porte la variante, la barre est au
+- La réponse vit dans `cartes_semaine.pistes[barre]` : `{ ou, le, r, de, vers, depuis, avant, fin, suite }`. L'échange (`ops`) est un « oui » du journal unique des séances
+  (`2026-12-26-un-seul-journal.md`, `piste:<barre>`) : « Remettre » est l'arrêt de tous les autres, « Garder » vide le journal, une séance réécrite par le coach l'arrête et garde la réponse. « En cours » se LIT : la routine porte la variante, la barre est au
   programme. Enlever l'une ou l'autre arrête l'essai sans rien écrire.
 - Six semaines où les DEUX ont été faites (convention : les coachs lus vont de 4 à 8). Semaines légères hors compte ; une vraie coupure fait repartir ; la variante ou la barre abandonnée : l'essai
   dort et ne retient plus rien.
@@ -52,6 +53,12 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 20/12/2026 — la piste du blo
 - En séance : « Essai : semaine 2 sur 6 », troisième élément de la tête (I270). La feuille permet de remettre l'ancien tout de suite ; la fin de séance n'en demande rien (`Seance.essaiRemis`).
 - Au bout : deux chiffres, les six semaines d'avant contre l'essai, dans la fourchette de reps du repère (un jour léger qui monte ne cache pas la barre lourde), puis son choix. Un fait, jamais une
   cause : « Je ne sais pas si c'est elle qui a fait bouger la barre. »
+
+## Ce que l'essai a demandé au journal
+
+Une variante se pose au milieu d'une séance, là où les priorités posent surtout à la fin. Une ligne prise juste après elle perdait son voisin quand la variante partait, et revenait à la fin.
+`retour` suit maintenant les voisins (celui d'avant, ou celui qui vient de revenir). Sur 1 400 suites de 9 gestes tirés au hasard (priorités, sport, essai), tout arrêté dans un ordre quelconque :
+aucune ligne ni série perdue ; 4 suites sur 1 354 rendent deux exercices voisins dans l'autre ordre. Sans essai, mêmes séances qu'avant sur 6 300 gestes.
 
 ## Relecture par un contradicteur (26/12)
 

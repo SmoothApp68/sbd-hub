@@ -3,6 +3,7 @@
  */
 process.env.TZ = 'Europe/Paris';
 ['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'deraille', 'equilibres', 'generateur', 'construction', 'construction-par-cibles'].forEach((f) => require('../../v2/js/' + f + '.js'));
+const J = require('../../v2/js/journal-seances.js');
 const P = require('../../v2/js/priorite.js');
 const A = require('../../v2/js/autre-sport.js');
 const { THModele: M, THRoutines: R, THMoteur: Mo, THConstruction: C } = globalThis;
@@ -157,7 +158,7 @@ describe('« Mon trail d’abord »', () => {
       expect(c.apres).toBeGreaterThanOrEqual(c.avant * 2 / 3 - 0.02);
       apres.forEach((r, i) => expect(r.exercices.length).toBeGreaterThanOrEqual(Math.min(3, rts[i].exercices.length)));
       ['quadriceps', 'ischio_jambiers', 'fessiers'].forEach((m) => expect(direct(apres, m)).toBe(direct(rts, m)));
-      expect(P.defaire(apres, c.seances.map((s) => s.op), []).routines.map((r) => R.signatureDesExercices(r.exercices))).toEqual(rts.map((r) => R.signatureDesExercices(r.exercices)));
+      expect(J.defaire(apres, c.seances.map((s) => s.op), []).routines.map((r) => R.signatureDesExercices(r.exercices))).toEqual(rts.map((r) => R.signatureDesExercices(r.exercices)));
       if (c.seances.length) vus++;
     }));
     expect(vus).toBeGreaterThan(10);
@@ -172,7 +173,7 @@ describe('« Arrêter », avec ce qui a bougé depuis', () => {
     const { apres, ops } = pose(PROG());
     const siennes = change(change(apres, 'Bas A', 'squat_barre', (e) => Object.assign({}, e, { series: e.series.map((s) => Object.assign({}, s, { reps: 4 })) })),
       'Bas B', 'split_squat_bulgare', (e) => Object.assign({}, e, { series: e.series.concat(Object.assign({}, e.series[0])) }));
-    const r = P.defaire(siennes, ops, []).routines;
+    const r = J.defaire(siennes, ops, []).routines;
     expect(dites(r[1])[0]).toBe('squat_barre 4/4/4');
     expect(dites(r[3])[1]).toBe('split_squat_bulgare 10/10/10/10');
     expect(dites(r[1])[3]).toBe('extension_jambes 12/12/12');
@@ -181,10 +182,10 @@ describe('« Arrêter », avec ce qui a bougé depuis', () => {
     const rts = PROG(), { apres, ops } = pose(rts);
     const muscle = { r: 'Bas A', o: 2, plus: ['extension_jambes'], avant: [], monte: [], moins: [] };
     const avecMuscle = apres.map((r) => (r.id === 'Bas A' ? Object.assign({}, r, { exercices: R.renumeroter(r.exercices.concat(ligne('extension_jambes', 2, 12))) }) : r));
-    const d = P.defaire(avecMuscle, ops, [muscle]);
-    expect(sig(P.defaire(d.routines, d.autres, []).routines)).toEqual(sig(rts));
-    const e = P.defaire(avecMuscle, [muscle], ops);
-    expect(sig(P.defaire(e.routines, e.autres, []).routines)).toEqual(sig(rts));
+    const d = J.defaire(avecMuscle, ops, [muscle]);
+    expect(sig(J.defaire(d.routines, d.autres, []).routines)).toEqual(sig(rts));
+    const e = J.defaire(avecMuscle, [muscle], ops);
+    expect(sig(J.defaire(e.routines, e.autres, []).routines)).toEqual(sig(rts));
   });
   test('⚠️ une priorité a raccourci un exercice, le sport l’a retiré : arrêtés dans les deux ordres, toutes ses séries reviennent', () => {
     const rts = PROG(), cinq = change(rts, 'Bas B', 'leg_curl_assis', (e) => Object.assign({}, e, { series: ligne('leg_curl_assis', 5, 10).series }));
@@ -193,21 +194,20 @@ describe('« Arrêter », avec ce qui a bougé depuis', () => {
     const court = change(cinq, 'Bas B', 'leg_curl_assis', (e) => Object.assign({}, e, { series: e.series.slice(0, 2) }));
     const c = A.changements(court, faits({ rang: 2 })), ops = c.seances.map((x) => x.op), apres = poser(court, c);
     expect(dites(apres[3]).join()).not.toMatch(/leg_curl_assis/);
-    [[[muscle], ops], [ops, [muscle]]].forEach(([d, reste]) => { const x = P.defaire(apres, d, reste); expect(sig(P.defaire(x.routines, x.autres, []).routines)).toEqual(sig(cinq)); });
+    [[[muscle], ops], [ops, [muscle]]].forEach(([d, reste]) => { const x = J.defaire(apres, d, reste); expect(sig(J.defaire(x.routines, x.autres, []).routines)).toEqual(sig(cinq)); });
   });
   test('une série de plus posée après par un muscle : le compte tient dans les deux ordres', () => {
     const rts = PROG(), { apres, ops } = pose(rts), muscle = { r: 'Bas A', o: 2, plus: [], avant: [], monte: [{ s: 'squat_barre', de: 3, a: 4 }], moins: [] };
     const avec = change(apres, 'Bas A', 'squat_barre', (e) => Object.assign({}, e, { series: e.series.concat(Object.assign({}, e.series[2])) }));
-    [[ops, [muscle]], [[muscle], ops]].forEach(([d, reste]) => { const x = P.defaire(avec, d, reste); expect(sig(P.defaire(x.routines, x.autres, []).routines)).toEqual(sig(rts)); });
+    [[ops, [muscle]], [[muscle], ops]].forEach(([d, reste]) => { const x = J.defaire(avec, d, reste); expect(sig(J.defaire(x.routines, x.autres, []).routines)).toEqual(sig(rts)); });
   });
 });
 
 describe('les journaux ensemble', () => {
-  test('joindre et séparer rendent à chacun les siens ; une séance réécrite sort du journal du sport, sans toucher « Ta priorité »', () => {
-    const cartes = carte({ dabord: 'sport', ops: [{ r: 'a', o: 1 }, { r: 'b', o: 1 }] }), j = P.joindre([{ r: 'a', o: 2 }], cartes);
-    expect(j.ops).toHaveLength(3);
-    expect(P.rangSuivant(j.ops, {})).toBe(3);
-    expect(j.separer(j.ops)).toEqual({ tractions: [{ r: 'a', o: 2 }], autres: { autre_sport: [{ r: 'a', o: 1 }, { r: 'b', o: 1 }] } });
+  test('le prochain « oui » vient après ceux de tous ; une séance réécrite sort du journal du sport, sans toucher « Ta priorité »', () => {
+    const cartes = carte({ dabord: 'sport', ops: [{ r: 'a', o: 1 }, { r: 'b', o: 1 }] });
+    expect(J.rangSuivant(Object.assign({ ta_priorite: { r: 'oui', ops: [{ r: 'a', o: 2 }] } }, cartes))).toBe(3);
+    expect([J.rangSuivant(cartes), J.rangSuivant({})]).toEqual([2, 1]);
     const apres = P.sansLesSeances(cartes, ['a'], '2026-12-27');
     expect(apres.autre_sport.ops).toEqual([{ r: 'b', o: 1 }]);
     expect(apres.autre_sport.jours).toEqual([3, 7]);

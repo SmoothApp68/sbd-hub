@@ -1,14 +1,14 @@
 // tests/unit/v2-ta-priorite.test.js
 //
-// « Ta priorité », les tractions (25/12/2026, v2-atelier/specs/deltas/2026-12-25-ta-priorite.md) : ce que « oui » change dans les séances, ce qu'« Arrêter » rend, les reps
+// « Ma priorité », les tractions (25/12/2026, v2-atelier/specs/deltas/2026-12-25-ta-priorite.md) : ce que « oui » change dans les séances, ce qu'« Arrêter » rend, les reps
 // du chemin, et ce que l'écran dit.
 //
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
 const fs = require('fs');
 const path = require('path');
-['modele', 'semaine', 'palier', 'periode', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'priorite']
+['modele', 'semaine', 'palier', 'periode', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'priorite']
   .forEach((m) => require('../../v2/js/' + m + '.js'));
-const P = window.THPriorite, R = window.THRoutines, Moteur = window.THMoteur;
+const P = window.THPriorite, J = window.THJournalSeances, R = window.THRoutines, Moteur = window.THMoteur;
 const fiche = (slug, equipement, prim, sec, o) => Object.assign({ slug, nom: slug, mesure: 'charge_reps', charge: 'machine', equipement, muscles_primaires: prim, muscles_secondaires: sec, muscles_stabilisateurs: [], mouvement: null, actif: true }, o);
 const tirage = { mouvement: 'tirage_vertical' };
 const cat = {};
@@ -28,6 +28,7 @@ const cat = {};
 const l = (slug, n, reps, o) => Object.assign({ id: 'id-' + slug, exercise_slug: slug, repos_cible_s: 90, groupe_superset: null, note: null, zone: null,
   series: Array.from({ length: n }, () => R.enSaisie({ type_serie: 'travail', reps_visees: reps })) }, o);
 const rt = (nom, ...exercices) => ({ id: nom, nom, dossier: 'Mon programme', exercices });
+const retours = (rts, ops) => J.changees(rts, J.defaire(rts, ops, []).routines);   // ce qu'« Arrêter » rend, séance par séance
 const semaine = () => [
   rt('Haut A', l('tirage_poitrine_poulie', 3, 9), l('developpe_couche_haltere', 3, 9), l('rowing_poulie_assis', 3, 9), l('curl_biceps_haltere', 4, 12)),
   rt('Bas A', l('squat_barre', 3, 8)),
@@ -144,7 +145,7 @@ describe('la durée', () => {
 
 describe('« Arrêter » rend les séances d’avant', () => {
   const sansIds = (r) => R.signatureDesExercices(r.exercices);
-  const rendre = (apres, ops) => apres.map((r) => { const s = P.retours(apres, ops).find((x) => x.routine_id === r.id); return s ? Object.assign({}, r, { exercices: s.voulues }) : r; });
+  const rendre = (apres, ops) => apres.map((r) => { const s = retours(apres, ops).find((x) => x.routine_id === r.id); return s ? Object.assign({}, r, { exercices: s.voulues }) : r; });
   test.each([[0], [1], [2], [4]])('à %i traction(s), à l’identique, même après un passage par la base', (n) => {
     const large = semaine(); large[1].exercices.push(l('curl_biceps_haltere', 6, 12)); large[0].exercices[0].note = 'prise large';
     const { apres, ops } = poser(large, { n, dureeDe: (ex) => ex.reduce((t, e) => t + e.series.length * 180, 0), limiteS: 39 * 60 });
@@ -160,7 +161,7 @@ describe('« Arrêter » rend les séances d’avant', () => {
     const { apres, ops } = poser(semaine());
     apres[0].exercices = apres[0].exercices.concat([l('extension_triceps_poulie_haute', 3, 12)]).filter((e) => e.exercise_slug !== 'rowing_poulie_assis');
     expect(dit(rendre(apres, ops)[0].exercices)).toEqual(['tirage_poitrine_poulie 9,9,9', 'developpe_couche_haltere 9,9,9', 'curl_biceps_haltere 12,12,12,12', 'extension_triceps_poulie_haute 12,12,12']);
-    expect(P.retours([], ops)).toEqual([]);   // la routine supprimée : ignorée
+    expect(retours([], ops)).toEqual([]);   // la routine supprimée : ignorée
   });
 });
 
@@ -189,7 +190,7 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
   const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
   const f = (n) => { const m = new RegExp('^  (async )?function ' + n + '\\(', 'm').exec(app); if (!m) throw new Error(n); return app.slice(m.index, app.indexOf('\n  }\n', m.index) + 5).replace(/\n  \/\/[\s\S]*$/, ''); };
   const bac = (o) => {
-    const ctx = Object.assign({ Priorite: P, Moteur, Profil: window.THProfil, Object, Date, Promise, Array, profil: { intention: 'progresser', priorites: [], cartes_semaine: {} }, vu: true, enCours: null,
+    const ctx = Object.assign({ Priorite: P, JournalSeances: J, Moteur, Profil: window.THProfil, Object, Date, Promise, Array, profil: { intention: 'progresser', priorites: [], cartes_semaine: {} }, vu: true, enCours: null,
       changees: [{}], n: 1, etatRoutines: { code: 'ok' }, premiereLecture: () => false, prioriteEnCours: () => ctx.enCours, faitDesLestees: () => ctx.lestees === true, tractionsAMettre: () => (ctx.rien ? [] : [{}]), nombreDeTractions: () => ctx.n, tractionsVues: () => ctx.vu, meilleurDeTractions: () => ctx.n,
       faitsDeLaPriorite: () => ({}), routinesDuProgramme: () => ({ routines: [] }), reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, journal: [] }, o);
     vm.createContext(ctx);
@@ -214,7 +215,7 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
     c.ecrireDesRoutines = () => { c.journal.push('routines'); return {}; };
     c.direLeGesteDesRoutines = (t, g, r, rendre) => { c.rendre = rendre; };
     vm.runInContext([f('suiviDesReponses'), f('ecrireLaPriorite')].join('\n'), c);
-    vm.runInContext("ecrireLaPriorite({ priorites: ['tractions', 'bras'] }, { r: 'oui' }, [], '')", c);
+    vm.runInContext("ecrireLaPriorite({ priorites: ['tractions', 'bras'] }, [], '', { ta_priorite: { r: 'oui' } })", c);
     expect(c.journal).toEqual(['profil', 'routines']);
     expect(c.profil).toEqual({ priorites: ['tractions', 'bras'], cartes_semaine: { autre: { r: 'non' }, ta_priorite: { r: 'oui' } } });
     await c.rendre.rendre();
@@ -226,8 +227,8 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
         Routines: { enService: (r) => r }, Profil: window.THProfil, Priorite: Object.assign({}, window.THPriorite, { musclesEnCours: () => muscles }) });
       c.poserProfil = (x) => { c.profil = Object.assign({}, c.profil, x); return Promise.resolve(); };
       c.ecrireDesRoutines = () => ({}); c.direLeGesteDesRoutines = () => {}; c.etat = etat;
-      vm.runInContext([f('suiviDesReponses'), f('resteUnePriorite'), f('ecrireLaPriorite')].join('\n'), c);
-      vm.runInContext("ecrireLaPriorite({ priorites: ['bras'] }, etat, [], '')", c);
+      vm.runInContext([f('suiviDesReponses'), f('resteUnePriorite'), f('avecLaReponse'), f('ecrireLaPriorite')].join('\n'), c);
+      vm.runInContext("ecrireLaPriorite({ priorites: ['bras'] }, [], '', etat ? { ta_priorite: etat } : {})", c);
       return c.profil.cartes_semaine.ta_priorite;
     };
     expect(finie({}, { r: 'tard' })).toEqual({ r: 'tard', fin: '2026-04-01' });
@@ -293,7 +294,7 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
   const lestee = fiche('tractions_leste', 'aucun', ['grand_dorsal'], ['biceps'], Object.assign({ charge: 'ajoutee' }, tirage));
   const avecLest = Object.assign({}, cat, { tractions_leste: lestee });
   const ops = (r) => r.ops;
-  const rendues = (x) => { const v = P.retours(x.apres, JSON.parse(JSON.stringify(ops(x)))); return x.apres.map((r) => { const s = v.find((y) => y.routine_id === r.id); return s ? s.voulues : r.exercices; }); };
+  const rendues = (x) => { const v = retours(x.apres, JSON.parse(JSON.stringify(ops(x)))); return x.apres.map((r) => { const s = v.find((y) => y.routine_id === r.id); return s ? s.voulues : r.exercices; }); };
   const sign = (e) => R.signatureDesExercices(e);
   test('R119-2 — des tractions lestées faites sortent du chemin ; prévues seulement, elles ne sont jamais remplacées', () => {
     expect(P.lestees(avecLest)).toEqual(['tractions_leste']);
@@ -354,13 +355,13 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
   });
   test('la priorité que les tractions avaient prise revient à l’arrêt, s’il reste une place, et la feuille le dit', () => {
     const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8'), i = app.indexOf('\n  function ouvrirLArretDeLaPriorite(');
-    const j = app.indexOf('\n  function journauxJoints('), joints = app.slice(j, app.indexOf('\n', j + 1));
+    const j = app.indexOf('\n  function avecLaReponse('), joints = app.slice(j, app.indexOf('\n', j + 1));
     const f = app.slice(i, app.indexOf('\n  }\n', i) + 5), vm = require('vm');
     const jouer = (cedees, prio, liste) => {
       let vue, ecrit;
       const ctx = { seance: null, routines: [], Priorite: P, voileOuvert: null, profil: { priorites: prio }, Modele: window.THModele, $: () => null, fermerVoile() {}, ouvrirVoile() {}, jourDuJour: () => '2026-12-25',
         Routines: { enService: (r) => r }, Profil: { prioritesDe: (p) => p.priorites, PRIORITES_MAX: 2, libelleDePriorite: (c) => c }, prioriteEnCours: () => ({ ops: [], cedees }), musclesEnCours: () => ({}), estUnMuscle: () => false, musclesQuiChangent: () => ({}), phraseDesManques: () => '',
-        poserLesMuscles: (r) => ({ routines: r, etat: {}, manques: [], tractions: [] }), reponsesDesCartes: () => ({}),
+        JournalSeances: J, poserLesMuscles: (r, cartes) => ({ routines: r, cartes, manques: [] }), reponsesDesCartes: () => ({}),
         lignesDesSeances: () => [], ecrituresDe: () => [], Rendu: { rendreFeuilleDePriorite: (_, v) => { vue = v; } }, ecrireLaPriorite: (c) => { ecrit = c; } };
       vm.runInNewContext(joints + f + ';ouvrirLArretDeLaPriorite(' + JSON.stringify(liste) + ')', ctx);
       vue.surOui();
@@ -375,8 +376,12 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
 
 describe('un muscle en priorité, dans les séances de la personne', () => {
   const entree = (o) => Object.assign({ jours: 4, objectif: 'muscle', phase: 'maintien', materiel: 'salle', anciennete: 'plus_3_ans', faits: {}, ecartes: [], priorites: [] }, o);
-  const f = (o) => Object.assign(faits(), { entree: entree(), programme: ['Haut A', 'Bas A', 'Haut B', 'Bas B'], jour: '2026-12-26', tractions: [] }, o);
-  const changer = (rts, etat, voulu, o) => P.muscles(rts, etat, voulu, f(o));
+  const f = (o) => Object.assign(faits(), { entree: entree(), programme: ['Haut A', 'Bas A', 'Haut B', 'Bas B'], jour: '2026-12-26', dossier: 'Mon programme' }, o);
+  // `etat` : les muscles ; `o.tractions` : le journal du chemin. Les réponses entières vivent dans `cartes`.
+  const changer = (rts, etat, voulu, o) => {
+    const m = P.muscles(rts, { ta_priorite: { r: 'oui', ops: (o && o.tractions) || [] }, ta_priorite_muscles: etat }, voulu, f(o));
+    return Object.assign(m, { etat: m.cartes.ta_priorite_muscles, tractions: J.lire(m.cartes, 'tractions') });
+  };
   const tout = (rts) => rts.map((r) => r.nom + ' : ' + dit(r.exercices).join(' | '));
   const direct = (rts, z) => P.seriesDuMuscle(rts, z, cat);
 
@@ -417,21 +422,21 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
       expect(dit(m.routines[0].exercices)[0]).toBe('tractions 1,1,1');
       // le muscle d'abord, puis les tractions
       const a = changer(m.routines, m.etat, { retirer: [z] }, { tractions: m.tractions });
-      expect(tout(P.defaire(a.routines, a.tractions, []).routines)).toEqual(tout(semaine()));
+      expect(tout(J.defaire(a.routines, a.tractions, []).routines)).toEqual(tout(semaine()));
       // les tractions d'abord, puis le muscle
-      const d = P.defaire(m.routines, m.tractions, m.etat[z].ops);
-      expect(tout(P.defaire(d.routines, d.autres, []).routines)).toEqual(tout(semaine()));
+      const d = J.defaire(m.routines, m.tractions, m.etat[z].ops);
+      expect(tout(J.defaire(d.routines, d.autres, []).routines)).toEqual(tout(semaine()));
     });
   });
   test('⚠️ DISCRIMINANT — deux priorités ont touché le même exercice : arrêter la première décale le journal de la seconde, qui se défait ensuite', () => {
     const curl = (n) => [rt('Haut A', l('curl_biceps_haltere', n, 12))];
     const chemin = { r: 'Haut A', o: 1, plus: [], avant: [], monte: [], moins: [{ s: 'curl_biceps_haltere', de: 4, a: 3, series: [{ i: 3, e: { type_serie: 'travail', reps: 12, reps_visees: 12 } }] }] };
     const bras = { r: 'Haut A', o: 2, plus: [], avant: [], monte: [{ s: 'curl_biceps_haltere', de: 3, a: 4 }], moins: [] };
-    const d = P.defaire(curl(4), [chemin], [bras]);
+    const d = J.defaire(curl(4), [chemin], [bras]);
     expect([d.routines[0].exercices[0].series.length, d.autres[0].monte[0]]).toEqual([5, { s: 'curl_biceps_haltere', de: 4, a: 5 }]);
-    expect(P.defaire(d.routines, d.autres, []).routines[0].exercices[0].series).toHaveLength(4);
-    const e = P.defaire(curl(4), [bras], [chemin]);
-    expect(P.defaire(e.routines, e.autres, []).routines[0].exercices[0].series).toHaveLength(4);
+    expect(J.defaire(d.routines, d.autres, []).routines[0].exercices[0].series).toHaveLength(4);
+    const e = J.defaire(curl(4), [bras], [chemin]);
+    expect(J.defaire(e.routines, e.autres, []).routines[0].exercices[0].series).toHaveLength(4);
     expect(bras.monte[0]).toEqual({ s: 'curl_biceps_haltere', de: 3, a: 4 });   // le journal reçu n'est pas touché
   });
   test('⚠️ DISCRIMINANT — le dos en priorité ne touche pas à l’aide du chemin des tractions', () => {
@@ -461,13 +466,13 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
     const f2 = (n) => { const i = app.indexOf('\n  function ' + n + '('); const ligne = app.slice(i, app.indexOf('\n', i + 1)); return / }$/.test(ligne) ? ligne : app.slice(i, app.indexOf('\n  }\n', i) + 5); };
     const bac = (cartes, priorites, chemin, plus) => {
       const m = changer(semaine(), {}, { ajouter: ['bras'] });
-      const c = { Priorite: P, Routines: R, Modele: window.THModele, Moteur, Profil: window.THProfil, seance: null, voileOuvert: null, routines: cartes.bras ? m.routines : semaine(), $: () => null, fermerVoile() {}, ouvrirVoile() {},
+      const c = { Priorite: P, JournalSeances: J, Routines: R, Modele: window.THModele, Moteur, Profil: window.THProfil, seance: null, voileOuvert: null, routines: cartes.bras ? m.routines : semaine(), $: () => null, fermerVoile() {}, ouvrirVoile() {},
         profil: { priorites, cartes_semaine: { ta_priorite_muscles: cartes.bras ? Object.assign({}, cartes, { bras: m.etat.bras }) : cartes } }, jourDuJour: () => '2026-12-26', entreeDuProgramme: () => entree(plus),
         faitsDeLaPriorite: () => faits(), prioriteEnCours: () => chemin || null, dureeEnMinutesDe: () => 30, lignesDesSeances: (s) => s, ecrituresDe: (s) => s.map((x) => ({ rt: { nom: x.routine_id, exercices: [] }, voulues: x.voulues })),
-        Rendu: { rendreFeuilleDePriorite: (_, v) => { c.vue = v; } }, ecrireLaPriorite: (champs, e, t, texte, muscles) => { c.ecrit = { champs, muscles, texte }; } };
+        Rendu: { rendreFeuilleDePriorite: (_, v) => { c.vue = v; } }, ecrireLaPriorite: (champs, t, texte, cartes) => { c.ecrit = { champs, muscles: cartes.ta_priorite_muscles, texte }; } };
       c.reponsesDesCartes = () => c.profil.cartes_semaine; c.routinesDuProgramme = () => ({ routines: c.routines }); c.tractionsVues = () => true; c.nombreDeTractions = () => 1; c.meilleurDeTractions = () => 1; c.ouvrirPrioritesProfil = () => {};
       vm.createContext(c);
-      vm.runInContext(['musclesEnCours', 'journauxJoints', 'finirLaSeanceDAbord', 'estUnMuscle', 'dossierDeLaPriorite', 'musclesQuiChangent', 'poserLesMuscles', 'phraseDesManques', 'plusLongue', 'tempsDeLaPriorite', 'nomsDesSeances', 'rendreLaPrioriteAffichee', 'ouvrirLesMuscles', 'ouvrirLArretDeLaPriorite', 'ouvrirLaPriorite', 'prioritesAvecLesTractions'].map(f2).join('\n'), c);
+      vm.runInContext(['musclesEnCours', 'avecLaReponse', 'finirLaSeanceDAbord', 'estUnMuscle', 'dossierDeLaPriorite', 'musclesQuiChangent', 'poserLesMuscles', 'phraseDesManques', 'plusLongue', 'tempsDeLaPriorite', 'nomsDesSeances', 'rendreLaPrioriteAffichee', 'ouvrirLesMuscles', 'ouvrirLArretDeLaPriorite', 'ouvrirLaPriorite', 'prioritesAvecLesTractions'].map(f2).join('\n'), c);
       return c;
     };
     test('⚠️ DISCRIMINANT R130-1 — arrêter Bras ne propose pas Dos, refusé plus tôt ; « Valider » au Profil, si', () => {
@@ -511,7 +516,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
     test('un muscle sort, celui qui le remplace ne peut pas être servi : rien n’est annoncé pour lui, et il reste noté', () => {
       const c = bac({ bras: true }, ['bras']);
       vm.runInContext("ouvrirLesMuscles(['mollets'])", c);
-      expect([c.vue.titre, c.vue.oui]).toEqual(['Changer ta priorité', 'Changer cette séance']);
+      expect([c.vue.titre, c.vue.oui]).toEqual(['Changer ma priorité', 'Changer cette séance']);
       c.vue.surOui();
       expect([c.ecrit.texte, c.ecrit.muscles]).toEqual(['Fait\u00a0: Bras, plus en priorité.', { mollets: NON }]);
     });
@@ -583,7 +588,7 @@ describe('le programme que le coach vient d’écrire (delta `2026-12-25-ta-prio
   test('⚠️ DISCRIMINANT — une série en plus et une place neuve : le journal les nomme, « Arrêter » retire exactement cela', () => {
     const rs = ecrites(), j = P.journalDuProgramme(seances(rs, { curl_biceps_haltere: { base: 3, zones: { bras: 1 } }, extension_triceps_poulie_haute: { base: 0, zones: { bras: 3 } } }), ['bras'], f);
     expect(j.bras.ops.map((o) => [o.r, o.plus, o.monte])).toEqual([['A', [], [{ s: 'curl_biceps_haltere', de: 3, a: 4 }]], ['B', ['extension_triceps_poulie_haute'], []]]);
-    const rendu = P.defaire(rs, j.bras.ops, []).routines;
+    const rendu = J.defaire(rs, j.bras.ops, []).routines;
     expect(rendu.map((r) => dit(r.exercices))).toEqual([['developpe_couche_haltere 9,9,9', 'curl_biceps_haltere 12,12,12'], ['squat_barre 8,8,8']]);
     expect(P.seriesDuMuscle(rendu, 'bras', cat)).toBe(j.bras.n);
   });
@@ -604,7 +609,7 @@ describe('le programme que le coach vient d’écrire (delta `2026-12-25-ta-prio
     [['poitrine', 'epaules'], ['epaules', 'poitrine']].forEach((ordre) => {
       const j = P.journalDuProgramme(seances(rs, marque), ordre, f), n = (r) => r[0].exercices[0].series.length;
       expect([j.poitrine, j.epaules].map((x) => x.ops[0].monte[0].de).sort()).toEqual([3, 4]);
-      const un = P.defaire(rs, j[ordre[0]].ops, j[ordre[1]].ops), deux = P.defaire(un.routines, un.autres, []);
+      const un = J.defaire(rs, j[ordre[0]].ops, j[ordre[1]].ops), deux = J.defaire(un.routines, un.autres, []);
       expect([n(un.routines), n(deux.routines)]).toEqual([4, 3]);
     });
   });
@@ -630,7 +635,7 @@ describe('le programme que le coach vient d’écrire (delta `2026-12-25-ta-prio
     const b = G.construireAvecFaits(vrai, e, { cible: 45, declaree: 45, priorites: e.priorites, catalogue: vrai, structureDe: (r) => Moteur.structureDeRoutine(ex(r), vrai), refusPaires: [], refusStables: [], supersets: null });
     const rs = b.routines.map((r) => rt(r.nom, ...ex(r)));
     const j = P.journalDuProgramme(b.routines.map((r, i) => ({ id: r.nom, lignes: r.exercices, exercices: rs[i].exercices })), [z], { jour: 'j', catalogue: vrai });
-    const rendu = P.defaire(rs, j[z].ops, []).routines;
+    const rendu = J.defaire(rs, j[z].ops, []).routines;
     // Une ligne « prioritaire » sans marque serait une série que rien ne sait rendre.
     expect(b.routines.flatMap((r) => r.exercices).filter((x) => x.prioritaire && !x.pour)).toEqual([]);
     expect(P.seriesDuMuscle(rs, z, vrai)).toBeGreaterThan(j[z].n);

@@ -6,13 +6,13 @@
 const fs = require('fs');
 const path = require('path');
 const ROWS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/catalogue-reel-extrait.json'), 'utf8'));
-let O, M, S, cat;
+let O, M, S, J, cat;
 const copie = (slug, neuf, plus) => Object.assign({}, ROWS.find((r) => r.slug === slug), { slug: neuf, nom: neuf }, plus);
 
 beforeAll(() => {
-  ['modele', 'profil', 'palier', 'moteur', 'semaine', 'periode', 'routines', 'generateur', 'equilibres', 'cibles', 'seance', 'construction-par-cibles', 'priorite', 'point', 'ou-ca-lache']
+  ['modele', 'profil', 'palier', 'moteur', 'semaine', 'periode', 'routines', 'generateur', 'equilibres', 'cibles', 'seance', 'construction-par-cibles', 'journal-seances', 'priorite', 'point', 'ou-ca-lache']
     .forEach((f) => { const p = path.join(__dirname, '../../v2/js/' + f + '.js'); if (fs.existsSync(p)) require(p); });
-  O = global.THOuCaLache; M = global.THModele; S = global.THSeance || require('../../v2/js/seance.js');
+  O = global.THOuCaLache; J = global.THJournalSeances; M = global.THModele; S = global.THSeance || require('../../v2/js/seance.js');
   cat = M.indexerExercices(ROWS.concat([
     copie('squat_barre', 'squat_avant', { muscles_primaires: ['quadriceps'], muscles_secondaires: ['fessiers', 'adducteurs'] }),
     copie('curl_biceps_haltere', 'curl_poignets', { muscles_primaires: ['avant_bras'], muscles_secondaires: [], mouvement: null }),
@@ -26,7 +26,11 @@ const ligne = (slug, n = 3, reps = 12, plus) => Object.assign({ id: 'l-' + slug,
 const routine = (id, ...slugs) => ({ id, nom: 'Séance ' + id, dossier: 'P', exercices: slugs.map((s) => (typeof s === 'string' ? ligne(s) : s)).map((l, rang) => Object.assign(l, { rang })) });
 const HAUT = () => routine('H', ligne('developpe_couche_barre', 4, 6), 'tirage_poitrine_poulie', 'curl_biceps_haltere', 'extension_triceps_poulie_haute');
 const PROFIL = (plus) => Object.assign({ objectif: 'les_deux', materiel: 'salle_complete' }, plus);
-const demander = (barre, ou, routines, plus) => O.echange(Object.assign({ barre, choix: O.choixDe(O.table(cat, barre, 'les_deux', false), ou), routines, catalogue: cat, profil: PROFIL(), cartes: {}, gardes: {} }, plus));
+const demander = (barre, ou, routines, plus) => O.echange(Object.assign({ barre, choix: O.choixDe(O.table(cat, barre, 'les_deux', false), ou), routines, catalogue: cat, profil: PROFIL(), cartes: {}, gardes: {}, rang: 1 }, plus));
+const noms = (l) => l.map((x) => x.exercise_slug);
+// « Oui » : la réponse écrite, avec l'échange au journal. « Remettre » : les séances rendues.
+const accepte = (barre, e, cartes) => J.poser(Object.assign({}, cartes, { pistes: O.avecReponse(cartes, barre, { ou: 'x', r: 'oui', de: e.de, vers: e.vers, depuis: '2026-11-04' }) }), O.qui(barre), [e.op]);
+const remettre = (barre, e, routines) => J.arreter(routines, accepte(barre, e, {}), O.qui(barre)).routines;
 
 describe('à qui la question se pose', () => {
   test.each(['force', 'muscle', 'les_deux'])('%s : les trois barres ont leurs choix', (but) => {
@@ -64,13 +68,14 @@ describe('l’échange', () => {
   });
   test('« Remettre » rend la ligne telle qu’elle était : séries, reps, repos et note', () => {
     const h = HAUT(), e = demander('developpe_couche_barre', 'haut', [h]);
-    const rendue = O.remise(Object.assign({ barre: 'developpe_couche_barre' }, e), Object.assign({}, h, { exercices: e.voulues }))[3];
+    const rendue = remettre('developpe_couche_barre', e, [Object.assign({}, h, { exercices: e.voulues })])[0].exercices[3];
     expect([rendue.exercise_slug, rendue.repos_cible_s, rendue.note, rendue.series.map((s) => s.reps)]).toEqual(['extension_triceps_poulie_haute', 75, 'coudes serrés', [12, 12, 12]]);
   });
   test('la variante déjà enlevée : rien à remettre ; l’ancien exercice déjà revenu : la variante seule part', () => {
     const h = HAUT(), e = demander('developpe_couche_barre', 'haut', [h]);
-    expect(O.remise(e, h)).toBeNull();
-    expect(O.remise(e, Object.assign({}, h, { exercices: e.voulues.concat([ligne('extension_triceps_poulie_haute')]) })).map((l) => l.exercise_slug))
+    const rendue = (exercices) => noms(remettre('developpe_couche_barre', e, [Object.assign({}, h, { exercices })])[0].exercices);
+    expect(rendue(h.exercices)).toEqual(noms(h.exercices));
+    expect(rendue(e.voulues.concat([ligne('extension_triceps_poulie_haute')])))
       .toEqual(['developpe_couche_barre', 'tirage_poitrine_poulie', 'curl_biceps_haltere', 'extension_triceps_poulie_haute']);
   });
   test('ce qui ne bouge jamais : un superset, une priorité, un exercice gardé, le journal de « Ta priorité », une variante déjà au programme', () => {
@@ -78,7 +83,7 @@ describe('l’échange', () => {
     expect(demander('developpe_couche_barre', 'haut', [autre(ligne('extension_triceps_poulie_haute', 3, 12, { groupe_superset: 1 }))])).toBeNull();
     expect(demander('developpe_couche_barre', 'haut', [HAUT()], { gardes: { extension_triceps_poulie_haute: true } })).toBeNull();
     expect(demander('developpe_couche_barre', 'haut', [HAUT()], { profil: PROFIL({ priorites: ['bras'] }) })).toBeNull();
-    expect(demander('developpe_couche_barre', 'haut', [HAUT()], { cartes: { ta_priorite: { ops: [{ r: 'H', slug: 'extension_triceps_poulie_haute' }] } } })).toBeNull();
+    expect(demander('developpe_couche_barre', 'haut', [HAUT()], { cartes: { ta_priorite_muscles: { bras: { ops: [{ r: 'H', o: 1, plus: [], avant: [], monte: [{ s: 'extension_triceps_poulie_haute', de: 2, a: 3 }] }] } } } })).toBeNull();
     expect(demander('developpe_couche_barre', 'haut', [HAUT(), routine('X', 'developpe_couche_prise_serree')])).toBeNull();
     // Témoin : sans ces raisons, l'échange se fait.
     expect(demander('developpe_couche_barre', 'haut', [autre('extension_triceps_poulie_haute')])).not.toBeNull();
@@ -131,15 +136,14 @@ describe('l’échange', () => {
     const h = routine('H', 'developpe_couche_barre', 'tirage_poitrine_poulie', 'curl_biceps_haltere', 'extension_mollets_assis', 'extension_triceps_poulie_haute');
     const e = demander('developpe_couche_barre', 'haut', [h]);
     expect(e.voulues.map((l) => l.exercise_slug)).toEqual(['developpe_couche_barre', 'tirage_poitrine_poulie', 'developpe_couche_prise_serree', 'curl_biceps_haltere', 'extension_mollets_assis']);
-    expect(O.remise(e, { exercices: e.voulues }).map((l) => l.exercise_slug)).toEqual(h.exercices.map((l) => l.exercise_slug));
+    expect(noms(remettre('developpe_couche_barre', e, [Object.assign({}, h, { exercices: e.voulues })])[0].exercices)).toEqual(noms(h.exercices));
     // Le roumain vient avant les petits : le soulevé prend sa place, pas une de plus loin, même sans aucun petit exercice.
     const R = 'souleve_de_terre_roumain_haltere', place = (...l) => demander('souleve_de_terre_barre', 'sol', [routine('T', 'souleve_de_terre_barre', R, ...l)]).voulues.map((x) => x.exercise_slug);
     expect(place('tirage_poitrine_poulie', 'curl_biceps_haltere')).toEqual(['souleve_de_terre_barre', 'souleve_de_terre_deficit_barre', 'tirage_poitrine_poulie', 'curl_biceps_haltere']);
     expect(place('tirage_poitrine_poulie')).toEqual(['souleve_de_terre_barre', 'souleve_de_terre_deficit_barre', 'tirage_poitrine_poulie']);
     // Jamais au milieu d'un superset.
-    const g = routine('H', 'developpe_couche_barre', ligne('curl_biceps_haltere', 3, 12, { groupe_superset: 1 }), ligne('extension_mollets_assis', 3, 12, { groupe_superset: 1 }));
-    expect(O.remise(Object.assign({}, e, { rang: 2 }), { exercices: g.exercices.concat([ligne(e.vers)]) }).map((l) => l.exercise_slug))
-      .toEqual(['developpe_couche_barre', 'extension_triceps_poulie_haute', 'curl_biceps_haltere', 'extension_mollets_assis']);
+    const g = routine('H', 'developpe_couche_barre', ligne('tirage_poitrine_poulie', 3, 12, { groupe_superset: 1 }), ligne('curl_biceps_haltere', 3, 12, { groupe_superset: 1 }), 'extension_triceps_poulie_haute');
+    expect(noms(demander('developpe_couche_barre', 'haut', [g]).voulues)).toEqual(['developpe_couche_barre', 'developpe_couche_prise_serree', 'tirage_poitrine_poulie', 'curl_biceps_haltere']);
   });
 });
 
@@ -163,12 +167,15 @@ describe('où en est l’essai', () => {
   });
   test('en cours : « oui », sans fin, et la variante encore dans la séance', () => {
     const e = demander('developpe_couche_barre', 'haut', [HAUT()]), avec = Object.assign(HAUT(), { exercices: e.voulues });
-    const c = (plus) => ({ pistes: { developpe_couche_barre: Object.assign({ ou: 'haut', r: 'oui', de: e.de, vers: e.vers, routine: 'H', ligne: e.ligne, depuis: '2026-11-04' }, plus) } });
+    const c = (plus) => { const x = accepte('developpe_couche_barre', e, {}); return { pistes: { developpe_couche_barre: Object.assign(x.pistes.developpe_couche_barre, plus) } }; };
     expect(O.enCours(c(), [avec])).toHaveLength(1);
     expect(O.enCours(c(), [HAUT()])).toEqual([]);
     expect(O.enCours(c({ fin: '2026-12-20' }), [avec])).toEqual([]);
     expect(O.enCours(c({ r: 'non' }), [avec])).toEqual([]);
     expect(O.enCours({}, [avec])).toEqual([]);
+    // Une séance réécrite entière par le coach : l'essai s'arrête, sa réponse reste (la question ne revient pas).
+    const apres = J.sansLesSeances(c(), ['H']);
+    expect([O.enCours(apres, [avec]), apres.pistes.developpe_couche_barre.r, apres.pistes.developpe_couche_barre.ops]).toEqual([[], 'oui', []]);
     expect(O.enCours(c(), [Object.assign({}, avec, { exercices: avec.exercices.slice(1) })])).toEqual([]);   // la barre n'est plus au programme
   });
 });
@@ -217,6 +224,23 @@ describe('ce que le coach dit', () => {
     const cartes = { pistes: { squat_barre: { ou: null, le: '2026-12-01' } } };
     expect(O.avecReponse(cartes, 'developpe_couche_barre', { ou: 'bas' })).toEqual({ squat_barre: { ou: null, le: '2026-12-01' }, developpe_couche_barre: { ou: 'bas' } });
     expect(cartes.pistes.developpe_couche_barre).toBeUndefined();
+  });
+});
+
+describe('un essai et une priorité dans la même séance', () => {
+  // La priorité prend le curl, d'abord ou après l'essai ; chacun s'arrête dans les deux ordres : la séance de départ revient, sans une ligne perdue ni en double.
+  const priorite = (rt, o) => { const op = J.nouvelOp('H', o), ex = rt.exercices.slice(); J.retirerUneLigne(ex, noms(ex).indexOf('curl_biceps_haltere'), op); op.plus.push('elevation_laterale_haltere'); return [op, Object.assign({}, rt, { exercices: ex.concat([ligne('elevation_laterale_haltere')]) })]; };
+  test.each([[true, true], [true, false], [false, true], [false, false]])('essai d’abord : %s, essai arrêté d’abord : %s', (dAbord, arretDAbord) => {
+    const B = 'developpe_couche_barre', depart = HAUT();
+    let rt = depart, cartes = {};
+    const essayer = () => { const e = demander(B, 'haut', [rt], { cartes, rang: J.rangSuivant(cartes) }); cartes = accepte(B, e, cartes); rt = Object.assign({}, rt, { exercices: e.voulues }); };
+    const prioriser = () => { const [op, apres] = priorite(rt, J.rangSuivant(cartes)); cartes = J.poser(cartes, 'muscle:epaules', [op]); rt = apres; };
+    (dAbord ? [essayer, prioriser] : [prioriser, essayer]).forEach((f) => f());
+    expect(noms(rt.exercices).slice().sort()).toEqual(['developpe_couche_barre', 'developpe_couche_prise_serree', 'elevation_laterale_haltere', 'tirage_poitrine_poulie']);
+    let r = { routines: [rt], cartes };
+    (arretDAbord ? [O.qui(B), 'muscle:epaules'] : ['muscle:epaules', O.qui(B)]).forEach((q) => { r = J.arreter(r.routines, r.cartes, q); });
+    expect(noms(r.routines[0].exercices).slice().sort()).toEqual(noms(depart.exercices).slice().sort());
+    expect(r.cartes.pistes[B].ops).toEqual([]);
   });
 });
 

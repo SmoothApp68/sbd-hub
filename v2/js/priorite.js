@@ -1,10 +1,9 @@
 // « TA PRIORITÉ » (25/12/2026, v2-atelier/specs/deltas/2026-12-25-ta-priorite.md).
 //
-// Module PUR : ce qu'une priorité change dans les séances de la personne, comment on le défait, où elle en est, et les mots. Aujourd'hui : les tractions et les muscles.
+// Module PUR : ce qu'une priorité change dans les séances de la personne, où elle en est, et les mots. Ce qui est écrit et comment on le défait : `journal-seances.js`. Aujourd'hui : les tractions et les muscles.
 // L'app lui donne les routines en service et des faits ; elle montre l'avant / après et écrit (`ecrireDesRoutines`). Rien n'est écrit ici.
 //   · `changements(routines, faits)` : ce que « oui » change, séance par séance (`{ seances: [{ routine_id, voulues, op }], fois, manque }`) ;
-//   · `retour(routine, op)` : l'inverse, sur la routine d'AUJOURD'HUI ; ce que la personne a changé depuis reste ;
-//   · `muscles(routines, etat, voulu, faits)` : les muscles en priorité, ajoutés et retirés d'un même geste ;
+//   · `muscles(routines, cartes, voulu, faits)` : les muscles en priorité, ajoutés et retirés d'un même geste ;
 //   · `comparer(avant, apres)` : les lignes de l'avant / après, la même lecture pour « Changer » et pour « Arrêter ».
 // Voix : « tu » est la personne, « le coach » le coach.
 (function (racine) {
@@ -12,14 +11,12 @@
 
   function Modele() { return racine.THModele; }
   function Routines() { return racine.THRoutines; }
+  function JournalSeances() { return racine.THJournalSeances; }
   function Semaine() { return racine.THSemaine; }
 
   var TRACTIONS = 'tractions', NEGATIVE = 'traction_negative';
   var AIDES = ['traction_assistee', 'tractions_elastique'];   // la machine d'abord : son aide se règle en kilos
-  var CARTE = 'ta_priorite', CARTE_MUSCLES = 'ta_priorite_muscles';
-  // LES AUTRES JOURNAUX (26/12/2026) : tout ce qui change les séances d'un « oui » et se défait d'un « Arrêter » écrit ses `ops` sous sa carte, dans la même forme que les tractions. Une
-  // carte de plus s'ajoute ICI, et tous les lecteurs la suivent : l'ordre des « oui », le décalage quand une autre s'arrête, la sortie d'une séance réécrite.
-  var AUTRES_JOURNAUX = ['autre_sport'];
+  var CARTE = 'ta_priorite', CARTE_MUSCLES = 'ta_priorite_muscles', MUSCLE = 'muscle:';   // `MUSCLE + zone` : son nom dans le journal
   // LA DOSE (coachs : séries d'une rep loin du maximum, puis de l'aide pour faire des reps). Les nombres exacts sont des CONVENTIONS : aucune étude ne les donne.
   var SERIES = 3, REPS_AIDE = 8, REPOS_S = 150, DESCENTES = { series: 2, reps: 3 };
   // Les étapes montrées ; la dernière est la fin du chemin : au-delà, les tractions sont un exercice comme les autres.
@@ -176,52 +173,6 @@
         reps.map(function (r) { return { type_serie: 'travail', reps_visees: r }; })), groupe_superset: null, note: null, zone: null };
   }
   function autant(n, reps) { return Array.from({ length: n }, function () { return reps; }); }
-  // Une ligne telle qu'on la rendra : sans identifiant (la base en donne un neuf), sans champ vide (l'état reste petit).
-  function sansVide(o) {
-    var out = {};
-    Object.keys(o).forEach(function (c) { if (c !== 'id' && c !== 'routine_id' && c !== 'rang' && c !== 'series' && c !== 'routine_sets' && o[c] !== null && o[c] !== undefined) out[c] = o[c]; });
-    return out;
-  }
-  function garder(e) { return Object.assign(sansVide(e), { series: liste(e.series).map(sansVide) }); }
-  function rendreLaSerie(s) { return Object.assign(Routines().enSaisie({ type_serie: s.type_serie }), s); }
-  function rendre(g) {
-    return Object.assign({ repos_cible_s: null, groupe_superset: null, note: null, zone: null }, g, { groupe_superset: null,
-      series: g.series.map(rendreLaSerie) });
-  }
-
-  // Une ligne sort de la séance (`ex`, changé sur place) et se garde dans `op.avant`, avec sa place et ses supersets.
-  function retirerUneLigne(ex, i, op) {
-    var l = Routines().liens(ex), lie = [i > 0 && !!l[i - 1], !!l[i]], a = { e: garder(ex[i]), apres: i > 0 ? ex[i - 1].exercise_slug : null };
-    var n = ex.filter(function (x) { return x.exercise_slug === ex[i].exercise_slug; }).length - 1;
-    if (n) a.n = n;
-    if (lie[0] || lie[1]) { a.liens = lie; a.suivi = lie[1] ? ex[i + 1].exercise_slug : null; }
-    op.avant.push(a);
-    return ex.splice(i, 1)[0];
-  }
-  function nouvelOp(routineId, rang) { return { r: routineId, o: rang || 0, plus: [], avant: [], reps: [], moins: [] }; }
-  // Les séries de travail d'un exercice passent à `cible` reps, jamais plus qu'avant ; les séries plus légères qui suivent restent. Une ligne qui porte sa zone en change aussi : elle
-  // passe avant les reps (`Moteur.zoneRetenue`). `op.reps` : `[{ s, a: les nouvelles reps, avant: [celles de chaque série, `null` si elle n'a pas bougé], z: la zone d'avant, za: la nouvelle }]`.
-  function visees(e) { return liste(e.series).map(function (s) { return Modele().estTravailHorsRecul(s) && s.reps > 0 ? s.reps : null; }); }
-  function baisserLesReps(e, cible, op) {
-    var avant = visees(e).map(function (r) { return r !== null && r > cible ? r : null; });
-    if (!avant.some(function (r) { return r !== null; })) return e;
-    var x = { s: e.exercise_slug, a: cible, avant: avant }, z = e.zone ? racine.THMoteur.zoneDe(cible) : null, neuve = Object.assign({}, e, { series: e.series.map(function (s, i) { return avant[i] === null ? s : Object.assign({}, s, { reps: cible }); }) });
-    if (z && z.cle !== e.zone) { x.z = e.zone; x.za = z.cle; neuve.zone = z.cle; }
-    op.reps.push(x);
-    return neuve;
-  }
-  // L'inverse, sur la ligne d'aujourd'hui : une série encore à ces reps retrouve les siennes (une série ajoutée depuis, celles de la dernière) ; ce que la personne a changé reste.
-  function rendreLesReps(e, x) {
-    var derniere = x.avant.filter(function (r) { return r !== null; }).pop(), change = false;
-    var series = liste(e.series).map(function (s, i) {
-      var r = i < x.avant.length ? x.avant[i] : derniere;
-      if (r === null || !Modele().estTravailHorsRecul(s) || s.reps !== x.a) return s;
-      change = true;
-      return Object.assign({}, s, { reps: r });
-    });
-    if (!change) return e;
-    return Object.assign({}, e, { series: series }, x.za && e.zone === x.za ? { zone: x.z } : {});
-  }
 
   // UNE séance : `principale` porte aussi l'aide quand elle n'avait aucun tirage vertical ; `derniere`, les descentes. Rend `{ voulues, op }`.
   // `op` : `{ r, plus: [slugs posés], avant: [{ e: la ligne d'avant, apres: le slug qu'elle suivait, n: ses jumelles restées, liens: [au précédent, au suivant], suivi: le slug
@@ -229,7 +180,7 @@
   function poserDans(rt, rec, principale, derniere, f) {
     var cat = f.catalogue, ex = liste(rt.exercices).map(function (e) { return Object.assign({}, e, { series: liste(e.series).slice() }); });
     var op = { r: rt.id, o: f.rang || 0, plus: [], avant: [], moins: [] }, separes = [];
-    var retirer = function (i) { return retirerUneLigne(ex, i, op); };
+    var retirer = function (i) { return JournalSeances().retirerUneLigne(ex, i, op); };
     // Les tractions entières déjà là prennent la dose du chemin ; leurs séries en trop passent à l'aide.
     var iT = indexDe(ex, TRACTIONS), avantT = null, placeT = null;
     if (iT >= 0 && rec.entieres) { avantT = deTravail(ex[iT]).length; retirer(iT); placeT = iT; }
@@ -294,7 +245,7 @@
         var i = ligne.series.findIndex(function (x) { return reduite[0].series.indexOf(x) < 0; });
         var moins = enlevees[choix];
         if (!moins) { moins = enlevees[choix] = { s: ici.exercise_slug, de: ici.series, a: ici.series, series: [] }; s.op.moins.push(moins); }
-        ici.series -= 1; moins.a = ici.series; moins.series.push({ i: i, e: sansVide(ligne.series[i]) });
+        ici.series -= 1; moins.a = ici.series; moins.series.push({ i: i, e: JournalSeances().sansVide(ligne.series[i]) });
         s.voulues = s.voulues.map(function (e, k) { return k === choix ? reduite[0] : e; });
       }
     });
@@ -335,87 +286,6 @@
     tenirLaDuree([s], rts, f);
     return [s];
   }
-
-  // ── « Arrêter » ──────────────────────────────────────────────────────────
-  // Ce que `op` a changé aux COMPTES de séries, dans l'ordre où il l'a fait : `monte` (la série de plus d'un muscle), puis `moins` (la durée). `{ s, de, a }`.
-  function comptes(op) { return liste(op.monte).concat(liste(op.moins)); }
-  // L'inverse de `op` sur la routine d'aujourd'hui : ce que le chemin a posé part, ce qu'il avait pris revient à sa place, une série ajoutée part, une série retirée revient, si
-  // personne n'a touché ce compte depuis. Le reste de la routine ne bouge pas. `null` : il n'y a rien à rendre.
-  // `suivants` : les changements d'une AUTRE priorité posés après celui-ci et qui restent. Ils disent le compte attendu, et se décalent (écrits sur place : une copie, `defaire`).
-  function retour(routine, op, suivants) {
-    if (!routine || !op) return null;
-    var ex = liste(routine.exercices).slice(), apres = liste(suivants);
-    var gardees = [].concat.apply([], apres.map(function (o) { return liste(o.avant); }));   // les lignes qu'une priorité suivante a prises, et qu'elle rendra
-    liste(op.plus).forEach(function (s) {   // UNE ligne posée, une ligne reprise : une jumelle de la personne reste
-      var i = indexDe(ex, s);
-      if (i >= 0) ex.splice(i, 1);
-      else apres.forEach(function (o) { o.avant = liste(o.avant).filter(function (a) { return a.e.exercise_slug !== s; }); });
-    });
-    liste(op.avant).slice().reverse().forEach(function (a) {
-      // Une priorité posée après avait remis cet exercice : la ligne d'avant reprend sa place, et l'autre n'a plus rien à retirer (sinon la ligne se perdrait à son arrêt).
-      var remise = a && a.e ? apres.filter(function (o) { return liste(o.plus).indexOf(a.e.exercise_slug) >= 0; })[0] : null, ou = remise ? indexDe(ex, a.e.exercise_slug) : -1;
-      if (ou >= 0) { ex.splice(ou, 1); remise.plus = remise.plus.filter(function (s) { return s !== a.e.exercise_slug; }); }
-      if (!a || !a.e || ex.filter(function (e) { return e.exercise_slug === a.e.exercise_slug; }).length > (a.n || 0)) return;
-      var i = a.apres === null ? -1 : indexDe(ex, a.apres);
-      var ici = a.apres !== null && i < 0 ? ex.length : i + 1, l = Routines().liens(ex);
-      ex.splice(ici, 0, rendre(a.e));
-      // Ses supersets reviennent avec elle, si ses voisins sont encore là.
-      var avantLui = i >= 0 && !!a.liens && a.liens[0], apresLui = !!a.liens && a.liens[1] && !!ex[ici + 1] && ex[ici + 1].exercise_slug === a.suivi;
-      if (ici > 0) l.splice(ici - 1, 1, avantLui, apresLui); else l.unshift(apresLui);
-      ex = Routines().appliquerLiens(ex, l);
-    });
-    ex = Routines().renumeroter(ex);
-    comptes(op).reverse().forEach(function (m) {
-      var plusTard = [].concat.apply([], apres.map(comptes)).filter(function (x) { return x.s === m.s; });
-      var attendu = plusTard.length ? plusTard[plusTard.length - 1].a : m.a;
-      var i = ex.findIndex(function (e) { return e.exercise_slug === m.s && deTravail(e).length === attendu; });
-      if (i >= 0) ex[i] = defaireUnCompte(ex[i], m, rendreLaSerie);
-      else {   // la ligne est chez un changement suivant : elle est défaite là-bas, telle qu'il la rendra
-        var g = gardees.filter(function (x) { return x.e.exercise_slug === m.s && deTravail(x.e).length === attendu; })[0];
-        if (!g) return;
-        g.e = defaireUnCompte(g.e, m, function (x) { return x; });
-      }
-      plusTard.forEach(function (x) { x.de += m.de - m.a; x.a += m.de - m.a; });
-    });
-    liste(op.reps).forEach(function (x) {
-      var i = ex.findIndex(function (e) { return e.exercise_slug === x.s && rendreLesReps(e, x) !== e; });   // une ligne changée, une ligne rendue
-      if (i >= 0) ex[i] = rendreLesReps(ex[i], x);
-      gardees.forEach(function (g) { if (g.e.exercise_slug === x.s) g.e = garder(rendreLesReps(g.e, x)); });
-    });
-    return Routines().signatureDesExercices(ex) === Routines().signatureDesExercices(routine.exercices) ? null : ex;
-  }
-  // Un compte de séries revient à ce qu'il était : les séries ajoutées partent, les séries retirées reviennent à leur place. `poser` : la forme d'une série rendue (en service, ou gardée au journal).
-  function defaireUnCompte(e, m, poser) {
-    if (m.a > m.de) return sansLesDernieres(e, m.a - m.de);
-    var series = liste(e.series).slice();
-    liste(m.series).slice().reverse().forEach(function (x) { series.splice(Math.min(x.i, series.length), 0, poser(x.e)); });
-    return Object.assign({}, e, { series: series });
-  }
-  function sansLesDernieres(e, n) {
-    var a = deTravail(e).length, r = a > n ? Routines().retraitDeSeries({ exercices: [e] }, [{ exercise_slug: e.exercise_slug, de: a, a: a - n }]) : null;
-    return r ? Object.assign({}, e, { series: r[0].series }) : e;
-  }
-  function numero(op) { return op.o || 0; }   // l'ordre des « oui », toutes priorités confondues ; un journal d'avant les muscles n'en a pas : il est le premier
-  // Une priorité entière se défait : `{ routines, autres }`. `autres` : les changements des autres priorités, décalés quand un compte de séries a bougé sous eux.
-  // Le journal peut porter deux étapes d'une même séance (l'aide d'abord, les tractions après la première réussie) : la dernière se défait en premier.
-  function defaire(routines, ops, autres) {
-    var gardes = Modele().copieProfonde(liste(autres)), ordre = gardes.slice().sort(function (x, y) { return numero(x) - numero(y); });
-    var rts = liste(routines).slice();
-    liste(ops).slice().sort(function (x, y) { return numero(x) - numero(y); }).reverse().forEach(function (op) {
-      var i = rts.findIndex(function (r) { return r.id === op.r; });
-      if (i < 0) return;
-      var v = retour(rts[i], op, ordre.filter(function (o) { return o.r === op.r && numero(o) > numero(op); }));
-      if (v) rts[i] = Object.assign({}, rts[i], { exercices: v });
-    });
-    return { routines: rts, autres: gardes };
-  }
-  // Les séances qui ne sont plus les mêmes : `[{ routine_id, voulues }]`, la forme de `changements`.
-  function changees(avant, apres) {
-    return liste(avant).map(function (r) { return { r: r, n: liste(apres).filter(function (x) { return x.id === r.id; })[0] }; }).filter(function (x) {
-      return !!x.n && Routines().signatureDesExercices(x.n.exercices) !== Routines().signatureDesExercices(x.r.exercices);
-    }).map(function (x) { return { routine_id: x.r.id, voulues: x.n.exercices }; });
-  }
-  function retours(routines, ops) { return changees(routines, defaire(routines, ops, []).routines); }
 
   // ── Les muscles ──────────────────────────────────────────────────────────
   // Deux séries de plus par semaine pour ce muscle : la règle et le choix des exercices sont ceux de la création de programme (`Cibles.servirLesPriorites`), lus sur les séances
@@ -463,29 +333,33 @@
       return { exercices: liste(rt.exercices).map(function (e) { return { exercise_slug: e.exercise_slug, series: deTravail(e).length }; }) };
     }), zone, cat);
   }
-  // Des muscles entrent, d'autres sortent, d'un même geste. `etat` : `cartes_semaine.ta_priorite_muscles`, `{ dos: { le, n, ops } }` ou `{ dos: { non: dossier } }` (choisi,
-  // séances laissées telles quelles) ; `voulu` : `{ retirer: [zones], ajouter: [zones] }`. `f` porte aussi `tractions` (le journal du chemin en service), `programme` (les
-  // identifiants des séances du programme : un ajout n'en touche pas d'autre), `jour`. Rend `{ routines, etat, tractions, servis: [zones], manques: [{ zone, cause }] }`, sans toucher à ce qu'on lui donne.
-  function muscles(routines, etat, voulu, f) {
-    var rts = liste(routines).slice(), E = Modele().copieProfonde(etat || {}), T = Modele().copieProfonde(liste(f.tractions)), servis = [], manques = [];
-    liste(voulu.retirer).forEach(function (z) {
-      var ops = liste((E[z] || {}).ops), restent = Object.keys(E).filter(function (c) { return c !== z && liste(E[c].ops).length; });
-      delete E[z];
-      if (!ops.length) return;
-      var d = defaire(rts, ops, [].concat.apply(T, restent.map(function (c) { return E[c].ops; }))), k = T.length;
-      rts = d.routines;
-      T = d.autres.slice(0, k);
-      restent.forEach(function (c) { E[c].ops = d.autres.slice(k, k + E[c].ops.length); k += E[c].ops.length; });
+  // Des muscles entrent, d'autres sortent, d'un même geste. `cartes` : les réponses (`cartes_semaine`), où `ta_priorite_muscles` est `{ dos: { le, n, ops } }` ou `{ dos: { non: dossier } }`
+  // (choisi, séances laissées telles quelles) ; `voulu` : `{ retirer: [zones], ajouter: [zones] }`. `f` porte aussi `programme` (les identifiants des séances du programme : un ajout n'en
+  // touche pas d'autre), `dossier` (le sien) et `jour`. Rend `{ routines, cartes, servis: [zones], manques: [{ zone, cause }] }`, sans toucher à ce qu'on lui donne.
+  function muscles(routines, cartes, voulu, f) {
+    var J = JournalSeances(), rts = liste(routines).slice(), servis = [], manques = [], sortent = liste(voulu.retirer);
+    var ecrire = function (c, etat) { var s = Object.assign({}, c); s[CARTE_MUSCLES] = etat; return s; };
+    var c = possede(cartes, CARTE_MUSCLES) ? ecrire(cartes, musclesEnCours(cartes, rts)) : cartes;   // un muscle dont plus aucune séance n'est là s'est arrêté de lui-même
+    sortent.forEach(function (z) {
+      var d = J.arreter(rts, c, MUSCLE + z), etat = Object.assign({}, d.cartes[CARTE_MUSCLES]);
+      delete etat[z];
+      rts = d.routines; c = ecrire(d.cartes, etat);
     });
     liste(voulu.ajouter).forEach(function (z) {
-      var siennes = rts.filter(function (r) { return liste(f.programme).indexOf(r.id) >= 0; });
-      var s = servirUnMuscle(siennes, z, f, rangSuivant(T, E));
+      var siennes = rts.filter(function (r) { return liste(f.programme).indexOf(r.id) >= 0; }), etat = Object.assign({}, c[CARTE_MUSCLES]);
+      var s = servirUnMuscle(siennes, z, f, J.rangSuivant(c));
       if (s.manque) { manques.push({ zone: z, cause: s.manque }); return; }
       servis.push(z);
-      E[z] = { le: f.jour, n: seriesDuMuscle(siennes, z, f.catalogue), ops: s.seances.map(function (x) { return x.op; }) };
+      etat[z] = { le: f.jour, n: seriesDuMuscle(siennes, z, f.catalogue) };
+      c = J.poser(ecrire(c, etat), MUSCLE + z, s.seances.map(function (x) { return x.op; }));
       rts = rts.map(function (r) { var v = s.seances.filter(function (x) { return x.routine_id === r.id; })[0]; return v ? Object.assign({}, r, { exercices: v.voulues }) : r; });
     });
-    return { routines: rts, etat: E, tractions: T, servis: servis, manques: manques };
+    // Un « Pas maintenant » de ce programme reste noté, quel que soit le geste ; un muscle que la règle n'a pas pu servir l'est aussi. « Servi » se lit dans `servis`, jamais ici.
+    var laisses = {};
+    musclesSansEffet(cartes, f.dossier).filter(function (z) { return sortent.indexOf(z) < 0; }).forEach(function (z) { laisses[z] = cartes[CARTE_MUSCLES][z]; });
+    manques.forEach(function (x) { laisses[x.zone] = { non: f.dossier }; });
+    if (Object.keys(laisses).length) c = ecrire(c, Object.assign(laisses, c[CARTE_MUSCLES]));
+    return { routines: rts, cartes: c, servis: servis, manques: manques };
   }
   // Le journal d'un programme que le coach vient de créer : la construction a déjà servi les muscles (`Cibles.servirLesPriorites`, la marque `pour` de chaque ligne), rien ne s'ajoute.
   // `seances` : `[{ id, lignes: les lignes de l'aperçu, exercices: ceux de la routine écrite }]`. Une série que la suite de la construction ou la personne a retirée n'y est plus.
@@ -514,57 +388,10 @@
     });
     return etat;
   }
-  // Les journaux en service hors de « Ta priorité », joints au chemin des tractions pour tout geste qui change les séances (`f.tractions`, `defaire`, `rangSuivant`) :
-  // `{ ops, separer(ops décalés) → { tractions, autres: { carte: ops } } }`, l'ordre fait foi.
-  function joindre(tractions, cartes) {
-    var parts = [{ carte: null, ops: liste(tractions) }].concat(AUTRES_JOURNAUX.map(function (c) { return { carte: c, ops: opsDe(cartes, c) }; }));
-    return {
-      ops: [].concat.apply([], parts.map(function (p) { return p.ops; })),
-      separer: function (ops) {
-        var k = 0, sortie = { tractions: [], autres: {} };
-        parts.forEach(function (p) {
-          var siens = ops.slice(k, k + p.ops.length);
-          k += p.ops.length;
-          if (p.carte === null) sortie.tractions = siens; else if (p.ops.length) sortie.autres[p.carte] = siens;
-        });
-        return sortie;
-      }
-    };
-  }
-  function opsDe(cartes, carte) { return possede(cartes, carte) && cartes[carte] ? liste(cartes[carte].ops) : []; }
-  // `cartes` avec ces journaux (`separer(…).autres`) à la place des leurs.
-  function avecLesJournaux(cartes, autres) {
-    var sortie = Object.assign({}, cartes);
-    Object.keys(autres).forEach(function (c) { sortie[c] = Object.assign({}, sortie[c], { ops: autres[c] }); });
-    return sortie;
-  }
-  // ARRÊTER UN JOURNAL DE PLUS : ses changements sont rendus, ceux des autres (tractions, muscles, autres journaux) restent, à leur nouvelle place.
-  // Rend `{ seances: [{ routine_id, voulues }], cartes }`, `cartes` avec ce journal vide ; l'appelant y pose sa réponse.
-  function rendreLeJournal(routines, cartes, carte) {
-    var sortie = Object.assign({}, cartes), tous = [], poses = [];
-    var suivre = function (ops, poser) { poses.push({ de: tous.length, n: ops.length, poser: poser }); tous = tous.concat(ops); };
-    var avecOps = function (x, ops) { return Object.assign({}, x, { ops: ops }); };
-    [CARTE].concat(AUTRES_JOURNAUX).filter(function (c) { return c !== carte && opsDe(cartes, c).length > 0; }).forEach(function (c) {
-      suivre(opsDe(cartes, c), function (ops) { sortie[c] = avecOps(sortie[c], ops); });
-    });
-    var muscles = (possede(cartes, CARTE_MUSCLES) && cartes[CARTE_MUSCLES]) || {};
-    Object.keys(muscles).forEach(function (z) {
-      if (liste(muscles[z].ops).length) suivre(muscles[z].ops, function (ops) { var m = {}; m[z] = avecOps(muscles[z], ops); sortie[CARTE_MUSCLES] = Object.assign({}, sortie[CARTE_MUSCLES], m); });
-    });
-    var d = defaire(routines, opsDe(cartes, carte), tous);
-    poses.forEach(function (p) { p.poser(d.autres.slice(p.de, p.de + p.n)); });
-    if (possede(cartes, carte)) sortie[carte] = avecOps(cartes[carte], []);
-    return { seances: changees(routines, d.routines), cartes: sortie };
-  }
-  // Le numéro du prochain « oui » : après tous ceux qui sont en service.
-  function rangSuivant(ops, etat) {
-    var tous = [].concat.apply(liste(ops), Object.keys(etat || {}).map(function (z) { return liste(etat[z].ops); }));
-    return tous.reduce(function (m, o) { return Math.max(m, numero(o)); }, 0) + 1;
-  }
   // Les muscles dont une séance changée est encore dans le programme : `{ zone: { le, n, ops } }`. Un programme refait les arrête de lui-même, comme les tractions.
   function musclesEnCours(cartes, routines) {
     var c = possede(cartes, CARTE_MUSCLES) && cartes[CARTE_MUSCLES] ? cartes[CARTE_MUSCLES] : {}, sortie = {};
-    Object.keys(c).forEach(function (z) { if (liste(c[z].ops).some(function (o) { return liste(routines).some(function (r) { return r.id === o.r; }); })) sortie[z] = c[z]; });
+    Object.keys(c).forEach(function (z) { if (JournalSeances().enService(cartes, MUSCLE + z, routines).length) sortie[z] = c[z]; });
     return sortie;
   }
   // Les muscles choisis dont la personne a laissé les séances telles quelles, dans CE programme (`dossier`).
@@ -599,7 +426,7 @@
     var e = reponse(cartes);
     if (!e || e.r !== 'oui' || e.cle !== TRACTIONS || liste(priorites).indexOf(TRACTIONS) < 0) return null;
     var ids = {};
-    liste(e.ops).forEach(function (o) { ids[o.r] = true; });
+    JournalSeances().lire(cartes, TRACTIONS).forEach(function (o) { ids[o.r] = true; });
     var siennes = liste(routines).filter(function (r) { return ids[r.id] && uneDe(r, function (s) { return s === TRACTIONS || s === NEGATIVE || AIDES.indexOf(s) >= 0; }); });
     return siennes.length ? Object.assign({}, e, { dossier: Routines().dossierPropre(siennes[0].dossier) }) : null;
   }
@@ -608,23 +435,10 @@
   // décrit des lignes qui n'y sont plus : « Arrêter » toucherait des séances neuves. Rend `cartes` telle quelle quand rien n'y change ; les « non » et les « tard » restent.
   // `fin` : le jour où la dernière séance sort, plus aucune priorité ne court ; le point des 8 semaines recompte à partir de là.
   function sansLesSeances(cartes, ids, jour) {
-    var restent = function (ops) { return liste(ops).filter(function (o) { return ids !== null && ids.indexOf(o.r) < 0; }); };
-    var autres = {};
-    AUTRES_JOURNAUX.forEach(function (k) { var ops = opsDe(cartes, k); if (restent(ops).length < ops.length) autres[k] = restent(ops); });
-    if (Object.keys(autres).length) cartes = avecLesJournaux(cartes, autres);
-    var e = reponse(cartes), c = (possede(cartes, CARTE_MUSCLES) && cartes[CARTE_MUSCLES]) || {}, sortie = Object.assign({}, cartes), change = false;
-    if (e && e.r === 'oui' && restent(e.ops).length < liste(e.ops).length) { sortie[CARTE] = Object.assign({}, e, { ops: restent(e.ops) }); change = true; }
-    var muscles = {};
-    Object.keys(c).forEach(function (z) {
-      var ops = restent(c[z].ops);
-      if (ops.length === liste(c[z].ops).length) { muscles[z] = c[z]; return; }
-      change = true;
-      if (ops.length) muscles[z] = Object.assign({}, c[z], { ops: ops });
-    });
-    if (!change) return cartes;
-    if (possede(cartes, CARTE_MUSCLES)) sortie[CARTE_MUSCLES] = muscles;
-    var reste = reponse(sortie), courent = Object.keys(muscles).some(function (z) { return liste(muscles[z].ops).length > 0; });
-    if (!courent && !(reste && reste.r === 'oui' && liste(reste.ops).length)) sortie[CARTE] = Object.assign({}, reste, { fin: jour });
+    var J = JournalSeances(), sortie = J.sansLesSeances(cartes, ids), sienne = function (c) { return possede(cartes, c) && sortie[c] !== cartes[c]; };
+    if (!sienne(CARTE) && !sienne(CARTE_MUSCLES)) return sortie;
+    var court = J.lire(sortie, TRACTIONS).length > 0 || Object.keys(sortie[CARTE_MUSCLES] || {}).some(function (z) { return J.lire(sortie, MUSCLE + z).length > 0; });
+    if (!court) sortie[CARTE] = Object.assign({}, reponse(sortie), { fin: jour });
     return sortie;
   }
 
@@ -718,14 +532,13 @@
   }
 
   var api = {
-    CARTE: CARTE, CARTE_MUSCLES: CARTE_MUSCLES, TRACTIONS: TRACTIONS, NEGATIVE: NEGATIVE, AIDES: AIDES, FIN: FIN, REPOS_S: REPOS_S, MANQUES: MANQUES,
+    CARTE: CARTE, CARTE_MUSCLES: CARTE_MUSCLES, MUSCLE: MUSCLE, TRACTIONS: TRACTIONS, NEGATIVE: NEGATIVE, AIDES: AIDES, FIN: FIN, REPOS_S: REPOS_S, MANQUES: MANQUES,
     meilleur: meilleur, tient: tient, lestees: lestees, vuEnSeance: vuEnSeance, prochaineEtape: prochaineEtape, repsDuJour: repsDuJour, recette: recette,
-    changements: changements, retour: retour, retours: retours, defaire: defaire, changees: changees, muscles: muscles, journalDuProgramme: journalDuProgramme, rangSuivant: rangSuivant, joindre: joindre, avecLesJournaux: avecLesJournaux, rendreLeJournal: rendreLeJournal,
-    nouvelOp: nouvelOp, retirerUneLigne: retirerUneLigne, baisserLesReps: baisserLesReps,
+    changements: changements, muscles: muscles, journalDuProgramme: journalDuProgramme,
     prochainEssai: prochainEssai, essaiOuvert: essaiOuvert, essaiRate: essaiRate, descentes: descentes, faitDesDescentes: faitDesDescentes, joursDuChemin: joursDuChemin,
     pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,
     musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,
-    garderLaLigne: garder, rendreLaLigne: rendre, ligneNeuve: ligneNeuve,
+    ligneNeuve: ligneNeuve,
     faitDeLaCarte: faitDeLaCarte, phraseDuTemps: phraseDuTemps, ligneDuProgramme: ligneDuProgramme, etapes: etapes
   };
   racine.THPriorite = api;

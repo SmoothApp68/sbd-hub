@@ -407,7 +407,7 @@ function bac(options) {
     priorites: null, zones_a_menager: null, exercices_ecartes: null, temps_reponse: null, duree_seance_min: null,
     intention: 'progresser' }, o.profil || {});
   const ctx = {
-    Priorite: require('../../v2/js/priorite.js'), Routines, Modele, Moteur, Profil, Plan: require('../../v2/js/plan.js'), Construction, Generateur: o.generateur || GENERATEUR_D_AVANT, Donnees, Deraille,
+    JournalSeances: require('../../v2/js/journal-seances.js'), Priorite: require('../../v2/js/priorite.js'), Routines, Modele, Moteur, Profil, Plan: require('../../v2/js/plan.js'), Construction, Generateur: o.generateur || GENERATEUR_D_AVANT, Donnees, Deraille,
     Seance: o.freres ? { freresProposes: () => o.freres.map((f) => Object.assign({ deja_dans_la_seance: false }, f)), foisChoisi: () => 0, phraseDeLHabitude: () => null } : { freresProposes: () => [], foisChoisi: () => 0, phraseDeLHabitude: () => null },
     Rendu: {
       rendreApercuProgramme: (c, v) => { journal.feuilles.push(v); ctx.__vue = v; },
@@ -739,7 +739,7 @@ describe('les gestes : « Je n’en veux pas »', () => {
     const bras = cartes[cartes.length - 1].ta_priorite_muscles.bras, ids = b.ctx.routines.map((r) => r.id);
     expect([bras.le, bras.ops.length > 0, bras.ops.every((o) => o.r !== 'v1' && ids.indexOf(o.r) >= 0)]).toEqual(['2026-11-02', true, true]);
     // « Arrêter » rend exactement ce qui a été ajouté.
-    const P = require('../../v2/js/priorite.js'), apres = P.defaire(b.ctx.routines, bras.ops, []).routines;
+    const P = require('../../v2/js/priorite.js'), apres = require('../../v2/js/journal-seances.js').defaire(b.ctx.routines, bras.ops, []).routines;
     expect(P.seriesDuMuscle(apres, 'bras', INDEX)).toBe(bras.n);
   });
 

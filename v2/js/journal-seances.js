@@ -146,7 +146,11 @@
     liste(op.avant).slice().reverse().forEach(function (a) {
       // Une priorité posée après avait remis cet exercice : la ligne d'avant reprend sa place, et l'autre n'a plus rien à retirer (sinon la ligne se perdrait à son arrêt).
       var remise = a && a.e ? apres.filter(function (o) { return liste(o.plus).indexOf(a.e.exercise_slug) >= 0; })[0] : null, ou = remise ? indexDe(ex, a.e.exercise_slug) : -1;
-      if (ou >= 0) { ex.splice(ou, 1); remise.plus = remise.plus.filter(function (s) { return s !== a.e.exercise_slug; }); }
+      if (ou >= 0) {
+        ex.splice(ou, 1);
+        remise.plus = remise.plus.filter(function (s) { return s !== a.e.exercise_slug; });
+        oublierLaLigne(apres.slice(apres.indexOf(remise)), a.e.exercise_slug);
+      }
       if (!a || !a.e || ex.filter(function (e) { return e.exercise_slug === a.e.exercise_slug; }).length > (a.n || 0)) return;
       var i = a.apres === null ? -1 : indexDe(ex, a.apres);
       var ici = a.apres !== null && i < 0 ? ex.length : i + 1, l = Routines().liens(ex);
@@ -177,6 +181,11 @@
       gardees.forEach(function (g) { if (g.e.exercise_slug === x.s) g.e = garder(rendreLesReps(g.e, x)); });
     });
     return Routines().signatureDesExercices(ex) === Routines().signatureDesExercices(routine.exercices) ? null : ex;
+  }
+  // La ligne posée est partie : les séries et les reps que les journaux y avaient changées partent avec elle, elles ne disent rien de celle qui revient.
+  function oublierLaLigne(journaux, slug) {
+    var autres = function (x) { return x.s !== slug; };
+    journaux.forEach(function (o) { ['monte', 'moins', 'reps'].forEach(function (c) { if (o[c]) o[c] = liste(o[c]).filter(autres); }); });
   }
   // Un compte de séries revient à ce qu'il était : les séries ajoutées partent, les séries retirées reviennent à leur place. `poser` : la forme d'une série rendue (en service, ou gardée au journal).
   function defaireUnCompte(e, m, poser) {

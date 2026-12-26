@@ -22388,8 +22388,10 @@
   // fond, le retour d'Android, ou un bouton de la feuille. Une feuille qui
   // laisse l'écran derrière elle périmé est un écran faux affiché une seconde —
   // et la leçon du chantier 21 est qu'on mesure aussi les états transitoires.
+  var voileFerme = 0;   // quand la dernière feuille s'est fermée
   function ouvrirVoile(noeud, apres) {
     fermerVoile();
+    if (Date.now() - voileFerme < DELAI_NOUVEAU_TOUCHER_MS) attendreUnNouveauToucher();   // une feuille qui en remplace une autre : ses boutons arrivent sous le même doigt
     voileOuvert = noeud;
     apresVoile = apres || null;
     oublierLaSaisieDuVoile();
@@ -22408,7 +22410,7 @@
     apresVoile = null;
     cranDuVoile = null;
     if (gardeOverlay) { retirerGarde(gardeOverlay); gardeOverlay = null; }
-    if (voileOuvert) { Rendu.direLaSaisieDuVoile(voileOuvert, false); voileOuvert.hidden = true; voileOuvert.classList.remove('voile-page'); voileOuvert = null; }
+    if (voileOuvert) { voileFerme = Date.now(); Rendu.direLaSaisieDuVoile(voileOuvert, false); voileOuvert.hidden = true; voileOuvert.classList.remove('voile-page'); voileOuvert = null; }
     if (apres) apres();
   }
 

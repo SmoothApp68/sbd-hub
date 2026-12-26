@@ -160,12 +160,27 @@ describe('SWK-3 — ce qui s’ouvre par-dessus se ferme en premier', () => {
     const ctx = bac(['ouvrirVoile', 'fermerVoile', 'reculerDansLeVoile', 'retenirLaSaisie', 'oublierLaSaisieDuVoile', 'noterLaSaisieDuVoile'], {
       Rendu: { direLaSaisieDuVoile: () => {} },
       ajouterGarde: (g) => { gardes.push(g); }, retirerGarde: (g) => { gardes = gardes.filter((x) => x !== g); }
-    }, 'var voileOuvert = null, apresVoile = null, cranDuVoile = null, gardeOverlay = null;');
+    }, 'var voileOuvert = null, apresVoile = null, cranDuVoile = null, gardeOverlay = null, voileFerme = 0, DELAI_NOUVEAU_TOUCHER_MS = 400;');
     ctx.ajouterGarde(() => ({ raison: 'recap' }));
     ctx.ouvrirVoile({ hidden: true, addEventListener: () => {}, querySelectorAll: () => [], classList: { remove: () => {} } }, null);
     expect(R.premiereGardeBloquante(gardes).raison).toBe('voile');
     R.premiereGardeBloquante(gardes).afficher();
     expect(R.premiereGardeBloquante(gardes).raison).toBe('recap');
+  });
+  test('⚠️ DISCRIMINANT — une feuille qui en remplace une autre attend un nouveau toucher ; une feuille ouverte seule répond tout de suite', () => {
+    const feuille = () => ({ hidden: true, addEventListener: () => {}, querySelectorAll: () => [], classList: { remove: () => {} } });
+    let heure = 10000, attentes = 0;
+    const ctx = bac(['ouvrirVoile', 'fermerVoile', 'oublierLaSaisieDuVoile', 'noterLaSaisieDuVoile'], {
+      Rendu: { direLaSaisieDuVoile: () => {} }, ajouterGarde: () => {}, retirerGarde: () => {}, Date: { now: () => heure }, attendreUnNouveauToucher: () => { attentes++; }
+    }, 'var voileOuvert = null, apresVoile = null, cranDuVoile = null, gardeOverlay = null, voileFerme = 0, DELAI_NOUVEAU_TOUCHER_MS = 400;');
+    ctx.ouvrirVoile(feuille());
+    expect(attentes).toBe(0);
+    ctx.fermerVoile(); ctx.ouvrirVoile(feuille());   // « Valider », puis l'avant / après sous le même doigt
+    expect(attentes).toBe(1);
+    ctx.ouvrirVoile(feuille());
+    expect(attentes).toBe(2);
+    ctx.fermerVoile(); heure += 500; ctx.ouvrirVoile(feuille());
+    expect(attentes).toBe(2);
   });
   test('aucune garde ne regarde elle-même si une feuille est ouverte : l’ordre suffit', () => {
     ['gardeDesModes', 'gardeParler', 'gardeQuestionnaire'].forEach((n) => {

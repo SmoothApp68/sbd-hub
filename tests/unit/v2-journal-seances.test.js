@@ -61,3 +61,14 @@ test('⚠️ DISCRIMINANT — un exercice pris juste après une ligne posée du 
   o.plus.push('tractions'); J.retirerUneLigne(ex, 1, o);
   expect(lignes(J.arreter(semaineDe(['tractions', 3], ['rowing_barre', 3]), { ta_priorite_muscles: { muscle_up: { le: 'j', ops: [o] } } }, 'muscle:muscle_up').routines)).toEqual(['dips_torse 3', 'rowing_barre 3']);
 });
+test('⚠️ DISCRIMINANT — la ligne d’avant revient : ce qu’une priorité suivante avait ajouté à celle qui la remplaçait ne lui prend rien', () => {
+  // Le sport retire le curl (4 séries), une priorité le remet (2), une autre le monte à 4.
+  const ex = semaineDe(['curl_barre', 4], ['rowing_barre', 3])[0].exercices.slice(), o = J.nouvelOp('a', 1);
+  J.retirerUneLigne(ex, 0, o);
+  const cartes = { autre_sport: { sport: 'trail', ops: [o] }, ta_priorite_muscles: {
+    bras: { le: 'j', ops: [Object.assign(J.nouvelOp('a', 2), { plus: ['curl_barre'] })] },
+    dos: { le: 'j', ops: [Object.assign(J.nouvelOp('a', 3), { monte: [{ s: 'curl_barre', de: 2, a: 4 }] })] } } };
+  const d = J.arreter(semaineDe(['rowing_barre', 3], ['curl_barre', 4]), cartes, 'sport');
+  expect(lignes(d.routines)).toEqual(['curl_barre 4', 'rowing_barre 3']);
+  expect(lignes(J.arreter(d.routines, d.cartes, 'muscle:dos').routines)).toEqual(['curl_barre 4', 'rowing_barre 3']);
+});

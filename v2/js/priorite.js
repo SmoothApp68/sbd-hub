@@ -582,7 +582,7 @@
     equilibre: 'je n’ajoute rien, le reste de ta semaine n’aurait plus tenu.',
     but: 'avec ton but, je mets en priorité le muscle, pas la barre.',
     debutant: 'au début, tes barres montent déjà à chaque séance, je garde ton choix sans ajouter de série.',
-    absente: 'aucune de tes séances n’en contient. Mets-la d’abord dans une séance.',
+    absente: 'aucune de tes séances n’en contient. Mets-le d’abord dans une séance.',
     // Une figure.
     demande: 'je te demande juste après où tu en es.',
     barre: 'il faut une barre de traction. Tu peux dire que tu en as une dans Profil, «\u00a0Matériel\u00a0».',

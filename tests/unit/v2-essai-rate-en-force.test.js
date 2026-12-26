@@ -26,8 +26,8 @@ const suite = (e, n) => { const p = passe(e); for (let i = 0; i < n; i++) p.push
 
 describe('un essai raté en Force', () => {
   test('les reps du programme restent : 5, jamais 6, 7 ou 8', () => {
-    [0, 1, 2, 3].forEach((n) => {
-      const k = consigne(suite('reste_0', n)).consigne;
+    [['reste_0', 0], ['reste_0', 3], ['reste_1', 0], [null, 0], [null, 1]].forEach(([effort, n]) => {
+      const k = consigne(suite(effort, n)).consigne;
       expect([k.etat, k.ligne.charge, k.ligne.vise]).toEqual(['etirement', 100, 5]);
     });
   });

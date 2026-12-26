@@ -1,6 +1,6 @@
-Complète : ECRAN-SAISIE-V2.md
-
 # « Ça ne va pas avec cet exercice » (26/12/2026)
+
+Complète : ECRAN-SAISIE-V1.md
 
 Maquette « Savoir quoi faire à la salle », version 4, validée par Aurélien le 25/12/2026. Suite de `2026-12-25-fiche-des-machines.md`.
 

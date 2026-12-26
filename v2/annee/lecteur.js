@@ -3,7 +3,7 @@
   var $ = function (i) { return document.getElementById(i); }, C = $('c'), zone = $('zone'), cadre = $('cadre'), CH = Film.CHAPITRES, D = Film.DUREE;
   var t = 0, joue = false, lance = false, export_ = false, echelle = Math.min(window.devicePixelRatio || 1, 2), avant = 0, tour = 0, elan = 0, raf = 0;
   var calme = matchMedia('(prefers-reduced-motion: reduce)').matches, ici = -1, traits = [];
-  var ctx = null, piste = null, source = null, son = false, gain = null, debut = 0, verrou = null, images = 0, temps = 0, lents = 0, tranche = [], chocs = 0, leger = false, baisse = false, aise = false, vu = 0, fondu = 0, entree = null;
+  var ctx = null, piste = null, source = null, son = false, gain = null, debut = 0, verrou = null, images = 0, temps = 0, lents = 0, tranche = [], chocs = 0, leger = false, baisse = false, aise = false, vu = 0, fondu = 0, entree = null, nette = 0;
   CH.forEach(function () { var i = document.createElement('i'), b = document.createElement('b'); i.appendChild(b); $('barres').appendChild(i); b.className = 'trait'; traits.push(b); });
   function chapitre(x) { for (var k = CH.length - 1; k > 0; k--) if (x >= CH[k].de) return k; return 0; }
   function tailler() { var r = cadre.getBoundingClientRect(); Signature.boutons = (parseFloat(getComputedStyle($('fin')).paddingBottom) + 54 + 20) / r.height; Film.taille(r.width * echelle, r.height * echelle); }
@@ -75,21 +75,32 @@
   function pause() { joue = false; taire(); clearTimeout(fondu); veiller(false); }
   // l'écran ne s'éteint pas pendant le film ni pendant la vidéo
   function veiller(oui) { if (!oui) { if (verrou) { verrou.release().catch(function () { /* déjà rendu */ }); verrou = null; } return; } if (verrou || !navigator.wakeLock) return; navigator.wakeLock.request('screen').then(function (v) { if (joue || export_) { verrou = v; v.addEventListener('release', function () { verrou = null; }); } else v.release(); }).catch(function () { /* refusé */ }); }
-  function aller(x) { t = Math.max(0, Math.min(D - .05, x)); ici = -1; tranche = []; chocs = Film.CHOCS.filter(function (c) { return c[0] < t; }).length; $('fin').hidden = true; $('haut').hidden = false; if (joue) jouerLeSon(); else lire(); }
-  function finir() { joue = false; taire(); veiller(false); traitsDe(D); $('haut').hidden = true; $('fin').hidden = false;
+  // LA DERNIÈRE PAGE EN PLEINE TAILLE (26/12/2026) : le film arrêté n'a plus qu'une image à dessiner. Elle prend les points de l'écran, au plus ceux de l'image partagée, et seulement ce que l'appareil
+  // dessine en `UNE_IMAGE` ms d'après l'essai de vitesse. Les boutons s'affichent d'abord. Tout ce qui fait rebouger l'image passe par `tailleDuFilm` : la taille du film revient.
+  var UNE_IMAGE = 250, PARTAGE = 1080 * 1920;
+  function affinerLaFin() {
+    cancelAnimationFrame(nette); nette = 0; if (!vitesse || t < D) return;
+    nette = requestAnimationFrame(function () { nette = requestAnimationFrame(function () {
+      nette = 0; if (joue || export_ || doigt || t < D || !$('feuille').hidden) return;
+      var r = cadre.getBoundingClientRect(), e = Math.min(window.devicePixelRatio || 1, Math.sqrt(PARTAGE / (r.width * r.height)), echelle * Math.sqrt(UNE_IMAGE / vitesse)); if (e <= echelle) return;
+      Film.taille(r.width * e, r.height * e); Film.dessiner(D); if (ESSAI) $('mesure').textContent = $('mesure').textContent.replace(/ · fin .*$/, '') + ' · fin ' + Film.L().join(' × '); }); });
+  }
+  function tailleDuFilm() { cancelAnimationFrame(nette); nette = 0; tailler(); }
+  function aller(x) { tailleDuFilm(); t = Math.max(0, Math.min(D - .05, x)); ici = -1; tranche = []; chocs = Film.CHOCS.filter(function (c) { return c[0] < t; }).length; $('fin').hidden = true; $('haut').hidden = false; if (joue) jouerLeSon(); else lire(); }
+  function finir() { joue = false; taire(); veiller(false); traitsDe(D); $('haut').hidden = true; $('fin').hidden = false; affinerLaFin();
     if (!ESSAI) return; var ips = temps ? Math.round(images / temps) : 0, L = Film.L(); $('mesure').textContent = ips + ' images/s · ' + L[0] + ' × ' + L[1] + (leger ? ' allégé' : '') + ' · ' + Math.round(vitesse) + ' ms' + (perdu || vitesse > LIMITE || lents >= 3 ? ' · trop lent' : ''); }
 
   // ── les gestes : toucher, maintenir, glisser ──
   var doigt = null, minuteur = 0;
   zone.addEventListener('pointerdown', function (e) { if (!lance || export_ || !e.isPrimary) return; try { zone.setPointerCapture(e.pointerId); } catch (x) { /* souris */ } doigt = { x: e.clientX, x0: e.clientX, h: performance.now(), glisse: false, tenu: false }; minuteur = setTimeout(function () { if (doigt && !doigt.glisse && joue) { doigt.tenu = true; pause(); cadre.classList.add('muet'); } }, 230); });
   zone.addEventListener('pointermove', function (e) { if (!doigt || !e.isPrimary) return; if (!doigt.glisse && !doigt.tenu && Math.abs(e.clientX - doigt.x0) > 12) doigt.glisse = true;
-    if (doigt.glisse || doigt.tenu) { var d = (e.clientX - doigt.x) / cadre.clientWidth * 2.4; tour -= d; elan = -d * .5; if (!joue && !calme && !raf) { raf = requestAnimationFrame(function () { raf = 0; Film.regard.x = tour; Film.dessiner(Math.min(t, D)); if (joue) demander(); }); } } doigt.x = e.clientX; });
-  function lever(e) { if (!e.isPrimary) return; clearTimeout(minuteur); var d = doigt; doigt = null; if (!d) return; cadre.classList.remove('muet'); if (d.tenu) return lire(); if (d.glisse || e.type === 'pointercancel') return; if (t >= D) return;
+    if (doigt.glisse || doigt.tenu) { var d = (e.clientX - doigt.x) / cadre.clientWidth * 2.4; tour -= d; elan = -d * .5; if (!joue && !calme && !raf) { raf = requestAnimationFrame(function () { raf = 0; tailleDuFilm(); Film.regard.x = tour; Film.dessiner(Math.min(t, D)); if (joue) demander(); }); } } doigt.x = e.clientX; });
+  function lever(e) { if (!e.isPrimary) return; clearTimeout(minuteur); var d = doigt; doigt = null; if (!d) return; cadre.classList.remove('muet'); if (d.tenu) return lire(); if (t >= D) return affinerLaFin(); if (d.glisse || e.type === 'pointercancel') return;
     var r = cadre.getBoundingClientRect(), k = chapitre(t); if (e.clientX - r.left < r.width * .33) aller(t - CH[k].de > 1.5 || !k ? CH[k].de : CH[k - 1].de); else if (k < CH.length - 1) aller(CH[k + 1].de); }
   zone.addEventListener('pointerup', lever); zone.addEventListener('pointercancel', lever); zone.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   document.addEventListener('keydown', function (e) { if (!lance || export_ || !$('feuille').hidden) return; if (e.key === 'ArrowRight' && chapitre(t) < CH.length - 1) aller(CH[chapitre(t) + 1].de); if (e.key === 'ArrowLeft') aller(CH[Math.max(0, chapitre(t) - 1)].de); if (e.key === ' ' && e.target === document.body) { if (joue) pause(); else if (t < D) lire(); } });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (joue) { pause(); document.reprendre = true; } } else if (document.reprendre) { document.reprendre = false; lire(); } });
-  window.addEventListener('resize', function () { if (!lance || export_) return; tailler(); Film.dessiner(calme ? CH[chapitre(t)].photo : Math.min(t, D)); });
+  window.addEventListener('resize', function () { if (!lance || export_) return; tailleDuFilm(); Film.dessiner(calme ? CH[chapitre(t)].photo : Math.min(t, D)); if (!$('fin').hidden) affinerLaFin(); });
 
   // ── l'image et la vidéo : le même film, rendu en 1080 × 1920, image par image (jamais saccadé, même si l'écran l'était) ──
   var pret = null, stop = false, aFin = false, BASE = 'trainbase-' + (FAITS.genre === 'hiver' ? 'winter-arc' : 'annee') + '-' + FAITS.an + '-', encodeur = null;

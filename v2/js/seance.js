@@ -643,6 +643,7 @@
       series.forEach(function (q, j) { if (q && q.test_pose === true) dernier = j; });
       if (dernier >= 0) a = dernier + 1;
     }
+    if (apres === 'fin') a = series.length;   // « Je tente mon max » : après tout ce qui est déjà fait
     // 26/12/2026 — « Série d'approche » après une série ratée (`apres` : « reste ») : juste avant la prochaine série de travail pas faite.
     if (apres === 'reste') {
       var suivante = series.findIndex(function (q) { return q && estTravail(q) && !partEnBase(q); });
@@ -656,7 +657,7 @@
       if (q && q.test === true) {
         s.type_serie = q.type || 'echauffement';
         s.test_pose = true;
-        if (q[0] !== null && q[0] !== undefined) s.charge_kg = q[0];
+        if (q[0] !== null && q[0] !== undefined) { s.charge_kg = q[0]; s.test_kg = q[0]; }
         // 21/11/2026 (I253) — la série de mesure (mode « série ») : LA marque, posée par ce seul geste. Ni réserve, ni place.
         if (q.mesure === true) s.serie_de_mesure = true;   // (le plan ne la pose que sur la ligne de travail ; le prédicat relit le type)
       }
@@ -3101,7 +3102,10 @@
   function estDesEtirements(seance) {
     return !!seance && Array.isArray(seance.gestes) && seance.gestes.some(function (g) { return !!g && g.geste === GESTE_ETIREMENTS; });
   }
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
+  // 27/12/2026 — « JE TENTE MON MAX » : `max_tente` (`{ slug, kg }`, la charge visée ; sans `kg`, une série de mesure), `max_arrete` (« Je m'arrête là ») et `max_annule`
+  // (« Revenir à mes séries prévues »). `tentativeDeMax` est leur seule lecture : le dernier `max_tente` non annulé fait foi.
+  var GESTES_MAX = ['max_tente', 'max_arrete', 'max_annule'];
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3133,6 +3137,7 @@
     if ((g.geste === 'remplacement' || g.geste === 'machine_prise') && typeof g.rang === 'number' && g.rang >= 0 && isFinite(g.rang) &&
         typeof g.lignes === 'number' && g.lignes > g.rang && isFinite(g.lignes)) { o.rang = Math.floor(g.rang); o.lignes = Math.floor(g.lignes); }
     if (g.geste === 'chauffe_plus' || g.geste === 'essai_de_plus') { if (typeof g.serie !== 'string' || !g.serie) return null; o.serie = g.serie; }
+    if (g.geste === 'max_tente' && typeof g.kg === 'number' && g.kg > 0 && isFinite(g.kg)) o.kg = g.kg;
     if (g.geste === 'chauffes_auto' && g.programme === true) o.programme = true;
     if (GESTES_NOTES.indexOf(g.geste) >= 0) {
       if (GENRES_NOTES.indexOf(g.genre) < 0) return null;
@@ -3162,6 +3167,43 @@
     var g = gestePropre(geste);
     if (!g || !seance) return seance;
     return Object.assign({}, seance, { gestes: gestesPropres(seance.gestes).concat([g]) });
+  }
+
+  // LA TENTATIVE DE MAX d'un exercice dans une séance (`{ gestes }`) : `{ kg, arretee }` ou `null`. `kg` nul : la personne fait une série de mesure.
+  function tentativeDeMax(seance, slug) {
+    return gestesPropres(seance && seance.gestes).reduce(function (t, g) {
+      if (g.slug !== slug || GESTES_MAX.indexOf(g.geste) < 0) return t;
+      if (g.geste === 'max_tente') return { kg: g.kg || null, arretee: false };
+      return g.geste === 'max_annule' ? null : t && { kg: t.kg, arretee: true };
+    }, null);
+  }
+  // Les séries prévues et pas faites se rangent À CÔTÉ de l'exercice (`mises_de_cote`), telles quelles : ni « série suivante », ni compte ne les voit. `remettre` les rend.
+  function rangerLesPrevues(seance, iExo) {
+    var exos = seance.exercices.slice(), exo = copie(exos[iExo]);
+    var cote = (exo.series || []).filter(function (q) { return !partEnBase(q) && q.test_pose !== true; });
+    exo.series = (exo.series || []).filter(function (q) { return cote.indexOf(q) < 0; });
+    exo.mises_de_cote = (exo.mises_de_cote || []).concat(cote);
+    exos[iExo] = exo;
+    return avecExercices(seance, exos);
+  }
+  // L'essai posé et pas encore fait suit la réponse d'effort corrigée : sa charge change (`charge`), ou il part (`null`). Une charge retapée par la personne reste la sienne.
+  function ajusterLEssaiPose(seance, iExo, charge) {
+    var exos = seance.exercices.slice(), exo = copie(exos[iExo]), touche = false;
+    exo.series = (exo.series || []).map(function (q) {
+      if (!q || q.test_pose !== true || q.validee_a || typeDe(q) !== 'test' || q.charge_kg !== q.test_kg || q.charge_kg === charge) return q;
+      touche = true;
+      return charge === null ? null : Object.assign({}, q, { charge_kg: charge, test_kg: charge });
+    }).filter(Boolean);
+    if (!touche) return seance;
+    exos[iExo] = exo;
+    return avecExercices(seance, exos);
+  }
+  function remettreLesPrevues(seance, iExo) {
+    var exos = seance.exercices.slice(), exo = copie(exos[iExo]);
+    exo.series = (exo.series || []).concat(exo.mises_de_cote || []);
+    delete exo.mises_de_cote;
+    exos[iExo] = exo;
+    return avecExercices(seance, exos);
   }
 
   // 23/12/2026 — LA REPRISE D'UNE FIGURE, LUE SUR LES GESTES d'une séance (celle qui est ouverte, ou une séance de l'historique : `{ gestes }`) : `{ de }` quand `slug`
@@ -4404,7 +4446,7 @@
     delaiProchaineMinute: delaiProchaineMinute,
     lignes: lignes,
     ligneSession: ligneSession,
-    noterGeste: noterGeste, estDesEtirements: estDesEtirements, leCoachSeTait: leCoachSeTait, remettreLeCoach: remettreLeCoach,
+    noterGeste: noterGeste, tentativeDeMax: tentativeDeMax, rangerLesPrevues: rangerLesPrevues, remettreLesPrevues: remettreLesPrevues, ajusterLEssaiPose: ajusterLEssaiPose, estDesEtirements: estDesEtirements, leCoachSeTait: leCoachSeTait, remettreLeCoach: remettreLeCoach,
     choixDeLaTenueMax: choixDeLaTenueMax, choisirLaTenueMax: choisirLaTenueMax,
     repriseDeFigure: repriseDeFigure, figuresRemplaceesPourLaReprise: figuresRemplaceesPourLaReprise, poserLaRepriseDeFigure: poserLaRepriseDeFigure, reprendreSaFigure: reprendreSaFigure,
     gestesPropres: gestesPropres,

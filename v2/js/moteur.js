@@ -17839,7 +17839,16 @@
       var c = testArrondi(m * p[0] / 100, o);
       if (c !== null) sortie.push({ rang: i + 1, pct: p[0], charge: c, reps: p[1] });
     });
-    return sortie;
+    return o && o.tente === true ? monteeDuMax(sortie, o) : sortie;
+  }
+
+  // 27/12/2026 — « JE TENTE MON MAX » (specs/deltas/2026-12-27-je-tente-mon-max.md) : la MÊME montée, qui s'ouvre sur la barre vide au squat et au couché, et reprend au-dessus des chauffes déjà
+  // validées (`o.faite`, la plus lourde) : une étape déjà faite à 90 % ou plus ne se refait pas (convention).
+  var TENTE_ETAPE_FAITE = 0.9;
+  function monteeDuMax(montee, o) {
+    var faite = nombre(o.faite), classe = testClasse(o.famille), barre = barreDesChauffes();
+    var vide = classe === 'squat' || classe === 'couche' ? [{ rang: 0, pct: null, charge: barre, reps: CHAUFFE_REPS_BARRE_VIDE }] : [];
+    return vide.concat(montee.filter(function (m) { return !vide.length || m.charge > barre + 1e-9; })).filter(function (m) { return faite === null || faite < TENTE_ETAPE_FAITE * m.charge - 1e-9; });
   }
 
   // L'ESSAI SUIVANT. `essais` : les essais déjà faits, dans l'ordre — `{ charge, reps, reserve, douleur }` (`reserve` : notée, sinon `null`).
@@ -17857,6 +17866,8 @@
     if (fait.length >= TEST_ESSAIS_MAX) return { etat: 'fini', rang: fait.length, charge: null, reps: null, pct: null, reserve: null, repos: null, surLesSecurites: surLesSecurites, raison: null };
     var dernier = fait.length ? fait[fait.length - 1] : null;
     if (dernier && !(nombre(dernier.reps) >= 1)) return arret('rate');
+    // « Je tente mon max » : le max EST la charge que la personne vise ; faite, c'est fini, et aucun essai ne la dépasse.
+    if (o2.tente === true && dernier && nombre(dernier.charge) >= m - 1e-9) return { etat: 'fini', rang: fait.length, charge: null, reps: null, pct: null, reserve: null, repos: null, surLesSecurites: surLesSecurites, raison: null };
     var rang = fait.length + 1, pct, reserve = 0, charge;
     if (rang === 1) { pct = TEST_ESSAI_1; reserve = 2; charge = testArrondi(m * pct / 100, o2); }
     else if (rang === 2) {
@@ -17872,9 +17883,51 @@
       pct = Math.round(charge / m * 1000) / 10;
     }
     if (charge === null) return arret('sans_cran');
+    if (o2.tente === true) {
+      if (dernier && !(charge > nombre(dernier.charge) + 1e-9)) charge = testCranAuDessus(dernier.charge, o2) || m;
+      charge = Math.min(charge, m);
+      pct = Math.round(charge / m * 1000) / 10;
+    }
     return { etat: 'propose', rang: rang, charge: charge, reps: 1, pct: pct, reserve: reserve, repos: TEST_REPOS_ESSAI_S[rang - 1],
              surLesSecurites: surLesSecurites, raison: null };
   }
+
+  // Les mots de « Je tente mon max » : un titre et une phrase, des faits. `t` : ce que le plan a lu (`x.semaineDeTest`). Chaque chiffre est cité (`max.*`).
+  var GESTE_DU_MAX = Object.freeze({ squat: 'Descends en contrôlant, remonte franchement.', couche: 'Descends en contrôlant, remonte franchement.', souleve: 'Garde la barre contre toi, monte franchement.' });
+  function essaiDit(q, cle) {
+    var c = regle(cle), res = nombre(q.reserve);
+    return chargeFois(q.charge, q.reps, c) + (res === null ? '' : ', ' + nombreFr(res, regle(cle + '.reserve')) + ' en réserve');
+  }
+  function motsDuMax(t) {
+    if (!t || t.tente !== true) return null;
+    var but = nombre(t.but), essais = t.essais || [], der = essais[essais.length - 1] || null;
+    if (t.mode === TEST_MODE_SERIE) {
+      return t.mesure ? { titre: 'Ton max calculé' + DEUX_POINTS + 'environ ' + enKg(Math.round(t.mesure.valeur), regle('max.mesure')), detail: 'Lu sur ta série de mesure.' } : { titre: 'Série de mesure', detail: null };
+    }
+    if (t.prochain) {
+      if (!der) return { titre: 'Tu vises ' + enKg(but, regle('max.but')), detail: [GESTE_DU_MAX[t.classe], t.surLesSecurites ? 'Sur les sécurités, ou avec quelqu’un à côté.' : null].filter(Boolean).join(' ') || null };
+      var res = nombre(der.reserve), duBut = Math.abs(t.prochain.charge - but) < 1e-9;
+      return { titre: 'Essai ' + nombreFr(t.prochain.rang, regle('max.rang')) + DEUX_POINTS + chargeFois(t.prochain.charge, 1, regle('max.prochain')),
+               detail: essaiDit(der, 'max.dernier') + (t.prochain.rang === TEST_ESSAIS_MAX && res === 0 ? '. Cet essai devait être dur' + DEUX_POINTS + 'il reste un petit cran à tenter, si tu veux.'
+                 : duBut ? DEUX_POINTS + 'c’est ton but.' : DEUX_POINTS + 'on monte.') + ' Repos' + DEUX_POINTS + nombreFr(Math.round(t.prochain.repos / 60), regle('max.repos')) + INSECABLE + 'min.' };
+    }
+    var ok = t.reussi, rate = der && !(nombre(der.reps) >= 1) ? der : null;
+    var dernierReussi = ok ? 'Ton dernier essai réussi' + DEUX_POINTS + essaiDit(ok, 'max.reussi') + '.' : 'Tes séries prévues sont toujours là.';
+    if (t.arret === 'rate') return { titre: 'Pas encore ' + enKg(rate ? rate.charge : but, regle('max.rate')), detail: dernierReussi };
+    if (t.arret === 'sans_marge') return { titre: 'On s’arrête là', detail: 'Ton premier essai n’a rien laissé. ' + dernierReussi };
+    if (t.arret) return { titre: 'On s’arrête là', detail: dernierReussi };
+    if (!ok) return null;
+    return { titre: (nombre(ok.reserve) >= 1 ? 'Au moins ' : 'Ton max mesuré' + DEUX_POINTS) + enKg(ok.charge, regle('max.reussi')), detail: essaiDit(ok, 'max.reussi') + '.' };
+  }
+  // Les séries plus légères d'après un max : la règle des reculs (`reculSurLeMaxDuJour`), sur l'essai le plus lourd réussi. `null` : rien à proposer.
+  function seriesApresLeMax(ok, reps, n, o) {
+    var vise = nombre(reps);
+    if (!ok || vise === null || vise < 2 || !(n > 0)) return null;
+    var res = nombre(ok.reserve);
+    var c = reculSurLeMaxDuJour({ grosse: ok.charge, grosseReps: ok.reps, marge: res === null ? 0 : res, reps: vise, correction: 0, cran: nombre(o && o.cran) === null ? undefined : o.cran, salle: (o && o.salle) || undefined });
+    return c && nombre(c.charge) > 0 ? { n: n, charge: c.charge, reps: vise } : null;
+  }
+  function boutonDesSeriesApres(s) { return 'Faire ' + (s.n > 1 ? 'mes ' + s.n + ' séries' : 'ma série') + DEUX_POINTS + Modele().chargeFois(s.charge, s.reps); }
 
   // LA SÉRIE AU MAX. `o` : { famille, debutant, salle, cran }. `{ charge, pct, vise, visee: [bas, haut], reserve, plafond, surLesSecurites }`.
   function testSerieAuMax(max, o) {
@@ -18987,6 +19040,7 @@
     TEST_PHASES_AVANT: TEST_PHASES_AVANT, TEST_SERIE_PLAFOND: TEST_SERIE_PLAFOND, TEST_SERIE_PLAFOND_SOULEVE: TEST_SERIE_PLAFOND_SOULEVE,
     BRUIT_D_UN_JOUR_PCT: BRUIT_D_UN_JOUR_PCT, bruitDUnJourKg: bruitDUnJourKg,
     TEST_ESSAI_1: TEST_ESSAI_1, TEST_ESSAI_2: TEST_ESSAI_2, TEST_SERIE_PCT: TEST_SERIE_PCT, TEST_SERIE_PCT_DEBUTANT: TEST_SERIE_PCT_DEBUTANT, TEST_SERIE_RESERVE_SANS_SECURITES: TEST_SERIE_RESERVE_SANS_SECURITES,
+    motsDuMax: motsDuMax, seriesApresLeMax: seriesApresLeMax, boutonDesSeriesApres: boutonDesSeriesApres,
     testModeParDefaut: testModeParDefaut, testRaisonDuDefaut: testRaisonDuDefaut, testPhraseDuDefaut: testPhraseDuDefaut, TEST_REPS_FIABLES_MAX: TEST_REPS_FIABLES_MAX, testModeValide: testModeValide, testMontee: testMontee, testEssai: testEssai,
     testSerieAuMax: testSerieAuMax, testMesure: testMesure, testBarreDuJour: testBarreDuJour, testBarresEnConflit: testBarresEnConflit, testBarreTestable: testBarreTestable, phraseSansEssai: phraseSansEssai,
     testProposable: testProposable, testConsigneEssai: testConsigneEssai, testConsigneSerie: testConsigneSerie, pourquoiTest: pourquoiTest,

@@ -8367,6 +8367,7 @@
   async function apresGeste(options) {
     var o = options || {};
     if (remplacementFait && !remplacementFait.dit && !remplacementTient(remplacementFait)) fermerLeRemplacement();
+    suivreLeMax();
     await sauverSeance();
     if (o.structure !== false) await poserSeries();
     if (o.rendre !== false) rendreSeance();
@@ -13576,6 +13577,7 @@
       reculs: reculsDeLaSeance(exos),
       // 193-4 (MOTEUR §9.32) — la semaine de mesure (`profiles.cartes_semaine.test`) et le max estimé d'avant, par exercice : le plan décide.
       semaineDeTest: semaineDeTestDesEntrees(exos),
+      tentative: tentativesDesEntrees(exos, seance.debut),   // « Je tente mon max » : les barres qu'elle peut tenter (le plan décide)
       // 188-2 (I76) — les chutes de reps de chaque exercice de la séance (les 3 dernières séances, un fait de `faits.js`) : le plan
       // décide de la ligne du repos, il ne relit pas l'historique.
       chutesDeReps: chutesDeRepsDeLaSeance(exos),
@@ -15411,6 +15413,68 @@
     return { debut: T.debut, fin: T.fin, modes: T.modes || {}, mesures: T.mesures || {}, refus: T.refus || {}, arrets: T.arrets || {},
              maxEstimes: maxTestMemo.val, seriesDuMax: maxTestMemo.series, reprises: maxTestMemo.reprises };
   }
+  // 27/12/2026 — « Je tente mon max » : la force du moment et la reprise de chaque barre de la séance, AVANT ce jour (les mêmes faits que la semaine de mesure).
+  var tentativesMemo = { cle: '', val: {} };
+  function tentativesDesEntrees(exos, debut) {
+    var jour = Moteur.jourCivil(debut), slugs = (exos || []).map(function (x) { return x && x.exercise_slug; }).filter(Boolean);
+    if (!jour) return {};
+    var p65 = plus65AuJour(jour), cle = [jour, slugs.join(','), (local.series || []).length, (local.seances || []).length, p65].join('|');
+    if (tentativesMemo.cle === cle) return tentativesMemo.val;
+    var maxs = faits.maxDuMomentAvantLeTest(corpus(), slugs, jour), series = faits.seriesDuMaxDuMoment(corpus(), slugs, jour), reprises = faits.reprisesAvantLeTest(corpus(), slugs, jour, p65), val = {};
+    slugs.forEach(function (s) { val[s] = { max: maxs[s], reprise: reprises[s], serie: series[s] || null }; });
+    tentativesMemo = { cle: cle, val: val };
+    return val;
+  }
+  // La feuille « Tu vises combien ? » : la case est vide au départ, le coach rappelle deux faits. À qui un essai est moins sûr (`Moteur.testModeParDefaut`), une série de mesure d'abord.
+  function rendreFeuilleTenteMax(cible, index) {
+    var iExo = feuille.cibleExo, slug = seance.exercices[iExo].exercise_slug, t = tentativesDesEntrees(seance.exercices, seance.debut)[slug] || {};
+    var f = { debutant: Profil.estDebutant(profil), plus65: Profil.plus65DuProfil(profil, new Date()) === true, objectif: Profil.objectifDe(profil), repsDuMax: null };
+    var prudent = Moteur.testModeParDefaut(f) === Moteur.TEST_MODE_SERIE;
+    Rendu.rendreFeuilleTenteMax(cible, {
+      nom: Modele.nommer(index, slug), lourde: faits.serieLaPlusLourde(corpus(), [slug], seance.debut), derniere: t.serie, kg: feuille.kg || null, max: t.max,
+      mesure: prudent && !feuille.viser ? { raison: Moteur.testPhraseDuDefaut(f).texte } : null,
+      surMesure: function () { return tenterLeMax(iExo, null); },
+      surViser: function () { feuille.viser = true; rendreFeuille(); },
+      surVoir: function (kg) {
+        if (t.max !== null && kg > t.max && feuille.kg !== kg) { feuille.kg = kg; return rendreFeuille(); }
+        return tenterLeMax(iExo, kg);
+      },
+      surChanger: function () { feuille.kg = null; rendreFeuille(); },
+      surFermer: fermerVoile
+    });
+  }
+  async function tenterLeMax(iExo, kg) {
+    if (!seance || enEdition() || reponseEnCours) return;
+    fermerVoile();
+    var slug = seance.exercices[iExo].exercise_slug;
+    seance = Seance.rangerLesPrevues(Seance.noterGeste(seance, Object.assign({ geste: 'max_tente', slug: slug }, kg === null ? {} : { kg: kg })), iExo);
+    return ajouterLesLignesDeTest(iExo, false);
+  }
+  // L'essai suivant se pose dès que la réserve de l'essai d'avant est notée ; une réponse corrigée ajuste l'essai posé, ou le retire.
+  function suivreLeMax() {
+    if (!seance || enEdition()) return;
+    seance.exercices.forEach(function (ex, i) {
+      if (!Seance.tentativeDeMax(seance, ex.exercise_slug)) return;
+      var x = planDeLExercice(i), t = x && x.semaineDeTest;
+      if (!t || !t.tente || !t.essais.length) return;
+      seance = Seance.ajusterLEssaiPose(seance, i, t.prochain ? t.prochain.charge : null);
+      if (t.ajout && t.essais[t.essais.length - 1].reserve !== null) {
+        seance = Seance.insererChauffes(seance, i, t.ajout.lignes.map(function (q) { return Object.assign([q.charge, q.reps], { test: true, type: q.type }); }), uuid, 'test');
+      }
+    });
+  }
+  // Les gestes d'une tentative : l'essai suivant, « Je m'arrête là », « Revenir à mes séries prévues », les séries plus légères d'après.
+  async function repondreTentative(iExo, cle, t) {
+    var slug = seance.exercices[iExo].exercise_slug;
+    if (cle === 'ajouter') return ajouterLesLignesDeTest(iExo, false);
+    if (cle === 'arret') seance = Seance.retirerLignesDeTest(Seance.noterGeste(seance, { geste: 'max_arrete', slug: slug }), iExo);
+    else if (cle === 'revenir') seance = Seance.remettreLesPrevues(Seance.retirerLignesDeTest(Seance.noterGeste(seance, { geste: 'max_annule', slug: slug }), iExo), iExo);
+    else if (cle === 'apres' && t.apres) {
+      var ligne = Object.assign([t.apres.charge, t.apres.reps], { test: true, type: 'recul' });
+      seance = Seance.insererChauffes(seance, iExo, Array(t.apres.n).fill(ligne), uuid, 'test');
+    } else return;
+    await apresGeste();
+  }
   // 19/11/2026 (MOTEUR §9.32) — les barres qu'une semaine commençant ce `jour` laisse tester : le MÊME fait (`faits.reprisesAvantLeTest`, `maxDuMomentAvantLeTest`)
   // et la MÊME règle (`Moteur.testBarreTestable`) que le plan. `{ slug: { testable, raison } }`.
   var barresTestablesMemo = { cle: '', val: {} };
@@ -15512,7 +15576,7 @@
       var lignes = t.ajout.lignes.map(function (q) {
         return Object.assign([q.charge, q.reps], { test: true, type: q.type, mesure: q.mesure === true });   // I253 : la marque de la série de mesure
       });
-      seance = Seance.insererChauffes(seance, iExo, lignes, uuid, t.ajout.suite ? 'test' : undefined);
+      seance = Seance.insererChauffes(seance, iExo, lignes, uuid, t.ajout.suite ? 'test' : t.tente ? 'fin' : undefined);
     }
     await apresGeste({ structure: false });
   }
@@ -15522,6 +15586,7 @@
     if (!seance || enEdition() || reponseEnCours) return;
     var x = planDeLExercice(iExo);
     var t = x && x.semaineDeTest;
+    if (t && t.tente) return repondreTentative(iExo, cle, t);
     var T = testDesCartes();
     if (!t || !t.testee || !T) return;
     reponseEnCours = true;
@@ -17438,11 +17503,18 @@
       };
     };
 
+    // 27/12/2026 — « Je tente mon max » : le plan dit si cette barre peut l'être aujourd'hui (`x.tenteMax`).
+    var tenteDe = function (iExo) {
+      var x = enEdition() ? null : planDeLExercice(iExo);
+      return x && x.tenteMax ? function () { feuille = { quoi: 'tente-max', cibleExo: iExo }; rendreFeuille(); } : null;
+    };
+
     if (quoiFeuille === 'exercice') {
       return Rendu.rendreFeuilleExercice(cible, {
         nom: Modele.nommer(index, seance.exercices[cibleExo].exercise_slug),
         surMachinePrise: machinePrise(cibleExo),
         sansCoach: sansCoachDe(cibleExo),
+        surTenteMax: tenteDe(cibleExo),
         surRemplacer: function () { demanderRemplacement(cibleExo); },
         surMonter: voisinDeLExercice(blocs, cibleExo, -1) ? function () { fermerVoile(); deplacerExerciceDUnCran(cibleExo, -1); } : null,
         surDescendre: voisinDeLExercice(blocs, cibleExo, 1) ? function () { fermerVoile(); deplacerExerciceDUnCran(cibleExo, 1); } : null,
@@ -17469,6 +17541,7 @@
       peutGrouper: blocs.length > 1,
       surMachinePrise: bloc.superset ? null : machinePrise(indicesDe(bloc)[0]),
       sansCoach: bloc.superset ? null : sansCoachDe(indicesDe(bloc)[0]),
+      surTenteMax: bloc.superset ? null : tenteDe(indicesDe(bloc)[0]),
       surRemplacer: function () { demanderRemplacement(indicesDe(bloc)[0]); },
       note: bloc.superset ? '' : (seance.exercices[indicesDe(bloc)[0]].note || ''),
       surNote: bloc.superset ? null : function () { var iN = indicesDe(bloc)[0]; fermerVoile(); ouvrirFeuille('note', iN, null); },
@@ -18438,6 +18511,7 @@
       });
     }
     if (feuille.quoi === 'imprevu') return rendreFeuilleImprevuApp(cible, index);
+    if (feuille.quoi === 'tente-max') return rendreFeuilleTenteMax(cible, index);
     if (feuille.quoi === 'temps-restant') return rendreFeuilleTempsRestantApp(cible);
     if (feuille.quoi === 'securite') return rendreFeuilleSecuriteApp(cible);
     if (feuille.quoi === 'non-validees') return rendreFeuilleNonValidees(cible);

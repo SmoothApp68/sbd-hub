@@ -5729,6 +5729,7 @@
       return el('div', 'proposition-exercice proposition-test-acc', t.garde
         ? 'Semaine de mesure : cet accessoire reste léger, sans aller au bout.' : 'Semaine de mesure : tu peux passer cet accessoire.');
     }
+    if (t.tente) return carteDuMax(t, iExo, vue);
     var n = el('div', 'proposition-exercice proposition-test');
     n.setAttribute('data-iexo', String(iExo));
     n.appendChild(el('div', 'pc-texte', 'Semaine de mesure · ' + (t.mode === 'max' ? 'viser ton max' : 'série de mesure')));
@@ -5757,6 +5758,52 @@
     if (enCours && !(t.essais && t.essais.length)) bouton('pt-pas', 'Pas aujourd’hui', 'pas_aujourdhui');
     if (gestes.childNodes.length) n.appendChild(gestes);
     return n;
+  }
+
+  // 27/12/2026 — « JE TENTE MON MAX » dans la séance : le titre et la phrase du plan, la consigne d'une série de mesure, ce qui est de côté, et les gestes du moment.
+  function carteDuMax(t, iExo, vue) {
+    var m = t.mots || {}, enCours = t.etat === 'a_faire' || t.etat === 'en_cours', c = t.cote || {}, gestes = [];
+    var geste = function (texte, cle, secondaire) { gestes.push({ texte: texte, classe: 'pt-' + cle, secondaire: secondaire, surClic: function () { vue.surTest(iExo, cle); } }); };
+    if (enCours && t.ajout && t.ajout.suite) geste('Essai suivant', 'ajouter');
+    if (enCours && t.essais.length) geste('Je m’arrête là', 'arret', true);
+    if (enCours && !t.essais.length) geste('Revenir à mes séries prévues', 'revenir', true);
+    if (t.apres) geste(t.apres.bouton, 'apres');
+    if (!enCours && !t.reussi && !t.mesure && c.travail) geste('Revenir à mes séries prévues', 'revenir', true);
+    var n = propositionDExercice({ classe: 'proposition-test proposition-max', texte: m.titre || 'Ton max', detail: [m.detail, t.consigne && t.consigne.texte].filter(Boolean).join(' ') || null, gestes: gestes }, iExo);
+    var cote = [c.chauffes ? c.chauffes + (c.chauffes > 1 ? ' échauffements' : ' échauffement') : null, c.travail ? c.travail + (c.travail > 1 ? ' séries' : ' série') : null].filter(Boolean).join(', ');
+    if (enCours && cote) n.appendChild(el('div', 'pc-detail max-cote', 'Mises de côté : ' + cote + '.'));
+    return n;
+  }
+
+  // « TU VISES COMBIEN ? » : la case est vide, deux faits au-dessus. `vue` : { nom, lourde, derniere, kg (au-dessus de la force du moment : à confirmer), max, mesure: { raison } | null, … }.
+  function rendreFeuilleTenteMax(cible, vue) {
+    vider(cible);
+    var titre = function (x) { var t = el('div', 'feuille-t', x); t.appendChild(el('em', '', vue.nom)); cible.appendChild(t); };
+    var menu = el('div', 'feuille-menu'), serie = function (s) { return M().chargeFois(s.charge, s.reps); };
+    if (vue.mesure) {
+      titre('Je tente mon max');
+      cible.appendChild(el('p', 'feuille-aide', vue.mesure.raison));
+      entreeMenu(menu, 'Faire une série de mesure', { classe: 'max-mesure', surClic: vue.surMesure });
+      entreeMenu(menu, 'Plutôt viser mon max', { classe: 'max-viser', surClic: vue.surViser });
+    } else if (vue.kg) {
+      titre('Tu vises ' + M().kgTexte(vue.kg) + ' ?');
+      cible.appendChild(el('p', 'feuille-aide', 'Ta barre la plus lourde : ' + serie(vue.lourde) + '. Tes dernières séances donnent environ ' + M().kgTexte(Math.round(vue.max)) + '.'));
+      entreeMenu(menu, 'Changer la charge', { classe: 'max-changer', surClic: vue.surChanger });
+      entreeMenu(menu, 'Garder ' + M().kgTexte(vue.kg), { classe: 'max-garder', surClic: function () { vue.surVoir(vue.kg); } });
+    } else {
+      titre('Tu vises combien ?');
+      cible.appendChild(el('p', 'feuille-aide', 'Ta barre la plus lourde : ' + serie(vue.lourde) + '.' + (vue.derniere && vue.derniere.reps ? ' Ta meilleure série du moment : ' + serie(vue.derniere) + '.' : '')));
+      var champ = el('input', 'champ-temps-restant champ-max');
+      champ.type = 'text';
+      champ.setAttribute('inputmode', 'decimal');
+      champ.setAttribute('aria-label', 'La charge que tu vises, en kg');
+      champ.setAttribute('data-garde', '');
+      cible.appendChild(champ);
+      entreeMenu(menu, 'Voir la montée', { classe: 'max-voir', surClic: function () { var v = M().lireNombre(champ.value); if (v !== null && v > 0 && v <= 600) vue.surVoir(v); else champ.focus(); } });
+    }
+    entreeMenu(menu, 'Annuler', { classe: 'max-annuler', surClic: vue.surFermer });
+    cible.appendChild(menu);
+    return cible;
   }
 
   // 193-4 — LA FEUILLE « SEMAINE DE TEST » du Profil : l'état, la façon barre par barre, lancer / annuler.
@@ -7905,6 +7952,7 @@
     if (vue.surMachinePrise) entreeMenu(menu, 'Machine prise', { surClic: vue.surMachinePrise });
     if (vue.sansCoach) entreeMenu(menu, vue.sansCoach.remettre ? REMETTRE_LE_COACH : 'Sans coach cette fois',
       { classe: 'menu-sans-coach', surClic: vue.sansCoach.sur });
+    if (vue.surTenteMax) entreeMenu(menu, 'Je tente mon max', { classe: 'menu-tente-max', surClic: vue.surTenteMax });
     entreeMenu(menu, 'Changer d’exercice', { surClic: vue.surRemplacer });
     if (vue.surNote) entreeMenu(menu, vue.note ? 'Modifier la note' : 'Ajouter une note', { classe: 'menu-note', surClic: vue.surNote });
     if (vue.surDisques) entreeMenu(menu, 'Disques', { classe: 'menu-disques', surClic: vue.surDisques });
@@ -16291,7 +16339,7 @@
     rendreFeuilleEnFaireUneRoutine: rendreFeuilleEnFaireUneRoutine,
     rendreApercuRoutine: rendreApercuRoutine, rendreApercuDeLaCopie: rendreApercuDeLaCopie,
     rendreFeuilleChoixRoutine: rendreFeuilleChoixRoutine,
-    rendreFeuilleSemaineDeTest: rendreFeuilleSemaineDeTest,
+    rendreFeuilleSemaineDeTest: rendreFeuilleSemaineDeTest, rendreFeuilleTenteMax: rendreFeuilleTenteMax,
     rendreFeuilleMajRoutine: rendreFeuilleMajRoutine,
     rendreFeuilleDossier: rendreFeuilleDossier,
     rendreFeuilleProgramme: rendreFeuilleProgramme,

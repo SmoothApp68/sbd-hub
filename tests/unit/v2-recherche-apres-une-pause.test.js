@@ -40,3 +40,15 @@ test('⚠️ DISCRIMINANT — 25 jours : la charge ratée ce jour-là borne enco
   expect(c.fondement.rouvert).toMatchObject({ verdict: 'trop_legere', echec: 90 });
   expect(premiere(c)).toBeLessThan(90);
 });
+test('⚠️ DISCRIMINANT — une consigne qui n’a que sa ligne haute : le « Pourquoi » garde ses paragraphes et dit la charge demandée', () => {
+  const s = (i, liste) => { const d = new Date(DEPART + i * 7 * 86400000).toISOString();
+    return { seance: { id: 'H' + i, debut: d, routine_id: 'R', gestes: [] }, series: liste.map(([kg, reps, r], k) => ({ id: i + 'h' + k, session_id: 'H' + i, exercise_slug: 'x', rang: k + 1, type_serie: 'travail',
+      charge_kg: kg, reps, ressenti: r || null, validee_a: d })) }; };
+  const c = M.consigneDExercice([s(0, [[110, 8], [110, 8], [110, 7, 'reste_0']]), s(1, [[110, 8], [112.5, 7, 'reste_0'], [115, 5, 'reste_0']])], {}, new Date(DEPART + 14 * 86400000).toISOString(),
+    { slug: 'x', mesure: 'charge_reps', equipement: 'machine', reglage: 'normal', intention: 'progresser', edition: false, objectif: 'muscle', debutant: false, anciennete: '1_3_ans', seancesSousConsigne: ['H0', 'H1'],
+      zonePlan: 'mix', zonesDeRoutine: { R: 'mix' }, zonesRecues: { H0: ['mix'], H1: ['mix'] } }).consigne;
+  expect(c.ligne).toBe(null);
+  expect(c.haut).toMatchObject({ charge: 112.5, vise: 7 });
+  const dit = M.pourquoiConsigne(c, 'normal', new Date(DEPART + 14 * 86400000).toISOString());
+  expect(String(dit.etat).replace(/[\u00a0\u202f]/g, ' ')).toMatch(/112,5 kg × 7/);
+});

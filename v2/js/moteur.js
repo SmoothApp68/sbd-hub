@@ -6837,7 +6837,11 @@
   function dePlusDuVerbe(v, majuscule, seule) { return v.partout && seule ? (majuscule ? 'Ta cible' : 'ta cible') : v.partout ? (majuscule ? 'À' + PARTOUT.slice(1) : PARTOUT) : dePlus(v.plus, majuscule); }
   // « tu restes à 80 kg × 10 » : le verbe de la cible gardée (une seule écriture, dans cette région).
   function tuRestes(c, nature) { return 'tu restes à ' + ligneDeLaConsigne(c, nature); }
-  function ligneDeLaConsigne(c, nature) { return chargeFois(c.ligne.charge, c.ligne.vise, cite(nature || CIBLE, { role: 'ligne' }), nature !== undefined && c.ligne.approchee === true); }
+  // Une consigne peut n'avoir que sa ligne haute (toutes les séries à la charge haute) : c'est elle qui est demandée (26/12/2026 : le « Pourquoi » plantait, la feuille perdait ses paragraphes).
+  function ligneDeLaConsigne(c, nature) {
+    var d = c.ligne || c.haut, role = c.ligne ? 'ligne' : 'haut';
+    return chargeFois(d.charge, d.vise, cite(nature || CIBLE, { role: role }), nature !== undefined && d.approchee === true);
+  }
   // PR 5a — le verbe de la consigne SUIVANTE dit en une proposition (sans majuscule ni point) pour l'annonce de fin d'exercice, ou `null` quand le verbe n'a pas
   // de phrase de suite (neutre, test, charge qui monte…). La cause (A3) ne s'ajoute que si le verbe GARDE ou BORNE la ligne, jamais devant « une rep de plus ».
   // La cause, dite après le fait : « la dernière » suppose plusieurs séries de travail (24/12/2026 : une grosse série seule est « sans marge », tout court).

@@ -12,4 +12,7 @@ ratée ne bornait plus la montée au bout de 21 jours comptés depuis aujourd'hu
 
 **Mesure.** 16 000 consignes sur un passé figé, pauses de 2 à 80 jours : 190 départs baissent, aucun ne monte, rien d'autre ne bouge.
 
+**Même PR, le « Pourquoi » d'une consigne qui n'a que sa ligne haute.** Quand toutes les séries se font à la charge haute, la consigne n'a pas de `ligne` : `ligneDeLaConsigne` plantait et la
+feuille perdait ses paragraphes. Elle dit maintenant la charge demandée (« 112,5 kg × 7 »). Aucune charge ne change.
+
 Test : `tests/unit/v2-recherche-apres-une-pause.test.js`.

@@ -23330,6 +23330,7 @@
   async function creerDansUnDossier(f, choisies, nomDuDossier, redessiner, avecJours) {
     f.enCours = true;
     f.erreur = '';
+    if (f.compte === undefined) f.compte = userId();
     enregistrementEnCours = true;
     redessiner();
     var creees = 0, echec = false;
@@ -23358,7 +23359,7 @@
           if (ancienne) Object.assign(b, { id: ancienne.id, existantes: Modele.copieProfonde(ancienne.exercices), nomChange: st.nom !== ancienne.nom });
           var verdict = Routines.valider(b, dejaLa);
           if (!verdict.valide) { f.erreur = messageVerdict(verdict); echec = true; break; }
-          if (f.compte !== undefined && userId() !== f.compte) { echec = true; break; }
+          if (userId() !== f.compte) { echec = true; break; }
           x.envois = (x.envois || []).concat([voulu]);
           // Changement de format : ce qui part est noté avant de partir (`seancesDAvant`).
           if (f.ecrites) { (f.ecrites[b.idNeuf] = f.ecrites[b.idNeuf] || []).push(Routines.signatureDeRoutine(b)); noterLeChangement(f); }
@@ -23371,6 +23372,8 @@
           noms.push(b.nom);
           dejaLa.push({ nom: b.nom, archivee_a: null });
         }
+        // Le compte a changé pendant l'envoi : sa suite (dossier, sport, jours) irait dans le profil de celui qui est là.
+        if (userId() !== f.compte) { echec = true; break; }
         x.faite = true;
         if (typeof x.surFaite === 'function') x.surFaite();
         creees++;

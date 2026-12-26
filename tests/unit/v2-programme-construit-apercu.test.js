@@ -378,7 +378,7 @@ function extraire(n) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + n);
   return m[0];
 }
-const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
+const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'userId', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict', 'gardeMesReculs',
   'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'fichesDe', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
@@ -996,6 +996,15 @@ describe('les gestes : « Créer ces N routines »', () => {
     expect(b.journal.routines.length).toBe(4);
     expect(b.journal.profil.length).toBe(1);
     expect(b.journal.saisie).toBe(0);                              // on n'a ramené personne dans la bibliothèque
+  });
+
+  test('⚠️ DISCRIMINANT — le compte change pendant l’envoi d’une séance : ni les séances suivantes, ni le dossier, ni la date ne partent chez l’autre', async () => {
+    const b = bac({ panne: () => { b.ctx.sessionActive = { user: { id: 'u2' } }; b.ctx.construit = null; return false; } });
+    await b.appel('ouvrirApercuProgramme()');
+    await b.vue().surCreer();
+    expect(b.journal.routines.length).toBe(1);                     // celle qui était déjà partie
+    expect(b.journal.profil).toEqual([]);
+    expect(b.journal.saisie).toBe(0);
   });
 });
 

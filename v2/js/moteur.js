@@ -14550,7 +14550,7 @@
           if (sousDp === null) break;
           md = { charge: dp.verdict === 'trop_lourde' ? sousDp : Math.max(sousDp, nombre(dp.charge)), crans: Math.max(0, md.crans - 1), precedente: nombre(dp.charge) };
         }
-        r.suivante = { charge: md.charge, reps: reps, role: CALAGE_ROLE_DEPART, pourquoi: 'rouvert', zoneChange: !!dp.zoneAvant, le: dp.autreJour || null, crans: md.crans, depuis: nombre(dp.charge), precedente: md.precedente !== undefined ? md.precedente : nombre(dp.charge), cible: md.cible === undefined ? null : md.cible };
+        r.suivante = { charge: md.charge, reps: reps, role: CALAGE_ROLE_DEPART, pourquoi: 'rouvert', zoneChange: !!dp.zoneAvant, le: dp.autreJour ? jourCivil(dp.autreJour) : null, crans: md.crans, depuis: nombre(dp.charge), precedente: md.precedente !== undefined ? md.precedente : nombre(dp.charge), cible: md.cible === undefined ? null : md.cible };
       }
       // 25/12/2026 (fiche des machines) — un plateau qui pèse déjà lourd sans disque (`o.departVide`) : le débutant commence à vide, la case KG ne compte que les disques.
       else if (debutant && o.departVide === true) r.suivante = nombre(o.borne) === 0 ? null : { charge: 0, reps: reps, role: role, pourquoi: 'vide' };   // 0 rep à vide la dernière fois : rien de plus léger, rien à proposer
@@ -15341,7 +15341,7 @@
       var sur = faites.filter(function (x) { return x.t >= depuis; }).length;
       f.habitude = Object.assign({}, f.habitude);
       if (sur > f.habitude.seances) f.habitude.sur = sur;
-      if (f.habitude.seances === 1 && premiere) f.habitude.le = premiere.date;
+      if (f.habitude.seances === 1 && premiere) f.habitude.le = jourCivil(premiere.date);
     }
     if (der !== null) {
       if (consigne.etat === 'test_propose' && f.effortVise && f.date && instant(f.date) !== der.t) f.pasLaDerniere = true;

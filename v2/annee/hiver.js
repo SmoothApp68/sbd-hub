@@ -45,7 +45,8 @@ var Film = (function () {
     if (date) CAM.push([0, 26, 8.5, 25, 1.5, 8.5, -3, 44], [2.1, 16.6, 3.9, 5.6, 7.3, 2.15, 0, 33], [3.2, 16, 3.7, 5.3, 7.3, 2.1, 0, 33]);
     else CAM.push([0, 34, 12, 34, 0, 11, -6, 44]);
     M.forEach(function (m, k) {
-      var P = function (t, a) { CAM.push([t, m.x + a[0], a[1], m.z + a[2], m.x + a[3], a[4], m.z + a[5], a[6]]); }, y = m.p.y, d = m.de + (k ? .55 : date ? .9 : .5);
+      // une barre très chargée : la caméra glisse vers le bout, sinon le dernier disque sort du cadre
+      var dx = m.genre === 'barre' ? Math.max(0, epaisseur(m) - 1.4) : 0, P = function (t, a) { CAM.push([t, m.x + dx + a[0], a[1], m.z + a[2], m.x + dx + a[3], a[4], m.z + a[5], a[6]]); }, y = m.p.y, d = m.de + (k ? .55 : date ? .9 : .5);
       if (m.genre === 'barre' && surLaNeige(m)) {
         var H = m.p.haut; P(d, [19.2, 4.6, 12.4, 7.6, 4.2, -.4, 32]);
         if (m.gain === 'charge') { P(m.leve - .25, [18.6, 4.2, 12.9, 7.5, 4.1, -.4, 32]); P(m.leve + 1.15, [22, 4 + H * .22, 21, 3.6, H + 1.3, -1, 46]); P(m.lache + .05, [21.6, 4.1 + H * .22, 21, 3.6, H + 1.4, -1, 46]); P(m.choc + .18, [20.5, 5.2, 17.5, 5.2, 4.2, -.4, 40]); }
@@ -67,6 +68,8 @@ var Film = (function () {
     var ax = M.length > 1 ? 0 : 5; CAM.push([AUBE + 3.9, 26 + ax, 8.2, 17.5 - ax, -13, 13.2, 1.5 - ax, 44], [DUREE, 28.5 + ax, 8.6, 18.8 - ax, -13, 13.4, 1.5 - ax, 44]);
     CAM = CAM.filter(function (c, i) { return !i || c[0] > CAM[i - 1][0] + .02; });
   })();
+  // la place que prennent les disques sur un côté de la barre, à son plus chargé
+  function epaisseur(m) { var e = function (l) { return l.reduce(function (n, kg) { return n + Objets.TAILLE[kg][1]; }, 0); }; return m.gain === 'charge' ? Math.max(e(m.froids), e(m.froids.slice(0, m.garde === undefined ? m.froids.length : m.garde).concat(m.chauds))) : e(m.froids); }
   function corpsDHaltere(kg) { return .95 + .16 * Math.sqrt(Math.max(1, kg)); }
   function hautDe(m) { return m.gain !== 'charge' ? 8.5 : m.place === 'tete' ? 15 : 11.5; }
   function plaque(m) { var n = m.pile.kg.length, ep = Math.min(.95, 9.5 / n), i = m.gain === 'charge' ? m.pile.i1 : m.pile.i0; return { ep: ep, y1: .7 + (n - i - .5) * ep }; }

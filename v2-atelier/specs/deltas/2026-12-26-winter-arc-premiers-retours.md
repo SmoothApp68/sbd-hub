@@ -12,3 +12,6 @@ Retours d'Aurélien du 26/12/2026, devant les films de huit personnes inventées
   déclaré (ni 25 ni 15) se corrige à la source, dans une autre PR : le film suivra.
 
 Test : `tests/unit/v2-film-du-winter-arc.test.js`.
+
+**Une barre très chargée tient dans l'image** : au-delà de trois disques larges par côté, la caméra glisse vers le bout de la barre, de la place que prennent les disques en plus (`epaisseur`,
+`v2/annee/hiver.js`). Sans cela, le dernier disque d'un 300 kg sortait du cadre.

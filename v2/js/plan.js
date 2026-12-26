@@ -7889,6 +7889,10 @@
       'habitude.valeur': f.habitude ? { valeur: f.habitude.valeur } : null,
       seuil: f.seuil === undefined ? null : { valeur: f.seuil },
       cible: f.cible === undefined ? null : { valeur: f.cible },
+      // 27/12/2026 — un essai raté là où la charge passe avant les reps : la marge à retrouver et les séances réussies (`fondement.chargeDabord`).
+      'essai.marge': f.chargeDabord ? { valeur: f.chargeDabord.marge } : null,
+      'essai.seances': f.chargeDabord ? { valeur: f.chargeDabord.seances } : null,
+      'essai.reussies': f.chargeDabord ? { valeur: f.chargeDabord.reussies } : null,
       'allegee.series': k.allegee ? { valeur: k.allegee.series } : null,
       'allegee.routine': k.allegee && k.allegee.routine !== null && k.allegee.routine !== undefined ? { valeur: k.allegee.routine } : null,
       // « Les mots disent vrai » PR 1 — la cible d'avant la décharge (la consigne normale), dite au « Pourquoi » : « 52,5 kg × 6 au lieu de 52,5 kg × 8 ».
@@ -10314,9 +10318,9 @@
       }
       if (k.etat === 'test_propose' && k.haut && k.haut.vise !== g.plancher) erreurs.push(nom + 'le test du gros cran vise ' + k.haut.vise + ', pas le plancher ' + g.plancher);
       if (g.ratees !== undefined) {
-        var cible = k.fondement.cible;
-        var max = M.cibleMaxDuGros(z);
-        if (typeof cible === 'number' && (cible > max || cible > 30 || cible < z.haut + M.GROS_RECUL_REPS)) {
+        var cible = k.fondement.cible, max = M.cibleMaxDuGros(z);
+        if (k.fondement.chargeDabord) { if (cible !== z.haut) erreurs.push(nom + 'la charge passe avant les reps, la cible ' + cible + ' n’est pas le haut de la zone ' + z.haut); }
+        else if (typeof cible === 'number' && (cible > max || cible > 30 || cible < z.haut + M.GROS_RECUL_REPS)) {
           erreurs.push(nom + 'la cible d’étirement ' + cible + ' hors de ' + (z.haut + M.GROS_RECUL_REPS) + '-' + max);
         }
         var carte = x.escalier && x.escalier.gros === true;

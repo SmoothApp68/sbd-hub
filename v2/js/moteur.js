@@ -2516,6 +2516,7 @@
   // max(bas − 2, 8 sur une isolation, 4 sinon), jamais au-dessus du bas. Raté même au plancher : retour à P, la cible
   // d'étirement monte de 2 reps par essai raté (au plus haut + 6, jamais plus de 30) ; au plafond ou après deux essais
   // ratés, la carte des leviers (sans « Viser plus de reps »). Un cran qui n'est pas gros ne change rien.
+  var ESSAI_SEANCES_SANS_EFFORT = 2, ESSAI_SEANCES = 4;   // un essai raté revient au plus tard après tant de séances réussies en entier (conventions, `chargeDabord`)
   var GROS_CRAN_PAR_REP = 2.5;          // % de charge par rep d'écart
   var GROS_PLANCHER_ISOLATION = 8;      // reps : le test d'une isolation ne se valide jamais sous 8
   var GROS_PLANCHER = 4;                // reps : ni sous 4 ailleurs
@@ -2542,6 +2543,8 @@
     if (corps > 0) g.corps = corps;
     return g;
   }
+  // Les reps qu'un cran coûte, arrondies au-dessus : la marge qu'un nouvel essai demande (`chargeDabord`).
+  function repsDuCran(P, T, corps) { return Math.ceil(partDuCran(P, T, corps) * 100 / GROS_CRAN_PAR_REP - 1e-9); }
   // Le début commun des phrases d'un gros cran : « De 9 à 11,5 kg, c'est +28 % : environ 11 reps d'écart. » Avec un lest, le pourcentage est celui de la charge
   // réelle, et la phrase le dit : « De 20 à 30 kg de lest, ton poids de corps compris, c'est +14 % ».
   function ecartDuGrosCran(g, reps) {
@@ -4149,6 +4152,21 @@
       }
     }
 
+    // 27/12/2026 — UN ESSAI RATÉ LÀ OÙ LA CHARGE PASSE AVANT LES REPS (`chargeAvantLesRepsDe` ; specs/deltas/2026-12-27-essai-rate-en-force.md, remplace la règle du 19/09 pour ces lignes). Les reps du
+    // programme restent ; l'essai revient quand il y a la marge de le tenir : ce que le cran coûte en reps au-delà de la zone, plus 1 au premier raté, plus 2 ensuite, 3 au plus (« 3 ou + »), montrée à une séance d'APRÈS l'essai : jamais deux séances de suite. Sans effort noté,
+    // deux séances réussies en entier depuis l'essai ; quatre suffisent si la dernière série n'est pas à fond (une série à fond ne fait rien monter, §17.4). `gros` : un gros cran garde sa carte des leviers après deux essais ratés.
+    var chargeDabord = function (T, gros, fait) {
+      var der = A.length ? Palier().reserveDeSerie(A[A.length - 1]) : null, ratees = Math.max(1, rates.length);
+      var marge = Math.min(3, Math.max(0, lo + repsDuCran(P, T, corps) - hi) + Math.min(2, ratees)), reussies = 0;
+      for (var q = ant.length - 1; q >= 0; q--) {
+        if (!memeCharge(nombre(ant[q].palier), P) || testDe(ant[q]) !== null || !toutesAuMoins(seriesAuPalier(ant[q]), hi)) break;
+        reussies++;
+      }
+      var seances = der === null ? ESSAI_SEANCES_SANS_EFFORT : der > 0 ? ESSAI_SEANCES : null, f = Object.assign({ cible: hi, chargeDabord: { marge: marge, seances: seances, reussies: reussies, tenue: testDe(L) === null && der !== null && der >= marge } }, fait || {});
+      if (gros) f.cranGros = Object.assign({ ratees: ratees, plafond: hi, carte: ratees >= GROS_ESSAIS_AVANT_LEVIERS }, gros);
+      if (niv >= hi && (f.chargeDabord.tenue || (seances !== null && reussies >= seances))) return rendre('retest', ligneDe(P, cible(hi)), hautDe(T, gros ? gros.plancher : lo, 1), f);
+      return rendre('etirement', ligneDe(P, cible(Math.min(niv + 1, hi))), null, f);
+    };
     // 6. Un test dans `L` : l'échelle AVANT la bascule.
     var t = testDe(L);
     if (t !== null && t.niveau !== null) {
@@ -4201,6 +4219,7 @@
         //
         // 175 — UN GROS CRAN : la cible monte de 2 reps par essai raté (au plus haut + 6, jamais plus de 30), au lieu de
         // compter les reps perdues ; au plafond ou après deux essais ratés, le plan pose la carte des leviers.
+        if (chargeAvantLesRepsDe(prudence, famille, zone) && !(gros && essaisDuGros(gros) === 1)) return chargeDabord(T, gros, null);
         var cibleEtirement = cibleDeLEtirement(hi, niv, lvl);
         var plusEtirement = null;
         if (gros) {
@@ -4255,10 +4274,11 @@
       var episode = rates[0];
       var nivAlors = niveauValide(episode.auPalier);
       if (nivAlors !== null) {
+        var grosEnCours = grosCran(P, episode.test.charge, zone, isolation, corps);
+        if (chargeAvantLesRepsDe(prudence, famille, zone) && !(grosEnCours && essaisDuGros(grosEnCours) === 1)) return chargeDabord(episode.test.charge, grosEnCours, { test: faitDuTest(episode.test, episode.debut, zone) });
         var cibleEnCours = cibleDeLEtirement(hi, nivAlors, episode.test.niveau);
         var faitEpisode = { test: faitDuTest(episode.test, episode.debut, zone), cible: cibleEnCours };
         // 175 — un gros cran : la cible suit le nombre d'essais ratés, pas les reps perdues.
-        var grosEnCours = grosCran(P, episode.test.charge, zone, isolation, corps);
         if (grosEnCours) {
           var rateesEnCours = Math.max(1, rates.length);
           if (essaisDuGros(grosEnCours) === 1) return apresUnEssai(grosEnCours, rateesEnCours, episode.test.charge, faitEpisode.test);   // Q4 (I293)
@@ -7080,6 +7100,7 @@
       return dit !== null ? LIBELLE + DEUX_POINTS + dit + '.' : prochaine();
     };
 
+    if (cApres.etat === 'etirement' && cApres.fondement.chargeDabord) return prochaine() + ' ' + enKg(cApres.fondement.test.charge, cite(FAIT, { quoi: 'test_du_jour' })) + DEUX_POINTS + 'pas encore.';
     if (cApres.etat === 'etirement') {
       return ditPasDePlusPetitCran(cApres.fondement.equipement, true) + DEUX_POINTS + 'ta zone s\'étire. ' +
              prochaine() + ' On retestera ' + enKg(cApres.fondement.test.charge, cite(FAIT, { quoi: 'test_du_jour' })) +
@@ -7430,11 +7451,13 @@
         return grisDuVerbe(c, verbeDeLaConsigne(c), function () { return jour() + DEUX_POINTS + auPalier(); }, null, null, court);
 
       case 'etirement':
+        if (f.chargeDabord) return enKg(t.charge, cite(FAIT, { quoi: 'test' })) + DEUX_POINTS + 'pas encore. ' + quandRetenter(f.chargeDabord, false);
         return ditPasDePlusPetitCran(f.equipement, true) + DEUX_POINTS + 'ta zone s\'étire. ' +
                'On retestera ' + enKg(t.charge, cite(FAIT, { quoi: 'test' })) + ' quand tu feras ' + repsCitees(f.cible, regle('cible')) +
                ' à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) + '.';
 
       case 'retest':
+        if (f.chargeDabord) return pourquoiOnRetente(f.chargeDabord) + DEUX_POINTS + 'on retente ' + enKg(t.charge, cite(CIBLE, { role: 'haut' })) + '.';
         return repsCitees(f.cible, regle('cible')) + ' à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) + DEUX_POINTS +
                'on retente ' + enKg(t.charge, cite(CIBLE, { role: 'haut' })) + '.';
 
@@ -7999,12 +8022,14 @@
         return (tSansMarge ? testSansMargeDit() + ' ' + ditPasDePlusPetitCran(f.equipement, true) + '. '
                  : 'Ton test à ' + enKg(t.charge, cT) + ' a fait ' +
                    nombreFr(t.reps, cite(FAIT, { quoi: 'test', champ: 'reps' })) + ' ' + Modele().uniteReps(t.reps) + DEUX_POINTS +
-                   'pas encore dans ta zone, et ' + ditPasDePlusPetitCran(f.equipement, false) + '. ') +
-               'Ta zone s\'étire' + DEUX_POINTS + 'à ' + enKg(c.ligne.charge, cL) + ', tu vises une rep ' +
+                   'pas encore dans ta zone' + (f.chargeDabord ? '' : ', et ' + ditPasDePlusPetitCran(f.equipement, false)) + '. ') +
+               (f.chargeDabord ? 'Tu gardes ' + chargeFois(c.ligne.charge, c.ligne.vise, cL) + '. ' + quandRetenter(f.chargeDabord, true) : '') +
+               (f.chargeDabord ? '' : 'Ta zone s\'étire' + DEUX_POINTS + 'à ' + enKg(c.ligne.charge, cL) + ', tu vises une rep ' +
                'de plus à chaque séance, jusqu\'à ' + nombreFr(f.cible, regle('cible')) + '. Alors on retestera ' +
-               enKg(t.charge, cT) + '.';
+               enKg(t.charge, cT) + '.');
 
       case 'retest':
+        if (f.chargeDabord) return pourquoiOnRetente(f.chargeDabord) + ' à ' + enKg(c.ligne.charge, cL) + DEUX_POINTS + 'on retente ' + enKg(t.charge, cH) + '.';
         return 'Tu as regagné les reps perdues au test, ' + repsCitees(f.cible, regle('cible')) + ' à ' +
                enKg(c.ligne.charge, cL) + DEUX_POINTS + 'on retente ' + enKg(t.charge, cH) + '.';
 
@@ -13020,6 +13045,14 @@
     return { type: MARCHE_DESSOUS, nom: nom, petit: true,
              phrase: repsCitees(faites, cite(FAIT, { quoi: 'palier', champ: 'reps' })) + ' à ta première série.', oui: ouiMarche(nom), non: NON_MARCHE };
   }
+  // 27/12/2026 — quand l'essai raté revient, en clair : l'effort s'il est noté, sinon les séances réussies ; le « Pourquoi » dit les deux (`fondement.chargeDabord`).
+  function quandRetenter(d, entier) {
+    var effort = 'quand il t\'en reste ' + nombreFr(d.marge, regle('essai.marge')) + (d.marge >= 3 ? ' ou plus' : '') + ' à la dernière série';
+    if (d.seances === null) return 'On y revient ' + effort + '.';
+    var seances = 'après ' + nombreFr(d.seances, regle('essai.seances')) + ' séances réussies en entier';
+    return 'On y revient ' + (entier ? effort + ', ou ' + seances : d.seances === ESSAI_SEANCES_SANS_EFFORT ? seances : effort) + '.';
+  }
+  function pourquoiOnRetente(d) { return d.tenue ? 'Tu avais de la marge' : nombreFr(d.reussies, regle('essai.reussies')) + ' séances réussies en entier'; }
   function repsCitees(n, source) { return nombreFr(n, source) + ' ' + Modele().uniteReps(n); }
   function detailDessousPetit(nom, nomExercice, garde) {
     return garde > 0

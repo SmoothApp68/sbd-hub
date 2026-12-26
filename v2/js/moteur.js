@@ -7257,6 +7257,15 @@
     return nombre(kg) === null ? '' : 'La prochaine fois, je pars de ' + (memeCharge(kg, faite) ? 'là' : enKg(kg)) + '.';
   }
   function annonceSiTuTArretes(kg) { return nombre(kg) === null ? '' : 'Si tu t’arrêtes, je pars de ' + enKg(kg) + ' la prochaine fois. '; }
+  // 26/12/2026 (« Pourquoi ? » en courbe) — ce qui vient si les reps du jour sont faites. `jour` et `apres` : la ligne d'aujourd'hui et celle du calcul rejoué (`lectureDuPourquoi`), `{ charge, vise, k }`.
+  function annonceSiTesRepsSontFaites(jour, apres) {
+    var fait = memeCharge(apres.charge, jour.charge)
+      ? (apres.vise > jour.vise ? String(apres.vise) : apres.k > jour.k ? 'une série de plus à ce poids' : 'on refait pareil')
+      : apres.charge > jour.charge
+        ? 'j’essaie ' + (apres.approchee === true ? '≈\u00a0' : '') + enKg(apres.charge) + (apres.toutes ? '' : ' à la fin')
+        : chargeFois(apres.charge, apres.vise, undefined, apres.approchee);
+    return fait + ' la prochaine fois';
+  }
   // ══ FIN DE L'ANNONCE ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
   // 24/12/2026 — UNE SEULE SÉRIE DE TRAVAIL AUJOURD'HUI (une grosse série, suivie ou non de séries plus légères) : la consigne se calcule sur les séries de la dernière séance,
@@ -19394,6 +19403,7 @@
     constatDuJour: constatDuJour,
     suiteDExercice: suiteDExercice,
     lectureDuPourquoi: lectureDuPourquoi,
+    annonceSiTesRepsSontFaites: annonceSiTesRepsSontFaites,
     contratDe: contratDe,
     sansPalierRetenues: sansPalierRetenues,
     MODULE_CONSIGNE: MODULE_CONSIGNE,

@@ -141,11 +141,7 @@
     if (!lu || !lu.jour || !apres) return null;
     if (k.allegee) return 'La semaine d’après, tu repars de tes ' + fois(apres) + '.';
     var j = lu.jour, seule = j.k === 1;
-    var fait = apres.charge > j.charge && !proche(apres.charge, j.charge) ? 'j’essaie ' + kg(apres.charge, apres.approchee) + (apres.toutes ? '' : ' à la fin') + ' la prochaine fois'
-      : !proche(apres.charge, j.charge) ? fois(apres) + ' la prochaine fois'
-      : apres.vise > j.vise ? apres.vise + ' la prochaine fois'
-      : apres.k > j.k ? 'une série de plus à ce poids la prochaine fois' : 'on refait pareil la prochaine fois';
-    t.push('Si tu fais ' + (seule ? reps(j.vise) : 'tes reps') + ' : ' + fait + '.');
+    t.push('Si tu fais ' + (seule ? reps(j.vise) : 'tes reps') + ' : ' + M().annonceSiTesRepsSontFaites(j, apres) + '.');
     // « Sinon » : seulement quand manquer des reps change la charge, et que toutes les façons d'en manquer donnent la même.
     if (garder !== null && garder !== undefined) t.push('Tu préfères garder ' + kg(garder) + ' aujourd’hui ? ' + ECRIS_LE);
     else if (lu.ratee && !proche(lu.ratee.charge, apres.charge) && lu.ratee.charge <= j.charge) t.push('Sinon, je ' + (k.ligne && proche(lu.ratee.charge, nombre(k.ligne.charge)) ? 'reste à ' : proche(lu.ratee.charge, j.charge) ? 'garde ' : 'baisse à ') + kg(lu.ratee.charge, lu.ratee.approchee) + '.');

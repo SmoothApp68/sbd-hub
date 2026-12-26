@@ -11769,7 +11769,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[P60] la séance SUIVANTE prend les nouvelles priorités du profil (`["bras"]`)',
       !!p4 && JSON.stringify(p4.entrees) === '["bras"]', JSON.stringify(p4));
     await abandonner();
-    base.profiles[0].priorites = null;
+    base.profiles[0].priorites = null; base.profiles[0].cartes_semaine = null;   // la réponse « Dos, séances telles quelles » part avec le choix
     await aller('/saisie');
     await demarrerRoutine('Objectif O60');
     await saisirSerie(0, 100, 10);

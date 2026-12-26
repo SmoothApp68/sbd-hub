@@ -116,8 +116,8 @@ describe('le décompte du renvoi et les phrases', () => {
     const Auth = charger();
     expect(Auth.phraseDeCode(Object.assign(new Error('Token has expired or is invalid'), { status: 403, code: 'otp_expired' }))).toBe(Auth.PHRASE_CODE_FAUX);
     expect(Auth.phraseDeCode(Object.assign(new Error('Email OTP invalid'), { status: 400 }))).toBe(Auth.PHRASE_CODE_FAUX);
-    expect(Auth.phraseDeCode(Object.assign(new Error('email rate limit exceeded'), { status: 429, code: 'over_email_send_rate_limit' }))).toBe(Auth.PHRASE_CODE_TROP);
-    expect(Auth.phraseDeCode(Object.assign(new Error('For security purposes, you can only request this after 42 seconds.'), { status: 429 }))).toBe(Auth.PHRASE_CODE_TROP);
+    expect(Auth.phraseDeCode(Object.assign(new Error('email rate limit exceeded'), { status: 429, code: 'over_email_send_rate_limit' }))).toBe(Auth.PHRASE_TROP_D_EMAILS);
+    expect(Auth.phraseDeCode(Object.assign(new Error('For security purposes, you can only request this after 42 seconds.'), { status: 429, code: 'over_email_send_rate_limit' }))).toBe(Auth.PHRASE_CODE_TROP);
     expect(Auth.phraseDeCode(new TypeError('Failed to fetch'))).toBeNull();
     expect(Auth.phraseDeCode(Object.assign(new Error('x'), { name: 'AuthRetryableFetchError', status: 0 }))).toBeNull();
     expect(Auth.phraseDeCode(null)).toBeNull();

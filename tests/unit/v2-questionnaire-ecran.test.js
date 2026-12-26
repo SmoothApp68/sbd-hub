@@ -23,6 +23,7 @@ require('../../v2/js/moteur.js');
 const Poids = require('../../v2/js/poids.js');
 const Profil = require('../../v2/js/profil.js');
 const Generateur = require('../../v2/js/generateur.js');
+require('../../v2/js/autre-sport.js');
 const Questionnaire = require('../../v2/js/questionnaire.js');
 
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
@@ -34,6 +35,7 @@ function extraire(nom) {
 
 const FONCTIONS = ['ouvrirQuestionnaireSiDu',
   'actualiserFaitsDuQuestionnaire', 'aDesRoutinesConnu', 'aDesRoutinesActivesConnu', 'ecransDuQuestionnaire', 'contexteDuQuestionnaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
+  'vueDuQuestionnaire', 'gestesDuQuestionnaire', 'finirLaFrappe', 'suivreLaFrappe', 'redessinerLaSuite',
   'rendreQuestionnaire', 'choisirDansQuestionnaire', 'saisirDansQuestionnaire', 'ouvrirDureeDuQuestionnaire',
   'changerDepuisLeRecap', 'noterLesQuestionsPassees', 'continuerQuestionnaire', 'reculerQuestionnaire', 'plusTardQuestionnaire',
   'terminerQuestionnaire', 'rendreBandeauQuestionnaire', 'blocsDuQuestionnaire', 'premierEcranDInscription', 'ecranDAvant', 'reculerLInscription', 'quitterLInscription',
@@ -72,7 +74,7 @@ function bac(options) {
     Generateur, Reco: require('../../v2/js/reco.js'), catalogueIndexe: () => ({}),
     faits: { historiqueDesExercices: () => o.historique || {}, ceQueJeSais: () => o.faits || { seances: 1, depuis: new Date(2026, 9, 1), rythme: null, dureeMin: null, maximums: [], autres: [] } },
     corpus: () => ({}),
-    questionnaire: null, gardeQuestionnaire: null,
+    questionnaire: null, gardeQuestionnaire: null, minuteurDeFrappe: null, PAUSE_DE_FRAPPE_MS: 0, setTimeout: () => 0, clearTimeout: () => {},
     reponsesDesCartes: () => (ctx.profil && ctx.profil.cartes_semaine) || {},
     ajouterGarde: (g) => { journal.gardes.push(g); ctx.gardes = (ctx.gardes || []).concat([g]); },
     retirerGarde: (g) => { ctx.gardes = (ctx.gardes || []).filter((x) => x !== g); },
@@ -981,7 +983,8 @@ describe('25/12/2026 — l’inscription en trois blocs, jouée', () => {
     choix(b, 'seances', 3);
     expect(b.vueCourante().bouton.actif).toBe(false);
     choix(b, 'duree', 60); cont(b);
-    expect(b.journal.profil.pop()).toEqual({ seances_par_semaine: 3, duree_seance_min: 60, temps_reponse: 'max', programme_choix: 'construis' });
+    expect(b.journal.profil.pop()).toEqual({ seances_par_semaine: 3, duree_seance_min: 60, temps_reponse: 'max', programme_choix: 'construis',
+      cartes_semaine: { inscription: { ou: 'programme' }, 'question:autre_sport': { vu: MAINTENANT_FIGE } } });   // « Un autre sport à côté ? » était à l'écran : pas répondu, on ne la repose pas
     expect(b.vueCourante()).toMatchObject({ id: 'pret', bouton: { libelle: 'Voir ton programme', actif: true } });
     await cont(b);
     expect([b.ctx.questionnaire, b.journal.apercu]).toEqual([null, 1]);

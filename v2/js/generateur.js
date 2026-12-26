@@ -974,21 +974,22 @@
     var restent = lourdes.filter(function (rt) { return rt.hybride.impossible; });
     var sem = e.cardioSemaines || {};
     var qui = racine.THModele.enumerer(cardio.map(function (j) { return NOMS_DES_JOURS[j] + (sem[j] > 0 ? ' (' + sem[j] + ' des 4 dernières semaines)' : ''); }));
+    var mots = e.cardioMots || { faire: 'du cardio', ton: 'ton cardio', dur: 'd\u2019un cardio dur' };   // le sport dit par la personne (`THAutreSport`), sinon ce que ses séances montrent
     var phrases = [];
     // Q46 (02/12/2026) : sans jour déclaré, le programme part de jours TYPES que rien n'écrit sur les routines — « passe au jeudi »
     // promettrait un jour calculé sur des jours qui ne sont pas les siens. Le coach le DIT comme un conseil ; avec des jours déclarés, la phrase reste.
     var conseil = !joursDeclares(liste(routines).length, e);
     deplacees.forEach(function (rt) {
       if (conseil) {
-        phrases.push('Tu fais du cardio le ' + qui + '. Mets plutôt tes jambes lourdes (' + rt.nom + ') le ' + NOMS_DES_JOURS[rt.hybride.jour] +
-          ' que le ' + NOMS_DES_JOURS[rt.hybride.jourAvant] + ' : la veille ou le lendemain d\u2019un cardio dur, tes jambes sont moins fraîches.');
+        phrases.push('Tu fais ' + mots.faire + ' le ' + qui + '. Mets plutôt tes jambes lourdes (' + rt.nom + ') le ' + NOMS_DES_JOURS[rt.hybride.jour] +
+          ' que le ' + NOMS_DES_JOURS[rt.hybride.jourAvant] + ' : la veille ou le lendemain ' + mots.dur + ', tes jambes sont moins fraîches.');
         return;
       }
-      phrases.push('Tu fais du cardio le ' + qui + '. Ton jour de jambes lourdes (' + rt.nom + ') passe au ' + NOMS_DES_JOURS[rt.hybride.jour] +
-        ', pas au ' + NOMS_DES_JOURS[rt.hybride.jourAvant] + ' : la veille ou le lendemain d\u2019un cardio dur, tes jambes sont moins fraîches.');
+      phrases.push('Tu fais ' + mots.faire + ' le ' + qui + '. Ton jour de jambes lourdes (' + rt.nom + ') passe au ' + NOMS_DES_JOURS[rt.hybride.jour] +
+        ', pas au ' + NOMS_DES_JOURS[rt.hybride.jourAvant] + ' : la veille ou le lendemain ' + mots.dur + ', tes jambes sont moins fraîches.');
     });
     if (restent.length) {
-      phrases.push((deplacees.length ? '' : 'Tu fais du cardio le ' + qui + '. ') + 'Je n\u2019ai pas pu écarter de ton cardio ' +
+      phrases.push((deplacees.length ? '' : 'Tu fais ' + mots.faire + ' le ' + qui + '. ') + 'Je n\u2019ai pas pu écarter de ' + mots.ton + ' ' +
         racine.THModele.enumerer(restent.map(function (rt) { return rt.nom; })) + ' : ' + (restent.length > 1 ? 'elles restent' : 'elle reste') + ' à moins de deux jours.');
     }
     return phrases.concat([HYBRIDE_SCIENCE, HYBRIDE_CONVENTION]);

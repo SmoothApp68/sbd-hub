@@ -11,6 +11,7 @@ beforeAll(() => {
   G = require('../../v2/js/generateur.js');
   require('../../v2/js/construction-par-cibles.js');
   C = require('../../v2/js/construction.js');
+  require('../../v2/js/autre-sport.js');
   Q = require('../../v2/js/questionnaire.js');
   const parSlug = (l) => Object.fromEntries((Array.isArray(l) ? l : Object.values(l)).map((x) => [x.slug, x]));
   cat = parSlug(extrait);

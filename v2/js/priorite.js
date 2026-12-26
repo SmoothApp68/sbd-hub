@@ -535,6 +535,24 @@
     Object.keys(autres).forEach(function (c) { sortie[c] = Object.assign({}, sortie[c], { ops: autres[c] }); });
     return sortie;
   }
+  // ARRÊTER UN JOURNAL DE PLUS : ses changements sont rendus, ceux des autres (tractions, muscles, autres journaux) restent, à leur nouvelle place.
+  // Rend `{ seances: [{ routine_id, voulues }], cartes }`, `cartes` avec ce journal vide ; l'appelant y pose sa réponse.
+  function rendreLeJournal(routines, cartes, carte) {
+    var sortie = Object.assign({}, cartes), tous = [], poses = [];
+    var suivre = function (ops, poser) { poses.push({ de: tous.length, n: ops.length, poser: poser }); tous = tous.concat(ops); };
+    var avecOps = function (x, ops) { return Object.assign({}, x, { ops: ops }); };
+    [CARTE].concat(AUTRES_JOURNAUX).filter(function (c) { return c !== carte && opsDe(cartes, c).length > 0; }).forEach(function (c) {
+      suivre(opsDe(cartes, c), function (ops) { sortie[c] = avecOps(sortie[c], ops); });
+    });
+    var muscles = (possede(cartes, CARTE_MUSCLES) && cartes[CARTE_MUSCLES]) || {};
+    Object.keys(muscles).forEach(function (z) {
+      if (liste(muscles[z].ops).length) suivre(muscles[z].ops, function (ops) { var m = {}; m[z] = avecOps(muscles[z], ops); sortie[CARTE_MUSCLES] = Object.assign({}, sortie[CARTE_MUSCLES], m); });
+    });
+    var d = defaire(routines, opsDe(cartes, carte), tous);
+    poses.forEach(function (p) { p.poser(d.autres.slice(p.de, p.de + p.n)); });
+    if (possede(cartes, carte)) sortie[carte] = avecOps(cartes[carte], []);
+    return { seances: changees(routines, d.routines), cartes: sortie };
+  }
   // Le numéro du prochain « oui » : après tous ceux qui sont en service.
   function rangSuivant(ops, etat) {
     var tous = [].concat.apply(liste(ops), Object.keys(etat || {}).map(function (z) { return liste(etat[z].ops); }));
@@ -699,7 +717,7 @@
   var api = {
     CARTE: CARTE, CARTE_MUSCLES: CARTE_MUSCLES, TRACTIONS: TRACTIONS, NEGATIVE: NEGATIVE, AIDES: AIDES, FIN: FIN, REPOS_S: REPOS_S, MANQUES: MANQUES,
     meilleur: meilleur, tient: tient, lestees: lestees, vuEnSeance: vuEnSeance, prochaineEtape: prochaineEtape, repsDuJour: repsDuJour, recette: recette,
-    changements: changements, retour: retour, retours: retours, defaire: defaire, changees: changees, muscles: muscles, journalDuProgramme: journalDuProgramme, rangSuivant: rangSuivant, joindre: joindre, avecLesJournaux: avecLesJournaux,
+    changements: changements, retour: retour, retours: retours, defaire: defaire, changees: changees, muscles: muscles, journalDuProgramme: journalDuProgramme, rangSuivant: rangSuivant, joindre: joindre, avecLesJournaux: avecLesJournaux, rendreLeJournal: rendreLeJournal,
     nouvelOp: nouvelOp, retirerUneLigne: retirerUneLigne, baisserLesReps: baisserLesReps,
     prochainEssai: prochainEssai, essaiOuvert: essaiOuvert, essaiRate: essaiRate, descentes: descentes, faitDesDescentes: faitDesDescentes, joursDuChemin: joursDuChemin,
     pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,

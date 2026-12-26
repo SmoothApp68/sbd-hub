@@ -4,6 +4,7 @@ process.env.TZ = 'Europe/Paris';
 ['modele', 'semaine', 'periode', 'poids', 'moteur', 'profil', 'generateur', 'reco'].forEach((m) => require('../../v2/js/' + m + '.js'));
 const Profil = require('../../v2/js/profil.js');
 const Moteur = require('../../v2/js/moteur.js');
+require('../../v2/js/autre-sport.js');
 const Q = require('../../v2/js/questionnaire.js');
 require('../../v2/js/rendu.js');
 

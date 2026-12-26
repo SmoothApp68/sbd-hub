@@ -14,6 +14,7 @@
 //   /routine/<uuid>         modifier une routine
 //   /saisie/relecture[/<dossier>]   « Le coach relit ta semaine » (66B) : un dossier, encodé ; sans dossier, rien
 //   /saisie/priorite        « Ta priorité » : où la personne en est, changer ou arrêter
+//   /saisie/autre-sport     « Mon trail » : ses jours, ce qui passe d'abord, ce que ça a changé
 //   /progression            le SOMMAIRE des statistiques (sous l'onglet Profil)
 //   /progression/volume     le volume par muscle d'une semaine, et le radar
 //   /progression/poids      le poids de corps
@@ -117,6 +118,8 @@
   var RELECTURE = 'relecture';
   // 25/12/2026 — « Ta priorité », une vue sous Programme : « /saisie/priorite ».
   var PRIORITE = 'priorite';
+  // 26/12/2026 — le sport que la personne fait à côté, une vue sous Programme : « /saisie/autre-sport ».
+  var AUTRE_SPORT = 'autre-sport';
 
   // Les vues qui vivent SOUS Progression. Le chemin est « /progression/<clé> »
   // et l'onglet allumé reste Progression.
@@ -233,6 +236,7 @@
     }
 
     if (bouts[0] === SAISIE && bouts[1] === PRIORITE && bouts.length === 2) return { vue: PRIORITE, params: {} };
+    if (bouts[0] === SAISIE && bouts[1] === AUTRE_SPORT && bouts.length === 2) return { vue: AUTRE_SPORT, params: {} };
     if (bouts[0] === SAISIE && bouts[1] === RELECTURE && (bouts.length === 2 || bouts.length === 3)) {
       if (bouts.length === 2) return { vue: RELECTURE, params: { dossier: null } };
       var dossier = null;
@@ -303,7 +307,7 @@
       if (p.neuve) return '/' + ROUTINE + '/' + ROUTINE_NEUVE;
       return p.id && RE_UUID.test(p.id) ? '/' + ROUTINE + '/' + p.id : '/' + SAISIE;
     }
-    if (vue === PRIORITE) return '/' + SAISIE + '/' + PRIORITE;
+    if (vue === PRIORITE || vue === AUTRE_SPORT) return '/' + SAISIE + '/' + vue;
     if (vue === RELECTURE) {
       var d2 = p.dossier === null || p.dossier === undefined ? '' : String(p.dossier);
       return '/' + SAISIE + '/' + RELECTURE + (d2.trim() ? '/' + encodeURIComponent(d2) : '');
@@ -337,7 +341,7 @@
 
   function ongletDe(vue) {
     if (vue === SEMAINE || vue === SEANCE || vue === EXERCICE) return RACINE;
-    if (vue === ROUTINE || vue === RELECTURE || vue === PRIORITE || vue === EN_COURS) return SAISIE;
+    if (vue === ROUTINE || vue === RELECTURE || vue === PRIORITE || vue === AUTRE_SPORT || vue === EN_COURS) return SAISIE;
     if (vue === PROGRESSION || SOUS_PROGRESSION[vue]) return PROFIL;
     if (SOUS_PROFIL[vue]) return PROFIL;
     if (vue === JEU || SOUS_JEU[vue]) return PROFIL;
@@ -418,7 +422,7 @@
     SAISIE: SAISIE, EN_COURS: EN_COURS, PROGRESSION: PROGRESSION, PROFIL: PROFIL,
     INSCRIPTION: INSCRIPTION, EXERCICES: EXERCICES, IMPORT: IMPORT, REGLAGES: REGLAGES,
     ROUTINE: ROUTINE,
-    RELECTURE: RELECTURE, PRIORITE: PRIORITE,
+    RELECTURE: RELECTURE, PRIORITE: PRIORITE, AUTRE_SPORT: AUTRE_SPORT,
     EXERCICE: EXERCICE,
     EXO_HISTORIQUE: EXO_HISTORIQUE, EXO_COMMENT: EXO_COMMENT, ongletExercice: ongletExercice, ROUTINE_NEUVE: ROUTINE_NEUVE,
     VOLUME: VOLUME, POIDS: POIDS, MOIS: MOIS, RECORDS: RECORDS, PARCOURS: PARCOURS, BILANS: BILANS,

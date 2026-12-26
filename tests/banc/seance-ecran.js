@@ -2239,6 +2239,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     Array.from(document.querySelectorAll('main > section')).filter((s) => !s.hidden).map((s) => s.id));
   const texte = (sel) => page.evaluate((s) => (document.querySelector(s) || {}).textContent || '', sel);
   const compter = (sel) => page.evaluate((s) => document.querySelectorAll(s).length, sel);
+  // La page d'un exercice : la meilleure série et le jour de la dernière séance, et la première ligne de « Mes records » (la plus lourde).
+  const ficheExo = () => page.evaluate(() => {
+    const t = (sel) => (document.querySelector('#page-exercice ' + sel) || {}).textContent || null;
+    return { derniere: t('.exo-derniere .ligne-mene-val'), quand: t('.exo-derniere small'), record: t('.exo-rec b') };
+  });
 
   // Les lignes de série sont réparties dans plusieurs blocs : on les adresse par
   // leur index GLOBAL, pas par `nth-child`, qui compterait l'en-tête du bloc.
@@ -7366,11 +7371,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     (await url()) === '/exercice/presse-vicies/historique' &&
     (await compter('.exo-jour')) >= 2,
     (await url()) + ' · ' + (await compter('.exo-jour')) + ' jour(s)');
-  ok('[40] et il montre les séries de chaque jour, chauffe comprise',
-    (await compter('.exo-jour .serie')) >= 4 &&
-    (await compter('.exo-jour .serie.hors-travail')) >= 1,
-    (await compter('.exo-jour .serie')) + ' ligne(s), dont ' +
-    (await compter('.exo-jour .serie.hors-travail')) + ' hors travail');
+  // 26/12/2026 (écrans légers) : les séries de travail en une ligne ; la chauffe se lit dans la séance, que le toucher ouvre.
+  const series40 = await page.evaluate(() => Array.from(document.querySelectorAll('.exo-jour .exo-jour-series')).map((n) => n.textContent));
+  ok('[40] et il montre les séries de travail de chaque jour, sur une ligne, sans la chauffe',
+    series40.length >= 2 && series40.every((t) => /\d+\s*kg\s*×\s*\d/.test(t)) && !series40.some((t) => /(^|\D)60\s*kg/.test(t)), JSON.stringify(series40));
   ok('[40] la note de séance y est rendue',
     /Dur de se réveiller/.test(await texte('#page-exercice')),
     (await texte('#page-exercice')).replace(/\s+/g, ' ').slice(0, 80));
@@ -7403,12 +7407,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   ok('[40] un exercice jamais fait rend une page, sans erreur de script',
     (await visible())[0] === 'vue-exercice' && erreurs.length === avantVide &&
     /Soulevé de Terre/.test(pVide), pVide.slice(0, 90));
-  ok('[40] et il montre des tirets, pas des zéros',
-    (await page.evaluate(() =>
-      Array.from(document.querySelectorAll('.exo-li-v')).map((n) => n.textContent)))
-      .join('|') === '—|—|—',
-    JSON.stringify(await page.evaluate(() =>
-      Array.from(document.querySelectorAll('.exo-li-v')).map((n) => n.textContent))));
+  ok('[40] et il le dit en une phrase : ni ligne vide, ni zéro',
+    /Aucune série de travail enregistrée/.test(pVide) && !/0 kg|—/.test(pVide) &&
+      (await compter('#page-exercice .exo-derniere, #page-exercice .exo-rec')) === 0, pVide);
 
   // ── §7 quater.1 — LE BANDEAU DE SÉANCE, ET « REPRENDRE » ────────────────
   await aller('/saisie');
@@ -9525,7 +9526,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       if (!x || !x.pourquoi) return null;
       return { n: x.consigne.n,
         grille: x.lignes.filter((l) => l.role !== 'hors').map((l) => [l.rang, l.role, l.charge, l.vise]),
-        feuille: x.pourquoi.lignes.map((f) => [f.rang, f.role, f.charge, f.vise]) };
+        feuille: x.pourquoi.lignes.map((f) => [f.rang, f.role, f.charge, f.vise]),
+        // 26/12/2026 (écrans légers) : la feuille ne montre que les lignes qui ont leur propre raison ; les autres sont la grille, déjà à l'écran.
+        raisons: x.pourquoi.lignes.filter((f) => f.raison).map((f) => f.charge) };
     });
     const ouvrirFeuilleU = async () => {
       await page.evaluate(() => {
@@ -9540,9 +9543,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const f = await feuilleU();
       const p = await planFeuilleU();
       const rangs = (await grilleU()).length;
-      ok('[U6] ' + quand + ' — la feuille décrit les ' + rangs + ' lignes de la grille, pas les ' + (p && p.n) + ' de la consigne',
-        !!p && rangs === 4 && p.n === 3 && f.length === rangs && nb(p.feuille) === nb(p.grille) &&
-        f.every((t, k) => chargeDe(t) === String(p.grille[k][2]).replace('.', ',')),
+      ok('[U6] ' + quand + ' — le « Pourquoi » lit les ' + rangs + ' lignes de la grille, pas les ' + (p && p.n) + ' de la consigne, et montre celles que le coach a changées',
+        !!p && rangs === 4 && p.n === 3 && nb(p.feuille) === nb(p.grille) && f.length === p.raisons.length && f.length >= 1 &&
+        f.every((t, k) => chargeDe(t) === String(p.raisons[k]).replace('.', ',')),
         nb({ f, p }));
       await fermerFeuille();
       return f;
@@ -9550,7 +9553,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     const f1 = await feuilleCommeLaGrille('proposition affichée');
     ok('[U6] la ligne 2 est dite « proposée après » la série 1, à la charge proposée',
-      f1.length > 1 && /proposée par le coach · proposée après /.test(f1[1]) && !/\./.test(f1.join(' ')), nb(f1));
+      f1.length >= 1 && /proposée par le coach · proposée après /.test(f1[0]) && !/\./.test(f1.join(' ')), nb(f1));
     const phProp = await (await ligne(1)).$$eval('input', (l) => l.map((x) => x.placeholder));
     const cProp = Number(String(phProp[0]).replace(',', '.')), vProp = Number(String(phProp[1]).split('-')[0]);
     await saisirSerie(1, cProp, vProp);
@@ -9558,8 +9561,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await verifierApres('proposition acceptée');
     const f2 = await feuilleCommeLaGrille('après une proposition acceptée');
     ok('[U6] la ligne acceptée est décrite FIGÉE, telle que validée (faite à la charge proposée)',
-      f2.length > 1 && /proposée après /.test(f2[1]) && f2[1].indexOf('faite') >= 0 &&
-      f2[1].indexOf(String(cProp).replace('.', ',')) >= 0, nb({ f2, cProp }));
+      f2.length >= 1 && /proposée après /.test(f2[0]) && f2[0].indexOf('faite') >= 0 &&
+      f2[0].indexOf(String(cProp).replace('.', ',')) >= 0, nb({ f2, cProp }));
     await page.goto(BASE + '/saisie', { waitUntil: 'domcontentloaded' }).catch(() => {});
     await ecranPose();   // 143 — l'état (l'écran est posé), plus 2 600 ms fixes
     await verifierApres('rechargement');
@@ -9576,7 +9579,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await verifierApres('proposition refusée');
     const f4 = await feuilleCommeLaGrille('après une proposition refusée');
     ok('[U6] refusée, la ligne 2 dit ce qui a été fait (à ' + String(cT).replace('.', ',') + ')',
-      f4.length > 1 && f4[1].indexOf('faite') >= 0 && f4[1].indexOf(String(cT).replace('.', ',') + ' kg ×') >= 0,
+      f4.length >= 1 && f4[0].indexOf('faite') >= 0 && f4[0].indexOf(String(cT).replace('.', ',') + ' kg ×') >= 0,
       nb(f4));
     await abandonner();
     await aller('/saisie');
@@ -13033,7 +13036,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         rang: k + 1, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null,
         source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserE('ecr-1', ilYa(21 * 86400000, tE).toISOString(), [[90, 12], [90, 12], [90, 12]]);
+    poserE('ecr-1', ilYa(21 * 86400000, tE).toISOString(), [[90, 12], [90, 12], [90, 9]]);   // 9 reps, dominées par 100 × 10 : la table dit plus que les records en vue
     poserE('ecr-2', ilYa(14 * 86400000, tE).toISOString(), [[95, 11], [95, 11], [95, 11]]);
     poserE('ecr-3', ilYa(7 * 86400000, tE).toISOString(), [[100, 10], [100, 10], [100, 10], [130, 1]]);
     // La plus récente de toutes : Progression la montre en tête.
@@ -13046,10 +13049,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const sp = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
     // « 105 kg × 8 », « 105× 8 » : la charge et les reps, quel que soit l'écran.
     const ck = (t) => { const m = /(\d+(?:,\d+)?)\D+?(\d+)\s*$/.exec(sp(t)); return m ? m[1] + '×' + m[2] : null; };
-    const fiche = () => page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .exo-li'))
-      .map((l) => [(l.querySelector('.exo-li-k') || {}).firstChild ? l.querySelector('.exo-li-k').firstChild.textContent : '',
-        (l.querySelector('.exo-li-v') || {}).textContent || '']));
-    const ligneFicheE = async (motif) => ((await fiche()).filter((l) => motif.test(l[0]))[0] || [null, null])[1];
     const tableE = () => page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .tr-ligne')).map((l) => ({
       reps: parseInt((l.querySelector('.tr-reps') || {}).textContent, 10),
       charge: (l.querySelector('.tr-charge') || {}).textContent, cible: l.classList.contains('cible'),
@@ -13058,8 +13057,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // ── A. SANS SÉANCE : la page, Progression, la carte de la séance.
     await aller('/exercice/ecrans-u5');
-    const derniereA = await ligneFicheE(/Dernière séance/);
-    const recordA = await ligneFicheE(/Charge la plus lourde|Record/);   // 19/12 : « Record » ne se redit pas quand « Charge la plus lourde » dit la même série
+    const derniereA = (await ficheExo()).derniere;
+    const recordA = (await ficheExo()).record;
     const tA = await tableE();
     const plusLourde = tA.filter((l) => !l.deduit).reduce((a, l) => {
       const c = parseFloat(String(l.charge).replace(',', '.'));
@@ -13641,22 +13640,16 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // ── F. LA PAGE D'EXERCICE, SUR UN EXERCICE EN REPS ET SUR UNE AIDE : la dernière
     // séance et le record, sans « 0 kg » ni signe moins.
     await aller('/exercice/pdc-u50');
-    const fichePdc = await page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .exo-li'))
-      .map((l) => [(l.querySelector('.exo-li-k') || {}).firstChild ? l.querySelector('.exo-li-k').firstChild.textContent : '',
-        (l.querySelector('.exo-li-v') || {}).textContent || '']));
-    const val = (fiche, motif) => ((fiche.filter((l) => motif.test(l[0]))[0]) || [null, null])[1];
+    const fichePdc = await ficheExo();
     ok('[P50] page d’exercice (reps) : « Dernière séance » et « Record » disent les reps, sans « kg »',
-      /^8\b/.test(sp(val(fichePdc, /Dernière séance/))) && /^8\b/.test(sp(val(fichePdc, /^Record/))) &&
-        !/kg/.test(sp(val(fichePdc, /Dernière séance/) + val(fichePdc, /^Record/))),
+      /^8\b/.test(sp(fichePdc.derniere)) && /^8\b/.test(sp(fichePdc.record)) && !/kg/.test(sp(fichePdc.derniere + fichePdc.record)),
       JSON.stringify(fichePdc));
     await aller('/exercice/aide-u50');
-    const ficheAide = await page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .exo-li'))
-      .map((l) => [(l.querySelector('.exo-li-k') || {}).firstChild ? l.querySelector('.exo-li-k').firstChild.textContent : '',
-        (l.querySelector('.exo-li-v') || {}).textContent || '']));
+    const ficheAide = await ficheExo();
     const tableAide = await page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .tr-charge'))
       .map((e) => e.textContent));
     ok('[P50] page d’exercice (aide) : « Dernière séance » et « Record » se lisent « Aide 25 kg × 10 »',
-      sp(val(ficheAide, /Dernière séance/)) === 'Aide 25 kg × 10' && sp(val(ficheAide, /^(Record|Charge la plus lourde)/)) === 'Aide 25 kg × 10',
+      sp(ficheAide.derniere) === 'Aide 25 kg × 10' && sp(ficheAide.record) === 'Aide 25 kg × 10',
       JSON.stringify(ficheAide));
     ok('[P50] la table par reps d’une aide dit « Aide … kg », jamais un signe moins',
       tableAide.length > 0 && tableAide.every((t) => /^Aide /.test(sp(t)) && !/[−-]/.test(t)), JSON.stringify(tableAide));
@@ -14527,14 +14520,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // ── H. LE FAIT DU FRÈRE EST CELUI DE SA PAGE D'EXERCICE.
     await aller('/exercice/frere-recent-u52');
-    const page1 = await page.evaluate(() => {
-      const li = Array.from(document.querySelectorAll('.exo-li'))
-        .filter((l) => /Dernière séance/.test(l.querySelector('.exo-li-k').textContent))[0];
-      return { quand: (li.querySelector('.exo-li-k em') || {}).textContent || '', valeur: li.querySelector('.exo-li-v').textContent };
-    });
-    // La page dit toujours l'année ; la phrase, seulement quand ce n'est pas celle en cours (« le 20 déc. 2026 », lu en janvier).
+    const page1 = await ficheExo();
     ok('[M52] DISCRIMINANT — le fait sous le frère est « Dernière séance » de sa page : même valeur, même jour',
-      faitFrere === 'Dernière fois : ' + sp(page1.valeur) + ', le ' + sp(page1.quand).replace(/^0/, '').replace(' ' + new Date().getFullYear(), ''),
+      faitFrere === 'Dernière fois : ' + sp(page1.derniere) + ', le ' + sp(page1.quand),
       JSON.stringify([faitFrere, page1]));
 
     ok('[M52] la routine n’a pas changé : aucune écriture', JSON.stringify(ROUTINES.filter((r) => r.id === 'r-u52')) === routineAvant &&
@@ -16204,19 +16192,23 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // 24/12/2026 — « Mes médailles » se pose après la première peinture : on attend l'état, pas une durée.
     await page.waitForSelector('#sommaire .bloc-medailles', { timeout: 15000 }).catch(() => {});
     const blocsDe = (hote) => page.evaluate((h) => Array.from(document.querySelectorAll(h + ' .bloc-som')).map((b) => ({
-      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null, neuf: b.classList.contains('neuf') })), hote);
-    const som = await blocsDe('#sommaire');
+      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null })), hote);
+    // 26/12/2026 (écrans légers) — Statistiques : les exercices, puis une ligne par sujet ; les médailles s'ouvrent au toucher.
+    const lignesSom = () => page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .som-records, #sommaire .bloc-medailles, #sommaire .som-volume, #sommaire .som-poids')).map((n) => {
+      const k = n.querySelector('.ligne-mene-nom, .pc-ouvre-nom'), p = k && k.querySelector('small');
+      return { quoi: k ? k.firstChild.textContent : null, sous: p ? p.textContent : null, valeur: (n.querySelector('.ligne-mene-val') || {}).textContent || null, ouvert: n.open === true }; }));
+    const som = await blocsDe('#sommaire'), lignes55 = await lignesSom();
     const MOIS_L = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);
     await capturer55('3-sommaire');
     ok('[P55] DISCRIMINANT — Statistiques : « Mes exercices » en tête, puis les records, les médailles, Volume, Poids ; aucun bilan',
-      som.length === 5 && /^Mes exercices/.test(som[0].quoi) && som[1].neuf && /Records$/.test(som[1].quoi) && som[2].quoi === 'Mes médailles' &&
-        /^\d+\s*médailles?/.test(som[2].ligne) && /^Volume par muscle/.test(som[3].quoi) && /^Poids de corps/.test(som[4].quoi), JSON.stringify(som));
+      som.length === 1 && /^Mes exercices/.test(som[0].quoi) &&
+        JSON.stringify(lignes55.map((l) => l.quoi)) === JSON.stringify(['Records', 'Mes médailles', 'Volume par muscle', 'Poids de corps']) &&
+        /^\d+$/.test(sp(lignes55[1].valeur)) && !lignes55[1].ouvert, JSON.stringify([som, lignes55]));
     ok('[P55] le bloc Records dit le dernier, « Médaillé U55 125 kg × 5 », daté d’aujourd’hui',
-      som[1] && sp(som[1].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
-        (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.') + 'Plus de reps · Force estimée · Meilleure série'),   // 23/12/2026 : les types, sous la ligne
-      JSON.stringify(som[1]));
+      lignes55[0] && sp(lignes55[0].sous) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()]),
+      JSON.stringify(lignes55[0]));
     // Bilans : l'année, le parcours, les blocs terminés et le défi n'existent que selon l'horloge et les données du banc ; ceux qui sont là gardent l'ordre.
     await aller('/progression/bilans');
     await page.waitForSelector('#bilans .bloc-som', { timeout: 15000 }).catch(() => {});
@@ -16319,18 +16311,14 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       String(jourP.getDate()).padStart(2, '0'), poids_kg: 96.8, source: 'manuel' });
     await aller('/exercice/record-u55');
     const exoP = await page.evaluate(() => {
-      const c = document.querySelector('#page-exercice .exo-records');
+      const c = document.querySelector('#page-exercice .exo-records'), rp = document.querySelector('#page-exercice .exo-rapport');
       if (!c) return null;
-      return { fiche: Array.from(c.querySelectorAll('.exo-fiche')[0].querySelectorAll('.exo-li')).map((l) => l.textContent),
+      return { fiche: Array.from(c.querySelectorAll('.exo-rec')).map((l) => l.textContent),
         tete: Array.from(c.querySelectorAll('.tableau-records th')).map((x) => x.textContent),
         lignes: Array.from(c.querySelectorAll('.tableau-records tr')).slice(1).map((tr) =>
           Array.from(tr.querySelectorAll('td')).map((td) => td.textContent)),
         plus: c.querySelectorAll('.plus-record').length,
-        rapport: Array.from(c.querySelectorAll('.exo-fiche')).slice(1).map((f) =>
-          Array.from(f.querySelectorAll('.exo-li')).map((l) => l.textContent)),
-        note: (c.querySelector('.exo-note') || {}).textContent || null,
-        record: Array.from(document.querySelectorAll('#page-exercice .exo-fiche .exo-li'))
-          .filter((l) => /^(Record de charge|Charge la plus lourde)/.test(l.textContent)).map((l) => l.textContent),
+        rapport: rp ? { valeur: rp.querySelector('summary .pc-gris').textContent, lignes: Array.from(rp.querySelectorAll('.exo-li')).map((l) => l.textContent) } : null,
         // 120 (D1) — la force estimée, HORS de « TES RECORDS ».
         force: Array.from(document.querySelectorAll('#page-exercice .exo-force .exo-li')).map((l) => l.textContent),
         forceDansRecords: !!c.querySelector('.exo-force') || /estim/i.test(c.textContent) };
@@ -16347,41 +16335,35 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return (j === 1 ? '1er' : j) + '\u00a0' + MOIS55[m] + (a === maintenant55.getFullYear() ? '' : '\u00a0' + a);
     };
     ok('[P55] DISCRIMINANT — en tête de la vue : la charge la plus lourde (125 kg × 5) ; la force estimée (≈ 146 kg, d’après 125 kg × 5) À PART, hors des records (120, D1)',
-      exoP && exoP.fiche.length === 1 && /^Charge la plus lourde/.test(exoP.fiche[0]) && /125\s*kg\s*×\s*5/.test(sp(exoP.fiche[0])) &&
+      exoP && exoP.fiche.length >= 1 && /^125\s*kg\s*×\s*5\s*le plus lourd/.test(sp(exoP.fiche[0])) &&
         // Q49 : la fiche dit d'abord « ce que tu fais d'ordinaire » (≈ 142 kg, le milieu des 3 dernières séances), puis « Ton meilleur jour » (≈ 146 kg).
         exoP.force.length === 2 && /^Force estimée/.test(exoP.force[0]) && /ordinaire/.test(exoP.force[0]) && /≈\s*142\s*kg/.test(sp(exoP.force[0])) &&
         /^Mon meilleur jour/.test(exoP.force[1]) && /d’après 125\s*kg\s*×\s*5/.test(sp(exoP.force[1])) &&
         /≈\s*146\s*kg/.test(sp(exoP.force[1])) && !exoP.forceDansRecords, JSON.stringify(exoP));
-    ok('[P55] le tableau à reps égales : 1, 3, 5 reps à 125 kg (8 et 10 reps jamais faits) ; rien il y a 6 mois ni 1 an, aucun écart',
-      exoP && exoP.tete.map((t) => t.replace(/^(Il y a (?:6 mois|1 an)).*$/, '$1')).join('|') === 'Au moins|Record|Le|Il y a 6 mois|Il y a 1 an' &&
-        exoP.tete[3] === 'Il y a 6 mois' + dateAvant55(6) && exoP.tete[4] === 'Il y a 1 an' + dateAvant55(12) &&   // mots PR 6 : la date de chaque colonne dessous (calculée depuis l'horloge de la page, jamais écrite en dur)
-        JSON.stringify(exoP.lignes.map((l) => [l[0], sp(l[1]), l[3], l[4]])) ===
-          JSON.stringify([['1 rep', '125 kg', '—', '—'], ['3 reps', '125 kg', '—', '—'], ['5 reps', '125 kg', '—', '—']]) &&
-        exoP.plus === 0, JSON.stringify(exoP));
-    ok('[P55] le « record de charge » des repères lit la même fonction : 125 kg × 5',
-      exoP && exoP.record.length === 1 && /125\s*kg\s*×\s*5/.test(sp(exoP.record[0])), JSON.stringify(exoP && exoP.record));
-    const rap = exoP && exoP.rapport[0];
-    const travailP = rap && /([\d,]+)\s*kg\s*×/.exec(sp(rap[0]));
+    ok('[P55] rien il y a 6 mois ni 1 an, et les records en vue disent tout : aucune ligne « Comparer » qui n’ouvrirait sur rien',
+      exoP && exoP.tete.length === 0 && exoP.lignes.length === 0 && exoP.plus === 0, JSON.stringify(exoP));
+    const rap = exoP && exoP.rapport;
+    const travailP = rap && rap.lignes.length && /([\d,]+)\s*kg\s*×/.exec(sp(rap.lignes[0]));
     const attenduRap = travailP ? (Math.round(Number(travailP[1].replace(',', '.')) / 96.8 * 100) / 100) : null;
     ok('[P55] DISCRIMINANT — le rapport au poids : la charge de travail ÷ la pesée d’il y a 3 jours (96,8 kg), au centième',
-      rap && rap.length === 3 && /^Ma charge de travail/.test(rap[0]) && /96,8\s*kg/.test(sp(rap[1])) &&
-        sp(rap[2]) === 'Rapport' + String(attenduRap).replace('.', ','), JSON.stringify([rap, attenduRap]));
+      rap && rap.lignes.length === 2 && /^Ma charge de travail/.test(rap.lignes[0]) && /96,8\s*kg/.test(sp(rap.lignes[1])) &&
+        sp(rap.valeur) === String(attenduRap).replace('.', ','), JSON.stringify([rap, attenduRap]));
     base.pesees.length = 0;
     base.pesees.push({ id: 'pz55b', date: '2026-01-02', poids_kg: 97.5, source: 'manuel' });
     // Au rechargement, les pesées se resynchronisent (`Sync.remplacer`).
     await aller('/exercice/record-u55');
     const noteP = await page.evaluate(() => {
-      const c = document.querySelector('#page-exercice .exo-records');
-      return c ? { note: (c.querySelector('.exo-note') || {}).textContent || null, fiches: c.querySelectorAll('.exo-fiche').length } : null;
+      const c = document.querySelector('#page-exercice .exo-rapport');
+      return c ? { note: (c.querySelector('.exo-note') || {}).textContent || null, valeur: c.querySelector('summary .pc-gris').textContent, fiches: c.querySelectorAll('.exo-fiche').length } : null;
     });
     ok('[P55] sans pesée de moins de 14 jours : « Pèse-toi pour voir ce rapport. »',
-      noteP && noteP.note === 'Pèse-toi pour voir ce rapport.' && noteP.fiches === 1, JSON.stringify(noteP));
+      noteP && noteP.note === 'Pèse-toi pour voir ce rapport.' && noteP.valeur === 'pas de pesée' && noteP.fiches === 0, JSON.stringify(noteP));
     base.pesees.length = 0;
 
     // ── I. UNE MACHINE : LE RECORD SE DIT « SUR 12 MOIS » (§9.23 H1, #371).
-    // 150 × 8 il y a 20 mois (hors fenêtre), 120 × 8 il y a 2 mois : le record
+    // 150 × 8 il y a 20 mois (hors fenêtre), 100 × 8 il y a 8 mois, 120 × 8 il y a 2 mois : le record
     // est 120 kg × 8, sur 12 mois — jamais présenté comme un recul.
-    [[600, 150], [60, 120]].forEach(([j, kg], i) => {
+    [[600, 150], [250, 100], [60, 120]].forEach(([j, kg], i) => {
       const id = 'pm55-' + i;
       const debut = ilYa(j * 86400000, tP).toISOString();
       base.sessions.push({ id, user_id: 'u-banc', titre: 'Fenêtre — ' + id, debut,
@@ -16394,28 +16376,27 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     await aller('/exercice/machine-u55');
     const mach = await page.evaluate(() => {
-      const li = Array.from(document.querySelectorAll('#page-exercice .exo-li'));
-      const de = (re) => li.filter((l) => re.test(l.textContent)).map((l) => l.textContent)[0] || null;
-      return { record: de(/^Record de charge/) || de(/^Charge la plus lourde/), lourde: de(/^Charge la plus lourde/),
+      // « sur 12 mois » se dit une fois, au titre « Mes records » : il vaut pour les records, le tableau et la table par reps dessous.
+      return { titre: Array.from(document.querySelectorAll('#page-exercice .exo-titre')).map((t) => t.textContent).filter((t) => /^Mes records/.test(t))[0] || null,
+        records: Array.from(document.querySelectorAll('#page-exercice .exo-rec')).map((l) => l.textContent),
         tete: Array.from(document.querySelectorAll('#page-exercice .tableau-records th')).map((x) => x.textContent),
         lignes: Array.from(document.querySelectorAll('#page-exercice .tableau-records tr')).slice(1).map((tr) =>
           Array.from(tr.querySelectorAll('td')).map((td) => td.textContent)),
         plus: document.querySelectorAll('#page-exercice .plus-record').length,
         // H3 — la table par nombre de répétitions (§7 quater.3).
-        titreReps: Array.from(document.querySelectorAll('#page-exercice .section-t'))
-          .filter((t) => /PAR NOMBRE DE RÉPÉTITIONS/.test(t.textContent)).map((t) => t.textContent)[0] || null,
         reps: Array.from(document.querySelectorAll('#page-exercice .tr-ligne')).map((l) => l.textContent) };
     });
     await capturer55('6-machine');
-    ok('[P55] DISCRIMINANT — une machine : le record de charge et la charge la plus lourde disent « sur 12 mois » (120 kg × 8, pas 150)',
-      mach.record && /sur 12 mois/.test(mach.record) && /120\s*kg\s*×\s*8/.test(sp(mach.record)) &&
-        mach.lourde && /sur 12 mois/.test(mach.lourde) && !/150/.test(mach.record + mach.lourde), JSON.stringify(mach));
+    ok('[P55] DISCRIMINANT — une machine : « Mes records » dit « sur 12 mois » (120 kg × 8, pas 150)',
+      mach.titre && /sur 12 mois/.test(mach.titre) && mach.records.length >= 1 && /^120\s*kg\s*×\s*8/.test(sp(mach.records[0])) &&
+        !/150/.test(mach.records.join(' ')), JSON.stringify(mach));
     ok('[P55] DISCRIMINANT — le tableau d’une machine : « Record sur 12 mois », et jamais de recul (le vieux 150 ne paraît dans aucune colonne)',
-      mach.tete[1] === 'Record sur 12 mois' && mach.lignes.length >= 1 && sp(mach.lignes[0][1]) === '120 kg' &&
-        mach.plus === 0 && !mach.lignes.some((l) => /150|[−-]\d/.test(l.join(' '))), JSON.stringify(mach));
-    ok('[P55] DISCRIMINANT — H3 : la table par nombre de répétitions de la machine porte « sur 12 mois » et ne montre plus 150 kg',
-      mach.titreReps && /sur 12 mois/.test(mach.titreReps) && mach.reps.length >= 1 &&
-        mach.reps.every((l) => !/150/.test(l)) && mach.reps.some((l) => /120/.test(l)), JSON.stringify([mach.titreReps, mach.reps]));
+      mach.tete[1] === 'Record sur 12 mois' && mach.lignes.length >= 1 && sp(mach.lignes[0][1]) === '120 kg' && /^100\b/.test(sp(mach.lignes[0][3])) &&
+        mach.tete[3] === 'Il y a 6 mois' + dateAvant55(6) && mach.tete[4] === 'Il y a 1 an' + dateAvant55(12) &&   // la date de chaque colonne dessous, calculée depuis l'horloge de la page
+        mach.plus >= 1 && !mach.lignes.some((l) => /150|[−-]\d/.test(l.join(' '))), JSON.stringify(mach));
+    ok('[P55] DISCRIMINANT — H3 : la table par nombre de répétitions de la machine ne montre plus 150 kg',
+      mach.reps.length >= 1 &&
+        mach.reps.every((l) => !/150/.test(l)) && mach.reps.some((l) => /120/.test(l)), JSON.stringify(mach.reps));
     await aller('/exercice/record-u55');
     const barreP = await page.evaluate(() => document.querySelector('#page-exercice').textContent);
     ok('[P55] à la barre, jamais « sur 12 mois »', !/sur 12 mois/.test(barreP), '');
@@ -26007,8 +25988,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { c, p, fermer: async () => { await p.close(); await c.close(); } };
     };
     const carteO = () => page.evaluate(() => {
-      const n = document.querySelector('#page-exercice .exo-objectif');
-      if (!n) return null;
+      // Sans objectif, une ligne « Poser un objectif » ; posé, la carte.
+      const n = document.querySelector('#page-exercice .exo-objectif'), poser = document.querySelector('#page-exercice .ligne-mene.objectif-changer');
+      if (!n) return poser ? { titre: null, bouton: poser.querySelector('.ligne-mene-nom').textContent } : null;
       const t = (s) => (n.querySelector(s) || {}).textContent || null;
       const d = n.querySelector('.objectif-date');
       const jauge = n.querySelector('.objectif-jauge');
@@ -28161,9 +28143,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     page = await cMi.newPage();
     page.on('pageerror', (e) => erreurs.push('[minuit] ' + String(e).slice(0, 140)));
     const semaineVue = () => page.evaluate(() => {
-      const q = document.querySelector('#vue-volume .bonhomme .bh-liste li[data-muscle="quadriceps"] b'), s = document.querySelector('#vue-volume .bh-sous');
+      const z = Array.from(document.querySelectorAll('#releve-zones .zone-tete')).filter((n) => /^Quadriceps/.test(n.textContent))[0], q = z && z.querySelector('.zone-valeur');
       const d = document.querySelector('#barre-progression .barre-date');
-      return { quadriceps: q && q.textContent, sous: s && s.textContent, barre: d && d.firstChild.textContent };
+      return { quadriceps: q && q.textContent, vide: !!document.querySelector('#releve-zones .semaine-vide'), barre: d && d.firstChild.textContent };
     });
     const passerMinuit = async () => {
       await page.evaluate(Horloge.scriptNavigateur(20 * 60000));
@@ -28210,7 +28192,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(async () => (await semaineVue()).barre !== dimanche.barre, 6000);
     const lundi = await semaineVue();
     ok('[MI] DISCRIMINANT — rouverte le lundi sans être rechargée, l’app montre la semaine neuve, à zéro (jamais celle d’hier sous le nom de cette semaine)',
-      lundi.barre !== dimanche.barre && lundi.quadriceps === '0', nbMi([dimanche, lundi]));
+      lundi.barre !== dimanche.barre && !lundi.quadriceps && lundi.vide, nbMi([dimanche, lundi]));
     await cSem.close();
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.
@@ -30135,10 +30117,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.bloc-seance .ligne-serie').length >= 3), 8000);
     await ouvrirPourquoi160();
 
-    // A. LE BOUTON : en bas de la feuille, « 20 messages au coach par jour » dessous.
-    ok('[DC160] le bouton « Demander au coach » est en bas de la feuille « Pourquoi », « 20 messages au coach par jour » dessous',
+    // A. LE BOUTON : en bas de la feuille.
+    ok('[DC160] le bouton « Demander au coach » est en bas de la feuille « Pourquoi », sans ligne dessous (le compte se lit dans la conversation)',
       sp160(await texte160('.assistant-demander')) === 'Demander au coach' &&
-        sp160(await texte160('.assistant-reste')) === '20 messages au coach par jour' &&
+        !(await page.evaluate(() => !!document.querySelector('#feuille-contenu .assistant-reste'))) &&
         await page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-demander').disabled),
       JSON.stringify([await texte160('.assistant-demander'), await texte160('.assistant-reste')]));
 
@@ -31703,9 +31685,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const lireBonhomme = () => page.evaluate(() => {
         const c = document.querySelector('#vue-volume .bonhomme');
         const r = (n) => { const b = n.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; };
-        const lignes = Array.from(c.querySelectorAll('.bh-liste li')).map((li) => [li.getAttribute('data-muscle'), li.querySelector('b').textContent]);
+        const lignes = Array.from(document.querySelectorAll('#releve-zones .zone-tete')).map((z) => [z.querySelector('.zone-nom').textContent, z.querySelector('.zone-valeur').textContent]);
         return { lignes, svgs: c.querySelectorAll('svg.bh').length, carte: r(c), larg: window.innerWidth, defil: document.documentElement.scrollWidth,
-          boutons: Array.from(c.querySelectorAll('.bh-choix')).map((b) => Math.round(b.getBoundingClientRect().height)),
+          choix: c.querySelectorAll('button').length, liste: c.querySelectorAll('.bh-liste').length,
           dessinCache: c.querySelector('.bh-vues').getAttribute('aria-hidden'), sexe: c.getAttribute('data-bonhomme') };
       });
       const b0 = await lireBonhomme();
@@ -31717,23 +31699,25 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
           const absent = await page.evaluate(() => !document.querySelector('#parcours .bonhomme') && document.querySelectorAll('.bonhomme').length === 0);
           await aller('/progression/volume'); await attendreQue(() => page.evaluate(() => !!document.querySelector('#vue-volume .bonhomme')), 15000, 'bonhomme220'); return absent; })(), '');
       {
-        const sousAvant = await page.evaluate(() => document.querySelector('#vue-volume .bh-sous').textContent);
+        const barreAvant = await page.evaluate(() => document.querySelector('#barre-progression .barre-date').firstChild.textContent);
         await page.evaluate(() => document.querySelector('#barre-progression .barre-fl').click());
         await page.waitForTimeout(300);
-        const apres = await page.evaluate(() => ({ sous: document.querySelector('#vue-volume .bh-sous').textContent, n: document.querySelectorAll('.bonhomme').length,
+        const apres = await page.evaluate(() => ({ sous: document.querySelectorAll('#vue-volume .bh-sous').length, n: document.querySelectorAll('.bonhomme').length,
           barre: document.querySelector('#barre-progression .barre-date').firstChild.textContent }));
-        ok('[BH220] la navigation par semaine déplace le bonhomme (sous-titre = semaine de la barre, une seule carte)',
-          apres.sous !== sousAvant && apres.n === 1 && apres.sous === 'Séries de travail, ' + apres.barre, nb188([sousAvant, apres]));
+        ok('[BH220] la navigation par semaine garde une seule carte, et la semaine ne se dit qu’en haut',
+          apres.barre !== barreAvant && apres.n === 1 && apres.sous === 0, nb188([barreAvant, apres]));
         await aller('/progression/volume');
         await attendreQue(() => page.evaluate(() => !!document.querySelector('#vue-volume .bonhomme')), 15000, 'bonhomme220b');
       }
       const lig = Object.fromEntries(b0.lignes);
       const nLig = (m) => Number(String(lig[m]).replace(',', '.'));
-      ok('[BH218] la carte lit les sept jours (le faux serveur en porte déjà d’autres) : 18 muscles, du plus chargé au moins chargé, ma séance d’hier y est',
-        b0.lignes.length === 18 && nLig('pectoraux') >= 4 && nLig('quadriceps') >= 3 && nLig('deltoide_lateral') >= 2
-        && b0.lignes.every((x, i, a) => i === 0 || Number(String(a[i - 1][1]).replace(',', '.')) >= Number(String(x[1]).replace(',', '.'))), nb188(b0.lignes));
-      ok('[BH218] deux dessins, cachés aux lecteurs d’écran, Homme par défaut, boutons de 44 px',
-        b0.svgs === 2 && b0.dessinCache === 'true' && b0.sexe === 'homme' && b0.boutons.every((h) => h >= 44), nb188(b0));
+      ok('[BH218] la carte lit les sept jours (le faux serveur en porte déjà d’autres) : les huit groupes sous le dessin, une seule liste, ma séance d’hier y est',
+        b0.lignes.filter((x) => x[0] !== 'Hors zone').length === 8 && b0.liste === 0 && nLig('Pectoraux') >= 4 && nLig('Quadriceps') >= 3 && nLig('Épaules') >= 2, nb188(b0));
+      ok('[BH218] deux dessins, cachés aux lecteurs d’écran, Homme par défaut, et plus aucun choix sur la carte (il est aux Réglages)',
+        b0.svgs === 2 && b0.dessinCache === 'true' && b0.sexe === 'homme' && b0.choix === 0, nb188(b0));
+      // Le quadriceps seul se lit dans son groupe ouvert (« Quadriceps » compte aussi les adducteurs).
+      await page.evaluate(() => Array.from(document.querySelectorAll('#releve-zones .zone-tete')).filter((z) => /^Quadriceps/.test(z.textContent))[0].click());
+      const quadriceps218 = await page.evaluate(() => { const m = Array.from(document.querySelectorAll('#releve-zones .muscle-ligne')).filter((x) => x.querySelector('.muscle-nom').textContent === 'Quadriceps')[0]; return m ? m.querySelector('.muscle-valeur').textContent : null; });
       for (const [l, h] of [[380, 760], [360, 760]]) {
         await page.setViewportSize({ width: l, height: h });
         await aller('/progression/volume');   // une carte neuve : aucune bulle restée ouverte d'une largeur à l'autre
@@ -31754,16 +31738,26 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         });
         if (pos) await page.mouse.click(pos.x, pos.y);
         const bulle = await page.evaluate(() => { const b = document.querySelector('#vue-volume .bonhomme [data-cote="avant"] .bh-bulle'); const r = b.getBoundingClientRect(); const f = document.querySelector('#vue-volume .bonhomme [data-cote="avant"]').getBoundingClientRect(); return { cache: b.hidden, t: b.textContent, l: Math.round(r.left), r: Math.round(r.right), top: Math.round(r.top), fl: Math.round(f.left), fr: Math.round(f.right), w: window.innerWidth }; });
-        ok('[BH218] à ' + l + ' px : « Quadriceps : N séries sur la semaine » (le N de la liste), la bulle reste dans le cadre du dessin et dans l’écran',
-          pos && !bulle.cache && bulle.t === 'Quadriceps : ' + lig.quadriceps + ' séries sur la semaine' && bulle.l >= 0 && bulle.r <= bulle.w && bulle.l >= bulle.fl - 1 && bulle.r <= bulle.fr + 1 && bulle.top >= 0, nb188(bulle));
+        ok('[BH218] à ' + l + ' px : « Quadriceps : N séries sur la semaine » (le N du relevé), la bulle reste dans le cadre du dessin et dans l’écran',
+          pos && !bulle.cache && bulle.t === 'Quadriceps : ' + quadriceps218 + ' séries sur la semaine' && bulle.l >= 0 && bulle.r <= bulle.w && bulle.l >= bulle.fl - 1 && bulle.r <= bulle.fr + 1 && bulle.top >= 0, nb188(bulle));
       }
-      await page.evaluate(() => document.querySelector('#vue-volume .bonhomme [data-sexe="femme"]').click());
-      await page.waitForTimeout(100);
+      // Le dessin se choisit aux Réglages, « Dessin du corps ».
+      await aller('/profil/reglages');
+      const ligneDessin = () => page.evaluate(() => { const n = Array.from(document.querySelectorAll('#reglages-corps .p-ligne')).filter((x) => /^Dessin du corps/.test(x.textContent))[0]; return n ? n.textContent : null; });
+      await attendreQue(async () => !!(await ligneDessin()), 15000, 'ligneDessin218');
+      const dessinAvant = await ligneDessin();
+      await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne')).filter((x) => /^Dessin du corps/.test(x.textContent))[0].click());
+      await feuilleOuverte();
+      await page.locator('#feuille-contenu button', { hasText: 'Femme' }).first().click();
+      await feuilleFermee();
+      const dessinApres = await ligneDessin();
+      await aller('/progression/volume');
+      await attendreQue(() => page.evaluate(() => !!document.querySelector('#vue-volume .bonhomme')), 15000, 'bonhomme218f');
       const stock = await page.evaluate(() => { try { return localStorage.getItem('th-silhouette'); } catch (e) { return 'erreur'; } });
       const b1 = await lireBonhomme();
       ok('[BH218] « Femme » : le dessin change, les chiffres non, le choix est gardé sur l’appareil (pas en base)',
-        b1.sexe === 'femme' && stock === 'femme' && JSON.stringify(b1.lignes) === JSON.stringify(b0.lignes)
-        && !base.journal.some((j) => /silhouette/i.test(JSON.stringify(j))), nb188([b1.sexe, stock]));
+        /Homme/.test(dessinAvant) && /Femme/.test(dessinApres) && b1.sexe === 'femme' && stock === 'femme' && JSON.stringify(b1.lignes) === JSON.stringify(b0.lignes)
+        && !base.journal.some((j) => /silhouette/i.test(JSON.stringify(j))), nb188([b1.sexe, stock, dessinAvant, dessinApres]));
       await page.setViewportSize({ width: 380, height: 760 });
       await aller('/progression/volume');
       await attendreQue(() => page.evaluate(() => !!document.querySelector('#vue-volume .bonhomme')), 15000, 'bonhomme218b');
@@ -33283,9 +33277,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const recordProgression = async () => {
       await aller('/exercice/' + S);
       return lireStable(() => page.evaluate(() => {
-        const l = Array.from(document.querySelectorAll('#page-exercice .exo-records .exo-li'))
-          .filter((x) => /^Charge la plus lourde/.test((x.querySelector('.exo-li-k') || {}).textContent || ''))[0];
-        return l ? l.querySelector('.exo-li-v').textContent.replace(/[\u00a0\u202f]/g, ' ').trim() : null;
+        const l = document.querySelector('#page-exercice .exo-rec b');
+        return l ? l.textContent.replace(/[\u00a0\u202f]/g, ' ').trim() : null;
       }), 'recordProgression249');
     };
     const texteJeu = async () => {
@@ -33647,9 +33640,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const lireVolume = async () => {
       await aller('/progression/volume');
       const bh = await lireStable(() => page.evaluate(() => {
-        const li = Array.from(document.querySelectorAll('#vue-volume .bonhomme .bh-liste li'))
-          .filter((x) => /^Pectoraux/.test((x.querySelector('.n') || {}).textContent || ''))[0];
-        return li ? Number(li.querySelector('b').textContent.replace(/[  \s]/g, '').replace(',', '.')) : null; }), 'bonhommeFV249');
+        const li = Array.from(document.querySelectorAll('#releve-zones .zone-tete')).filter((x) => /^Pectoraux/.test(x.textContent))[0];
+        return li ? Number(li.querySelector('.zone-valeur').textContent.replace(/[  \s]/g, '').replace(',', '.')) : null; }), 'bonhommeFV249');
       // BILANS-V2 §3 : la story du mois ne dit plus ses séries de travail (l'écran « muscle » est retiré) : ce lecteur-là n'existe plus.
       await aller('/');
       const carte = await lireStable(() => page.evaluate(() => Array.from(document.querySelectorAll('button.seance'))
@@ -33679,9 +33671,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       .reduce((mx, r) => (!mx || Number(r.valeur) > Number(mx.valeur) ? r : mx), null);
     await aller('/exercice/' + H);
     const pageH = await lireStable(() => page.evaluate(() => {
-      const l = Array.from(document.querySelectorAll('#page-exercice .exo-records .exo-li'))
-        .filter((x) => /^Charge la plus lourde/.test((x.querySelector('.exo-li-k') || {}).textContent || ''))[0];
-      return l ? l.querySelector('.exo-li-v').textContent.replace(/[  ]/g, ' ').trim() : null; }), 'pageFH249');
+      const l = document.querySelector('#page-exercice .exo-rec b');
+      return l ? l.textContent.replace(/[  ]/g, ' ').trim() : null; }), 'pageFH249');
     const recDe = (ecrans) => ((ecrans || []).filter((e) => e.cle === 'records')[0] || {}).texte || '';
     const moisH = recDe(await ouvrirBilan(MOIS));
     // La charge que chaque lecteur écrit à côté du nom de l'exercice (« 40 kg × 5 », « 2 × 40 kg »).

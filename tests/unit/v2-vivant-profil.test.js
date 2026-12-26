@@ -16,7 +16,7 @@ const PROFIL = {
 const LIGNES_D_AVANT = [
   'Matériel', 'Ma salle', 'Exercices écartés', 'Exporter mes données', 'Refaire mon programme', 'Zones raides',   // 190 : « Ma salle » toujours là
   'But d’entraînement', 'Objectifs en entretien', 'Ma priorité', 'Entraînement régulier', 'Importer depuis Hevy ou Strong', 'Widget d’accueil',
-  'Poids', 'Taille', 'Date de naissance', 'Sexe', 'Séances par semaine', 'Durée d’une séance', 'Mon temps',
+  'Poids', 'Taille', 'Date de naissance', 'Sexe', 'Dessin du corps', 'Séances par semaine', 'Durée d’une séance', 'Mon temps',
   'Jalons', 'Faits seulement',   // 273
   'Garder l’écran allumé en séance',   // 26/11/2026
   'Tester l’alerte de repos',   // 16/12/2026

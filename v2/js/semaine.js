@@ -286,6 +286,13 @@
 
   // Volume par zone, à partir du volume par muscle — donc la somme est la même
   // par construction, et le test le prouve plutôt que de le supposer.
+  // 26/12/2026 — les huit groupes, ceux à 0 compris, à la fin : un groupe oublié de la semaine se voit. Une semaine sans série reste vide.
+  function tousLesGroupes(zones) {
+    if (!zones || !zones.length) return [];
+    return zones.concat(ZONES.filter(function (g) { return !zones.some(function (z) { return z.zone === g.cle; }); })
+      .map(function (g) { return { zone: g.cle, libelle: g.libelle, series: 0, muscles: [], horsTable: false }; }));
+  }
+
   function volumeParZone(series, exercices) {
     var parMuscle = volumeParMuscle(series, exercices, { affichage: true });   // le relevé par zones est un AFFICHAGE : les abdominaux gardent leur ¼
     var paquets = {}, ordre = [];
@@ -527,6 +534,7 @@
     ZONES: ZONES,
     zoneDuMuscle: zoneDuMuscle,
     volumeParZone: volumeParZone,
+    tousLesGroupes: tousLesGroupes,
     repartitionParGroupe: repartitionParGroupe,
     apportsParMuscle: apportsParMuscle,
     joursAvecSeances: joursAvecSeances,

@@ -1271,7 +1271,7 @@ const NOTIONS = [
       'éparses (`estimable1RM`, `UN_RM_REPS_*`, `POINTS_REPS_MAX`) disaient trois max.' },
   { notion: 'le chiffre de force affiché (la force de la fiche : « ≈ 93 kg », « au moins 150 kg », « Max mesuré » ; le mot, l’arrondi, la série d’où il vient)', pr: 'correctif 15/11/2026',
     module: 'modele.js', fonction: 'libelleDeForce', lecteurs: ['rendu.js', 'app.js', 'courbe.js'],
-    parAilleurs: { 'rendu.js': ['rendreTeteRecords', 'rendreCourbeExo'], 'courbe.js': ['trajet', 'picAncien'] },
+    parAilleurs: { 'rendu.js': ['commentCalcule', 'rendreCourbeExo'], 'courbe.js': ['trajet', 'picAncien'] },
     interditAilleurs: {
       motif: /(['"`])(?:Force estimée|Max mesuré|au moins) ?\1|Force estimée par séance/,
       raison: 'le chiffre de force se dit par `Modele.libelleDeForce` (I180, §9.51 bis) : ses mots (« Force estimée », « Max mesuré », « au moins », ' +

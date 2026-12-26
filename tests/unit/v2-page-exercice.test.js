@@ -239,28 +239,26 @@ const rendre = (vue) => {
 };
 
 describe('⚠️ le Résumé lit, il ne recalcule pas', () => {
-  test('les trois chiffres : dernière séance, record, séries de travail', () => {
+  const lignesDe = (c) => [...c.querySelectorAll('.exo-rec')].map((r) => [...r.children].map((x) => x.textContent));
+  test('la dernière séance mène à l’historique ; le record dit sa série et son jour', () => {
+    const vus = [];
     const c = rendre({
       derniere: { charge: 122.5, reps: 6, date: '2026-09-11' },
-      record: { charge: 140, reps: 1, date: '2026-01-10' },
-      volume: { nbSeries: 312, nbSeances: 123 }
+      record: { charge: 140, reps: 1, date: '2026-01-10' }, annee: 2026, surOnglet: (o) => vus.push(o)
     });
-    const v = [...c.querySelectorAll('.exo-li-v')].map((n) => n.textContent);
-    expect(v[0]).toBe('122,5\u00a0kg × 6');
-    expect(v[1]).toBe('140\u00a0kg × 1');
-    expect(v[2]).toBe('312');
-    const k = [...c.querySelectorAll('.exo-li-k em')].map((n) => n.textContent);
-    expect(k[2]).toBe('sur 123 séances');
+    const l = c.querySelector('.exo-derniere');
+    expect(l.querySelector('.ligne-mene-val').textContent).toBe('122,5\u00a0kg × 6');
+    l.click();
+    expect(vus).toEqual(['historique']);
+    expect(lignesDe(c)[0]).toEqual(['140\u00a0kg × 1', expect.any(String), '10\u00a0janv.']);
   });
 
   // 6. Exercice jamais fait → page vide propre, pas de plantage.
   test('un exercice jamais fait rend une page, pas une exception', () => {
-    const c = rendre({ nom: 'Soulevé de Terre' });
+    const c = rendre({ nom: 'Soulevé de Terre', mesure: 'charge_reps', record: {} });   // `recordDeLaTable([])` rend `{}`
     expect(c.querySelector('h2').textContent).toBe('Soulevé de Terre');
-    // Trois tirets, pas trois zéros : « rien » et « zéro » ne se ressemblent pas.
-    expect([...c.querySelectorAll('.exo-li-v')].map((n) => n.textContent))
-      .toEqual(['—', '—', '—']);
-    expect(c.querySelector('.vide')).not.toBeNull();
+    expect(c.querySelector('.exo-derniere,.exo-rec,.exo-comparer')).toBeNull();   // ni tiret, ni zéro : pas de ligne
+    expect(c.querySelector('.vide').textContent).toBe('Aucune série de travail enregistrée.');
   });
 });
 
@@ -277,9 +275,8 @@ describe('⚠️ un exercice sans charge n’affiche jamais 0 kg', () => {
       record: Object.assign({ date: null }, serie),
       volume: { nbSeries: 4, nbSeances: 2 }
     });
-    const v = [...c.querySelectorAll('.exo-li-v')].map((n) => n.textContent);
-    expect(v[0]).toBe(serie.valeur);
-    expect(v[1]).toBe(serie.valeur);
+    expect(c.querySelector('.exo-derniere .ligne-mene-val').textContent).toBe(serie.valeur);
+    expect(c.querySelector('.exo-rec b').textContent).toBe(serie.valeur);
     expect(c.textContent).not.toMatch(/0 kg/);
     // ⚠️ L'AFFICHAGE LIT LA MESURE, JAMAIS UN CODE D'ERREUR DU MOTEUR.
     expect(c.textContent).toContain(mot);
@@ -289,7 +286,7 @@ describe('⚠️ un exercice sans charge n’affiche jamais 0 kg', () => {
   test('`distance_temps` le dit aussi, et sans code d’erreur', () => {
     const c = rendre({ nom: 'Randonnée', mesure: 'distance_temps',
       derniere: { valeur: '2 h 10', complement: '· 8,4 km', date: '2026-09-11' } });
-    expect(c.querySelector('.exo-li-v').textContent).toBe('2 h 10 · 8,4 km');
+    expect(c.querySelector('.exo-derniere .ligne-mene-val').textContent).toBe('2 h 10 · 8,4 km');
     expect(c.textContent).not.toMatch(/hors-moteur/);
     // 119 (E5) — la voix du coach : « le coach ne le suit pas », jamais « hors du moteur ».
     expect(c.textContent).toContain('le coach ne le suit pas');
@@ -306,17 +303,17 @@ describe('⚠️ un exercice sans charge n’affiche jamais 0 kg', () => {
       const c = rendre({ nom: nom, mesure: mesure, record: { valeur: '1 min 30', date: null } });
       expect(c.textContent).not.toMatch(/RÉPÉTITIONS|répétitions|palier|hors du moteur/);
       expect(c.querySelector('.table-reps')).toBeNull();
-      const k = [...c.querySelectorAll('.exo-li-k')].map((x) => x.firstChild.textContent);
-      expect(k).toContain(libelle);
-      expect(k).not.toContain('Record');
+      expect(c.querySelector('.exo-rec').children[1].textContent).toBe(libelle.toLowerCase());
     });
 
-  test('119 — au poids du corps : « Record de reps », et la table par répétitions reste', () => {
-    const c = rendre({ nom: 'Tractions', mesure: 'reps', record: { valeur: '15', date: null } });
-    expect([...c.querySelectorAll('.exo-li-k')].map((x) => x.firstChild.textContent)).toContain('Record de reps');
-    expect(c.textContent).toMatch(/PAR NOMBRE DE RÉPÉTITIONS/);
+  test('119 — au poids du corps : « Record de reps », et la table par répétitions s’ouvre', () => {
+    const c = rendre({ nom: 'Tractions', mesure: 'reps', record: { valeur: '15', date: null },
+      table: [{ reps: 12, charge: 0, date: '2026-09-01', deduit: true }, { reps: 15, charge: 0, date: '2026-09-08', deduit: false }] });
+    expect(c.querySelector('.exo-rec').children[1].textContent).toBe('record de reps');
+    expect(c.querySelector('.exo-comparer summary').textContent).toBe('Rep par rep');
+    expect(c.querySelector('.exo-comparer').open).toBe(false);
     // Sans série : « Aucune série de travail », jamais « Pas de table par répétitions » (l'état des lieux du 18/09).
-    expect(c.textContent).toContain('Aucune série de travail enregistrée.');
+    expect(rendre({ nom: 'Tractions', mesure: 'reps' }).textContent).toContain('Aucune série de travail enregistrée.');
   });
 
   test('sur `charge_reps`, aucune phrase d’exercice sans charge', () => {
@@ -415,7 +412,7 @@ describe('⚠️ les deux sous-onglets, et le bandeau de séance', () => {
   });
 });
 
-describe('⚠️ l’Historique réutilise le rendu du détail de séance', () => {
+describe('⚠️ l’Historique : une séance, deux lignes, un toucher', () => {
   const blocsDe = (series) => Modele.construireBlocs(series, EXOS);
   const JOUR = () => ({
     id: 'S1', titre: 'Pecs – Dos', debut: '2026-09-11T18:00:00Z', note: '',
@@ -423,29 +420,23 @@ describe('⚠️ l’Historique réutilise le rendu du détail de séance', () =
     blocs: blocsDe([kgxr(60, 10, { type_serie: 'echauffement' }), kgxr(122.5, 6)])
   });
 
-  test('chaque jour porte ses séries, chauffe comprise, via `rendreBloc`', () => {
+  test('chaque jour tient en deux lignes : la date et la routine, puis les séries de travail (la chauffe est dans la séance)', () => {
     const c = rendre({ onglet: 'historique', historique: [JOUR()] });
-    const lignes = [...c.querySelectorAll('.exo-jour .serie')];
-    expect(lignes.length).toBe(2);
-    // La chauffe est en retrait — la classe du détail, pas une seconde règle.
-    expect(lignes[0].classList.contains('hors-travail')).toBe(true);
-    expect(lignes[1].classList.contains('hors-travail')).toBe(false);
-    expect(lignes[1].querySelector('.mesure').textContent).toBe('122,5\u00a0kg × 6');
+    expect(c.querySelector('.exo-jour-d').textContent).toMatch(/ \u00b7 Pecs – Dos$/);
+    expect([...c.querySelectorAll('.exo-jour-series')].map((x) => x.textContent)).toEqual(['122,5\u00a0kg × 6']);
   });
 
-  test('le titre de la séance mène au détail complet', () => {
+  test('toucher la séance mène au détail complet', () => {
     const vus = [];
     const c = rendre({ onglet: 'historique', historique: [JOUR()], surSeance: (id) => vus.push(id) });
-    c.querySelector('.exo-jour-s').click();
+    c.querySelector('button.exo-jour').click();
     expect(vus).toEqual(['S1']);
   });
 
   test('un record du jour est signalé, et il dit à combien de reps', () => {
-    const sans = rendre({ onglet: 'historique', historique: [JOUR()] });
-    expect(sans.querySelector('.exo-jour-s b')).toBeNull();
-    const avec = rendre({ onglet: 'historique',
-      historique: [Object.assign(JOUR(), { record: 6 })] });
-    expect(avec.querySelector('.exo-jour-s b').textContent).toContain('record à 6 reps');
+    expect(rendre({ onglet: 'historique', historique: [JOUR()] }).querySelector('.exo-jour-rec')).toBeNull();
+    const avec = rendre({ onglet: 'historique', historique: [Object.assign(JOUR(), { record: 6 })] });
+    expect(avec.querySelector('.exo-jour-rec').textContent).toContain('record à 6 reps');
   });
 
   // 115 (audit du 16/10, E3 ; décision d'Aurélien D8) — `repos_s` n'est pas un repos : il contient le temps
@@ -497,19 +488,11 @@ describe('⚠️ le nom d’un exercice mène à sa page (§2.8)', () => {
   });
 
   // ⚠️ SANS `surExercice`, LE BLOC EST EXACTEMENT CE QU'IL ÉTAIT. C'est ce qui
-  // permet à l'historique de la page de le réutiliser sans se rappeler.
+  // permet de le poser là où le nom ne mène nulle part.
   test('sans destination, le nom reste du texte — pas un bouton mort', () => {
     const cible = document.createElement('div');
     Rendu().rendreDetail(cible, { id: 'S', titre: 'Pecs – Dos' }, [bloc()], null);
     expect(cible.querySelector('.exos .nom').tagName).toBe('SPAN');
-  });
-
-  test('et l’historique de la page d’exercice n’y renvoie pas non plus', () => {
-    const c = rendre({ onglet: 'historique', historique: [{
-      id: 'S1', titre: 'Pecs – Dos', debut: '2026-09-11T18:00:00Z', note: '',
-      record: 0, blocs: [bloc()]
-    }] });
-    expect(c.querySelector('.exo-jour .nom').tagName).toBe('SPAN');
   });
 
   test('dans Progression, la ligne devient un bouton qui porte son slug', () => {

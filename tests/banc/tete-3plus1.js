@@ -363,7 +363,7 @@ async function jouer(code, sc, port) {
           await calme(page);
           const f = await feuilleOuverte(page);
           verifier(!!f && /Ta dernière séance/.test(f.texte), 'la feuille dit « Ta dernière séance, … » (le fait daté y est)', f && f.texte.slice(0, 120));
-          verifier(!!f && f.sections.some((s) => /^chauffe : Premier exercice de la séance sur ce muscle.*60\s*%/.test(s)), 'la feuille a sa section « La chauffe », la raison mot pour mot', JSON.stringify(f && f.sections));
+          verifier(!!f && f.sections.some((s) => /^chauffe : La chauffe Premier exercice de la séance sur ce muscle.*60\s*%/.test(s)), 'la feuille a sa section « La chauffe », ouverte tant qu’elle n’a pas été lue, la raison mot pour mot', JSON.stringify(f && f.sections));
           if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'apres-a-pourquoi.png') });
           await fermerFeuille(page);
           const m3 = await page.evaluate(MESURER);

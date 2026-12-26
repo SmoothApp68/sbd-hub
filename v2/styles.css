@@ -463,23 +463,21 @@ button{font-family:inherit;cursor:pointer}
 /* ── Relevé par zones (Progression) ─────────────────────────────────────── */
 .releve{background:var(--panneau);border-radius:var(--r-grand);
   padding:var(--e1) 0;margin-bottom:var(--e4)}
-.zone-tete{display:flex;align-items:baseline;gap:var(--e2);width:100%;
-  padding:11px var(--e4);background:none;border:none;color:inherit;
-  font-family:inherit;text-align:left}
-.zone + .zone .zone-tete{border-top:1px solid var(--trait)}
-.zone-chevron{flex:0 0 9px;color:var(--texte-3);font-size:12px;
-  transform:translateY(-2px);transition:transform .16s}
-.zone.ouvert .zone-chevron{transform:rotate(90deg) translate(-2px,0)}
-.zone-nom{font-size:14px;font-weight:500;line-height:1.4;color:var(--texte)}
-.zone-pointille{flex:1;border-bottom:1px dotted var(--trait);
-  transform:translateY(-4px);min-width:12px}
-.zone-valeur{font-size:15px;font-weight:600;line-height:1.4;color:var(--texte);
-  font-variant-numeric:tabular-nums}
+.zone-tete{display:flex;align-items:center;gap:var(--e2);width:100%;min-height:46px;
+  padding:6px 14px;background:none;border:none;color:inherit;font-family:inherit;text-align:left}
+.zone + .zone .zone-tete{border-top:1px solid var(--filet)}
+.zone-nom{flex:1;font-size:16px;font-weight:500;line-height:1.4;color:var(--texte)}
+.zone-valeur{font-size:16px;font-weight:600;line-height:1.4;color:var(--texte);font-variant-numeric:tabular-nums}
+.zone-chevron{color:var(--texte-2);transition:transform .15s}
+.zone.ouvert .zone-chevron{transform:rotate(90deg)}
+.zone-tete:disabled{opacity:1}
+.zone-tete:disabled .zone-nom,.zone-tete:disabled .zone-valeur{color:var(--texte-2)}
+.zone-tete:disabled .zone-valeur{padding-right:14px}
 /* Un muscle hors table se voit : sa zone est marquée, pas fondue dans une autre. */
 .zone.hors-table .zone-nom{color:var(--texte-3);font-style:italic}
 
 /* UN SEUL cran d'indentation. Le troisième niveau est une fenêtre. */
-.zone-muscles{padding:0 var(--e4) var(--e3) 33px}
+.zone-muscles{padding:0 14px var(--e3) 28px}
 /* ECR-08 (03/12/2026, Q79) : la ligne qui ouvre la fiche d'un muscle passe de 30 à 48 px (Android : 48 dp). C'est la ligne visible qui grandit : aucune zone invisible ne déborde sur la voisine. */
 .muscle-ligne{display:flex;align-items:baseline;gap:var(--e2);width:100%;
   padding:15px 0;min-height:48px;background:none;border:none;color:inherit;font-family:inherit;
@@ -681,21 +679,13 @@ button{font-family:inherit;cursor:pointer}
 
 /* Le poids : une valeur, sa date, un écart daté, un compte. Aucune couleur de
    jugement — l'écart est du texte ordinaire, qu'il monte ou qu'il descende. */
-.bloc-pesee{display:flex;align-items:baseline;gap:var(--e2)}
-.pesee-gros{font-family:var(--pile-c);font-size:42px;font-weight:700;line-height:1;letter-spacing:-.01em;
-  font-variant-numeric:tabular-nums}
-.pesee-unite{font-size:12px;line-height:1;color:var(--texte-3)}
-.pesee-var{margin-left:auto;text-align:right;font-size:14px;font-weight:600;
-  line-height:1.3;color:var(--donnees);font-variant-numeric:tabular-nums}
-.pesee-var.nulle{color:var(--texte-2)}
-.pesee-var em{display:block;font-style:normal;font-size:12px;color:var(--texte-3);margin-top:2px}
 
 /* La ligne mène à la page d'exercice : c'est un bouton, et il ne doit rien
    ressembler d'autre que la ligne qu'il était. */
 .bloc-exo{display:flex;align-items:baseline;gap:var(--e2);padding:5px 0;
   width:100%;text-align:left;border:none;background:transparent;
   color:inherit;font-family:inherit}
-.bloc-exo + .bloc-exo{border-top:1px solid var(--trait)}
+.bloc-exo + .bloc-exo{border-top:1px solid var(--filet)}
 button.bloc-exo:active{background:var(--panneau-2)}
 .bloc-exo-nom{flex:1;min-width:0;font-size:13px;line-height:1.4;color:var(--texte-2);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1168,14 +1158,21 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 /* §3.10 — LA FEUILLE « POURQUOI ». Une ligne de séance est un couple : ce qui
    a été fait à gauche, son rôle à droite, et le rôle passe sous lui quand la
    place manque plutôt que de rogner le chiffre. */
-.pq-sec{color:var(--texte-3);font-size:12px;margin:var(--e3) 0 var(--e1)}
+.pq-sec{color:var(--texte-2);font-size:14px;margin:12px 0 0}
 .pq-ligne{display:flex;justify-content:space-between;gap:var(--e2);flex-wrap:wrap;
   font-size:13px;padding:5px 0;border-bottom:1px solid var(--trait)}
-.pq-ligne.muet .pq-quoi{color:var(--texte-3)}
 .pq-quoi{font-variant-numeric:tabular-nums}
 .pq-role{color:var(--texte-2);text-align:right;margin-left:auto}
-.pq-p{font-size:13px;line-height:1.45;color:var(--texte-2);margin:var(--e2) 0 0}
-.pq-p.fort{color:var(--texte)}
+.pq-p,.pq-faites{font-size:16px;line-height:1.45;color:var(--texte);margin:12px 0 0}
+.pq-faites{margin-top:0}
+.pq-donc{font:700 22px/1.3 var(--pile);color:var(--texte);margin:6px 0 0}
+.pq-p.pq-note{font-size:15px;color:var(--texte-2)}
+.pq-plis{margin-top:16px;border-top:1px solid var(--filet)}
+.pq-plis>*+*{border-top:1px solid var(--filet)}
+.pq-plis>.pc-ouvre[open]{padding-bottom:12px}
+.pq-plis .pq-p{margin-top:0}
+.pq-plis .pq-p+.pq-p{margin-top:12px}
+.pq-plis .src-ligne{font-size:14px;line-height:1.45;color:var(--texte-2);margin-bottom:8px}
 /* Le renvoi au Profil est une PORTE, pas une indication : il se voit comme un
    lien et il y va. */
 .lien-profil{font:inherit;color:var(--texte);background:none;border:0;padding:0;
@@ -2157,11 +2154,10 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .courbe-sous{font-size:14px;line-height:1.3;color:var(--texte-2)}
 .courbe-val .au{font:500 14px/1 var(--pile);color:var(--texte-2)}
 .courbe-trajet,.courbe-pic{font-size:14px;line-height:1.4;color:var(--texte-2);margin-top:var(--e1)}
-.courbe-fen{font-size:12px;line-height:1.4;color:var(--texte-3);margin-top:var(--e1)}
 .courbe-per{display:flex;gap:6px;margin:var(--e2) 0}
-.courbe-per-b{flex:1;min-height:44px;border:1px solid var(--trait);border-radius:var(--r-bouton);background:transparent;
-  color:var(--texte-2);font:500 14px/1 var(--pile);padding:0}
-.courbe-per-b.on{border-color:var(--accent);color:var(--accent)}
+.courbe-per-b{flex:1;min-height:44px;border:0;border-radius:var(--r-bouton);background:transparent;
+  color:var(--texte-2);font:600 15px/1 var(--pile);padding:0}
+.courbe-per-b.on{background:var(--panneau-2);color:var(--texte)}
 .courbe-svg{display:block;width:100%;height:auto;overflow:visible}
 .courbe-grille{stroke:var(--trait);stroke-width:1}
 .courbe-lib{fill:var(--texte-3);font-size:12px;font-family:var(--pile)}
@@ -2189,27 +2185,14 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .exo-mois > summary::after{content:'\203a';margin-left:auto;color:var(--texte-3);transition:transform .15s}
 .exo-mois[open] > summary::after{transform:rotate(90deg)}
 .exo-mois-n{font-weight:400;color:var(--texte-3);text-transform:none}
-.exo-jour{background:var(--panneau);border-radius:var(--r-grand);
-  padding:var(--e3);margin-bottom:var(--e2)}
-.exo-jour-tete{display:flex;align-items:baseline;gap:var(--e2);margin-bottom:var(--e2)}
-.exo-jour-d{font-size:13px;font-weight:600;line-height:1.3;
-  font-variant-numeric:tabular-nums}
-/* Le titre mène au détail complet, pour qui veut le contexte des autres
-   exercices (§7 quater.4). */
-.exo-jour-s{flex:1;min-width:0;border:none;background:transparent;padding:14px 0;margin:-14px 0;
-  text-align:left;font-size:13px;font-weight:400;line-height:normal;font-family:inherit;color:var(--texte-3);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exo-jour-s b{color:var(--accent);font-weight:500}
-/* Les blocs de l'historique sont ceux du détail de séance : posés DANS la carte
-   du jour, ils n'ont pas à porter une seconde surface — ni son reflet haut (258-1 c :
-   la règle des cartes, plus bas, le leur donnait, et un petit arc recouvrait le coin de l'en-tête). */
-.exo-jour .bloc{background:transparent;margin-bottom:0;box-shadow:none;border-radius:0}
-.exo-jour .exos{padding:0 0 6px}
-.exo-jour .resume{padding:0 0 6px}
-.exo-jour .entetes,.exo-jour .serie{padding:0}
-.exo-jour-note{font-size:12px;line-height:1.45;color:var(--texte-3);
-  margin-top:var(--e2);padding-top:var(--e2);border-top:1px solid var(--trait);
-  overflow-wrap:anywhere;white-space:pre-wrap}
+.exo-jour{display:block;width:100%;min-height:56px;padding:12px 20px 12px 0;border:0;border-top:1px solid var(--filet);border-radius:0;background:none;color:var(--texte);
+  position:relative;text-align:left;font:400 16px/1.45 var(--pile)}
+.exo-jour::after{content:'›';position:absolute;right:2px;top:50%;transform:translateY(-50%);color:var(--texte-2)}
+.exo-jour>span{display:block}
+.exo-jour-d{font-weight:600}
+.exo-jour-d em{font-style:normal;font-size:14px;font-weight:400;color:var(--texte-2)}
+.exo-jour .exo-jour-rec{font-size:14px;font-weight:600;color:var(--record)}
+.exo-jour-note{font-size:14px;line-height:1.45;color:var(--texte-2);overflow-wrap:anywhere;white-space:pre-wrap}
 
 /* Le nom d'un exercice mène à sa page (§2.8). Discret : c'est une destination,
    pas une action. */
@@ -2656,15 +2639,6 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .bh-sep{display:none}
 .bh-n{font-family:var(--pile-c);font-weight:700;color:var(--texte);font-size:28px;line-height:1.1;margin-right:5px}
 .bh-premier .bh-n{font-size:38px}
-/* 173 — le dernier record : l'étoile et la pastille « RECORD » (`--record`), dessinées en CSS ; la charge × reps en gras. */
-.bloc-dernier::before{content:"\2605 RECORD";display:inline-block;margin-right:8px;padding:0 7px;border-radius:var(--r-etiquette);
-  border:1px solid var(--record);color:var(--record);font-size:12px;font-weight:700;letter-spacing:.08em;line-height:18px;vertical-align:1px}
-.rec-mesure{color:var(--texte);font-weight:700}
-.bloc-enveloppe{background:var(--panneau);border-radius:var(--r-grand);margin-bottom:var(--e3);box-shadow:inset 0 1px 0 var(--reflet)}
-.bloc-enveloppe > .bloc-som{background:transparent;margin-bottom:0;box-shadow:none;padding-bottom:var(--e2)}
-.bloc-peser-rangee{display:flex;justify-content:flex-end;padding:0 var(--e4) var(--e3)}
-.pesee-depuis{margin-top:var(--e1);font-size:12px;line-height:1.4;color:var(--texte-3);font-variant-numeric:tabular-nums}
-.bloc-peser{flex:none;height:44px;min-width:44px;padding:0 18px;border-radius:var(--r-bouton);border:1px solid var(--accent);background:transparent;color:var(--accent);font:700 14px/1 var(--pile)}
 .bloc-tous{display:flex;align-items:center;width:100%;margin-top:var(--e2);padding:8px 0 2px;border:none;border-top:1px solid var(--trait);background:none;
   color:var(--texte-2);font:600 13px/1.3 var(--pile);text-align:left;min-height:44px;padding-top:0;padding-bottom:0}
 .bloc-quoi .medaille{margin-right:8px;vertical-align:-3px}
@@ -2742,9 +2716,30 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .tableau-records .th-date{display:block;font-weight:400;font-size:12px;white-space:nowrap}
 .tableau-records td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--trait);white-space:nowrap}
 .tableau-records td.tr-date{color:var(--texte-2);font-size:12px}
-.tableau-records .col-compare{display:none}
-.tableau-records.compare-ouvert .col-compare{display:table-cell}
-.bouton-compare{margin-top:var(--e2)}
+/* 26/12/2026 (`ecrans-legers.md`) — une carte de lignes : ce qui mène ailleurs (`.ligne-mene`) et ce qui s'ouvre sur place (`.pc-ouvre`). */
+.carte-lignes{background:var(--panneau);border-radius:var(--r-grand);padding:0 14px;margin-top:12px}
+.ligne-mene{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:6px 0;border:0;border-radius:0;background:none;color:var(--texte);
+  font:400 16px/1.35 var(--pile);text-align:left}
+.ligne-mene::after{content:'›';color:var(--texte-2)}
+.ligne-mene:disabled{opacity:1}
+.ligne-mene:disabled::after{content:none}
+.ligne-mene-nom{flex:1 1 auto;min-width:0;font-weight:600}
+.ligne-mene-nom small,.pc-ouvre-nom small{display:block;font-size:14px;font-weight:400;color:var(--texte-2)}
+.ligne-mene-val{font-weight:600}
+.carte-lignes>*+*{border-top:1px solid var(--filet)}
+.carte-lignes:empty{display:none}
+.som-poids{display:flex;align-items:center;gap:20px}
+.som-poids .ligne-mene{flex:1;width:auto;min-width:0}
+.som-peser{flex:none;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:600 16px/1.35 var(--pile)}
+.carte-lignes>.pc-ouvre>summary{min-height:50px}
+.carte-lignes>.pc-ouvre .pc-ouvre-nom{font-weight:600}
+.carte-lignes>.pc-ouvre[open]{padding-bottom:12px}
+.exo-titre{margin:26px 0 0;padding:0 2px;font:600 18px/1.3 var(--pile);color:var(--texte)}
+.exo-titre .section-sous{font-size:14px;font-weight:400;color:var(--texte-2)}
+.exo-rec{display:flex;align-items:baseline;gap:12px;padding:11px 0;font-size:16px;line-height:1.35}
+.exo-rec b{flex:1 1 auto;font-weight:600}
+.exo-rec span{font-size:14px;color:var(--texte-2)}
+.exo-rec-quand{min-width:52px;text-align:right}
 .plus-record{color:var(--accent);font-weight:650}
 
 /* H3 (#371) — « sur 12 mois » à côté du titre d'une section, en minuscules. */
@@ -2757,7 +2752,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
    la condensée est plus étroite — rien ne se coupe plus qu'avant. */
 .titre-vue,.entete h1,.detail-tete h2,.exo-tete h2,.bandeau-nom,.fen-quoi,.cal-mois-nom,.p-nom,
 .exo-seance,.nom,.nom.lien,.nom-exo,.nom-exo.lien,.exo-nom,.bloc-exo-nom,.fen-nom,.replie-nom,.apercu-nom,
-.pesee-gros,.carte-v,.graphe-v,.fen-combien,.fen-valeur,.zone-valeur,.bloc-exo-val,
+.carte-v,.graphe-v,.fen-combien,.fen-valeur,.zone-valeur,.bloc-exo-val,
 .pesee-p,.mesure,.muscle-valeur,.apercu-val,.molette .opt,.tableau-records,.seance-date,.seance-meta{font-family:var(--pile-c)}
 .principal,.feuille-pied .pri,.demarrer,.proposition-exercice .pc-ajouter,
 .carte-escalier .ce-alleger,.carte-fin-bloc .cfb-commencer{font-family:var(--pile-c);
@@ -3762,7 +3757,7 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 #bandeau-questionnaire .reprise-t,#bandeau-installer .reprise-t{font-size:13px;font-weight:400;color:var(--texte-3)}
 #bandeau-questionnaire .reprise-actions,#bandeau-installer .reprise-actions{margin-top:var(--e2)}
 /* 170 — le reflet haut des cartes : un filet de lumière, sans toucher aux dimensions. */
-.carte,.carte-per,.bloc,.radar,.graphe,.pesees,.bloc-seance,.exo-fiche,.table-reps,.exo-jour,.p-groupe,.exo-liste,.bandeau-reprise,.releve{box-shadow:inset 0 1px 0 var(--reflet)}
+.carte,.carte-per,.bloc,.radar,.graphe,.pesees,.bloc-seance,.exo-fiche,.table-reps,.p-groupe,.exo-liste,.bandeau-reprise,.releve{box-shadow:inset 0 1px 0 var(--reflet)}
 
 /* ── 173 (« Vivant », 25/10/2026) — LA CONSIGNE DU JOUR EN HÉROS ─────────────────────────────────────────────────────────────
    Même texte, même phrase pour les lecteurs d'écran (le mot « Aujourd'hui : » reste dans le DOM, hors de vue) : la charge en
@@ -3886,10 +3881,6 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 /* 218 — « LE BONHOMME DES MUSCLES » (maquette-bonhomme-v2) : une teinte (--teinte) plus ou moins soutenue, aucun seuil, aucun
    rouge ni vert. Le dessin est décoratif ; la liste dessous dit les dix-huit muscles. Plancher 12 px, cibles 44 px. */
 .bonhomme .bh-sous{font-size:13px;color:var(--texte-2)}
-.bh-sexe{display:flex;gap:6px;margin:10px 0 4px}
-.bh-choix{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--trait);background:var(--panneau-2);color:var(--texte);
-  font-family:inherit;font-weight:600;font-size:14px}
-.bh-choix.on{border-color:var(--teinte);box-shadow:inset 0 0 0 1px var(--teinte)}
 .bh-vues{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 .bh-fig{margin:0;text-align:center;min-width:0}
 .bh-fig figcaption{font-size:13px;color:var(--texte-2);margin-top:2px}
@@ -4012,7 +4003,7 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
    et les sélecteurs de période gardent leur visuel : la zone de toucher déborde par un ::after invisible. */
 button[id^="btn-retour"],.q-retour,.q-plus-tard,.s-periode{min-height:44px}
 button[id^="btn-retour"],.q-retour,.q-plus-tard{display:inline-flex;align-items:center}
-button[id^="btn-retour"]{padding:0 14px;font-size:15px}
+button[id^="btn-retour"]{padding:0 14px 0 2px;border-color:transparent;font-size:15px}
 .q-retour{font-size:14px}.q-plus-tard{font-size:14px;min-width:44px;justify-content:flex-end}
 .s-couleur,.s-plus{position:relative}
 .s-couleur::after,.s-plus::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
@@ -4084,11 +4075,11 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
    rayon 10 px (--r-bouton), 15 px / 600. Les variantes (Saisie, pilule du Fil/Jeu, gros contour du récap, retour, fermer, flèches de
    semaine, barre de repos, « + Série », périodes de la courbe, gestes du coach après un raté) y sont fusionnées : l'audit du 06/11 en
    comptait six (rayons 8/10/12, 12 à 15 px, 34 à 48 px). Rôle et texte de chacune ne changent pas ; la barre de repos garde ses 48 px
-   (on la vise entre deux séries), l'état « actif » d'une période son contour ambre, « + Série » son rôle d'ajout. Classe canonique : .btn-sec. */
+   (on la vise entre deux séries), l'état « actif » d'une période son fond, sans contour, « + Série » son rôle d'ajout. Classe canonique : .btn-sec. */
 .btn-sec,.discret,.fermer,.cal-pied button,.peu-de-temps,.seance.sortie,
 .proposition-exercice .pc-refuser,.carte-escalier .ce-refuser,.carte-fin-bloc .cfb-ajuster,.carte-fin-bloc .cfb-arreter,
 .feuille-pied .sec,
-.barre-fl,.repos-b,.ajout-serie button,.courbe-per-b,.rate-bouton{
+.barre-fl,.repos-b,.ajout-serie button,.rate-bouton{
   background:transparent;border:1px solid var(--trait);border-radius:var(--r-bouton);min-height:44px;
   box-sizing:border-box;font-size:15px;font-weight:600;line-height:1.2}
 .btn-sec,.ajout-serie button{color:var(--texte-2)}
@@ -4140,7 +4131,7 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
    Un contrôle lit `--trait` (et les deux jetons de case) à la valeur du contour de contrôle : on redéfinit les trois SUR
    l'élément, ses règles d'origine n'ont pas à changer. Les boutons qui ne sont que des lignes de liste (filet en haut ou en bas,
    pas de cadre) restent à la valeur du filet : leur séparation n'est pas un contrôle. */
-button:not(.bloc-tous,.imp-seance,.imp-h-exo,.el-choisir,.dq-ligne,.dq-item,.j-porte,.pc-tous-ligne,.retrouver-carte,.case-programme,.ap-ex,.resultat,.sous-onglet,.onglet-exo,.bandeau-reprise,.toast-annuler button,.exo-jour-s),
+button:not(.bloc-tous,.imp-seance,.imp-h-exo,.el-choisir,.dq-ligne,.dq-item,.j-porte,.pc-tous-ligne,.retrouver-carte,.case-programme,.ap-ex,.resultat,.sous-onglet,.onglet-exo,.bandeau-reprise,.toast-annuler button),
 input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
   --trait:var(--trait-controle);--trait-case:var(--trait-controle)}
 /* L'anneau de focus (WCAG 2.4.7) : 2 px d'ambre à 2 px du contrôle, sur tout ce qui prend le focus — y compris les champs et les
@@ -4393,7 +4384,6 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .routine-rangee:not(.prochaine-routine) .demarrer{min-width:44px;border:0;background:none;color:var(--texte);padding:0 var(--e2)}
 .routine-rangee.prochaine-routine .demarrer{background:var(--accent);color:var(--sur-accent);border-color:var(--accent);font-weight:700}
 .routine-eti{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--texte-2);margin-bottom:2px}
-.exo-jour{background:transparent;border-radius:0;border-top:1px solid var(--trait);box-shadow:none}
 
 /* Carnet corporel — photos (sur le téléphone seulement) */
 .photos-note{font-size:12px;line-height:1.4;color:var(--texte-3);margin:8px 0}

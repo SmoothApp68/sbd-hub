@@ -64,8 +64,8 @@ describe('50-1 bis — la jauge de la table par reps d’une aide se lit à l’
     expect(l.every((w) => w > 0)).toBe(true);
     // Avant : `plafond` restait à 0, donc TOUTES les barres valaient 0 %.
     expect(l.some((w) => w === 0)).toBe(false);
-    // Une seule ligne d'aide : une barre, pas un vide.
-    expect(largeurs([ligne(8, -25)])[0]).toBeGreaterThan(0);
+    // Une seule ligne : le record la dit déjà, pas de table à ouvrir.
+    expect(largeurs([ligne(8, -25)])).toEqual([]);
   });
 
   test('une charge ordinaire ne change pas : la plus lourde a la barre la plus longue', () => {

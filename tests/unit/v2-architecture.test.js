@@ -2014,7 +2014,7 @@ const NOTIONS = [
     raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
       'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js'],
+    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js', 'routines.js'],
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
@@ -2571,6 +2571,9 @@ const NOTIONS = [
   { notion: '« Ta première séance, comment ça se passe » (à qui, jusqu’à quand, et les mots)', pr: 'correctif 25/12/2026',
     module: 'fiches-machines.js', fonction: 'premiereSeance', lecteurs: ['app.js'],
     raison: 'app.js donne les faits (débutant, en salle, aucune séance, durée de la carte) ; l’écran ne décide rien et n’écrit aucun texte.' },
+  { notion: 'ce que le coach met à la place d’une machine qui ne va pas à un débutant', pr: 'correctif 26/12/2026',
+    module: 'fiches-machines.js', fonction: 'aLaPlace', lecteurs: ['app.js'],
+    raison: '« Ça ne va pas avec cet exercice » : app.js dit ce qui est libre (matériel, écartés, déjà là), la table de la fiche donne l’ordre ; l’écran montre le résultat.' },
   { notion: 'le réglage de machine noté par la personne', pr: 'correctif 25/12/2026',
     module: 'fiches-machines.js', fonction: 'reglageNote', lecteurs: ['app.js'],
     raison: 'rangé sous sa propre clé dans `profiles.notes_exercices` ; aucune règle du coach ne le lit.' },
@@ -2634,7 +2637,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js'],
+    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
@@ -2725,6 +2728,10 @@ const NOTIONS = [
     raison: 'fiche de spécialité (26/11/2026) : ce que le but change se lit à UN endroit, `Modele.SPECIALITES` ; un `=== \'force\'` écrit à la main dans le coach ou un écran redonnerait deux vérités. ' +
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
+  { notion: 'le dossier que le coach suit (« quel est ton programme ? »)', pr: 'correctif 26/12/2026',
+    module: 'routines.js', fonction: 'dossierSuivi', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['dossierSuivi'] },
+    raison: 'l’accueil suivait la dernière séance faite et le coach le dernier programme construit : une priorité ou un point réglait un programme jamais commencé, ou quitté.' },
   { notion: 'la séance du programme qu’une séance a tenue (sa routine, ou celle qu’une séance copiée remplace)', pr: 'correctif 24/12/2026',
     module: 'modele.js', fonction: 'routineTenue', lecteurs: ['seance-proposee.js', 'routines.js', 'faits.js', 'equilibres.js', 'app.js'],
     interditAilleurs: { motif: /['"]a_la_place['"]/, sauf: { 'seance.js': 'le nom du geste, dans la liste de ceux qui s’écrivent' },

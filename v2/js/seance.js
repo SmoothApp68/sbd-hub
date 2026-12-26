@@ -1225,6 +1225,15 @@
     }
     return normaliserGroupes(avecExercices(seance, exos));
   }
+  // « Annuler » un « Remplacer » sans série faite : l'exercice `ancien` reprend sa place tel qu'il était, et le geste noté part avec lui (il n'a pas eu lieu : ni la fin de séance,
+  // ni l'habitude de « Remplacer » ne doivent le lire).
+  function defaireLeRemplacement(seance, iExo, ancien) {
+    var exos = seance.exercices.slice(), vers = exos[iExo].exercise_slug, dernier = -1;
+    var gestes = gestesPropres(seance.gestes);
+    gestes.forEach(function (g, i) { if (g.geste === 'remplacement' && g.slug === ancien.exercise_slug && g.vers === vers) dernier = i; });
+    exos[iExo] = ancien;
+    return normaliserGroupes(avecExercices(Object.assign({}, seance, { gestes: gestes.filter(function (g, i) { return i !== dernier; }) }), exos));
+  }
   // La ligne de routine qu'un exercice de la séance occupe : la sienne, sinon celle dont il tient la place (`place_de`) ; `null` : hors routine.
   function ligneTenue(exo) {
     var id = exo ? exo.routine_exercise_id : null;
@@ -4326,7 +4335,7 @@
     annulerEssaiMarche: annulerEssaiMarche,
     remettreDepartApresMarche: remettreDepartApresMarche,
     continuerMarche: continuerMarche,
-    exercicesPourLaRoutine: exercicesPourLaRoutine,
+    exercicesPourLaRoutine: exercicesPourLaRoutine, defaireLeRemplacement: defaireLeRemplacement,
     essayerUneRep: essayerUneRep,
     retirerExercices: retirerExercices, remettreExercices: remettreExercices,
     compterAEffacer: compterAEffacer,

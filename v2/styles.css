@@ -1195,7 +1195,8 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .fiche-choix-t{display:flex;flex-direction:column;min-width:0;font-size:14px;line-height:1.35}
 .fiche-choix-t span{color:var(--texte-2)}
 .fiche-gestes{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.fiche-gestes .discret{min-height:44px;font-size:14px}
+.fiche-gestes .discret{min-height:44px;padding-left:8px;padding-right:8px;font-size:14px}
+.fiche-machine .fiche-ne-va-pas{min-height:44px;padding:0 2px;border:none;background:none;color:var(--texte-2);font:inherit;font-size:13px;text-align:left;text-decoration:underline;text-underline-offset:3px}
 /* 25/12/2026 — « Ta première séance, comment ça se passe ». */
 .prochaine-premiere{display:block;width:100%;min-height:44px;margin-top:var(--e2);padding:0;border:none;background:none;color:var(--texte-2);font:inherit;font-size:14px;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .premiere-texte{margin:0 0 var(--e3);font-size:14px;line-height:1.45;color:var(--texte)}
@@ -2344,10 +2345,10 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 /* ══ ORGANISER SES ROUTINES (chantier 52, ECRAN-SAISIE §7 duodecies.3, §7 quindecies.3-4) ══
    Les dossiers de la bibliothèque : une tête repliable par dossier, « Sans
    dossier » en dernier. Une étiquette, pas une carte : la tête est du texte. */
-.dossier-tete{display:flex;justify-content:space-between;align-items:center;width:100%;
+.dossier-tete{display:flex;flex-wrap:wrap;gap:0 var(--e3);justify-content:space-between;align-items:center;width:100%;
   background:none;border:none;color:var(--texte-2);font:inherit;font-size:13px;font-weight:700;
   padding:var(--e3) 2px var(--e1);text-align:left;cursor:pointer}
-.dossier-tete .dossier-compte{font-weight:600}
+.dossier-tete .dossier-compte,.dossier-suivi{font-weight:600}
 /* Le champ « Dossier » de l'éditeur et de l'aperçu : il ouvre le choix. */
 .champ-dossier{display:flex;justify-content:space-between;align-items:center;width:100%;
   margin-top:10px;padding:9px 10px;background:var(--panneau-2);border:1px solid var(--trait);

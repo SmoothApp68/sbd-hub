@@ -11778,7 +11778,8 @@
     return memoEssais.valeur;
   }
   function marcheAvecSonHistoire(m, compteurs) {
-    if (m.reponse !== 'acceptee' || (m.marche !== Moteur.MARCHE_SERIE_DE_PLUS && m.marche !== Moteur.MARCHE_DEGRESSIVE)) return m;
+    var allegee = m.marche === Moteur.MARCHE_ALLEGER && m.charge !== null;
+    if (m.reponse !== 'acceptee' || (!allegee && m.marche !== Moteur.MARCHE_SERIE_DE_PLUS && m.marche !== Moteur.MARCHE_DEGRESSIVE)) return m;
     var sienne = (local.seances || []).concat(seance ? [seance] : []).filter(function (s) { return s && s.id === m.seance; })[0];
     var rid = sienne && sienne.routine_id || null;
     // Les séries de l'exercice dans chaque routine d'aujourd'hui (la première ligne, comme en séance).
@@ -11796,10 +11797,12 @@
       var jour = Moteur.jourCivil(g.seance.debut);
       return { debut: g.seance.debut, routine: g.seance.routine_id || null, prevues: compte[g.seance.routine_id], zone: zoneDe[g.seance.id] || null,
                travail: g.series.filter(function (q) { return Modele.estTravailHorsRecul(q); }).length,
+               charges: g.series.filter(function (q) { return Modele.estTravailHorsRecul(q); }).map(function (q) { return q.charge_kg; }),
                degressives: g.series.filter(function (q) { return q.type_serie === 'degressive'; }).length,
                neutre: (g.seance.gestes || []).some(function (q) { return q && q.geste === 'raccourci'; }) || Seance.occurrenceSansCoach({ series: g.series }) ||
                  allegees.some(function (p) { return jour >= p.debut && jour <= p.fin; }) };
     });
+    if (allegee) return Object.assign({}, m, { faite: Moteur.chargeAllegeeFaite(m, vues) });
     var avecRoutine = Object.assign({}, m, { routine: rid, ailleurs: compte });
     return Object.assign(avecRoutine, { arret: Moteur.arretDeLaMarche(avecRoutine, vues, rid === null || !routinesPretes() ? null : compte[rid] || 0) });
   }
@@ -14361,7 +14364,7 @@
     var nRoutine = nombreDeSeriesRoutine(x.slug);
     // Le meilleur du jour où l'essai commence : c'est lui que la tête compare ensuite (« 10 reps, puis 11 depuis la série en plus »).
     var meilleurDuJour = x.compteur && x.compteur.meilleur ? { palier: x.compteur.meilleur.palier, niveau: x.compteur.meilleur.niveau } : null;
-    var extra = alleger ? { n_routine: nRoutine, debut: seance.debut }
+    var extra = alleger ? { n_routine: nRoutine, debut: seance.debut, charge: m.alleger ? m.alleger.charge : null }
       : plus || deg ? { n_routine: nRoutine, debut: seance.debut, meilleur: meilleurDuJour }
       : repos ? { debut: seance.debut, repos: m.repos } : rempl ? { debut: seance.debut, vers: m.carte.vers }
       : dessous ? { debut: seance.debut, vers: m.carte.cible }
@@ -14376,7 +14379,7 @@
         // aucun pari.
         demoMarches = demoMarches.concat([{ seance: seance.id, jour: Moteur.jourCivil(seance.debut),
           exercice: x.slug, marche: marche, reponse: acceptee ? 'acceptee' : 'refusee',
-          compteur: m.compteur, pas: m.pas, zone: m.zone, meilleur: meilleurDuJour, repos: m.repos, debut: seance.debut, n: nRoutine }]);
+          compteur: m.compteur, pas: m.pas, zone: m.zone, meilleur: meilleurDuJour, repos: m.repos, charge: extra.charge, debut: seance.debut, n: nRoutine }]);
       } else if (!(rempl && acceptee)) {
         var id = await Moteur.idDEscalier(seance.id, x.slug, marche);
         await ecrirePariDeMarche(pariDeMarche(id, x, marche, acceptee ? 'acceptee' : 'refusee', p, extra));

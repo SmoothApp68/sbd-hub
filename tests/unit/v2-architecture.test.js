@@ -2032,7 +2032,7 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'jourDeParis', lecteurs: ['faits.js', 'social.js'],
     raison: 'DAT-3 : la base compte la semaine et le mois d’une guilde à Paris ; mes nombres publiés et les jours restants du défi suivent le même calendrier.' },
   { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'generateur.js', 'point.js', 'priorite.js', 'autre-sport.js'],
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'accueil.js', 'generateur.js', 'point.js', 'priorite.js', 'autre-sport.js'],
     raisonsDesLecteurs: { 'priorite.js': '25/12/2026 : le jour du prochain essai de « Ta priorité », quatre semaines après le dernier', 'generateur.js': '25/12/2026 : la fenêtre de 28 jours d’avant, pour les changements d’exercice du débutant' },
     raison: '26/12/2026 (« Un autre sport à côté ») : « hier », du jour demandé. la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
       'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },

@@ -97,10 +97,9 @@ describe('quand', () => {
     expect(carte(p, { jour: '2026-12-31' })).toEqual(['supersets']);
     expect(Q.questionManque('sexe', p)).toBe(false);
   });
-  test('⚠️ la marque ne passe pas pour la réponse du jour à une carte d’équilibre, et garde les autres clés', () => {
+  test('la marque garde les autres clés', () => {
     const c = Q.questionsRemises(Q.questionsVues({ autre: { a: 1 } }, ['sexe'], JOUR), ['supersets'], JOUR);
     expect(c).toEqual({ autre: { a: 1 }, 'question:sexe': { vu: JOUR }, 'question:supersets': { tard: JOUR, fois: 1 } });
-    expect(Equilibres.repondueLe(c, JOUR)).toBeFalsy();
   });
 });
 
@@ -150,7 +149,7 @@ describe('le câblage d’`app.js`', () => {
     const poses = [];
     const ctx = Object.assign({
       Questionnaire: Q, Profil, Moteur, Modele, profil: profil(de), seance: null, niveauSeancesCompletes: true, niveauProfilLu: true, etatRoutines: { code: 'ok' },
-      faits: { debutsDesSeances: () => new Array(10) }, corpus: () => ({}), jourDuJour: () => JOUR, faitEquilibre: null, placeRepondue: false, questionnaire: null, console, texteErreur: String,
+      faits: { debutsDesSeances: () => new Array(10) }, corpus: () => ({}), jourDuJour: () => JOUR, faitEquilibre: null, questionnaire: null, console, texteErreur: String,
       reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, repeindreLesEquilibres: () => {}, rendreSemaine: () => {}, rendreQuestionnaire: () => {}, vues: { liste: { hidden: false } },
       fermerQuestionnaire: () => { ctx.questionnaire = null; }, facultative: (l) => Object.assign(l, { facultative: true }),
       ligneChoix: (cle, libelle) => ({ libelle, valeur: cle === 'supersets' ? Profil.choixDesSupersets(ctx.profil) : ctx.profil[cle] }),
@@ -217,16 +216,6 @@ describe('le câblage d’`app.js`', () => {
       expect(JSON.parse(JSON.stringify(b.ctx.profil.cartes_semaine))).toEqual({ 'question:sexe': { tard: '2026-01-01', fois: 1 }, decharge_x: { r: 'continuer' } });
       expect(b.ctx.profil.sexe).toBe(profil().sexe);
     }
-  });
-  test('⚠️ remise ou répondue, la place reste vide jusqu’à la prochaine ouverture ; « Annuler » rend la carte', async () => {
-    const b = bac();
-    b.ctx.remettreLesQuestions(['sexe']);
-    expect(b.ctx.placeRepondue).toBe(true);
-    await b.ctx.faitEquilibre.surAnnuler();
-    expect(b.ctx.placeRepondue).toBe(false);
-    b.ouvrir(['supersets']);
-    b.ctx.continuerLesQuestions(true);
-    expect(b.ctx.placeRepondue).toBe(true);
   });
   test('⚠️ le Profil : une question sans réponse est vide (elle compte dans « À compléter ») ; « Non précisé » touché en est une', () => {
     const b = bac();

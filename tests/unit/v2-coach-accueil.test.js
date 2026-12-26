@@ -27,53 +27,39 @@ const texte = (n) => n.textContent.replace(/[ \t\n  ]+/g, ' ').trim();
 describe('carteDeLAccueil — une carte, la même que dans « Ton parcours » (I215)', () => {
   test('la première carte qui parle, le même objet ; sans autre carte, aucun « autres »', () => {
     const a = Eq.analyser(entree(quatre([0, 1, 2])));
-    const r = Eq.carteDeLAccueil(a, {}, JOUR, PRET);
+    const r = Eq.carteDeLAccueil(a, PRET);
     expect(r.carte).toBe(a.cartes[0]);
     expect(r.tete).toBe('Le coach te dit');
     expect(r.autres).toBe(0);
     expect(r.fait).toBe(r.carte.fait);
     expect(r.detail.length).toBeGreaterThan(0);              // le report ou la conséquence, repliés derrière « Détail »
-    expect(Eq.verifierCarteDeLAccueil(a, {}, JOUR, PRET, r)).toEqual([]);
+    expect(Eq.verifierCarteDeLAccueil(a, PRET, r)).toEqual([]);
     // Une copie n'est pas « la même carte » : I215 la voit.
-    expect(Eq.verifierCarteDeLAccueil(a, {}, JOUR, PRET, Object.assign({}, r, { carte: Object.assign({}, r.carte) })).some((f) => /^I215/.test(f))).toBe(true);
+    expect(Eq.verifierCarteDeLAccueil(a, PRET, Object.assign({}, r, { carte: Object.assign({}, r.carte) })).some((f) => /^I215/.test(f))).toBe(true);
   });
 });
 
 describe('carteDeLAccueil — jamais (I214)', () => {
   const a = () => Eq.analyser(entree(quatre([0, 1, 2])));
-  test('en séance, avant les routines, un jour de niveau, en « Juste un carnet »', () => {
-    expect(Eq.carteDeLAccueil(a(), {}, JOUR, { routinesPretes: true, enSeance: true })).toBeNull();
-    expect(Eq.carteDeLAccueil(a(), {}, JOUR, {})).toBeNull();
-    expect(Eq.carteDeLAccueil(a(), {}, JOUR, { routinesPretes: false })).toBeNull();
-    expect(Eq.carteDeLAccueil(a(), {}, JOUR, { routinesPretes: true, niveauParle: true })).toBeNull();
+  test('en séance, avant les routines, en « Juste un carnet »', () => {
+    expect(Eq.carteDeLAccueil(a(), { routinesPretes: true, enSeance: true })).toBeNull();
+    expect(Eq.carteDeLAccueil(a(), {})).toBeNull();
+    expect(Eq.carteDeLAccueil(a(), { routinesPretes: false })).toBeNull();
     const carnet = Eq.analyser(entree(quatre([0, 1, 2]), { intention: 'entretien' }));
-    expect(Eq.carteDeLAccueil(carnet, {}, JOUR, PRET)).toBeNull();
+    expect(Eq.carteDeLAccueil(carnet, PRET)).toBeNull();
     // La relecture voit une carte posée à tort.
-    const r = Eq.carteDeLAccueil(a(), {}, JOUR, PRET);
-    expect(Eq.verifierCarteDeLAccueil(a(), {}, JOUR, { routinesPretes: true, enSeance: true }, r).some((f) => /en séance/.test(f))).toBe(true);
-    expect(Eq.verifierCarteDeLAccueil(a(), {}, JOUR, { routinesPretes: true, niveauParle: true }, r).some((f) => /niveau/.test(f))).toBe(true);
+    const r = Eq.carteDeLAccueil(a(), PRET);
+    expect(Eq.verifierCarteDeLAccueil(a(), { routinesPretes: true, enSeance: true }, r).some((f) => /en séance/.test(f))).toBe(true);
   });
-  test('une par jour : une réponse datée d’aujourd’hui (une carte, ou un GESTE, désormais daté) fait taire l’accueil', () => {
-    const an = a();
-    const cle = an.cartes[0].cle;
-    // Une carte de la semaine répondue aujourd'hui (« Pas maintenant » d'une autre carte).
-    expect(Eq.carteDeLAccueil(an, { jours: { r: 'non', le: JOUR, refus: 1 } }, JOUR, PRET)).toBeNull();
-    // Hier : elle parle.
-    expect(Eq.carteDeLAccueil(an, { jours: { r: 'non', le: '2026-10-27', refus: 1 } }, JOUR, PRET)).not.toBeNull();
-    // La réponse à un geste écrit sa date avec `geste_routine` (la même valeur, le même `poserProfil`).
-    const c = Eq.reponseAuGesteDatee({}, cle, 'r-a', 'curl', 'garder', JOUR);
+  test('la réponse à un geste écrit sa date avec `geste_routine` (la même valeur, le même `poserProfil`)', () => {
+    const cle = a().cartes[0].cle, c = Eq.reponseAuGesteDatee({}, cle, 'r-a', 'curl', 'garder', JOUR);
     expect(c[cle]).toEqual({ r: 'oui', le: JOUR, refus: 0 });
     expect(Object.keys(c.geste_routine)).toEqual(['r-a']);
-    expect(Eq.repondueLe(c, JOUR)).toBe(true);
-    expect(Eq.repondueLe(Eq.reponseAuGeste({}, 'r-a', 'curl', 'garder'), JOUR)).toBe(false);   // l'ancienne écriture, sans date
-    expect(Eq.carteDeLAccueil(an, { [cle + '-autre']: { r: 'oui', le: JOUR } }, JOUR, PRET)).toBeNull();
-    // Une réponse sans date (la variation du bloc, le masque de la semaine Forme) ne compte pas.
-    expect(Eq.carteDeLAccueil(an, { variation: { b1: { curl: 'garder' } }, forme_semaine: { masquee: true } }, JOUR, PRET)).not.toBeNull();
   });
   test('une carte de variation du bloc ouverte sur le même exercice : la carte de geste se tait (une voix)', () => {
     const an = a();
-    expect(Eq.carteDeLAccueil(an, {}, JOUR, { routinesPretes: true, variations: ['curl'] })).toBeNull();
-    expect(Eq.carteDeLAccueil(an, {}, JOUR, { routinesPretes: true, variations: ['oiseau'] })).not.toBeNull();
+    expect(Eq.carteDeLAccueil(an, { routinesPretes: true, variations: ['curl'] })).toBeNull();
+    expect(Eq.carteDeLAccueil(an, { routinesPretes: true, variations: ['oiseau'] })).not.toBeNull();
   });
 });
 
@@ -103,7 +89,7 @@ describe('« Pas maintenant » : la date absolue de la fin du silence (une sourc
 describe('le rendu de l’accueil (rien d’écrit au rendu, le « oui » secondaire)', () => {
   test('la tête, le fait, « Détail » replié, le « oui » à liseré ambre (.oui, jamais .principal)', () => {
     const a = Eq.analyser(entree(quatre([0, 1, 2])));
-    const choix = Eq.carteDeLAccueil(a, {}, JOUR, PRET);
+    const choix = Eq.carteDeLAccueil(a, PRET);
     const n = document.createElement('div');
     const gestes = [];
     Rendu.rendreCoachDeLAccueil(n, { accueil: choix, surProposition: (c, p) => gestes.push(p.type), surPlusTard: () => gestes.push('pm'), surAutres: () => gestes.push('autres') });
@@ -126,7 +112,7 @@ describe('le rendu de l’accueil (rien d’écrit au rendu, le « oui » second
   test('« N autres › » ouvre « Ta semaine et tes équilibres »', () => {
     const n = document.createElement('div');
     const a = Eq.analyser(entree(quatre([0, 1, 2])));
-    const choix = Object.assign({}, Eq.carteDeLAccueil(a, {}, JOUR, PRET), { autres: 2 });
+    const choix = Object.assign({}, Eq.carteDeLAccueil(a, PRET), { autres: 2 });
     let ouvert = 0;
     Rendu.rendreCoachDeLAccueil(n, { accueil: choix, surAutres: () => { ouvert++; }, surProposition: () => {}, surPlusTard: () => {} });
     expect(n.querySelector('[data-coach-autres]').textContent).toBe('2 autres ›');
@@ -160,9 +146,8 @@ describe('le câblage (index.html, app.js)', () => {
     expect(app.indexOf('rendreLigneDesEquilibres')).toBe(-1);
   });
   test('l’app ne choisit pas la carte : elle passe par `Equilibres.carteDeLAccueil`', () => {
-    expect(/Equilibres\.carteDeLAccueil\(a, reponsesDesCartes\(\), jour, ctx\)/.test(app)).toBe(true);
+    expect(/Equilibres\.carteDeLAccueil\(a, ctx\)/.test(app)).toBe(true);
     expect(/routinesPretes: etatRoutines\.code === 'ok'/.test(app)).toBe(true);
     expect(/enSeance: !!seance/.test(app)).toBe(true);
-    expect(/niveauParle: !!annonceDeNiveauPosee\(\)/.test(app)).toBe(true);
   });
 });

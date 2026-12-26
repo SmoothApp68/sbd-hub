@@ -236,9 +236,4 @@ describe('le point des 8 semaines', () => {
       expect([c.cartes.ta_priorite, c.cartes.ta_priorite_muscles.dos]).toEqual([{ r: 'oui' }, { le: ilYA(70), n: 10, ops: ['y'], point: expect.any(String) }]);
     });
   });
-  test('trois jours sur l’accueil, celui-ci compris', () => {
-    expect(Point.encoreSurLAccueil(null, 'priorite:x', 'j1')).toBe(true);
-    expect(Point.encoreSurLAccueil({ fin: 'priorite:x', jours: ['j1', 'j2', 'j3'] }, 'priorite:x', 'j3')).toBe(true);
-    expect(Point.encoreSurLAccueil({ fin: 'priorite:x', jours: ['j1', 'j2', 'j3'] }, 'priorite:x', 'j4')).toBe(false);
-  });
 });

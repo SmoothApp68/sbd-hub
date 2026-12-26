@@ -5,37 +5,63 @@
 (function (racine) {
   'use strict';
 
-  // `seance` : la réponse décide de la séance qui vient ; la carte passe devant tout, même sous « Noté… Annuler ». `attente` : elle peut attendre.
+  // `seance` : la réponse décide de la séance qui vient ; la carte passe devant tout, même sous « Noté… Annuler ». `attente` : elle peut attendre, une par jour.
+  // `ailleurs` : ignorée, elle ne revient pas sur l'accueil (un autre écran la garde).
   var CARTES = [
     { cle: 'reprise', famille: 'seance' },
     { cle: 'figures', famille: 'seance' },
+    { cle: 'dossier', famille: 'seance' },
     { cle: 'niveau', famille: 'attente' },
     { cle: 'bilan', famille: 'attente' },
     { cle: 'questions', famille: 'attente' },
-    { cle: 'programme_inscription', famille: 'attente' },
-    { cle: 'programme_propose', famille: 'attente' },
-    { cle: 'dossier', famille: 'attente' },
-    { cle: 'point', famille: 'attente' },
+    { cle: 'programme', famille: 'attente' },
+    { cle: 'point', famille: 'attente', ailleurs: true },
     { cle: 'priorite', famille: 'attente' },
     { cle: 'priorite_descentes', famille: 'attente' },
-    { cle: 'priorite_point', famille: 'attente' },
+    { cle: 'priorite_point', famille: 'attente', ailleurs: true },
     { cle: 'piste', famille: 'attente' },
     { cle: 'equilibres', famille: 'attente' }
   ];
+  // Des conventions, aucune étude : une carte vue trois jours sans réponse laisse la place une semaine.
+  var JOURS_VUE = 3, JOURS_DE_PAUSE = 7;
 
-  // `etat` : `{ enSeance, note: « Noté… Annuler » est affiché, servie: une carte vient d'être répondue }`. `lire(cle)` : ce que la carte a à dire, ou `null`.
-  // Rend `{ cle, vue }`, ou `null`. ⚠️ Les cartes se lisent une à une, dans l'ordre, et la lecture S'ARRÊTE à la première : lire le niveau ou un point les note « vus ».
+  function carteDe(cle) { return CARTES.filter(function (c) { return c.cle === cle; })[0] || null; }
+  // LA MÉMOIRE DE LA PLACE, propre à l'appareil (une commodité, jamais une réponse) : `{ jour, cle, id, vues: { cle: { id, n, le } } }`. `jour`, `cle`, `id` : la carte du jour ;
+  // `vues` : combien de jours chaque carte a été vue, et le dernier. `id` : de quoi elle parle (cet exercice, ce bilan) ; un autre sujet repart de zéro.
+  function memoireLue(m) { return m && typeof m === 'object' && m.vues && typeof m.vues === 'object' ? m : { jour: null, cle: null, id: '', vues: {} }; }
+  function vueDe(memoire, cle, id) { var v = memoire.vues[cle]; return v && v.id === id ? v : { id: id, n: 0, le: null }; }
+  function idDe(vue) { return String(vue.id === undefined || vue.id === null ? '' : vue.id); }
+  function enPause(carte, v, jour) {
+    if (v.n < JOURS_VUE || v.le === jour) return false;
+    return carte.ailleurs === true || jour < racine.THMoteur.ajouterJours(v.le, JOURS_DE_PAUSE);
+  }
+
+  // `etat` : `{ enSeance, note: « Noté… Annuler » est affiché, pret: tout ce que les cartes lisent est arrivé, jour, memoire }`. `lire(cle)` : ce que la carte a à dire, ou `null`.
+  // Rend `{ cle, vue }`, ou `null`. Répondue, la carte du jour n'a plus rien à dire : la place reste vide jusqu'au lendemain ; « Annuler » la rend.
+  // ⚠️ Les cartes se lisent une à une, dans l'ordre, et la lecture S'ARRÊTE à la première : lire le niveau le note « vu ».
   function choisir(etat, lire) {
     if (etat.enSeance) return null;
+    var m = memoireLue(etat.memoire), duJour = m.jour === etat.jour ? m : null;
     for (var i = 0; i < CARTES.length; i++) {
-      if (CARTES[i].famille === 'attente' && (etat.note || etat.servie)) return null;
-      var vue = lire(CARTES[i].cle);
-      if (vue) return { cle: CARTES[i].cle, vue: vue };
+      var c = CARTES[i], attente = c.famille === 'attente';
+      if (attente && (etat.note || !etat.pret)) return null;
+      if (attente && duJour && duJour.cle !== c.cle) continue;
+      var vue = lire(c.cle);
+      if (!vue || (attente && (duJour ? duJour.id !== idDe(vue) : enPause(c, vueDe(m, c.cle, idDe(vue)), etat.jour)))) continue;
+      return { cle: c.cle, vue: vue };
     }
     return null;
   }
+  // La mémoire une fois `choix` montré : la même (rien à écrire) si c'est déjà la carte du jour, ou une carte de la séance qui vient.
+  function montree(memoire, choix, jour) {
+    var m = memoireLue(memoire), id = idDe(choix.vue);
+    if (carteDe(choix.cle).famille !== 'attente' || m.jour === jour) return memoire;
+    var v = vueDe(m, choix.cle, id), vues = Object.assign({}, m.vues), revient = v.n >= JOURS_VUE;
+    vues[choix.cle] = { id: id, n: revient ? 1 : v.n + 1, le: jour };
+    return { jour: jour, cle: choix.cle, id: id, vues: vues };
+  }
 
-  var api = { CARTES: CARTES, choisir: choisir };
+  var api = { CARTES: CARTES, JOURS_VUE: JOURS_VUE, JOURS_DE_PAUSE: JOURS_DE_PAUSE, choisir: choisir, montree: montree };
   racine.THAccueil = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

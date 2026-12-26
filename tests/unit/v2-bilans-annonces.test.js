@@ -204,7 +204,7 @@ function appareil(base, o) {
     // L'accueil dessine sa carte (`rendreCoachDeLAccueil`, jouée plus bas pour de vrai) ; ici, la personne la voit et répond « Plus tard ».
     etatRoutines: { code: 'ok' },
     rendreCoachDeLAccueil: () => {
-      const c = ctx.placeRepondue ? null : ctx.bilanDeLAccueil();
+      const c = ctx.bilanDeLAccueil();
       if (!c) return;
       etat.annonces.push(c.texte);
       if (!opt.sansReponse) c.surPlusTard();
@@ -220,7 +220,7 @@ function appareil(base, o) {
     // BILANS-V2 delta §3 : l'annonce du mois lit `faits.recordsDuMois` (un record au moins) ; par défaut, le mois en a un.
     corpus: () => ({}), faits: { recordsDuMois: () => (opt.sansRecord ? [] : [{ nom: 'Squat' }]) },
     bilanPeriode: () => ({ vide: false, sousPlancher: !!opt.sousPlancher }), bilanDeLAnnee: () => ({ vide: false }),
-    jourDesAnnonces: null, bilanAAnnoncer: null, placeRepondue: false,
+    jourDesAnnonces: null, bilanAAnnoncer: null, bilansCherches: false,
     ouvrirBilan: () => {}, ouvrirAnnee: () => {}, anneeDemandee: () => null, periodeDemandee: () => null,
     generation: 1, generationValide: (g) => g === ctx.generation,
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1', identifiantDuProfil: async () => 'u1', metadonneesDuCompte: async () => null,
@@ -276,14 +276,14 @@ describe('un bilan demandé par l’adresse (`?bilan=2026`)', () => {
 // 25/12/2026 — les restes de la place unique (relectures des PR 1291 et 1293).
 describe('la place de l’accueil : rien de perdu, jamais deux cartes de suite', () => {
   const JANVIER = '2027-01-04T09:00:00';
-  test('« Compris » touché avant la fin de la synchronisation : le bilan attend la prochaine ouverture ; un autre jour rouvre la place', async () => {
+  test('⚠️ la place attend que les bilans soient cherchés : une carte arrivée avant eux prendrait leur jour', async () => {
     const a = appareil(nouvelleBase(), { maintenant: JANVIER });
-    a.ctx.placeRepondue = true;
+    expect(a.ctx.bilansCherches).toBe(false);
     await a.demarrer();
-    expect(a.annonces).toEqual([]);
-    a.ctx.jourDesAnnonces = '2027-01-03';
-    await a.ctx.annoncerLesBilans('u1', null);
-    expect(a.annonces).toEqual(['Ton année 2026 est prête.']);
+    expect([a.annonces, a.ctx.bilansCherches]).toEqual([['Ton année 2026 est prête.'], true]);
+    const rien = appareil(nouvelleBase(), { maintenant: '2026-11-20T10:00:00' });
+    await rien.demarrer();
+    expect([rien.annonces, rien.ctx.bilansCherches]).toEqual([[], true]);
   });
   test('stockage plein : « Plus tard » est retenu par le profil', async () => {
     const base = nouvelleBase(), a = appareil(base, { maintenant: JANVIER });
@@ -434,16 +434,16 @@ describe('l’annonce est une carte de l’accueil, et ne se perd pas', () => {
 describe('« Nouveau niveau » dans la place de l’accueil', () => {
   const jouer = (annonce, enMemoire) => {
     const e = { rendus: 0, posee: annonce };
-    e.ctx = { annonceDeNiveauPosee: () => e.posee, niveauAnnonceEnMemoire: enMemoire ? annonce : null, placeRepondue: false,
+    e.ctx = { annonceDeNiveauPosee: () => e.posee, niveauAnnonceEnMemoire: enMemoire ? annonce : null,
       poserAnnonceDeNiveau: (a) => { e.posee = a; }, rendreCoachDeLAccueil: () => { e.rendus++; }, Profil: { annonceDeNiveau: () => ({ titre: 't', annule: 'Annulé.' }) } };
     vm.createContext(e.ctx); vm.runInContext(extraire('niveauDeLAccueil'), e.ctx);
     return e;
   };
   test('sans annonce : rien', () => expect(jouer(null).ctx.niveauDeLAccueil()).toBeNull());
-  test('« Compris » la ferme et rend la place vide jusqu’à la prochaine ouverture', () => {
+  test('« Compris » la ferme', () => {
     const e = jouer({ vers: '1_a_3_ans' });
     e.ctx.niveauDeLAccueil().surCompris();
-    expect([e.posee, e.ctx.placeRepondue, e.rendus]).toEqual([null, true, 1]);
+    expect([e.posee, e.rendus]).toEqual([null, 1]);
   });
   test('annulé : se lit cette fois-ci, puis rend la place à l’ouverture suivante', () => {
     const a = { vers: '1_a_3_ans', annulee: true };

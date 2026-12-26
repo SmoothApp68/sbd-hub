@@ -24477,6 +24477,7 @@
     if (c.sport && sportAChange()) {
       c.enCours = true;
       await rendreLesSeancesDuSport(reponsesDesCartes()[AutreSport.CARTE]);
+      if (construit !== c) return;   // la feuille fermée, ou le compte changé, pendant l'attente
       c.enCours = false;
       if (sportAChange()) { c.erreur = 'Tes séances d’avant ne sont pas encore revenues. Réessaie.'; return rendreApercuDuProgramme(); }
     }

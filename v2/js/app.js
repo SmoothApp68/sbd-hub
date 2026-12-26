@@ -16963,7 +16963,7 @@
       surMarche: function (i, reponse) { return repondreMarche(i, reponse); },
       surVoirLaMarche: function (slug) { ouvrirCommentFaire(slug); },
       imageDeLaMarche: function (slug) { return imageDuGeste(slug, 'widget'); },
-      tenue: function (i) { return tenirDe(null, i) !== null; },
+      tenueDite: function (slug, i) { return tenirDe(slug, i) !== null; },
       // 25/12/2026 (« Ta priorité ») — l'essai proposé, puis posé avec son « Annuler ».
       essaiPriorite: function (i) {
         var x = enEdition() ? null : planDeLExercice(i);

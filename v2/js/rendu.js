@@ -4852,7 +4852,7 @@
       // 204 — sauf « CHARGE × REPS » en séance : le grand chiffre « 100 kg × 7 » et l'en-tête KG · REPS se lisent seuls. Quand
       // l'en-tête se tait (mesures mélangées dans un superset), le libellé reste : il est alors la seule orientation.
       // Lot 4 (n° 5) — et « REPS SEULES » : la tête dit déjà « Poids du corps × 9 » et l'en-tête « REPS ».
-      if (g.libelle && ((g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits)) && !(!vue.programme && vue.tenue && vue.tenue(x._iExo))) {
+      if (g.libelle && ((g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits)) && !(!vue.programme && vue.tenueDite && vue.tenueDite(x.slug, x._iExo))) {
         entree.appendChild(el('div', 'type-mesure', g.libelle));
       }
 

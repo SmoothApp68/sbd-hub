@@ -125,6 +125,9 @@ const verifier = (c, m, d) => { console.log((c ? '   ✅ ' : '   ❌ ') + m + (c
     await o.page.locator('#feuille-contenu', { hasText: 'Terminé' }).waitFor({ timeout: 20000 });
     e = await o.lire('terminé');
     verifier(/Mollet au mur ?45 s de chaque côté/.test(e.texte) && /Noté dans ton historique\. .+ reste ta prochaine séance\./.test(e.texte), 'la fin : ce qui est tenu, et la séance du jour reste', e.texte);
+    // L'écran n'attend jamais le réseau : la file envoie les séries puis la fin de séance. On attend l'ÉCRITURE, pas l'écran.
+    const ecrite = () => o.sessions.some((l) => l && l.statut === 'terminee');
+    for (let i = 0; i < 100 && !ecrite(); i++) await new Promise((r) => setTimeout(r, 100));
     const tenus = {};
     o.sets.forEach((l) => { if (l && l.validee_a) tenus[l.id] = l; });
     verifier(Object.keys(tenus).length === 4 && Object.values(tenus).every((l) => l.duree_s === 45 && !l.charge_kg && !l.reps), 'quatre séries de 45 s écrites', JSON.stringify(Object.values(tenus)).slice(0, 400));

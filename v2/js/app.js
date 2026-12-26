@@ -12453,14 +12453,12 @@
     var exo = (seance.exercices || []).filter(function (x) { return x && x.exercise_slug === slug; })[0];
     return exo && exo.zone_plan ? exo.zone_plan : null;
   }
-  // 27/12/2026 — la zone des reps ÉCRITES sur la ligne de routine du jour (sa première série de travail), `null` sans ligne ou quand la ligne fixe sa zone (`zonePlanDe`). Une recherche de charge
-  // pas finie reprend pour ces reps-là (`rechercheDepuisLeFait`) ; aucune autre consigne ne la lit.
+  // 27/12/2026 — la zone des reps que la séance du jour demande pour cet exercice (la visée de sa première série de travail, copiée de la routine), `null` sans séance ou sans visée. Une recherche
+  // de charge pas finie reprend pour ces reps-là (`rechercheDepuisLeFait`) ; aucune autre consigne ne la lit.
   function zoneEcriteDe(slug) {
-    var rt = seance && !rejeuEnCours ? routineDeLaSeance() : null;
-    var exo = rt ? (seance.exercices || []).filter(function (x) { return x && x.exercise_slug === slug; })[0] : null;
-    var l = exo && exo.routine_exercise_id ? (rt.exercices || []).filter(function (e) { return e && e.id === exo.routine_exercise_id; })[0] : null;
-    var serie = l && !l.zone ? (l.series || []).filter(function (x) { return x.type_serie === 'travail'; })[0] : null;
-    var zone = serie && serie.reps_visees > 0 ? Moteur.zoneDe(serie.reps_visees) : null;
+    var exo = seance && !rejeuEnCours ? (seance.exercices || []).filter(function (x) { return x && x.exercise_slug === slug; })[0] : null;
+    var visee = exo ? (exo.series || []).filter(function (s) { return Modele.estTravail(s) && s.reps_visees >= 1; })[0] : null;
+    var zone = visee ? Moteur.zoneDe(visee.reps_visees) : null;
     return zone === null ? null : zone.cle;
   }
   // 20/11/2026 (MOTEUR §9.41 delta, I250) — les exercices de la séance dont le COACH choisit les chauffes : la ligne de routine porte

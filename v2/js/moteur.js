@@ -3430,7 +3430,7 @@
         // Écart B (25/11/2026) : le test ne saute qu'en FRANC (le prix accepté de la règle). En Normal et en Prudent, `rendre` ne retire AUCUN test : la ligne et la phrase changent, le test d'un
         // dépassement (séries au-dessus de la cible, la dernière à −2 de la première) reste proposé, comme avant #751.
         // Une CHUTE (§9.2 bis) retire toujours le test, dans tous les réglages, comme avant #751 : seule sa ligne vient du plancher.
-        if (ETATS_DE_TEST[etat] === true && (reglage === 'franc' ? !tenueDeFinRecue() : chute !== null)) {
+        if (ETATS_DE_TEST[etat] === true && (chute !== null || (reglage === 'franc' && !tenueDeFinRecue()))) {
           etat = 'tenue_apres_chute';
           ligne = ligneDe(P, pf.vise);
           haut = null;
@@ -4384,12 +4384,14 @@
     // Remplace la borne des 10 % de Franc (« deux crans seulement s'ils restent sous 10 % », 19/09/2026).
     var depasse = niv !== null && niv > hi ? niv - hi : 0;
     var cransVoulus = 1, preuveDe = null;
-    if (c1 !== null && !aide && reglage !== 'prudent') {
+    // 27/12/2026 — une montée qui SORT de la garde (deux séances de suite à fond, règle 169, I62) est d'UN cran, quelle que soit l'autre preuve (une série « 3 et + », un dépassement).
+    var sortieDeGarde = effortVise !== null && effortVise.sortie === true;
+    if (c1 !== null && !aide && reglage !== 'prudent' && !sortieDeGarde) {
       if (reglage === 'franc') {
         var haut3 = depasse >= PREUVE_DEPASSEMENT || auMoins(A, hi + PREUVE_DEPASSEMENT);
         // `preuveFacile` : la réponse a compté. C-2 (I234) — et contre la visée AFFICHÉE (`effortVise.visee`, le plancher des populations protégées), pas la table : « il t'en restait 2 :
         // c'est ce que je visais » (§9.26 bis) n'est pas « facile ». Hors population protégée, l'affichée vaut la table : rien ne change.
-        var parReserve = effortVise !== null && effortVise.effet === 'test' && effortVise.sortie !== true &&
+        var parReserve = effortVise !== null && effortVise.effet === 'test' &&
           reserveAtteintLeSeuil(effortVise.reserve, effortVise.visee, { reglage: reglage });
         if (parReserve) effortVise.preuveFacile = true;
         var facile = A.some(function (s) { return Palier().cranDeSerie(s) === 'facile'; }) || parReserve;

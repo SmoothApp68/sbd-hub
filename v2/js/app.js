@@ -9046,9 +9046,9 @@
 
   // 26/12/2026 — la séance d'après, dite à un débutant : les faits ici, la règle et les mots dans `THFichesMachines.phraseDeLaSuite`.
   function suiteDuRecap(finie) {
-    var suivante = !premiereLecture() && routines.length ? laSeanceDAujourdhui() : null, rt = suivante && suivante.routine;
+    var suivante = lectureDuCompte.faite && routines.length ? laSeanceDAujourdhui() : null, rt = suivante && suivante.routine;
     if (!rt) return null;
-    var index = catalogueIndexe(), faits = finie.exercices.filter(function (e) { return e.series.some(function (q) { return !!q.validee_a; }); }).map(function (e) { return e.exercise_slug; });
+    var index = catalogueIndexe(), faits = finie.exercices.filter(function (e) { return e.series.some(function (q) { return !!q.validee_a && Modele.compteAuVolume(q); }); }).map(function (e) { return e.exercise_slug; });
     return FichesMachines.phraseDeLaSuite({
       debutant: Profil.estDebutant(profil), sansCoach: Moteur.coachSeTait(profil && profil.intention), faits: faits,
       notes: faits.filter(function (s) { return FichesMachines.reglageNote(profil && profil.notes_exercices, s) !== null; }),

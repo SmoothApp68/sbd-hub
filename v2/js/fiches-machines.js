@@ -295,9 +295,8 @@
     var s = o && o.suivante;
     if (!s || !s.nom || !(s.exercices || []).length || s.dejaFaite || o.debutant !== true || o.sansCoach) return null;
     var M = racine.THModele, faits = o.faits || [], notes = o.notes || [];
-    var reviennent = s.exercices.filter(function (e, i) {
-      return faits.indexOf(e.slug) >= 0 && s.exercices.findIndex(function (x) { return x.nom === e.nom; }) === i;
-    });
+    var reviennent = s.exercices.filter(function (e) { return faits.indexOf(e.slug) >= 0; })
+      .filter(function (e, i, l) { return l.findIndex(function (x) { return x.nom === e.nom; }) === i; });
     if (!reviennent.length) {
       var neufs = s.exercices.filter(function (e) { return e.neuf; }).length, compte = M.enLettres(neufs);
       return 'Prochaine séance : ' + s.nom + '.' + (neufs ? ' ' + compte.charAt(0).toUpperCase() + compte.slice(1) + (neufs > 1 ? ' exercices nouveaux.' : ' exercice nouveau.') : '');

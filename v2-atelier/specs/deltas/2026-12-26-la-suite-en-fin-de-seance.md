@@ -16,13 +16,13 @@ Un débutant qui vient de finir une des premières séances de son programme. Il
 
 ## Quand
 
-- Débutant, coach actif, et une séance d'après qui n'a encore jamais été faite. La phrase se tait donc d'elle-même quand chaque séance du programme a été faite une fois.
+- Débutant, coach actif, historique du compte lu en entier (sinon un exercice déjà fait passerait pour nouveau), et une séance d'après qui n'a encore jamais été faite. La phrase se tait donc d'elle-même quand chaque séance du programme a été faite une fois.
 - La séance d'après est celle de l'accueil (`laSeanceDAujourdhui`) : une seule source.
 - Jamais sur un partage, jamais en « Juste un carnet ».
 
 ## Ce que ça ne dit pas
 
-- Rien sur ce qui a été sauté ou remplacé : seul un exercice avec au moins une série validée est nommé.
+- Rien sur ce qui a été sauté ou remplacé : seul un exercice avec au moins une série de travail validée est nommé (ni un échauffement seul, ni 0 rep).
 - Rien sur ce que la personne « sait » faire : l'app ne le sait pas. Aucun jour promis, aucun « bravo ».
 
 ## Placement

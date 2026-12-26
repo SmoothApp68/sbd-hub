@@ -6,16 +6,17 @@ permissions: { contents: read }
 env:
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
   TZ: Europe/Paris
+  BANC_HORLOGE: '2026-12-16T10:00:00'
 jobs:
   sonde:
     strategy: { fail-fast: false, matrix: { m: [1, 2, 3, 4, 5, 6] } }
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/preparer-banc
       - shell: bash
         run: |
-          for c in "4 25 1" "8 14 1" "10 10 1500"; do
-            echo "SONDE [$c]"; BANC_SANS_VERROU=1 timeout 230 node tests/banc/sonde.js $c 2>&1 | cut -c1-3500 | tail -25
-          done
+          (node tests/banc/tout.js --sans-npm-test --sans-seance --bilan autres > /tmp/tout.txt 2>&1; echo fini >> /tmp/tout.txt) &
+          BANC_SANS_VERROU=1 timeout 700 node tests/banc/sonde.js 620 1 2>&1 | cut -c1-3000
+          echo TOUT; sed -n '/══ TOUT/,$p' /tmp/tout.txt | head -60

@@ -180,7 +180,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
   const app = src('app.js');
   const corps = (nom) => { const i = app.indexOf('function ' + nom + '('); return app.slice(i, app.indexOf('\n  }\n', i)); };
   test('chaque feuille accepte `pre`, et le pré-rempli est signalé par la phrase fixe', () => {
-    ['ouvrirPrioritesProfil(pre)', 'ouvrirRythmeProfil(cle, pre)', 'ouvrirChoixProfil(cle, pre)', 'ouvrirReponseProfil(cle, pre)', 'ouvrirRaidesProfil(pre)',
+    ['ouvrirPrioritesProfil(pre)', 'ouvrirRythmeProfil(cle, pre)', 'ouvrirChoixProfil(cle, pre)', 'ouvrirReponseProfil(cle, pre)', 'ouvrirRaidesProfil(pre, apres)',
       'ouvrirEcartesProfil(pre)', 'ouvrirFeuilleObjectif(slug, apres)'].forEach((s) => expect(app).toContain('function ' + s));
     ['ouvrirPrioritesProfil', 'ouvrirRythmeProfil', 'ouvrirChoixProfil', 'ouvrirRaidesProfil', 'ouvrirEcartesProfil']
       .forEach((n) => expect(corps(n)).toMatch(/Parler\.PHRASE_PRE/));

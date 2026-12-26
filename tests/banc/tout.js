@@ -82,6 +82,7 @@ if (require.main === module) (async () => {
     // 24/12/2026 — les essais guidés : la première séance d'un débutant, jouée au doigt jusqu'à la charge trouvée, et la barre vide trop lourde
     lancer('banc des essais guidés', [path.join(__dirname, 'essais-guides.js')]),
     lancer('banc de la séance proposée', [path.join(__dirname, 'seance-proposee.js')]),
+    lancer('banc des étirements', [path.join(__dirname, 'etirements.js')]),
     lancer('banc de la fiche des machines', [path.join(__dirname, 'fiche-machines.js')]),
     // 215 / 225 — deux bancs écrits puis jamais joués : feuilles (un seul « Fermer », la barre des disques) et activités ; les captures vont hors du dépôt
     lancer('banc des feuilles (215)', [path.join(__dirname, 'feuilles-215.js')]),
@@ -105,7 +106,8 @@ if (require.main === module) (async () => {
     // CI-1 : un banc en échec nomme ce qui échoue (le test, le contrôle), pas seulement ses dernières lignes — sans quoi un échec
     // vert au rejeu (types H et I de l'étude du 16/11/2026) ne se range dans aucune cause. 20 lignes au plus par banc.
     r.filter((x) => x.code !== 0 && x.nom.indexOf('banc de vitesse') !== 0).forEach((x) => {
-      const l = x.texte.split('\n').filter((t) => /❌|✕|^FAIL |^\s+●.*›|\[exception\]/.test(t)).slice(0, 20);
+      const l = x.texte.split('\n').filter((t, i, tout) => /❌|✕|^FAIL |^\s+●.*›|\[exception\]/.test(t) ||
+        [tout[i - 1], tout[i - 2]].some((avant) => /\[exception\]/.test(avant || ''))).slice(0, 20);   // les deux lignes d'après une exception disent quel clic s'est bloqué
       if (l.length) { console.log('\n   ' + x.nom + ' — ce qui échoue :'); l.forEach((t) => console.log('        ' + t.trim())); }
     });
     console.log('\n   ' + Math.round((Date.now() - debut) / 1000) + ' s au total');

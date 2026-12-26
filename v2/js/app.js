@@ -55,6 +55,7 @@
   // 99 — la semaine qui déraille (MOTEUR §9.24) : la règle dans `deraille.js` ; d'ici, son entrée et ses gestes.
   var Deraille = racine.THDeraille;
   var FichesMachines = racine.THFichesMachines;   // 25/12/2026 — régler une machine, la charger, s'y installer : les textes, et où en est la fiche
+  var Etirements = racine.THEtirements;   // 26/12/2026 — « Tu t'étires » : ce que l'app sait montrer, la liste du jour, le chrono des deux côtés
   var SeanceProposee = racine.THSeanceProposee;   // 25/12/2026 — « Le coach te propose une séance » : les zones, le conseil et les mots
   var Point = racine.THPoint;         // 25/12/2026 — le point des 8 semaines : ce qui avance, et au plus un changement
   var JournalSeances = racine.THJournalSeances;   // 26/12/2026 — ce que les « oui » ont changé aux séances, et comment on le rend
@@ -248,7 +249,7 @@
     // 23/12/2026 — LES ÉCRANS EN COURS : ce que la personne avait ouvert, tapé, choisi ou photographié. L'aperçu d'un import
     // Hevy survivait : le compte suivant le voyait, et pouvait l'importer chez lui. La feuille ouverte se ferme SANS sa suite
     // (`apresVoile` redessinerait un écran dont les données viennent de partir).
-    apresVoile = null; quitterLeGeste(); lacherLaMedaille(); fermerVoile(); feuille = null; feuilleProfil = null;
+    apresVoile = null; quitterLeGeste(); lacherLaMedaille(); lacherLesEtirements(); fermerVoile(); feuille = null; feuilleProfil = null;
     fichierPret = null; etatExport = '';   // l'export préparé contient tout le compte qui part
     importHevy = null; importDuQuestionnaire = null; chargesDeDepartDuQuestionnaire = []; memoMinutesIsolations = null;
     construit = null; retrouver = null; enRoutine = null; propose = null; duplication = null; renommage = null; brouillonLocal = null;
@@ -8020,10 +8021,145 @@
       suivante: suivante ? { nom: suivante.routine.nom, surClic: function () { fermerVoile(); demarrerRoutineParId(suivante.routine.id); } } : null,
       surCoach: propositionPossible() ? ouvrirSeanceProposee : null,
       surChoisir: partir([]),
-      surNoter: partir([{ geste: 'coach_tait' }])
+      surNoter: partir([{ geste: 'coach_tait' }]),
+      etirer: porteDesEtirements()
     });
     // Fermée, la séance proposée s'oublie : rien n'était écrit.
     ouvrirVoile($('feuille-seance'), function () { propose = null; if (enRoutine && enRoutine.coach) enRoutine = null; });
+  }
+
+  // ══ « TU T'ÉTIRES » (26/12/2026, delta 2026-12-26-tu-t-etires.md ; maquette validée par Aurélien) ══
+  //
+  // La liste (`composer`), puis une séance ordinaire : mêmes brouillon et file, rien ne se perd si on est interrompu. Le guide se pose par-dessus et valide une série quand
+  // les deux côtés ont été tenus. Il sert aussi aux étirements du bloc « Mobilité » en fin de séance.
+  var etirer = null;   // la liste ouverte : { retires: { slug: true }, ouvert: slug | null }
+  var guide = null;    // le guide ouvert : { id (de la série), passes: { id: true }, depart (ms) | null, tic (ms), vu (étape dessinée) }
+  var minuteurGuide = null;
+  function etirementsDuJour() {
+    var index = catalogueIndexe(), ecartes = Profil.ecartesDe(profil);
+    return Etirements.composer({ zones: Moteur.zonesRaidesConnues(profil && profil.zones_raides), faites: faits.minutesDeMobiliteParZone(corpus(), jourDuJour()),
+      possible: function (s) { return !!index[s] && index[s].actif !== false && ecartes.indexOf(s) < 0; } });
+  }
+  function porteDesEtirements() {
+    var l = etirementsDuJour();
+    if (!l.length) return null;
+    var nb = Modele.enLettres(l.length);
+    return { titre: Etirements.MOTS.porte + Etirements.minutesDe(l) + ' min', sous: nb.charAt(0).toUpperCase() + nb.slice(1) + ' ' + Modele.pluriel(l.length, 'étirement') + Etirements.MOTS.sousPorte,
+      surClic: function () { ouvrirLesEtirements(); } };
+  }
+  function ouvrirLesEtirements(retires) {
+    etirer = { retires: retires || {}, ouvert: null };
+    dessinerLesEtirements();
+    ouvrirVoile($('feuille-seance'), lacherLesEtirements);
+  }
+  function dessinerLesEtirements() {
+    var M = Etirements.MOTS, e = etirer, zones = Moteur.zonesRaidesConnues(profil && profil.zones_raides) || [];
+    var nommer = function (l) { return Modele.enumerer(l.map(function (z) { return Moteur.MOBILITE_ZONES[z].libelle.toLowerCase(); })); };
+    var lignes = etirementsDuJour().filter(function (l) { return !e.retires[l.slug]; }), sans = Etirements.zonesSansImage(zones);
+    Rendu.rendreLesEtirements($('feuille-contenu'), {
+      titre: M.titre,
+      intro: (lignes.length ? lignes.length + ' ' + Modele.pluriel(lignes.length, 'étirement') + ', environ ' + Etirements.minutesDe(lignes) + ' min. ' : '') + M.quand,
+      sansImage: sans.length ? M.sansImage + nommer(sans) + '.' : null,
+      raides: { texte: zones.length ? M.raides + nommer(zones) : M.demande, surClic: function () { ouvrirRaidesProfil(null, function () { ouvrirLesEtirements(e.retires); }); } },
+      lignes: lignes.map(function (l) {
+        return { nom: Etirements.guideDe(l.slug).nom, dose: Etirements.dose(l.slug, l.passages) + (l.raide ? ' \u00b7 zone raide' : ''), image: FichesMachines.imageDe(l.slug), ouvert: e.ouvert === l.slug,
+          surOuvrir: function () { e.ouvert = e.ouvert === l.slug ? null : l.slug; dessinerLesEtirements(); },
+          surRetirer: function () { e.retires[l.slug] = true; e.ouvert = null; dessinerLesEtirements(); } };
+      }),
+      surRemettre: Object.keys(e.retires).length ? function () { e.retires = {}; dessinerLesEtirements(); } : null,
+      surCommencer: lignes.length ? function () { fermerVoile(); commencerLesEtirements(lignes); } : null,
+      surRetour: function () { fermerVoile(); ouvrirSeanceLibre(); }
+    });
+  }
+  function commencerLesEtirements(lignes) {
+    return avantDeCommencer(async function () {
+      await creerSeance(Etirements.structure(lignes), null, [{ geste: 'etirements' }]);
+      if (seance && Seance.estDesEtirements(seance) && !voileOuvert) ouvrirLeGuide(null);
+    });
+  }
+  // `id` : la série touchée dans la séance ; `null` : la première qui reste.
+  function ouvrirLeGuide(id) {
+    var passes = {}, l = Etirements.passagesDe(seance), p = l.filter(function (x) { return x.id === id && !x.fait; })[0] || Etirements.suivant(l, null, passes);
+    if (!p) return;
+    guide = { id: p.id, passes: passes, depart: null, tic: 0, vu: null };
+    dessinerLeGuide();
+    $('feuille-seance').classList.add('voile-page');
+    ouvrirVoile($('feuille-seance'), lacherLesEtirements);   // fermé par la croix ou le retour du téléphone : la séance reste, rien n'est compté pour le côté en cours
+  }
+  // LA SEULE façon de lâcher la liste et le guide : à la fermeture de la feuille, et quand le compte s'en va (`oublierLaMemoireDuCompte` ferme sans suite).
+  function lacherLesEtirements() {
+    etirer = null; guide = null; arreterMinuteurGuide();
+    $('btn-fermer-feuille').hidden = false;
+  }
+  function arreterMinuteurGuide() { if (minuteurGuide) { clearTimeout(minuteurGuide); minuteurGuide = null; } }
+  function vueDuGuide() {
+    var l = Etirements.passagesDe(seance), rang = l.map(function (x) { return x.id; }).indexOf(guide.id);
+    return rang < 0 ? null : { passages: l, rang: rang, slug: l[rang].slug, fiche: Etirements.guideDe(l[rang].slug), image: FichesMachines.imageDe(l[rang].slug) };
+  }
+  function dessinerLeGuide() {
+    var v = vueDuGuide(), g = guide, M = Etirements.MOTS;
+    if (!v) return fermerVoile();   // la série a quitté la séance
+    var m = g.depart === null ? null : Etirements.moment(Date.now() - g.depart, v.slug);
+    $('btn-fermer-feuille').hidden = m !== null;
+    if (m === null) {
+      g.vu = null;
+      return Rendu.rendreEtirementAvant($('feuille-contenu'), { nom: v.fiche.nom, rang: (v.rang + 1) + ' sur ' + v.passages.length, image: v.image,
+        consigne: v.fiche.consigne + ' ' + Moteur.MOBILITE_CONSIGNE, cote: v.fiche.cotes[0], lancer: M.lancer, surLancer: lancerLeGuide,
+        surPasser: function () { g.passes[g.id] = true; suiteDuGuide().catch(direLEchecDuGuide); } });
+    }
+    var suivant = Etirements.suivant(v.passages, g.id, g.passes), etape = m.etape + m.cote;
+    var vue = { nom: v.fiche.nom, image: v.image, titre: m.etape === 'place' ? M.place : v.fiche.cotes[m.cote], reste: m.reste, part: m.part,
+      ensuite: suivant ? 'Ensuite : ' + (suivant.slug === v.slug ? M.encore : Etirements.guideDe(suivant.slug).nom) : M.dernier,
+      change: m.etape === 'change' ? { mot: M.change, cote: v.fiche.cotes[1] } : null, surArreter: function () { g.depart = null; arreterMinuteurGuide(); dessinerLeGuide(); } };
+    if (g.vu === etape) return Rendu.majEtirement($('feuille-contenu'), vue);
+    g.vu = etape;
+    return Rendu.rendreEtirementPendant($('feuille-contenu'), vue);
+  }
+  function lancerLeGuide() {
+    reveillerAudio();   // le geste de la personne autorise la cloche
+    guide.depart = guide.tic = Date.now();
+    arreterMinuteurGuide();
+    battreLeGuide();
+  }
+  function battreLeGuide() {
+    minuteurGuide = null;
+    if (!guide || guide.depart === null) return;
+    var maintenant = Date.now(), v = vueDuGuide(), avant = guide.vu;
+    if (!v) return fermerVoile();   // la série a quitté la séance, ou la séance n'est plus là
+    guide.depart = Etirements.departApres(guide.depart, guide.tic, maintenant);
+    guide.tic = maintenant;
+    if (Etirements.moment(maintenant - guide.depart, v.slug).etape === 'fini') { signalerEcheance(); tenirLesDeuxCotes().catch(direLEchecDuGuide); return; }
+    dessinerLeGuide();
+    if (guide && guide.vu !== avant && guide.vu === 'change1') signalerEcheance();
+    if (guide) minuteurGuide = setTimeout(battreLeGuide, 200);
+  }
+  function direLEchecDuGuide(e) { console.warn('Étirement non écrit :', texteErreur(e)); }
+  // Les deux côtés tenus : la série s'écrit et se valide par le chemin de toutes les séries, puis le suivant se montre.
+  async function tenirLesDeuxCotes() {
+    var id = guide.id, ou = null;
+    guide.depart = null;
+    seance.exercices.forEach(function (e, i) { e.series.forEach(function (q, j) { if (q.id === id) ou = { i: i, j: j, slug: e.exercise_slug }; }); });
+    if (!ou) return fermerVoile();
+    seance = Seance.modifierSerie(seance, ou.i, ou.j, { duree: Moteur.dureeDeMobilite(ou.slug) });
+    await validerSerie(ou.i, ou.j, { sansQuestion: true });
+    if (guide && !Etirements.passagesDe(seance).some(function (x) { return x.id === id && x.fait; })) return fermerVoile();   // rien n'a été écrit (l'autre fenêtre a la main) : on ne fait pas comme si
+    await suiteDuGuide();
+  }
+  async function suiteDuGuide() {
+    if (!guide || !seance) return;
+    var p = Etirements.suivant(Etirements.passagesDe(seance), guide.id, guide.passes);
+    if (p) { guide.id = p.id; guide.depart = null; return dessinerLeGuide(); }
+    fermerVoile();
+    // Une séance née de « Tu t'étires » et où rien n'a été ajouté se termine d'elle-même ; ailleurs, on revient à la séance.
+    if (enEdition() || !Seance.estDesEtirements(seance) || !seance.exercices.every(function (e) { return Etirements.montre(e.exercise_slug); })) return;
+    var faitsDuJour = seance.exercices.map(function (e) { return { slug: e.exercise_slug, n: e.series.filter(function (q) { return !!q.validee_a; }).length }; }).filter(function (x) { return x.n > 0; });
+    if (faitsDuJour.length) await terminerSeance(null, null, { sansRecap: true }); else await abandonnerSeance();
+    if (seance || questionnaire) return;   // l'autre fenêtre a la main (rien n'a été terminé ici), ou la question qui manquait à l'inscription tient déjà l'écran
+    var prochaine = faitsDuJour.length && !Deraille.seanceFaiteLe(faits.seancesDEntrainement(corpus()), jourDuJour()) ? laSeanceDAujourdhui() : null;
+    Rendu.rendreEtirementsFinis($('feuille-contenu'), { titre: faitsDuJour.length ? 'Terminé' : Etirements.MOTS.titre,
+      lignes: faitsDuJour.map(function (x) { return { nom: Etirements.guideDe(x.slug).nom, dose: Etirements.dose(x.slug, x.n) }; }),
+      phrase: faitsDuJour.length ? Etirements.MOTS.note + (prochaine ? ' ' + prochaine.routine.nom + ' reste ta prochaine séance.' : '') : Etirements.MOTS.rien });
+    ouvrirVoile($('feuille-seance'));
   }
 
   // ══ « LE COACH TE PROPOSE UNE SÉANCE » (25/12/2026, delta 2026-12-25-seance-proposee.md ; maquette validée par Aurélien) ══
@@ -10583,6 +10719,7 @@
     if (!tenuePossible(iExo)) return null;
     var serie = seance.exercices[iExo].series[iSerie];
     if (!serie || partEnBase(serie)) return null;                 // une série déjà validée n'a plus besoin de chrono
+    if (Etirements.montre(seance.exercices[iExo].exercise_slug)) return { guide: Etirements.MOTS.lancer };
     var actif = !!tenue && tenue.iExo === iExo && tenue.iSerie === iSerie;
     var cible = actif ? tenue.cible : fantomeDe(iExo, iSerie).duree_s;
     return { actif: actif, secondes: actif ? secondesDeTenue() : 0, cible: cible > 0 ? cible : null };
@@ -16042,6 +16179,7 @@
       // 233 — le chrono de tenue : `tenueDe` dit si la série en a un (et où il en est) ; les trois gestes sont ci-dessus.
       tenueDe: tenueDe,
       surTenueDemarrer: demarrerTenue,
+      surEtirer: function (iExo, iSerie) { ouvrirLeGuide(seance.exercices[iExo].series[iSerie].id); },
       surTenueStop: function () { arreterTenue().catch(function (e) { console.warn('Tenue non écrite :', texteErreur(e)); }); },
       surTenueAnnuler: annulerTenue,
       // 185 — la question de vraisemblance, sous la série : lue ici, répondue par `repondreQuestionDeSaisie`.
@@ -27117,7 +27255,8 @@
   // 194-1 — « Zones raides » : la même feuille à puces ; « Aucune » écrit la liste vide (une réponse). Valider remet à zéro les « Non merci »
   // du bloc de mobilité (le retrouver ici, MOTEUR §9.31).
   // `pre` (Parler au coach) : `{ cle }` — cochée dans le BROUILLON, rien n'est écrit avant « Valider ».
-  function ouvrirRaidesProfil(pre) {
+  // `apres` : d'où l'on vient (la liste des étirements), rouvert à la fermeture, la réponse déjà écrite.
+  function ouvrirRaidesProfil(pre, apres) {
     var liste = Profil.zonesRaidesValides(profil && profil.zones_raides);
     var repondu = liste !== null;
     liste = liste || [];
@@ -27134,15 +27273,16 @@
         surBasculer: function (c) { liste = Profil.basculerZoneRaide(liste, c); repondu = true; redessiner(); },
         surAucune: function () { liste = []; repondu = true; redessiner(); },
         surValider: function () {
+          if (repondu) {
+            ecrireRefusChauffes(Plan.accepterChauffes(lireRefusChauffes(), Moteur.MOBILITE_REFUS_CLE));
+            ecrireReponse({ zones_raides: liste });
+          }
           fermerVoile();
-          if (!repondu) return;
-          ecrireRefusChauffes(Plan.accepterChauffes(lireRefusChauffes(), Moteur.MOBILITE_REFUS_CLE));
-          ecrireReponse({ zones_raides: liste });
         },
         surAnnuler: fermerVoile
       });
     };
-    ouvrirFeuilleProfil();
+    ouvrirFeuilleProfil(apres);
   }
 
   // 108 (MOTEUR §10 bis, ECRAN-PROFIL §2.4 quinquies) — « MA SALLE » : une feuille, un brouillon ; rien ne s'écrit

@@ -23,3 +23,6 @@ Ancien et nouveau code d'`app.js` sur les mêmes 6 000 suites de 9 gestes tirée
 
 ## Un défaut corrigé en passant
 La page du sport disait « Séries de jambes par semaine 19 → 19 » quand seules les reps avaient baissé : la ligne ne se dit plus que si le nombre change.
+
+## Limite connue
+Au « oui », `reporter` écrit les trois cartes telles qu'elles étaient à l'ouverture de la feuille, avec le changement. Une réponse sur les tractions arrivée d'un autre appareil pendant que la feuille est ouverte serait remplacée.

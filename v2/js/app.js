@@ -2356,10 +2356,10 @@
   // M21 — « Parler au coach » aussi (S'entraîner et Programme) : caché sans la ligne, il manquait au tout premier lancement.
   // 25/12/2026 — « Juste un carnet » appris de la ligne (nouvel appareil, choix fait ailleurs) : Programme retire ou remet ce que le coach y propose.
   // Même jour, « Ta priorité » : sa ligne aussi se lit dans la ligne de profil, et sa page l'attend.
-  var programmeMuet = null, programmePriorite = false;   // ce que Programme a lu à son dernier affichage
+  var programmeMuet = null, programmePriorite = false, programmeSuivi = null;   // ce que Programme a lu à son dernier affichage
   function accueilSuitLeProfil() {
     rendreBoutonParler();
-    if (ecranCourant === 'saisie' && (programmeMuet !== Moteur.coachSeTait(profil && profil.intention) || programmePriorite !== prioriteMontree())) rendreSaisie();
+    if (ecranCourant === 'saisie' && (programmeMuet !== Moteur.coachSeTait(profil && profil.intention) || programmePriorite !== prioriteMontree() || programmeSuivi !== dossierSuiviMontre())) rendreSaisie();
     if (ecranCourant === 'priorite') rendrePrioriteRoute();
     if (ecranCourant !== 'liste') return;
     rendreProchaineSeance();
@@ -2379,26 +2379,35 @@
   var faitEquilibre = null;          // { texte, surAnnuler } : la dernière proposition acceptée, jusqu'au prochain rendu
   var memoEquilibres = null;         // { cle, analyse }
 
-  // Les routines du PROGRAMME : le dossier du programme construit par le coach (`programme_construit_dossier`), sinon le
-  // dossier de la routine de la dernière séance, sinon toutes les routines visibles. `coach` : le programme vient du coach.
+  // 26/12/2026 — LE DOSSIER QUE LE COACH SUIT (`Routines.dossierSuivi` décide ; ici, les choix de la personne). Une seule réponse, pour l'accueil et pour le coach.
+  function dossierSuivi() {
+    var p = profil || {}, rep = reponsesDesCartes()[Routines.CARTE_DU_DOSSIER];
+    var choix = [{ dossier: Profil.dossierDuProgrammeValide(p.programme_construit_dossier), quand: p.programme_construit_le }]
+      .concat((local.blocs || []).map(function (b) { return b && { dossier: b.dossier, quand: b.created_at }; }), rep ? [rep] : []);
+    return Routines.dossierSuivi({ routines: routines, seances: local.seances, choix: choix, maintenant: new Date(), muet: Moteur.coachSeTait(p.intention) });
+  }
+  // La question encore ouverte, `null` sinon : les propositions sur le programme attendent la réponse.
+  function questionDuDossier() {
+    return !profil || premiereLecture() || !niveauSeancesCompletes || etatRoutines.code !== 'ok' ? null : dossierSuivi().question;
+  }
+  // `autre` : le dossier laissé, `null` depuis le menu. `quand` date le choix à l'instant ; `r` et `le` : la forme des autres cartes.
+  function choixDuDossier(dossier, autre) { return { r: 'oui', le: jourDuJour(), quand: new Date().toISOString(), dossier: dossier, autre: autre }; }
+  function choisirLeDossier(dossier, autre) { return noterLaReponse(Routines.CARTE_DU_DOSSIER, choixDuDossier(dossier, autre), true, Routines.noteDuDossier(dossier)); }
+  function suivreLeDossierDuMenu(dossier) {
+    choisirLeDossier(dossier, null);
+    rendreSaisie();
+  }
+  // Ce que Programme montre à côté d'un nom : le dossier suivi, seulement quand il y en a plusieurs ; rien en « Juste un carnet ».
+  function dossierSuiviMontre() {
+    if (!profil || Moteur.coachSeTait(profil.intention)) return null;
+    var noms = {};
+    Routines.enService(routines).forEach(function (r) { var d = Routines.dossierPropre(r.dossier); if (d !== null) noms[d] = true; });
+    return Object.keys(noms).length > 1 ? dossierSuivi().dossier : null;
+  }
+  // Les routines du PROGRAMME : celles du dossier suivi, sinon toutes les routines visibles. `coach` : le programme vient du coach.
   function routinesDuProgramme() {
-    var visibles = Routines.enService(routines);
-    var p = profil || {};
-    var dossierCoach = Profil.dossierDuProgrammeValide(p.programme_construit_dossier);
-    if (dossierCoach) {
-      var rc = visibles.filter(function (r) { return Routines.dossierPropre(r.dossier) === dossierCoach; });
-      if (rc.length) return { routines: rc, coach: true };
-    }
-    var derniere = null, parId = {};
-    visibles.forEach(function (r) { parId[r.id] = r; });
-    (local.seances || []).forEach(function (s) {
-      if (s && s.routine_id && parId[s.routine_id] && s.debut && (!derniere || s.debut > derniere.debut)) derniere = s;
-    });
-    if (derniere) {
-      var d = Routines.dossierPropre(parId[derniere.routine_id].dossier);
-      return { routines: visibles.filter(function (r) { return Routines.dossierPropre(r.dossier) === d; }), coach: false };
-    }
-    return { routines: visibles, coach: false };
+    var s = dossierSuivi(), construit = Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier);
+    return s.routines ? { routines: s.routines, coach: s.dossier !== null && s.dossier === construit } : { routines: Routines.enService(routines), coach: false };
   }
 
   function reponsesDesCartes() {
@@ -2472,11 +2481,13 @@
   // réponses, jour…) par sa valeur, et le profil entier, que lisent les deux calculs à la demande (`volume`, `refait`). Un champ ajouté à
   // l'entrée entre dans la clé sans qu'on y pense.
   function equilibres() {
-    var entree = entreeDesEquilibres();
-    var cle = [faits.cleDuJeu(corpus()), JSON.stringify(Object.assign({}, entree, { seances: null, series: null, catalogue: null })),
+    var entree = entreeDesEquilibres(), question = questionDuDossier();
+    var cle = [JSON.stringify(question), faits.cleDuJeu(corpus()), JSON.stringify(Object.assign({}, entree, { seances: null, series: null, catalogue: null })),
                JSON.stringify(profil), etatRoutines.code].join('|');
     if (memoEquilibres && memoEquilibres.cle === cle) return memoEquilibres.analyse;
     var analyse = Equilibres.analyser(entree);
+    // Tant que le coach demande quel dossier suivre, il ne propose rien sur l'un des deux.
+    if (analyse && question) analyse = Object.assign({}, analyse, { cartes: [] });
     memoEquilibres = { cle: cle, analyse: analyse };
     return analyse;
   }
@@ -3121,6 +3132,16 @@
         surPlusTard: function () { programmeRepondu(); repeindreLesEquilibres(); }
       });
     }
+    // 26/12/2026 — quel dossier le coach suit : avant toute proposition sur le programme.
+    var dossiers = questionDuDossier();
+    if (dossiers) {
+      var mots = Routines.carteDuDossier(dossiers);
+      return Rendu.rendreCoachDeLAccueil(noeud, {
+        accueil: { tete: 'Le coach te demande', fait: mots.fait, detail: [], autres: 0, precision: mots.note,
+          carte: { cle: Routines.CARTE_DU_DOSSIER, egales: true, sansRefus: true, propositions: [{ type: 'dossier:autre', libelle: dossiers.autre }, { type: 'dossier:suivi', libelle: dossiers.dossier }] } },
+        surProposition: function (carte, p) { if (p.type === 'dossier:autre') choisirLeDossier(dossiers.autre, dossiers.dossier); else choisirLeDossier(dossiers.dossier, dossiers.autre); }
+      });
+    }
     // 25/12/2026 — le point des 8 semaines, seulement quand il y a UN changement à proposer.
     var point = pointAMontrerSurLAccueil();
     if (point) {
@@ -3524,7 +3545,13 @@
     if (Object.keys(champs).length) ecrireProfil(champs);
   }
 
-  function seriesDuMuscle(zone) { return Priorite.seriesDuMuscle(routinesDuProgramme().routines, zone, catalogueIndexe()); }
+  // Une priorité en cours reste attachée à ses séances : le dossier de celles qu'elle a changées, même si le coach en suit un autre depuis.
+  function routinesDuMuscle(zone) {
+    var service = Routines.enService(routines), ops = (musclesEnCours()[zone] || {}).ops || [];
+    var sienne = service.filter(function (r) { return ops.some(function (o) { return o.r === r.id; }); })[0];
+    return sienne ? service.filter(function (r) { return Routines.dossierPropre(r.dossier) === Routines.dossierPropre(sienne.dossier); }) : routinesDuProgramme().routines;
+  }
+  function seriesDuMuscle(zone) { return Priorite.seriesDuMuscle(routinesDuMuscle(zone), zone, catalogueIndexe()); }
   // Les séances faites depuis `le` qui portent un exercice dont ce muscle est le principal.
   function seancesDuMuscle(zone, le) { return joursDuMuscle(zone, le).length; }
   function joursDuMuscle(zone, le) {
@@ -3629,7 +3656,7 @@
   function compteDuMuscle(zone, bornes) {
     var index = catalogueIndexe(), muscles = Semaine.ZONES.filter(function (z) { return z.cle === zone; })[0].muscles;
     var p = Point.relire({ bornes: bornes, seche: Profil.phaseDe(profil) === 'seche', propose: false, cartes: reponsesDesCartes(),
-      exercices: exercicesDuPoint(routinesDuProgramme().routines, corpus(), bornes).filter(function (x) { return (index[x.slug].muscles_primaires || []).some(function (m) { return muscles.indexOf(m) >= 0; }); }) });
+      exercices: exercicesDuPoint(routinesDuMuscle(zone), corpus(), bornes).filter(function (x) { return (index[x.slug].muscles_primaires || []).some(function (m) { return muscles.indexOf(m) >= 0; }); }) });
     return p ? Point.compte(p) : null;
   }
   // Trois jours sur l'accueil, comme le point du programme ; ensuite, sur la page « Ta priorité ».
@@ -3687,7 +3714,7 @@
     return memoPoint.vaut;
   }
   function calculerLePoint(jour) {
-    if (Moteur.coachSeTait(profil.intention) || Profil.estDebutant(profil) || prioriteMontree()) return null;
+    if (Moteur.coachSeTait(profil.intention) || Profil.estDebutant(profil) || prioriteMontree() || questionDuDossier()) return null;
     var rts = routinesDuProgramme().routines;
     if (!rts.length) return null;
     var dossier = Routines.dossierPropre(rts[0].dossier);
@@ -19217,7 +19244,7 @@
 
   // 27/11/2026 (MOTEUR §9.24, §9.18) — UNE SEULE NOTION, « LA SÉANCE D'AUJOURD'HUI » : la routine que le planning décalé place aujourd'hui
   // (« Jambes aujourd'hui · la suite se décale », `Deraille.routineDuJour`), sinon la routine qui suit la dernière faite
-  // (`Routines.routineSuivante` ; sans séance faite, la première du programme, `dossiersOrdonnes`). Rend `{ routine, derniere }` ou null. Lue par « Prochaine séance » ; « Démarrer » et « J'ai peu de temps »
+  // dans le dossier que le coach suit (`Routines.routineSuivante`, `dossierSuivi` ; sans séance faite, sa première). Rend `{ routine, derniere }` ou null. Lue par « Prochaine séance » ; « Démarrer » et « J'ai peu de temps »
   // reçoivent son identifiant. Le coach se tait en « Juste un carnet » : aucun planning n'est lu.
   // Le widget la lit aussi pour les jours qui viennent : `laSeanceDuJour(date)` est la même règle, `laSeanceDAujourdhui` l'applique à maintenant.
   function laSeanceDAujourdhui() { return laSeanceDuJour(new Date()); }
@@ -19231,17 +19258,13 @@
       var r = id ? routines.filter(function (x) { return x.id === id; })[0] : null;
       if (r) return { routine: r, derniere: null };
     }
-    return Routines.routineSuivante(routines, faites, dossiersOrdonnes());
+    var suivi = dossierSuivi();
+    return Routines.routineSuivante(suivi.choisi ? suivi.routines : routines, faites, [suivi.dossier]);
   }
   // M57 — une question de la semaine encore ouverte : ce qu'elle met en avant aujourd'hui (jamais un autre jour, ni une fois la séance du jour commencée).
   function routineDeLaQuestion(jour) {
     if (jour !== jourDuJour() || Deraille.seanceFaiteLe(local.seances, jour)) return null;
     return Deraille.routineProposee(Deraille.semaineQuiDeraille(entreeDeLaSemaine(jour)));
-  }
-  // Les dossiers dont l'ordre est voulu : celui que le coach a construit, puis ceux d'un bloc en cours (`dossiersDeProgramme`).
-  function dossiersOrdonnes() {
-    var construit = Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier);
-    return (construit ? [construit] : []).concat(dossiersDeProgramme());
   }
 
   // 16/12/2026 — UNE SÉANCE RESTÉE OUVERTE (maquette « Fin d'une séance oubliée »). `Seance.finOubliee` décide (pure) ; ici on écrit les
@@ -19584,6 +19607,7 @@
     };
     programmeMuet = Moteur.coachSeTait(profil && profil.intention);
     programmePriorite = prioriteMontree();
+    programmeSuivi = dossierSuiviMontre();
     if (seance) return Rendu.rendreListeRoutines(cible, routines, lecture);
     // Liste vide : ses boutons y sont déjà, l'en-tête ne les répète pas.
     $('btn-ajouter-programme').hidden = !Routines.visibles(routines).length;
@@ -19597,6 +19621,7 @@
       // MOTEUR §9.22 (53-2) — le programme d'un dossier : le badge, la carte de fin de bloc.
       programme: programmeDuDossier,
       priorite: programmeMuet ? null : lignePrioriteDuDossier,
+      suivi: programmeSuivi,
       point: programmeMuet ? null : function (d) { return ligneDuPoint(d, false); },
       // 118 (audit du 16/10, 03 #5) — les dossiers d'un programme en cours : celui qui n'a plus de routine reste
       // montré (son badge, « Arrêter le programme »). En carnet, aucun : le badge s'y tait (I13).
@@ -19647,13 +19672,14 @@
   // 24/12/2026 (specs/deltas/2026-12-25-programme-un-seul-plus.md) — tout ce qui change UN dossier, dans son « \u22ef » : en faire un
   // programme (un dossier sans cycle), le format de la semaine (celui que le coach a construit ; la même ligne qu'au Profil), son nom.
   function ouvrirMenuDossier(dossier) {
-    var pr = programmeDuDossier(dossier), entrees = [];
+    var pr = programmeDuDossier(dossier), entrees = [], suivi = dossierSuiviMontre();
+    if (suivi !== null && suivi !== dossier && routinesDuDossier(dossier).length) entrees.push({ classe: 'suivre-dossier', libelle: 'Demander au coach de suivre ce dossier', surClic: function () { fermerVoile(); suivreLeDossierDuMenu(dossier); } });
     var format = dossier === Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier) ? ligneFormatDeSemaine() : null;
     if (pr && pr.creer) entrees.push({ classe: 'programme-creer', libelle: 'Faire de ce dossier un programme', surClic: function () { ouvrirProgramme(dossier, null); } });
     if (format) entrees.push({ classe: 'format-dossier', libelle: format.libelle, surClic: function () { fermerVoile(); format.surChoix(); } });
     if (blocEnMonteeDuDossier(dossier)) entrees.push({ classe: 'effort-dossier', libelle: 'Effort du bloc', surClic: function () { ouvrirEffortDuBloc(dossier); } });
     entrees.push({ classe: 'renommer-dossier', libelle: 'Renommer le dossier', surClic: function () { ouvrirRenommerDossier(dossier); } });
-    Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Dossier', sous: dossier, entrees: entrees, surAnnuler: fermerVoile });
+    Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Dossier', sous: dossier, note: suivi === dossier ? 'Le coach suit ce dossier.' : null, entrees: entrees, surAnnuler: fermerVoile });
     ouvrirVoile($('feuille-seance'));
   }
 
@@ -19714,8 +19740,10 @@
       return rendreFeuilleRenommer();
     }
     for (var k = 0; k < plan.blocs.length; k++) await poserBloc(plan.blocs[k]);
-    if (profil && profil.programme_construit_dossier === ancien) {
-      var champs = Profil.preparerChamps(profil, { programme_construit_dossier: plan.nouveau }, new Date());
+    var rep = reponsesDesCartes()[Routines.CARTE_DU_DOSSIER], repNeuve = Routines.reponseRenommee(rep, ancien, plan.nouveau);
+    if (profil && (profil.programme_construit_dossier === ancien || repNeuve !== rep)) {
+      var champs = profil.programme_construit_dossier === ancien ? Profil.preparerChamps(profil, { programme_construit_dossier: plan.nouveau }, new Date()) : {};
+      if (repNeuve !== rep) { champs.cartes_semaine = Object.assign({}, reponsesDesCartes()); champs.cartes_semaine[Routines.CARTE_DU_DOSSIER] = repNeuve; }
       if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
     }
     if (dossiersReplies[ancien]) {

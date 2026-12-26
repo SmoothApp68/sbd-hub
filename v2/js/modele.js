@@ -3603,6 +3603,8 @@
     return l.getUTCFullYear() + '-' + (l.getUTCMonth() < 9 ? '0' : '') + (l.getUTCMonth() + 1) + '-' + (l.getUTCDate() < 10 ? '0' : '') + l.getUTCDate();
   }
   // Le lundi qui SUIT (strictement) un jour civil : le lundi même renvoie le lundi d'après.
+  // Au-delà, un programme dont plus aucune séance ne se fait n'est plus « en cours » (24/12/2026, quatre semaines : une convention).
+  var JOURS_EN_COURS = 28;
   function lundiQuiSuit(jour) {
     var l = lundiDuJour(jour);
     if (!l) return null;
@@ -5097,7 +5099,7 @@
     estTravailPrevuAvecReculs: estTravailPrevuAvecReculs,
     serieLaPlusLourde: serieLaPlusLourde,
     estTravailOuEssai: estTravailOuEssai,
-    compteAuVolume: compteAuVolume, A_LA_PLACE: A_LA_PLACE, routineTenue: routineTenue,
+    compteAuVolume: compteAuVolume, A_LA_PLACE: A_LA_PLACE, routineTenue: routineTenue, JOURS_EN_COURS: JOURS_EN_COURS,
     estEssaiRate: estEssaiRate,
     estTest: estTest,
     estRecul: estRecul,

@@ -2864,6 +2864,7 @@
       nt.appendChild(el('p', 'reco-raison', a.note));
       carte.appendChild(nt);
     }
+    if (a.precision) carte.appendChild(el('p', 'pc-note', a.precision));   // 26/12/2026 — ce que le choix change, sans cadre : une phrase, pas une reco
     var actions = el('div', 'eq-actions');
     (c.propositions || []).forEach(function (p, i) {
       var bt = el('button', i === 0 || c.egales === true ? 'oui' : 'discret', p.court || p.libelle);
@@ -2872,11 +2873,13 @@
       bt.addEventListener('click', function () { v.surProposition(c, p); });
       actions.appendChild(bt);
     });
-    var pm = el('button', 'discret', c.libelleRefus || 'Pas maintenant');
-    pm.type = 'button';
-    pm.setAttribute('data-pas-maintenant', c.cle);
-    pm.addEventListener('click', function () { v.surPlusTard(c); });
-    actions.appendChild(pm);
+    if (c.sansRefus !== true) {
+      var pm = el('button', 'discret', c.libelleRefus || 'Pas maintenant');
+      pm.type = 'button';
+      pm.setAttribute('data-pas-maintenant', c.cle);
+      pm.addEventListener('click', function () { v.surPlusTard(c); });
+      actions.appendChild(pm);
+    }
     carte.appendChild(actions);
     cible.appendChild(carte);
     return cible;
@@ -10189,7 +10192,9 @@
     tete.setAttribute('aria-expanded', replie ? 'false' : 'true');
     tete.appendChild(el('span', 'dossier-nom',
       (replie ? '\u25b8 ' : '\u25be ') + (g.dossier === null ? 'Sans dossier' : g.dossier)));
-    if (!(pr && pr.badge)) tete.appendChild(el('span', 'dossier-compte num', String(g.routines.length)));
+    // 26/12/2026 — le dossier que le coach suit (`v.suivi`, donné seulement quand il y en a plusieurs).
+    var suivi = g.dossier !== null && v.suivi === g.dossier ? 'Suivi par le coach' : null, compte = pr && pr.badge ? null : String(g.routines.length);
+    if (suivi || compte) tete.appendChild(el('span', 'dossier-compte num', [suivi, compte].filter(Boolean).join(' \u00b7 ')));
     tete.addEventListener('click', function () { if (v.surReplier) v.surReplier(cle); });
     ligne.appendChild(tete);
     if (pr && pr.badge) {
@@ -11129,6 +11134,7 @@
     var t = el('div', 'feuille-t', vue.titre);
     if (vue.sous) t.appendChild(el('em', '', vue.sous));
     cible.appendChild(t);
+    if (vue.note) cible.appendChild(el('p', 'pc-note', vue.note));
     var menu = el('div', 'feuille-menu');
     vue.entrees.forEach(function (x) { entreeMenu(menu, x.libelle, { classe: x.classe, surClic: x.surClic }); });
     if (vue.surAnnuler) entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });

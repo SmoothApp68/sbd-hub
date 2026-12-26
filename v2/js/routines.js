@@ -1866,7 +1866,7 @@
   // routine faite. Le dossier en cours est celui de cette dernière routine (un dossier est une étiquette, sans ordre ni cycle :
   // l'ordre est celui de `visibles`, que la personne range) ; après la dernière du dossier, on reprend la première.
   // 23/12/2026 (revue des écrans, F10) — SANS SÉANCE FAITE d'une routine encore là, un PROGRAMME a un début : la première routine de son
-  // dossier. `dossiersOrdonnes` : le programme construit par le coach, puis celui dont un bloc est en cours (l'app les donne, le premier qui
+  // dossier. `dossiersOrdonnes` : le dossier que le coach suit (`dossierSuivi`) (l'app les donne, le premier qui
   // a une routine gagne). Sans programme, rien ne se déduit (des routines faites à la main n'ont pas d'ordre voulu) : `null`.
   // `seances` : `[{ routine_id, gestes, debut }]`, dans n'importe quel ordre.
   function routineSuivante(routines, seances, dossiersOrdonnes) {
@@ -1891,6 +1891,50 @@
     var i = groupe.indexOf(derniere);
     if (i < 0 || !groupe.length) return null;
     return { routine: groupe[(i + 1) % groupe.length], derniere: derniere };
+  }
+
+  // ══ LE DOSSIER QUE LE COACH SUIT (26/12/2026, delta 2026-12-26-le-coach-suit-un-dossier.md) ══ UNE réponse à « quel est ton programme ? », lue par l'accueil et par le coach.
+  // Le dernier CHOIX de la personne tient (programme créé, cycle lancé, réponse à la carte, menu du dossier) ; une séance ne le change jamais en silence. Deux séances de suite d'un autre
+  // dossier, faites à partir du lundi qui suit le choix : `question`, une carte. Aucun choix, ou le coach se tait : le dossier de la dernière séance.
+  // `e` : `{ routines, seances: [{ routine_id, gestes, debut, statut }], choix: [{ dossier, quand, autre }], maintenant, muet }` ; `autre` : le dossier déjà écarté par une réponse.
+  // Rend `{ dossier, routines (les siennes, en service), choisi, question: null | { dossier, autre } }` ; `routines` vaut `null` quand rien ne dit lequel.
+  var CARTE_DU_DOSSIER = 'dossier_suivi';
+  function dossierSuivi(e) {
+    var M = racine.THModele, vis = enService(e.routines).filter(function (r) { return r.id; }), parId = {};
+    vis.forEach(function (r) { parId[r.id] = r; });
+    var instant = function (v) { var t = v ? new Date(v).getTime() : NaN; return isNaN(t) ? 0 : t; };
+    var faites = (e.seances || []).map(function (s) {
+      var tenue = s && s.statut !== 'en_cours' && s.debut ? M.routineTenue(s) : null;
+      return tenue && parId[tenue] ? { dossier: dossierPropre(parId[tenue].dossier), t: instant(s.debut) } : null;
+    }).filter(function (f) { return !!f && f.t > 0; }).sort(function (a, b) { return b.t - a.t; });
+    var rendre = function (d, choisi, autre) {
+      return { dossier: d, routines: vis.filter(function (r) { return dossierPropre(r.dossier) === d; }), choisi: choisi, question: autre ? { dossier: d, autre: autre } : null };
+    };
+    var choix = e.muet && faites.length ? null : (e.choix || []).filter(function (c) {
+      return !!c && dossierPropre(c.dossier) !== null && vis.some(function (r) { return dossierPropre(r.dossier) === dossierPropre(c.dossier); });
+    }).reduce(function (a, c) { return a === null || instant(c.quand) > instant(a.quand) ? c : a; }, null);
+    if (choix === null) return faites.length ? rendre(faites[0].dossier, false, null) : { dossier: null, routines: null, choisi: false, question: null };
+    var suivi = dossierPropre(choix.dossier), depuis = instant(choix.quand), a = faites[0], b = faites[1];
+    var lundi = M.lundiQuiSuit(racine.THMoteur.jourCivil(new Date(depuis))), ici = racine.THMoteur.jourCivil;
+    // « En ce moment » : les deux dernières séances, ailleurs et au même endroit, et la dernière est récente.
+    if (e.muet || !a || !b || a.dossier === suivi || a.dossier !== b.dossier || ici(new Date(b.t)) < lundi || M.joursEntre(new Date(a.t), e.maintenant) > M.JOURS_EN_COURS) return rendre(suivi, true, null);
+    var sienne = faites.filter(function (f) { return f.dossier === suivi; })[0];
+    var delaisse = M.joursEntre(new Date(Math.max(depuis, sienne ? sienne.t : 0)), e.maintenant) > M.JOURS_EN_COURS;
+    // « Sans dossier » ne se choisit pas : le coach n'y pose pas de question. Le programme laissé depuis quatre semaines, la dernière séance décide.
+    if (a.dossier === null) return delaisse ? rendre(null, false, null) : rendre(suivi, true, null);
+    return rendre(suivi, true, !delaisse && dossierPropre(choix.autre) === a.dossier ? null : a.dossier);
+  }
+  // La carte de l'accueil, et sa note après la réponse.
+  function carteDuDossier(q) {
+    return { fait: 'Tu fais «\u00a0' + q.autre + '\u00a0» en ce moment, et le coach suit «\u00a0' + q.dossier + '\u00a0». Lequel doit-il suivre\u00a0?',
+             note: 'Il propose la prochaine séance et l\u2019améliore. L\u2019autre dossier reste dans Programme.' };
+  }
+  function noteDuDossier(dossier) { return 'Noté\u00a0: le coach suit «\u00a0' + dossier + '\u00a0». Pour changer\u00a0: Programme, menu «\u00a0\u22ef\u00a0» du dossier.'; }
+  // Un dossier renommé garde sa réponse. Rend `reponse` telle quelle quand elle ne le nomme pas.
+  function reponseRenommee(reponse, ancien, nouveau) {
+    if (!reponse || (reponse.dossier !== ancien && reponse.autre !== ancien)) return reponse;
+    var change = function (d) { return d === ancien ? nouveau : d; };
+    return Object.assign({}, reponse, { dossier: change(reponse.dossier), autre: change(reponse.autre) });
   }
 
   // ⚠️ UNE CHAÎNE VIDE N'EST PAS LE RANG ZÉRO. `Number('')` et `Number('  ')`
@@ -2409,6 +2453,7 @@
     dossiersDe: dossiersDe,
     parDossier: parDossier,
     routineSuivante: routineSuivante,
+    dossierSuivi: dossierSuivi, CARTE_DU_DOSSIER: CARTE_DU_DOSSIER, carteDuDossier: carteDuDossier, noteDuDossier: noteDuDossier, reponseRenommee: reponseRenommee,
     nomLibre: nomLibre,
     copieDeRoutine: copieDeRoutine, signatureDeRoutine: signatureDeRoutine,
     DOSSIER_DES_ANCIENNES: DOSSIER_DES_ANCIENNES,

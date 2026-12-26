@@ -103,6 +103,7 @@ describe('la séance du jour', () => {
     const parts = compte(grimpe, sport({ sport: 'escalade', jours: [2, 6] }), [1, 3, 4, 5]);
     expect(Math.min(...parts)).toBeGreaterThanOrEqual(6);
     expect(Math.max(...parts)).toBeLessThanOrEqual(10);   // 15 sur 32 avant
+    expect(quoi([S('Haut A', 1), S('Bas B', 2), S('Bas A', 3), S('Haut B', 5)], 8, { routines: grimpe, f: { sport: sport({ sport: 'escalade' }) } })).toEqual(['Bas B', 'Haut A', 'demain']);
   });
   test('⚠️ une séance que la personne ne fait jamais ne revient pas à chaque fois', () => {
     const rts = PROG().concat(routine('Jamais', [ligne('curl_barre', 3, 10)], { rang: 5 })), faites = ['Haut A', 'Bas A', 'Haut B', 'Bas B', 'Haut A', 'Bas A'].map((id, i) => S(id, 1 + 2 * i));

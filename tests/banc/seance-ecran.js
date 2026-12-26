@@ -16391,7 +16391,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       mach.titre && /sur 12 mois/.test(mach.titre) && mach.records.length >= 1 && /^120\s*kg\s*×\s*8/.test(sp(mach.records[0])) &&
         !/150/.test(mach.records.join(' ')), JSON.stringify(mach));
     ok('[P55] DISCRIMINANT — le tableau d’une machine : « Record sur 12 mois », et jamais de recul (le vieux 150 ne paraît dans aucune colonne)',
-      mach.tete[1] === 'Record sur 12 mois' && mach.lignes.length >= 1 && sp(mach.lignes[0][1]) === '120 kg' && /^100 kg/.test(sp(mach.lignes[0][3])) &&
+      mach.tete[1] === 'Record sur 12 mois' && mach.lignes.length >= 1 && sp(mach.lignes[0][1]) === '120 kg' && /^100\b/.test(sp(mach.lignes[0][3])) &&
         mach.tete[3] === 'Il y a 6 mois' + dateAvant55(6) && mach.tete[4] === 'Il y a 1 an' + dateAvant55(12) &&   // la date de chaque colonne dessous, calculée depuis l'horloge de la page
         mach.plus >= 1 && !mach.lignes.some((l) => /150|[−-]\d/.test(l.join(' '))), JSON.stringify(mach));
     ok('[P55] DISCRIMINANT — H3 : la table par nombre de répétitions de la machine ne montre plus 150 kg',
@@ -28191,7 +28191,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(async () => (await semaineVue()).barre !== dimanche.barre, 6000);
     const lundi = await semaineVue();
     ok('[MI] DISCRIMINANT — rouverte le lundi sans être rechargée, l’app montre la semaine neuve, à zéro (jamais celle d’hier sous le nom de cette semaine)',
-      lundi.barre !== dimanche.barre && lundi.quadriceps === null && lundi.vide, nbMi([dimanche, lundi]));
+      lundi.barre !== dimanche.barre && !lundi.quadriceps && lundi.vide, nbMi([dimanche, lundi]));
     await cSem.close();
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.

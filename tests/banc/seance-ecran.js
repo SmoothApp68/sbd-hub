@@ -20011,6 +20011,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('#feuille-contenu .principal');
     await terminerQuandMeme();
     await attendreQue(async () => (base.sessions.filter((x) => x.id === enCoursU64)[0] || {}).statut === 'terminee', 15000);
+    // La base dit « terminée » avant que le récap s'ouvre (les insolites, les objectifs, le brouillon retiré) : d'ici là, `jeu-fin` est encore celui de la feuille de fin.
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#recap-corps #jeu-fin')), 15000, 'jeu: le récap ouvert');
     const recapJ = await page.evaluate(() => {
       const c = document.getElementById('recap-corps');
       const bloc = document.getElementById('jeu-fin');
@@ -20102,6 +20104,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await validerLaFin();
     await terminerQuandMeme();
     await attendreQue(async () => (base.sessions.filter((x) => x.id === enCours2)[0] || {}).statut === 'terminee', 15000);
+    await attendreQue(async () => (await compter('#recap-corps .recap-fermer')) === 1, 15000, 'jeu éteint: le récap ouvert');
     ok('[jeu] éteint : le récap (71) n’a pas de bloc « Le jeu » (et garde ses boutons)',
       (await compter('#jeu-fin')) === 0 && (await compter('#recap-corps .recap-fermer')) === 1 &&
       JSON.stringify(await visible()) === '["vue-recap"]', JSON.stringify(await visible()));

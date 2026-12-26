@@ -25058,6 +25058,11 @@
     // Un geste posé pendant la lecture est plus récent qu'elle : elle ne le remplace pas
     // (comme la réponse d'un envoi, `envoyerProfilMaintenant`).
     if (version !== versionProfil) return;
+    // 26/12/2026 — « PAS DE LIGNE » NE SE CROIT QUE SOUS LA SESSION DE `id`. Le client lit son jeton au moment d'envoyer : un autre onglet qui
+    // change de compte juste après `identifiantDuProfil`, et la base répond « zéro ligne » d'un profil qui existe (la RLS ne le montre pas) ;
+    // l'app essayait alors de le créer (refusé, 403). La lecture n'a rien appris : la session du client entre, sa ligne se lira à son tour.
+    if (!distant && await identifiantDuProfil() !== id) return;
+    if (!generationValide(g) || version !== versionProfil) return;
     // 93 — la base vient de dire s'il y a une ligne : sans elle, le premier envoi du Profil la CRÉERA.
     ligneACreer = !distant;
 

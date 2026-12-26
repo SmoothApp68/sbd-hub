@@ -361,14 +361,18 @@
     var ambigu = mois === auj.getMonth() && annee !== auj.getFullYear();
     return 'fin ' + moisLong(mois) + (ambigu ? ' ' + annee : '');
   }
-  // Q52 (02/12/2026, MOTEUR §9.25) — une échéance PASSÉE s'écrit avec son année (« fin avril » serait ambigu) et se dit pour
-  // ce qu'elle est : « Fin avril 2027 est passée : pas encore. » Le pari reste celui de la pose ; seule la lecture change.
+  // La date annoncée est derrière nous (le jour même : pas encore).
+  function echeancePassee(o, aujourdhui) {
+    var e = instant(o && o.echeance), auj = new Date(instant(aujourdhui));
+    return e !== null && e < new Date(auj.getFullYear(), auj.getMonth(), auj.getDate()).getTime();
+  }
+  // Une échéance PASSÉE s'écrit avec son année (« fin avril » serait ambigu, Q52). La date est le pari du COACH, jamais un délai de la
+  // personne : c'est lui qui la prend à son compte (26/12/2026, deltas/2026-12-26-apres-l-objectif.md). Le pari reste celui de la pose.
   function ligneDeDate(o, aujourdhui) {
     var t = finDeMois(o && o.echeance, aujourdhui);
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(o && o.echeance || ''));
-    var auj = new Date(instant(aujourdhui));
-    if (t && m && instant(o.echeance) < new Date(auj.getFullYear(), auj.getMonth(), auj.getDate()).getTime())
-      return 'Fin ' + moisLong(Number(m[2]) - 1) + ' ' + m[1] + ' est pass\u00e9e\u00a0: pas encore.';
+    if (t && m && echeancePassee(o, aujourdhui))
+      return 'Le coach misait sur fin ' + moisLong(Number(m[2]) - 1) + ' ' + m[1] + '. Pas encore atteint.';
     return t ? 'Le pari du coach\u00a0: ' + t + '.' : null;
   }
   // 150 (23/10/2026) — « Posé le 16 oct. On verra s'il tombe juste. » : la date de pose, l'année seulement si elle
@@ -400,6 +404,11 @@
     var d = new Date(instant(debut)), auj = new Date(instant(aujourdhui));
     return 'Atteint le ' + Modele().jourDit(d, { mois: 'long', annee: auj.getFullYear() }) + '.';
   }
+  // 26/12/2026 — le chemin fait, en un fait : « Tu partais de 90 kg × 5. », le record de la pose. Départ inconnu : rien.
+  function phraseDuDepart(o) {
+    var d = nombre(o.depart_kg);
+    return d === null || d <= 0 || !(d < Number(o.charge_kg) - EPS) ? '' : ' Tu partais de ' + Modele().chargeFois(d, Number(o.reps)) + '.';
+  }
 
   var PAS_ENCORE = 'Pas encore de date.';
   // 266 (07/11/2026, MOTEUR §9.25) — l'objectif sans date reste suivi : « je te dis dès que ça passe sous les 6 mois » (réglage d'Aurélien).
@@ -410,7 +419,7 @@
   var VEILLE_PAS_ENCORE = 'Je te dis dès qu\u2019une date passe sous les 6 mois.';
   var PARI = 'On verra s\u2019il tombe juste.';
 
-  // `e` : { objectif (la ligne), seances, options, maintenant, carnet }. Rend la carte « Mon objectif » :
+  // `e` : { objectif (la ligne), seances, options, maintenant, carnet }. Rend la carte « Ton objectif » :
   //   `titre` (« 150 kg × 1 »), `jauge` (0 à 1, depuis le record de la pose), `aujourdhui` (« Aujourd'hui : 145 kg ×
   //   1 », le record « au moins N reps » d'aujourd'hui, ou null), `ligne` (UNE ligne de date, ou null en « Juste un
   //   carnet »), `pari` (la phrase du pari, avec une date seulement), `atteint`.
@@ -429,9 +438,10 @@
     else jauge = (maintenant.charge - depart) / (charge - depart);
     jauge = Math.max(0, Math.min(1, jauge));
     var ligne = null, pari = null, rythme = null, veille = null, parier = null;
-    if (a) ligne = ligneAtteint(a.debut, e.maintenant);
+    if (a) ligne = ligneAtteint(a.debut, e.maintenant) + phraseDuDepart(o);
     else if (!e.carnet) {
-      if (o.projection === 'date' && o.echeance) { ligne = ligneDeDate(o, e.maintenant); pari = lignePose(o, e.maintenant);
+      if (o.projection === 'date' && o.echeance) { ligne = ligneDeDate(o, e.maintenant);
+        pari = echeancePassee(o, e.maintenant) ? null : lignePose(o, e.maintenant);
         rythme = ligneDuRythme(o, projection({ seances: e.seances, charge: charge, reps: n, maintenant: e.maintenant,
           anciennete: e.anciennete || null, options: e.options, carnet: false, salle: e.salle || null }), e.maintenant); }
       else {

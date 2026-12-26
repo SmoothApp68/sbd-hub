@@ -7652,6 +7652,21 @@
     E.vider(function (lignes) { return Donnees.ajouterErreursClient(lignes); }).catch(function () {});
   }
 
+  // 26/12/2026 — une phrase du coach qui n'a pas pu s'écrire ne se voit pas à l'écran (la séance s'ouvre, les charges sont là) : elle se note ici, une fois
+  // par message tant que l'app est ouverte. Le journal ne garde que le message nettoyé et l'endroit du code.
+  var pannesNotees = {};
+  function noterLesPhrasesEnPanne(plan) {
+    if (!racine.THErreurs) return;
+    plan.exercices.forEach(function (x) {
+      var pannes = (x.pannes || []).concat(x.pourquoi && x.pourquoi.indisponible ? [{ message: x.pourquoi.indisponible }] : []);
+      pannes.forEach(function (p) {
+        if (pannesNotees[p.message]) return;
+        pannesNotees[p.message] = true;
+        racine.THErreurs.noter('js', { message: 'phrase du coach : ' + p.message, pile: p.pile });
+      });
+    });
+  }
+
   async function vidanger() {
     envoyerLesErreurs();
     envoyerLesMedias(false);
@@ -13340,6 +13355,7 @@
     // après chaque geste (§9.13 bis) ; rien d'autre ne le relit. Un plan du
     // REJEU (développement) n'y entre pas : il vérifie ses invariants lui-même.
     if (!rejeuEnCours) {
+      noterLesPhrasesEnPanne(plan);
       Plan.dernier = { entrees: entrees, plan: plan };
       if (gardeSuspendue > 0) planNonVerifie = { plan: plan };   // 183 — vérifié à la reprise (`suspendreGarde`)
       else garde.verifier(plan, entrees);

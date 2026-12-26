@@ -1178,7 +1178,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .pq-plis>*+*{border-top:1px solid var(--filet)}
 .pq-plis>.pc-ouvre[open]{padding-bottom:12px}
 .pq-q{font:600 16px/1.35 var(--pile);color:var(--texte);margin:0}
-.pq-r+.pq-q{margin-top:14px}
+.pq-qr+.pq-qr{margin-top:14px}
 .pq-r{font-size:16px;line-height:1.45;color:var(--texte-2);margin:2px 0 0}
 .pq-r .lien-profil{min-height:0}
 .pq-demander{display:block;width:100%;min-height:48px;padding:6px 0;text-align:left;font:400 16px/1.35 var(--pile);color:var(--texte);background:none;border:0;cursor:pointer}

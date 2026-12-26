@@ -18,7 +18,7 @@
   function kg(v, approchee) { return (approchee === true ? '≈\u00a0' : '') + Mo().charge(v); }
   function fois(l) { return Mo().chargeFois(l.charge, l.vise, undefined, undefined, l.approchee === true); }
   function reps(n) { return n + '\u00a0' + Mo().uniteReps(n); }
-  function liste(l) { return l.length < 2 ? String(l[0]) : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1]; }
+  function liste(l) { return Mo().enumerer(l); }
   function memeJour(a, b) { return !!a && !!b && M().jourCivil(a) === M().jourCivil(b); }
   // « 11 déc. », avec son année quand ce n'est pas celle de la séance.
   function jour(date, debut) { return Mo().jourDit(Mo().jourLocal(date), { annee: Mo().jourLocal(debut).getFullYear() }); }
@@ -48,7 +48,7 @@
     var fin = H === null ? normale : 'Pourquoi ' + kg(H.charge, H.approchee) + ' à la fin ?';
     var essai = t ? nombre(Array.isArray(t.reps) ? t.reps[0] : t.reps) : null;
     if (t && essai === null) essai = nombre(t.niveau);
-    var seuil = lu.seuil, partout = seuil && seuil.partout ? ' partout' : '', deuxFois = seuil && seuil.deux ? ', deux séances de suite' : '', aLaFin = seuil && seuil.aLaFin ? ' à la dernière série' : '';
+    var seuil = lu.seuil, partout = seuil && seuil.partout ? ' partout' : '', deuxFois = seuil && seuil.deux ? ', deux séances de suite' : '', enDernier = seuil && seuil.enDernier ? ' à la dernière série' : '';
 
     // Un raté, un zéro, une pause : la charge baisse, ou elle est retenue.
     if (f.recul && L !== null) {
@@ -105,11 +105,11 @@
       var ou = derniere ? 'Tu es à ' + reps(haut) : quand + ', tu en as fait ' + haut + ' à ' + kg(P);
       if (haut < z.bas) return dit(normale, ou + ', et ' + jeVise + '. On y va une rep à la fois.');
       if (!seuil) return dit(normale, ou + '. On gagne d’abord des reps à ' + kg(P) + '.');
-      if (seuil.reps > z.haut) return dit(normale, ou + '. Le poids suivant est loin (' + kg(seuil.vers, seuil.approchee) + ') : à ' + seuil.reps + partout + ', je l’essaie' + aLaFin + '.');
-      return dit(normale, ou + '. À ' + seuil.reps + partout + deuxFois + ', j’essaie ' + kg(seuil.vers, seuil.approchee) + aLaFin + '.');
+      if (seuil.reps > z.haut) return dit(normale, ou + '. Le poids suivant est loin (' + kg(seuil.vers, seuil.approchee) + ') : à ' + seuil.reps + partout + ', je l’essaie' + enDernier + '.');
+      return dit(normale, ou + '. À ' + seuil.reps + partout + deuxFois + ', j’essaie ' + kg(seuil.vers, seuil.approchee) + enDernier + '.');
     }
     if (bas < L.vise) return dit(normale, quand + ' : ' + repsFaites + '. Je vise ' + L.vise + ' à chaque série avant d’en demander plus.');
-    if (L.vise >= z.haut) return dit(normale, 'Tu y es presque. ' + (seuil && seuil.reps === L.vise ? seuil.reps + partout + deuxFois + ', et j’essaie ' + kg(seuil.vers, seuil.approchee) + aLaFin + '.' : 'On confirme ' + L.vise + ' à chaque série.'));
+    if (L.vise >= z.haut) return dit(normale, 'Tu y es presque. ' + (seuil && seuil.reps === L.vise ? seuil.reps + partout + deuxFois + ', et j’essaie ' + kg(seuil.vers, seuil.approchee) + enDernier + '.' : 'On confirme ' + L.vise + ' à chaque série.'));
     return dit(encore, quand + ' : ' + repsFaites + ' à ' + kg(P) + '. On les refait avant d’en demander plus.');
   }
   function raisonDeLaRecherche(r, dit) {
@@ -126,7 +126,7 @@
     if (series) moins.push('moins de séries');
     if (nombre(avant.charge) !== null) (jour.charge < nombre(avant.charge) ? moins : pareil).push(jour.charge < nombre(avant.charge) ? 'moins lourd' : 'la même charge');
     if (nombre(avant.vise) !== null) (jour.vise < nombre(avant.vise) ? moins : pareil).push(jour.vise < nombre(avant.vise) ? 'moins de reps' : 'les mêmes reps');
-    return dit(series ? 'Pourquoi moins de séries ?' : 'Pourquoi ' + fois(jour) + ' ?', 'C’est ta semaine de décharge : ' + moins.concat(pareil).join(', ') + '. Elle ne compte pas dans ta progression.');
+    return dit(series ? 'Pourquoi moins de séries ?' : 'Pourquoi ' + fois(jour) + ' ?', 'C’est ta décharge : ' + moins.concat(pareil).join(', ') + '. Elle ne compte pas dans ta progression.');
   }
 
   // ── LA SUITE : « Si tu fais… », lue dans le calcul rejoué ────────────────────────────────────────────────────────────────────────────────────────

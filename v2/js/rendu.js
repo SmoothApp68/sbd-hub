@@ -6733,9 +6733,9 @@
     if (p.detail) {
       var d = ligneQuiSOuvre('pq-detail', p.detail.titre);
       p.detail.questions.forEach(function (q) {
-        var h = el('h3', 'pq-q', q.question);
-        if (q.cle) h.setAttribute('data-pq-section', q.cle);
-        d.appendChild(h);
+        var bloc = el('div', 'pq-qr');
+        if (q.cle) bloc.setAttribute('data-pq-section', q.cle);
+        bloc.appendChild(el('h3', 'pq-q', q.question));
         var r = el('p', 'pq-r'), i = q.cle === 'reglage' ? q.reponse.lastIndexOf('Profil') : -1;
         if (i < 0) r.textContent = q.reponse;
         else {   // « Profil » est le dernier mot : la phrase se coupe dessus, le lien le porte
@@ -6746,7 +6746,8 @@
           r.appendChild(lien);
           r.appendChild(doc.createTextNode(q.reponse.slice(i + 'Profil'.length)));
         }
-        d.appendChild(r);
+        bloc.appendChild(r);
+        d.appendChild(bloc);
       });
       if (p.detail.sources.length) {
         var dou = p.detail.questions.length ? ligneQuiSOuvre('pq-sources', 'Les études') : d;

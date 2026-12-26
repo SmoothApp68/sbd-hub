@@ -108,6 +108,7 @@ const GARDEES = [
   { fn: 'constatDe', module: 'moteur.js' },
   { fn: 'constatDuJour', module: 'moteur.js' },
   { fn: 'suiteDExercice', module: 'moteur.js' },
+  { fn: 'lectureDuPourquoi', module: 'moteur.js' },
   // moteur.js — les chauffes et les dégressives (§9.15, 49-U10)
   { fn: 'situationChauffe', module: 'moteur.js' },
   { fn: 'chauffesDe', module: 'moteur.js' },
@@ -460,6 +461,9 @@ const AUTORISATIONS = {
       'sur l’historique augmenté du jour) : le plan n’a pas l’historique (app.js, `suiteDe`).',
     'comment-decide.js': { jouer: 'la même ENTRÉE du plan, sur les séances inventées de « Comment ton coach décide » (23/12/2026) ; rien n’est écrit.' }
   },
+  lectureDuPourquoi: {
+    'app.js': { lectureDuPourquoi: 'la courbe et la suite de la feuille « Pourquoi ? », rejouées à son ouverture sur l’historique, que le plan n’a pas ; la consigne reste celle du plan (26/12/2026).' }
+  },
   zoneEnVigueur: {
     'app.js': 'lit la zone CHOISIE dans les lignes `zones` (§9.1.1) pour la passer en ' +
       '`correction` au moteur : une entrée, pas une décision (app.js, `zoneDe`).'
@@ -629,6 +633,9 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['suiteDe'], 'comment-decide.js': ['jouer'] },
     raison: 'une ENTRÉE du plan, calculée avec les options de la consigne ; son cache porte ' +
       'ces options (une zone choisie la recalcule).' },
+  { notion: 'le nom d’un réglage du coach (« Normal », « Me ménager », « Me pousser »)', pr: 'Pourquoi en courbe',
+    module: 'moteur.js', fonction: 'libelleRythme', lecteurs: ['pourquoi.js'],
+    raison: 'lu dans la table du Profil ; la feuille « Pourquoi ? » nomme le réglage qu’elle explique.' },
   { notion: 'le pré-remplissage d’une ligne (ce qui s’écrit en base à la validation d’un champ vide)', pr: 'PR 3',
     module: 'seance.js', fonction: 'fantome', lecteurs: ['plan.js'],
     motif: /(?:\bSeance|\bS|\bSeance\(\)|\bS\(\)|racine\.THSeance)\s*\.\s*fantome\b/g,
@@ -801,7 +808,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I198, F-01) : trois formateurs de tonnes (`rendu.tonnes` : « 12 t » ; `Bilan.tonnesDuRecap` : « 12,3 t » ; `annee.tonnes` : « 123 t ») ' +
       'et deux règles d’arrondi : le bloc du mois de Progression et sa story disaient deux chiffres pour le même mois.' },
   { notion: 'un jour : « 1er nov. », « 2 nov. », avec ou sans année, nom du jour, mois long (« 1er » seulement le premier du mois)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'jourDit', lecteurs: ['annee.js', 'annee-film.js', 'equilibres.js', 'faits.js', 'importhevy.js', 'objectif.js', 'partage-image.js', 'profil.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'jourDit', lecteurs: ['annee.js', 'annee-film.js', 'equilibres.js', 'faits.js', 'importhevy.js', 'objectif.js', 'partage-image.js', 'profil.js', 'rendu.js', 'pourquoi.js'],
     par: ['jourMois', 'jourCourt', 'jourNomme', 'plageDeSeance', 'quandTexte', 'jourEtMois', 'dateDeLaMedaille', 'dateCourte'],
     interditAilleurs: {
       // Le quantième d'un jour collé à un mois (`getDate() + ' '`), le « 1er » écrit à la main, un mois indexé pour écrire une date.
@@ -2033,7 +2040,7 @@ const NOTIONS = [
     raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
       'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js', 'routines.js', 'autre-sport.js', 'ou-ca-lache.js'],
+    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js', 'routines.js', 'autre-sport.js', 'ou-ca-lache.js', 'pourquoi.js'],
     raison: '26/12/2026 (« Un autre sport à côté ») : le jour de la dernière séance, pour savoir si les jambes ont travaillé hier. un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
@@ -2174,7 +2181,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.17 et §9.17 bis (21/10/2026) : la carte du lest, la carte « marche suivante », la phrase de la page ' +
       'et les invariants I49 et I50 lisent le même seuil, écrit une fois (`SEUIL_MARCHE`).' },
   { notion: 'les reps au poids du corps d’une consigne (`fondement.auCorps` : bornes, niveau de la première série, petit max)', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'corpsDe', lecteurs: ['app.js', 'comment-decide.js', 'plan.js'],
+    module: 'moteur.js', fonction: 'corpsDe', lecteurs: ['app.js', 'comment-decide.js', 'plan.js', 'pourquoi.js'],
     raison: 'Delta du 23/12/2026 : UNE règle (`consigneDuCorps`) écrit ces faits ; le plan (cartes, question de réserve, invariants) et l’app (la marche d’en dessous, la page de l’exercice) les lisent.' },
   { notion: 'la phrase qui dit la règle du poids du corps (bornes, première série, repère de coachs)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'pourquoiDuCorps', lecteurs: ['comment-decide.js'],
@@ -2254,7 +2261,7 @@ const NOTIONS = [
     module: 'modele.js', fonction: 'libelleDeLaSemaine', lecteurs: ['app.js'],
     raison: 'ECRAN-SAISIE §7 quater.7 : les mois et les chiffres des dates ne s’écrivent que dans `modele.js`.' },
   { notion: 'une zone par sa clé (bornes, libellé)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'zoneParCle', lecteurs: ['app.js', 'plan.js', 'routines.js', 'seance.js'],
+    module: 'moteur.js', fonction: 'zoneParCle', lecteurs: ['app.js', 'plan.js', 'routines.js', 'seance.js', 'pourquoi.js'],
     raison: 'les bornes d’une zone sont écrites une fois (`ZONES`) ; le plan et la démonstration les lisent par la clé. 193-3 : ' +
       'la zone d’une ligne de routine (`routines.zoneValide`) et la zone de plan copiée dans la séance (`seance.zoneDePlanValide`) ' +
       'se valident par la même table, jamais par une seconde liste de clés.' },

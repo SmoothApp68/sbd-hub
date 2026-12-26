@@ -15895,7 +15895,7 @@
   //   · `derniere` : la dernière séance où l'exercice a été fait, lue ou non ; · `passe` : trois séances d'affilée au plus, chacune sur la série qui a compté ;
   //   · `jour` : la ligne qui décide aujourd'hui, `{ charge, vise, k, toutes, approchee }` ;
   //   · `faite`, `ratee` : la même ligne la fois d'après, si les reps du jour sont faites, ou s'il en manque (`null` : les façons d'en manquer ne donnent pas la même réponse) ;
-  //   · `seuil` : à combien de reps une charge plus lourde vient, `{ reps, vers, partout, deux, aLaFin }`, ou `null`.
+  //   · `seuil` : à combien de reps une charge plus lourde vient, `{ reps, vers, partout, deux, enDernier }`, ou `null`.
   var POURQUOI_SEANCES = 3, POURQUOI_REPS_AU_DELA = 8;   // trois séances sur la courbe (la maquette) ; un haltère dont le poids suivant est loin se mérite jusqu'à 8 reps au-dessus du haut
   function ligneQuiDecide(c) {
     var l = c && c.etat !== 'silence' ? c.haut || c.ligne : null;
@@ -15958,7 +15958,7 @@
     var plein = function (reps, chute) { var l = []; for (var r = 0; r < n; r++) l.push(serie(P, chute && r > 0 ? reps - 1 : reps, r)); return l; };
     var monte = function (seances) {
       var a = apres(seances), l = ligneQuiDecide(a);
-      return l !== null && l.charge > P && !memeCharge(l.charge, P) ? { vers: l.charge, approchee: l.approchee, aLaFin: !!a.haut && l.k === 1 } : null;
+      return l !== null && l.charge > P && !memeCharge(l.charge, P) ? { vers: l.charge, approchee: l.approchee, enDernier: !!a.haut && l.k === 1 } : null;
     };
     var reps = z.haut, vu = monte([plein(reps)]), deux = false;
     if (vu !== null) {

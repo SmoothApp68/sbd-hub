@@ -20,7 +20,7 @@ const decor = (o) => {
     cartesDeLAccueil: () => { const q = (cle) => (auDepart) => (auDepart === true && questions[0] === cle
       ? { accueil: { carte: { cle } }, surProposition: (c, p) => { faits.push('oui ' + cle); questions.shift(); }, surPlusTard: () => { faits.push('non ' + cle); questions.shift(); if (cle === 'reprise') questions.length = 0; } } : null);
       return { reprise: q('reprise'), figures: q('figures') }; },
-    Rendu: { rendreCoachDeLAccueil: (cible, vue) => { ctx.vue = vue; faits.push('question ' + vue.accueil.carte.cle); } },
+    Rendu: { rendreRepriseAuDepart: (cible, vue) => { ctx.vue = vue; faits.push('question ' + vue.accueil.carte.cle); } },
     ouvrirVoile: () => faits.push('ouverte'), fermerVoile: () => faits.push('fermée'), avantDeCommencer: (f) => { faits.push('relu'); return f(); }
   };
   vm.createContext(ctx);
@@ -63,5 +63,28 @@ describe('la question de la reprise, au départ d’une séance', () => {
   test('les trois départs coachés passent par elle ; une activité et des étirements, non', () => {
     ['demarrerSeance', 'demarrerSeanceLibre', 'refaireSeance'].forEach((n) => expect(extraire(n)).toMatch(/avantDeCommencer\(function \(\) \{\s*return apresLaReprise\(/));
     ['commencerLesEtirements', 'enregistrerActivite'].forEach((n) => expect(extraire(n)).not.toMatch(/apresLaReprise/));
+  });
+});
+
+describe('les mots de la feuille du départ (écrits par le moteur)', () => {
+  const M = require('../../v2/js/moteur.js');
+  const mots = (coupure, doses) => M.invitationDeReprise(coupure, doses).auDepart;
+  test('les charges : un texte court, trois réponses qui disent ce qu’elles font', () => {
+    const m = mots({ remontee: 'marche' });
+    expect(m.fait).toBe('Je pars plus léger qu’avant aux exercices avec une charge. Si ta première série est facile, la charge remonte dès la séance, sinon à la suivante. Ton niveau ne change pas.');
+    expect([m.oui, m.pas, m.conseil('Oui')]).toEqual(['Oui, en douceur', 'Ne pas démarrer', 'Conseillé : oui. Pourquoi ?']);
+  });
+  test('une partie des exercices, et moins de séries : dits aussi', () => {
+    expect(mots({ remontee: 'marche' }, { doses: 1, charges: 3 }).fait).toMatch(/^Je pars plus léger qu’avant sur un exercice\. Si /);
+    expect(mots({ remontee: 'marche', moinsDeSeries: true }).fait).toMatch(/Ta première séance compte aussi moins de séries\./);
+  });
+  test('les figures : son nom en titre quand elle est seule, jamais « On repart en douceur ? » une seconde fois', () => {
+    const FL = { nom: 'Front Lever Une Jambe', dernier: 10, dessous: { nom: 'Front Lever Groupé Avancé', seuil: 12 } }, LS = { nom: 'L-Sit Groupé', dernier: 20, dessous: null };
+    const une = M.invitationDeFigures({ figure: 'choix' }, [FL], 'normal').auDepart, deux = M.invitationDeFigures({ figure: 'choix' }, [FL, LS], 'normal').auDepart;
+    expect([une.titre, une.note]).toEqual(['Front Lever Une Jambe', 'Les deux se pratiquent, à toi de choisir.']);
+    expect(une.fait).toMatch(/^Tu gardes ta figure avec des tenues de 6 s/);
+    expect(deux.titre).toBe('Tes figures');
+    expect(deux.fait).toMatch(/^Front Lever Une Jambe : tu gardes .* L-Sit Groupé : tu gardes /);
+    expect(M.invitationDeFigures({ figure: 'choix' }, [LS], 'normal').auDepart.note).toBe('Un repère de pratiquants, pas une étude : à toi de choisir.');
   });
 });

@@ -3238,7 +3238,7 @@
       reprise: function (auDepart) {
         var reprise = repriseDuJour(auDepart);
         return reprise && {
-          accueil: accueilDeLaReprise(reprise),
+          accueil: accueilDeLaReprise(reprise), auDepart: reprise.mots.auDepart,
           surProposition: function () { repondreALaReprise(reprise, true); },
           surPlusTard: function () { repondreALaReprise(reprise, false); }
         };
@@ -3246,7 +3246,7 @@
       figures: function (auDepart) {
         var figuresJ = figuresDuJour(auDepart);
         return figuresJ && {
-          accueil: accueilDesFigures(figuresJ),
+          accueil: accueilDesFigures(figuresJ), auDepart: figuresJ.mots.auDepart,
           surProposition: function (carte, p) { repondreAuxFigures(figuresJ, String(p.type).slice('figure:'.length)); },
           surPlusTard: function () { repondreAuxFigures(figuresJ, null); }
         };
@@ -9319,8 +9319,8 @@
     return unSeulDepart(function () { return demanderPuisCommencer(partir); });
   }
   // 27/12/2026 (delta « la question de la reprise avant la séance ») — « ON REPART EN DOUCEUR ? » RESTÉE SANS RÉPONSE. Posée sur le seul accueil, elle se manquait : la séance
-  // démarrait aux charges d'avant l'arrêt, comme après un « Non » que personne n'avait dit. Elle décide des charges de CETTE séance, donc elle se pose avant elle : la MÊME carte
-  // (`cartesDeLAccueil`), dans une feuille, les charges puis les figures. Répondre démarre ; fermer ne démarre rien. Tout se relit après la réponse (`avantDeCommencer`).
+  // démarrait aux charges d'avant l'arrêt, comme après un « Non » que personne n'avait dit. Elle décide des charges de CETTE séance, donc elle se pose avant elle : la MÊME question
+  // (`cartesDeLAccueil`, ses mots de départ : `auDepart`), dans une feuille, les charges puis les figures. Répondre démarre ; fermer ne démarre rien. Tout se relit après la réponse (`avantDeCommencer`).
   // « Démarrer » touché dès l'ouverture : la lecture du serveur a `DELAI_AVANT_COMMENCER` pour finir, et seulement s'il y a peut-être une question.
   async function apresLaReprise(creer) {
     var cartes = cartesDeLAccueil(), question = function () { return cartes.reprise(true) || cartes.figures(true); };
@@ -9337,7 +9337,7 @@
         return avantDeCommencer(function () { return apresLaReprise(creer); });
       };
     };
-    Rendu.rendreCoachDeLAccueil($('feuille-contenu'), { feuille: true, accueil: vue.accueil, surProposition: puis(vue.surProposition), surPlusTard: puis(vue.surPlusTard) });
+    Rendu.rendreRepriseAuDepart($('feuille-contenu'), { accueil: vue.accueil, mots: vue.auDepart, surProposition: puis(vue.surProposition), surPlusTard: puis(vue.surPlusTard), surPasDemarrer: fermerVoile });
     ouvrirVoile($('feuille-seance'));
   }
   async function demanderPuisCommencer(commencer) {

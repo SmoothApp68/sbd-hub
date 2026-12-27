@@ -128,13 +128,15 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       }, slug);
       // La même carte, posée dans une feuille au départ de la séance quand elle est restée sans réponse.
       const feuille = async (cle) => {
-        await page.waitForSelector('#feuille-seance:not([hidden]) .coach-accueil[data-equilibre="' + cle + '"]', { timeout: 15000 }).catch(() => {});
+        await page.waitForSelector('#feuille-seance:not([hidden]) .reprise-depart[data-equilibre="' + cle + '"]', { timeout: 15000 }).catch(() => {});
         await page.waitForFunction(() => !document.body.classList.contains('ecran-arrive'), null, { timeout: 5000 }).catch(() => {});
-        return page.evaluate(() => { const c = document.querySelector('#feuille-seance:not([hidden]) .coach-accueil');
-          return { cle: c && c.getAttribute('data-equilibre'), boutons: c ? Array.from(c.querySelectorAll('.eq-actions button')).map((x) => x.textContent.trim()) : [],
+        return page.evaluate(() => { const c = document.querySelector('#feuille-seance:not([hidden]) .reprise-depart');
+          return { cle: c && c.getAttribute('data-equilibre'), boutons: c ? Array.from(c.querySelectorAll('.reponses button')).map((x) => x.textContent.trim()) : [],
+            pleins: c ? c.querySelectorAll('.reponses .principal').length : 0, titre: c && c.querySelector('.feuille-t').textContent, texte: c && c.querySelector('.coach-fait').textContent, fermer: getComputedStyle(document.getElementById('btn-fermer-feuille')).display,
+            vus: c ? Array.from(c.querySelectorAll('.reponses button')).every((x) => { const r = x.getBoundingClientRect(); return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight; }) : false,
             seance: document.querySelectorAll('#vue-seance .ligne-serie').length, large: document.documentElement.scrollWidth <= innerWidth }; });
       };
-      const repondreFeuille = (libelle) => page.locator('#feuille-seance .eq-actions button', { hasText: libelle }).first().click();
+      const repondreFeuille = (libelle) => page.locator('#feuille-seance .reponses button', { hasText: libelle }).first().click();
       const photo = async (f) => { if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, f + '.png') }); };
       await jouer({ page, accueil, carte, repondre, demarrer, feuille, repondreFeuille, exo, photo, cartes });
       verifier(garde.length === 0, 'aucun plan refusé par la garde du coach', garde.join(' | '));
@@ -233,15 +235,24 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
     });
 
     await scenario('J. La question restée sans réponse se pose au départ de la séance', 30, async (b) => {
+      await b.page.setViewportSize({ width: 360, height: 760 });
       await b.accueil();
       await b.demarrer(async () => {
         let q = await b.feuille('reprise_douce');
         verifier(q.cle === 'reprise_douce' && q.seance === 0 && q.large, '⚠️ « Démarrer » sans avoir répondu : la question se pose, la séance attend', JSON.stringify(q));
-        verifier(JSON.stringify(q.boutons) === JSON.stringify(['Oui', 'Non, comme d’habitude']), 'les mêmes gestes que sur l’accueil', JSON.stringify(q.boutons));
+        verifier(JSON.stringify(q.boutons) === JSON.stringify(['Oui, en douceur', 'Non, comme d’habitude', 'Ne pas démarrer']) && q.pleins === 1 && q.vus && q.fermer === 'none',
+          '⚠️ trois réponses l’une sous l’autre, le « Oui » conseillé plein, toutes à l’écran sans défiler, un seul moyen de sortir', JSON.stringify(q));
+        verifier(!/jusqu’où/.test(q.texte), 'debout dans la salle : le texte court', q.texte);
         await b.photo('J1-question-au-depart');
-        await b.repondreFeuille(/^Oui$/);
+        await b.page.locator('#feuille-seance .reponses button', { hasText: /^Oui, en douceur$/ }).first().dblclick();
         q = await b.feuille('reprise_figures');
-        verifier(q.cle === 'reprise_figures' && q.seance === 0, 'puis celle des figures', JSON.stringify(q));
+        verifier(q.cle === 'reprise_figures' && q.seance === 0, '⚠️ puis celle des figures, et un double toucher sur « Oui » n’y répond pas', JSON.stringify(q));
+        verifier(q.titre === 'Front Lever Une Jambe' && q.pleins === 0 && q.vus && q.boutons.length === 4, 'son nom en titre, aucune réponse mise en avant', JSON.stringify(q));
+        await b.repondreFeuille(/^Ne pas démarrer$/);
+        await b.page.waitForTimeout(700);
+        await b.page.evaluate(() => document.querySelector('button.demarrer').click());
+        q = await b.feuille('reprise_figures');
+        verifier(q.cle === 'reprise_figures' && q.seance === 0, '⚠️ « Ne pas démarrer » garde la réponse déjà donnée : seule la figure se redemande', JSON.stringify(q));
         await b.photo('J2-figures-au-depart');
         await b.repondreFeuille(/^Garder ma figure$/);
       });
@@ -249,11 +260,11 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(!!couche && /72/.test(couche.champs[0]), '⚠️ la séance démarre toute seule, plus légère (72 kg)', JSON.stringify(couche && couche.champs));
       verifier(!!f && /Reprise : pas de max aujourd'hui/.test(f.texte), 'la figure gardée, sans max', f && f.texte.slice(0, 200));
     });
-    await scenario('K. Au départ : fermer ne démarre rien, « Non » démarre comme d’habitude', 30, async (b) => {
+    await scenario('K. Au départ : « Ne pas démarrer » ne démarre rien, « Non » démarre comme d’habitude', 30, async (b) => {
       await b.accueil();
       await b.demarrer(async () => {
         await b.feuille('reprise_douce');
-        await b.page.locator('#feuille-seance button', { hasText: /^Fermer$/ }).first().click();
+        await b.page.locator('#feuille-seance button', { hasText: /^Ne pas démarrer$/ }).first().click();
         await b.page.waitForTimeout(700);
         const ferme = await b.page.evaluate(() => [document.getElementById('feuille-seance').hidden, document.querySelectorAll('#vue-seance .ligne-serie').length]);
         verifier(ferme[0] === true && ferme[1] === 0, '⚠️ fermer la feuille : aucune séance', JSON.stringify(ferme));

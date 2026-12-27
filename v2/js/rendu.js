@@ -2777,6 +2777,27 @@
     b.addEventListener('click', g.surVoir);
     return b;
   }
+  // 27/12/2026 — LA QUESTION DE LA REPRISE AU DÉPART D'UNE SÉANCE : la question de la carte de l'accueil, posée debout dans la salle. Une réponse par ligne, en grand ; pleine
+  // seulement si le coach la conseille (`accueil.reco`) ; le conseil se déplie. « Ne pas démarrer » ferme la feuille : c'est la sortie de la feuille (`refus-feuille`).
+  function rendreRepriseAuDepart(cible, vue) {
+    vider(cible);
+    var a = vue.accueil, m = vue.mots, boite = el('div', 'reprise-depart'), reponses = el('div', 'reponses');
+    boite.setAttribute('data-equilibre', a.carte.cle);
+    boite.appendChild(el('div', 'feuille-t', m.titre));
+    boite.appendChild(el('p', 'coach-fait', m.fait));
+    if (a.reco) {
+      var conseil = ligneQuiSOuvre('reprise-conseil', m.conseil(a.reco.dit));
+      raisonDeReco(conseil, a.reco);
+      boite.appendChild(conseil);
+    } else if (m.note) boite.appendChild(el('p', 'pc-note', m.note));
+    var reponse = function (libelle, classe, geste, refus) { entreeMenu(reponses, libelle, { classe: classe, surClic: geste, refus: refus }); };
+    a.carte.propositions.forEach(function (p) { reponse(m.oui || p.libelle, a.reco ? 'principal' : 'coach-choix', function () { vue.surProposition(a.carte, p); }); });
+    reponse(a.carte.libelleRefus, 'coach-choix', function () { vue.surPlusTard(a.carte); });
+    reponse(m.pas, '', vue.surPasDemarrer, true);
+    boite.appendChild(reponses);
+    cible.appendChild(boite);
+    return cible;
+  }
   function rendreCoachDeLAccueil(cible, vue) {
     if (!cible) return cible;
     vider(cible);
@@ -2792,8 +2813,7 @@
     cible.hidden = false;
     var c = a.carte;
     // Une réponse mise en avant : deux textes. Plusieurs réponses de même poids gardent leur contour, pour se lire comme un choix.
-    // `v.feuille` : la même carte posée dans une feuille (la reprise, au départ d'une séance) ; ses réponses y ont leur contour, comme les boutons d'une feuille.
-    var auChoix = v.feuille === true || c.egales === true || (c.propositions || []).length > 1;
+    var auChoix = c.egales === true || (c.propositions || []).length > 1;
     var carte = el('div', 'coach-accueil' + (auChoix ? ' au-choix' : ''));
     carte.setAttribute('data-equilibre', c.cle);
     var tete = el('div', 'coach-tete');
@@ -7341,10 +7361,13 @@
     t.appendChild(el('b', '', 'Conseillé pour toi'));
     t.appendChild(doc.createTextNode(' : ' + vue.dit));
     n.appendChild(t);
+    raisonDeReco(n, vue);
+    return n;
+  }
+  function raisonDeReco(n, vue) {
     n.appendChild(el('p', 'reco-raison', vue.raison));
     if (vue.sources && vue.sources.length) n.appendChild(sourcesRepliees(vue.sources));
     if (vue.divergence) n.appendChild(el('p', 'reco-diff', vue.divergence));
-    return n;
   }
 
   // 201 — LA DÉFINITION D'UN MOT du coach : le mot, sa phrase, sa source repliée. `vue.mot` : { mot, phrase, sources }.
@@ -16326,7 +16349,7 @@
     rendreFeuilleSignalement: rendreFeuilleSignalement, rendreFeuilleRetour: rendreFeuilleRetour,
     rendreCarteSemaine: rendreCarteSemaine,
     rendrePremiereLecture: rendrePremiereLecture,
-    rendreCoachDeLAccueil: rendreCoachDeLAccueil,
+    rendreRepriseAuDepart: rendreRepriseAuDepart, rendreCoachDeLAccueil: rendreCoachDeLAccueil,
     rendreEquilibres: rendreEquilibres,
     rendreBonhomme: rendreBonhomme,
     rendreCarteEchelles: rendreCarteEchelles,

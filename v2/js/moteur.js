@@ -1899,16 +1899,20 @@
     departSur: function (n) { return 'Je pars plus léger qu’avant sur ' + (n === 1 ? Modele().enLettres(1) + ' exercice' : n + ' exercices') + '.'; },
     // Jusqu'où : la carte ne le promet pas (sous la zone, le but est la charge du bas de la zone, pas « ta charge d'avant ») ; le « Pourquoi » de
     // chaque exercice le dit, là où il se calcule (`pourquoiDuRetour`, `fondement.retrouve.depuis`).
-    marche: 'Si ta première série est facile, la charge remonte dès la séance, sinon à la suivante. Chaque exercice dit jusqu’où.',
+    marche: 'Si ta première série est facile, la charge remonte dès la séance, sinon à la suivante.', jusquOu: ' Chaque exercice dit jusqu’où.',
     // Second lot : après plus de douze semaines, la séance où un exercice revient garde la part de séries d'une semaine allégée (`consigneDuRetourEnSeries`).
     series: 'Ta première séance compte aussi moins de séries.',
-    niveau: 'Ton niveau ne change pas.', noteOui: 'Noté : on repart en douceur.', noteNon: 'Noté : on repart comme d’habitude.' };
+    niveau: 'Ton niveau ne change pas.', noteOui: 'Noté : on repart en douceur.', noteNon: 'Noté : on repart comme d’habitude.',
+    // Au départ d'une séance (la feuille), la personne est debout dans la salle : une réponse dit ce qu'elle fait, et le conseil se replie.
+    partAuDepart: 'Je pars plus léger qu’avant aux exercices avec une charge.', ouiAuDepart: 'Oui, en douceur', pasDemarrer: 'Ne pas démarrer', conseil: function (dit) { return 'Conseillé : ' + String(dit).toLowerCase() + '. Pourquoi ?'; } };
   function invitationDeReprise(coupure, doses) {
     if (!coupure) return null;
     var M = MOTS_DE_LA_REPRISE;
-    var suite = coupure.remontee === 'marche' ? M.marche : 'Elle remonte ' + quandCaRemonte() + '.';
+    var enMarches = coupure.remontee === 'marche', suite = enMarches ? M.marche : 'Elle remonte ' + quandCaRemonte() + '.';
     var partie = !!doses && nombre(doses.doses) !== null && nombre(doses.charges) !== null && doses.doses < doses.charges;
-    return { tete: M.tete, fait: [partie ? M.departSur(doses.doses) : M.depart].concat(!partie && coupure.moinsDeSeries === true ? [M.series] : [], [suite, M.niveau]).join(' '),
+    var phrase = function (depart, laSuite) { return [partie ? M.departSur(doses.doses) : depart].concat(!partie && coupure.moinsDeSeries === true ? [M.series] : [], [laSuite, M.niveau]).join(' '); };
+    return { tete: M.tete, fait: phrase(M.depart, suite + (enMarches ? M.jusquOu : '')),
+             auDepart: { titre: M.tete, fait: phrase(M.partAuDepart, suite), oui: M.ouiAuDepart, pas: M.pasDemarrer, conseil: M.conseil },
              oui: M.oui, non: M.non, noteOui: M.noteOui, noteNon: M.noteNon, remontee: coupure.remontee };
   }
   // LA CONSIGNE PORTE-T-ELLE UNE REPRISE QU'UN « OUI » COMMANDE ? La séance qui vient est le retour de l'exercice à la dose (`retrouve`, pas encore `faite`), ou sa reprise
@@ -13920,6 +13924,8 @@
     garder: 'Garder ma figure', garderPluriel: 'Garder mes figures', dessousPluriel: 'Les marches d’en dessous', oui: 'Oui',
     noteChoix: 'Les deux façons se pratiquent. Aucun coach lu ne dit laquelle est la meilleure : à toi de choisir.',
     noteRepere: 'Un repère de gymnastique et de pratiquants. Aucune étude ne dit comment reprendre une figure : à toi de choisir.',
+    // Au départ d'une séance : le nom de la figure en titre (deux feuilles de suite au même titre se liraient comme la même question), la note en une ligne.
+    titrePluriel: 'Tes figures', choixAuDepart: 'Les deux se pratiquent, à toi de choisir.', repereAuDepart: 'Un repère de pratiquants, pas une étude : à toi de choisir.',
     noteGarder: 'Noté : pas de max à ta première séance.', noteDessous: 'Noté : la marche d’en dessous à ta première séance.', noteNon: 'Noté : on repart comme d’habitude.' };
   function invitationDeFigures(coupure, figures, reglage) {
     var c = coupure || null, M = MOTS_DE_LA_FIGURE, S = Modele().secondes;
@@ -13928,30 +13934,33 @@
     var une = liste.length === 1, descend = liste.filter(function (f) { return f.dessous && f.dessous.nom; });
     var tenues = function (f) { return 'des tenues de ' + S(dureeVisee(f.dernier, reglage)); };
     var garder = { r: 'garder', libelle: une ? M.garder : M.garderPluriel, note: M.noteGarder };
-    var phrases, choix, note;
+    // Une phrase par figure, son nom devant ; au départ d'une séance, une figure seule a son nom en titre.
+    var phrases, choix, note, nommee = function (f, t) { return f.nom + ' : ' + t; }, seule = function (f, t) { return t.charAt(0).toUpperCase() + t.slice(1); };
     if (!descend.length) {
       // Le bas de l'échelle partout : il ne reste que « garder », une proposition.
-      phrases = liste.map(function (f) { return f.nom + ' : je te propose ' + tenues(f) + ' pour ta première séance, sans chercher ton max.'; });
+      phrases = function (f) { return 'je te propose ' + tenues(f) + ' pour ta première séance, sans chercher ton max.'; };
       choix = [Object.assign({}, garder, { libelle: M.oui })];
       note = M.noteRepere;
     } else if (c.figure === 'choix') {
-      phrases = liste.map(function (f) {
-        return f.nom + ' : tu gardes ta figure avec ' + tenues(f) + ', sans chercher ton max' +
+      phrases = function (f) {
+        return 'tu gardes ta figure avec ' + tenues(f) + ', sans chercher ton max' +
           (f.dessous && f.dessous.nom ? ', ou tu reprends par la marche d’en dessous pour une séance : ' + f.dessous.nom + '.' : '.');
-      });
+      };
       choix = [garder, { r: 'dessous', libelle: une ? descend[0].dessous.nom : M.dessousPluriel, note: M.noteDessous }];
       note = M.noteChoix;
     } else {
-      phrases = liste.map(function (f) {
-        if (!(f.dessous && f.dessous.nom)) return f.nom + ' : je te propose ' + tenues(f) + ' pour ta première séance, sans chercher ton max.';
+      phrases = function (f) {
+        if (!(f.dessous && f.dessous.nom)) return 'je te propose ' + tenues(f) + ' pour ta première séance, sans chercher ton max.';
         var seuil = nombre(f.dessous.seuil);
-        return f.nom + ' : je te propose la marche d’en dessous à la place, pour ta première séance : ' + f.dessous.nom + '.' +
+        return 'je te propose la marche d’en dessous à la place, pour ta première séance : ' + f.dessous.nom + '.' +
           (seuil !== null ? ' Si tu la tiens ' + S(seuil) + ', je te repropose ta figure la fois d’après.' : '');
-      });
+      };
       choix = [{ r: 'dessous_tenu', libelle: M.oui, note: M.noteDessous }];
       note = M.noteRepere;
     }
-    return { tete: M.tete, fait: phrases.concat([M.niveau]).join(' '), note: note, choix: choix, non: M.non, noteNon: M.noteNon };
+    var dire = function (forme) { return liste.map(function (f) { return forme(f, phrases(f)); }).concat([M.niveau]).join(' '); };
+    return { tete: M.tete, fait: dire(nommee), note: note, choix: choix, non: M.non, noteNon: M.noteNon,
+             auDepart: { titre: une ? liste[0].nom : M.titrePluriel, fait: dire(une ? seule : nommee), note: note === M.noteChoix ? M.choixAuDepart : M.repereAuDepart, pas: MOTS_DE_LA_REPRISE.pasDemarrer } };
   }
   // LA SÉANCE DE REPRISE D'UNE FIGURE, EN MOTS (lus par le plan, `poserLaFigure`).
   //   « Reprise : pas de max aujourd'hui. Tes tenues : 6 s, d'après ton dernier max, 10 s. »

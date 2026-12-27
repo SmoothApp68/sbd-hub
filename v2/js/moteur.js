@@ -13485,7 +13485,7 @@
   // sous deux captures (§20 bis), pour que chaque phrase porte SES citations.
   // 23/12/2026 — au poids du corps, la première série décide (`consigneDuCorps`) : le titre dit elle, jamais « toutes tes séries ».
   function titreDuCorps(x, cle) {
-    return 'Ta première série arrive à ' + repsDites(x.niveau, cle) + ', marge comptée' + (x.reglage === 'franc' || x.uneSeance === true ? '.' : ', deux séances de suite.');
+    return 'Ta première série arrive à ' + repsDites(x.niveau, cle) + ', avec tes reps en réserve' + (x.reglage === 'franc' || x.uneSeance === true ? '.' : ', deux séances de suite.');
   }
   function carteLestTitre(e) {
     var x = e || {};
@@ -13623,6 +13623,11 @@
   //   · `cibleFaiteLe` : la date de la dernière séance de la marche proposée (un fait), ou `null` ;
   //   · `aujourdHui` : le jour de la séance (jamais l'horloge) ; `coachActif` : ni carnet, ni Entretenir.
   // Mêmes refus que `carte_marche` de la référence, dans le même ordre.
+  // La marche faite il y a 28 jours ou moins : aucune carte ne la propose.
+  function marcheFaiteIlYAPeu(le, aujourdHui) {
+    var j = numeroDuJour(jourCivil(aujourdHui)), f = le ? numeroDuJour(jourCivil(le)) : null;
+    return j !== null && f !== null && j - f <= JOURS_MARCHE_FAITE;
+  }
   function carteMarcheDecidee(e) {
     var x = e || {};
     var m = x.marche;
@@ -13647,10 +13652,7 @@
       if (!aide) return null;                                        // « Pas maintenant » : une fois, hors aide
       if (!(nombre(b.charge) > nombre(r.aide) + 1e-9)) return null;  // reposée à une aide plus légère (21/10)
     }
-    if (x.cibleFaiteLe) {
-      var j = numeroDuJour(jourCivil(x.aujourdHui)), f = numeroDuJour(jourCivil(x.cibleFaiteLe));
-      if (j !== null && f !== null && j - f <= JOURS_MARCHE_FAITE) return null;
-    }
+    if (marcheFaiteIlYAPeu(x.cibleFaiteLe, x.aujourdHui)) return null;
     return { cible: m.cible[0], nom: x.nomCible || m.cible[0], aide: aide, niveau: nombre(b.niveau), charge: nombre(b.charge),
              reglage: franc ? 'franc' : null, nomDepart: x.nomDepart || null, corps: x.corps === true, uneSeance: x.uneSeance === true };
   }
@@ -13732,7 +13734,8 @@
     // 149 (MOTEUR §9.17 ter) — UNE FIGURE se tient en secondes : le seuil est celui du catalogue (`echelle_seuil_s`),
     // sans « sur toutes tes séries » (une tenue max par séance) et sans la phrase de l'essai.
     if (nombre(x.seuil) !== null) {
-      var regleS = x.reglage === 'franc' ? ', sur un max.' : ', deux max de suite.';
+      // 26/12/2026 — une tenue de force (le gainage) se lit sur toutes les séries, jamais sur un max.
+      var regleS = x.tenues === true ? deux : x.reglage === 'franc' ? ', sur un max.' : ', deux max de suite.';
       var secs = Modele().secondes(x.seuil, regle('marche.seuil'));
       if (court) return tete + 'à ' + secs + regleS;
       return tete + 'Je te la propose quand tu tiens ' + secs + regleS + (x.meilleur ? ' Ton meilleur : ' + x.meilleur + '.' : '');
@@ -13868,10 +13871,7 @@
     if (!dernieres.every(function (v) { return v !== null && v >= seuil; })) return null;
     var r = x.reponse;
     if (r && (r.r === 'oui' || r.r === 'non')) return null;      // « Ajouter » : jamais deux fois ; « Pas maintenant » : une fois
-    if (x.cibleFaiteLe) {
-      var j = numeroDuJour(jourCivil(x.aujourdHui)), f = numeroDuJour(jourCivil(x.cibleFaiteLe));
-      if (j !== null && f !== null && j - f <= JOURS_MARCHE_FAITE) return null;
-    }
+    if (marcheFaiteIlYAPeu(x.cibleFaiteLe, x.aujourdHui)) return null;
     return { cible: m.cible[0], nom: x.nomCible || m.cible[0], secondes: true, aide: false, niveau: t[t.length - 1],
              seuil: seuil, charge: null, reglage: franc ? 'franc' : null };
   }
@@ -14106,6 +14106,8 @@
     if (o.protegee === true) c.protegee = true;
     if (reprise) c.reprise = true;
     if (retente) c.retente = true;
+    // 26/12/2026 — le haut de la fourchette ouvre une version plus dure ou du lest, tant que l'app a quelque chose à proposer (`ouvreEncorePlusDur`) : la ligne le dit.
+    if (o.ouvrePlusDur === true) c.ouvre = o.reglage === 'franc' ? 'une' : 'deux';
     var niveaux = reprise ? null : franc ? [b.niveau, b.niveau] : a ? [a.niveau, b.niveau] : null;
     if (b.petitMax) {
       if ((b.faites <= CORPS_TOUT_DE_SUITE_FACILE && b.notee === 0) || (a !== null && a.petitMax) || (reprise && !retente)) c.cote = 'facile';
@@ -14190,7 +14192,11 @@
     }
     if (k.reprise) return court ? derniere() : 'Tu reprends' + DEUX_POINTS + 'autant que tu peux' + garde() + ', ' + repsDites(c.ligne.vise, 'corps.vise') + ' au plus. ' + derniere();
     // Entre les bornes, la forme courte est un extrait de la longue (I269).
-    var aViser = k.niveau <= k.plafond && !enHautAuCorps(k) ? (k.reserve > 0 ? 'Garde ' + repsDites(k.reserve, 'corps.reserve') + ' en réserve. ' : '') + derniere() : null;
+    // 26/12/2026 (validé par Aurélien) — les reps disent à quoi elles servent : ce que le haut ouvre, plutôt que la dernière fois, déjà dans la colonne PRÉC.
+    var ouvre = function () {
+      return k.ouvre ? 'À ' + repsDites(k.haut, 'corps.haut') + ' à ta première série' + (k.ouvre === 'une' ? '' : ', deux séances de suite') + ', je te propose plus dur.' : derniere();
+    };
+    var aViser = k.niveau <= k.plafond && !enHautAuCorps(k) ? (k.reserve > 0 ? 'Garde ' + repsDites(k.reserve, 'corps.reserve') + ' en réserve. ' : '') + ouvre() : null;
     if (court) return aViser || derniere();
     if (aViser !== null) return 'Première série' + DEUX_POINTS + repsDites(c.ligne.vise, 'corps.vise') + ' ou plus. ' + aViser + ' Les séries suivantes peuvent baisser.';
     // Au-delà du plafond, « autant que tu peux » et « avec 1 en réserve » seraient faux : la série s'arrête au plafond, la marge est ce qu'elle est.
@@ -19605,7 +19611,7 @@
     SERIES_MARCHE: SERIES_MARCHE,
     seuilDeMarche: seuilDeMarche,
     carteMarche: carteMarche,
-    carteMarcheDecidee: carteMarcheDecidee,
+    carteMarcheDecidee: carteMarcheDecidee, marcheFaiteIlYAPeu: marcheFaiteIlYAPeu,
     carteMarcheTitre: carteMarcheTitre, carteDessousPetit: carteDessousPetit, detailDessousPetit: detailDessousPetit,
     carteMarcheDetail: carteMarcheDetail,
     ouiMarche: ouiMarche,

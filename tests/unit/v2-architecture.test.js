@@ -301,6 +301,7 @@ const GARDEES = [
   { fn: 'carteMarche', module: 'moteur.js',
     motif: /(?:\bMoteur|\bMoteur\(\)|racine\.THMoteur)\s*\.\s*carteMarche\b/g },
   { fn: 'carteMarcheDecidee', module: 'moteur.js' },
+  { fn: 'marcheFaiteIlYAPeu', module: 'moteur.js' },
   { fn: 'carteMarcheTitre', module: 'moteur.js' },
   { fn: 'carteMarcheDetail', module: 'moteur.js' },
   { fn: 'phraseDeLaSuivante', module: 'moteur.js' }
@@ -320,6 +321,11 @@ const LE_COACH = 'plan.js';
 // (29/09/2026) et sont RAPPORTÉES dans sa PR pour décision : elles ne sont pas
 // forcées dans le plan par ce commit.
 const AUTORISATIONS = {
+  // 26/12/2026 (la planche) — « marche faite il y a peu » : le même silence que la carte, lu par la ligne « je te propose plus dur » (sinon elle promettrait une carte qui ne vient pas).
+  marcheFaiteIlYAPeu: {
+    'app.js': { ouvreEncorePlusDur: 'la ligne sous les reps ne promet « plus dur » que si la carte peut venir' },
+    'tenues.js': { carteDecidee: 'la carte « plus dur » des tenues de force : le même délai que celle des reps' }
+  },
   // 11/12/2026 (« Parler au coach », intention `pourquoi`) — « pourquoi 82,5 kg au squat ? » : le chat AFFICHE ce que la feuille « Pourquoi » dirait.
   pourquoiConsigne: {
     'app.js': {
@@ -690,7 +696,7 @@ const NOTIONS = [
     raison: 'aucun écran ne lit le palier brut : les faits passent par `Modele`, les mots du ' +
       'coach par la consigne. La page et Progression l’appelaient chacune à part.' },
   { notion: 'la série de travail (le type, `travail` quand il manque)', pr: 'PR 6',
-    module: 'modele.js', fonction: 'estTravail', lecteurs: ['figure.js', 'journal-seances.js', 'seance.js', 'semaine.js', 'plan.js', 'app.js', 'bilan.js', 'faits.js', 'routines.js', 'jeu.js', 'generateur.js', 'reserve.js', 'bilans.js', 'deraille.js', 'objectif.js', 'moteur.js', 'equilibres.js', 'tours.js', 'partage-image.js', 'priorite.js'],
+    module: 'modele.js', fonction: 'estTravail', lecteurs: ['tenues.js', 'figure.js', 'journal-seances.js', 'seance.js', 'semaine.js', 'plan.js', 'app.js', 'bilan.js', 'faits.js', 'routines.js', 'jeu.js', 'generateur.js', 'reserve.js', 'bilans.js', 'deraille.js', 'objectif.js', 'moteur.js', 'equilibres.js', 'tours.js', 'partage-image.js', 'priorite.js'],
     motif: /\.\s*estTravail\s*\(/g,
     par: ['exercicesFaits', 'tableParReps', 'construireBlocs'],
     interditAilleurs: { motif: /type_serie\s*[!=]==?\s*(['"])travail\1|typeDe\([^()]*\)\s*[!=]==?\s*(['"])travail\2|\|\|\s*(['"])travail\3\s*\)\s*[!=]==?/,
@@ -2037,7 +2043,7 @@ const NOTIONS = [
     raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
       'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js', 'routines.js', 'autre-sport.js', 'ou-ca-lache.js'],
+    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['tenues.js', 'app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js', 'routines.js', 'autre-sport.js', 'ou-ca-lache.js'],
     raison: '26/12/2026 (« Un autre sport à côté ») : le jour de la dernière séance, pour savoir si les jambes ont travaillé hier. un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
@@ -2675,7 +2681,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['figure.js', 'moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js', 'autre-sport.js', 'priorite.js', 'ou-ca-lache.js'],
+    lecteurs: ['tenues.js', 'figure.js', 'moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js', 'autre-sport.js', 'priorite.js', 'ou-ca-lache.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '26/12/2026 (« Un autre sport à côté ») : les jours du sport et les noms des séances. 251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +

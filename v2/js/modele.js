@@ -2582,7 +2582,24 @@
   function estEchelleDeFigures(index, echelle) {
     if (typeof echelle !== 'string' || !echelle) return false;
     var m = marchesDe(index, echelle);
-    return m.length > 0 && m.every(function (x) { return x.mesure === 'temps'; });
+    return m.length > 0 && m.every(function (x) { return x.mesure === 'temps'; }) && !m.every(function (x) { return x.nature === 'force'; });
+  }
+  // 26/12/2026 (specs/deltas/2026-12-26-la-planche.md) — UNE ÉCHELLE DE TENUES DE FORCE (le gainage) : toutes ses marches en secondes ET de nature « force ». Ni tenue max
+  // ni part du max : `THTenues`. Une figure est une habileté, un étirement une mobilité : la nature du catalogue les sépare.
+  function estEchelleDeTenues(index, echelle) {
+    if (typeof echelle !== 'string' || !echelle) return false;
+    var m = marchesDe(index, echelle);
+    return m.length > 0 && m.every(function (x) { return x.mesure === 'temps' && x.nature === 'force'; });
+  }
+  function estUneTenueDeForce(index, slug) {
+    var E = echelleDe(index && slug ? index[slug] : null);
+    return E !== null && estEchelleDeTenues(index, E);
+  }
+  // Ce que le catalogue dit d'une tenue de force : `{ seuil, premierRang, cote }` (sur le côté : ce sont les hanches qui tombent, pas le dos qui se creuse), ou `null`.
+  function tenueDeForce(index, slug) {
+    if (!estUneTenueDeForce(index, slug)) return null;
+    var x = index[slug];
+    return { seuil: seuilDeLaMarche(x), premierRang: x.echelle_rang === 1, cote: x.mouvement === 'gainage_lateral' };
   }
   // L'exercice est une marche d'une échelle de figures.
   function estUneFigure(index, slug) {
@@ -2804,7 +2821,8 @@
           phrase = phraseDe({ type: m.type, nomCible: c.nom || c.slug,
                               nomVariante: m.variante && index[m.variante] ? (index[m.variante].nom || m.variante) : null, nomDepart: depart.nom || depart.slug, depart: depart.slug,
                               haut: typeof zh === 'number' ? zh : null, meilleur: F[depart.slug].meilleur || null,
-                              seuil: estEchelleDeFigures(index, E) ? seuilDeLaMarche(depart) : null });
+                              tenues: estEchelleDeTenues(index, E),
+                              seuil: estEchelleDeFigures(index, E) || estEchelleDeTenues(index, E) ? seuilDeLaMarche(depart) : null });
         }
       }
     }
@@ -2878,7 +2896,8 @@
         var habilete = m.type === 'habilete';
         var ronds = !habilete && typeof opt.rondsDe === 'function'
           ? opt.rondsDe(depart.slug, { haut: typeof haut === 'number' ? haut : null, aide: index[depart.slug].charge === 'assistance',
-                                       seuil: estEchelleDeFigures(index, it.echelle) ? seuilDeLaMarche(depart) : null }) : null;
+                                       tenues: estEchelleDeTenues(index, it.echelle),
+                                       seuil: estEchelleDeFigures(index, it.echelle) || estEchelleDeTenues(index, it.echelle) ? seuilDeLaMarche(depart) : null }) : null;
         var reps = ex[depart.slug] && ex[depart.slug].reps && ex[depart.slug].reps.length ? ex[depart.slug].reps : null;
         tenue = !!ronds && ronds.length > 0 && ronds.every(function (r) { return r === true; });
         suite = { phrase: v.phrase, ronds: ronds || null, serie: !habilete && !tenue && reps ? reps.join(', ') : null };
@@ -5301,7 +5320,7 @@
     marchesTriees: marchesTriees,
     estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, seuilDuLien: seuilDuLien, figureAViser: figureAViser, estDeLaFigure: estDeLaFigure, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
-    estEchelleDeFigures: estEchelleDeFigures,
+    estEchelleDeFigures: estEchelleDeFigures, estUneTenueDeForce: estUneTenueDeForce, tenueDeForce: tenueDeForce,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,
     marcheDEnDessous: marcheDEnDessous,
     versionPlusFacile: versionPlusFacile, REMPLACANTS_A_ZERO: REMPLACANTS_A_ZERO,

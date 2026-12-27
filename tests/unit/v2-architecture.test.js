@@ -1209,12 +1209,12 @@ const NOTIONS = [
   { notion: 'le bloc suivant (une règle fixe : Mix ↔ Lourd, mêmes durée et exercices, une décharge)', pr: '53-U2',
     module: 'moteur.js', fonction: 'blocSuivant', lecteurs: ['app.js'],
     par: ['carteFinDeBloc'],
-    parAilleurs: { 'app.js': ['ouvrirProgramme', 'commencerBlocSuivant'] },
+    parAilleurs: { 'app.js': ['blocDApres'] },
     raison: 'MOTEUR §9.22 : jamais déduit du bloc passé (§20.1) — la carte, « Commencer » et « Ajuster » proposent ' +
       'le même bloc.' },
   { notion: 'un bloc est une PHASE (programme de force : zones portées par les routines, aucune zone de bloc)', pr: '193-U2',
     module: 'moteur.js', fonction: 'blocAPhases', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['programmeDuDossierCalcule', 'commencerBlocSuivant', 'ouvrirBlocEnCours'] },
+    parAilleurs: { 'app.js': ['programmeDuDossierCalcule', 'blocDApres', 'ouvrirBlocEnCours'] },
     raison: 'MOTEUR §9.22 / §9.29 : le badge, la carte de fin et « Commencer » lisent la même reconnaissance — sans colonne, sur les ' +
       'lignes à zone du jour des routines du dossier. Une phase ne repose jamais sur une alternance Mix ↔ Lourd.' },
   { notion: 'les exercices d’un bloc par défaut (les barres polyarticulaires du dossier)', pr: '53-U2',
@@ -4632,6 +4632,7 @@ const VOIX_INTERDITS = [
 const VOIX_EXCEPTIONS = [
   { fichier: 'donnees.js', chaine: 'palier_m', raison: '153 : le nom de la colonne `records.palier_m` (v2_109) dans la liste des colonnes lues ; ' +
     'jamais montré' },
+  { fichier: 'modele.js', chaine: 'Bravo.', raison: '27/12/2026 (`.claude/rules/bravo.md`) : la seule fonction qui l’écrit, `Modele.bravo` ; `v2-bravo` garde ses deux lecteurs' },
   { fichier: 'app.js', chaine: ' · palier ', raison: 'le journal de la garde de développement (« contrôle consigne »), ' +
     'jamais en production' },
 ];

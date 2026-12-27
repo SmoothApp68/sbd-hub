@@ -1444,11 +1444,11 @@
     var t = el('div', 'feuille-t', vue.titre);
     if (vue.sujet) t.appendChild(el('em', '', vue.sujet));
     cible.appendChild(t);
-    if (vue.aide) cible.appendChild(el('p', 'feuille-aide', vue.aide));
+    [].concat(vue.aide || []).forEach(function (a) { cible.appendChild(el('p', 'feuille-aide', a)); });   // une liste : une ligne chacune
     var menu = el('div', 'feuille-menu');
     if (vue.avant) entreeMenu(menu, vue.avant.libelle, { surClic: vue.avant.surClic });   // ce qui se fait avant un geste sans retour
     entreeMenu(menu, vue.libelle || 'Confirmer',
-      { classe: vue.danger ? 'danger' : '', surClic: vue.surConfirmer });
+      { classe: vue.danger ? 'danger' : vue.conseil ? 'principal' : '', surClic: vue.surConfirmer });
     // 84 — un libellé d'annulation au choix (« Pas maintenant ») ; défaut inchangé.
     entreeMenu(menu, vue.libelleAnnuler || 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
@@ -9289,13 +9289,13 @@
       if (!vue.ecarts || !vue.ecarts.length) return;
       var q = el('div', 'question-routine');
       q.appendChild(el('p', 'question-t',
-        'Cette séance s’écarte de « ' + vue.routine + ' ».'));
+        'Tu as fait autrement que «\u00a0' + vue.routine + '\u00a0»\u00a0:'));
       var liste = el('ul', 'ecarts');
       vue.ecarts.forEach(function (e) { liste.appendChild(el('li', null, libelleEcart(e))); });
       q.appendChild(liste);
 
       var choix = el('div', 'choix-routine');
-      [[false, 'Garder la routine'], [true, 'Reporter sur la routine']].forEach(function (c) {
+      [[false, 'Garder ma routine'], [true, 'Modifier ma routine']].forEach(function (c) {
         var b = el('button', !!vue.majRoutine === c[0] ? 'sel' : '', c[1]);
         b.type = 'button';
         b.setAttribute('aria-pressed', !!vue.majRoutine === c[0] ? 'true' : 'false');
@@ -9484,7 +9484,7 @@
   //
   // Dans l'ordre de L1 : l'en-tête, quatre chiffres, la comparaison, les séries par muscle, les records (or),
   // ce que le coach avait visé (ambre), le jeu (le bloc 64B tel quel), la note, « Fermer » et « Voir la
-  // séance ». ⚠️ UN BLOC SANS MATIÈRE N'APPARAÎT PAS : pas de « 0 record », pas de bloc vide. Aucun « bravo ».
+  // séance ». ⚠️ UN BLOC SANS MATIÈRE N'APPARAÎT PAS : pas de « 0 record », pas de bloc vide. Un « bravo » à deux moments seulement (`faits.bravoDeLaSeance`).
   // Ce rendu ne calcule rien : `vue.recap` vient de `faits.recapDeLaSeance`.
   function rendreRecap(cible, vue) {
     if (!cible) return;
@@ -9621,6 +9621,7 @@
         rec.appendChild(l1);
         rec.appendChild(typesDeMedaille(x.types));
         var p = x.phrase || [];
+        if (x.bravo) rec.appendChild(el('div', 'l2 felicite', x.bravo));
         var texte = [p[0], p[1]].filter(Boolean).join(' ');
         if (texte) rec.appendChild(el('div', 'l2', texte));
         cible.appendChild(rec);
@@ -9633,7 +9634,8 @@
       r.mieux.forEach(function (x) {
         var li = el('div', 'recap-rec recap-mieux');
         li.appendChild(el('div', 'l1', x.nom + ' : ' + x.mesure));
-        li.appendChild(el('div', 'l2', x.phrase.filter(Boolean).join(' ')));
+        if (x.bravo) li.appendChild(el('div', 'l2 felicite', x.bravo));
+        if (x.phrase.some(Boolean)) li.appendChild(el('div', 'l2', x.phrase.filter(Boolean).join(' ')));
         cible.appendChild(li);
       });
     }
@@ -10650,7 +10652,7 @@
   // « {N} séances par semaine. », la voix du coach (ce qu'il propose, ce qu'il ménage, ce qu'il vient de
   // changer), puis UNE CARTE PAR SÉANCE : son nom, « ≈ 69 min », la ligne « pourquoi » (les séries par zone), et
   // chaque exercice avec séries × reps — un bouton, qui ouvre « Je n'en veux pas / Remplacer / Annuler ». RIEN
-  // n'est écrit avant « Créer ces N routines ». Les textes viennent de l'app (les phrases de `THGenerateur`, la
+  // n'est écrit avant « Créer ce programme ». Les textes viennent de l'app (les phrases de `THGenerateur`, la
   // durée de `THMoteur`) : ici on pose des nœuds. `vue` : `{ titre, voix: [texte], routines: [{ nom, duree,
   // pourquoi, exercices: [{ nom, series, mentions: [texte], neuf }] }], erreur, enCours, libelleCreer,
   // surExercice(r, k), surCreer, surPasMaintenant }`.

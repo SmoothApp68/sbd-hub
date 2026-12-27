@@ -2098,6 +2098,8 @@
     var l = b || [];
     return (a || []).some(function (m) { return l.indexOf(m) >= 0; });
   }
+  // Deux exercices qui travaillent un même muscle principal : le « pourquoi » d'un remplaçant conseillé (delta « un refus vaut partout »).
+  function memeMuscle(index, a, b) { return !!index[a] && !!index[b] && aEnCommun(index[a].muscles_primaires, index[b].muscles_primaires); }
   function nombre(faits, s) { var n = faits && faits[s]; return n > 0 ? n : 0; }
 
   // « Va avec le contexte » : 0 un frère (le même mouvement que l'exercice remplacé), 1 un muscle principal en commun
@@ -2483,7 +2485,7 @@
     ORIGINE_DEFAUT: ORIGINE_DEFAUT,
     ORIGINE_SUPERSET: ORIGINE_SUPERSET,
     ORIGINE_RACCOURCI: ORIGINE_RACCOURCI,
-    dossierPropre: dossierPropre,
+    dossierPropre: dossierPropre, memeMuscle: memeMuscle,
     dossierValide: dossierValide,
     planRenommageDossier: planRenommageDossier,
     phraseRenommage: phraseRenommage,

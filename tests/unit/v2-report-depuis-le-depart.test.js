@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // ROU-2 (23/12/2026) — LA QUESTION DE FIN COMPARE LA SÉANCE À LA ROUTINE DE SON DÉPART. La routine a pu changer ailleurs pendant la
-// séance (un autre appareil, puis l'app rouverte) : ce changement n'est pas un écart de la séance, et « Reporter sur la routine » le garde.
+// séance (un autre appareil, puis l'app rouverte) : ce changement n'est pas un écart de la séance, et « Modifier ma routine » le garde.
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
 const Seance = require('../../v2/js/seance.js');

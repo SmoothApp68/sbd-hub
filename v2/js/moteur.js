@@ -3229,6 +3229,8 @@
     var m = k && k.fondement && k.fondement.monte && k.ligne && !k.haut ? k.fondement.monte : null, vers = m === null ? null : nombre(k.ligne.charge);
     return m === null || vers === null || !(vers > m.de) ? null : { de: m.de, niveau: m.niveau, cause: m.cause, vers: vers, ratees: m.ratees, aFond: m.aFond };
   }
+  // La ligne qui essaie une charge nouvelle : la série d'essai d'un gros cran (`haut`), ou la ligne d'une montée sur toutes les séries ; `null` sinon.
+  function ligneQuiEssaie(k) { return !k ? null : k.haut || (monteeDe(k) !== null ? k.ligne : null); }
   // Le recul que porte une consigne (`fondement.recul` : `{ cause, depuis, vers, seances }`), ou `null`.
   function reculDeLaConsigne(k) { return k && k.fondement && k.fondement.recul ? k.fondement.recul : null; }
   // La charge était hors de la zone : la consigne repart plus bas pour de bon (pas un jour sans, qui rend la charge à la séance d'après). Le compteur et la vie d'un essai repartent là.
@@ -3438,14 +3440,16 @@
       // 25/11/2026 (§9.2 ter, `options.plancherDesChutes`) — LE PLANCHER DE LA DERNIÈRE SÉRIE remplace ce cas à part, pour la consigne seulement : une
       // dernière série à −2 reps ou plus sur des séries stables garde la visée au niveau des séries d'avant (`plancherDeFin`), jamais en dessous, jamais
       // au-dessus ; le test saute UNE fois de suite (`tenueDeFinRecue`). Population protégée : la règle d'avant, inchangée.
-      var pf = plancherActif && zone !== null && ETATS_DU_PLANCHER[etat] === true && ligne && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)
-        ? plancherDeFin(A, zone.haut) : null;
-      // Une montée sur toutes les séries suit la même garde qu'un test : après une chute, la charge d'avant se tient. Reposée telle quelle, elle n'est pas une montée de plus.
-      if (plus && plus.monte && plus.monte.cause !== 'encore' && chute !== null && zone !== null) {
+      // Une charge nouvelle suit la même garde qu'un test : après une chute, ou une fois en Franc après une dernière série à −2, la charge d'avant se tient (un essai déjà tenu, une charge reposée : non).
+      var gardeMontee = plus && plus.monte && (plus.monte.cause === 'haut' || plus.monte.cause === 'retest' || plus.monte.cause === 'un_cran') &&
+        (chute !== null || (reglage === 'franc' && plancherActif && plancherDeFin(A, zone.haut) !== null && !tenueDeFinRecue()));
+      if (gardeMontee) {
         etat = 'tenue_apres_chute';
         ligne = ligneDe(P, cible(Math.min(niv, zone.haut)));
         plus = null;
       }
+      var pf = plancherActif && zone !== null && ETATS_DU_PLANCHER[etat] === true && ligne && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)
+        ? plancherDeFin(A, zone.haut) : null;
       if (pf !== null) {
         // Écart B (25/11/2026) : le test ne saute qu'en FRANC (le prix accepté de la règle). En Normal et en Prudent, `rendre` ne retire AUCUN test : la ligne et la phrase changent, le test d'un
         // dépassement (séries au-dessus de la cible, la dernière à −2 de la première) reste proposé, comme avant #751.
@@ -4162,7 +4166,10 @@
     };
     // La montée que la dernière séance avait REÇUE (`{ de, niveau, cause, vers }`), ou `null` : c'est sur sa première série qu'elle se juge.
     // Relue seulement quand elle peut compter : une charge essayée au-dessus, ou une série sous la zone.
-    var monteeRecue = testDeL !== null || A.some(function (se) { var x = comptees(se); return x !== null && x < lo; }) ? monteeDe(consigneRecue()) : null;
+    var dAvant = ant.length > 1 ? ant[ant.length - 2] : null, chargeDAvant = dAvant === null ? null : nombre(dAvant.palier), niveauDAvant = dAvant === null ? null : niveauValide(seriesAuPalier(dAvant));
+    var monteePossible = testDeL !== null || (chargeDAvant !== null && A.some(function (se) { var x = comptees(se); return x !== null && x < lo; }) &&
+      ((P > chargeDAvant && !memeCharge(P, chargeDAvant)) || (memeCharge(P, chargeDAvant) && niveauDAvant !== null && niveauDAvant < lo)));
+    var monteeRecue = monteePossible ? monteeDe(consigneRecue()) : null;
     var premiereALaMontee = monteeRecue === null ? null : comptees((L.votantes || []).filter(function (se) { return memeCharge(nombre(se.charge_kg), monteeRecue.vers); })[0]);
     if (monteeRecue !== null && testDeL === null && memeCharge(P, monteeRecue.vers) && premiereALaMontee !== null && premiereALaMontee < lo) {
       var debutMontee = L.series.indexOf(A[0]);
@@ -6967,7 +6974,7 @@
     return ' ' + (m.ratees > 1 ? 'Si deux séries passent sous ' + bas + ' reps' : 'Si une série passe sous ' + bas + ' reps' + (m.aFond ? ' ou va à fond' : '')) + ', on revient à ' +
       enKg(m.de, cite(FAIT, { quoi: 'monte.de' })) + '.';
   }
-  function pourquoiDeLaMontee(c) {
+  function pourquoiDeLaChargeNouvelle(c) {
     var f = c.fondement, m = monteeDe(c), t = f.test || null, ligne = ligneDeLaConsigne(c), cT = cite(FAIT, { quoi: 'test' });
     var monte = 'on passe à ' + ligne + (uneSerie(c) ? '.' : ', ' + PARTOUT + '.') + retourDit(c);
     if (m.cause === 'encore') return 'Ta première série est passée, pas les suivantes' + DEUX_POINTS + 'on refait ' + ligne + '.' + retourDit(c);
@@ -7142,7 +7149,7 @@
       return 'À ' + enKg(q.depuis, cite(FAIT, { quoi: 'palier' })) + ', ' + (q.seances > 1 ? '' : 'une séance ') + recul + DEUX_POINTS + 'je baisse à ' + ligneDeLaConsigne(c) +
         (js && js.retour ? ' pour cette séance. ' + quand(js.tenue, null, true, cT) + ', tu tenais ' + chargeFois(q.depuis, js.reps, cT) + '.' : '. ') + (js && js.retour ? '' : (q.cause === 'hors_zone' || q.cause === 'montee') && !js ? 'Tu regagnes des reps dans ta zone, puis la charge remonte.' : 'La charge remonte de là, un cran à la fois.');
     }
-    if (monteeDe(c) !== null) return pourquoiDeLaMontee(c);
+    if (monteeDe(c) !== null) return pourquoiDeLaChargeNouvelle(c);
     var ps = c.fondement && c.fondement.parSeance;
     // 23/12/2026 (Q64) — la montée d'un cran par séance : ce que la dernière séance a montré (la réserve gardée), puis le cran. Jamais « pas encore au haut de ta zone », qui était faux.
     if (ps) {
@@ -7440,6 +7447,16 @@
     // qu'une branche n'écrit pas ne doit rien déclarer.
     var jour = function () { return f.date ? quand(f.date, reference, true, cite(FAIT, { quoi: 'palier' })) : ''; };
     var auPalier = function () { return serieFr(c.palier, f.reps, cite(FAIT, { quoi: 'palier' })); };
+    // Ce qui fait essayer plus lourd (l'essai d'un gros cran, une charge nouvelle) : la réserve notée, ou les reps au haut de la zone. `essai` : la charge, déjà écrite.
+    var parLaReserve = function (essai) {
+      return 'On essaie ' + essai + DEUX_POINTS + (f.pasLaDerniere === true && f.date ? quand(f.date, reference, false, cite(FAIT, { quoi: 'palier' })) : 'la dernière fois') + ', ' +
+        chargeFois(f.effortVise.charge, f.effortVise.reps, cite(FAIT, { quoi: 'effort_vise' })) + ' avec ' +
+        nombreFr(f.effortVise.reserve, cite(FAIT, { quoi: 'effort_vise.reserve' })) + ' en réserve' + (f.effortVise.reserve === RESERVE_GRILLE_MAX ? ' ou plus.' : '.');
+    };
+    var ceQuiFaitMonter = function () {
+      return f.preuve === 'haut' ? (f.depasse >= 1 ? nombreFr(f.depasse, cite(FAIT, { quoi: 'depasse' })) : nombreFr(PREUVE_DEPASSEMENT, regle('constante'))) + ' reps au-dessus du haut'
+        : f.preuve === 'facile' ? 'avec de la marge' : 'le haut de ta zone';
+    };
     var t = f.test || null;
     var cT = cite(FAIT, { quoi: 'test' });
     var duTest = function () {
@@ -7483,7 +7500,11 @@
         // coach ne sait pas encore ce qu'il retestera : promettre « on le
         // retestera » serait promettre une charge qu'il va réduire.
         // Q4 (I293) — après l'essai unique d'un gros cran : le fait du test, puis le verbe de la ligne (« Mardi : 6 kg × 4, pas encore dans ta zone. Une rep de plus : 4 kg × 16. »). Rien n'est promis.
-        if (monteeDe(c) !== null) return court === true ? grisDeLaMontee(c) : jour() + DEUX_POINTS + auPalier() + '. ' + grisDeLaMontee(c);
+        if (monteeDe(c) !== null) {
+          if (court === true) return grisDeLaMontee(c);
+          if (f.effortVise && f.effortVise.sortie !== true) return parLaReserve(ligneDeLaConsigne(c));
+          return jour() + DEUX_POINTS + auPalier() + (monteeDe(c).cause === 'haut' && !f.effortVise ? ', ' + ceQuiFaitMonter() : '') + '. ' + grisDeLaMontee(c);
+        }
         if (t !== null && f.cranGros && f.cranGros.unEssai === true && c.ligne) {
           return grisDuVerbe(c, verbeDeLaConsigne(c), function () { return rate().replace(/\.$/, ''); }, z === null ? null : z.bas, z === null ? null : z.haut, court);
         }
@@ -7515,17 +7536,11 @@
         if (f.effortVise && f.effortVise.effet === 'test' && c.haut && c.haut.charge !== null && c.haut.charge !== undefined) {
           // 21/11/2026 (« Simplifier ») — le verbe du test, seul : « On essaie 92,5 kg. » ; « la dernière fois, 90 kg × 9 avec 3 en réserve ou plus » est dit au « Pourquoi ».
           if (court === true) return 'On essaie ' + enKg(c.haut.charge, cite(FAIT, { quoi: 'effort_vise.haut' })) + '.';
-          return 'On essaie ' + enKg(c.haut.charge, cite(FAIT, { quoi: 'effort_vise.haut' })) + DEUX_POINTS + (f.pasLaDerniere === true && f.date ? quand(f.date, reference, false, cite(FAIT, { quoi: 'palier' })) : 'la dernière fois') + ', ' +
-            chargeFois(f.effortVise.charge, f.effortVise.reps, cite(FAIT, { quoi: 'effort_vise' })) + ' avec ' +
-            nombreFr(f.effortVise.reserve, cite(FAIT, { quoi: 'effort_vise.reserve' })) + ' en réserve' + (f.effortVise.reserve === RESERVE_GRILLE_MAX ? ' ou plus.' : '.');
+          return parLaReserve(enKg(c.haut.charge, cite(FAIT, { quoi: 'effort_vise.haut' })));
         }
         // 175 — un gros cran : l'écart dit, et ce qui suffit pour s'y installer.
         if (f.cranGros && c.haut && c.haut.charge !== null && c.haut.charge !== undefined) return phraseGrosCran(f.cranGros);
-        return jour() + DEUX_POINTS + auPalier() + ', ' +
-               (f.preuve === 'haut' ? (f.depasse >= 1 ? nombreFr(f.depasse, cite(FAIT, { quoi: 'depasse' })) : nombreFr(PREUVE_DEPASSEMENT, regle('constante'))) +
-                   ' reps au-dessus du haut'
-                : f.preuve === 'facile' ? 'avec de la marge'
-                : 'le haut de ta zone') + '. ' +
+        return jour() + DEUX_POINTS + auPalier() + ', ' + ceQuiFaitMonter() + '. ' +
                (f.preuve ? 'On teste ' + motCrans(f.crans) + ' au-dessus' : 'On teste le cran au-dessus') + '.';
 
       case 'garde':
@@ -9442,7 +9457,10 @@
     return l && l.zone ? l.zone : null;
   }
 
+  // 27/12/2026 — une charge nouvelle a son repli : y revenir (ou rester à la charge d'avant), c'est avoir suivi la séance, et elle compte.
   function chargeProposee(k) {
+    var m = monteeDe(k);
+    if (m !== null) return m.de;
     var l = k.ligne ? nombre(k.ligne.charge) : null;
     if (l !== null) return l;
     var h = k.haut ? nombre(k.haut.charge) : null;
@@ -15724,7 +15742,7 @@
       if (f.habitude.seances === 1 && premiere) f.habitude.le = jourCivil(premiere.date);
     }
     if (der !== null) {
-      if (consigne.etat === 'test_propose' && f.effortVise && f.date && instant(f.date) !== der.t) f.pasLaDerniere = true;
+      if (ligneQuiEssaie(consigne) !== null && f.effortVise && f.effortVise.effet === 'test' && f.date && instant(f.date) !== der.t) f.pasLaDerniere = true;
       if (f.rouvert && f.rouvert.date) {
         f.rouvert = Object.assign({}, f.rouvert);
         if (instant(f.rouvert.date) !== der.t) f.rouvert.autreJour = f.rouvert.date;
@@ -16134,7 +16152,7 @@
   //   · Normal : toutes les séries de la consigne suivante, à sa charge, au HAUT de la zone (`niveau` = la plus faible des séries) ;
   //   · Franc : UNE série au haut (son déclencheur), les autres à ce qui a été fait ;
   // avec la réserve que la personne a RÉELLEMENT notée sur la dernière série du jour (rpe, ressenti : sur la dernière série seulement, comme la
-  // question d'effort). Sans réserve notée, rien n'est inventé. Le test est proposé au retour suivant si `consigneDExercice` rend `test_propose` au cran annoncé.
+  // question d'effort). Sans réserve notée, rien n'est inventé. Le test est proposé au retour suivant si `consigneDExercice` essaie le cran annoncé (`ligneQuiEssaie`).
   // PR 5b-1 (B2) — UNE médiane (`ecartHabituel`), deux bornes nommées : le retour SIMULÉ (1 à 14 jours, ci-dessous) et la fenêtre de l'annonce
   // (`fenetreDeLaProchaineFois`). Un adaptateur sur les groupes `{ seance }`, jamais une seconde copie de la médiane.
   var DEPUIS_TOUJOURS = '9999-12-31T00:00:00.000Z';
@@ -16179,8 +16197,8 @@
         }));
       }
       var c = apresDesSeances(tous, etat, t0 + jours * JOUR, jours, o, z.cle, aujourdhui.seance, [sim]);
-      if (!c || c.etat !== 'test_propose') return false;
-      var cible = c.haut ? nombre(c.haut.charge) : c.test ? nombre(c.test.charge) : nombre(c.ligne && c.ligne.charge);
+      if (!c || (c.etat !== 'test_propose' && monteeDe(c) === null)) return false;
+      var cible = nombre((ligneQuiEssaie(c) || {}).charge);
       return cible !== null && memeCharge(cible, nombre(cran));
     };
     // Franc : UNE série au haut suffit (son déclencheur) ; on exige aussi que « toutes au haut » ne change pas la réponse (faire plus ne retire jamais le test).
@@ -19874,6 +19892,7 @@
     MODULE_CONSIGNE: MODULE_CONSIGNE,
     VERSION_CONSIGNE: VERSION_CONSIGNE,
     monteeDe: monteeDe,
+    ligneQuiEssaie: ligneQuiEssaie,
     reportDeZone: reportDeZone,
     repsAuCranDuDessous: repsAuCranDuDessous,
     // §9.22 (53-2) — les programmes à cycles

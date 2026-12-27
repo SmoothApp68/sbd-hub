@@ -2891,7 +2891,7 @@
   // « plus léger » de la douleur) ou qui porte un test : `legereDeLaBarre` rend alors `null` et la barre n'est pas proposée.
   function legereDeLaBarre(e, slug, entree) {
     var k = entree && entree.consigne ? entree.consigne : null;
-    if (!k || k.etat === 'silence' || ETATS_TEST_PLAN[k.etat] === true || k.haut || k.repli || k.allegee) return null;
+    if (!k || k.etat === 'silence' || ETATS_TEST_PLAN[k.etat] === true || Moteur().ligneQuiEssaie(k) !== null || k.repli || k.allegee) return null;
     var l = k.ligne, ch = l ? nombre(l.charge) : null, reps = l ? nombre(l.vise) : null;
     if (ch === null || reps === null) return null;
     var cat = (e.catalogue || {})[slug] || {};
@@ -3862,7 +3862,7 @@
     var effet = null, phrase = null;
     if (R !== null && ev && ev.reserve === R && ev.visee === visee && memeChargeOuVides(ev.charge, s.charge_kg)) {
       effet = ev.effet;
-      phrase = Moteur().annonceDe('effort', { ev: ev, consigne: k, haut: k.haut || null, moment: 'apres', regime: suite.regime || null });
+      phrase = Moteur().annonceDe('effort', { ev: ev, consigne: k, haut: Moteur().ligneQuiEssaie(k), moment: 'apres', regime: suite.regime || null });
     }
     // I254 (20/11/2026, MOTEUR §9.26 delta) — la capacité tenue sous la visée affichée : la ligne de fait, à la place de la garde qui n'a plus lieu (aucun `effet`).
     var cap = !ev && k && k.fondement && k.fondement.capacite ? k.fondement.capacite : null;
@@ -8004,6 +8004,7 @@
       return v.length ? { valeurs: v } : null;
     }
     var mx = x.semaineDeTest && x.semaineDeTest.tente === true ? x.semaineDeTest : null, mxDer = mx ? mx.essais[mx.essais.length - 1] || null : null;
+    var monteeR = Moteur().monteeDe(k), essai = monteeR !== null ? monteeR : k.haut && k.ligne && k.haut.charge !== null ? { de: k.ligne.charge, vers: k.haut.charge } : null;
     var regle = {
       compteur: x.compteur ? { valeur: x.compteur.compteur } : null,
       // 25/12/2026 — l'essai du coach : la séance d'aujourd'hui, le délai (ou les séances du retrait), le repos choisi.
@@ -8068,9 +8069,8 @@
       // 165 — « Décharge, semaine k sur N » : le rang de la semaine dans le bloc.
       'bloc.semaine': k.allegee && k.allegee.decharge && nombre(k.allegee.semaine) !== null ? { valeur: k.allegee.semaine } : null,
       'bloc.semaines': k.allegee && k.allegee.decharge && nombre(k.allegee.semaines) !== null ? { valeur: k.allegee.semaines } : null,
-      ecart: k.haut && k.ligne && k.haut.charge !== null ? { charge: k.haut.charge - k.ligne.charge } : null,
-      'ecart.pourcent': k.haut && k.ligne && k.haut.charge !== null && k.ligne.charge
-        ? { valeur: Math.round(Moteur().partDuCran(k.ligne.charge, k.haut.charge, f.corps) * 1000) / 10 } : null,
+      ecart: essai === null ? null : { charge: essai.vers - essai.de },
+      'ecart.pourcent': essai !== null && essai.de ? { valeur: Math.round(Moteur().partDuCran(essai.de, essai.vers, f.corps) * 1000) / 10 } : null,
       cran_suivant: x.constat && x.constat.suiteLignes ? { charge: x.constat.suiteLignes.cran } : null,
       'degressive.vise': { valeurs: degVise },
       'a_fond.comptees': f.serieAFond ? { valeur: f.serieAFond.comptees } : null,
@@ -8711,7 +8711,10 @@
       if (r && r.niveau === 'serie' && r.charge && r.charge.action === 'baisse') {
         var exoR = entrees && entrees.seance && (entrees.seance.exercices || [])[x.iExo], serR = exoR && exoR.series ? exoR.series : null;
         var faitesR = (x.lignes || []).filter(laLigneAUnSens).filter(function (l) { return l.validee && l.iSerie <= r.iSerie; });
-        var vd = serR && serR[r.iSerie] ? verdictSurLaCharge(x, faitesR, serR, nombre(serR[r.iSerie].charge_kg)) : null;
+        // 27/12/2026 — une charge nouvelle qui ne tient pas : on revient à la charge d'avant, dans la séance comme la fois d'après, sans autre jugement.
+        var mR = Moteur().monteeDe(x.consigne), revientR = mR !== null && serR && serR[r.iSerie] && nombre(serR[r.iSerie].charge_kg) === mR.vers;
+        if (revientR && nombre(r.charge.kg) !== mR.de) erreurs.push('I322' + nom + 'une charge nouvelle qui ne tient pas revient à ' + r.charge.kg + ' kg, pas à ' + mR.de + ' kg');
+        var vd = !revientR && serR && serR[r.iSerie] ? verdictSurLaCharge(x, faitesR, serR, nombre(serR[r.iSerie].charge_kg)) : null;
         if (vd && vd.manquee === null && r.pourFinir !== true) erreurs.push('I322' + nom + '« On passe à ' + r.charge.kg + ' kg » alors que la fois d’après garde la charge');
         if (vd && vd.manquee !== null && (r.pourFinir === true || nombre(r.charge.kg) !== nombre(vd.vers))) erreurs.push('I322' + nom + 'la séance baisse à ' + r.charge.kg + ' kg, la fois d’après repart de ' + vd.vers + ' kg');
       }
@@ -9226,7 +9229,7 @@
             erreurs.push('I57' + nom + 'un test par la réserve avec ' + ev.reserve + ' en réserve pour ' + (ev.viseeTable !== undefined ? ev.viseeTable : ev.visee) + ' visées (table)');
           }
           // 17/12/2026 (Q22) — un débutant en Force qui a gardé 2 reps passe toute sa ligne au cran : la montée remplace le test (`parSeance`).
-          if (x.consigne.etat !== 'test_propose' && !(x.consigne.fondement || {}).parSeance) erreurs.push('I57' + nom + 'un test par la réserve dans l’état « ' + x.consigne.etat + ' »');
+          if (x.consigne.etat !== 'test_propose' && Moteur().monteeDe(x.consigne) === null && !(x.consigne.fondement || {}).parSeance) erreurs.push('I57' + nom + 'un test par la réserve dans l’état « ' + x.consigne.etat + ' »');
         } else if (ev.effet === 'garde') {
           if (!(ev.reserve < ev.visee)) erreurs.push('I58' + nom + 'une montée retenue avec ' + ev.reserve + ' en réserve pour ' + ev.visee + ' visées');
           if (x.consigne.haut || ETATS_TEST_PLAN[x.consigne.etat] === true) erreurs.push('I58' + nom + 'une montée ouverte malgré une réserve sous la visée');

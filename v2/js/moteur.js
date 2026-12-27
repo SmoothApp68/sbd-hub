@@ -7001,7 +7001,7 @@
     if (m.cause === 'encore') return 'Ta première série est passée, pas les suivantes' + DEUX_POINTS + 'on refait ' + ligne + '.' + retourDit(c);
     if (m.cause === 'tenue' && t !== null) return 'Tu as fait ' + chargeFois(t.charge, t.reps, cT) + (aFondDuTest(c) !== null ? ', sans marge' : '') + DEUX_POINTS + 'assez pour ta zone, ' + monte;
     if (m.cause === 'un_cran' && t !== null) return chargeFois(t.charge, t.reps, cT) + DEUX_POINTS + 'c’était un peu trop lourd. Un cran plus bas, ' + monte;
-    if (m.cause === 'retest' && t !== null) return 'Tu as regagné des reps depuis ' + chargeFois(t.charge, t.reps, cT) + DEUX_POINTS + 'on retente ' + ligne + '.' + retourDit(c);
+    if (m.cause === 'retest' && t !== null) return (f.chargeDabord ? pourquoiOnRetente(f.chargeDabord) : 'Tu as regagné des reps depuis ' + chargeFois(t.charge, t.reps, cT)) + DEUX_POINTS + 'on retente ' + ligne + '.' + retourDit(c);
     return raisonDeMonter(c, monte);
   }
 
@@ -19125,7 +19125,7 @@
       if (ecart === 0 && reserve === 0) {
         // M — pile sur la cible, sans rien en réserve : la suite le sait.
         return Object.assign(sortie, { cas: 'M', charge: { action: 'garde', kg: nombre(c.charge) }, garde: rateGardeAuPlancher(rateGardeDeBase(c, Modele().specialiteDe(c.objectif).seance.prudente), c),
-          fourchette: rateFourchette(faites - 1, faites), leviers: [], recale: false });
+          fourchette: rateFourchette(c.monte ? Math.max(bas === null ? 1 : bas, faites - 1) : faites - 1, faites), leviers: [], recale: false });   // à la charge nouvelle, sous la zone c'est le retour
       }
       return silence(ecart < 0 ? 'O' : null, ecart < 0 ? 'depasse_peu' : 'tenue');
     }

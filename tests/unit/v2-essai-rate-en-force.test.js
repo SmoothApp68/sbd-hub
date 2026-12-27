@@ -32,25 +32,26 @@ describe('un essai raté en Force', () => {
     });
   });
   test('la séance d’après n’est jamais un nouvel essai, même avec de la marge', () => {
-    [null, 'reste_1', 'reste_2', 'reste_3_plus'].forEach((e) => expect(consigne(passe(e)).consigne.haut).toBeNull());
+    [null, 'reste_1', 'reste_2', 'reste_3_plus'].forEach((e) => expect(M.ligneQuiEssaie(consigne(passe(e)).consigne)).toBeNull());
   });
   test('une rep en réserve à la dernière série : l’essai revient', () => {
     const r = consigne(suite('reste_1', 1));
     expect([r.consigne.fondement.monte.cause, M.ligneQuiEssaie(r.consigne).charge]).toEqual(['retest', 102.5]);
     expect(r.libelles.gris.replace(/[\u00a0\u202f]/g, ' ')).toMatch(/On retente 102,5 kg × 3/);
+    expect(M.pourquoiConsigne(r.consigne, 'normal').etat.replace(/[\u00a0\u202f]/g, ' ')).toMatch(/^Tu avais de la marge : on retente 102,5 kg × 3\./);
   });
   test('sans effort noté : après deux séances réussies en entier, pas une', () => {
-    expect(consigne(suite(null, 1)).consigne.haut).toBeNull();
+    expect(M.ligneQuiEssaie(consigne(suite(null, 1)).consigne)).toBeNull();
     expect(M.ligneQuiEssaie(consigne(suite(null, 2)).consigne).charge).toBe(102.5);
   });
   test('à fond à chaque fois : pas d’essai, et la phrase ne promet que la marge', () => {
     const r = consigne(suite('reste_0', 5));
-    expect(r.consigne.haut).toBeNull();
+    expect(M.ligneQuiEssaie(r.consigne)).toBeNull();
     expect(JSON.stringify(r)).not.toContain('séances réussies en entier');
   });
   test('au second essai raté, il faut deux reps de réserve', () => {
     const deux = suite('reste_1', 1).concat([seance(4, [[100, 5], [100, 5, 'reste_1'], [102.5, 2, 'reste_0']])]);
-    expect(consigne(deux.concat([seance(5, pleine('reste_1'))])).consigne.haut).toBeNull();
+    expect(M.ligneQuiEssaie(consigne(deux.concat([seance(5, pleine('reste_1'))])).consigne)).toBeNull();
     expect(M.ligneQuiEssaie(consigne(deux.concat([seance(5, pleine('reste_2'))])).consigne).charge).toBe(102.5);
   });
   test('au but Muscle, les reps montent d’abord, comme avant', () => {

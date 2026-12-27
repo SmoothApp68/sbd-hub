@@ -106,6 +106,9 @@ const secondeSeance = (r, qui) => {
         const passer = page.locator('#vue-seance .habituelle-passer');
         if (await passer.count()) { await passer.first().click(); await calme(page); }
         await page.locator('#vue-seance .ligne-serie .ok-serie:not(.cochee)').first().click(); await calme(page);
+        // 27/12/2026 — « Un exercice à la fois » : l'exercice suivant attend la réponse à « Il t'en restait combien ? ».
+        const sansReponse = page.locator('#repos button:visible', { hasText: 'Sans réponse' });
+        if (await sansReponse.count()) { await sansReponse.first().click(); await calme(page); }
       },
       fermer: async () => { verifier(!erreurs.length, nom + 'aucune erreur de page ni alerte du coach', erreurs.join(' | ')); await ctx.close(); }
     };
@@ -138,7 +141,7 @@ const secondeSeance = (r, qui) => {
     const LARGEURS = (process.env.LARGEUR || '390,360').split(',').map(Number);
     for (const largeur of LARGEURS) {
       const o = await ouvrir('debutant', largeur, {}, premiere(true)), page = o.page;
-      verifier(await o.etats() === 'presse_a_cuisses:modele chest_press_machine:lien souleve_de_terre_roumain_haltere:lien', o.nom + 'la presse demande son modèle, les autres attendent', await o.etats());
+      verifier(await o.etats() === 'presse_a_cuisses:modele' && await page.locator('#vue-seance .exo-replie').count() === 2, o.nom + 'la presse demande son modèle, les autres attendent, sur une ligne', await o.etats());
       await page.waitForFunction(() => document.querySelectorAll('.fiche-vignette').length === 3 && Array.from(document.querySelectorAll('.fiche-vignette')).every((i) => i.complete && i.naturalWidth));
       for (let i = 0; i < 40 && o.images.indexOf('chest_press_machine') < 0; i++) await page.waitForTimeout(100);
       verifier(o.images.indexOf('chest_press_machine') >= 0, o.nom + 'l’image de la machine d’après est déjà demandée', o.images.join(' '));
@@ -175,11 +178,11 @@ const secondeSeance = (r, qui) => {
       verifier(new URL(page.url()).pathname === '/en-cours', o.nom + '« Comment faire » s’ouvre par-dessus la séance', page.url());
       await o.ecran('Comment faire');
       await page.keyboard.press('Escape'); await page.goBack().catch(() => {}); await calme(page);
-      for (let i = 0; i < 6 && (await o.etats()).indexOf('chest_press_machine:ouverte') < 0; i++) await o.valider();
-      verifier((await o.etats()).indexOf('chest_press_machine:ouverte') > 0, o.nom + 'la presse finie, la fiche de la chest press s’ouvre', await o.etats());
+      for (let i = 0; i < 6 && (await o.etats()).indexOf('chest_press_machine:ouverte') !== 0; i++) await o.valider();
+      verifier((await o.etats()).indexOf('chest_press_machine:ouverte') === 0, o.nom + 'la presse finie, la fiche de la chest press s’ouvre', await o.etats());
       await page.locator('[data-fiche="chest_press_machine"]').scrollIntoViewIfNeeded();
       await page.locator('.fiche-charge', { hasText: 'À disques' }).click();
-      verifier(/Un petit disque par tige/.test((await o.fiches())[1].texte), o.nom + 'une chest press à disques se charge autrement');
+      verifier(/Un petit disque par tige/.test((await o.fiches())[0].texte), o.nom + 'une chest press à disques se charge autrement');
       await o.ecran('Chest press à disques');
       await o.fermer();
     }

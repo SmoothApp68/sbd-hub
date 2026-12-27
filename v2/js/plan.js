@@ -1647,7 +1647,7 @@
       }
       // 14/12/2026 — décharge d'une barre principale : la grosse série est allégée de 10 % (son max d'aujourd'hui est celui de la ligne allégée, pas le tien) ; le recul la suit.
       if (pourquoi && allegeeR && allegeeR.avant && nombre(allegeeR.avant.charge) !== null && ligneGrosse !== null && grosse !== null && nombre(allegeeR.avant.charge) > grosse + 1e-9) {
-        pourquoi += ' Cette semaine, la barre est plus légère : les reculs suivent la grosse série allégée.';
+        pourquoi += ' Cette semaine, la barre est plus légère : les séries plus légères suivent la grosse série allégée.';
       }
     }
     plafond = plusBas(plafond, surMesure !== null ? surMesure : d, aujourdhui);
@@ -3930,6 +3930,8 @@
   function gestesDuCoach(seance) {
     return (Array.isArray(seance && seance.gestes) ? seance.gestes : []).filter(function (g) { return g && typeof g.geste === 'string' && PREFIXES_DE_REACTION.test(g.geste); });
   }
+  // 27/12/2026 — « On passe à 15 kg : vise 13 à 15 reps » : ces reps sont celles de 15 kg. Tant que « Prendre 15 kg » n'est pas touché, la ligne garde sa charge ET ses reps, jamais 17,5 kg avec les reps de 15 kg.
+  function repsDUneAutreCharge(d) { return !!d && !!d.charge && d.charge.action === 'baisse'; }
   function laLigneAUnSens(l) { return (l.type === 'travail' || l.type === 'recul') && l.role !== 'hors'; }
   // Pose une visée et une fourchette sur une ligne non validée, ni figée : la ligne, son fantôme, son pré-remplissage et son pari.
   function poserSurLaLigne(x, t, o) {
@@ -4299,7 +4301,7 @@
               fourchette: dd.silence ? undefined : dd.fourchette || undefined, charge: plusLourde ? accepte.kg : undefined });
           });
         }
-        if ((x.message && !accepte) || dd.silence || !dd.fourchette || dd.fait) return;
+        if ((x.message && !accepte) || dd.silence || !dd.fourchette || dd.fait || (!accepte && repsDUneAutreCharge(dd))) return;
         var apresLui = travail.filter(function (q, i) { return i > st.rang && q.type === (st.l.type === 'recul' ? 'recul' : 'travail'); });
         var prend = prises(st.l.iSerie).some(function (g) { return g.bouton === 'prendre'; }) && dd.charge && dd.charge.action === 'baisse';
         var cib = dd.recale === true || prend ? apresLui : apresLui.slice(0, 1);
@@ -4349,9 +4351,10 @@
     };
     x.phrases.push({ ou: 'rate', texte: cap.texte, citations: cap.citations });
     // Les lignes qui restent : la fourchette et la visée, jamais la charge — sauf « Prendre X kg », un geste.
-    if (d.fourchette && !d.fait) {
+    var plusLegerPris = pris.indexOf('prendre') >= 0;
+    if (d.fourchette && !d.fait && (plusLegerPris || !repsDUneAutreCharge(d))) {
       var restantes = travail.filter(function (l) { return !l.validee && l.iSerie > iSerie; });
-      var prend = pris.indexOf('prendre') >= 0 && d.charge && d.charge.action === 'baisse';
+      var prend = plusLegerPris && d.charge && d.charge.action === 'baisse';
       var cibles = d.recale === true || prend ? restantes.filter(function (l) { return l.type === (dernier.l.type === 'recul' ? 'recul' : 'travail'); })
         : restantes.slice(0, 1);
       var vise = d.niveau === 'exercice' ? d.vise : d.fourchette[1];
@@ -4531,11 +4534,14 @@
   // 27/12/2026 — UNE SÉRIE FAITE SOUS LA CIBLE DU COACH (`l.sousCible`) : ses reps, à la charge demandée, sous la visée que la ligne affichait. L'écran la montre faite, en gris clair ; il ne compare rien.
   function marquerSousLaCible(x, exo) {
     if (!x || !exo || !(x.mesure === null || x.mesure === undefined || x.mesure === 'charge_reps' || x.mesure === 'reps') || x.sansCoach || !aUnPari(x)) return;
-    (x.lignes || []).filter(laLigneAUnSens).forEach(function (l) {
-      var s = l.validee ? (exo.series || [])[l.iSerie] : null, vise = nombre(l.vise), reps = s ? nombre(s.reps) : null;
+    (x.lignes || []).forEach(function (l) {
+      // Une série plus légère porte sa charge et sa visée à part (`l.recul`). Après une première jugée trop dure, les suivantes sont proposées plus légères, à la même visée : faite au plus à sa charge, elle se juge.
+      var legere = l.type === 'recul' && l.recul ? l.recul : null, dit = legere || l;
+      if (legere === null && !laLigneAUnSens(l)) return;
+      var s = l.validee ? (exo.series || [])[l.iSerie] : null, vise = nombre(dit.vise), reps = s ? nombre(s.reps) : null;
       if (reps === null || vise === null || reps >= vise) return;
-      var faite = nombre(s.charge_kg), prevue = nombre(l.charge);
-      if (faite !== null && prevue !== null && Math.abs(faite - prevue) > 1e-9) return;
+      var faite = nombre(s.charge_kg), prevue = nombre(dit.charge);
+      if (faite !== null && prevue !== null && (faite > prevue + 1e-9 || (legere === null && faite < prevue - 1e-9))) return;
       l.sousCible = true;
     });
   }
@@ -8930,7 +8936,7 @@
           else if (travailKg !== null && nombre(l.charge) !== null && nombre(l.charge) > travailKg + 1e-9 && l.source !== 'coach' && l.source !== 'elan') {
             erreurs.push('I136' + nom + 'la ligne ' + l.iSerie + ' à ' + l.charge + ' kg dépasse la charge de travail (' + travailKg + ' kg) porte fermée');
           }
-          if (l.role !== 'test' && travailKg !== null && nombre(l.charge) !== null && nombre(l.charge) < travailKg - 1e-9 && l.source === 'consigne' && l.rate && l.rate.charge === undefined &&
+          if (l.role !== 'test' && travailKg !== null && nombre(l.charge) !== null && nombre(l.charge) < travailKg - 1e-9 && l.source === 'consigne' && !(l.rate && l.rate.charge !== undefined) &&
               !gestes.some(function (g) { return g && g.geste === 'rate_prise' && g.slug === x.slug; })) {
             erreurs.push('I116' + nom + 'la ligne ' + l.iSerie + ' est sous la charge de travail sans geste');
           }

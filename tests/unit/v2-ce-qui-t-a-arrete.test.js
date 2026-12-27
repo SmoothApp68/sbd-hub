@@ -197,3 +197,30 @@ test('la ligne : sous la cible seulement quand il manque des reps à la charge d
   const x = lire(seanceDe([[17.5, 13, 5], [17.5, 12, 9], [15, 10, 13]]));
   expect(x.lignes.map((l) => l.sousCible === true)).toEqual([false, true, false, false]);
 });
+
+// Un écran vrai du 27/12 : 17,5 kg × 16 demandés, 8 faits, « Je n’avais plus de force ». Les reps annoncées sont celles de 15 kg.
+test.each([['force'], ['geste']])('« %s », avant « Prendre 15 kg » : la ligne garde sa charge ET ses reps ; après, les deux changent ensemble', async (cause) => {
+  const longue = (se) => { se.exercices[0].series.forEach((s) => { s.reps_visees = 16; }); return se; };
+  const consigne = entrees(seanceDe([])).consignes;
+  consigne[SLUG].consigne.ligne = { charge: 17.5, vise: 16 };
+  const O = { consignes: consigne };
+  const se = await toucher(longue(seanceDe([[17.5, 16, 5], [17.5, 8, 9]])), 1, cause, O), x = lire(se, O);
+  expect(x.rate.charge).toEqual({ action: 'baisse', kg: 15 });
+  expect(x.rate.fourchette[1]).toBeLessThan(16);
+  expect(x.lignes.slice(2).map((l) => [l.charge, l.vise])).toEqual([[17.5, 16], [17.5, 16]]);
+  const y = lire(await toucher(se, 1, 'prendre', O), O);
+  expect(y.lignes.slice(2).map((l) => [l.charge, l.vise])).toEqual([[15, x.rate.fourchette[1]], [15, x.rate.fourchette[1]]]);
+});
+
+describe('une série plus légère, après la grosse, se juge comme les autres', () => {
+  // Une grosse série à 17,5 kg × 13, puis trois séries plus légères visées à 15.
+  const legeres = (faites) => {
+    const se = seanceDe([[17.5, 13, 5]]);
+    se.exercices[0].series.slice(1).forEach((s) => { s.type_serie = 'recul'; s.reps_visees = 15; });
+    const kg = lire(se).lignes[1].recul.charge;
+    expect(kg).toBeGreaterThan(0);
+    return lire(faites.reduce((s, f, j) => valider(s, j + 1, [kg + f[0], f[1], 9 + 4 * j]), se)).lignes.map((l) => l.sousCible === true);
+  };
+  test('2 reps sur 15 : en gris clair ; la cible tenue : verte', () => { expect(legeres([[0, 2], [0, 15]])).toEqual([false, true, false, false]); });
+  test('allégée par la personne et ratée quand même : gris ; plus lourde que demandé : sa cible n’est plus la bonne', () => { expect(legeres([[-2.5, 4], [2.5, 12]])).toEqual([false, true, false, false]); });
+});

@@ -39,8 +39,8 @@ describe('R1 — le type et les prédicats', () => {
     expect(Modele.estEssaiRate(g(125, 0))).toBe(false);
   });
   test('le journal dit « recul · manquée » à 0 rep, « recul » sinon', () => {
-    expect(Modele.motDEchec(r(125, 0))).toBe('recul · manquée');
-    expect(Modele.motDEchec(r(125, 5))).toBe('recul');
+    expect(Modele.motDEchec(r(125, 0))).toBe('plus légère · manquée');
+    expect(Modele.motDEchec(r(125, 5))).toBe('plus légère');
   });
   test('estZeroDeTravail admet le recul ; zeroPartiel (le plafond) l\'exclut toujours', () => {
     expect(Modele.estZeroDeTravail(r(125, 0))).toBe(true);

@@ -19502,7 +19502,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         /^⏱\s/.test(cibles0.texteRepos), JSON.stringify(cibles0));
     await ouvrirMenuSeance();
     const menuS = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent));
-    ok('[salle] 204 — le « ⋯ » de la séance propose Voir la routine, Modifier, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Voir la routine","Modifier","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
+    ok('[salle] 204 — le « ⋯ » de la séance propose Voir la routine, Modifier, Un exercice à la fois, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Voir la routine","Modifier","Un exercice à la fois","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
     await capture204('menu-de-la-seance');
     // 23/12/2026 (specs/deltas/2026-12-23-fiche-de-routine.md) — la fiche de la routine, par le menu puis par le nom (44 px à toucher).
     const fiche = () => page.evaluate(() => ({ eti: (document.querySelector('#feuille-contenu .fiche-eti') || {}).textContent || null,
@@ -32213,7 +32213,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       avant193.mode === 'max_du_jour' && exAvant && avant193.charge === exAvant.charge && avant193.max > avant193.grosse,   // 14/12/2026 : à marge 2, la charge du max du jour tombe aussi à 90 % de la grosse série (117,5) : le mode et le max (160 > 130) discriminent
 
       nb193([avant193, exAvant && exAvant.charge]));
-    ok('[RM193] la phrase sous le recul dit le pourcentage du max du jour', /^Recul : [\d,]+ kg, \d+ % de ton max aujourd’hui\.$/.test(sp193(avant193.phrase)), nb193(avant193.phrase));
+    ok('[RM193] la phrase sous le recul dit le pourcentage du max du jour', /^Série plus légère : [\d,]+ kg, \d+ % de ton max aujourd’hui\.$/.test(sp193(avant193.phrase)), nb193(avant193.phrase));
     const placeholders193 = () => page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie')).map((l) => {
       const i = l.querySelector('input'); return i ? (i.value || i.placeholder || '') : null; }));
     const phAvant = await placeholders193();
@@ -32394,6 +32394,53 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       prise236.charges.slice(1).every((c) => c === kg236) && ph236.slice(1).every((v) => String(v).replace(/\s/g, '') === String(kg236).replace('.', ',')), nb236([prise236.charges, ph236, kg236]));
     ok('[RT236] la série validée n’est pas touchée : 20 kg × 5, tel que saisi', prise236.charges[0] === 20 && prise236.validees[0] === true, nb236(prise236));
     ok('[RT236] la garde de l’app (I115 à I122, I26) n’a rien vu', gardeBanc.violations === violationsAvant, nb236(gardeBanc.liste.slice(-2)));
+    await abandonner();
+    // 27/12/2026 — « Un exercice à la fois », dans la même section : deux exercices d'une série, le second replié ; il s'ouvre quand le premier est fini ET sa question répondue.
+    CATALOGUE.push(Object.assign({}, CATALOGUE[CATALOGUE.length - 1], { slug: 'rt236-marteau', nom: 'Marteau RT236 (Haltères)' }));
+    const deux236 = (slug, rang) => ({ id: 're-rt236b-' + rang, routine_id: 'r-rt236b', exercise_slug: slug, rang, zone: 'hypertrophie',
+      routine_sets: [Object.assign({}, sets236[0], { id: 'pr-rt236b-' + rang })], repos_cible_s: 90, groupe_superset: null, note: null });
+    ROUTINES.push(Object.assign({}, ROUTINES[0], { id: 'r-rt236b', nom: 'Deux RT236', routine_exercises: [deux236('rt236-curl', 0), deux236('rt236-marteau', 1)] }));
+    await page.evaluate(() => localStorage.setItem('th-v2-un-exercice-a-la-fois', '1'));
+    await aller('/saisie');
+    await demarrerRoutine('Deux RT236');
+    const ecran236 = () => page.evaluate(() => ({ ouverts: Array.from(document.querySelectorAll('#blocs-seance .legende-exo')).map((n) => n.getAttribute('data-iexo')),
+      replies: Array.from(document.querySelectorAll('#blocs-seance .exo-replie')).map((n) => n.getAttribute('data-iexo') + (n.classList.contains('fini') ? ' fini' : '')), ajouts: /\+ Série/.test(document.getElementById('blocs-seance').innerText) }));
+    const etat236 = (o, r) => nb236({ ouverts: o, replies: r, ajouts: false });
+    await attendreQue(() => ecran236().then((e) => e.replies.length === 1), 15000, 'unRT236');
+    ok('[RT236] un exercice à la fois : le premier ouvert, le second sur une ligne, sans « + Série »', nb236(await ecran236()) === etat236(['0'], ['1']), nb236(await ecran236()));
+    await saisirSerie(0, 20, 13);
+    await attendreQue(() => page.evaluate(() => /restait combien/.test(document.getElementById('repos').innerText)), 15000, 'questionRT236');
+    ok('[RT236] la question attend : l’exercice fini reste ouvert', nb236(await ecran236()) === etat236(['0'], ['1']), nb236(await ecran236()));
+    await page.locator('#repos button', { hasText: /^2$/ }).click();
+    await attendreQue(() => ecran236().then((e) => e.ouverts[0] === '1'), 15000, 'suivantRT236');
+    ok('[RT236] répondue : il se replie, le suivant s’ouvre', nb236(await ecran236()) === etat236(['1'], ['0 fini']), nb236(await ecran236()));
+    await page.locator('#blocs-seance .exo-replie').click();
+    await attendreQue(() => ecran236().then((e) => e.ouverts[0] === '0'), 15000, 'relireRT236');
+    ok('[RT236] toucher sa ligne le rouvre, l’autre se replie', nb236(await ecran236()) === etat236(['0'], ['1']), nb236(await ecran236()));
+    await page.click('.bandeau-menu');
+    await page.locator('.menu-un-a-la-fois').click();
+    await attendreQue(() => ecran236().then((e) => e.ouverts.length === 2), 15000, 'toutRT236');
+    ok('[RT236] « Tout afficher » : tout est ouvert, et le choix est gardé', (await ecran236()).replies.length === 0 && (await page.evaluate(() => localStorage.getItem('th-v2-un-exercice-a-la-fois'))) === '0', nb236(await ecran236()));
+    await abandonner();
+    // R205-1 — le DERNIER exercice, sans question d'effort : tout s'est replié à la validation, « Je l'inscris ? » rouvre quand même son exercice.
+    ROUTINES[ROUTINES.length - 1].routine_exercises = [deux236('rt236-marteau', 0), deux236('rt236-curl', 1)];
+    await page.evaluate(() => localStorage.setItem('th-v2-un-exercice-a-la-fois', '1'));
+    await aller('/saisie');
+    await page.evaluate(() => { window.THReserve.questionsDeReserve = () => []; });
+    await demarrerRoutine('Deux RT236');
+    await attendreQue(() => ecran236().then((e) => e.replies.length === 1), 15000, 'recordRT236');
+    await saisirSerie(0, 20, 13);
+    await page.locator('#repos button', { hasText: /Sans réponse/ }).click();   // une première fois : le calage pose sa question
+    await attendreQue(() => ecran236().then((e) => e.ouverts[0] === '1'), 15000, 'dernierRT236');
+    await saisirSerie(0, 30, 13);
+    const record236 = page.locator('#blocs-seance .question-saisie.record');
+    await attendreQue(() => record236.count().then((n) => n === 1), 15000, 'questionRecordRT236');
+    ok('[RT236] dernier exercice, record de plus de 20 % : la question se voit, son exercice est rouvert',
+      (await record236.isVisible()) && /inscris/.test(await record236.innerText()) && nb236((await ecran236()).ouverts) === nb236(['1']), nb236(await ecran236()));
+    await record236.locator('button').last().click();
+    await attendreQue(() => ecran236().then((e) => e.ouverts.length === 0), 15000, 'finRT236');
+    ok('[RT236] répondue : tout est replié', nb236((await ecran236()).replies) === nb236(['0 fini', '1 fini']), nb236(await ecran236()));
+    await page.evaluate(() => localStorage.removeItem('th-v2-un-exercice-a-la-fois'));
     await abandonner();
     ok('[RT236] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
       base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,

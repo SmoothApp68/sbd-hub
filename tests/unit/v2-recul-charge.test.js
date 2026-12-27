@@ -47,7 +47,7 @@ describe('193-1 — la charge : le cran le plus proche, vers le bas à égalité
   test('sans grosse série : une ligne vide et une phrase, jamais une charge devinée', () => {
     const x = M.reculDe({ grosse: null, ecart: 0.10 });
     expect(x.charge).toBe(null);
-    expect(x.phrase).toBe('Pas de grosse série pour caler tes reculs.');
+    expect(x.phrase).toBe('Pas de grosse série pour caler tes séries plus légères.');
   });
 });
 

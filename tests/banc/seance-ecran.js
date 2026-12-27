@@ -13557,9 +13557,19 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
     await demarrerRoutine('Corps U50');
     await attendre(900);
-    ok('[P50] la carte ne revient pas après « J’ai du lest » non plus', (await cartes()).length === 0,
+    // 27/12/2026 — « J'ai du lest » vaut réponse quand le lest est FAIT (delta 2026-12-26-garder-la-version-plus-dure) : une séance abandonnée n'a rien fait.
+    ok('[P50] « J’ai du lest », puis la séance abandonnée : rien n’est fait, la carte est encore là', (await cartes()).length === 1,
       JSON.stringify(await cartes()));
     await abandonner();
+    poserP('p50-lest', 3, 'pdc-u50-l', [[2.5, 8], [2.5, 8], [2.5, 8]]);
+    await aller('/saisie');
+    await demarrerRoutine('Corps U50');
+    await attendre(900);
+    ok('[P50] la carte ne revient pas après « J’ai du lest » non plus, le lest fait il y a trois jours', (await cartes()).length === 0,
+      JSON.stringify(await cartes()));
+    await abandonner();
+    base.sessions = base.sessions.filter((x) => x.id !== 'p50-lest');
+    base.sets = base.sets.filter((x) => x.session_id !== 'p50-lest');
 
     // ── D. ENTRETENIR PAR EXERCICE : choisi sur l'étiquette, comme le profil.
     await aller('/saisie');

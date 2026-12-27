@@ -104,6 +104,9 @@ describe('le bouton, dans la carte du Winter Arc', () => {
     expect(bouton(true, '2027-01-01', { faits: { filmDeWinterArc: () => null } })).toBe(false);
     expect(bouton(true, '2027-01-01', { winterSansFilm: true })).toBe(false);
   });
+  test('ouvert à tous (accord d’Aurélien, 27/12) : seule la date le retient', () => {
+    expect(fs.readFileSync(path.join(__dirname, '../../v2/js/config.js'), 'utf8')).toMatch(/FILM_DU_WINTER_ARC_OUVERT: true/);
+  });
   test('l’attente et le titre disent le Winter Arc, jamais l’année', () => {
     const d = Film.documentDuFilm(PERSONNES[0].faits);
     expect(d).toMatch(/Ton Winter Arc/); expect(d).not.toMatch(/Ton année/); expect(d).not.toContain('Tenir trois séances');

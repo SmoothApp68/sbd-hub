@@ -557,7 +557,8 @@
   // argument plutôt que lu par fermeture.
   function corpus() {
     return { seances: local.seances, series: local.series, exercices: local.exercices,
-             seriesDe: seriesDe, catalogue: catalogueIndexe, journal: local.records, pesees: local.pesees, mensurations: local.mensurations };
+             seriesDe: seriesDe, catalogue: catalogueIndexe, journal: local.records, pesees: local.pesees, mensurations: local.mensurations,
+             objectifs: local.objectifsDispo === true ? local.objectifs : null };
   }
 
   // ── §9.1.1 — LES CORRECTIONS DE ZONE ─────────────────────────────────────
@@ -2490,8 +2491,9 @@
       intention: p.intention || null,
       catalogue: catalogueIndexe(),
       seances: local.seances, series: local.series,
-      routines: prog.routines.map(function (r) { return { id: r.id, nom: r.nom, jours: r.jours, exercices: r.exercices }; }),
+      routines: prog.routines.map(function (r) { return { id: r.id, nom: r.nom, jours: r.jours, exercices: r.exercices, creee: r.created_at || null }; }),
       programmeDuCoach: prog.coach,
+      objectif: Profil.objectifDe(p),
       // 188-2 — les jours prévus, la durée réglée, les semaines allégées (ni comptées ni jugées).
       seancesParSemaine: p.seances_par_semaine,
       dureeSeanceMin: p.duree_seance_min,
@@ -10023,7 +10025,7 @@
 
   function rendreRecap() {
     if (!recap) return;
-    var r = faits.recapDeLaSeance(corpus(), recap.seance);
+    var r = faits.recapDeLaSeance(corpus(), recap.seance, { bravo: !coachSeTaitIci() });
     montrer('recap');
     Rendu.rendreRecap($('recap-corps'), {
       recap: r,
@@ -19658,10 +19660,10 @@
     if (!seance) return null;
     try {
       var c = corpus();
-      var cle = signatureDesSeries() + '|' + faits.cleDuJeu(c) + '|' + (local.predictions || []).length + '|' + (local.parisLegers || []).length + '|' + (seance.note || '');
+      var cle = signatureDesSeries() + '|' + faits.cleDuJeu(c) + '|' + (local.predictions || []).length + '|' + (local.parisLegers || []).length + '|' + (seance.note || '') + '|' + coachSeTaitIci() + '|' + (c.objectifs || []).map(function (o) { return [o.exercise_slug, o.charge_kg, o.reps, o.pose_le].join(' '); }).join();
       if (memoRecapFin.cle === cle) return memoRecapFin.recap;
       var apercu = Object.assign({}, seance, { fin: new Date().toISOString() });
-      var r = faits.recapDeLaSeance(c, apercu);
+      var r = faits.recapDeLaSeance(c, apercu, { bravo: !coachSeTaitIci() });
       memoRecapFin = { cle: cle, recap: r };
       return r;
     } catch (e) {
@@ -20248,6 +20250,7 @@
       // §7 quindecies.4 (52-1) — « En faire une routine » prend le repos d'un
       // exercice dans la routine la plus récemment modifiée qui le contient.
       modifiee_a: brute.modifiee_a === undefined ? null : brute.modifiee_a,
+      created_at: brute.created_at || null,   // 27/12/2026 — une séance ajoutée hier n'est pas une séance qu'on ne fait jamais (`Equilibres`)
       exercices: Routines.exercicesDeLaBase(brute)
     };
   }

@@ -4976,6 +4976,26 @@
     return [gras.join(' '), gris];
   }
 
+  // « BRAVO », DEUX MOMENTS ET PAS UN DE PLUS (Aurélien, 27/12/2026, `.claude/rules/bravo.md`) : l'objectif choisi est atteint ; la première fois sur une version plus dure au poids
+  // du corps. Le fait d'abord, le mot après. LA SEULE fonction qui l'écrit ; tout le reste dit un fait.
+  function bravo(fait) { return fait + ' Bravo.'; }
+  // Cette première fois (`slug`, une ligne `marche` de `recordsBattus`) se félicite quand la personne y est MONTÉE : une version plus facile de la même échelle déjà faite une autre séance
+  // (`passees`, avant `debut`), aucune aussi dure. Sans rien avant, on ne sait pas si ça résistait. Et seulement le mouvement qui donne son nom à l'échelle (la vraie traction, la vraie pompe)
+  // ou une figure : jamais une prise ou des pieds changés, une charge ajoutée, une aide, ni une descente seule (on peut toujours descendre).
+  function premiereFoisQuiCompte(index, slug, passees, debut) {
+    var x = index[slug], E = echelleDe(x), t0 = instantRecord(debut), haut = null;
+    if (E === null || x.charge !== 'aucune' || estUneNegative(slug) || (x.nature !== 'habilete' && slug !== E)) return false;
+    (passees || []).forEach(function (h) {
+      var t = instantRecord(h && h.debut);
+      if (t === null || t >= t0) return;
+      (h.series || []).forEach(function (s) {
+        var y = s && index[s.exercise_slug];
+        if (y && travailPasse(s) && !notee(s) && echelleDe(y) === E) haut = Math.max(haut === null ? y.echelle_rang : haut, y.echelle_rang);
+      });
+    });
+    return haut !== null && haut < x.echelle_rang;
+  }
+
   // L'ANCIEN RECORD (la fiche d'un exercice) : « Ancien record : 165 kg, battu par 170 kg le 12 oct. » — le fait, jamais un bravo. `ao` :
   // `faits.ancienRecordDeLExercice`.
   function phraseDeLAncienRecord(ao, reference) {
@@ -5380,7 +5400,7 @@
     SPORTS: SPORTS,
     allureDeSerie: allureDeSerie,
     distancesMaxParSport: distancesMaxParSport,
-    phraseDeRecord: phraseDeRecord,
+    phraseDeRecord: phraseDeRecord, bravo: bravo, premiereFoisQuiCompte: premiereFoisQuiCompte,
     phraseDeLAncienRecord: phraseDeLAncienRecord,
     phraseDuMeilleur: phraseDuMeilleur,
     optionsDeRecord: optionsDeRecord,

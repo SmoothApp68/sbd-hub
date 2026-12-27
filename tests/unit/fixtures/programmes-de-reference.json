@@ -435,7 +435,7 @@
      { "exercise_slug": "pompes_pike", "motif": "militaire", "role": "P", "series": 3, "reps": 9 },
      { "exercise_slug": "tirage_vertical_elastique", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "step_up", "motif": "presse", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "pompes_declinees", "motif": "couche", "role": "S", "series": 3, "reps": 9 }
+     { "exercise_slug": "pompes", "motif": "couche", "role": "S", "series": 3, "reps": 9 }
     ]
    }
   ],
@@ -2976,10 +2976,11 @@
   "neuf_3j_poids_du_corps/1-2": {
    "routine": {
     "nom": "Corps entier B",
-    "pourquoi": "Dos 3 · Épaules 3 séries",
+    "pourquoi": "Quadriceps 3 · Dos 3 · Épaules 3 séries",
     "exercices": [
      { "exercise_slug": "pompes_pike", "motif": "militaire", "role": "P", "series": 3, "reps": 9 },
-     { "exercise_slug": "tirage_vertical_elastique", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 9 }
+     { "exercise_slug": "tirage_vertical_elastique", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 9 },
+     { "exercise_slug": "squat_poids_du_corps", "motif": "presse", "role": "S", "series": 3, "reps": 9 }
     ]
    },
    "ecartes": [
@@ -3019,10 +3020,11 @@
   "neuf_3j_poids_du_corps/2-2": {
    "routine": {
     "nom": "Corps entier C",
-    "pourquoi": "Dos 3 · Pectoraux 3 · Bras 3 séries",
+    "pourquoi": "Quadriceps 3 · Dos 3 · Pectoraux 3 · Bras 3 séries",
     "exercices": [
      { "exercise_slug": "pompes_declinees", "motif": "incline", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "rowing_inverse", "motif": "rowing", "role": "S", "series": 3, "reps": 9, "barre_fixe": true },
+     { "exercise_slug": "squat_poids_du_corps", "motif": "quad_iso", "role": "I", "series": 3, "reps": 12 },
      { "exercise_slug": "pompes_diamant", "motif": "triceps", "role": "I", "series": 3, "reps": 12 }
     ]
    },

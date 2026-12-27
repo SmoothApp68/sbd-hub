@@ -13,7 +13,7 @@ require('../../v2/js/moteur.js');
 const S = require('../../v2/js/seance.js');
 const P = require('../../v2/js/plan.js');
 
-const DE_REACTION = ['rate_prise', 'rate_ignoree', 'forme_ajustee', 'forme_gardee', 'paris_cran', 'paris_retente', 'cran_tente', 'cran_tente_annule',
+const DE_REACTION = ['rate_prise', 'rate_ignoree', 'rate_cause', 'forme_ajustee', 'forme_gardee', 'paris_cran', 'paris_retente', 'cran_tente', 'cran_tente_annule',
   'cran_zero_tente', 'cran_zero_tente_annule'];
 const A_PART = ['veille_legere', 'veille_legere_annulee', 'gros_retente', 'gros_retente_annulee'];
 
@@ -27,7 +27,7 @@ describe('la liste fermée et le filtre de réaction', () => {
     });
     P.GESTES_LUS_A_PART.forEach((g) => expect(S.GESTES_DU_COACH).toContain(g));
   });
-  test('épinglage : 14 gestes, 10 de réaction, 4 lus à part (changer le périmètre est une décision)', () => {
+  test('épinglage : 15 gestes, 11 de réaction, 4 lus à part (changer le périmètre est une décision)', () => {
     expect(S.GESTES_DU_COACH.slice().sort()).toEqual(DE_REACTION.concat(A_PART).sort());
     expect(S.GESTES_DU_COACH.filter((g) => P.PREFIXES_DE_REACTION.test(g)).sort()).toEqual(DE_REACTION.slice().sort());
     expect(P.GESTES_LUS_A_PART.slice().sort()).toEqual(A_PART.slice().sort());

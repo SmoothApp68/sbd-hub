@@ -139,21 +139,6 @@
     return d >= fenetre.debut && d <= fenetre.fin;
   }
 
-  // Découpe séances et séries sur une fenêtre. Les séries suivent LEUR SÉANCE :
-  // `sets` ne porte aucune date d'entraînement propre — `created_at` est celle
-  // de l'import, la même pour des milliers de lignes (cf. donnees.js).
-  function decouper(seances, series, fenetre) {
-    var gardees = (seances || []).filter(function (s) {
-      return s && s.debut && dans(s.debut, fenetre);
-    });
-    var ids = {};
-    gardees.forEach(function (s) { ids[s.id] = true; });
-    return {
-      seances: gardees,
-      series: (series || []).filter(function (s) { return s && ids[s.session_id]; })
-    };
-  }
-
   // ── Le radar ────────────────────────────────────────────────────────────
   //
   // Ordre GÉOMÉTRIQUE, dans le sens des aiguilles depuis le haut. Il est fixe
@@ -267,7 +252,6 @@
     debutDeFenetreDeMois: debutDeFenetreDeMois,
     contient: contient,
     dans: dans,
-    decouper: decouper,
     comparerZones: comparerZones,
     sommet: sommet,
     hexagone: hexagone,

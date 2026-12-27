@@ -110,7 +110,7 @@ describe('Bilan.volumeDetail — le tonnage et ce qu’il ne compte pas', () => 
     expect(B.volumeDetail(aide, ctx(80))).toEqual({ kg: 1200, halteres: 0, nonComptees: 0, corps: 3 });
   });
   test('sans contexte : la charge saisie, comme avant', () => {
-    expect(B.volumeKg([serie('squat', 100, 5), serie('tractions', 10, 5)])).toBe(550);
+    expect(B.volumeDetail([serie('squat', 100, 5), serie('tractions', 10, 5)]).kg).toBe(550);
   });
 });
 

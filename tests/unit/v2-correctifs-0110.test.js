@@ -329,7 +329,7 @@ describe('49-U18 — la cible du constat : un seul calcul (« le coach ne fait q
       seance: { id: 'S', debut: '2026-10-01T17:07:00Z' }, profil: { intention: 'progresser' },
       local: { exercices: [{ slug: 'curl', equipement: 'barre' }], zones: [] },
       constats: null, etatsExercices: {}, rejeuEnCours: null,
-      Modele: { indexerExercices: (l) => ({ curl: l[0] }), gabaritDe: () => ({ mesure: 'charge_reps' }), lesteDe: () => null, parentDe: () => null, natureDeCharge: () => null },
+      Modele: { indexerExercices: (l) => ({ curl: l[0] }), gabaritDe: () => ({ mesure: 'charge_reps' }), lesteDe: () => null, natureDeCharge: () => null },
       Profil: { rythmeDe: () => 'normal', salleDeLExercice: () => null, estDebutant: () => false, ancienneteDuCoach: () => null, plus65DuProfil: () => null, objectifDe: () => null, prudenceDuProfil: () => ({ plafond: 0.15, unCran: false, raison: null }) },   // 108 — la salle (aucune ici)
       Seance: { partEnBase: () => true },
       Generateur: require('../../v2/js/generateur.js'),   // 187 : `optionsDeConsigne` lit la zone à ménager (A4)
@@ -348,7 +348,7 @@ describe('49-U18 — la cible du constat : un seul calcul (« le coach ne fait q
       faits: { seancesDeLExercice: () => [], debutsDesSeances: () => [], groupeDuJour: (s, series) => ({ seance: { debut: s.debut, routine_id: s.routine_id || null }, series }) }, corpus: () => ({}),
       zoneDe: () => 'mix', seancesSousConsigne: () => ['s1'], zonesRecues: () => ({}),
       // 193-3 : la zone que la routine fixe pour le jour (aucune ici : Automatique).
-      zonePlanDe: () => null, zonePlanOrigineDe: () => null, zonesDeRoutineDe: () => null,
+      zoneEcriteDe: () => null, zonePlanDe: () => null, zonePlanOrigineDe: () => null, zonesDeRoutineDe: () => null,
       periodesAllegees: () => [], periodesSerieDePlusDe: () => periodes, enEdition: () => false,
       // 52-1 : la charge de départ de la routine (MOTEUR §9.21), lue par `optionsDeConsigne`.
       chargeDeDepartDe: () => null,

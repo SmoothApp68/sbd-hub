@@ -22,18 +22,18 @@
  {
   "nom": "zd-recherche-dans-l-habitude",
   "fichier": "v2/js/moteur.js",
-  "ancien": "if (parlent.length) lus = parlent;",
-  "nouveau": "",
+  "ancien": "if (!parlent.length) parlent = duCouple;",
+  "nouveau": "parlent = duCouple;",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-la-zone-demandee-ce-jour-la.test.js"
   ]
  },
  {
-  "nom": "zd-recherche-dans-la-zone-ecartee",
+  "nom": "zd-recherche-hors-de-sa-zone",
   "fichier": "v2/js/moteur.js",
-  "ancien": "return visee !== null && Modele().mediane(",
-  "nouveau": "return visee !== null && false && Modele().mediane(",
+  "ancien": "var z = se.recherche ? zoneDe(se.recherche.vise) : null;",
+  "nouveau": "var z = null;",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-la-zone-demandee-ce-jour-la.test.js"

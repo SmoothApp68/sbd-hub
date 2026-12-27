@@ -451,7 +451,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       pseudoAInscrire: opt.pseudo === undefined ? 'test_0710' : opt.pseudo,
       versionProfil: 0, ligneACreer: false, envoiProfil: null, ecranCourant: 'saisie',
       rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {}, preparerLesFiches: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {}, premiereLecture: () => 'attente', lectureDuCompte: {}, Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: () => {}, ouvrirQuestionnaireSiDu: () => false,
-      sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
+      sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, pageRetenuNeuve: () => ({}), objectifsSuiventLeProfil: () => {},
       texteErreur: (e) => String(e && e.message || e)
     };
     vm.createContext(ctx);

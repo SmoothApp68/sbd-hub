@@ -197,10 +197,13 @@
     if (prop && prop.dites.length) {
       var l = prop.dites;   // les mots de la carte de chauffe, mot pour mot
       var dose = l.length === 1 ? 'une série d’échauffement suffit, ' + l[0] : 'échauffe-toi avec ' + liste(l);
-      t.push(prop.muscle ? 'C’est ton premier exercice de la séance sur ce muscle (' + prop.muscle + ') : ' + dose + '.' : maj(dose) + '.');
+      t.push(prop.muscle ? 'C’est ton premier exercice de la séance sur ce muscle (' + prop.muscle + ') : ' + dose + '.'
+        : prop.second ? 'Ce muscle a déjà travaillé : ' + dose + ', pour retrouver le geste.' : maj(dose) + '.');
+      if (prop.dHabitude) t.push('Tu en ajoutes d’habitude : c’est fait.');
     } else if (p.chauffesPhrase) t.push(p.chauffesPhrase);
     if (p.chauffes) t.push(p.chauffes);
-    if (!t.length) return null;
+    if (!t.length) return p.chauffeJamais ? { titre: 'chauffe', cle: 'chauffe', question: 'Pourquoi pas de chauffe ?', reponse: p.chauffeJamais.texte, geste: p.chauffeJamais.geste } : null;
+    if (p.chauffeGeste) t.push(p.chauffeGeste);
     if (prop || (x && x.chauffesPosees)) t.push(REPERE);
     return { titre: 'chauffe', cle: 'chauffe', question: 'Pourquoi cette chauffe ?', reponse: t.join(' ') };
   }
@@ -230,6 +233,8 @@
 
   // `e` : { slug, consigne, lecture, plan, pourquoi (les paragraphes du plan), exercice (l'exercice du plan, ou `null` hors séance), reglage, debut, fini, premierPari }.
   function feuille(e) {
+    var tenue = e && e.exercice && e.exercice.tenir;   // une tenue de force : sa durée et sa raison viennent de `THTenues`, aucune charge à dessiner
+    if (tenue) return { question: insec('Pourquoi ' + tenue.titre + ' ?'), raison: insec(tenue.pourquoi), courbe: null, suite: null, notes: [], detail: null };
     if (!e || !e.consigne) return null;
     return Mo().avecNoms(Mo().nomsDuZero(e.slug), function () {
       var p = e.pourquoi || {}, r = raisonDe(e), jour = ligneDe(e.consigne.haut || e.consigne.ligne), notes = [];
@@ -255,7 +260,7 @@
         notes: notes,
         detail: questions.length || (p.sources && p.sources.length) ? {
           titre: questions.length ? questions.map(function (q) { return q.titre; }).join(', ') : 'Les études',
-          questions: questions.map(function (q) { return { cle: q.cle || null, question: insec(q.question), reponse: insec(q.reponse) }; }), sources: p.sources || []
+          questions: questions.map(function (q) { return { cle: q.cle || null, question: insec(q.question), reponse: insec(q.reponse), geste: q.geste || null }; }), sources: p.sources || []
         } : null
       };
     });

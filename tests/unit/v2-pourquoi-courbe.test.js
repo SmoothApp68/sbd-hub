@@ -58,6 +58,11 @@ describe('1 — ce que le calcul lit', () => {
 });
 
 describe('2 — les mots', () => {
+  test('une tenue de force : sa durée est la question, sa raison celle du calcul, sans courbe ni détail', () => {
+    const f = P.feuille({ slug: 'x', consigne: null, pourquoi: { etat: 'Je vise 30 s.' }, exercice: { tenir: { titre: '30 s par série', pourquoi: 'Je vise 30 s.' } } });
+    expect([n(f.question), n(f.raison), f.courbe, f.detail]).toEqual(['Pourquoi 30 s par série ?', 'Je vise 30 s.', null, null]);
+    expect(R.rendreFeuillePourquoi(document.createElement('div'), { nom: 'Gainage', pourquoi: f }).textContent).toContain('Je vise 30 s.');
+  });
   test('des reps à gagner : la question, où tu en es, à combien le poids suivant ; puis « si tu fais tes reps »', () => {
     const { f, lecture } = jouer(MONTE());
     expect(n(f.question)).toBe('Pourquoi 60 kg × 11 ?');

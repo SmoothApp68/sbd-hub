@@ -2,17 +2,16 @@
 //
 // 55-1 — LE BILAN DU MOIS (MOTEUR §9.23, ECRAN-SAISIE §7 bis.14).
 //
-//   1. `bilanDuMois` sur les deux cas du fichier (septembre, octobre) :
-//      séances, séries de travail, volume, jours, paris, temps ;
-//   2. la phrase des paris (« Sur 10 paris vérifiés, le coach en a tenu 9. ») ;
-//   3. le temps du mois n'apparaît que si TOUTES les séances ont une fin ;
-//   4. les séries par muscle (comme le bloc Volume), à côté du mois d'avant ;
-//   5. le mois écoulé, et les routes du bilan et des records.
+//   1. la phrase des paris (« Sur 10 paris vérifiés, le coach en a tenu 9. ») ;
+//   2. le volume et les séries de travail des mois du fichier (`volumeDetail`, `compteSeriesTravail`) ;
+//   3. le mois écoulé, et les routes du bilan et des records.
+//
+// 26/12/2026 : `bilanDuMois` n'avait plus de lecteur (la story du mois lit `faits.bilanDePeriode`), il est retiré.
 
 process.env.TZ = 'Europe/Paris';
 
 require('../../v2/js/modele.js');
-require('../../v2/js/semaine.js');
+const S = require('../../v2/js/semaine.js');
 const B = require('../../v2/js/bilan.js');
 const R = require('../../v2/js/routeur.js');
 const F = require('./fixtures/cas-55-1-records.json');
@@ -20,22 +19,13 @@ const F = require('./fixtures/cas-55-1-records.json');
 const COL = F.colonnes_serie;
 const serieDe = (t) => ({ exercise_slug: t[COL.indexOf('slug')], type_serie: t[COL.indexOf('type')],
   charge_kg: t[COL.indexOf('kg')], reps: t[COL.indexOf('reps')] });
-const seanceDe = (se) => ({ debut: se.debut, fin: se.fin, series: se.series.map(serieDe) });
 
-describe('§9.23 — le bilan du mois, sur les cas du fichier', () => {
+describe('§9.23 — le volume et les séries, sur les mois du fichier', () => {
   F.autres.bilan_du_mois.forEach((c) => {
     test(c.mois, () => {
-      const b = B.bilanDuMois({
-        mois: c.mois,
-        seances: c.seances.map(seanceDe),
-        paris: c.paris.map((p) => ({ date: p.seance_debut, predite: p.predite, observee: p.observee }))
-      });
-      // 124 (audit du 16/10/2026, 04 #13, #14) — le bilan du mois ne rend plus `jours`, `temps_min` ni les paris (le
-      // code mort de l'ancien bilan ; les paris du mois ont un fil, la période) : les autres chiffres du fichier de cas,
-      // qui reste tel quel, tiennent toujours.
-      expect({ seances: b.seances, series: b.series, volume_kg: b.volume_kg })
-        .toEqual({ seances: c.attendu.seances, series: c.attendu.series, volume_kg: c.attendu.volume_kg });
-      ['jours', 'temps_min', 'paris_verifies', 'paris_tenus', 'exercices'].forEach((k) => expect(b).not.toHaveProperty(k));
+      const series = [].concat(...c.seances.filter((s) => B.cleMois(s.debut) === c.mois).map((s) => s.series.map(serieDe)));
+      expect({ series: S.compteSeriesTravail(series), volume_kg: B.volumeDetail(series).kg })
+        .toEqual({ series: c.attendu.series, volume_kg: c.attendu.volume_kg });
     });
   });
 });
@@ -56,28 +46,6 @@ describe('§9.23 — le temps du mois', () => {
     expect(B.exercicesLesPlusFaits).toBeUndefined();
     expect(require('../../v2/js/modele.js').dureeEnMinutes(130)).toBe('2 h 10');
     expect(require('../../v2/js/modele.js').dureeEnMinutes(45)).toBe('45 min');
-  });
-});
-
-describe('§9.23 (H2, #371) — les séries par muscle, comptées comme le bloc Volume, et le mois d\'avant', () => {
-  const cat = [{ slug: 'couche', muscles_primaires: ['pectoraux'], muscles_secondaires: ['triceps'] },
-               { slug: 'tirage', muscles_primaires: ['grand_dorsal'], muscles_secondaires: ['biceps'] }];
-  const s = (slug, type) => ({ exercise_slug: slug, type_serie: type || 'travail', charge_kg: 50, reps: 10 });
-  const seances = [
-    { debut: '2026-08-10T18:00', fin: '2026-08-10T19:00', series: [s('couche'), s('couche')] },
-    { debut: '2026-09-10T18:00', fin: '2026-09-10T19:00', series: [s('couche'), s('couche'), s('couche'), s('tirage'), s('couche', 'echauffement')] }
-  ];
-  test('⚠️ DISCRIMINANT — un principal compte la série entière, un secondaire pour moitié, à côté du mois d\'avant', () => {
-    const b = B.bilanDuMois({ mois: '2026-09', seances, paris: [], exercices: cat });
-    expect(b.muscles.map((m) => [m.muscle, m.series, m.avant])).toEqual(
-      [['pectoraux', 3, 2], ['triceps', 1.5, 1], ['grand_dorsal', 1, 0], ['biceps', 0.5, 0]]);
-    expect(b).not.toHaveProperty('exercices');   // 124 : l'ancien « plus faits » (par séries), retiré
-  });
-  test('la même fonction que le bloc Volume : les chiffres sont identiques', () => {
-    const S = require('../../v2/js/semaine.js');
-    const b = B.bilanDuMois({ mois: '2026-09', seances, paris: [], exercices: cat });
-    expect(b.muscles.map((m) => [m.muscle, m.series])).toEqual(
-      S.volumeParMuscle(seances[1].series, cat).map((m) => [m.muscle, m.series]));
   });
 });
 

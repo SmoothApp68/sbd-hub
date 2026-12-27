@@ -252,7 +252,7 @@ describe('la charge trouvée est celle d’où l’on repart', () => {
   test('la séance corrigée après coup : la lecture suit ce qui est écrit aujourd’hui', () => {
     const g = jouer(R2).groupe, avec = (i, champs) => ({ seance: g.seance, series: g.series.map((s, j) => (j === i ? Object.assign({}, s, champs) : s)) });
     expect(depart([avec(1, { reps: 10, ressenti: 'reste_1' })])).toBe(27.5);   // 27,5 kg avait tenu
-    expect(depart([{ seance: g.seance, series: g.series.slice(0, 1) }], { debutant: false, anciennete: '1_3_ans' })).toBe(20);
+    expect(depart([{ seance: g.seance, series: g.series.slice(0, 1) }], { debutant: false, anciennete: '1_3_ans' })).toBe(27.5);   // 20 kg trop léger : la recherche continue de là (27/12/2026)
     expect(depart([])).toBe(20);
   });
 

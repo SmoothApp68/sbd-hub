@@ -82,6 +82,20 @@ describe('211 — l’écran lit : la ligne du premier pari et le point du « Po
     expect(feuille(PHRASE).querySelector('.pq-note-pari').textContent).toBe(PHRASE);
     expect(feuille(null).querySelector('.pq-note-pari')).toBeNull();
   });
+  test('26/12/2026 — chauffe retirée d’habitude : « La chauffe » dit pourquoi et porte le geste qui la rend', () => {
+    let clics = 0;
+    const feuille = (pourquoi, exercice) => require('../../v2/js/pourquoi.js').feuille({ slug: 'x', consigne: { etat: 'silence', n: 3 }, lecture: null, plan: null, pourquoi, exercice, reglage: 'normal',
+      debut: '2026-12-26T09:00:00Z', fini: false, premierPari: null });
+    const f = (p, x) => window.THRendu.rendreFeuillePourquoi(document.createElement('div'), { nom: 'Curl', pourquoi: feuille(p, x || null), surRemettreLaChauffe: () => { clics++; } })
+      .querySelector('[data-pq-section="chauffe"]');
+    const s = f({ etat: 'x', chauffeJamais: { texte: 'Tu l’enlèves.', geste: 'Me la reproposer' } });
+    expect(s.textContent).toMatch(/Pourquoi pas de chauffe.*Tu l’enlèves\..*Me la reproposer/);
+    s.querySelector('.pq-chauffe-remise').click();
+    expect(clics).toBe(1);
+    const g = f({ etat: 'x', chauffeGeste: 'Descends en contrôlant.' }, { proposition: { dites: ['40 kg × 5'], muscle: null, second: true, dHabitude: true } });
+    expect(g.textContent).toMatch(/Ce muscle a déjà travaillé.*une série d’échauffement suffit, 40 kg × 5, pour retrouver le geste\. Tu en ajoutes d’habitude.*c’est fait\. Descends en contrôlant\./);
+    expect(g.querySelector('.pq-chauffe-remise')).toBeNull();
+  });
   test('le point : tant que le « Pourquoi » n’a jamais été ouvert ; ensuite plus', () => {
     expect(rendre({ pourquoiNeuf: () => true }).querySelector('.lien-pourquoi').classList.contains('pourquoi-neuf')).toBe(true);
     expect(rendre({ pourquoiNeuf: () => false }).querySelector('.lien-pourquoi').classList.contains('pourquoi-neuf')).toBe(false);

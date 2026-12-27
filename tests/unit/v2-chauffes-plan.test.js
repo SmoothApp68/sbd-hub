@@ -207,38 +207,17 @@ describe('§9.15.2 — sans ligne de chauffe, une proposition', () => {
   });
 
   test('« Non merci » retire la proposition pour la séance', () => {
-    const se = seanceDe(EXOS);
-    const memoire = T.refuserChauffes({}, 'developpe_couche_barre', 'S1');
-    const x = T.planDeSeance(entreesDe(se, EXOS, { refusChauffes: T.refusChauffesDe(memoire, 'S1') })).exercices[0];
-    expect(x.proposition).toBeNull();
-    // La séance suivante, elle revient (un refus seulement).
-    expect(T.refusChauffesDe(memoire, 'S2')).toEqual({});
+    const se = S.noterGeste(seanceDe(EXOS), { geste: 'chauffes_refusees', slug: 'developpe_couche_barre', place: 'premier' });
+    expect(T.planDeSeance(entreesDe(se, EXOS)).exercices[0].proposition).toBeNull();
   });
 
-  test('deux « Non merci » d\'affilée : silence 4 semaines, puis la proposition revient (237)', () => {
+  test('un silence de 4 semaines promis avant le 26/12/2026 (gardé sur l\'appareil) va à son terme, sur cet exercice seul', () => {
     const J = 24 * 3600 * 1000, t0 = Date.parse('2026-10-01T10:00:00Z');
-    let m = {};
-    m = T.refuserChauffes(m, 'developpe_couche_barre', 'S1', t0);
-    m = T.refuserChauffes(m, 'developpe_couche_barre', 'S1', t0);   // la même séance : un seul
-    expect(m.developpe_couche_barre.n).toBe(1);
-    expect(T.refusChauffesDe(m, 'S2', t0 + 7 * J)).toEqual({});
-    m = T.refuserChauffes(m, 'developpe_couche_barre', 'S2', t0 + 7 * J);
+    const m = { developpe_couche_barre: { n: 2, seance: 'S2', quand: t0 }, squat_barre: { n: 1, seance: 'S2', quand: t0 } };
+    expect(T.refusChauffesDe(m, 'S3', t0 + 27 * J)).toEqual({ developpe_couche_barre: true });
+    expect(T.refusChauffesDe(m, 'S9', t0 + 28 * J)).toEqual({});
+    expect(T.refusChauffesDe(T.sansAncienSilence(m, 'developpe_couche_barre'), 'S3', t0 + J)).toEqual({});
     expect(m.developpe_couche_barre.n).toBe(2);
-    expect(T.refusChauffesDe(m, 'S3', t0 + 8 * J)).toEqual({ developpe_couche_barre: true });
-    expect(T.refusChauffesDe(m, 'S3', t0 + 7 * J + 27 * J)).toEqual({ developpe_couche_barre: true });
-    expect(T.refusChauffesDe(m, 'S9', t0 + 7 * J + 28 * J)).toEqual({});
-    // … et sur lui seul ; un refus après le silence repart de 1.
-    expect(T.refusChauffesDe(m, 'S3', t0 + 8 * J).squat_barre).toBeUndefined();
-    const r = T.refuserChauffes(m, 'developpe_couche_barre', 'S9', t0 + 40 * J);
-    expect(r.developpe_couche_barre.n).toBe(1);
-  });
-
-  test('« Ajouter » remet le compte à zéro', () => {
-    let m = {};
-    ['S1', 'S2'].forEach((s) => { m = T.refuserChauffes(m, 'developpe_couche_barre', s); });
-    m = T.accepterChauffes(m, 'developpe_couche_barre');
-    m = T.refuserChauffes(m, 'developpe_couche_barre', 'S3');
-    expect(m.developpe_couche_barre.n).toBe(1);
   });
 
   test('une série de travail faite : la proposition n\'a plus d\'objet', () => {

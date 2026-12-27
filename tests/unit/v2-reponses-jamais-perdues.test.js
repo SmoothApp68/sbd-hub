@@ -24,10 +24,10 @@ describe('1 — « Annuler » ne rend que ce que son geste a écrit', () => {
     const ctx = { console, Object, Array, Promise, Profil, Modele: { copieProfonde: copie }, Moteur: { jourCivil: () => '2026-12-25' }, Date,
       profil: { cartes_semaine: copie(cartes) }, faitEquilibre: null, memoEquilibres: null, texteErreur: String,
       reponsesDesCartes: () => ctx.profil.cartes_semaine, repeindreLesEquilibres: () => {},
-      Equilibres: { reponse: () => non, phraseDuSilence: () => 'Noté.' },
+      Equilibres: { reponse: () => non, contexteDesRefus: () => '', phraseDuSilence: () => 'Noté.' },
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); } };
     vm.createContext(ctx);
-    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'repondreALaCarte', 'pasMaintenantEquilibre', 'direLEchecDeLaCarte'].map(extraire).join('\n'), ctx);
+    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'contexteDesReponses', 'repondreALaCarte', 'pasMaintenantEquilibre', 'direLEchecDeLaCarte'].map(extraire).join('\n'), ctx);
     return ctx;
   }
   const ailleurs = (ctx, r) => { ctx.profil = Object.assign({}, ctx.profil, { cartes_semaine: Object.assign({}, ctx.profil.cartes_semaine, r) }); };

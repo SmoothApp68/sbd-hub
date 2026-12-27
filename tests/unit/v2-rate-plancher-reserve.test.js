@@ -33,8 +33,9 @@ function monter(faits, vise) {
   let se = S.creer({ id: 'S', userId: 'u', idSerie: id });
   se = S.ajouterExercice(se, SQ, id, { series: 3 });
   se.exercices[0].series.forEach((s) => { s.reps_visees = vise; });
-  faits.forEach(([ch, reps], j) => {
+  faits.forEach(([ch, reps, ressenti], j) => {   // un effort noté : le coach ne demande pas « Qu'est-ce qui t'a arrêté ? »
     se = S.modifierSerie(se, 0, j, { charge_kg: ch, reps });
+    if (ressenti) se = S.definirEffort(se, 0, j, { ressenti });
     se = S.valider(se, 0, j, new Date(Date.UTC(2026, 10, 16, 10, 0, 0) + (j + 1) * 150000));
   });
   return se;
@@ -65,13 +66,13 @@ test('la fixture déclenche VRAIMENT la reprise longue, avec une réserve affich
 describe('reprise longue, Franc : jamais « garde 1 » devant « garde 2 »', () => {
   test('niveau 1 : le cas général dit garde 2', () => {
     const vise = REPRISE.ligne.vise;
-    const { e, p } = jouer([[REPRISE.ligne.charge, 5]], REPRISE, { reglage: 'franc' }, vise);
+    const { e, p } = jouer([[REPRISE.ligne.charge, 5, 'reste_1']], REPRISE, { reglage: 'franc' }, vise);
     const x = p.exercices[0];
     expect(x.reserveAffichee).toBe(2);
     expect(x.rate.niveau).toBe('serie');
     expect(x.rate.garde).toBe(2);
-    expect(sp(x.rate.phrase)).toMatch(/2 en réserve/);
-    expect(sp(x.rate.phrase)).not.toMatch(/1 en réserve/);
+    expect(sp(x.rate.phrase)).toMatch(/2 en réserve|garde 2 reps/);
+    expect(sp(x.rate.phrase)).not.toMatch(/1 en réserve|garde 1 rep /);
     propre(p, e);
   });
   test('niveau 2 (cas X) : « la suite vise N, garde 2 »', () => {
@@ -81,19 +82,19 @@ describe('reprise longue, Franc : jamais « garde 1 » devant « garde 2 »', ()
     const x = p.exercices[0];
     expect(x.rate.cas).toBe('X');
     expect(x.rate.garde).toBe(2);
-    expect(sp(x.rate.phrase)).toMatch(/2 en réserve/);
+    expect(sp(x.rate.phrase)).toMatch(/2 en réserve|garde 2 reps/);
     propre(p, e);
   });
 });
 
 describe('population protégée : le plancher vaut aussi hors reprise longue', () => {
   test('65 ans et plus connus : garde 2 (la table d’Hypertrophie dit 1)', () => {
-    const { e, p } = jouer([[100, 5]], PROGRESSION, { plus65: true });
+    const { e, p } = jouer([[100, 5, 'reste_1']], PROGRESSION, { plus65: true });
     const x = p.exercices[0];
     expect(x.reserveVisee).toBe(1);
     expect(x.reserveAffichee).toBe(2);
     expect(x.rate.garde).toBe(2);
-    expect(sp(x.rate.phrase)).toMatch(/2 en réserve/);
+    expect(sp(x.rate.phrase)).toMatch(/2 en réserve|garde 2 reps/);
     propre(p, e);
   });
   test('objectif Forme : garde 2', () => {
@@ -103,8 +104,8 @@ describe('population protégée : le plancher vaut aussi hors reprise longue', (
     expect(x.rate.garde).toBe(2);
     propre(p, e);
   });
-  test('un débutant : le coach se tait après un raté (calage) — aucune réaction, donc aucun « garde 1 » contre le plancher', () => {
-    const { e, p } = jouer([[100, 5]], PROGRESSION, { debutant: true });
+  test('un débutant : le coach se tait après un petit raté (calage) — aucune réaction, donc aucun « garde 1 » contre le plancher', () => {
+    const { e, p } = jouer([[100, 7]], PROGRESSION, { debutant: true });
     expect(p.exercices[0].reserveAffichee).toBeGreaterThanOrEqual(2);
     expect(p.exercices[0].rate).toBeFalsy();
     propre(p, e);
@@ -113,11 +114,11 @@ describe('population protégée : le plancher vaut aussi hors reprise longue', (
 
 describe('le témoin : hors protection, la réserve de la table (1) et « garde 1 » ne changent pas', () => {
   test('Normal, Hypertrophie, aucune population protégée : garde 1', () => {
-    const { e, p } = jouer([[100, 5]], PROGRESSION, {});
+    const { e, p } = jouer([[100, 5, 'reste_1']], PROGRESSION, {});
     const x = p.exercices[0];
     expect(x.reserveAffichee).toBe(1);
     expect(x.rate.garde).toBe(1);
-    expect(sp(x.rate.phrase)).toMatch(/1 en réserve/);
+    expect(sp(x.rate.phrase)).toMatch(/1 en réserve|garde 1 rep /);
     propre(p, e);
   });
   test('Normal, zone Lourd (la table affiche déjà 2, ce n’est pas un plancher) : la réaction lit la garde de la ligne : 2 (14/12/2026, plus de « garde 1 » à part)', () => {
@@ -175,13 +176,13 @@ describe('I216 — verifierPlan voit un « garde N » sous la réserve affichée
 
 test('la preuve du constat : squat 97,5 × 5 en reprise longue Franc, puis la baisse — « garde 2 » partout, aucune erreur', () => {
   const c = REPRISE.ligne.charge;
-  const a = jouer([[c, 5]], REPRISE, { reglage: 'franc' });
-  expect(sp(a.p.exercices[0].rate.phrase)).toBe('5 au lieu de 11. Même charge, vise 2 en réserve, entre 4 et 6.');
+  const a = jouer([[c, 5, 'reste_1']], REPRISE, { reglage: 'franc' });
+  expect(sp(a.p.exercices[0].rate.phrase)).toBe('5 au lieu de 11. Même charge : vise 4 à 6 reps, garde 2 reps sous le pied.');
   propre(a.p, a.e);
   const b = jouer([[c, 5], [c, 5]], REPRISE, { reglage: 'franc' });
   const r = b.p.exercices[0].rate;
   expect(r.garde).toBe(2);
-  expect(sp(r.phrase)).toMatch(/2 en réserve/);
-  expect(sp(r.phrase)).not.toMatch(/1 en réserve/);
+  expect(sp(r.phrase)).toMatch(/2 en réserve|garde 2 reps/);
+  expect(sp(r.phrase)).not.toMatch(/1 en réserve|garde 1 rep /);
   propre(b.p, b.e);
 });

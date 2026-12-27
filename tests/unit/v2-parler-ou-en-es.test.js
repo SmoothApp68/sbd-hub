@@ -160,7 +160,7 @@ describe('la carte du chat', () => {
   });
   test('grand écart : deux chemins séparés, aucun bouton, sa note', () => {
     const c = carte({}, 'grand_ecart');
-    expect(c.chemins.map((k) => k.titre)).toEqual(['Facial', 'Latéral']);
+    expect(c.chemins.map((k) => k.titre)).toEqual(['Jambe devant', 'Jambes sur les côtés']);   // les noms de la base depuis v2_198
     expect(c.viser).toBeNull();
     expect(c.notes.join(' ')).toMatch(/Aucun délai.*pas encore dans ton programme/);
   });

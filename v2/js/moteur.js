@@ -3461,7 +3461,8 @@
         ligne = ligneDe(P, cible(Math.min(niv, zone.haut)));
         plus = null;
       }
-      var pf = plancherActif && zone !== null && ETATS_DU_PLANCHER[etat] === true && ligne && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)
+      // Le plancher tient une charge de travail : une charge qu'on essaie encore (`monte`) garde sa visée, le bas de la zone.
+      var pf = plancherActif && !(plus && plus.monte) && zone !== null && ETATS_DU_PLANCHER[etat] === true && ligne && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)
         ? plancherDeFin(A, zone.haut) : null;
       if (pf !== null) {
         // Écart B (25/11/2026) : le test ne saute qu'en FRANC (le prix accepté de la règle). En Normal et en Prudent, `rendre` ne retire AUCUN test : la ligne et la phrase changent, le test d'un
@@ -4995,6 +4996,7 @@
           for (var j4 = i + 1; j4 < n; j4++) {
             if (!plan[j4].figee && nombre(plan[j4].prise) === null && memeCharge(nombre(plan[j4].charge), gardee.vers)) plan[j4] = ligneDePlan(gardee.de, gardee.niveau, null, 'retour');
           }
+          legerDit = true;
           continue;
         }
         if (!legerDit && !derniere) {
@@ -15641,7 +15643,10 @@
       b.vise = m;
       return b;
     }
+    // Une charge qu'on essaie ne se demande jamais sous le bas de la zone, là où l'on reviendrait : comme le plancher d'un test (180, plus bas).
+    var essaiX = monteeDe(r), zoneX = zoneParCle(r.zone);
     r.ligne = borner(r.ligne);
+    if (essaiX !== null && zoneX && r.ligne.vise < zoneX.bas) r.ligne = Object.assign({}, r.ligne, { vise: zoneX.bas });
     r.haut = borner(r.haut);
     // 179 (A-F-05) — un recul de la règle de bord vise les reps visées de la barre ratée ; quand une charge faite à fond en borne la
     // rep de plus (ci-dessus), la ligne affiche la borne et le fondement la dit (`bord.vise`) : la phrase ne promet jamais plus

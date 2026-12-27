@@ -19,6 +19,7 @@ Exemple : 3 séries de 9 à 12 reps à 80 kg.
 - **Sous la zone après un repos trop court** (règle du 20/12, inchangée) : une fois, la même charge avec « +1 min », et la suite vise le bas de la zone, jamais dessous (I119) ; la série ratée d'après ramène à la charge d'avant.
 - **Ce qui allège part de la charge d'avant** (semaine légère, jour plus léger, « Alléger ») : `ligneDAvant`, jamais la charge nouvelle ni ses reps d'essai.
 - **À fond au bas de la zone** : la suite ne vise jamais moins que le bas, puisque c'est là que l'on reviendrait.
+- **Le plancher de la dernière série** (§9.2 ter) ne touche pas une charge qu'on essaie : 82,5 kg × 9, 8, 6 se refait à 9, jamais à 8 (R210-1). Pareil quand la charge a été essayée d'elle-même, à fond et sous la zone : la fois d'après vise le bas de la zone (`plafonnerAFond`).
 - **Un essai déjà tenu** (fait avant ce changement, ou posé par la personne) se refait à toutes les séries, aux reps tenues.
 - **Force, essai raté** (delta 2026-12-27-essai-rate-en-force) : inchangé, on reste à 5 reps ; quand l'essai revient, il est sur toutes les séries.
 

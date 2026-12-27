@@ -1,5 +1,7 @@
 [
 {"nom": "cn-protege-attend", "fichier": "v2/js/moteur.js", "ancien": "ratees: reg === 'franc' && !premiere ? RATE_SOUS_ZONE_FRANC : 1", "nouveau": "ratees: reg === 'franc' ? RATE_SOUS_ZONE_FRANC : 1", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-nouvelle.test.js"]},
 {"nom": "cn-menager-ignore-a-fond", "fichier": "v2/js/moteur.js", "ancien": "m.aFond === true && nombre(c.reserve) === 0", "nouveau": "false", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-nouvelle.test.js"]},
-{"nom": "cn-sous-le-bas-a-fond", "fichier": "v2/js/moteur.js", "ancien": "c.monte && bas !== null ? bas : 1;", "nouveau": "1;", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-nouvelle.test.js"]}
+{"nom": "cn-sous-le-bas-a-fond", "fichier": "v2/js/moteur.js", "ancien": "c.monte && bas !== null ? bas : 1;", "nouveau": "1;", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-nouvelle.test.js"]},
+{"nom": "cn-plancher-sur-un-essai", "fichier": "v2/js/moteur.js", "ancien": "var pf = plancherActif && !(plus && plus.monte) &&", "nouveau": "var pf = plancherActif &&", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-nouvelle.test.js"]},
+{"nom": "cn-leger-apres-coup", "fichier": "v2/js/moteur.js", "ancien": "null, 'retour');\n          }\n          legerDit = true;", "nouveau": "null, 'retour');\n          }", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-nouvelle.test.js"]}
 ]

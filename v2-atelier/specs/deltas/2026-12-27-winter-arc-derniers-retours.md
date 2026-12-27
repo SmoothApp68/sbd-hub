@@ -10,3 +10,5 @@ Retours d'Aurélien du 27/12/2026, devant les films de onze personnes inventées
 - **Tractions, dips** : la neige des poteaux flottait au-dessus d'eux ; elle est posée à leur sommet (`haut`).
 - **Crunch, sit-up avec un disque** (`buste`) : le disque ne reste plus posé au milieu du tapis. Il monte là où on le tient, contre la poitrine, et se redresse avec le buste. Les autres exercices au
   disque et les charges sans dessin gardent le disque posé (`tapis`).
+- **Une série tenue** se dit « Peu de gens peuvent en dire autant. » (`ditDeLaSerie`), choix d'Aurélien du 27/12/2026, 11 h 36 UTC, à la place de « Tu les avais. Tu les as toujours. ». Il l'a choisie en
+  sachant qu'elle compare aux autres et qu'aucun chiffre ne la prouve : cette phrase seulement, ici seulement. « Bravo » reste à ses deux moments.

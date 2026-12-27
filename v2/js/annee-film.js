@@ -198,7 +198,7 @@
   // RIEN N'A MONTÉ (26/12/2026, specs/deltas/2026-12-26-winter-arc-rien-n-a-monte.md) : un fait vrai sous la série, le total avec les dates, et la phrase d'Aurélien. Jamais « rien n'a bougé »,
   // jamais le nombre de séances.
   var FIN_COURTE = ['Ce n’était que', 'l’échauffement.'];
-  function ditDeLaSerie(court, au, depuis) { return court.tenu ? 'Tu les avais. Tu les as toujours.' : court.premiere ? 'Ton point de départ' : 'Ta plus ' + (au ? 'longue' : 'lourde') + ' série depuis le ' + depuis; }
+  function ditDeLaSerie(court, au, depuis) { return court.tenu ? 'Peu de gens peuvent en dire autant.' : court.premiere ? 'Ton point de départ' : 'Ta plus ' + (au ? 'longue' : 'lourde') + ' série depuis le ' + depuis; }
   function totalDit(t) { return !t ? '' : ' · ' + (t.kg ? M().tonnesTexte(t.kg) : M().repsTexte(t.reps)); }
   function faitsDuWinterArc(w) {
     if (!w) return null;

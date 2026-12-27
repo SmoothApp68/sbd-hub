@@ -73,7 +73,7 @@ describe('rien n’a avancé, rien avant, rien depuis', () => {
   test('moins lourd qu’avant : la plus lourde série depuis le départ, sans comparaison', () => {
     const x = de('rien n’a avancé'); expect(x).toMatchObject({ serie: 'Squat 95 kg × 5', dit: 'Ta plus lourde série depuis le 9 décembre' }); expect(x.f.mouvements[0]).toMatchObject({ gain: null, avant: '' });
   });
-  test('un mouvement tenu passe devant un plus lourd qui a baissé', () => { expect(de('une barre tenue, l’autre pas')).toMatchObject({ serie: 'Développé couché 80 kg × 5', dit: 'Tu les avais. Tu les as toujours.' }); });
+  test('un mouvement tenu passe devant un plus lourd qui a baissé', () => { expect(de('une barre tenue, l’autre pas')).toMatchObject({ serie: 'Développé couché 80 kg × 5', dit: 'Peu de gens peuvent en dire autant.' }); });
   test('« point de départ » : seulement si le mouvement n’a aucune série avant, pas seulement en novembre', () => {
     expect(de('rien avant').dit).toBe('Ton point de départ');
     const c = corpus([['squat', 140, 5]], [['squat', 60, 8]]); c.seances[1].debut = '2026-06-12T17:00:00Z';

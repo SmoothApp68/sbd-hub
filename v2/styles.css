@@ -2275,6 +2275,23 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .arr-mot{padding:var(--e3);border:1px solid var(--trait);border-radius:var(--r-petit);background:var(--panneau);text-align:center;font-size:15px;line-height:1.45;color:var(--texte-2)}
 .arr-mot b{color:var(--texte)}
 .arr-mot p{margin:4px 0 0}
+/* La liste d'attente (26/12/2026, `liste-attente.js`). */
+.arr-liste{min-height:44px;margin-top:var(--e3);padding:0 var(--e3);border:1px solid var(--trait);border-radius:var(--r-bouton);background:var(--panneau);color:var(--texte);font:inherit;font-size:14px;font-weight:700}
+.arr-sous,.la-intro{margin:var(--e3) 0 0;font-size:14px;line-height:1.45;color:var(--texte-2)}
+.arr-sous{text-align:center}
+.la-bloc{margin-top:var(--e4)}
+.la-bloc>b{display:block;margin-bottom:var(--e2)}
+.arrivee .q-puce{min-height:44px}
+.arrivee .entree-champ input{font-size:16px}
+.la-case{display:flex;align-items:center;gap:var(--e3);min-height:44px;margin-top:var(--e4)}
+.la-case input{width:24px;height:24px;accent-color:var(--accent)}
+.la-usage{margin:var(--e3) 0 0;font-size:13px;line-height:1.45;color:var(--texte-2)}
+.la-usage a{color:var(--texte)}
+.la-piege{position:absolute;left:-200vw;width:1px;height:1px;opacity:0}
+.la-lien{min-height:44px;border:0;background:none;color:var(--texte);font:inherit;font-size:14px;text-decoration:underline}
+.la-retour{align-self:flex-start;padding:0;text-decoration:none}
+.la-adresse{display:block;overflow-wrap:anywhere}
+.la-dit{display:block;margin-top:var(--e2);text-align:center}
 .arr-reessayer{min-height:44px;margin-top:var(--e2);padding:0 var(--e4);border:1px solid var(--trait);border-radius:var(--r-petit);background:none;color:var(--texte);font:inherit}
 
 /* ══ LE PROFIL (chantier 46 §2) ═════════════════════════════════════════════

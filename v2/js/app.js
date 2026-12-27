@@ -8893,7 +8893,7 @@
     ouvrirLaSeance(true);
     try { racine.scrollTo(0, 0); } catch (e) { /* Carnet (D8) — une séance neuve s'ouvre en haut ; sans fenêtre, rien */ }
     await poserLesGestesDuCoach();
-    // 237 — les chauffes qui s'ajoutent d'elles-mêmes (2 séances où la personne les a ajoutées), avec « Annuler ».
+    // 237 — les chauffes qui s'ajoutent d'elles-mêmes (la personne en ajoute d'habitude, ou un programme du coach), avec « Annuler ».
     // X3 (253) — la réponse de la veille donnée plus tôt CE jour est reprise, la question ne revient pas.
     await reprendreLaVeilleDuJour();
     await appliquerChauffesAuto();
@@ -8930,22 +8930,30 @@
     var fait = false;
     p.exercices.forEach(function (x, i) {
       if (!x || !x.proposition || x.proposition.mode !== 'auto') return;
-      // 20/11/2026 — posées par un programme du coach (`programme`) : le fait « la personne les ajoute » ne les compte pas (faits.chauffesAjoutees).
-      noterEtInsererLesChauffes(i, x.proposition.lignes, x.proposition.programme ? { geste: 'chauffes_auto', programme: true } : { geste: 'chauffes_auto' });
+      noterEtInsererLesChauffes(i, x.proposition.lignes, x.proposition.programme ? { geste: 'chauffes_auto', programme: true } : { geste: 'chauffes_auto' }, x);
       fait = true;
     });
     if (fait) await apresGeste();
   }
   // Le geste (qui a posé), puis les lignes : le même ordre pour l'ajout automatique, « Ajouter », « + Chauffe » et le remplaçant.
-  function noterEtInsererLesChauffes(i, lignes, geste) {
-    seance = Seance.noterGeste(seance, Object.assign({ slug: seance.exercices[i].exercise_slug }, geste));
+  // `x` : le plan de l'exercice, qui dit la place du jour (26/12/2026, les habitudes).
+  function noterEtInsererLesChauffes(i, lignes, geste, x) {
+    seance = Seance.noterGeste(seance, Object.assign({ slug: seance.exercices[i].exercise_slug }, placeDesChauffes(x), geste));
     seance = Seance.insererChauffes(seance, i, lignes, uuid);
   }
-  // UNE ligne de chauffe que le plan charge (« + Chauffe », « Série d'approche ») ; `apres` : sa place (`Seance.insererChauffes`).
+  // Ce qu'un geste de chauffe retient du jour : la place de l'exercice, et si ce jour dit quelque chose d'une habitude (`x.habitudeChauffes`, le plan).
+  function placeDesChauffes(x) {
+    var h = x && x.habitudeChauffes;
+    return h ? (h.neutre ? { place: h.place, neutre: true } : { place: h.place }) : {};
+  }
+  // UNE ligne de chauffe que le plan charge (« + Chauffe », « Série d'approche ») ; `apres` : sa place (`Seance.insererChauffes`). Une chauffe DE PLUS (il y en a déjà
+  // une, ou une série d'approche en cours d'exercice) ne dit pas que la personne en ajoute d'habitude : `neutre`.
   function ajouterUneChauffe(i, apres) {
     var id = uuid();
+    var dejaUne = !!apres || seance.exercices[i].series.some(function (s) { return Seance.typeDe(s) === 'echauffement'; });
+    var place = enEdition() ? {} : Object.assign(placeDesChauffes(planDeLExercice(i)), dejaUne ? { neutre: true } : {});
     seance = Seance.insererChauffes(seance, i, [[null, null]], function () { return id; }, apres);
-    if (!enEdition()) seance = Seance.noterGeste(seance, { geste: 'chauffe_plus', slug: seance.exercices[i].exercise_slug, serie: id });
+    if (!enEdition()) seance = Seance.noterGeste(seance, Object.assign(place, { geste: 'chauffe_plus', slug: seance.exercices[i].exercise_slug, serie: id }));
   }
   // 23/12/2026 — LE REMPLAÇANT REÇOIT SES PROPRES CHAUFFES quand le coach avait posé celles de l'ancien (`pose`, lue AVANT le remplacement ; `avant` : la
   // liste d'exercices d'alors). Jamais sur un exercice dont la personne ne veut plus qu'on lui en propose.
@@ -8953,9 +8961,10 @@
     if (!pose || !seance || enEdition()) return;
     var i = exerciceAjoute(avant, slug);
     if (i < 0 || refusChauffesDe(seance.id, seance.debut)[slug]) return;
-    var lignes = Plan.chauffesDuRemplacant(planDeLExercice(i), pose);
+    var x = planDeLExercice(i), lignes = Plan.chauffesDuRemplacant(x, pose);
     if (!lignes) return;
-    noterEtInsererLesChauffes(i, lignes, pose.programme ? { geste: pose.geste, programme: true } : { geste: pose.geste });
+    // La personne n'a rien demandé pour CET exercice : le geste ne compte pas dans son habitude.
+    noterEtInsererLesChauffes(i, lignes, Object.assign({ geste: pose.geste, neutre: true }, pose.programme ? { programme: true } : {}), x);
     await apresGeste();
   }
 
@@ -13028,7 +13037,7 @@
     }
     notes.push('une ligne jamais validée n’est pas en base : elle manque au rejeu');
     notes.push('« pré-rempli » est le fantôme recalculé ; une valeur tapée puis effacée avant validation ne se voit pas');
-    notes.push('les « Non merci » aux chauffes vivent sur l’appareil de la séance : supposés aucun');
+    notes.push('les habitudes de chauffe et les « Non merci » à la mobilité ne sont pas rejoués : supposés aucun');
     if (!phaseLue) notes.push('la phase est celle du profil actuel, pas celle gelée ce jour-là');
     if (!objectifTrouve) notes.push('l’objectif est celui du profil actuel, pas celui gelé ce jour-là');
     notes.push('le rythme et l’intention sont ceux du profil actuel');
@@ -13211,11 +13220,11 @@
   // ── MOTEUR §9.15.2 (49-U10) — LA MÉMOIRE DES « NON MERCI » ───────────────
   //
   // ⚠️ SUR L'APPAREIL SEULEMENT, aucune colonne en base : `localStorage`,
-  // clé `th-v2-refus-chauffes`, `{ [slug]: { n, seance } }`. La règle
-  // (un refus par séance, trois d'affilée, « Ajouter » remet à zéro) vit dans
-  // `THPlan` (fonctions pures) ; ici, seulement la lecture et l'écriture. Un
-  // autre appareil repart de zéro : assumé, rien n'est perdu que trois « Non
-  // merci ».
+  // clé `th-v2-refus-chauffes`, `{ [slug]: { n, seance } }`. Depuis le
+  // 26/12/2026, LA MOBILITÉ SEULE y écrit : les chauffes se lisent dans les
+  // gestes des séances (`faits.marquesDesChauffes`), sur tous les appareils ;
+  // les silences promis avant y restent lus jusqu'à leur terme. La règle vit
+  // dans `THPlan` (fonctions pures) ; ici, seulement la lecture et l'écriture.
   var CLE_REFUS_CHAUFFES = 'th-v2-refus-chauffes';
   var refusChauffes = null;   // l'objet lu, remplacé (jamais modifié) à chaque écriture
 
@@ -13234,30 +13243,35 @@
     catch (e) { /* stockage indisponible : la mémoire vit pour la session */ }
   }
 
-  // 237 — l'horloge des « Non merci » : 2 refus = silence 4 semaines (`Moteur.chauffesEnSilence`) ; la séance en cours date le plan (stable).
+  // 237 — l'horloge des « Non merci » (`Moteur.chauffesEnSilence`) ; la séance en cours date le plan (stable).
   function refusChauffesDe(seanceId, debut) { return Plan.refusChauffesDe(lireRefusChauffes(), seanceId, Date.parse(debut)); }
   function refuserChauffes(slug) { ecrireRefusChauffes(Plan.refuserChauffes(lireRefusChauffes(), slug, seance.id, Date.now())); }
   // 237-bis — un refus qui met l'exercice en silence le DIT : le geste `chauffes_silence` est noté (le plan en tire la phrase). Rend `true` si noté.
-  function refuserChauffesEtDire(slug) {
-    var avant = lireRefusChauffes();
+  function refuserMobiliteEtDire() {
+    var avant = lireRefusChauffes(), slug = Moteur.MOBILITE_REFUS_CLE;
     refuserChauffes(slug);
-    if (!Plan.miseEnSilence(avant, lireRefusChauffes(), slug, Date.now())) return false;
+    if (!Plan.miseEnSilence(avant, lireRefusChauffes(), slug, Date.now())) return;
     seance = Seance.noterGeste(seance, { geste: 'chauffes_silence', slug: slug });
-    return true;
+  }
+  // 26/12/2026 — UN REFUS DE CHAUFFE (« Non merci », « Annuler » d'une chauffe posée d'office, sa dernière ligne supprimée) s'écrit dans la séance, jamais sur l'appareil.
+  // Celui qui fait l'habitude (`Plan.refusQuiFaitLHabitude`) le DIT : le geste `chauffes_silence`, dont le plan tire la phrase et « Annuler ». `x` : le plan d'avant.
+  function noterLeRefusDeChauffe(x, geste) {
+    var place = placeDesChauffes(x);
+    seance = Seance.noterGeste(seance, Object.assign({ slug: x.slug }, place, geste));
+    if (Plan.refusQuiFaitLHabitude(x, geste)) seance = Seance.noterGeste(seance, Object.assign({ geste: 'chauffes_silence', slug: x.slug }, place));
   }
   function accepterChauffes(slug) { ecrireRefusChauffes(Plan.accepterChauffes(lireRefusChauffes(), slug)); }
 
   // 15/11/2026 (MOTEUR §9.41 bis, règles 9 et 10) — « Ajouter » (la carte du coach, `x.proposition`) et « + Chauffe » (la demande, `x.surDemande`) :
-  // UN SEUL CHEMIN, un paramètre. Le geste `chauffes_ajoutees` est noté (le fait que `faits.chauffesAjoutees` relit : aucun mot de plus), les lignes
-  // sont insérées typées échauffement avec leurs reps visées et leur charge VIDE (le plan les remplit en fantôme). « Ajouter » est une réponse à la
-  // carte (la mémoire des « Non merci » repart de zéro) ; la demande n'est ni un refus ni une acceptation : elle ne touche pas cette mémoire (I187).
+  // UN SEUL CHEMIN, un paramètre. Le geste `chauffes_ajoutees` est noté (`faits.marquesDesChauffes` le relit), les lignes
+  // sont insérées typées échauffement avec leurs reps visées et leur charge VIDE (le plan les remplit en fantôme). Les deux disent
+  // la même chose de l'habitude : elle en veut une ici (26/12/2026, remplace I187).
   // Rend `true` si des lignes ont été posées.
   async function poserLesChauffes(i, demande) {
     var x = planDeLExercice(i);
     var carte = x ? (demande ? x.surDemande : x.proposition) : null;
     if (!carte) return false;
-    if (!demande) accepterChauffes(x.slug);
-    noterEtInsererLesChauffes(i, carte.lignes, { geste: 'chauffes_ajoutees' });
+    noterEtInsererLesChauffes(i, carte.lignes, { geste: 'chauffes_ajoutees' }, x);
     await apresGeste({ structure: false });
     return true;
   }
@@ -13558,11 +13572,11 @@
       // Le rejeu (développement) : les « Non merci » vivent sur l'appareil de
       // la séance, pas en base — supposés aucun, et la sortie le dit.
       refusChauffes: rejeuDeLHistoire() ? {} : refusChauffesDe(seance.id, seance.debut),
-      // 237 (MOTEUR §9.41) — le max estimé de chaque exercice de la séance et les séances d'affilée où la personne a ajouté ses chauffes :
+      // 237 (MOTEUR §9.41) — le max estimé de chaque exercice de la séance et ce que les séances d'avant ont dit de ses chauffes :
       // deux faits de `faits.js`, le plan décide.
       e1rms: rejeuDeLHistoire() ? {} : e1rmsDesExercices(exos),
       securites: securitesDesEntrees(exos),
-      chauffesAjoutees: rejeuDeLHistoire() ? {} : faits.chauffesAjoutees(corpus(), slugsDesExercices(exos), seance.debut),
+      marquesChauffes: rejeuDeLHistoire() ? {} : faits.marquesDesChauffes(corpus(), slugsDesExercices(exos), seance.debut),
       // 20/11/2026 (MOTEUR §9.41 delta, I250) — les exercices dont le coach choisit les chauffes (un programme qu'il a construit).
       chauffesDuCoach: chauffesDuCoachDeLaSeance(exos),
       tempsReponse: (profil && profil.temps_reponse) || null,   // Q40 : « C'est mon maximum » resserre les chauffes du programme du coach
@@ -16152,7 +16166,11 @@
   async function supprimerLaSerie(iExo, iSerie) {
     var s = seance && seance.exercices[iExo] && seance.exercices[iExo].series[iSerie];
     if (Seance.partEnBase(s)) return differerSuppression(iExo, iSerie);
+    var avant = seance, x = enEdition() || !s ? null : planDeLExercice(iExo);
     await retirerLaSerie(iExo, iSerie, null);
+    // 26/12/2026 — la dernière chauffe pas faite enlevée : un geste clair (`Seance.gesteDeLaChauffeRetiree`).
+    var retrait = x ? Seance.gesteDeLaChauffeRetiree(avant, seance, iExo, s) : null;
+    if (retrait) noterLeRefusDeChauffe(x, retrait);
     await apresGeste();
   }
 
@@ -16852,8 +16870,7 @@
       // écrites — le coach la charge par le plan (fantôme), comme toute chauffe posée ; la saisie de la personne fait foi.
       // 15/11/2026 (MOTEUR §9.41 bis, règle 9) — QUAND LE PLAN A UNE MONTÉE À OFFRIR (`x.surDemande` : une référence — la charge tapée sur la
       // 1re ligne de travail, sinon la consigne —, aucune ligne de chauffe, rien de validé), « + Chauffe » pose TOUTE la montée, par le MÊME
-      // chemin qu'« Ajouter » (`poserLesChauffes`, paramètre `demande`). Sinon, comme avant : une ligne vide, aucun geste (la ligne typée
-      // échauffement EST le fait que `faits.chauffesAjoutees` relit, §9.41, règle 6).
+      // chemin qu'« Ajouter » (`poserLesChauffes`, paramètre `demande`). Sinon : une ligne vide, et le geste `chauffe_plus`.
       // 20/11/2026 (MOTEUR §9.15.5 delta, I247) — l'exercice a déjà ses chauffes : UNE ligne juste avant la 1re série de travail, que le plan
       // charge au milieu du dernier saut ; le geste `chauffe_plus` nomme la série (l'id), pour que la montée ne la reprenne pas.
       surAjoutChauffe: async function (i) {
@@ -16873,7 +16890,7 @@
       surAjouterChauffes: async function (i) { await poserLesChauffes(i, false); },
       // 237 (MOTEUR §9.41) — « Annuler » : les chauffes non faites partent, le geste est noté. 15/11/2026 (§9.41 bis, règle 11) : pour les TROIS
       // sources (ajout automatique, « Ajouter », « + Chauffe ») — le plan expose `x.chauffesPosees` ; seule l'origine `auto` compte comme un
-      // « Non merci » (deux, d'affilée : silence 4 semaines) ; une montée posée par la personne n'est jamais un refus (I187). Une série validée
+      // refus (`du_coach`) ; annuler sa propre demande efface la demande, rien d'autre. Une série validée
       // n'est jamais touchée.
       chauffesPosees: function (i) {
         if (enEdition()) return null;
@@ -16897,8 +16914,8 @@
         if (!x || !x.chauffesPosees) return;
         var origine = x.chauffesPosees.origine;
         seance = Seance.retirerChauffesNonFaites(seance, i);
-        seance = Seance.noterGeste(seance, { geste: 'chauffes_annulees', slug: x.slug });
-        if (origine === 'auto') refuserChauffesEtDire(x.slug);
+        if (origine === 'auto') noterLeRefusDeChauffe(x, { geste: 'chauffes_annulees', du_coach: true });
+        else seance = Seance.noterGeste(seance, { geste: 'chauffes_annulees', slug: x.slug });
         await apresGeste();
       },
       // 194-1 (MOTEUR §9.31) — le bloc de mobilité, lu sur le plan : « avant » et « fin ». « Ajouter » écrit les exercices (séries vides) ;
@@ -16971,7 +16988,7 @@
       // 02/12/2026 (Q13, MOTEUR §9.31) — le 3e « Non merci » met la mobilité en silence 4 semaines et le DIT (le geste `chauffes_silence` sur la clé de la
       // mobilité, la même mécanique que les chauffes) ; « Annuler » retire ce dernier refus : la proposition revient.
       surRefuserMobilite: async function () {
-        refuserChauffesEtDire(Moteur.MOBILITE_REFUS_CLE);
+        refuserMobiliteEtDire();
         await apresGeste({ structure: false });
       },
       silenceMobilite: function () {
@@ -17127,11 +17144,11 @@
       surRefuserChauffes: async function (i) {
         var x = planDeLExercice(i);
         if (!x || !x.proposition) return;
-        if (refuserChauffesEtDire(x.slug)) await apresGeste({ structure: false });
-        else rendreSeance();
+        noterLeRefusDeChauffe(x, { geste: 'chauffes_refusees' });
+        await apresGeste({ structure: false });
       },
-      // 237-bis (MOTEUR §9.41) — la mise en silence, dite une fois au geste, lue sur le plan (`x.silenceChauffes`) ; « Annuler » retire ce
-      // dernier refus et le note (`chauffes_silence_annule`) : la proposition revient.
+      // 237-bis (MOTEUR §9.41) — la mise en silence, dite une fois au geste, lue sur le plan (`x.silenceChauffes`) ; « Annuler » (le geste
+      // `chauffes_silence_annule`) efface ce dernier refus : la proposition revient.
       silenceChauffes: function (i) {
         if (enEdition()) return null;
         var x = planDeLExercice(i);
@@ -17140,7 +17157,6 @@
       surAnnulerSilenceChauffes: async function (i) {
         var x = planDeLExercice(i);
         if (!x || !x.silenceChauffes) return;
-        ecrireRefusChauffes(Plan.annulerRefusChauffes(lireRefusChauffes(), x.slug, seance.id));
         seance = Seance.noterGeste(seance, { geste: 'chauffes_silence_annule', slug: x.slug });
         await apresGeste({ structure: false });
       },
@@ -18590,6 +18606,14 @@
         pourquoi: pourquoiDe(feuille.slug),
         premierPari: premierPariDeLExercice(feuille.slug),
         section: feuille.section || null,
+        // 26/12/2026 — « Me la reproposer » : le geste lève l'habitude dès aujourd'hui, la feuille se redit.
+        surRemettreLaChauffe: async function () {
+          var xr = planDuSlug(feuille.slug);
+          if (!xr || !xr.habitudeChauffes || enEdition()) return;
+          seance = Seance.noterGeste(seance, { geste: 'chauffes_remises', slug: xr.slug, place: xr.habitudeChauffes.place });
+          await apresGeste({ structure: false });
+          if (feuille) rendreFeuille();
+        },
         // 160 — le bouton « Demander au coach », en bas de la feuille (connecté seulement).
         assistant: userId() && Profil.accesALIA(profil) ? {
           bouton: Assistant.TEXTES.bouton,
@@ -19356,12 +19380,16 @@
     return r && r.premiere ? Profil.phraseDesPremiersGains(profil) : null;
   }
 
+  // CE QUE LA SÉANCE CHANGERAIT À SA ROUTINE (§6.2), pour la question de fin : une lecture pour tous les chemins de « Terminer ».
+  function verdictDeFin() {
+    return Seance.ecartsRoutine(seance, routineDeLaSeance(), { chauffesEnlevees: Equilibres.chauffesEnleveesDeLaRoutine(seance, corpus()) });
+  }
   function rendreFeuilleFin(cible, index) {
     var routine = routineDeLaSeance();
     // §6.2 — on ne demande QUE si la séance a réellement dévié. Une séance
     // conforme n'ouvre aucune question, sinon la question devient un bruit
     // qu'on tape sans lire.
-    var verdict = Seance.ecartsRoutine(seance, routine);
+    var verdict = verdictDeFin();
     // 137 (E12) — « vide » se lit par la règle de l'abandon (`aEffacerALAbandon`), pas par un compte de plus.
     var remplies = Seance.rempliesNonValidees(seance);
     var vide = !aEffacerALAbandon().lignes;
@@ -19577,7 +19605,7 @@
     var instant = feuille.instant || new Date();
     var alerte = Seance.alerteDeDuree(seance, index, instant, 'terminer');
     if (!alerte) { feuille.quoi = 'fin'; return rendreFeuille(); }
-    var verdict = Seance.ecartsRoutine(seance, routineDeLaSeance());
+    var verdict = verdictDeFin();
     Rendu.rendreFeuilleDuree(cible, {
       duree: alerte.duree,
       derniere: alerte.derniere ? Modele.heureMinute(alerte.derniere) : '',
@@ -19608,7 +19636,7 @@
       libelle: 'Terminer quand même',
       libelleAnnuler: Rendu.libelleVoirRemplies(remplies.length),
       surConfirmer: async function () {
-        await terminerOuDemander(Seance.ecartsRoutine(seance, routineDeLaSeance()));
+        await terminerOuDemander(verdictDeFin());
       },
       surAnnuler: function () { fermerVoile(); amenerEnVue(remplies[0]); }
     });
@@ -20411,7 +20439,7 @@
     var fo = Seance.finOubliee(seance, Modele.indexerExercices(local.exercices), new Date());
     var quand = fin || (fo && fo.derniere ? new Date(fo.derniere) : null);
     if (!quand) return;
-    await terminerSeance(Seance.ecartsRoutine(seance, routineDeLaSeance()), quand, { heureRattrapee: !fin });
+    await terminerSeance(verdictDeFin(), quand, { heureRattrapee: !fin });
   }
   // La feuille s'ouvre DEPUIS l'accueil : à sa fermeture on redessine la carte, on ne saute pas dans la séance.
   function ouvrirFeuilleDeLAccueil(quoi) {
@@ -29998,16 +30026,28 @@
     return Arrivee.souvre(vue, { active: !!(racine.THConfig && racine.THConfig.PAGE_D_ARRIVEE), installee: appInstallee(), creer: peutCreerUnCompte() });
   }
   function montrerLArrivee(oui) { $('arrivee').hidden = !oui; $('entree').hidden = oui; }
+  // La liste d'attente (`liste-attente.js`) se dessine à la place de la page : une lecture d'invitation qui finit après ne la recouvre pas.
+  var listeOuverte = false;
+  function ouvrirLaListe() {
+    listeOuverte = true;
+    racine.THListeAttente.ouvrir($('arrivee'), {
+      inscrire: function (cle, reponses) { return Donnees.listeInscrire(cle, reponses); },
+      retirer: function (cle) { return Donnees.listeRetirer(cle); },
+      retour: function () { listeOuverte = false; dessinerLArrivee(); }
+    });
+  }
   function dessinerLArrivee() {
-    if (modeEntree !== 'arrivee' || ecranCourant !== 'connexion') return;
+    if (modeEntree !== 'arrivee' || ecranCourant !== 'connexion' || listeOuverte) return;
     Arrivee.rendre($('arrivee'), Arrivee.vue(!!racine.THConfig.INSCRIPTION_OUVERTE, invitationDeLArrivee()), {
       surConnexion: function () { allerA(Routeur.CONNEXION, {}); rendreEntree('connexion'); },
       surCreer: versLInscription,
-      surReessayer: function () { rendreArrivee(); }
+      surReessayer: function () { rendreArrivee(); },
+      surListe: ouvrirLaListe
     });
   }
   function rendreArrivee() {
     modeEntree = 'arrivee';
+    listeOuverte = false;
     fermerCode();
     montrer('connexion', Routeur.CONNEXION);
     montrerLArrivee(true);

@@ -249,7 +249,7 @@ describe('256 D13 — le nom parlé des phrases du coach (sans la précision du 
     expect(Modele.nomParle(null)).toBe('');
   });
   test('la phrase du silence des chauffes : « sur Développé Couché », pas « sur Développé Couché (Barre) »', () => {
-    expect(M.phraseDuSilenceDesChauffes('Développé Couché (Barre)')).toBe('D’accord, je ne te les propose plus sur Développé Couché pendant 4 semaines.');
+    expect(M.phraseDuSilenceDesChauffes('Développé Couché (Barre)')).toBe('D’accord, je ne te propose plus de chauffe sur Développé Couché. « + Chauffe » reste là.');
     expect(M.phraseDuSilenceDesChauffes(null)).toMatch(/sur cet exercice/);
   });
 });

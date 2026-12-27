@@ -3,7 +3,7 @@
 //
 //   A  le lien général : la page dit ce qu'est l'app et « on entre sur invitation » ; elle reste après l'annonce du SDK et au rechargement ; « Se connecter »,
 //      puis « On entre sur invitation » y ramène ; /inscription tapée à la main aussi ;
-//   B  une invitation bonne : qui invite, « Créer un compte », et le compte part avec le jeton ;
+//   B  une invitation bonne : qui invite, « Créer un compte », et le compte part avec la clé ;
 //   C  une invitation déjà servie : aucun compte à créer ;  D  la base ne répond pas : « Réessayer » ;
 //   E  l'app installée, et l'adresse d'un écran de l'app : la connexion, comme avant.
 //
@@ -31,7 +31,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
   const scenario = async (nom, o, jouer) => {
     console.log('\n══ ' + nom + ' ══');
     const errs = [], inscrits = [];
-    const b = { base: o.reponse, inscrits };
+    const b = { base: o.reponse, inscrits, liste: [], refus: null };
     const ctx = await nav.newContext({ entreeReelle: true, viewport: { width: 380, height: 780 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
     try {
       if (o.installee) await ctx.addInitScript(() => { const v = window.matchMedia.bind(window); window.matchMedia = (q) => /display-mode: standalone/.test(q) ? Object.assign({}, { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {} }) : v(q); });
@@ -41,6 +41,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
         if (r.method() === 'OPTIONS') return dire(200, {});
         if (/rpc\/invitation_lire/.test(u)) return b.base ? dire(200, b.base) : dire(500, { message: 'panne' });
         if (/auth\/v1\/signup/.test(u)) { inscrits.push(JSON.parse(corps)); return dire(200, { id: 'u-neuf', email: 'neuf@exemple.fr', confirmation_sent_at: '2026-12-26T06:00:00Z' }); }
+        if (/rpc\/liste_attente_/.test(u)) { b.liste.push({ f: u.split('/rpc/')[1], args: JSON.parse(corps) }); return b.refus ? dire(400, { code: 'P0001', message: b.refus }) : dire(200, null); }
         return dire(200, []);
       });
       const page = b.page = await ctx.newPage();
@@ -55,23 +56,60 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
   };
 
   await scenario('A — le lien général', { adresse: '/' }, async (b, page) => {
-    const d = await b.attendre(/on entre sur invitation/, 'la page dit ce qu’est l’app, et qu’on entre sur invitation');
+    const d = await b.attendre(/Rejoindre la liste/i, 'la page dit ce qu’est l’app, et propose la liste d’attente');
     verifier(/Ton carnet de musculation/.test(d) && !/Créer un compte/i.test(d), 'aucun compte à créer', d);
     await page.waitForTimeout(1200);
     verifier(!/^CONNEXION/.test(await b.dit()), 'elle reste après l’annonce « pas de session » du SDK');
-    const mesures = await page.evaluate(() => ({ large: document.documentElement.scrollWidth <= innerWidth, bas: document.querySelector('.arr-mot').getBoundingClientRect().bottom <= innerHeight, image: document.querySelector('.arr-image').naturalWidth > 0 }));
+    const mesures = await page.evaluate(() => ({ large: document.documentElement.scrollWidth <= innerWidth, bas: document.querySelector('.arr-sous').getBoundingClientRect().bottom <= innerHeight, image: document.querySelector('.arr-image').naturalWidth > 0 }));
     verifier(mesures.large && mesures.bas && mesures.image, 'l’image est là, rien ne déborde, l’invitation se lit sans défiler', JSON.stringify(mesures));
     await b.photo('general');
     await page.reload({ waitUntil: 'load' });
-    await b.attendre(/on entre sur invitation/, 'rechargée, la même page');
+    await b.attendre(/Rejoindre la liste/i, 'rechargée, la même page');
     await page.click('.arr-connexion');
     await b.attendre(/^CONNEXION On entre sur invitation/, '« Se connecter » : le formulaire, sans « Créer un compte »');
     await page.goBack();
-    await b.attendre(/Bientôt ouvert/, 'le retour du téléphone revient à la page');
+    await b.attendre(/Rejoindre la liste/i, 'le retour du téléphone revient à la page');
     await page.click('.arr-connexion'); await page.click('#btn-bascule-entree');
-    await b.attendre(/Bientôt ouvert/, '« On entre sur invitation » ramène à la page');
+    await b.attendre(/Rejoindre la liste/i, '« On entre sur invitation » ramène à la page');
     await page.goto(base + '/inscription', { waitUntil: 'load' });
-    await b.attendre(/Bientôt ouvert/, '/inscription tapée à la main : la page aussi');
+    await b.attendre(/Rejoindre la liste/i, '/inscription tapée à la main : la page aussi');
+  });
+  await scenario('A bis — la liste d’attente', { adresse: '/' }, async (b, page) => {
+    await b.attendre(/Rejoindre la liste/i, 'le bouton');
+    await page.click('.arr-liste-seule');
+    await b.attendre(/Liste d’attente/, 'le formulaire');
+    verifier(await page.evaluate(() => !document.querySelector('#la-majeur').checked && !document.querySelector('#arrivee .q-puce.on')), 'rien n’est coché d’avance');
+    await page.click('#arrivee .principal');
+    await b.attendre(/Choisis ton téléphone[\s\S]*Écris ton e-mail[\s\S]*coche la case/, 'ce qui manque se dit sous son champ');
+    verifier(b.liste.length === 0, 'rien n’est parti');
+    await page.click('[data-telephone="android"]');
+    await b.attendre(/Gmail, celle du Play Store/, 'Android : l’adresse du Play Store');
+    await page.fill('#la-email', 'Neuf@Exemple.fr');
+    await b.attendre(/Vérifie que c’est bien l’adresse/, 'hors Gmail : on prévient sans bloquer');
+    await page.click('[data-depuis="moins_1_an"]'); await page.click('[data-frequence="3"]'); await page.click('[data-outil="papier"]'); await page.check('#la-majeur');
+    const mesures = await page.evaluate(() => ({ large: document.documentElement.scrollWidth <= innerWidth, petites: Array.from(document.querySelectorAll('#arrivee button, #arrivee .la-case, #la-email')).filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.textContent) }));
+    verifier(mesures.large && !mesures.petites.length, 'rien ne déborde, tout se touche au pouce', JSON.stringify(mesures));
+    await b.photo('liste');
+    b.refus = 'liste_pleine';
+    await page.click('#arrivee .principal');
+    await b.attendre(/La liste est complète/, 'un refus se dit sous le bouton');
+    verifier(await page.inputValue('#la-email') === 'Neuf@Exemple.fr', 'rien ne s’efface');
+    b.refus = null;
+    await page.click('#arrivee .principal');
+    await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, 'l’écran d’après, avec l’adresse');
+    const envoi = b.liste[b.liste.length - 1];
+    verifier(envoi.f === 'liste_attente_inscrire' && envoi.args.p_email === 'neuf@exemple.fr' && envoi.args.p_telephone === 'android' && envoi.args.p_depuis === 'moins_1_an' && envoi.args.p_frequence === '3' && envoi.args.p_outil === 'papier' && envoi.args.p_majeur === true && envoi.args.p_piege === '', 'ce qui part', JSON.stringify(envoi));
+    await b.photo('liste-merci');
+    await page.click('.la-corriger'); await page.fill('#la-email', 'pas-envoyee@gmail.com'); await page.click('#arrivee .la-retour');
+    await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, '« Retour » de la correction : l’adresse envoyée reste');
+    await page.click('.la-corriger'); await page.fill('#la-email', 'autre@gmail.com'); await page.click('#arrivee .principal');
+    await b.attendre(/Tu es sur la liste[\s\S]*autre@gmail\.com/, 'corrigée');
+    verifier(b.liste[b.liste.length - 1].args.p_cle === envoi.args.p_cle, 'sous la même clé');
+    await page.click('.la-retirer');
+    await b.attendre(/C’est retiré/, 'retirée');
+    verifier(b.liste[b.liste.length - 1].f === 'liste_attente_retirer' && b.liste[b.liste.length - 1].args.p_cle === envoi.args.p_cle, 'le retrait part avec la clé');
+    await page.click('#arrivee .principal');
+    await b.attendre(/Rejoindre la liste/i, 'retour à la page');
   });
   await scenario('B — une invitation', { adresse: '/i/' + JETON, reponse: [{ pseudo: 'nage', valide: true }] }, async (b, page) => {
     await b.attendre(/nage t’invite sur TrainBase[\s\S]*Créer un compte/i, 'qui invite, et « Créer un compte »');
@@ -100,10 +138,11 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
   await scenario('C — une invitation déjà servie', { adresse: '/i/' + JETON, reponse: [] }, async (b, page) => {
     const d = await b.attendre(/ne marche plus/, 'elle le dit');
     verifier(!/Créer un compte/i.test(d), 'aucun compte à créer');
+    verifier(/ne marche plus[\s\S]*Rejoindre la liste/i.test(d), 'son mot d’abord, la liste ensuite', d);
     await page.click('.arr-connexion'); await page.waitForTimeout(800);
     await b.attendre(/^CONNEXION On entre sur invitation/, 'la connexion non plus n’en propose pas');
     await page.goto(base + '/', { waitUntil: 'load' });
-    await b.attendre(/Bientôt ouvert/, 'plus tard, par le lien général : elle ne compte plus');
+    await b.attendre(/Rejoindre la liste/i, 'plus tard, par le lien général : elle ne compte plus');
   });
   await scenario('D — la base ne répond pas', { adresse: '/i/' + JETON, reponse: null }, async (b, page) => {
     await b.attendre(/n’a pas pu être lue[\s\S]*Réessayer/, 'elle propose de réessayer');

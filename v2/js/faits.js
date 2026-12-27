@@ -3332,32 +3332,29 @@
       return sortie;
     }
 
-    // 237 (MOTEUR §9.41, règle 6) — LES SÉANCES D'AFFILÉE OÙ LA PERSONNE A AJOUTÉ SES CHAUFFES, par exercice : un FAIT lu dans les séances
-    // terminées d'avant `debut` qui portent l'exercice, de la plus récente à la plus ancienne, jusqu'à la première qui n'en a pas. Une séance
-    // compte si l'exercice y a une série typée échauffement, ou si un geste `chauffes_ajoutees` / `chauffes_auto` le nomme — et pas si la
-    // personne a annulé l'ajout (`chauffes_annulees`). La règle (« 2 séances ») est au moteur (`CHAUFFE_AUTO_APRES`).
-    function chauffesAjoutees(c, slugs, debut) {
+    // 26/12/2026 (MOTEUR §9.41, règle 6 ; delta « chauffes et habitudes ») — CE QUE CHAQUE SÉANCE A DIT DES CHAUFFES D'UN EXERCICE : `{ [slug]: { premier: [marques],
+    // deja: [marques] } }`, de la plus ancienne à la plus récente, avant `debut`. Un FAIT, lu sur les gestes (`Seance.marqueDesChauffes`) : une marque au plus par séance,
+    // à la place écrite ce jour-là ; un jour neutre et une ligne de sa routine n'en font pas partie ; une chauffe posée d'office ne compte ('=') que si elle a été faite.
+    // La règle (« 4 d'affilée ») est au moteur (`habitudeDesGestes`).
+    function marquesDesChauffes(c, slugs, debut) {
       var sortie = {}, limite = Date.parse(debut), gestesDe = {};
-      (c.seances || []).forEach(function (s) { if (s && s.id) gestesDe[s.id] = Array.isArray(s.gestes) ? s.gestes : []; });
+      (c.seances || []).forEach(function (s) { if (s && s.id) gestesDe[s.id] = s.gestes; });
       (slugs || []).forEach(function (slug) {
-        var n = 0;
-        var liste = seancesDuSlug(c, slug).filter(function (g) {
+        var m = { premier: [], deja: [] }, anciens = 0;
+        seancesDuSlug(c, slug).filter(function (g) {
           var d = Date.parse(g.debut);
           return !isNaN(d) && (isNaN(limite) || d < limite);
-        }).sort(function (a, b) { return Date.parse(b.debut) - Date.parse(a.debut); });
-        for (var i = 0; i < liste.length; i++) {
-          var g = liste[i], gs = gestesDe[g.id] || [];
-          var annulee = gs.some(function (q) { return q && q.geste === 'chauffes_annulees' && q.slug === slug; });
-          // 20/11/2026 (I250) — des chauffes posées par un programme du coach (`chauffes_auto` marqué `programme`) ne disent pas que la
-          // personne les ajoute : la séance est NEUTRE (ni comptée, ni rupture).
-          var parLeProgramme = gs.some(function (q) { return q && q.geste === 'chauffes_auto' && q.programme === true && q.slug === slug; });
-          if (parLeProgramme && !annulee) continue;
-          var ajoutee = gs.some(function (q) { return q && (q.geste === 'chauffes_ajoutees' || q.geste === 'chauffes_auto') && q.slug === slug; }) ||
-            g.series.some(function (x) { return Modele.typeDe(x) === 'echauffement'; });
-          if (!ajoutee || annulee) break;
-          n++;
-        }
-        sortie[slug] = n;
+        }).sort(function (a, b) { return Date.parse(a.debut) - Date.parse(b.debut); }).forEach(function (g) {
+          var q = Seance.marqueDesChauffes(gestesDe[g.id], slug);
+          var faite = g.series.some(function (x) { return Modele.typeDe(x) === 'echauffement'; });
+          // Avant le 26/12/2026, deux ajouts d'affilée suffisaient : qui l'avait la garde ('acquis'), sauf si une séance d'alors l'a déjà rompue.
+          anciens = q && q.ancien && q.sens === '+' ? anciens + 1 : 0;
+          if (!q && !faite && m.premier[m.premier.length - 1] === 'acquis') m.premier.push('0');
+          if (!q || q.neutre || q.routine) return;
+          if (q.sens === '=' && !faite) return;
+          m[q.place].push(anciens >= Moteur.CHAUFFE_ACQUIS ? 'acquis' : q.sens);
+        });
+        sortie[slug] = m;
       });
       return sortie;
     }
@@ -3535,7 +3532,7 @@
 
     return {
       activiteDeLaVeille: activiteDeLaVeille,
-      chauffesAjoutees: chauffesAjoutees,
+      marquesDesChauffes: marquesDesChauffes,
       semaineDeForme: semaineDeForme,
       joursDeCardioReguliers: joursDeCardioReguliers,
       minutesDeMobiliteParZone: minutesDeMobiliteParZone,

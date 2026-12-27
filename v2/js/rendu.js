@@ -1573,29 +1573,21 @@
     return cible;
   }
 
-  // 17/12/2026 (T02 Q8 A) — « DÉCHARGER CETTE SEMAINE » sur l'accueil. `vue` : `null` (rien), ou `{ etat: 'proposer', lien, surOuvrir }`, ou
-  // `{ etat: 'active', phrase, annuler, surAnnuler }`. Aucune phrase ici : le moteur les écrit. Un lien discret, jamais une carte.
+  // 17/12/2026 (T02 Q8 A) — LA SEMAINE PLUS LÉGÈRE POSÉE À LA MAIN, dite sur l'accueil avec « Annuler ». `vue` : `null` (rien), ou `{ phrase, annuler,
+  // surAnnuler }` (la phrase est celle du moteur). Le geste qui la pose est dans le « ⋯ » de la carte du jour (27/12/2026).
   function rendreDechargeAMain(cible, vue) {
     if (!cible) return cible;
     vider(cible);
     cible.hidden = !vue;
     if (!vue) return cible;
-    if (vue.etat === 'active') {
-      var bande = el('div', 'decharge-main-bande');
-      bande.appendChild(el('span', 'decharge-main-phrase', vue.phrase));
-      var an = el('button', 'discret decharge-main-annuler', vue.annuler);
-      an.type = 'button';
-      an.setAttribute('data-choix', 'annuler-decharge');
-      an.addEventListener('click', function () { if (vue.surAnnuler) vue.surAnnuler(); });
-      bande.appendChild(an);
-      cible.appendChild(bande);
-      return cible;
-    }
-    var lien = el('button', 'decharge-main-lien', vue.lien);
-    lien.type = 'button';
-    lien.setAttribute('data-choix', 'decharger');
-    lien.addEventListener('click', function () { if (vue.surOuvrir) vue.surOuvrir(); });
-    cible.appendChild(lien);
+    var bande = el('div', 'decharge-main-bande');
+    bande.appendChild(el('span', 'decharge-main-phrase', vue.phrase));
+    var an = el('button', 'discret decharge-main-annuler', vue.annuler);
+    an.type = 'button';
+    an.setAttribute('data-choix', 'annuler-decharge');
+    an.addEventListener('click', function () { if (vue.surAnnuler) vue.surAnnuler(); });
+    bande.appendChild(an);
+    cible.appendChild(bande);
     return cible;
   }
   // La feuille de confirmation : le titre, ce que la semaine change, deux boutons. `vue` : `{ titre, phrase, garder, decharger, surGarder, surDecharger }`.
@@ -11316,6 +11308,14 @@
 
   // Le mot de la routine qui vient : sur sa carte dans Programme, et à l'accueil quand la séance du jour est faite (« AUJOURD’HUI » sinon).
   var ETIQUETTE_PROCHAINE = 'PROCHAINE SÉANCE';
+  // Le « ⋯ » de la carte du jour : une feuille de gestes (`ouvrirMenuAujourdhui`).
+  function menuDuJour(vue) {
+    var plus = el('button', 'discret prochaine-menu', '\u22ef');
+    plus.type = 'button';
+    plus.setAttribute('aria-label', 'Autres façons de s’entraîner');
+    plus.addEventListener('click', function () { if (vue.surMenu) vue.surMenu(); });
+    return plus;
+  }
   // 173 (refonte « Vivant ») — « PROCHAINE SÉANCE », en tête de l'accueil : la routine qui suit la dernière faite, son résumé (comme la
   // carte de routine de Saisie) et [Démarrer] — le même démarrage. `vue` : `{ routine, catalogue, temps, enCours, surDemarrer, surReprendre,
   // surAutre }`. Sans routine, le conteneur se cache. Rien n'est calculé ici : l'app a choisi la routine.
@@ -11371,7 +11371,10 @@
     if (!r && vue && vue.sansRoutine && vue.surSeanceLibre) {
       cible.hidden = false;
       var cv = el('div', 'prochaine prochaine-vide');
-      cv.appendChild(el('div', 'prochaine-eti', 'SÉANCE'));
+      var tv = el('div', 'prochaine-tete');
+      tv.appendChild(el('div', 'prochaine-eti', 'SÉANCE'));
+      if (vue.surMenu) tv.appendChild(menuDuJour(vue));
+      cv.appendChild(tv);
       cv.appendChild(el('div', 'prochaine-nom', 'Démarrer une séance'));
       var pv = el('div', 'prochaine-pied');
       var gv = el('button', 'principal prochaine-go', 'Séance libre');
@@ -11395,11 +11398,7 @@
     // (les mêmes gestes qu'avant, rangés dans un menu ; « Démarrer » reste seul en bas). Le menu est la feuille `rendreFeuilleDeGestes`.
     var tete = el('div', 'prochaine-tete');
     tete.appendChild(el('div', 'prochaine-eti', vue.faiteAujourdhui ? ETIQUETTE_PROCHAINE : 'AUJOURD’HUI'));
-    var plus = el('button', 'discret prochaine-menu', '\u22ef');
-    plus.type = 'button';
-    plus.setAttribute('aria-label', 'Autres façons de s’entraîner');
-    plus.addEventListener('click', function () { if (vue.surMenu) vue.surMenu(); });
-    tete.appendChild(plus);
+    tete.appendChild(menuDuJour(vue));
     carte.appendChild(tete);
     carte.appendChild(el('div', 'prochaine-nom', r.nom));
     var a = R().apercu(r.exercices, vue.catalogue);

@@ -3862,7 +3862,6 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 #prochaine-seance{margin-bottom:var(--e3)}
 /* 17/12/2026 — « Décharger cette semaine » : un lien discret sous les cartes de l'accueil ; posée, une ligne et « Annuler ». */
 #decharge-a-main{margin-bottom:var(--e3)}
-.decharge-main-lien{display:block;min-height:44px;width:100%;border:none;background:none;color:var(--texte-2);font-size:13px;font-weight:600;text-align:center}
 .decharge-main-bande{display:flex;align-items:center;gap:var(--e3);background:var(--panneau);border-radius:var(--r-grand);border-left:3px solid var(--accent);padding:var(--e3)}
 .decharge-main-phrase{flex:1;font-size:14px;font-weight:600;line-height:1.35}
 .decharge-main-annuler{flex:none;min-height:44px}

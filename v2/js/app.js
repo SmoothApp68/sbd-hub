@@ -20694,16 +20694,20 @@
     if (!e || e.etat !== 'proposer') return;
     Rendu.rendreFeuilleDecharge($('feuille-contenu'), {
       titre: Moteur.TITRE_DECHARGE_A_MAIN, phrase: e.phrase,
-      garder: Moteur.GARDER_MA_SEMAINE, decharger: Moteur.LIEN_DECHARGE_A_MAIN,
+      garder: Moteur.GARDER_MA_SEMAINE, decharger: Moteur.OUI_DECHARGE_A_MAIN,
       surGarder: fermerVoile, surDecharger: decharger
     });
     ouvrirVoile($('feuille-seance'));
   }
   function rendreDechargeAMain() {
     var e = etatDechargeAMain();
-    Rendu.rendreDechargeAMain($('decharge-a-main'), !e ? null : e.etat === 'active'
-      ? { etat: 'active', phrase: e.bandeau, annuler: Moteur.ANNULER_DECHARGE_A_MAIN, surAnnuler: annulerLaDecharge }
-      : { etat: 'proposer', lien: Moteur.LIEN_DECHARGE_A_MAIN, surOuvrir: ouvrirLaDecharge });
+    Rendu.rendreDechargeAMain($('decharge-a-main'), !e || e.etat !== 'active' ? null
+      : { phrase: e.bandeau, annuler: Moteur.ANNULER_DECHARGE_A_MAIN, surAnnuler: annulerLaDecharge });
+  }
+  // 27/12/2026 — le geste est dans le « ⋯ » de la carte du jour (il sert quelques fois par an) : son entrée, ou `null` quand il n'y a rien à alléger.
+  function entreeDecharge() {
+    var e = etatDechargeAMain();
+    return e && e.etat === 'proposer' ? { classe: 'aujourdhui-legere', libelle: Moteur.GESTE_DECHARGE_A_MAIN, surClic: function () { fermerVoile(); ouvrirLaDecharge(); } } : null;
   }
 
   // 25/12/2026 — « Ta première séance, comment ça se passe » : les faits ici, la règle et les mots dans `THFichesMachines.premiereSeance`. Rien tant que l'historique n'est pas lu.
@@ -20767,18 +20771,20 @@
       // §9.18 — « J'ai peu de temps » est dans le menu « ⋯ » (`ouvrirMenuAujourdhui`) : la même feuille que sur la rangée de Saisie.
       surReprendre: function () { ouvrirLaSeance(); amenerALaReprise(); },
       surAutre: function () { allerA(Routeur.SAISIE, {}); rendreSaisie(); },
-      surMenu: function () { if (suivante) ouvrirMenuAujourdhui(suivante.routine); }
+      // Sans routine à suivre, le « ⋯ » n'existe que s'il a quelque chose à offrir.
+      surMenu: suivante || entreeDecharge() ? function () { ouvrirMenuAujourdhui(suivante ? suivante.routine : null); } : null
     });
   }
 
   // Navigation PR 2 — le « ⋯ » d'« Aujourd'hui » : les mêmes gestes qu'avant, rangés dans une feuille. « J'ai peu de temps » sous les MÊMES
   // conditions (`tempsDeLaRoutine(r).peuDeTemps`) ; « Autre routine » ouvre Programme ; « Séance libre » ouvre sa page.
   function ouvrirMenuAujourdhui(routine) {
-    var t = tempsDeLaRoutine(routine);
+    var t = routine ? tempsDeLaRoutine(routine) : null, legere = entreeDecharge();
     var entrees = [];
     if (t && t.peuDeTemps) entrees.push({ classe: 'aujourdhui-peu-de-temps', libelle: 'J’ai peu de temps', surClic: function () { fermerVoile(); ouvrirPeuDeTemps(routine); } });
-    entrees.push({ classe: 'aujourdhui-autre', libelle: 'Autre routine', surClic: function () { fermerVoile(); allerA(Routeur.SAISIE, {}); rendreSaisie(); } });
-    entrees.push({ classe: 'aujourdhui-libre', libelle: 'Séance libre', surClic: function () { fermerVoile(); ouvrirSeanceLibre(); } });
+    if (routine) entrees.push({ classe: 'aujourdhui-autre', libelle: 'Autre routine', surClic: function () { fermerVoile(); allerA(Routeur.SAISIE, {}); rendreSaisie(); } });
+    if (routine) entrees.push({ classe: 'aujourdhui-libre', libelle: 'Séance libre', surClic: function () { fermerVoile(); ouvrirSeanceLibre(); } });
+    if (legere) entrees.push(legere);
     Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Aujourd’hui', entrees: entrees });
     ouvrirVoile($('feuille-seance'));
   }

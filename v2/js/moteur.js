@@ -10371,14 +10371,16 @@
     return { seance: null, jour: jourCivil(jour), marche: MARCHE_SEMAINE_ALLEGEE, reponse: REPONSE_ANNULEE, annule: idAnnule,
              source: SOURCE_MANUELLE, declencheur: null, compteur: null, cites: [], debut: null, fin: null };
   }
-  var LIEN_DECHARGE_A_MAIN = 'Décharger cette semaine';
-  var TITRE_DECHARGE_A_MAIN = 'Décharger cette semaine ?';
+  // 27/12/2026 — les mots de tous les jours pour le geste ; la feuille dit le nom de la chose (« une décharge »), celui du bandeau et de la séance (I165).
+  var GESTE_DECHARGE_A_MAIN = 'Faire une semaine plus légère';
+  var TITRE_DECHARGE_A_MAIN = GESTE_DECHARGE_A_MAIN + ' ?';
+  var OUI_DECHARGE_A_MAIN = 'Semaine plus légère';
   var GARDER_MA_SEMAINE = 'Garder ma semaine';
   var ANNULER_DECHARGE_A_MAIN = 'Annuler';
   // La feuille de confirmation : ce que la semaine change, avec les chiffres de la règle (jamais recopiés).
   function phraseDechargeAMain(fin) {
     var c = regle('constante');
-    return 'Jusqu’au ' + Modele().jourCourt(String(fin), regle('allegee.fin')) + ', environ ' + nombreFr(Math.round(PART_ALLEGEE * 100), c) +
+    return 'Une décharge, jusqu’au ' + Modele().jourCourt(String(fin), regle('allegee.fin')) + DEUX_POINTS + 'environ ' + nombreFr(Math.round(PART_ALLEGEE * 100), c) +
       ' % des séries. Les barres principales baissent de ' + nombreFr(Math.round(DECHARGE_BARRE_EN_MOINS * 100), c) +
       ' %, les autres exercices gardent leur charge et perdent ' + nombreFr(REPS_EN_MOINS, c) + ' reps. Aucune charge ne monte.';
   }
@@ -19446,7 +19448,8 @@
     SOURCE_MANUELLE: SOURCE_MANUELLE,
     REPONSE_ANNULEE: REPONSE_ANNULEE,
     dechargeAMain: dechargeAMain,
-    LIEN_DECHARGE_A_MAIN: LIEN_DECHARGE_A_MAIN,
+    GESTE_DECHARGE_A_MAIN: GESTE_DECHARGE_A_MAIN,
+    OUI_DECHARGE_A_MAIN: OUI_DECHARGE_A_MAIN,
     TITRE_DECHARGE_A_MAIN: TITRE_DECHARGE_A_MAIN,
     GARDER_MA_SEMAINE: GARDER_MA_SEMAINE,
     ANNULER_DECHARGE_A_MAIN: ANNULER_DECHARGE_A_MAIN,

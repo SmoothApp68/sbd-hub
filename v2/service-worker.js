@@ -102,6 +102,7 @@ const SHELL = [
   './js/point.js',
   './js/retenu.js',
   './js/ou-ca-lache.js',
+  './js/film-attendu.js',
   './js/fiches-machines.js',
   './js/tours.js',
   './js/objectif.js',

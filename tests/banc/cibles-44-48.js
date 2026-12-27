@@ -87,12 +87,14 @@ const PROFIL = { id: U, username: 'cibles', onboarding_completed: true, intentio
 
 // `decor` (facultatif) : `exercices` (des fiches de plus au catalogue), `lignes` (des exercices de plus dans la routine et l'historique), `profilTenu` (le profil garde ses
 // écritures et se rend en entier, comme la vraie base : sans cela une réponse écrite dans `cartes_semaine` est perdue à la lecture suivante), `profil` (des champs de
-// plus sur la ligne du profil ; `routine` remplace les exercices de « Haut A », `seances` le nombre de séances passées (0 : une vraie première séance) ; une fonction reçoit l'instant de la dernière séance de l'historique), `catalogue` (à la place du petit catalogue), `sansRoutine`, `retours` (des séances après elle, `retoursDe`).
+// plus sur la ligne du profil ; `routine` remplace les exercices de « Haut A », `seances` le nombre de séances passées (0 : une vraie première séance) ; une fonction reçoit l'instant de la dernière séance de l'historique), `catalogue` (à la place du petit catalogue), `film` (la carte « Ton film arrive » pas encore répondue), `sansRoutine`, `retours` (des séances après elle, `retoursDe`).
 function fauxSupabase(decor) {
   const D = decor || {}, lignesDuDecor = (D.routine || HAUT_A).concat(D.lignes || []), catalogue = D.catalogue || CATALOGUE.concat(D.exercices || []), routines = D.sansRoutine ? [] : routinesDe(lignesDuDecor);
   const h = historique(D.seances === undefined ? 10 : D.seances, lignesDuDecor), r = retoursDe(D.retours, lignesDuDecor, h.fin);
   const base = { sessions: h.seances.concat(r.seances), sets: h.series.concat(r.series), blocs: [], predictions: [],
     profiles: [Object.assign({}, PROFIL, typeof D.profil === 'function' ? D.profil(h.fin) : D.profil || {})] };
+  if (D.film) base.profiles[0].cartes_semaine = base.profiles[0].cartes_semaine || {};
+  else if (base.profiles[0].cartes_semaine) base.profiles[0].cartes_semaine = Object.assign(Horloge.filmRepondu(), base.profiles[0].cartes_semaine);
   const decouper = (t) => { const b = []; let p = 0, c = ''; for (const ch of t) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && !p) { b.push(c); c = ''; continue; } c += ch; } if (c.trim()) b.push(c); return b.map((x) => x.trim()).filter(Boolean); };
   const une = (l, ch) => { if (ch.indexOf('*') >= 0) return Object.assign({}, l); const o = {}; for (const c of ch) { const m = /^([A-Za-z_]\w*)\s*\((.*)\)$/.exec(c); if (m) { const im = l[m[1]]; o[m[1]] = Array.isArray(im) ? im.map((x) => une(x, decouper(m[2]))) : im; continue; }
     const j = /^(\w+):(\w+)->(\w+)$/.exec(c); if (j) { const ob = l[j[2]]; o[j[1]] = ob && j[3] in ob ? ob[j[3]] : null; continue; } if (c in l) o[c] = l[c]; } return o; };

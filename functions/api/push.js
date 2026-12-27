@@ -12,6 +12,7 @@
 const URL_PAR_DEFAUT = 'https://swwygywahfdenyzotrce.supabase.co';
 const CLE_PAR_DEFAUT = 'sb_publishable_JDEEN5nMLQjvfWOX0UfBNw_R38Olz-T';
 const TTL_S = 3600;
+const TTL_PAR_TYPE = { film: 86400 }; // un téléphone éteint à 10 h le 1er janvier : la phrase reste vraie toute la journée
 const ATTENTE_MS = 10000; // par appareil
 
 const enc = new TextEncoder();
@@ -86,10 +87,10 @@ export async function onRequestPost(contexte) {
 // Tous ensemble, chacun avec son délai : un service lent ne retarde ni ne perd l'envoi des autres. Rend des comptes, aucun texte, aucune adresse.
 async function envoyerTout(envois, env, base, cle, secret) {
   const compte = { envoyes: 0, retires: 0, echoues: 0 };
-  const unEnvoi = async (contenu, a) => {
+  const unEnvoi = async (contenu, a, ttl) => {
     try {
       const r = await fetch(a.endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(ATTENTE_MS), headers: {
-        'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(TTL_S), Urgency: 'normal',
+        'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl), Urgency: 'normal',
         Authorization: await autorisationVapid(a.endpoint, env.PUSH_VAPID_PRIVEE, env.PUSH_VAPID_PUBLIQUE, Date.now())
       }, body: await chiffrer(contenu, a.p256dh, a.auth) });
       if (r.status === 404 || r.status === 410) { compte.retires++; await rpc(base, cle, 'push_abonnement_retirer', { p_secret: secret, p_endpoint: a.endpoint }).catch(() => {}); }
@@ -99,7 +100,7 @@ async function envoyerTout(envois, env, base, cle, secret) {
   };
   await Promise.all(envois.flatMap((e) => {
     const contenu = JSON.stringify({ titre: e.titre, corps: e.corps, tag: e.tag, url: e.url });
-    return (e.abonnements || []).filter((a) => hotePermis(a.endpoint)).map((a) => unEnvoi(contenu, a));
+    return (e.abonnements || []).filter((a) => hotePermis(a.endpoint)).map((a) => unEnvoi(contenu, a, TTL_PAR_TYPE[e.tag] || TTL_S));
   }));
   return compte;
 }

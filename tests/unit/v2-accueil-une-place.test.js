@@ -8,6 +8,9 @@ const APP = lire('v2/js/app.js');
 const cles = Accueil.CARTES.map((c) => c.cle);
 const seance = Accueil.CARTES.filter((c) => c.famille === 'seance').map((c) => c.cle);
 
+const echeance = Accueil.CARTES.filter((c) => c.famille === 'echeance').map((c) => c.cle);
+const devant = [...seance, ...echeance];   // lues même sous une note ; les autres attendent
+
 const JOUR = '2026-12-26';
 // `pretes` : les cartes qui ont quelque chose à dire. Rend la carte choisie et les cartes lues.
 const jouer = (etat, pretes) => {
@@ -34,17 +37,17 @@ describe('la place de l’accueil : une liste, une carte', () => {
     });
     expect(jouer({}, []).choix).toBeNull();
   });
-  test('⚠️ sous « Noté… Annuler », ou avant que tout soit lu : seules les cartes de la séance qui vient, les autres pas même lues', () => {
-    [{ note: true }, { pret: false }].forEach((etat) => {
+  test('⚠️ avant que tout soit lu : seules les cartes de la séance qui vient ; sous « Noté… Annuler », celles à échéance aussi ; les autres pas même lues', () => {
+    [[{ pret: false }, seance], [{ note: true }, devant]].forEach(([etat, permises]) => {
       expect(jouer(etat, cles).choix.cle).toBe(seance[0]);
-      const sans = jouer(etat, cles.filter((c) => seance.indexOf(c) < 0));
-      expect([sans.choix, sans.lues]).toEqual([null, seance]);
+      const sans = jouer(etat, cles.filter((c) => permises.indexOf(c) < 0));
+      expect([sans.choix, sans.lues]).toEqual([null, permises]);
     });
   });
   test('⚠️ la suite d’une carte se pose sous sa note, seule à être lue avec celles de la séance qui vient', () => {
-    const attente = cles.filter((c) => seance.indexOf(c) < 0);
+    const attente = cles.filter((c) => devant.indexOf(c) < 0);
     attente.forEach((suite) => {
-      expect(jouer({ note: true, suite }, attente)).toEqual({ choix: { cle: suite, vue: { de: suite } }, lues: [...seance, suite] });
+      expect(jouer({ note: true, suite }, attente)).toEqual({ choix: { cle: suite, vue: { de: suite } }, lues: [...devant, suite] });
       expect(jouer({ note: true, suite }, cles).choix.cle).toBe(seance[0]);
       expect(jouer({ note: true, suite }, attente.filter((c) => c !== suite)).choix).toBeNull();
     });
@@ -53,8 +56,8 @@ describe('la place de l’accueil : une liste, une carte', () => {
   test('en séance : aucune carte, aucune lecture', () => {
     expect(jouer({ enSeance: true }, cles)).toEqual({ choix: null, lues: [] });
   });
-  test('les cartes de la séance qui vient sont devant toutes les autres', () => {
-    expect(cles.slice(0, seance.length)).toEqual(seance);
+  test('les cartes de la séance qui vient, puis celles à échéance, sont devant toutes les autres', () => {
+    expect(cles.slice(0, devant.length)).toEqual(devant);
   });
 });
 
@@ -103,6 +106,15 @@ describe('une carte par jour, et trois jours sans réponse', () => {
     expect(t.ouvrir(le(1))).toBe('reprise');
     delete t.cartes.reprise;
     expect(t.ouvrir(le(1))).toBe('bilan');
+  });
+  test('⚠️ une carte à échéance se montre tous les jours, même le jour d’une autre, et ne prend pas le jour', () => {
+    const t = telephone({ bilan: '2026-11' });
+    t.ouvrir(le(26)); t.cartes.film = '2026';
+    expect([26, 27, 28, 29, 30, 31].map((j) => t.ouvrir(le(j)))).toEqual(Array(6).fill('film'));
+    delete t.cartes.film;
+    expect(t.ouvrir(le(31))).toBe('bilan');
+    t.cartes.film = '2026'; t.cartes.reprise = undefined;
+    expect(t.ouvrir(le(31))).toBe('reprise');
   });
   test('⚠️ ignorée trois jours, elle laisse la place une semaine, puis revient pour trois jours', () => {
     const t = telephone({ questions: 'sexe', equilibres: 'jours' }), vues = [];

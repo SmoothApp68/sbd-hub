@@ -31508,7 +31508,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     }).catch(() => {});
     await effacerAnnonceNiveauCA();
     // 26/12/2026 — la question « La muscu est ton sport principal ? » passe avant cette carte (delta `questions-a-reposer`) : cette personne y a déjà répondu.
-    const CARTES_CA = { autre_sport: { non: true, le: '2026-01-05' } };
+    const CARTES_CA = Object.assign(Horloge.filmRepondu(), { autre_sport: { non: true, le: '2026-01-05' } });
     base.profiles[0] = Object.assign({}, base.profiles[0], { rythme_progression: 'franc', intention: 'progresser', cartes_semaine: Object.assign({}, CARTES_CA), anciennete: 'plus_5_ans', anciennete_choisie_le: null });
     const EXOS_CA = { 'r-ca-h': [['ca-dev', 3], ['ca-curl', 3]], 'r-ca-b': [['ca-squat', 3], ['ca-curl', 3]] };
     for (let h = 1; h <= 4; h++) {

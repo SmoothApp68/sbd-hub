@@ -6,11 +6,14 @@
   'use strict';
 
   // `seance` : la réponse décide de la séance qui vient ; la carte passe devant tout, même sous « Noté… Annuler ». `attente` : elle peut attendre, une par jour.
+  // `echeance` : elle n'a de sens qu'avant une date proche. Elle passe devant celles qui attendent et sous une note, et ne prend pas la carte du jour : qui revient après une
+  // coupure répond d'abord à la reprise, et la carte du jour se serait tue jusqu'à la prochaine ouverture.
   // `ailleurs` : ignorée, elle ne revient pas sur l'accueil (un autre écran la garde).
   var CARTES = [
     { cle: 'reprise', famille: 'seance' },
     { cle: 'figures', famille: 'seance' },
     { cle: 'dossier', famille: 'seance' },
+    { cle: 'film', famille: 'echeance' },
     { cle: 'niveau', famille: 'attente' },
     { cle: 'bilan', famille: 'attente' },
     { cle: 'questions', famille: 'attente' },
@@ -47,7 +50,7 @@
     var m = memoireLue(etat.memoire), duJour = m.jour === etat.jour ? m : null;
     for (var i = 0; i < CARTES.length; i++) {
       var c = CARTES[i], attente = c.famille === 'attente';
-      if (attente && !etat.pret) return null;
+      if (c.famille !== 'seance' && !etat.pret) return null;
       if (attente && etat.note && c.cle !== etat.suite) continue;   // sous la note, seule la suite de la carte répondue
       if (attente && duJour && duJour.cle !== c.cle) continue;
       var vue = lire(c.cle);
@@ -56,7 +59,7 @@
     }
     return null;
   }
-  // La mémoire une fois `choix` montré : la même (rien à écrire) si c'est déjà la carte du jour, ou une carte de la séance qui vient.
+  // La mémoire une fois `choix` montré : la même (rien à écrire) si c'est déjà la carte du jour, une carte de la séance qui vient ou à échéance.
   // `suite` : la même clé que `choisir`. Une carte à qui on vient de répondre n'est pas une carte ignorée : les jours vus de ce qui la continue repartent de zéro.
   function montree(memoire, choix, jour, suite) {
     var m = memoireLue(memoire), id = idDe(choix.vue);

@@ -31,6 +31,7 @@
   var Export = racine.THExport;
   var Widget = racine.THWidget;   // 17/12/2026 — le widget d'écran d'accueil
   var ReposNatif = racine.THReposNatif;   // 23/12/2026 — le repos sur l'écran verrouillé (enveloppe Android)
+  var FilmAttendu = racine.THFilmAttendu;   // 27/12/2026 — « Ton film arrive » : importer avant le 1er janvier, puis être prévenu
   var Push = racine.THPush;   // 23/12/2026 — les notifications web du social
   var Mentions = racine.THMentions;   // 212
   var Retours = racine.THRetours;     // 18/12/2026 — « Écrire à l'équipe »
@@ -3075,7 +3076,8 @@
     return noterLesReponses(toutes, calme, texte, suite);
   }
   // Les réponses entières, telles qu'elles seront (un geste peut en changer deux). `champs` : les colonnes du profil que le même geste change ; « Annuler » les rend aussi.
-  async function noterLesReponses(toutes, calme, texte, suite, champs) {
+  // `aussi` : ce que « Annuler » défait en plus, hors du profil.
+  async function noterLesReponses(toutes, calme, texte, suite, champs, aussi) {
     var reponses = suiviDesReponses(), avant = {};
     Object.keys(champs || {}).forEach(function (k) { avant[k] = profil && profil[k] !== undefined ? profil[k] : null; });
     faitEquilibre = {
@@ -3084,6 +3086,7 @@
         faitEquilibre = null;
         await reponses.rendre();
         if (champs) await poserProfil(avant);
+        if (aussi) await aussi();
         repeindreLesEquilibres();
       }
     };
@@ -3343,6 +3346,20 @@
             carte: { cle: Routines.CARTE_DU_DOSSIER, egales: true, sansRefus: true, propositions: [{ type: 'dossier:autre', libelle: dossiers.autre }, { type: 'dossier:suivi', libelle: dossiers.dossier }] } },
           surProposition: function (carte, p) { var choisi = p.type === 'dossier:autre' ? dossiers.autre : dossiers.dossier; choisirLeDossier(choisi, Routines.dossiersLaisses(dossiers, choisi)); }
         };
+      },
+      film: function () {
+        // Sans la colonne des réponses (base d'avant), « Non » ne tiendrait pas : rien ne se propose, comme les questions ajoutées.
+        var an = profil && 'cartes_semaine' in profil ? FilmAttendu.anneeAttendue(jourDuJour()) : null;
+        var vue = an === null ? null : FilmAttendu.carte({ an: an, cartes: reponsesDesCartes(), dejaImporte: local.seances.some(function (s) { return !!s.source_ref; }), peutPrevenir: peutPrevenirDuFilm() });
+        return vue && Object.assign(vue, {
+          surProposition: function (carte, p) {
+            if (seance || voileOuvert) return;
+            if (p.type === 'film:prevenir') { mePrevenirDuFilm(an); return; }
+            allerA(Routeur.IMPORT, {});
+            ouvrirImport();
+          },
+          surPlusTard: function () { noterLesReponses(FilmAttendu.avec(reponsesDesCartes(), an, { non: jourDuJour() }), true, FilmAttendu.MOTS.noteNon); }
+        });
       },
       niveau: function () { return niveauDeLAccueil(); },
       bilan: function () { return bilanDeLAccueil(); },
@@ -4894,7 +4911,9 @@
     var jour = Moteur.jourCivil(Date.now());
     jourDesAnnonces = jour;
     bilanAAnnoncer = null;   // le mois d'une app restée ouverte cesse d'être annoncé après ses 7 jours
-    return quandLeProfilEstLu(uid, profilLu, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); bilansCherchesLe = jour; if (ecranCourant === 'liste') rendreCoachDeLAccueil(); });
+    // La carte du film propose « Me prévenir » selon les réglages : lus avant elle, dans la même attente bornée (un bouton ne surgit pas sous le doigt).
+    var lus = FilmAttendu.anneeAttendue(jour) === null ? profilLu : Promise.all([Promise.resolve(profilLu).catch(function () {}), chargerLesNotifications()]);
+    return quandLeProfilEstLu(uid, lus, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); bilansCherchesLe = jour; if (ecranCourant === 'liste') rendreCoachDeLAccueil(); });
   }
   // La suite, une fois le profil lu (ou l'attente passée), et seulement si c'est toujours la même personne.
   function quandLeProfilEstLu(uid, profilLu, suite) {
@@ -29174,8 +29193,9 @@
 
   // « Réglages » (la roue ⚙ du Profil, /profil/reglages) : « Moi », « Mon compte » et « À propos », le jeu, Quitter, Supprimer.
   function rendreReglagesEcran() {
+    var entree = ecranCourant !== 'reglages';
     montrer('reglages', Routeur.REGLAGES);
-    chargerLesNotifications();   // une lecture, une fois par compte (rien ne s'écrit au rendu)
+    chargerLesNotifications(entree);   // une lecture réussie suffit par compte (rien ne s'écrit au rendu)
     var vue = construireVueDuProfil();
     Rendu.rendreProfil($('reglages-corps'), {
       sections: vue.sections.filter(function (sec) { return sec && GROUPES_DU_PROFIL.indexOf(sec.groupe) < 0; }),
@@ -29427,9 +29447,10 @@
   function notifsOuvertes() { return !!(Push && racine.THConfig && racine.THConfig.PUSH_VAPID_PUBLIQUE); }
   function envPush() { return { Notification: racine.Notification, serviceWorker: racine.navigator.serviceWorker, PushManager: racine.PushManager }; }
   function repeindreLesNotifs() { if (ecranCourant === 'reglages') rendreReglagesEcran(); }
-  async function chargerLesNotifications() {
-    if (!notifsOuvertes() || etatNotifs.occupe || etatNotifs.tente || !userId()) return;
-    etatNotifs.occupe = true; etatNotifs.tente = true;   // une seule tentative par ouverture : hors ligne, on ne boucle pas
+  // `entree` : on arrive dans Réglages. Un essai raté (au lancement, ou à la visite d'avant) s'y reprend ; un écran repeint n'en refait pas, sinon il bouclerait hors ligne.
+  async function chargerLesNotifications(entree) {
+    if (!notifsOuvertes() || etatNotifs.occupe || etatNotifs.charge || (etatNotifs.tente && entree !== true) || !userId()) return;
+    etatNotifs.occupe = true; etatNotifs.tente = true;
     try {
       var sub = await Push.abonnementActuel(envPush());
       etatNotifs.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));
@@ -29465,6 +29486,54 @@
     }
     etatNotifs.occupe = false;
     repeindreLesNotifs();
+  }
+  // « ME PRÉVENIR » (27/12/2026) : la carte du film propose d'allumer les notifications là où elles ne le sont pas, si la base connaît ce type.
+  function peutPrevenirDuFilm() {
+    var r = etatNotifs.reglages;
+    return notifsOuvertes() && !!r && Push.etat(envPush(), true, etatNotifs.abonne) === 'inactif' && (r.types || []).some(function (t) { return t.type === FilmAttendu.TYPE; });
+  }
+  async function mePrevenirDuFilm(an) {
+    if (etatNotifs.occupe) return;
+    etatNotifs.occupe = true;
+    var g = generation, avant = etatNotifs.reglages.types, note = null, a = null;
+    try {
+      // PREMIER appel, avant tout autre `await` : il demande l'autorisation, et doit rester dans le geste.
+      a = await Push.abonner(envPush(), racine.THConfig.PUSH_VAPID_PUBLIQUE, Push.fuseauDeLAppareil(racine.Intl));
+      if (!generationValide(g)) return;
+      // Les types d'abord, l'appareil ensuite : arrêté entre les deux, rien d'autre que le film ne peut s'allumer.
+      await Donnees.poserReglagesNotifs({ types: FilmAttendu.typesDuFilmSeul(avant, await Donnees.unAppareilPush()) });
+      if (!generationValide(g)) return;
+      await Donnees.poserAppareilPush(a);
+      if (!generationValide(g)) return;
+      etatNotifs.abonne = true; etatNotifs.message = '';
+      etatNotifs.reglages = await Donnees.lireReglagesNotifs();
+    } catch (e) {
+      if (!generationValide(g)) return;
+      // L'appareil n'a pas suivi : les types du compte reprennent leur valeur, sinon il ne resterait que le film le jour où elle allume tout.
+      if (a && !etatNotifs.abonne) await nePlusPrevenirDuFilm(avant);
+      if (!generationValide(g)) return;
+      if (!etatNotifs.abonne) note = racine.Notification.permission === 'denied' ? FilmAttendu.MOTS.bloquees : e && e.message === 'autorisation_refusee' ? '' : Push.MOTS.echec;
+    }
+    if (!generationValide(g)) return;
+    etatNotifs.occupe = false;
+    if (note === null) {
+      return noterLesReponses(FilmAttendu.avec(reponsesDesCartes(), an, { prevenir: jourDuJour() }), false, FilmAttendu.MOTS.notePrevenir, null, null, function () { return nePlusPrevenirDuFilm(avant); });
+    }
+    faitEquilibre = note ? { calme: true, texte: note } : null;
+    repeindreLesEquilibres();
+  }
+  // « Annuler » : l'appareil ne reçoit plus rien, et les types reprennent ce qu'ils valaient.
+  async function nePlusPrevenirDuFilm(types) {
+    var g = generation;
+    try {
+      var ici = await Push.abonnementActuel(envPush());
+      if (ici) await Donnees.quitterAppareilPush(ici.endpoint);
+      await Push.desabonner(envPush());
+      if (!generationValide(g)) return;
+      etatNotifs.abonne = false;
+      await Donnees.poserReglagesNotifs({ types: FilmAttendu.typesDAvant(types) });
+      etatNotifs.reglages = await Donnees.lireReglagesNotifs();
+    } catch (e) { console.warn('Notifications non rendues :', texteErreur(e)); }
   }
   async function poserUnReglageDeNotifs(patch) {
     try {
@@ -30116,6 +30185,7 @@
     var choisies = imp.lignes.filter(function (l) { return l.coche && !Import.intouchable(l); })
       .map(function (l) { return Object.assign({}, l.seance, { sans_fin: !!l.sans_fin }); })   // 147
       .sort(function (a, b) { return Date.parse(a.debut) - Date.parse(b.debut); });
+    var joursImportes = [];
     var resultat = {
       importees: 0,
       dejaLa: imp.lignes.filter(function (l) { return l.verdict === 'deja_la'; }).length,
@@ -30184,6 +30254,7 @@
       if (modeles.length) {
         await poserPaquet(ops);
         adopterImportees(modeles);
+        modeles.forEach(function (m) { joursImportes.push(Moteur.jourCivil(m.debut)); });
         // Les records, dans l'ordre des dates, des seules séances plus récentes
         // que la dernière déjà là — comme une séance terminée, par le journal.
         var recentes = Import.avecRecords(modeles, dejaLa);
@@ -30212,7 +30283,12 @@
     imp.resultat = resultat;
     if (!resultat.arret) oublierLeFichierRecu(imp);   // arrêté en route : le même fichier finit l'import, sans rien doubler
     // 272 (C) — « Ton niveau » : seulement si des séances viennent d'entrer et que l'historique dit plus que la déclaration.
-    if (resultat.importees > 0) imp.niveau = niveauDeFinDImport();
+    if (resultat.importees > 0) {
+      imp.niveau = niveauDeFinDImport();
+      // 27/12/2026 — la carte du film : ses séances y sont, il ne reste qu'à le prévenir.
+      var apresImport = FilmAttendu.apresImport(reponsesDesCartes(), joursImportes, jourDuJour());
+      if (apresImport) poserProfil({ cartes_semaine: apresImport }).catch(function () {});
+    }
     if (importHevy === imp) rafraichirImport();
   }
 

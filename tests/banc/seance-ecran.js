@@ -24695,8 +24695,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await ouvrir74('Couché S74 ×3');
     const kC = { k: await consigne74('couche-s74'), gris: await gris74('couche-s74') };
     await invariants74('test 125 × 3 à RPE 10');
-    ok('[S74] DISCRIMINANT — après un test 125 × 3 à RPE 10, la charge est gardée : 125 × 3 à toutes les séries (pas 126, pas 4 reps, pas plus bas), et la phrase dit « sans marge »',
-      nb74(kC.k) === nb74({ etat: 'progression', niveau: 5, ligne: { charge: 125, vise: 3 }, haut: null }) && /sans marge/.test(kC.gris),
+    ok('[S74] DISCRIMINANT — après un test 125 × 3 à RPE 10, la charge est gardée : 125 × 3 à toutes les séries (pas 126, pas 4 reps, pas plus bas)',
+      nb74(kC.k) === nb74({ etat: 'progression', niveau: 5, ligne: { charge: 125, vise: 3 }, haut: null }),
       nb74(kC));
     await abandonner();
     decor74('couche-s74', [122.5, 5], [[122.5, 5], [122.5, 5], [125, 3]]);

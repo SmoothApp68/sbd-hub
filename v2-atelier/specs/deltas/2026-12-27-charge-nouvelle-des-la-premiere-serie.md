@@ -16,6 +16,7 @@ Exemple : 3 séries de 9 à 12 reps à 80 kg.
 - **Débutant, 65 ans et plus, Forme** : le retour se fait toujours à la première série sous la zone, même en « Me pousser ».
 - **0 rep à la charge nouvelle** : la charge d'avant, à ses reps, jamais un cran encore plus bas.
 - **Si la personne reste à la charge d'avant** : dans la zone, la phrase d'un jour plus léger ; sous la zone, le raté se juge à cette charge-là.
+- **Sous la zone après un repos trop court** (règle du 20/12, inchangée) : une fois, la même charge avec « +1 min », et la suite vise le bas de la zone, jamais dessous (I119) ; la série ratée d'après ramène à la charge d'avant.
 - **Ce qui allège part de la charge d'avant** (semaine légère, jour plus léger, « Alléger ») : `ligneDAvant`, jamais la charge nouvelle ni ses reps d'essai.
 - **À fond au bas de la zone** : la suite ne vise jamais moins que le bas, puisque c'est là que l'on reviendrait.
 - **Un essai déjà tenu** (fait avant ce changement, ou posé par la personne) se refait à toutes les séries, aux reps tenues.

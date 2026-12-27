@@ -69,11 +69,11 @@ describe('quand on revient : selon le rythme', () => {
 });
 
 describe('dans la séance', () => {
-  function enSeance(faites, reglage, autres, passe) {
+  function enSeance(faites, reglage, autres, passe, minutes) {
     const o = autres || {}, c = calcul(passe || MONTEE, reglage, o);
     let q = 0; const id = () => 's' + (++q);
     const se = S.ajouterExercice(S.creer({ id: 'J', userId: 'u', idSerie: id }), 'x', id, { series: 4 });
-    faites.forEach(([kg, reps, ressenti], i) => Object.assign(se.exercices[0].series[i], { charge_kg: kg, reps, ressenti: ressenti || null, validee_a: new Date(Date.parse(jour(3)) + (10 + 4 * i) * 60000).toISOString() }));
+    faites.forEach(([kg, reps, ressenti], i) => Object.assign(se.exercices[0].series[i], { charge_kg: kg, reps, ressenti: ressenti || null, validee_a: new Date(Date.parse(jour(3)) + (10 + (minutes || 4) * i) * 60000).toISOString() }));
     const e = { seance: { id: 'J', debut: jour(3), edition: false, exercices: se.exercices, gestes: [] }, consignes: { x: c }, paris: [], suites: {}, reglage, objectif: 'muscle', debutant: !!o.debutant,
       plus65: false, catalogue: { x: { nom: 'X', equipement: 'barre', mesure: 'charge_reps', pas: 2.5, muscles_primaires: ['pectoraux'], muscles_secondaires: [], muscles_stabilisateurs: [] } } };
     const p = T.planDeSeance(e);
@@ -97,6 +97,12 @@ describe('dans la séance', () => {
   test('à fond au bas de la zone, en « Normal » : la suite ne vise jamais moins que le bas, là où l’on reviendrait', () => {
     enSeance([[82.5, 9, 'reste_0']], 'normal');
     expect(enSeance.phrase).toBe('Pile sur la cible, sans marge. Même charge : vise 9 reps, garde 1 rep sous le pied.');
+  });
+  test('sous la zone après un repos trop court : une fois la même charge, avec du repos, au bas de la zone (jamais dessous) ; la suivante revient', () => {
+    expect(enSeance([[82.5, 9], [82.5, 8]], 'normal', {}, null, 0.5)).toBe(82.5);
+    expect(enSeance.phrase).toBe('8 au lieu de 9. Même charge : vise 9 reps, garde 1 rep sous le pied.');
+    expect(enSeance.plan.exercices[0].rate.leviers.map((l) => l.cle)).toEqual(['repos']);
+    expect(enSeance([[82.5, 9], [82.5, 8], [82.5, 8]], 'normal', {}, null, 0.5)).toBe(80);
   });
   test('I327 voit une charge nouvelle mal posée', () => {
     enSeance([], 'normal');

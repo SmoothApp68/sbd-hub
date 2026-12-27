@@ -8664,7 +8664,7 @@
   //   I117  « Comme prévu » respecté : une réponse à la forme du jour, et la carte ne revient pas ;
   //   I118  aucune réaction en Entretenir, décharge, semaine de mesure, calage, « J'ai mal », Édition ; (251) la PORTE du cran, elle, parle même au calage et
   //         au débutant : elle change le plan, ce n'est pas une réaction au raté (I138 la tait dans les autres contextes) ;
-  //   I119  la fourchette tient (bornes entières, basse ≤ haute) et contient les reps faites, sauf la baisse (bas de zone à bas + 2) ;
+  //   I119  la fourchette tient (bornes entières, basse ≤ haute) et contient les reps faites, sauf la baisse (bas de zone à bas + 2) et la charge nouvelle gardée sous la zone (le bas de la zone, 27/12/2026) ;
   //   I120  (« Au max » disparaît, 20/11/2026 : sa clause « pas d'« Au max » après un échec franc ou « Ajuster la fin » » est sans objet, I251 la couvre) ;
   //   I121  la carte de la forme du jour : une seule, 2 exercices au moins sur 3 au plus ;
   //   I122  « un cran dessous » est le palier ou moins, jamais plus lourd que le pari raté.
@@ -8691,6 +8691,8 @@
         if (f) {
           if (!(f.length === 2 && f[0] === Math.round(f[0]) && f[1] === Math.round(f[1]) && f[0] >= 1 && f[0] <= f[1])) {
             erreurs.push('I119' + nom + 'une fourchette mal formée (' + JSON.stringify(f) + ')');
+          } else if (r.faites !== null && r.charge && r.charge.action !== 'baisse' && sousLaMontee(x, r)) {
+            if (f[0] < M.zoneParCle(x.consigne.zone).bas) erreurs.push('I119' + nom + 'la fourchette ' + f[0] + '-' + f[1] + ' vise sous la zone, à une charge nouvelle');
           } else if (r.faites !== null && r.charge && r.charge.action !== 'baisse' && !(f[0] <= r.faites && r.faites <= f[1])) {
             erreurs.push('I119' + nom + 'la fourchette ' + f[0] + '-' + f[1] + ' ne contient pas les ' + r.faites + ' reps faites');
           }
@@ -9098,6 +9100,11 @@
   // plan et celle recalculée depuis les entrées) ne sont jamais sous `Moteur.plancherDeBarre` (`null` admis : ligne de test d'une protégée, après un zéro rep,
   // règle hors jeu). (La clause « Au max » est retirée avec l'objet, 20/11/2026.) Exemptée et nommée : la semaine de mesure (`x.semaineDeTest`, ses essais et
   // sa série au max, §9.32).
+  // Une série sous la zone à la charge nouvelle (`Moteur.monteeDe`), quand la réaction garde cette charge : la suite vise le bas de la zone, jamais les reps ratées.
+  function sousLaMontee(x, r) {
+    var m = x.consigne ? Moteur().monteeDe(x.consigne) : null, z = m === null ? null : Moteur().zoneParCle(x.consigne.zone);
+    return !!z && nombre(r.charge.kg) === m.vers && r.faites < z.bas;
+  }
   // I327 (27/12/2026, specs/deltas/2026-12-27-charge-nouvelle-des-la-premiere-serie.md) — LA CHARGE NOUVELLE : sur toutes les séries (jamais avec une ligne haute), plus lourde que celle où l'on revient, jamais sous
   // le bas de la zone ; le retour attend une seconde série ratée seulement en « Me pousser », et jamais pour une population protégée.
   function verifierChargeNouvelle(plan, entrees, erreurs) {

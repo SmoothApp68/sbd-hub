@@ -19117,6 +19117,7 @@
     if (c.derniere) return silence('J', 'derniere');
     if ((nombre(c.ignorees) || 0) >= RATE_IGNOREES_MAX) return silence(null, 'ignorees');
     var ecart = vise - faites;
+    var auMoins = c.monte && bas !== null ? bas : 1;   // à la charge nouvelle, la suite ne vise jamais sous la zone : sous la zone, c'est le retour (ou, après un repos court, le bas de la zone reposé)
     var reg = rateReglage(c.reglage), obj = c.objectif || null;
     var reserve = nombre(c.reserve);
     var sortie = { niveau: 'serie', silence: false, role: role, faites: faites, visees: vise, reglage: reg };
@@ -19127,7 +19128,7 @@
       if (ecart === 0 && reserve === 0) {
         // M — pile sur la cible, sans rien en réserve : la suite le sait.
         return Object.assign(sortie, { cas: 'M', charge: { action: 'garde', kg: nombre(c.charge) }, garde: rateGardeAuPlancher(rateGardeDeBase(c, Modele().specialiteDe(c.objectif).seance.prudente), c),
-          fourchette: rateFourchette(c.monte ? Math.max(bas === null ? 1 : bas, faites - 1) : faites - 1, faites), leviers: [], recale: false });   // à la charge nouvelle, sous la zone c'est le retour
+          fourchette: rateFourchette(Math.max(auMoins, faites - 1), faites), leviers: [], recale: false });
       }
       return silence(ecart < 0 ? 'O' : null, ecart < 0 ? 'depasse_peu' : 'tenue');
     }
@@ -19213,7 +19214,7 @@
     var zeroCorps = corps && faites === 0;
     if (zeroCorps) fourchette = null;                            // I236 : « 0 au lieu de 8. », ni fourchette ni « garde » sur une série à 0 rep
     else if (!baisse && lettre === 'E') fourchette = rateFourchette(faites - 1, faites);
-    else if (!baisse) fourchette = rateFourchette(faites - 1, Math.min(vise, faites + 1));   // une baisse a posé la sienne avec sa charge
+    else if (!baisse) fourchette = rateFourchette(Math.max(auMoins, faites - 1), Math.min(vise, faites + 1));   // une baisse a posé la sienne avec sa charge
     var leviers = [];
     var tient = !baisse && !corps;
     // 24/12/2026 (2.20 du relevé du métier de coach) — LE TEMPO LENT EN COURS explique déjà les reps en moins : « +1 min » ne se propose qu'après un repos vraiment court.

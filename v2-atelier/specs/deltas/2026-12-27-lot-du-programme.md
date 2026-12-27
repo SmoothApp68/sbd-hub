@@ -33,6 +33,7 @@ Maquettes validées par Aurélien le 26/12 : cardio au but Forme, fin de phase, 
 | Pour qui | ni sport principal, ni « Juste un carnet », ni 60 min de cardio par semaine notées à côté de la musculation sur quatre semaines, ni séances gardées qui portent déjà du cardio |
 | Programme déjà là | jamais changé seul : un lien dans « Ma semaine », qui nomme la séance et montre l'avant / après |
 
+- À 60 min, avec 2 ou 3 séances, la réponse à « Mon temps » décide. « J'ai de la marge » ou pas de réponse : toutes les séances (la B seule à 65 ans et plus). « C'est mon maximum », « J'ai moins de temps », « Ça varie » : aucune, le programme de musculation remplit déjà l'heure. La maquette du 26/12 disait « une seule séance a la place » : elle ne comptait pas que rien ne lui cède sa place. Jamais à 30 min ; à 45 min, seulement avec 4 séances ; à partir de 75 min, partout.
 - Laissé de côté (« Pas maintenant » dans la feuille, ou enlevé de toutes les séances avant « Créer ») : ni lien ni ligne pendant le silence des cartes (4, 8 ou 12 semaines selon le réglage, le double au second refus). `cartes_semaine.cardio_facultatif`.
 - Le cardio fait **dans** les séances de musculation ne compte pas dans les 60 min : sinon refaire son programme enlèverait le vélo qu'on fait déjà.
 - En séance : « Si tu veux : 10 min, à une allure où tu peux parler. » Seulement la ligne que le coach pose (appareil et durée, `Generateur.estLeCardioDuCoach`) ; 30 min de rameur mises par la personne gardent « Durée · Distance ».
@@ -44,7 +45,7 @@ Maquettes validées par Aurélien le 26/12 : cardio au but Forme, fin de phase, 
 *Statuts.* 150 min par semaine : recommandation (OMS 2020). 10 min en fin de séance pour commencer : manuels de coachs. Vélo avant rameur, 60 min à côté : convention.
 
 ## 5. Fin de phase : une barre qui n'a pas monté (§9.22, §9.32)
-**Quand.** Squat, couché, soulevé, militaire. Deux phases finies qui se suivent, au moins deux séances chacune, même zone de reps, aucune en montée, et aucune séance n'a dépassé la première (kilos, ou reps à kilos égaux). La ligne écrit « 100 kg × 4 depuis deux phases » si la valeur est la même.
+**Quand.** Squat, couché, soulevé, militaire. Deux phases finies qui se suivent, au moins deux séances chacune, même zone de reps, aucune en montée, et aucune séance n'a dépassé ni la première des deux phases, ni la première de sa propre phase (kilos, ou reps à kilos égaux). Une phase qui repart plus bas puis retrouve l'ancienne charge montre « 97,5 → 100 » : on n'y ajoute pas « pas monté ». La ligne écrit « 100 kg × 4 depuis deux phases » si la valeur est la même.
 
 **Ce qui fait taire la phrase**
 - La barre a monté dans une autre de ses zones.

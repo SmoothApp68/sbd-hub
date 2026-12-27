@@ -40,6 +40,11 @@ describe('depuis combien de phases', () => {
     const r = lire(stable(0, 95, 4).concat(stable(1, 100, 4), stable(2, 100, 4)), null, 2);
     expect(r.x.sansMonter).toEqual({ phases: 2, memes: 2 });
   });
+  test('⚠️ la phase commence plus bas puis retrouve l\'ancienne charge : la ligne montre la montée de la phase, on n\'y ajoute pas « pas monté »', () => {
+    const r = lire(stable(0, 100, 4).concat(seances(1, [[97.5, 4], [100, 4], [100, 4]])));
+    expect(texte(r.carte.lignes[0].valeur)).toBe('97,5 kg × 4 → 100 kg × 4');
+    expect(r.plates).toEqual([]);
+  });
   test('⚠️ une charge qui a baissé : la ligne montre la baisse, et la barre reste une barre qui n\'a pas monté', () => {
     const r = lire(stable(0, 100, 4).concat(seances(1, [[100, 4], [100, 4], [97.5, 4]])));
     expect(texte(r.carte.lignes[0].valeur)).toBe('100 kg × 4 → 97,5 kg × 4');

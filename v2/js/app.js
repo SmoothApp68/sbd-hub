@@ -29465,8 +29465,12 @@
   async function chargerLesNotifications(entree) {
     if (!notifsOuvertes() || etatNotifs.occupe || etatNotifs.charge || (etatNotifs.tente && entree !== true) || !userId()) return;
     etatNotifs.occupe = true; etatNotifs.tente = true;
+    // Demandé À CÔTÉ, jamais attendu : un navigateur qui ne répond pas ne doit pas figer les réglages. Un autre compte a son propre `etatNotifs`.
+    var ici = etatNotifs;
+    Push.deuxFoisInstallee(racine.navigator, enveloppeAndroid()).then(function (deux) {
+      if (deux && ici === etatNotifs) { ici.double = true; repeindreLesNotifs(); }
+    });
     try {
-      etatNotifs.double = await Push.deuxFoisInstallee(racine.navigator, enveloppeAndroid());
       var sub = await Push.abonnementActuel(envPush());
       etatNotifs.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));
       // Lus même quand cet appareil est éteint : « Montrer quand je m'entraîne » vaut pour le compte, et doit pouvoir s'éteindre d'ici.

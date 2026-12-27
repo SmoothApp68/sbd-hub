@@ -2507,9 +2507,10 @@
       // Une seule proposition d'ajout : la question se lit au-dessus, le bouton tient en un mot. Plusieurs : chaque bouton dit la sienne.
       var seule = (c.propositions || []).length === 1 && c.propositions[0].demande ? c.propositions[0] : null;
       if (seule) carte.appendChild(el('p', 'eq-demande', seule.demande));
+      if (seule && seule.precision) carte.appendChild(el('p', 'pc-note', seule.precision));
       var actions = el('div', 'eq-actions');
       (c.propositions || []).forEach(function (p, i) {
-        var bt = el('button', i === 0 ? 'principal' : 'discret', p === seule ? 'Ajouter' : p.libelle);
+        var bt = el('button', i === 0 ? 'principal' : 'discret', p === seule ? p.oui || 'Ajouter' : p.libelle);
         bt.type = 'button';
         bt.setAttribute('data-proposition', p.type);
         bt.addEventListener('click', function () { vue.surProposition(c, p); });

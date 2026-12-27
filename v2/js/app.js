@@ -2488,8 +2488,9 @@
       intention: p.intention || null,
       catalogue: catalogueIndexe(),
       seances: local.seances, series: local.series,
-      routines: prog.routines.map(function (r) { return { id: r.id, nom: r.nom, jours: r.jours, exercices: r.exercices }; }),
+      routines: prog.routines.map(function (r) { return { id: r.id, nom: r.nom, jours: r.jours, exercices: r.exercices, creee: r.created_at || null }; }),
       programmeDuCoach: prog.coach,
+      objectif: Profil.objectifDe(p),
       // 188-2 — les jours prévus, la durée réglée, les semaines allégées (ni comptées ni jugées).
       seancesParSemaine: p.seances_par_semaine,
       dureeSeanceMin: p.duree_seance_min,
@@ -20239,6 +20240,7 @@
       // §7 quindecies.4 (52-1) — « En faire une routine » prend le repos d'un
       // exercice dans la routine la plus récemment modifiée qui le contient.
       modifiee_a: brute.modifiee_a === undefined ? null : brute.modifiee_a,
+      created_at: brute.created_at || null,   // 27/12/2026 — une séance ajoutée hier n'est pas une séance qu'on ne fait jamais (`Equilibres`)
       exercices: Routines.exercicesDeLaBase(brute)
     };
   }

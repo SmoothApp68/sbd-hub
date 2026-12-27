@@ -3550,6 +3550,9 @@
     echauffement: { texte: 'W', classe: 'c' },
     degressive: { texte: 'D', classe: 'd' },
     echec: { texte: '✕', classe: 'x' },
+    // 27/12/2026 — un essai ou une série plus légère à 0 rep n'est plus du travail et n'a pas de rang : la même croix (l'écran écrivait « null »).
+    test: { texte: '✕', classe: 'x' },
+    recul: { texte: '✕', classe: 'x' },
     // 185 (v2_116) — « Non, ne compte pas » : gardée au journal, hors du calcul.
     hors_calcul: { texte: '–', classe: 'h' }
   };
@@ -4794,7 +4797,7 @@
       var eti = !vue.programme && vue.etiquette ? vue.etiquette(x.slug, x._iExo) : null;
       // 200-3 — UNE PUCE : « 6-8 reps · garde 1 » ; le nom de la zone et son origine sont dans la feuille qu'elle ouvre.
       var pi = eti && typeof vue.puceIntention === 'function' ? vue.puceIntention(x.slug, x._iExo) : null;
-      if (eti) {
+      if (eti && !(pi && pi.rien)) {   // « Je tente mon max » : ni zone ni fourchette ce jour-là
         var puce = puceZone(pi ? pi.texte : eti, vue.zoneChoisie && vue.zoneChoisie(x.slug),
           vue.surZone && function () { vue.surZone(x.slug); });
         if (pi) { puce.setAttribute('aria-label', pi.aria + '\u00a0: la zone de cet exercice'); entree.classList.add('a-puce-intention'); }
@@ -4915,7 +4918,7 @@
         // l'exercice n'ouvre plus rien (un geste en salle déclenchait la feuille par erreur). Les lignes restent du texte.
         var tapable = function (n) { return n; };
         var lienPourquoi = function () {
-          if (!vue.surPourquoi || !x.slug) return null;
+          if (!vue.surPourquoi || !x.slug || lib.sansPourquoi) return null;
           var a = el('button', 'lien-pourquoi', 'Pourquoi\u00a0?');
           a.type = 'button';
           // 211 — un petit point d'accent tant que cet appareil n'a jamais ouvert un « Pourquoi » (CSS, `::before`).
@@ -5760,19 +5763,18 @@
     return n;
   }
 
-  // 27/12/2026 — « JE TENTE MON MAX » dans la séance : le titre et la phrase du plan, la consigne d'une série de mesure, ce qui est de côté, et les gestes du moment.
+  // 27/12/2026 — « JE TENTE MON MAX » dans la séance : ce qui est de côté et les gestes du moment (le titre et la phrase sont dans la tête de l'exercice). `null` : rien à toucher.
   function carteDuMax(t, iExo, vue) {
-    var m = t.mots || {}, enCours = t.etat === 'a_faire' || t.etat === 'en_cours', c = t.cote || {}, gestes = [];
+    var enCours = t.etat === 'a_faire' || t.etat === 'en_cours', c = t.cote || {}, gestes = [];
     var geste = function (texte, cle, secondaire) { gestes.push({ texte: texte, classe: 'pt-' + cle, secondaire: secondaire, surClic: function () { vue.surTest(iExo, cle); } }); };
     if (enCours && t.ajout && t.ajout.suite) geste('Essai suivant', 'ajouter');
     if (enCours && t.essais.length) geste('Je m’arrête là', 'arret', true);
     if (enCours && !t.essais.length) geste('Revenir à mes séries prévues', 'revenir', true);
     if (t.apres) geste(t.apres.bouton, 'apres');
     if (!enCours && !t.reussi && !t.mesure && c.travail) geste('Revenir à mes séries prévues', 'revenir', true);
-    var n = propositionDExercice({ classe: 'proposition-test proposition-max', texte: m.titre || 'Ton max', detail: [m.detail, t.consigne && t.consigne.texte].filter(Boolean).join(' ') || null, gestes: gestes }, iExo);
+    if (!gestes.length) return null;
     var cote = [c.chauffes ? c.chauffes + (c.chauffes > 1 ? ' échauffements' : ' échauffement') : null, c.travail ? c.travail + (c.travail > 1 ? ' séries' : ' série') : null].filter(Boolean).join(', ');
-    if (enCours && cote) n.appendChild(el('div', 'pc-detail max-cote', 'Mises de côté : ' + cote + '.'));
-    return n;
+    return propositionDExercice({ classe: 'proposition-test proposition-max', detail: enCours && cote ? 'Mises de côté : ' + cote + '.' : null, gestes: gestes }, iExo);
   }
 
   // « TU VISES COMBIEN ? » : la case est vide, deux faits au-dessus. `vue` : { nom, lourde, derniere, kg (au-dessus de la force du moment : à confirmer), max, mesure: { raison } | null, … }.
@@ -5783,7 +5785,7 @@
     if (vue.mesure) {
       titre('Je tente mon max');
       cible.appendChild(el('p', 'feuille-aide', vue.mesure.raison));
-      entreeMenu(menu, 'Faire une série de mesure', { classe: 'max-mesure', surClic: vue.surMesure });
+      entreeMenu(menu, 'Faire une série de mesure', { classe: 'principal max-mesure', surClic: vue.surMesure });
       entreeMenu(menu, 'Plutôt viser mon max', { classe: 'max-viser', surClic: vue.surViser });
     } else if (vue.kg) {
       titre('Tu vises ' + M().kgTexte(vue.kg) + ' ?');
@@ -5792,16 +5794,15 @@
       entreeMenu(menu, 'Garder ' + M().kgTexte(vue.kg), { classe: 'max-garder', surClic: function () { vue.surVoir(vue.kg); } });
     } else {
       titre('Tu vises combien ?');
-      cible.appendChild(el('p', 'feuille-aide', 'Ta barre la plus lourde : ' + serie(vue.lourde) + '.' + (vue.derniere && vue.derniere.reps ? ' Ta meilleure série du moment : ' + serie(vue.derniere) + '.' : '')));
+      cible.appendChild(el('p', 'feuille-aide', 'Ta barre la plus lourde : ' + serie(vue.lourde) + '.' + (vue.derniere && vue.derniere.reps && serie(vue.derniere) !== serie(vue.lourde) ? ' Ta meilleure série du moment : ' + serie(vue.derniere) + '.' : '')));
       var champ = el('input', 'champ-temps-restant champ-max');
       champ.type = 'text';
       champ.setAttribute('inputmode', 'decimal');
       champ.setAttribute('aria-label', 'La charge que tu vises, en kg');
       champ.setAttribute('data-garde', '');
       cible.appendChild(champ);
-      entreeMenu(menu, 'Voir la montée', { classe: 'max-voir', surClic: function () { var v = M().lireNombre(champ.value); if (v !== null && v > 0 && v <= 600) vue.surVoir(v); else champ.focus(); } });
+      entreeMenu(menu, 'Voir la montée', { classe: 'principal max-voir', surClic: function () { var v = M().lireNombre(champ.value); if (v !== null && v > 0 && v <= 600) vue.surVoir(v); else champ.focus(); } });
     }
-    entreeMenu(menu, 'Annuler', { classe: 'max-annuler', surClic: vue.surFermer });
     cible.appendChild(menu);
     return cible;
   }

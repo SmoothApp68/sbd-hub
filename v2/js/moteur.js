@@ -17902,7 +17902,7 @@
     if (!t || t.tente !== true) return null;
     var but = nombre(t.but), essais = t.essais || [], der = essais[essais.length - 1] || null;
     if (t.mode === TEST_MODE_SERIE) {
-      return t.mesure ? { titre: 'Ton max calculé' + DEUX_POINTS + 'environ ' + enKg(Math.round(t.mesure.valeur), regle('max.mesure')), detail: 'Lu sur ta série de mesure.' } : { titre: 'Série de mesure', detail: null };
+      return t.mesure ? { titre: 'Ton max calculé' + DEUX_POINTS + 'environ ' + enKg(Math.round(t.mesure.valeur), regle('max.mesure')), detail: 'Lu sur ta série de mesure.' } : { titre: 'On mesure ta force', detail: testConsigneSerie(t.serie) };
     }
     if (t.prochain) {
       if (!der) return { titre: 'Tu vises ' + enKg(but, regle('max.but')), detail: [GESTE_DU_MAX[t.classe], t.surLesSecurites ? 'Sur les sécurités, ou avec quelqu’un à côté.' : null].filter(Boolean).join(' ') || null };
@@ -17938,10 +17938,12 @@
     var pct = debutant ? TEST_SERIE_PCT_DEBUTANT : TEST_SERIE_PCT;
     var charge = testArrondi(m * pct / 100, o2);
     if (charge === null) return null;
-    var souleve = classe === 'souleve';
+    var souleve = classe === 'souleve', plafond = souleve ? TEST_SERIE_PLAFOND_SOULEVE : TEST_SERIE_PLAFOND;
+    // 27/12/2026 — la visée ne dépasse pas le plafond (« visée 6 à 8 reps, 6 au plus » au soulevé d'un débutant).
+    var auPlus = function (n) { return Math.min(n, plafond); };
     return { charge: charge, pct: pct, vise: debutant ? TEST_SERIE_VISEE_DEBUTANT[0] : TEST_SERIE_VISEE,
-             visee: debutant ? TEST_SERIE_VISEE_DEBUTANT.slice() : [TEST_SERIE_VISEE, TEST_SERIE_VISEE],
-             reserve: souleve ? 1 : 0, plafond: souleve ? TEST_SERIE_PLAFOND_SOULEVE : TEST_SERIE_PLAFOND,
+             visee: (debutant ? TEST_SERIE_VISEE_DEBUTANT : [TEST_SERIE_VISEE, TEST_SERIE_VISEE]).map(auPlus),
+             reserve: souleve ? 1 : 0, plafond: plafond,
              surLesSecurites: classe === 'squat' || classe === 'couche' };
   }
 

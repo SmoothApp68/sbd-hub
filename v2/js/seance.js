@@ -3188,13 +3188,13 @@
   }
   // L'essai posé et pas encore fait suit la réponse d'effort corrigée : sa charge change (`charge`), ou il part (`null`). Une charge retapée par la personne reste la sienne.
   function ajusterLEssaiPose(seance, iExo, charge) {
-    var exos = seance.exercices.slice(), exo = copie(exos[iExo]), touche = false;
+    var exos = seance.exercices.slice(), exo = copie(exos[iExo]), change = false;
     exo.series = (exo.series || []).map(function (q) {
       if (!q || q.test_pose !== true || q.validee_a || typeDe(q) !== 'test' || q.charge_kg !== q.test_kg || q.charge_kg === charge) return q;
-      touche = true;
+      change = true;
       return charge === null ? null : Object.assign({}, q, { charge_kg: charge, test_kg: charge });
     }).filter(Boolean);
-    if (!touche) return seance;
+    if (!change) return seance;
     exos[iExo] = exo;
     return avecExercices(seance, exos);
   }
@@ -3626,7 +3626,9 @@
     var travail = [];
     // 193-1 (MOTEUR §9.28) — LA SÉRIE DE RECUL N'EST PAS COUVERTE : sa charge suit la grosse série du jour (`THPlan`, étape des reculs),
     // jamais la ligne ou le test de la consigne. Elle reste une série de travail pour tout le reste (`estTravail`).
-    liste.forEach(function (s, i) { if (racine.THModele.estTravailHorsRecul(s)) travail.push(i); });
+    // 27/12/2026 — l'essai POSÉ par le coach (`test_pose` : semaine de mesure, « Je tente mon max ») non plus : sa charge et sa seule rep sont celles du test. Couvert, il recevait
+    // la visée du jour (« 3 reps »), une réaction de série ratée et un pari faux.
+    liste.forEach(function (s, i) { if (racine.THModele.estTravailHorsRecul(s) && !(s.test_pose === true && racine.THModele.estTest(s))) travail.push(i); });
     var figeeDe = function (i) {
       var s = liste[i];
       return s && s.id && partEnBase(s) && gel[s.id] ? gel[s.id] : null;

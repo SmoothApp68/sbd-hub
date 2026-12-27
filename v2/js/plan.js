@@ -291,7 +291,7 @@
     var lignes = liste.map(function (sr, i) {
       var cov = couverture[i];
       var ligne = { iSerie: i, id: sr && sr.id ? sr.id : null, type: racine.THModele.typeLu(sr), typeBase: S.typeDe(sr), validee: S.partEnBase(sr) };
-      if (!cov) { ligne.role = 'hors'; return ligne; }
+      if (!cov) { ligne.role = 'hors'; if (sr && sr.test_pose === true && racine.THModele.estTest(sr)) ligne.essaiPose = true; return ligne; }
       var p = reaction.plan[cov.position] || {};
       ligne.position = cov.position;
       ligne.rang = cov.rang;
@@ -1123,6 +1123,9 @@
           lignes[d.iSerie] && !lignes[d.iSerie].validee) return { s: null, conseille: false };
     }
     var l = lignes[iSerie];
+    // 27/12/2026 — le repos avant un essai est celui que l'essai demande (`testEssai().repos`, 4 à 5 min) : après la dernière chauffe, puis après chaque essai. « Je tente mon max ».
+    var tm = x && x.semaineDeTest && x.semaineDeTest.tente ? x.semaineDeTest.prochain : null, apres = lignes[iSerie + 1];
+    if (tm && l && (l.type === 'echauffement' ? !!apres && apres.typeBase === 'test' : l.typeBase === 'test' && (!apres || (apres.typeBase === 'test' && !apres.validee)))) return { s: tm.repos, conseille: false };
     if (l && l.type === 'echauffement') {
       var derniere = -1;
       lignes.forEach(function (h, i) { if (h.type === 'echauffement') derniere = i; });
@@ -1851,6 +1854,9 @@
     var series = (exos[i] && exos[i].series) || [];
     var f = faitsDeTest(x, series);
     out.essais = f.essais;
+    // La question d'effort suit CHAQUE essai réussi (27/12/2026) : l'essai suivant et la fin en dépendent, elle ne passe pas par la cadence des autres.
+    var derEssai = f.essais[f.essais.length - 1];
+    out.question = derEssai && derEssai.reps >= 1 && derEssai.reserve === null ? series.findIndex(function (q) { return !!q && q.id === derEssai.id; }) : null;
     out.montee = M.testMontee(maxEstime, o);
     if (mode === M.TEST_MODE_MAX) {
       var essai = M.testEssai(maxEstime, f.essais, Object.assign({}, o, { arret: q.arretee }));
@@ -1860,6 +1866,8 @@
       out.mesure = M.testMesure({ mode: mode, essais: f.essais });
     } else {
       out.serie = M.testSerieAuMax(maxEstime, o);
+      // 27/12/2026 — la montée mène à CETTE série : jamais une chauffe aussi lourde qu'elle (la montée d'un essai va plus haut).
+      if (out.serie) out.montee = out.montee.filter(function (m) { return m.charge < out.serie.charge - 1e-9; });
       out.mesure = f.serie ? M.testMesure({ mode: mode, serie: f.serie }) : null;
       out.etat = f.serie ? 'fini' : 'a_faire';
     }
@@ -1907,13 +1915,8 @@
     var mots = V.capturer(function () { var m = M.motsDuMax(out); return m ? m.titre + '\n' + (m.detail || '') : ''; });
     out.mots = mots.texte ? { titre: mots.texte.split('\n')[0], detail: mots.texte.split('\n')[1] || null } : null;
     if (mots.texte) x.phrases.push({ ou: 'test.max', texte: mots.texte, citations: mots.citations });
-    if (out.serie && out.etat === 'a_faire') {
-      var c = V.capturer(function () { return M.testConsigneSerie(out.serie); });
-      out.consigne = { texte: c.texte, citations: c.citations };
-      x.phrases.push({ ou: 'test.consigne', texte: c.texte, citations: c.citations });
-    }
     if ((out.etat === 'fini' || out.etat === 'arret') && out.videsPosees === 0 && !out.reculsPoses) {
-      var a = M.seriesApresLeMax(out.reussi || out.essais[0] || (out.mesure ? { charge: out.mesure.charge, reps: out.mesure.reps, reserve: out.mesure.reserve } : null), q.apres.reps, q.apres.n, o);
+      var a = M.seriesApresLeMax(out.reussi || (out.mesure ? { charge: out.mesure.charge, reps: out.mesure.reps, reserve: out.mesure.reserve } : null), q.apres.reps, q.apres.n, o);
       out.apres = a && { n: a.n, charge: a.charge, reps: a.reps, bouton: M.boutonDesSeriesApres(a) };
     }
     return out;
@@ -2556,6 +2559,8 @@
         p.charge_kg = f.charge === undefined ? null : f.charge;
         p.reps = f.reps === undefined ? null : f.reps;
       }
+      // Un essai posé par le coach (semaine de mesure, « Je tente mon max ») se fait pour SES reps, une seule : jamais celles d'une série de travail.
+      if (series[i] && series[i].test_pose === true && racine.THModele.estTest(series[i])) p.reps = nombre(series[i].reps_visees);
       // §9.17 — AU POIDS DU CORPS, LA LIGNE VAUT 0 ET LA SÉRIE N'A PAS DE CHARGE :
       // ce que le plan grise puis écrit à la validation n'est jamais un « 0 kg »
       // sur un exercice en `reps` (une planche à 0 kg, la même famille de défaut).
@@ -4120,7 +4125,9 @@
     resume.nom = (e.catalogue && e.catalogue[x.slug] && e.catalogue[x.slug].nom) || x.slug;
     if (premiere || x.calage) resume.premiere = true;
     if (!mesureOk || x.sansCoach || x.figure || x.veilleLegere) resume = null;   // 253 (X2) — une séance volontairement plus légère ne compte pas pour la forme du jour
+    if (x.semaineDeTest && x.semaineDeTest.tente) resume = null;   // 27/12/2026 — « Je tente mon max » : ni forme du jour, ni réaction ; la suite se lit sur ses essais
     resumes.push(resume ? Object.assign(resume, { iExo: x.iExo }) : null);
+    if (x.semaineDeTest && x.semaineDeTest.tente) return;
     // PR 4b (R-A, O7, MOTEUR §9.42 bis) — APRÈS UN 0 REP, UNE BRANCHE DÉDIÉE, AVANT les sorties anticipées ci-dessous (elles contiennent le débutant, la première fois, la
     // zone et le pari : le zéro les traverse toutes). Elle lit les séries VALIDÉES de l'exercice (`Modele.zeroDeSeance`, O8) : une série manquée (`echec` à 0 rep,
     // « Oui, manquée ») n'est pas une ligne de travail pour le plan.
@@ -6111,7 +6118,7 @@
     var k25 = x.consigne;
     if (k25 && k25.etat !== 'silence' && (k25.ligne || k25.haut) && typeof k25.couvre !== 'number') {
       lignes.forEach(function (l) {
-        if (l.type === 'travail' && !l.validee && l.role === 'hors') {
+        if (l.type === 'travail' && !l.validee && l.role === 'hors' && l.essaiPose !== true) {   // l'essai posé porte sa charge et sa rep
           err('I25', 'la série de travail ' + l.iSerie + ' est hors plan sous une consigne « ' + k25.etat + ' »');
         }
       });

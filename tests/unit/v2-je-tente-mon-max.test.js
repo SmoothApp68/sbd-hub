@@ -103,6 +103,17 @@ describe('« Je tente mon max »', () => {
     expect(etat(t).detail).toBe('Descends en contrôlant, remonte franchement. Sur les sécurités, ou avec quelqu’un à côté.');
   });
 
+  test('l’essai posé demande une rep, sans la visée du jour, sans pari, et sa question d’effort suit', () => {
+    const x = lire(viser(depart(SDT), 172.5)), l = x.lignes[x.lignes.length - 1];
+    expect([l.essaiPose, l.prerempli.reps, l.vise]).toEqual([true, 1, undefined]);
+    const se = faire(viser(depart(SDT), 172.5), 1, null), y = lire(se);
+    expect(y.paris.every((p) => !p)).toBe(true);
+    expect(y.semaineDeTest.question).toBe(y.lignes.length - 1);
+    expect(y.reaction && y.reaction.message).toBeFalsy();
+    // le repos : 4 min avant le premier essai, 5 min après, quel que soit celui de l'exercice
+    expect([T.reposApres(x, x.lignes.length - 2, 180, false), T.reposApres(y, y.lignes.length - 1, 180, false)]).toEqual([240, 300]);
+  });
+
   test('une chauffe déjà faite ne se refait pas', () => {
     let se = depart(SQ);
     se = S.insererChauffes(se, 0, [[null, 5]], id);
@@ -174,7 +185,8 @@ describe('« Je tente mon max »', () => {
     const t = lire(viser(depart(SDT), null)).semaineDeTest;
     expect(t).toMatchObject({ mode: 'serie', but: null, tente: true });
     expect(t.serie.charge).toBeLessThan(198);
-    expect(etat(t).titre).toBe('Série de mesure');
+    expect(etat(t).titre).toBe('On mesure ta force');
+    expect(t.montee.every((m) => m.charge < t.serie.charge)).toBe(true);   // la montée mène à la série, jamais au-dessus
   });
 
   test('le geste survit à une relecture, sa charge comprise', () => {

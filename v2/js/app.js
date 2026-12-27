@@ -10421,7 +10421,7 @@
   function questionDuRepos(iExo, iSerie) {
     var x = planDeLExercice(iExo);
     // 187 — le calage pose la même question après chaque série (sauf la dernière), sans pari : le plan dit sur quelle série.
-    var duCalage = !!(x && x.calage && x.calage.question === iSerie);
+    var duCalage = !!(x && ((x.calage && x.calage.question === iSerie) || (x.semaineDeTest && x.semaineDeTest.question === iSerie)));   // un essai de max la pose aussi
     if (!x || (!duCalage && (!x.questionReserve || x.serieReserve !== iSerie))) return null;
     var s = seance && seance.exercices[iExo] && seance.exercices[iExo].series[iSerie];
     if (!s || !Seance.partEnBase(s)) return null;
@@ -14038,6 +14038,11 @@
       return { jaune: [lc.titre], gris: [lc.consigne, lc.pourquoi].filter(Boolean).join(' '), compteur: null, frere: null,
                plus: null, moins: null, alleger: null, tempo: null, approchee: null };
     }
+    // 27/12/2026 — « Je tente mon max » : la tête dit la charge visée, l'essai, puis le résultat ; la consigne du jour se tait.
+    if (x && x.semaineDeTest && x.semaineDeTest.tente) {
+      var lm = x.semaineDeTest.mots;
+      return { jaune: [lm.titre], gris: lm.detail, sansPourquoi: true, compteur: null, frere: null, plus: null, moins: null, alleger: null, tempo: null, approchee: null };
+    }
     // 21/11/2026 (« Simplifier », pilote 3+1) — la tête lit le plan : la phrase grise est sa forme COURTE quand le moteur en a écrit une (`entete.court`) ; le troisième élément est UN seul
     // (`x.tete.tiers` : le compteur, sinon « Pendant ce temps ») ; la phrase du « ≈ » ne reste dans la tête que s'il n'y a pas de feuille pour la dire (`x.tete.approchee`).
     var tete = x && x.tete ? x.tete : null;
@@ -14062,7 +14067,7 @@
   // l'en-tête, et plantait sous une semaine allégée ou un repli.
   function pourquoiDe(slug) {
     var x = planDuSlug(slug);
-    if (!x || !x.consigne || !x.pourquoi) return null;
+    if (!x || !x.consigne || !x.pourquoi || (x.semaineDeTest && x.semaineDeTest.tente)) return null;
     return x.pourquoi;
   }
 
@@ -14177,7 +14182,7 @@
   function constatPour(slug, iExo) {
     if (!seance || occurrenceLibre(iExo) || !blocFini(slug)) return null;
     var x = planDuSlug(slug);
-    if (!x || !x.constat) return null;
+    if (!x || !x.constat || (x.semaineDeTest && x.semaineDeTest.tente)) return null;
     // 193-1 — « Tes reculs tiennent 6-6-6. » : une ligne de plus sous le constat, du plan.
     var plus = {};
     if (x.reculs && x.reculs.constat) plus.reculs = x.reculs.constat;
@@ -15439,8 +15444,7 @@
         if (t.max !== null && kg > t.max && feuille.kg !== kg) { feuille.kg = kg; return rendreFeuille(); }
         return tenterLeMax(iExo, kg);
       },
-      surChanger: function () { feuille.kg = null; rendreFeuille(); },
-      surFermer: fermerVoile
+      surChanger: function () { feuille.kg = null; rendreFeuille(); }
     });
   }
   async function tenterLeMax(iExo, kg) {
@@ -16720,6 +16724,7 @@
       // 154 (MOTEUR §9.26) — l'effort visé : « garde-en N » dans l'en-tête, les puces sous la dernière série.
       reserveVisee: function (iExo) {
         var x = planDeLExercice(iExo);
+        if (x && x.semaineDeTest && x.semaineDeTest.tente) return null;
         return x && x.reserveAffichee !== undefined ? x.reserveAffichee : null;
       },
       // 200-3 — UNE PUCE D'INTENTION par exercice : « 6-8 reps · réserve 1 » (la fourchette de la zone, la réserve visée) ; `null` quand
@@ -16729,6 +16734,7 @@
         var z = c ? Moteur.fourchetteDeReps(c.consigne) : null;
         if (!z) return null;
         var x = planDeLExercice(iExo), g = x && x.reserveAffichee !== undefined ? x.reserveAffichee : null;
+        if (x && x.semaineDeTest && x.semaineDeTest.tente) return { rien: true };
         var reps = z.bas + '-' + z.haut + '\u00a0reps';
         // 20/11/2026 — un mot par notion : « réserve N » en en-tête, « N en réserve » dans les phrases ; la réserve 0 se dit « jusqu'au bout ».
         return { texte: reps + (g !== null ? ' \u00b7 ' + (g === 0 ? 'jusqu\u2019au bout' : 'r\u00e9serve\u00a0' + g) : ''), aria: z.bas + ' \u00e0 ' + z.haut + ' reps' + (g !== null ? ', ' + (g === 0 ? 'jusqu\u2019au bout' : g + ' en r\u00e9serve') : '') };

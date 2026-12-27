@@ -102,7 +102,7 @@ function banc(csv, o) {
   };
   ctx.importHevy = { etape: 'apercu', ignores: {}, sources: SOURCES, lignes: I.apercu(I.lireCsv(csv), { sources: SOURCES, base: [], fuseau: 'Europe/Paris' }) };
   vm.createContext(ctx);
-  ['serieParRang', 'attendreEnvoi', 'halteresDeLImport', 'importerHevy', 'vueImport', 'rendreImportEcran', 'importNeuf', 'ouvrirImport']
+  ['serieParRang', 'attendreEnvoi', 'halteresDeLImport', 'oublierLeFichierRecu', 'annulerLImport', 'importerHevy', 'vueImport', 'rendreImportEcran', 'importNeuf', 'ouvrirImport']
     .concat(/function rafraichirImport/.test(APP) ? ['rafraichirImport', 'importAGarder'] : [])
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   return { ctx, base, importer: () => vm.runInContext('importerHevy()', ctx), vue: () => vm.runInContext('vueImport()', ctx) };

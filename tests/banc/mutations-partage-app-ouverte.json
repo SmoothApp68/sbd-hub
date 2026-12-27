@@ -1,0 +1,33 @@
+[
+ {
+  "nom": "partage-app-ouverte-1-reveil-tardif",
+  "fichier": "v2/js/cache.js",
+  "ancien": "if (_ecrivain !== true || Date.now() > m.avant) return;",
+  "nouveau": "if (_ecrivain !== true) return;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-un-seul-ecrivain.test.js"
+  ]
+ },
+ {
+  "nom": "partage-app-ouverte-2-saisie-ignoree",
+  "fichier": "v2/js/cache.js",
+  "ancien": ".then(function (oui) { return oui !== false; }, function () { return false; })",
+  "nouveau": ".then(function () { return true; }, function () { return true; })",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-un-seul-ecrivain.test.js"
+  ]
+ },
+ {
+  "nom": "partage-app-ouverte-3-fichier-d-une-autre-fenetre",
+  "fichier": "v2/js/fichier-recu.js",
+  "ancien": "return recu.vu ? !!o.surLImport : recu.le <= o.chargeeLe;",
+  "nouveau": "return recu.vu ? !!o.surLImport : true;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-fichier-recu.test.js",
+   "tests/unit/v2-raccourcis-icone.test.js"
+  ]
+ }
+]

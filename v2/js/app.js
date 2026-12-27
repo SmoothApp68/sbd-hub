@@ -174,6 +174,7 @@
     if (pour === 'changement') {
       // AND-3 — le téléphone ne reçoit plus les notifications du compte qui part ; pas attendu, l'entrée n'en dépend pas.
       quitterLesNotifications(false);
+      try { await racine.THFichierRecu.oublierLesVus(racine.caches); } catch (e) { /* il s'oublie seul après un jour */ }
       // 117 / 118 — tout est vidé SAUF la file du compte qui part et ce qui attend hors d'elle, gardés sous son
       // identifiant ; ceux du compte qui entre lui sont rendus (relus juste après : `chargerCache`, `chargerSeanceLocale`,
       // `chargerProfilLocal`). Seul « Quitter » explicite vide une file, après sa fenêtre.
@@ -4714,21 +4715,40 @@
   // 23/12/2026 — le raccourci de l'icône Android, lu AVEC l'adresse du chargement (`Routeur.lancementDemande`) et fait une seule fois.
   var lancementADonner = Routeur.lancementDemande(rechercheAuChargement);
   var partageLisible = false;   // vrai une fois les séances synchronisées (ou le réseau absent, constaté)
+  // 27/12/2026 — PARTAGER UN FICHIER QUAND L'APP EST DÉJÀ OUVERTE (`2026-12-27-partager-app-ouverte.md`). Android ouvre une seconde fenêtre, qui ne
+  // peut pas écrire. Elle demande la main à l'autre SANS FORCER, une fois par fichier : la page rechargée, ou l'autre fenêtre, ne la
+  // redemandent jamais. Refusée : l'import dit pourquoi et montre « Utiliser ici ». Rend `true` quand la page se recharge.
+  var CLE_MAIN_DU_PARTAGE = 'th-v2-main-du-partage';
+  var mainDuPartage = null;
+  async function prendreLaMainDuPartage() {
+    if (Cache.peutEnvoyer()) return false;
+    var recu = await fichierRecu();
+    if (!recu) return false;
+    try {
+      if (racine.sessionStorage.getItem(CLE_MAIN_DU_PARTAGE) === String(recu.le)) return false;
+      racine.sessionStorage.setItem(CLE_MAIN_DU_PARTAGE, String(recu.le));
+    } catch (e) { return false; }   // sans mémoire du geste, on ne pourrait pas promettre « une seule fois »
+    if (!(await Cache.demanderLaMainSansForcer())) return false;
+    racine.location.reload();
+    return true;
+  }
   function retirerLeLancement() {
     try { racine.history.replaceState(racine.history.state, '', Routeur.sansLancement(racine.location.pathname, racine.location.search)); } catch (e) { /* adresse inchangée : le geste est déjà pris */ }
   }
   // Un fichier partagé attend sur le téléphone, même si l'adresse ne le dit plus (connexion passée entre-temps) : l'import s'ouvre et le lit,
   // une fois les séances à jour (son aperçu dit lesquelles sont déjà là).
   async function ouvrirLePartage() {
+    if (await mainDuPartage) return;   // la page se recharge : la suite se joue là-bas
     var geste = lancementADonner;
     lancementADonner = null;
     partageLisible = true;
     if (importHevy && importHevy.attente) { importHevy.attente = null; importHevy.occupe = false; }
     var recu = await fichierRecu();
-    if (recu || geste === 'partage') {
+    if (geste === 'partage' || racine.THFichierRecu.aOuvrir(recu, { chargeeLe: racine.performance.timeOrigin, surLImport: ecranCourant === 'import' })) {
       retirerLeLancement();
+      if (voileOuvert && !Cache.peutEnvoyer()) fermerVoile();   // « Ouvert dans une autre fenêtre » : l'import le dit, avec le même bouton
       if (questionnaire && !vues.questionnaire.hidden) ouvrirImportDepuisLeQuestionnaire(); else ouvrirImport();
-      if (!recu && importHevy.etape === 'choix') { importHevy.erreur = Import.MESSAGES.partageVide; rafraichirImport(); }
+      if ((!recu || (geste === 'partage' && recu.vu)) && importHevy.etape === 'choix') { importHevy.erreur = Import.MESSAGES.partageVide; rafraichirImport(); }
     }
   }
   // Le raccourci de l'icône, dès que l'app est affichée : rien n'y attend le réseau (ce que chaque geste attend, il l'attend lui-même).
@@ -4736,7 +4756,8 @@
     var geste = lancementADonner;
     if (!geste) return;
     if (geste === 'partage') {   // le fichier se lira dans `ouvrirLePartage` ; l'écran, lui, s'ouvre et le dit
-      if (ecranTenu()) return;
+      mainDuPartage = prendreLaMainDuPartage();
+      if (await mainDuPartage || ecranTenu()) return;
       retirerLeLancement();
       ouvrirImport();
       if (importHevy.etape === 'choix') { importHevy.attente = Import.MESSAGES.recuAttend; importHevy.occupe = true; rafraichirImport(); }
@@ -7902,11 +7923,13 @@
       await Cache.ecrireBrouillon('seance', seance && Object.keys(correctionsRetenues).length
         ? Object.assign({}, seance, { corrections: correctionsRetenues, questions: questionsDesCorrections() }) : seance);
       demanderPersistance();
+      return true;
     } catch (e) {
       // Le disque local est la dernière ligne. S'il refuse, l'utilisateur doit
       // le savoir tout de suite — c'est le seul cas où la saisie doit crier.
       console.error('Séance non sauvegardée :', texteErreur(e));
       direSauvegardeImpossible(e);
+      return false;
     }
   }
 
@@ -7918,11 +7941,11 @@
   var PHRASE_SAUVEGARDE_IMPOSSIBLE = 'Sauvegarde impossible sur cet appareil. Ne ferme pas l\u2019app.';
   // 16/12/2026 — UNE PAGE EN LECTURE SEULE N'A PAS DE DISQUE EN PANNE : le refus `LECTEUR` (un autre onglet écrit) ne dit pas
   // « Sauvegarde impossible » ; la carte « Utiliser ici » (`rendreEtatSync`) dit déjà la bonne chose et vibre au geste.
-  // Hors de l'accueil la carte ne se voit pas : la feuille dit la même chose (`demanderLaMain`).
+  // Hors de l'accueil la carte ne se voit pas : la feuille dit la même chose (`demanderLaMain`) ; l'import, lui, porte son propre bouton.
   // Le bandeau rouge reste pour les vraies pannes (disque, quota, base bloquée, lecture ratée).
   function direSauvegardeImpossible(erreur) {
     if (erreur && erreur.code === 'LECTEUR') {
-      if (ecranCourant !== 'liste') demanderLaMain();
+      if (ecranCourant !== 'liste' && ecranCourant !== 'import') demanderLaMain();
       return;
     }
     var cible = $('erreur-seance');
@@ -8141,8 +8164,18 @@
   }
   if (Cache.surPerteDuVerrou) Cache.surPerteDuVerrou(function () { priseDeMainEnCours = false; rendreEtatSync(); });
   if (Cache.surRefusDEcriture) Cache.surRefusDEcriture(signalerLecture);
-  // L'autre fenêtre demande la main : la séance en mémoire s'enregistre AVANT que le verrou soit rendu.
-  if (Cache.avantDeRendre) Cache.avantDeRendre(function () { return seance ? sauverSeance() : null; });
+  // L'autre fenêtre demande la main : la séance en mémoire s'enregistre AVANT que le verrou soit rendu. Elle la demande toute seule (`sansForcer`,
+  // un fichier partagé) : cette fenêtre la garde si quelque chose y est en train de se taper ou de s'importer, ou si le disque a refusé.
+  if (Cache.avantDeRendre) Cache.avantDeRendre(async function (sansForcer) {
+    if (sansForcer && saisieEnCours()) return false;
+    var garde = !seance || await sauverSeance();
+    if (sansForcer) await ecrireLaFile();
+    return garde && !(sansForcer && saisieEnCours());
+  });
+  function saisieEnCours() {
+    return onEcrit() || !!voileOuvert || !vues.routine.hidden || !vues.questionnaire.hidden || (!!vues.parler && !vues.parler.hidden) ||
+      (!!importHevy && importHevy.etape !== 'choix' && importHevy.etape !== 'fini');
+  }
   // 23/12/2026 — pendant une lecture du serveur, l'état dit « Synchronisation… » et non le résultat d'avant : au lancement, l'accueil
   // affichait « Données locales » et « Tire la liste vers le bas pour mettre à jour » pendant que la mise à jour se faisait déjà, puis les
   // retirait sous le doigt. Déjà « À jour », la lecture de fond reste muette ; celle que la personne demande en tirant la liste se dit toujours.
@@ -29747,7 +29780,7 @@
   }
 
   // 23/12/2026 — LE FICHIER REÇU DU MENU « PARTAGER » (`fichier-recu.js`) : lu par le MÊME import, dès que son écran s'ouvre. Un import en
-  // route ou un aperçu déjà ouvert : il attend le suivant. Oublié une fois lu, ou reconnu mauvais, jamais parce que le réseau manquait ; le partager deux fois ne double rien (l'anti-doublon de l'import).
+  // route ou un aperçu déjà ouvert : il attend le suivant. Oublié quand l'import est fini, annulé, ou le fichier reconnu mauvais (27/12/2026), jamais parce que le réseau manquait ; le partager deux fois ne double rien (l'anti-doublon de l'import).
   function fichierRecu() {
     return racine.THFichierRecu.lire(racine.caches, Date.now()).catch(function (e) { console.warn('Fichier partagé illisible :', texteErreur(e)); return null; });
   }
@@ -29755,15 +29788,27 @@
     var imp = importHevy, recu = await fichierRecu();
     if (!recu || !partageLisible || importHevy !== imp || imp.etape !== 'choix' || imp.occupe) return;
     var M = Import.MESSAGES;
+    if (imp.erreur === M.partageVide) return;   // le fichier attendu n'est pas arrivé : un plus ancien ne prend pas sa place
     imp.erreur = null;
-    imp.recu = true;
+    imp.recu = recu.cle;
     if (recu.texte) { imp.texte = await recu.fichier.text(); await lireImport('texte', imp.texte); }
     else await lireLeFichier(recu.fichier);
     // Pas de réseau, une fenêtre qui lit seulement, l'écran quitté avant la fin : le fichier attend la prochaine ouverture de l'import.
-    var empeche = imp.erreur === M.connexion || imp.erreur === M.fenetre;
-    if (empeche) { imp.erreur = M.recuGarde(imp.erreur); if (importHevy === imp) rafraichirImport(); }
-    if (!empeche && (imp.erreur || imp.etape !== 'choix')) await racine.THFichierRecu.oublier(racine.caches, recu.cle);
+    var fenetre = imp.erreur === M.fenetre;
+    if (fenetre || imp.erreur === M.connexion) {
+      imp.erreur = fenetre ? M.recuFenetre : M.recuGarde(imp.erreur);
+      if (importHevy === imp) rafraichirImport();
+    } else if (imp.erreur) await oublierLeFichierRecu(imp);
+    else if (imp.etape === 'apercu' && imp.lignes.every(Import.intouchable)) await racine.THFichierRecu.oublier(racine.caches, recu.cle);   // tout est déjà là
+    else if (imp.etape !== 'choix') await racine.THFichierRecu.marquerVu(racine.caches, recu);
   }
+  // L'import est fini, ou la personne l'annule : son fichier n'attend plus.
+  function oublierLeFichierRecu(imp) {
+    var cle = imp.recu;
+    imp.recu = null;
+    return cle ? racine.THFichierRecu.oublier(racine.caches, cle).catch(function () { /* il s'oublie seul après un jour */ }) : Promise.resolve();
+  }
+  function annulerLImport() { oublierLeFichierRecu(importHevy); importHevy = importNeuf(); rendreImportEcran(); }
 
   // 187 (A2) — L'IMPORT DEPUIS LE QUESTIONNAIRE. Le même écran, le même code ; seuls le retour et le bouton de fin
   // changent. `importDuQuestionnaire` garde les réponses (déjà écrites) : « Reprendre » rouvre le questionnaire à
@@ -29915,6 +29960,7 @@
     if (importHevy !== imp) return;
     imp.etape = 'fini';
     imp.resultat = null;
+    oublierLeFichierRecu(imp);
     imp.mesuresFin = { titre: n + (n > 1 ? ' pesées importées.' : ' pesée importée.'),
       suite: n ? (n > 1 ? 'Elles figurent sur la courbe de ton poids.' : 'Elle figure sur la courbe de ton poids.') : null };
     rafraichirImport();
@@ -29922,7 +29968,7 @@
 
   async function lireFichierHevy() {
     var champ = $('fichier-hevy');
-    if (importHevy) importHevy.recu = false;
+    if (importHevy) importHevy.recu = null;
     return lireLeFichier(champ && champ.files && champ.files[0]);
   }
   async function lireLeFichier(f) {
@@ -30164,6 +30210,7 @@
     resultat.reste = choisies.length - imp.progression.fait;
     imp.etape = 'fini';
     imp.resultat = resultat;
+    if (!resultat.arret) oublierLeFichierRecu(imp);   // arrêté en route : le même fichier finit l'import, sans rien doubler
     // 272 (C) — « Ton niveau » : seulement si des séances viennent d'entrer et que l'historique dit plus que la déclaration.
     if (resultat.importees > 0) imp.niveau = niveauDeFinDImport();
     if (importHevy === imp) rafraichirImport();
@@ -30175,10 +30222,11 @@
       etape: imp.etape, texte: imp.texte, erreur: imp.erreur, occupe: imp.occupe, attente: imp.attente, provenance: imp.recu ? M.recu : null,
       questionUnite: M.strongUnite,
       surSaisie: function (t) { imp.texte = t; },
-      surLireTexte: function (t) { imp.texte = t; imp.recu = false; lireImport('texte', t); },
+      surLireTexte: function (t) { imp.texte = t; imp.recu = null; lireImport('texte', t); },
       // 269 — l'ancien format de Strong : « kg ou lb ? », puis la lecture reprend où elle en était.
       surChoisirUnite: function (u) { var t = imp.texteEnAttente; if (t) lireImport('csv', t, u); },
-      surAnnulerUnite: function () { imp.etape = 'choix'; imp.texteEnAttente = null; rendreImportEcran(); },
+      surUtiliserIci: imp.erreur === M.recuFenetre ? utiliserIci : null,
+      surAnnulerUnite: annulerLImport,
       surChoisirFichier: function () {
         var f = $('fichier-hevy');
         if (!f) return;
@@ -30206,7 +30254,7 @@
       v.phrases = ph.slice(1);
       v.bouton = { libelle: Import.libelleDImporterPesees(imp.mesures.aImporter.length), actif: imp.mesures.aImporter.length > 0 };
       v.surImporter = function () { importerMesuresHevy().catch(function (e) { console.warn('Import :', texteErreur(e)); }); };
-      v.surAnnuler = function () { importHevy = importNeuf(); rendreImportEcran(); };
+      v.surAnnuler = annulerLImport;
     } else if (imp.etape === 'fini' && imp.mesuresFin) {
       v.fin = { titre: imp.mesuresFin.titre, detail: null, suite: imp.mesuresFin.suite, alertes: [] };
     } else if (imp.etape === 'fini') {
@@ -30235,6 +30283,7 @@
                  grise: Import.intouchable(l), duree: l.duree_longue || null, sansFin: !!l.sans_fin };
       });
       v.surCocher = cocherImport;
+      if (imp.recu) v.surAnnuler = annulerLImport;   // un fichier partagé reste gardé : il faut pouvoir le rendre
       v.surChoisirFin = choisirFinImport;
       var noms = Import.nomsARattacher(imp.lignes, index, imp.ignores);
       v.noms = noms.map(function (x) {

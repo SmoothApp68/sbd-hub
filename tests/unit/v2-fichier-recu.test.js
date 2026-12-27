@@ -76,3 +76,35 @@ test('⚠️ l’app Android poste au même endroit, sous le même nom', () => {
   expect(lire('android/app/src/main/AndroidManifest.xml')).toMatch(/METADATA_SHARE_TARGET"\s+android:resource="@string\/share_target"/);
   expect(lire('functions/partage.js')).toContain("'/?lancer=partage'");
 });
+
+// 27/12/2026 — l'app déjà ouverte (delta 2026-12-27-partager-app-ouverte.md).
+test('⚠️ vu, le fichier reste gardé, avec son heure ; il n’ouvre plus l’import tout seul', async () => {
+  await poster(new File(['a,b'], 'a.csv'));
+  const recu = await F.lire(caches, Date.now());
+  expect([recu.vu, F.aOuvrir(recu, { chargeeLe: recu.le + 1 })]).toEqual([false, true]);
+  await F.marquerVu(caches, recu);
+  const relu = await F.lire(caches, Date.now());
+  expect([await relu.fichier.text(), relu.vu, relu.le, relu.texte, relu.cle]).toEqual(['a,b', true, recu.le, false, recu.cle]);
+  expect(F.aOuvrir(relu, { chargeeLe: recu.le + 1 })).toBe(false);
+  expect(F.aOuvrir(relu, { chargeeLe: recu.le + 1, surLImport: true })).toBe(true);
+});
+test('⚠️ une fenêtre ouverte avant l’arrivée du fichier ne le prend pas ; celle du partage, toujours', () => {
+  expect(F.aOuvrir({ le: 2000 }, { chargeeLe: 1000 })).toBe(false);
+  expect(F.aOuvrir({ le: 2000 }, { chargeeLe: 1000, geste: true })).toBe(true);
+  expect(F.aOuvrir(null, { chargeeLe: 1000, geste: true })).toBe(false);
+});
+test('⚠️ un autre compte entre : le fichier déjà vu part, celui qui attend reste ; « Quitter » efface tout', async () => {
+  const horloge = jest.spyOn(Date, 'now');
+  horloge.mockReturnValue(1000); await poster(new File(['vu'], 'a.csv'));
+  await F.marquerVu(caches, await F.lire(caches, 1500));
+  horloge.mockReturnValue(2000); await poster(new File(['neuf'], 'b.csv'));
+  horloge.mockRestore();
+  await F.oublierLesVus(caches);
+  const reste = await F.lire(caches, 3000);
+  expect(await reste.fichier.text()).toBe('neuf');
+  await F.oublier(caches, reste.cle);
+  expect(await F.lire(caches, 3000)).toBeNull();
+  await poster(new File(['x'], 'c.csv'));
+  await F.oublier(caches);
+  expect(await F.lire(caches, Date.now())).toBeNull();
+});

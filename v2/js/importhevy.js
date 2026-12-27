@@ -1412,6 +1412,7 @@
     recu: 'Reçu d’une autre app ou d’un site.',
     recuAttend: 'Je lis ton fichier dès que tes séances sont à jour.',
     recuGarde: function (empeche) { return empeche + ' Ton fichier est gardé : rouvre l’import pour le lire.'; },
+    recuFenetre: 'L’app est ouverte dans une autre fenêtre. Ton fichier est gardé : touche « Utiliser ici » pour l’importer.',
     partageVide: 'Je n’ai pas reçu ton fichier. Partage-le de nouveau, ou choisis-le ici.',
     // 269 — Strong : un type de série que rien ne dit n'est jamais deviné ; l'unité de l'ancien format se demande.
     strongType: function (v) { return 'Ce fichier Strong contient des séries de type « ' + v + ' » que je ne sais pas lire : rien n’est importé.'; },

@@ -14063,6 +14063,7 @@
         cible.appendChild(r);
       }
       cible.appendChild(bouton(vue.bouton.libelle, 'principal imp-bouton imp-importer', vue.surImporter, vue.bouton.actif));
+      if (vue.surAnnuler) cible.appendChild(bouton('Annuler', 'discret imp-bouton imp-annuler', vue.surAnnuler));
       if (vue.attend) cible.appendChild(el('p', 'imp-aide imp-attend', vue.attend));
       if (vue.erreur) {
         var refus = el('p', 'imp-ok imp-erreur', vue.erreur);
@@ -14079,6 +14080,7 @@
     // Les deux choix.
     cible.appendChild(el('h2', 'titre-vue', 'Importer depuis Hevy ou Strong'));
     if (vue.erreur) cible.appendChild(el('p', 'imp-ok imp-erreur', vue.erreur));
+    if (vue.surUtiliserIci) cible.appendChild(bouton('Utiliser ici', 'principal imp-bouton imp-utiliser-ici', vue.surUtiliserIci));
     if (vue.attente) cible.appendChild(el('p', 'imp-ok', vue.attente));
     var c1 = el('div', 'imp-choix');
     c1.appendChild(el('b', '', 'Coller des séances'));
@@ -14089,7 +14091,7 @@
     zone.value = vue.texte || '';
     zone.addEventListener('input', function () { vue.surSaisie(zone.value); });
     c1.appendChild(zone);
-    c1.appendChild(bouton('Lire le texte', 'principal imp-bouton imp-lire', function () { vue.surLireTexte(zone.value); }, !vue.occupe));
+    c1.appendChild(bouton('Lire le texte', (vue.surUtiliserIci ? 'discret' : 'principal') + ' imp-bouton imp-lire', function () { vue.surLireTexte(zone.value); }, !vue.occupe));
     cible.appendChild(c1);
     var c2 = el('div', 'imp-choix');
     c2.appendChild(el('b', '', 'Choisir le fichier de Hevy ou de Strong'));

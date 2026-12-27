@@ -1444,11 +1444,11 @@
     var t = el('div', 'feuille-t', vue.titre);
     if (vue.sujet) t.appendChild(el('em', '', vue.sujet));
     cible.appendChild(t);
-    if (vue.aide) cible.appendChild(el('p', 'feuille-aide', vue.aide));
+    [].concat(vue.aide || []).forEach(function (a) { cible.appendChild(el('p', 'feuille-aide', a)); });   // une liste : une ligne chacune
     var menu = el('div', 'feuille-menu');
     if (vue.avant) entreeMenu(menu, vue.avant.libelle, { surClic: vue.avant.surClic });   // ce qui se fait avant un geste sans retour
     entreeMenu(menu, vue.libelle || 'Confirmer',
-      { classe: vue.danger ? 'danger' : '', surClic: vue.surConfirmer });
+      { classe: vue.danger ? 'danger' : vue.conseil ? 'principal' : '', surClic: vue.surConfirmer });
     // 84 — un libellé d'annulation au choix (« Pas maintenant ») ; défaut inchangé.
     entreeMenu(menu, vue.libelleAnnuler || 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
@@ -9288,13 +9288,13 @@
       if (!vue.ecarts || !vue.ecarts.length) return;
       var q = el('div', 'question-routine');
       q.appendChild(el('p', 'question-t',
-        'Cette séance s’écarte de « ' + vue.routine + ' ».'));
+        'Tu as fait autrement que «\u00a0' + vue.routine + '\u00a0»\u00a0:'));
       var liste = el('ul', 'ecarts');
       vue.ecarts.forEach(function (e) { liste.appendChild(el('li', null, libelleEcart(e))); });
       q.appendChild(liste);
 
       var choix = el('div', 'choix-routine');
-      [[false, 'Garder la routine'], [true, 'Reporter sur la routine']].forEach(function (c) {
+      [[false, 'Garder ma routine'], [true, 'Modifier ma routine']].forEach(function (c) {
         var b = el('button', !!vue.majRoutine === c[0] ? 'sel' : '', c[1]);
         b.type = 'button';
         b.setAttribute('aria-pressed', !!vue.majRoutine === c[0] ? 'true' : 'false');
@@ -10649,7 +10649,7 @@
   // « {N} séances par semaine. », la voix du coach (ce qu'il propose, ce qu'il ménage, ce qu'il vient de
   // changer), puis UNE CARTE PAR SÉANCE : son nom, « ≈ 69 min », la ligne « pourquoi » (les séries par zone), et
   // chaque exercice avec séries × reps — un bouton, qui ouvre « Je n'en veux pas / Remplacer / Annuler ». RIEN
-  // n'est écrit avant « Créer ces N routines ». Les textes viennent de l'app (les phrases de `THGenerateur`, la
+  // n'est écrit avant « Créer ce programme ». Les textes viennent de l'app (les phrases de `THGenerateur`, la
   // durée de `THMoteur`) : ici on pose des nœuds. `vue` : `{ titre, voix: [texte], routines: [{ nom, duree,
   // pourquoi, exercices: [{ nom, series, mentions: [texte], neuf }] }], erreur, enCours, libelleCreer,
   // surExercice(r, k), surCreer, surPasMaintenant }`.

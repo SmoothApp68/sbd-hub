@@ -3,7 +3,7 @@
 //
 //   · le moteur : la cible de durée du programme (G8, MOTEUR §9.18) et le « ≈ 69 min » ;
 //   · le générateur : « Remplacer » (SEULE la place change), les mentions sous un exercice, les phrases du haut ;
-//   · le rendu : une carte par séance, le nom, la durée, la ligne « pourquoi », séries × reps, « Créer ces N routines » ;
+//   · le rendu : une carte par séance, le nom, la durée, la ligne « pourquoi », séries × reps, « Créer ce programme » ;
 //   · les gestes (`app.js`, rejoués dans un bac `vm` avec les VRAIS modules) : RIEN n'est écrit à l'ouverture ;
 //     « Je n'en veux pas » change une place et écrit l'écarté au geste ; « Créer » passe par le chemin de 8a (le
 //     dossier « Mon programme », jamais de charge ni de chauffe), puis écrit le dossier et la date ; deux taps ne
@@ -248,7 +248,7 @@ describe('le rendu de l’aperçu', () => {
                     { nom: 'Squat', series: '4' + NBSP + '×' + NBSP + '9', mentions: ['demande une barre fixe'], neuf: true }] },
       { nom: 'Bas A', duree: '≈' + NBSP + '50' + NBSP + 'min', pourquoi: '', exercices: [] }
     ],
-    erreur: '', enCours: false, libelleCreer: 'Créer ces 2 routines',
+    erreur: '', enCours: false, libelleCreer: 'Créer ce programme',
     surExercice: () => {}, surCreer: () => {}, surPasMaintenant: () => {}
   }, extra);
 
@@ -284,7 +284,7 @@ describe('le rendu de l’aperçu', () => {
     expect(ex[0].classList.contains('neuf')).toBe(false);
   });
 
-  test('toucher un exercice rend ses indices ; « Créer ces N routines » et « Pas maintenant » sont les deux boutons du pied', () => {
+  test('toucher un exercice rend ses indices ; « Créer ce programme » et « Pas maintenant » sont les deux boutons du pied', () => {
     const cible = document.createElement('div');
     const touches = []; let cree = 0, ferme = 0;
     Rendu().rendreApercuProgramme(cible, vue({ surExercice: (i, k) => touches.push([i, k]), surCreer: () => { cree++; },
@@ -292,7 +292,7 @@ describe('le rendu de l’aperçu', () => {
     cible.querySelectorAll('.ap-routine')[0].querySelectorAll('.ap-ex')[1].click();
     expect(touches).toEqual([[0, 1]]);
     const pied = cible.querySelector('.feuille-menu');
-    expect(Array.from(pied.querySelectorAll('button')).map(texte)).toEqual(['Créer ces 2 routines', 'Pas maintenant']);
+    expect(Array.from(pied.querySelectorAll('button')).map(texte)).toEqual(['Créer ce programme', 'Pas maintenant']);
     pied.querySelectorAll('button')[0].click();
     pied.querySelectorAll('button')[1].click();
     expect([cree, ferme]).toEqual([1, 1]);
@@ -383,7 +383,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'fichesDe', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
-  'cardioAProposer', 'cardioLaisse', 'enleverLeCardio', 'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
+  'cardioAProposer', 'cardioLaisse', 'enleverLeCardio', 'ecarterDansLeProgramme', 'placesAChanger', 'sansToucherAuxCreees', 'ecarterUnePlace', 'phraseDuRefus', 'nomsEnPhrase', 'entreGuillemets', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
   'creerLeProgramme', 'blocsQueLeProgrammeArrete', 'blocsEnCours', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
   'reponsesDesCartes', 'contexteDesReponses', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'proposerLaFigure', 'figuresSansJournal', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'programmeActuelEnSlugs', 'versionsGardees', 'phraseDesTractionsAPoser', 'proposerLaSuiteDuProgramme', 'proposerLesTractions', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
 
@@ -468,7 +468,6 @@ function bac(options) {
     afficherSaisie: async () => { journal.saisie++; },
     rendreSaisie: () => { journal.rendreSaisie++; },
     vues: { saisie: { hidden: false }, routine: { hidden: true } }, brouillon: null,
-    PLUS_PROPOSE_APRES_CREATION: /var PLUS_PROPOSE_APRES_CREATION = '([^']+)'/.exec(APP)[1],
     seance: null,
     chargesDeDepartDuQuestionnaire: [],
     chauffesPrevuesDeLaRoutine: () => [],
@@ -505,7 +504,7 @@ describe('les gestes : ouvrir l’aperçu', () => {
     expect(v.routines[0].exercices.map((x) => x.nom)).toEqual(attendu[0].exercices.map((e) => nom(e.exercise_slug)));
     expect(v.routines[0].exercices[0].series).toBe('4' + NBSP + '×' + NBSP + '5');
     expect(v.routines.every((r) => /^≈ \d+ min$/.test(r.duree))).toBe(true);
-    expect(v.libelleCreer).toBe('Créer ces 4 routines');
+    expect(v.libelleCreer).toBe('Créer ce programme');
     // Lot 5, n° 5 : sans historique, l'aperçu dit la même chose que le récapitulatif (on ne « propose » pas une charge qu'on n'a pas).
     expect(v.voix.slice(0, 2)).toEqual(['À ta première séance, on trouve ta charge ensemble. Tu peux toujours taper autre chose.', 'Touche un exercice pour le changer.']);
     expect(v.voix.join(' ')).not.toMatch(/Je te propose tes charges/);
@@ -696,7 +695,7 @@ describe('les gestes : « Je n’en veux pas »', () => {
     expect(b.journal.profil).toEqual([]);
     const v = b.vue();
     const neuf = v.routines[0].exercices[0].nom;
-    expect(v.voix[v.voix.length - 1]).toBe(nom('developpe_couche_barre') + ' est remplacé par ' + neuf + '. Une fois ton programme créé, je ne te le proposerai plus.');
+    expect(v.voix[v.voix.length - 1]).toBe(Modele.teteDuNom(neuf) + ' remplace ' + nom('developpe_couche_barre') + '. Une fois ton programme créé, je ne te proposerai plus ' + nom('developpe_couche_barre') + '.');
     expect(v.routines[0].exercices[0].neuf).toBe(true);
     expect(v.routines[0].exercices.slice(1).every((x) => !x.neuf)).toBe(true);
     expect(b.journal.routines).toEqual([]);                        // rien d'autre n'est écrit
@@ -817,7 +816,7 @@ describe('les gestes : « Je n’en veux pas »', () => {
       b.ctx.__choix.surChoix('refuser');
     }
     const phrase = b.vue().voix[b.vue().voix.length - 1];
-    expect(phrase).toMatch(/Une fois ton programme créé, je ne te le proposerai plus\.$/);
+    expect(phrase).toMatch(/Une fois ton programme créé, je ne te proposerai plus .+\.$/);
     expect(b.vue().routines[0].exercices.length).toBeLessThanOrEqual(k + 1);
   });
 });
@@ -878,7 +877,7 @@ describe('les gestes : « Remplacer »', () => {
   });
 });
 
-describe('les gestes : « Créer ces N routines »', () => {
+describe('les gestes : « Créer ce programme »', () => {
   const creees = (b) => b.journal.routines.map((l) => [l.nom, l.dossier, l.rang]);
 
   test('chaque séance, dans l’ordre, dans « Mon programme », par le chemin de « Créer la routine » : jamais de charge, jamais de chauffe', async () => {
@@ -951,7 +950,7 @@ describe('les gestes : « Créer ces N routines »', () => {
     expect(v.erreur).toBe(Routines.MESSAGES.reseau);
     expect(v.routines.map((r) => r.nom)).toEqual(['Haut B, surtout épaules', 'Bas B, surtout fessiers et ischios']);
     expect(v.titre).toBe('Ton programme de départ : 4 séances par semaine.');               // le programme reste de 4 séances
-    expect(v.libelleCreer).toBe('Créer ces 2 routines');
+    expect(v.libelleCreer).toBe('Créer ce programme');
     expect(b.journal.ferme).toBe(0);
     // Le dossier et la date partent dès la PREMIÈRE routine créée : un programme à moitié écrit, abandonné, garde sa trace.
     expect(b.journal.profil.length).toBe(1);
@@ -1130,7 +1129,7 @@ describe('revue adverse — l’aperçu : sorties, séances vidées, remplaçant
     expect(v.routines.map((r) => r.nom)).toEqual(['Bas A', 'Haut B', 'Bas B']);
     expect(v.titre).toBe('Ton programme de départ : 3 séances par semaine.');
     expect(v.routines.every((r) => r.exercices.length > 0 && !/≈\u00a00\u00a0min/.test(r.duree))).toBe(true);
-    expect(v.libelleCreer).toBe('Créer ces 3 routines');
+    expect(v.libelleCreer).toBe('Créer ce programme');
     await v.surCreer();
     expect(b.journal.routines.map((l) => l.nom)).toEqual(['Bas A', 'Haut B', 'Bas B']);
   });
@@ -1244,7 +1243,7 @@ describe('revue adverse — le motif suit l’exercice', () => {
     b.vue().surExercice(0, 0);
     b.ctx.__choix.surChoix('refuser');
     const v = b.vue();
-    expect(v.voix[v.voix.length - 1]).toBe(ancien + ' sort de ton programme. Une fois ton programme créé, je ne te le proposerai plus.');
+    expect(v.voix[v.voix.length - 1]).toBe(Modele.teteDuNom(ancien) + ' sort de ton programme. Une fois ton programme créé, je ne te proposerai plus ' + Modele.teteDuNom(ancien) + '.');
   });
 });
 
@@ -1289,6 +1288,19 @@ const HISTORIQUE = () => ({
 const { auJour } = require('./aide-horloge.js');
 describe('66D — « Construis-le-moi » avec un historique : le choix, l’aperçu, Retirer / Remettre', () => {
   auJour('2026-10-20T18:00:00');
+  test('27/12/2026 — « Je n’en veux pas » d’un exercice fait dans les deux séances : il sort des deux, et n’y revient pas quand l’aperçu se recalcule', async () => {
+    const o = HISTORIQUE();
+    o.deduit[1].exercices.push({ exercise_slug: 'curl_biceps_haltere', series: 2, reps: 12, chauffes: 0 });
+    const b = bac(o), qui = () => b.ctx.construit.routines.map((r) => r.exercices.filter((x) => x.exercise_slug === 'curl_biceps_haltere').length);
+    await b.appel('ouvrirApercuProgramme()');
+    expect(qui()).toEqual([1, 1]);
+    b.appel('ecarterDansLeProgramme(0, ' + b.ctx.construit.routines[0].exercices.map((x) => x.exercise_slug).indexOf('curl_biceps_haltere') + ')');
+    expect(qui()).toEqual([0, 0]);
+    expect(b.ctx.construit.annonce).toContain('«\u00a0Haut\u00a0» et «\u00a0Bas\u00a0»');
+    expect(Object.keys(b.ctx.construit.neuf).map((k) => k.slice(0, 2))).toEqual(['0:', '1:']);
+    b.appel('assemblerLeProgramme()');
+    expect(qui()).toEqual([0, 0]);
+  });
   test('mots PR 6 : la voix dit les DATES de la fenêtre quand le fait les donne', async () => {
     const o = HISTORIQUE(); o.fenetre = { debut: '2026-07-19', fin: '2026-10-10' };
     const b = bac(o);
@@ -1627,6 +1639,76 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(b.ctx.construit.routines.length).toBe(4);
     // les DEUX places sont marquées « neuf » (une par séance concernée)
     expect(Object.keys(b.ctx.construit.neuf).length).toBe(2);
+  });
+
+  // 27/12/2026 — création coupée : la séance déjà écrite garde sa barre en base, l'aperçu ne la change ni ne la nomme, même liée.
+  test('une séance déjà créée ne bouge pas quand la place liée change : « Je n’en veux pas » et « Remplacer »', async () => {
+    for (const geste of ['ecarterDansLeProgramme', 'poserDansLeProgramme']) {
+      const b = famille();
+      await b.appel('ouvrirApercuProgramme()');
+      const places = [];
+      b.ctx.construit.routines.forEach((rt, i) => rt.exercices.forEach((x, k) => { if (x.exercise_slug === 'squat_barre') places.push([i, k]); }));
+      expect(places.length).toBe(2);
+      const [creee, reste] = places, avant = JSON.stringify(b.ctx.construit.routines[creee[0]]);
+      b.ctx.construit.faites[creee[0]] = true;
+      await b.appel(geste + '(' + reste + (geste === 'poserDansLeProgramme' ? ",'belt_squat_machine')" : ')'));
+      expect(JSON.stringify(b.ctx.construit.routines[creee[0]])).toBe(avant);
+      expect(b.ctx.construit.routines[reste[0]].exercices[reste[1]].exercise_slug).not.toBe('squat_barre');
+      expect(Object.keys(b.ctx.construit.neuf).map((m) => +m.split(':')[0])).toEqual([reste[0]]);
+      if (geste === 'ecarterDansLeProgramme') expect(b.ctx.construit.annonce).toMatch(/^[^«]+ remplace [^«]+\. Une fois/);   // une seule séance change : aucune n'est nommée
+    }
+  });
+
+  // 27/12/2026 — le même exercice dans deux séances SANS lien : il restait dans l'autre, et la création ne l'écartait pas alors que l'aperçu l'avait promis.
+  describe('« Je n’en veux pas » vaut dans toutes les séances', () => {
+    const cinq = async () => {
+      const b = famille({ profil: { objectif: 'muscle', seances_par_semaine: 5, anciennete_muscu: '1_a_3_ans', duree_seance_min: 60 } });
+      await b.appel('ouvrirApercuProgramme()');
+      return b;
+    };
+    const placesDe = (b, slug) => [].concat.apply([], b.ctx.construit.routines.map((rt, i) => rt.exercices.map((x, k) => (x.exercise_slug === slug ? [i, k] : null)).filter(Boolean)));
+    const enDouble = (b) => {
+      const tous = [].concat.apply([], b.ctx.construit.routines.map((rt) => rt.exercices.filter((x) => !x.lien).map((x) => x.exercise_slug)));
+      return tous.filter((s, i) => tous.indexOf(s) !== i)[0];
+    };
+    test('les deux places changent, la phrase nomme les séances, et l’exercice est écarté à la création', async () => {
+      const b = await cinq(), slug = enDouble(b), places = placesDe(b, slug);
+      expect(places.length).toBe(2);
+      const noms = places.map((p) => b.vue().routines[p[0]].nom), series = places.map((p) => Modele.seriesDeLaLigne(b.ctx.construit.routines[p[0]].exercices[p[1]]));
+      b.appel('ecarterDansLeProgramme(' + places[1] + ')');
+      expect(placesDe(b, slug)).toEqual([]);
+      places.forEach((p, n) => expect(Modele.seriesDeLaLigne(b.ctx.construit.routines[p[0]].exercices[p[1]])).toBe(series[n]));
+      expect(Object.keys(b.ctx.construit.neuf).length).toBe(2);
+      const dit = b.ctx.construit.annonce;
+      noms.forEach((n) => expect(dit).toContain('«\u00a0' + n + '\u00a0»'));
+      expect(dit).toMatch(/^.+ remplace .+ dans .*\. Une fois ton programme créé, je ne te proposerai plus .+\.$/);
+      expect(b.ctx.construit.refus).toEqual([slug]);
+      await b.vue().surCreer();
+      expect(b.ctx.profil.exercices_ecartes).toEqual([slug]);
+      expect([].concat.apply([], b.journal.exercices).map((l) => l.exercise_slug)).not.toContain(slug);
+    });
+    test('une seule séance le porte : la phrase d’avant, sans nom de séance', async () => {
+      const b = await cinq(), tous = [].concat.apply([], b.ctx.construit.routines.map((rt) => rt.exercices.map((x) => x.exercise_slug)));
+      const seul = tous.filter((s) => tous.indexOf(s) === tous.lastIndexOf(s))[0], p = placesDe(b, seul)[0];
+      b.appel('ecarterDansLeProgramme(' + p + ')');
+      expect(b.ctx.construit.annonce).toMatch(/^[^«]+ remplace [^«]+\. Une fois ton programme créé/);
+      expect(placesDe(b, seul)).toEqual([]);
+    });
+    test('« Remplacer » parle de la place : l’autre séance garde l’exercice', async () => {
+      const b = await cinq(), slug = enDouble(b), p = placesDe(b, slug);
+      await b.appel('poserDansLeProgramme(' + p[0] + ",'belt_squat_machine')");
+      expect(placesDe(b, slug).length).toBe(1);
+      expect(b.ctx.construit.refus || []).toEqual([]);
+    });
+    test('ce que dit la phrase quand les séances ne reçoivent pas la même chose', async () => {
+      const b = await cinq(), dit = (g, x) => b.appel('phraseDuRefus(' + JSON.stringify(x || 'crunch') + ', ' + JSON.stringify(g) + ')');
+      const court = (x) => Modele.teteDuNom(nom(x)), fin = (x) => ' Une fois ton programme créé, je ne te proposerai plus ' + x + '.';
+      expect(dit([{ vers: 'planche', seances: ['A'] }, { vers: 'developpe_couche_barre', seances: ['B'] }])).toBe(court('planche') + ' remplace ' + court('crunch') + ' dans «\u00a0A\u00a0», ' + court('developpe_couche_barre') + ' dans «\u00a0B\u00a0».' + fin(court('crunch')));
+      expect(dit([{ vers: 'planche', seances: ['A'] }, { vers: null, seances: ['B'] }])).toBe(court('planche') + ' remplace ' + court('crunch') + ' dans «\u00a0A\u00a0». ' + court('crunch') + ' sort de «\u00a0B\u00a0».' + fin(court('crunch')));
+      expect(dit([{ vers: null, seances: ['A', 'B'] }])).toBe(court('crunch') + ' sort de ton programme.' + fin(court('crunch')));
+      // Deux noms que seul le matériel sépare : en entier.
+      expect(dit([{ vers: 'developpe_couche_machine', seances: ['A'] }], 'developpe_couche_barre')).toBe(nom('developpe_couche_machine') + ' remplace ' + nom('developpe_couche_barre') + '.' + fin(nom('developpe_couche_barre')));
+    });
   });
 });
 

@@ -73,7 +73,7 @@ function banc(csv, o) {
   const opt = o || {};
   const base = { seances: [], series: [] };
   const ctx = {
-    Import: Object.assign({}, I, { avecRecords: () => [] }), Moteur, Seance, Attente, console, Date, setTimeout, Promise, Object, Math,
+    Import: Object.assign({}, I, { avecRecords: () => [] }), Moteur, Seance, Attente, FilmAttendu: require('../../v2/js/film-attendu.js'), poserProfil: async (c) => { ctx.profilPose = c; }, console, Date, setTimeout, Promise, Object, Math,
     Routeur: { IMPORT: 'import' }, $: () => null, rendus: [], ouvertures: 0,
     Rendu: { rendreImport: (c, v) => { ctx.rendus.push(v); } },
     cocherImport: () => {}, choisirFinImport: () => {},

@@ -970,6 +970,12 @@
     if (r.error) throw r.error;
     return (r.data || []).length > 0;
   }
+  // Un de MES appareils, n'importe lequel, reçoit déjà des notifications.
+  async function unAppareilPush() {
+    var r = await client().from('push_abonnements').select('id').limit(1);
+    if (r.error) throw r.error;
+    return (r.data || []).length > 0;
+  }
   async function poserAppareilPush(a) {
     var r = await client().rpc('push_abonnement_poser', { p_endpoint: a.endpoint, p_p256dh: a.p256dh, p_auth: a.auth, p_fuseau: a.fuseau });
     if (r.error) throw r.error;
@@ -1780,7 +1786,7 @@
     signalerSalle: signalerSalle, socialSalles: socialSalles,
     enregistrerMensuration: enregistrerMensuration,
     etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
-    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush, quitterMesAutresAppareilsPush: quitterMesAutresAppareilsPush,
+    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, unAppareilPush: unAppareilPush, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush, quitterMesAutresAppareilsPush: quitterMesAutresAppareilsPush,
     ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,

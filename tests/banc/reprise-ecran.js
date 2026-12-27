@@ -18,6 +18,7 @@
 //   I  (24/12/2026) la relance d'une question remise il y a plus de sept jours.
 //   J  (27/12/2026) la question restée sans réponse se pose au départ de la séance, celle des figures ensuite ; la séance démarre toute seule ;
 //   K  fermer la feuille ne démarre rien ; « Non » démarre comme d'habitude.
+//   L  (27/12/2026) les derniers jours de décembre, « Ton film arrive » : sous la reprise, puis à qui n'a rien (ni séance, ni routine, ni but), « Importer », « Non ».
 // Et, partout : aucun plan refusé par la garde du coach (`THPlan.creerGarde`, active sur 127.0.0.1), aucune erreur de page.
 //
 //   node tests/banc/reprise-ecran.js
@@ -391,6 +392,37 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(c.cle === 'questions' && /^J’ai une question de plus pour toi\./.test(c.fait || ''), '⚠️ la carte revient, au singulier', JSON.stringify(c));
       verifier(/Tu la retrouves dans ton Profil\./.test(await b.repondre(/^Plus tard$/) || ''), 'un second « Plus tard » : elle ne reviendra plus, et le dit');
     }, { profil: (fin) => ({ bilans_annonces: ANNONCES, supersets: null, cartes_semaine: { 'question:supersets': { tard: jourDe(fin - 6 * JOUR), fois: 1 } } }) });
+
+    // « Ton film arrive » (delta 2026-12-27-importer-avant-le-film.md) : l'horloge du navigateur au 28 décembre de l'année du banc.
+    const noel = Math.round((new Date(new Date().getFullYear(), 11, 28, 10).getTime() - Date.now()) / JOUR);   // `Date` de Node vit déjà à l'heure du banc
+    const FILM = /^Ton film arrive le 1er janvier\./;
+    await scenario('L1. Fin décembre, un compte qui s’entraîne : importer, puis « Non »', noel, async (b) => {
+      await b.accueil();
+      // Selon le jour du banc, l'arrêt du décor fait paraître la reprise : elle passe devant, et la carte du film vient sous sa note.
+      for (let i = 0, c = await b.carte(); i < 2 && c.cle && !/^film:/.test(c.cle); i++) { await b.repondre(/^Non, comme d’habitude$/); c = await b.carte(); }
+      let c = await b.carte();
+      verifier(/^film:/.test(c.cle || '') && FILM.test(c.fait || '') && /aura un trou/.test(await b.page.locator('#coach-accueil').innerText()), '⚠️ la carte du film est là, même sous une note', JSON.stringify(c));
+      verifier(JSON.stringify((c.boutons || []).map((x) => x[0])) === JSON.stringify(['Importer', 'Non']), 'sans notification possible : « Importer » et « Non »', JSON.stringify(c.boutons));
+      verifier(await b.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne dépasse à 380 px');
+      await b.photo('L1-carte-du-film');
+      await b.page.locator('#coach-accueil .eq-actions button', { hasText: /^Importer$/ }).click();
+      await b.page.waitForFunction(() => /Hevy/.test((document.querySelector('#vue-import:not([hidden])') || {}).innerText || ''), null, { timeout: 15000 }).catch(() => {});
+      verifier(await b.page.evaluate(() => /Hevy/.test((document.querySelector('#vue-import:not([hidden])') || {}).innerText || '')), '⚠️ « Importer » ouvre l’écran d’import', await b.page.evaluate(() => location.pathname));
+      await b.photo('L2-import');
+      await b.accueil();
+      verifier(/^Noté\./.test(await b.repondre(/^Non$/) || ''), '« Non » se dit, avec « Annuler »');
+      await b.accueil();
+      verifier(!/^film:/.test((await b.carte()).cle || ''), '⚠️ après « Non », elle ne revient pas', JSON.stringify(await b.carte()));
+    });
+    for (const [nom, decor] of [
+      ['aucune séance', { seances: 0 }], ['ni séance ni routine', { seances: 0, sansRoutine: true, lignes: [] }],
+      ['ni séance, ni routine, ni but', { seances: 0, sansRoutine: true, lignes: [], profil: { objectif: null, questionnaire_fait_le: null, intention: null, anciennete: null, sexe: 'non_precise', date_naissance: null } }]
+    ]) await scenario('L2. Fin décembre, ' + nom, noel, async (b) => {
+      await b.accueil();
+      const c = await b.carte();
+      verifier(/^film:/.test(c.cle || '') && FILM.test(c.fait || ''), '⚠️ la carte du film se montre', JSON.stringify(c));
+      await b.photo('L3-' + nom.replace(/[^a-z]+/gi, '-'));
+    }, decor);
   } finally {
     await nav.close(); await new Promise((f) => serveur.close(f)); rendre && rendre();
   }

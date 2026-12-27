@@ -4529,6 +4529,9 @@
     // pendant que les reps montent : le test d'un cran se propose même quand le cran « n'est pas tenable » à 2,7 % par rep (C6), puisque sa réserve dit que la charge est trop légère. Le test garde
     // son plancher et son issue habituels (retest d'un cran, étirement, carte des leviers) ; hors débutant, rien ne change (reps d'abord).
     var calageContinu = prudence.unCran === true && effortVise !== null && effortVise.effet === 'test' && effortVise.sortie !== true;
+    // 27/12/2026 (specs/deltas/2026-12-27-bloc-tenable.md) — « 3 à 5 » ou « 6 à 9 », notés pendant la recherche, disent jusqu'où la série serait allée : ce cran se lit alors comme en séance, plus « charge trop légère » les yeux fermés.
+    var fineN = calageContinu && derniereRetenue.ressenti ? Palier().resteFinDeSerie({ ressenti: derniereRetenue.ressenti }) : null;
+    if (reponseBorneeEnHaut(fineN) && !grosCranTenable(grosPropose, zone, nombre(derniereRetenue.reps) + fineN)) calageContinu = false;
     // 17/12/2026 (décision d'Aurélien, Q22, MOTEUR « Delta du 17/12/2026 — le débutant en Force monte à chaque séance ») — UN DÉBUTANT EN FORCE QUI A GARDÉ AU MOINS 2 REPS EN RÉSERVE
     // sur sa dernière série de travail, toutes les séries faites au haut de la zone, passe à la charge d'un cran : la ligne monte, sans le test d'une série (Rippetoe : un cran par séance ;
     // Morgan / Helms : jamais à l'échec). Un seul cran (décision 142), même au-dessus de 10 % (un cran sur une barre à vide est +12,5 % : le plus petit pas possible n'est pas un saut) ; sans réserve notée, rien ne change (le test habituel).
@@ -14592,7 +14595,7 @@
     var P = Palier(), f = nombre(fine);
     return f !== null && f !== P.resteFinDeSerie({ ressenti: 'reste_3_plus' }) && f < P.resteFinDeSerie({ ressenti: 'reste_10_plus' });
   }
-  // Le cran juste au-dessus est hors de portée de cette série : la charge est la bonne, ce sont les reps qui montent. La même réponse en séance (`calagePremiereFois`), à la fin (`issueDuCalage`) et la fois d'après (`chargeARechercher`).
+  // Le cran juste au-dessus est hors de portée de cette série : la charge est la bonne, ce sont les reps qui montent. La même réponse en séance (`calagePremiereFois`) et à la fin (`issueDuCalage`).
   function blocHorsDePortee(o, charge, reps, fine, zone) {
     var n = cranDuCalage(o.equipement, o.salle || null, charge);
     return n !== null && !cranTenableAuCalage(o, charge, n, reps, fine, zone);
@@ -14855,8 +14858,6 @@
     if (nouvelle) entrees[entrees.length - 1].nouvelle = true;
     var r = chargeTrouvee(entrees, n);
     if (r.verdict !== VERDICTS_DE_CHARGE.trop_legere && r.verdict !== VERDICTS_DE_CHARGE.trop_lourde && r.verdict !== VERDICTS_DE_CHARGE.inconnue) return null;
-    // 27/12/2026 — le bloc suivant est hors de portée : rien à chercher, la consigne ordinaire fait monter les reps.
-    if (r.verdict === VERDICTS_DE_CHARGE.trop_legere && blocHorsDePortee(o, der.kg, der.reps, der.fine, z)) return null;
     // (Quand l'habitude a changé de zone sur des séances ratées, la recherche garde la main : la consigne ordinaire suivrait la mauvaise zone.)
     if (dejaTrouvee && r.verdict !== VERDICTS_DE_CHARGE.trop_legere && consigne.etat !== 'nouvelle_zone') return null;
     // Une charge déjà trouvée ne se remet pas en recherche sur UNE note d'effort : il faut que les reps le disent seules, ou que la séance d'avant le dise aussi (la règle des deux séances de `trop_lourde`).

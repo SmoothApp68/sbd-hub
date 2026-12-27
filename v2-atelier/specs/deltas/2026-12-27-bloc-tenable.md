@@ -18,7 +18,8 @@ Une machine à blocs de 5 kg, 10 kg × 9, « 2 en réserve » : le coach proposa
 - Un cran « gros » (la définition de §9.7 bis) se prend si les reps faites plus la réserve notée le permettent : une rep de moins pour 2,7 % de charge en plus (convention déjà en place). Un saut de plusieurs crans s'arrête au dernier qui passe.
 - Aucun ne passe : la même charge, et comme reps ce qui a été fait plus ce qu'il restait, moins 2 ; une de plus au moins, le haut de la zone + 6 au plus (`cibleMaxDuGros`).
 - « 10 ou + », « 3 ou + » ou aucune réponse ne disent pas jusqu'où la personne serait allée : le saut garde sa règle. Sinon quelqu'un de fort parti de 5 kg resterait coincé.
-- La charge est alors dite trouvée (« Ta charge »), aucun essai de plus vers le bloc trop lourd, et la recherche ne se rouvre pas la fois d'après : la consigne ordinaire fait monter les reps.
+- La charge est alors dite trouvée (« Ta charge »), aucun essai de plus vers le bloc trop lourd.
+- La fois d'après, « 3 à 5 » et « 6 à 9 » se lisent pareil : un débutant ne reçoit plus d'essai à ce bloc, ses reps montent. « 3 ou + » garde l'essai d'un cran (16/12).
 - I73 : à la même charge, jamais moins de reps que la série faite.
 
 ## « Pourquoi ? »

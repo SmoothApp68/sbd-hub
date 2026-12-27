@@ -75,10 +75,13 @@ describe('à l’écran', () => {
   });
 });
 
-test('⚠️ la fois d’après : la recherche ne se rouvre pas vers un bloc trop lourd', () => {
-  const s = (reps, i) => ({ id: 'a' + i, session_id: 'A', exercise_slug: 'x', charge_kg: 10, reps, type: 'normale', ressenti: 'reste_3_5', rang: i + 1, validee_a: '2026-12-01T17:1' + i + ':00.000Z' });
-  const passe = [{ seance: { id: 'A', debut: '2026-12-01T17:00:00.000Z', gestes: [{ geste: 'calage_question', slug: 'x', vise: 10 }] }, series: [s(10, 0), s(10, 1), s(10, 2)] }];
-  const { x, consigne } = jouer([], passe);
-  expect(consigne.consigne.etat).not.toBe('silence');
-  expect(x.lignes[0].charge).toBe(10);
+describe('la fois d’après', () => {
+  const passe = (kg, r) => { const s = (reps, i) => ({ id: 'a' + i, session_id: 'A', exercise_slug: 'x', charge_kg: kg, reps, type: 'normale', ressenti: r, rang: i + 1, validee_a: '2026-12-01T17:1' + i + ':00.000Z' });
+    return [{ seance: { id: 'A', debut: '2026-12-01T17:00:00.000Z', gestes: [{ geste: 'calage_question', slug: 'x', vise: 10 }] }, series: [s(10, 0), s(10, 1), s(10, 2)] }]; };
+  test('⚠️ 10 kg × 10, 3 à 5 en réserve : pas d’essai à 15 kg, une rep de plus partout', () => {
+    const { x, consigne, erreurs } = jouer([], passe(10, 'reste_3_5'));
+    expect(consigne.consigne.etat).toBe('progression');
+    expect(x.lignes.map((l) => l.charge)).toEqual([10, 10, 10]);
+    expect(erreurs).toEqual([]);
+  });
 });

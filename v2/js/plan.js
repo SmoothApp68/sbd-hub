@@ -2271,7 +2271,7 @@
     var enteteAlleger = null, citesAlleger = [];
     if (consigne.alleger) {
       var gA = M.grisAlleger(consigne.alleger);
-      if (consigne.alleger.charge !== null && consigne.alleger.charge !== undefined) {
+      if ((consigne.alleger.charge !== null && consigne.alleger.charge !== undefined) || consigne.alleger.sansEssai) {
         gris = gA.charAt(0).toUpperCase() + gA.slice(1) + '.';
         citesGris = [];
       } else {
@@ -4057,13 +4057,7 @@
     var cat = e.catalogue && x.slug && Object.prototype.hasOwnProperty.call(e.catalogue, x.slug) ? e.catalogue[x.slug] : {};
     if (cat && (cat.charge === 'ajoutee' || cat.charge === 'assistance')) return null;   // lest, aide : le cas E (poids du corps)
     var Ch = nombre(sr.charge_kg);
-    var valides = [], reussies = [];
-    series.forEach(function (q, j) {
-      if (j > i || !S.partEnBase(q)) return;
-      valides.push(q);
-      var c = nombre(q.charge_kg), r = nombre(q.reps);
-      if (T.typeDe(q) !== 'echauffement' && !T.estHorsCalcul(q) && r !== null && r >= 1 && c !== null && c > 0) reussies.push(c);
-    });
+    var valides = series.filter(function (q, j) { return j <= i && S.partEnBase(q); }), reussies = reussiesAvantLeZero(x, series, i);
     // C : la plus légère charge restée à 0 rep dans la séance (jamais au-dessus d'une charge déjà ratée).
     var z = T.zeroPartiel(valides, { porte: false });
     var C = z !== null && nombre(z.charge) !== null ? Math.min(Ch, nombre(z.charge)) : Ch;
@@ -4175,10 +4169,31 @@
   function echecAvantCetteSerie(faites, n, series, l, ch, P) {
     if (!(n > 0) || !faites[n - 1]) return 0;
     var q = faites[n - 1], sq = series[q.iSerie] || {};
-    var c2 = nombre(sq.charge_kg), r = nombre(sq.reps), v = nombre(q.vise);
-    if (Moteur().estInterrompue(sq) || c2 === null || ch === null || Math.abs(c2 - ch) > 1e-9 || (q.type === 'recul') !== (l.type === 'recul')) return 0;
-    var rs = P.reserveDeSerie(sq);
-    return (rs === 0 || rs === null) && r !== null && v !== null && r < v ? 1 : 0;
+    var c2 = nombre(sq.charge_kg);
+    if (c2 === null || ch === null || Math.abs(c2 - ch) > 1e-9 || (q.type === 'recul') !== (l.type === 'recul')) return 0;
+    return serieRatee(sq, nombre(q.vise), P) ? 1 : 0;
+  }
+  // Une série RATÉE : moins de reps que demandé, sans réserve notée, et personne ne l'a interrompue. UNE lecture : la baisse au second échec de suite et la réaction à une série à 0 rep.
+  function serieRatee(sr, vise, P) {
+    var r = nombre(sr.reps), rs = P.reserveDeSerie(sr);
+    return !Moteur().estInterrompue(sr) && (rs === 0 || rs === null) && r !== null && (r === 0 || (vise !== null && r < vise));
+  }
+  // 27/12/2026 — CE QUI A MARCHÉ AUJOURD'HUI, AVANT LA SÉRIE `i` RESTÉE À 0 REP : les charges des séries qui ont tenu ce qui leur était demandé (1 rep sur 3 n'est pas une réussite). Au second
+  // échec de suite à la même charge (règle du 20/12), une réussite à cette charge, plus tôt dans la séance, ne retient plus la baisse : seules les charges plus légères comptent encore.
+  // Lu par `zeroDeLaSerie` et par sa vérification (I158).
+  function reussiesAvantLeZero(x, series, i) {
+    var T = racine.THModele, S = Seance(), P = racine.THPalier, Ch = nombre(series[i].charge_kg), reussies = [], avant = null, avantRatee = false;
+    series.forEach(function (q, j) {
+      if (j >= i || !S.partEnBase(q) || T.typeDe(q) === 'echauffement' || T.estHorsCalcul(q)) return;
+      var c = nombre(q.charge_kg), r = nombre(q.reps), l = (x.lignes || []).filter(function (m) { return m.iSerie === j; })[0];
+      if (c === null || !(c > 0) || r === null) return;
+      // Sous une charge nouvelle, qui reste à celle d'avant doit les reps d'avant (`ligneDemandeeA`), pas celles du bas de la zone.
+      var demande = l && l.type === 'travail' && Moteur().monteeDe(x.consigne) !== null ? Moteur().ligneDemandeeA(x.consigne, c) : l;
+      var ratee = serieRatee(q, demande ? nombre(demande.vise) : null, P);
+      if (r >= 1 && !ratee) reussies.push(c);
+      if (T.estRecul(q) === T.estRecul(series[i])) { avant = c; avantRatee = ratee; }
+    });
+    return avantRatee && Math.abs(avant - Ch) <= 1e-9 ? reussies.filter(function (c) { return c < Ch - 1e-9; }) : reussies;
   }
 
   // Où la réaction au raté n'a pas la parole (entretien, semaine allégée, correction d'une séance passée) ; chez un débutant, `RATE_DEBUTANT` : sauf sur une série ratée de loin. UNE lecture : la réaction elle-même, et la phrase « à fond » (§9.14 ter), qui parle à sa place.
@@ -9138,7 +9153,8 @@
   // Une série sous la zone à la charge nouvelle (`Moteur.monteeDe`), quand la réaction garde cette charge : la suite vise le bas de la zone, jamais les reps ratées.
   function sousLaMontee(x, r) {
     var m = x.consigne ? Moteur().monteeDe(x.consigne) : null, z = m === null ? null : Moteur().zoneParCle(x.consigne.zone);
-    return !!z && nombre(r.charge.kg) === m.vers && r.faites < z.bas;
+    // La grosse série ratée recale les séries plus légères : elle n'annonce aucune fourchette pour une série lourde de plus.
+    return !!z && r.role === 'travail' && nombre(r.charge.kg) === m.vers && r.faites < z.bas;
   }
   // I327 (27/12/2026, specs/deltas/2026-12-27-charge-nouvelle-des-la-premiere-serie.md) — LA CHARGE NOUVELLE : sur toutes les séries (jamais avec une ligne haute), plus lourde que celle où l'on revient, jamais sous
   // le bas de la zone ; le retour attend une seconde série ratée seulement en « Me pousser », et jamais pour une population protégée.
@@ -9287,7 +9303,8 @@
             erreurs.push('I57' + nom + 'un test par la réserve avec ' + ev.reserve + ' en réserve pour ' + (ev.viseeTable !== undefined ? ev.viseeTable : ev.visee) + ' visées (table)');
           }
           // 17/12/2026 (Q22) — un débutant en Force qui a gardé 2 reps passe toute sa ligne au cran : la montée remplace le test (`parSeance`).
-          if (x.consigne.etat !== 'test_propose' && Moteur().monteeDe(x.consigne) === null && !(x.consigne.fondement || {}).parSeance) erreurs.push('I57' + nom + 'un test par la réserve dans l’état « ' + x.consigne.etat + ' »');
+          // 27/12/2026 — une consigne allégée (décharge, repli, une série de moins) a perdu sa charge nouvelle : ce n'est pas un test oublié.
+          if (x.consigne.etat !== 'test_propose' && !x.consigne.allegee && !x.consigne.repli && !x.consigne.alleger && Moteur().monteeDe(x.consigne) === null && !(x.consigne.fondement || {}).parSeance) erreurs.push('I57' + nom + 'un test par la réserve dans l’état « ' + x.consigne.etat + ' »');
         } else if (ev.effet === 'garde') {
           if (!(ev.reserve < ev.visee)) erreurs.push('I58' + nom + 'une montée retenue avec ' + ev.reserve + ' en réserve pour ' + ev.visee + ' visées');
           if (Moteur().ligneQuiEssaie(x.consigne) !== null) erreurs.push('I58' + nom + 'une montée ouverte malgré une réserve sous la visée');
@@ -10445,12 +10462,11 @@
         }
         if (entree.silence || (entree.cas !== 'Z1' && entree.cas !== 'Z2')) { erreurs.push('I237' + nom + 'un 0 rep à ' + ch + ' kg (série ' + j + ') sans réaction Z1 ou Z2'); return; }
         // C : le plus léger zéro de la séance jusqu'à cette série ; les séries réussies du jour jusque-là.
-        var Cmin = ch, reussies = [];
+        var Cmin = ch, reussies = reussiesAvantLeZero(x, series, j);
         series.forEach(function (q, m) {
           if (m > j || !S.partEnBase(q) || T.typeDe(q) === 'echauffement' || T.estHorsCalcul(q)) return;
-          var cq = nombre(q.charge_kg), rq = nombre(q.reps);
+          var cq = nombre(q.charge_kg);
           if (T.estZeroDeTravail(q) && !T.estRecul(q) && cq < Cmin) Cmin = cq;   // R1 : la plus légère charge de TRAVAIL restée à 0 (un recul n'y entre pas, `zeroPartiel`)
-          if (rq !== null && rq >= 1 && cq !== null && cq > 0) reussies.push(cq);
         });
         var incident = reussies.some(function (v) { return v >= Cmin - 1e-9; });
         if (incident && entree.cas !== 'Z2') erreurs.push('I158' + nom + 'une série réussie du jour à ' + Cmin + ' kg ou au-dessus : un incident, Z2 sans bouton (pas Z1)');

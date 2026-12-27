@@ -170,6 +170,11 @@ describe('W, F, D, le minuteur et la note', () => {
     expect(s[0].fin_local).toBe('2023-01-05T19:05');
     expect(s[0].exercices[0].series.map((x) => x.charge_kg)).toEqual([45.4, 50]);
   });
+  test('⚠️ la distance se lit avec l’unité de sa ligne ; sans unité, ou avec une autre, jamais devinée', () => {
+    const t = 'Date,Workout Name,Exercise Name,Set Order,Weight,Weight Unit,Reps,RPE,Distance,Distance Unit,Seconds,Notes,Workout Notes,Workout Duration\n' +
+      [['5', 'km'], ['3.1', 'mi'], ['400', 'm'], ['5', ''], ['5', 'yd'], ['0', 'km']].map((d, i) => '2023-01-05 18:00:00,A,Running,' + (i + 1) + ',0,kg,0,,' + d[0] + ',' + d[1] + ',1500,,,1h').join('\n');
+    expect(I.lireStrong(t)[0].exercices[0].series.map((x) => [x.distance_m, x.duree_s])).toEqual([[5000, 1500], [4989, 1500], [400, 1500], [null, 1500], [null, 1500], [null, 1500]]);
+  });
 });
 
 describe('ce qui n’est jamais deviné', () => {

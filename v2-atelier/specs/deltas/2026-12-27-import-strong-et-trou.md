@@ -20,6 +20,7 @@ Avant : un seul échauffement dans une année de séances faisait refuser le fic
 
 - Une lettre ne porte pas de numéro : seul un numéro qui retombe dit que le même exercice recommence, et il emporte les échauffements notés juste avant.
 - Un export qui écrit l'unité sur chaque ligne (`Weight Unit`) ne la demande plus ; `Workout Duration` donne l'heure de fin.
+- La distance de l'ancien format se lit quand sa ligne porte l'unité (`Distance Unit` : km, mi, m). Sans unité, ou avec une autre, elle reste de côté : jamais devinée. Un import ne se refait pas, des kilomètres laissés là seraient perdus.
 - Sources : lecteurs publics d'exports Strong (`D` est la moins documentée : deux projets la lisent comme une série dégressive). À confirmer sur un vrai fichier.
 
 ## Le trou

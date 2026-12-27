@@ -379,10 +379,11 @@
   //     (`MINUTEUR_STRONG`, `NOTE_STRONG`) : type inconnu, comme un `set_type` inconnu chez Hevy → le fichier est refusé EN ENTIER,
   //     avec la valeur nommée (`typeInconnu`) ;
   //   · l'unité du poids de l'ancien format : demandée (`uniteRequise`), sauf si la ligne la porte (`Weight Unit`) ;
-  //   · la distance de l'ancien format (sans unité) : non importée, la série l'est ;
+  //   · la distance de l'ancien format : lue si la ligne porte son unité (`Distance Unit` : km, mi, m) ; sinon non importée, la série l'est ;
   //   · un nom d'exercice : à rattacher, comme Hevy.
   var COLONNES_STRONG = ['Date', 'Workout Name', 'Exercise Name', 'Set Order'];
   // 27/12/2026 (delta `2026-12-27-import-strong-et-trou.md`) — la lettre remplace le numéro de la série.
+  var METRES_STRONG = { km: 1000, mi: MILE_EN_METRES, m: 1 };
   var TYPES_STRONG = { W: 'echauffement', F: 'echec', D: 'degressive' };
   // Deux lignes ne sont pas des séries : le minuteur, laissé de côté, et une note posée sur l'exercice, gardée comme la sienne.
   var MINUTEUR_STRONG = 'Rest Timer', NOTE_STRONG = 'Note';
@@ -496,14 +497,16 @@
       var reps = vide(x.Reps);
       reps = reps === null ? null : nombreLu(reps);
       if (reps !== null && Math.floor(reps) !== reps) throw erreurExport('répétitions illisibles : ' + x.Reps);
-      var dist = nouveau ? vide(x['Distance (meters)']) : null;   // ancien : sans unité, jamais devinée
+      // Ancien format : la distance porte son unité sur la ligne (`Distance Unit`) ; sans elle, ou une autre, elle n'est jamais devinée.
+      var dist = vide(nouveau ? x['Distance (meters)'] : x.Distance), metresParUnite = nouveau ? 1 : METRES_STRONG[String(vide(x['Distance Unit']) || '').toLowerCase()];
+      var metres = dist !== null && metresParUnite ? nombreLu(dist) * metresParUnite : 0;
       var dur = vide(x.Seconds), rpe = vide(x.RPE);
       exo.series.push({
         type_serie: lettre ? TYPES_STRONG[ordre] : 'travail',
         charge_kg: kg ? nombre(kg) : null,   // 0 = sans charge, comme un poids vide chez Hevy
         reps: reps ? reps : null,
         duree_s: dur && nombreLu(dur) > 0 ? Math.trunc(nombreLu(dur)) : null,
-        distance_m: dist && nombreLu(dist) > 0 ? nombre(dist) : null,
+        distance_m: metres > 0 ? (nouveau ? nombre(dist) : Math.round(metres)) : null,
         rpe: rpe && nombreLu(rpe) > 0 ? nombre(rpe) : null
       });
     });

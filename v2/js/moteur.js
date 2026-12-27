@@ -3461,7 +3461,8 @@
         ligne = ligneDe(P, cible(Math.min(niv, zone.haut)));
         plus = null;
       }
-      var pf = plancherActif && zone !== null && ETATS_DU_PLANCHER[etat] === true && ligne && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)
+      // Le plancher tient une charge de travail : une charge qu'on essaie encore (`monte`) garde sa visée, le bas de la zone.
+      var pf = plancherActif && !(plus && plus.monte) && zone !== null && ETATS_DU_PLANCHER[etat] === true && ligne && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)
         ? plancherDeFin(A, zone.haut) : null;
       if (pf !== null) {
         // Écart B (25/11/2026) : le test ne saute qu'en FRANC (le prix accepté de la règle). En Normal et en Prudent, `rendre` ne retire AUCUN test : la ligne et la phrase changent, le test d'un
@@ -4992,6 +4993,7 @@
           for (var j4 = i + 1; j4 < n; j4++) {
             if (!plan[j4].figee && nombre(plan[j4].prise) === null && memeCharge(nombre(plan[j4].charge), gardee.vers)) plan[j4] = ligneDePlan(gardee.de, gardee.niveau, null, 'retour');
           }
+          legerDit = true;
           continue;
         }
         if (!legerDit && !derniere) {

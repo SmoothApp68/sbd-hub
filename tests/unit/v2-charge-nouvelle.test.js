@@ -72,7 +72,7 @@ describe('dans la séance', () => {
   function enSeance(faites, reglage, autres, passe, minutes) {
     const o = autres || {}, c = calcul(passe || MONTEE, reglage, o);
     let q = 0; const id = () => 's' + (++q);
-    const se = S.ajouterExercice(S.creer({ id: 'J', userId: 'u', idSerie: id }), 'x', id, { series: 4 });
+    const se = S.ajouterExercice(S.creer({ id: 'J', userId: 'u', idSerie: id }), 'x', id, { series: Math.max(4, faites.length + 1) });
     faites.forEach(([kg, reps, ressenti], i) => Object.assign(se.exercices[0].series[i], { charge_kg: kg, reps, ressenti: ressenti || null, validee_a: new Date(Date.parse(jour(3)) + (10 + (minutes || 4) * i) * 60000).toISOString() }));
     const e = { seance: { id: 'J', debut: jour(3), edition: false, exercices: se.exercices, gestes: [] }, consignes: { x: c }, paris: [], suites: {}, reglage, objectif: 'muscle', debutant: !!o.debutant,
       plus65: false, catalogue: { x: { nom: 'X', equipement: 'barre', mesure: 'charge_reps', pas: 2.5, muscles_primaires: ['pectoraux'], muscles_secondaires: [], muscles_stabilisateurs: [] } } };
@@ -104,6 +104,10 @@ describe('dans la séance', () => {
     expect(enSeance.plan.exercices[0].rate.boutons.map((l) => l.cle)).toEqual(['repos']);
     expect(enSeance([[82.5, 9], [82.5, 8], [82.5, 8]], 'normal', {}, null, 0.5)).toBe(80);
   });
+  test('⚠️ revenue d’elle-même à la charge d’avant, puis plus bas : « plus léger que prévu » ne sort pas après coup', () => {
+    enSeance([[82.5, 9], [82.5, 7], [80, 8], [75, 10]], 'normal');   // `enSeance` vérifie le plan (I41)
+    expect((enSeance.plan.exercices[0].message || {}).type).not.toBe('plus_leger');
+  });
   test('I327 voit une charge nouvelle mal posée', () => {
     enSeance([], 'normal');
     const { plan, entrees } = enSeance, k = plan.exercices[0].consigne, vu = (change) => {
@@ -129,6 +133,12 @@ describe('la séance d’après : la première série décide', () => {
     expect(apres([[82.5, 7], [80, 10], [80, 10]], r)[0]).toBe(80);
     expect(apres(a(82.5, 7, 7, 7), r)).toEqual([80, 12, null]);
     expect(apres(a(82.5, 0, 0, 0), r)[0]).toBe(80);
+  });
+  test('⚠️ la dernière série très en dessous ne baisse pas la visée : refaire ce que le coach demande ne fait jamais échouer la montée', () => {
+    ['normal', 'franc'].forEach((r) => {
+      expect(apres(a(82.5, 9, 8, 6), r)).toEqual([82.5, 9, null]);
+      expect(apres(a(82.5, 9, 8, 8, 6), r)).toEqual([82.5, 9, null]);
+    });
   });
   test('tenue partout : la charge est installée, une rep de plus', () => {
     expect(apres(a(82.5, 9, 9, 9), 'normal')).toEqual([82.5, 10, null]);

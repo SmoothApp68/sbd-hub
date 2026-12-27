@@ -1449,8 +1449,8 @@
     souvenir: 'Je m’en souviendrai pour tes prochains imports.'
   };
 
-  // Le titre de la feuille de rattachement : « « Good Morning (Barre) » chez Hevy, c'est… ».
-  function titreRattacher(nom) { return '« ' + nom + ' » chez Hevy, c’est…'; }
+  // Le titre de la feuille de rattachement : « « Good Morning (Barre) » chez Hevy, c'est… ». `strong` : le fichier vient de Strong.
+  function titreRattacher(nom, strong) { return '« ' + nom + ' » chez ' + (strong ? 'Strong' : 'Hevy') + ', c’est…'; }
   // 126 (ECRAN-SAISIE §7 quindecies.11) — la recherche n'est plus pré-remplie avec le nom Hevy : le champ s'ouvre vide,
   // et « Les plus proches » (`Routines.plusProches`) disent pourquoi.
 

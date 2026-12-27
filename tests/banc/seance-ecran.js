@@ -23412,14 +23412,14 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       slugs: ['developpe_couche_haltere'] }, { charge_kg: 20, reps: 5 });
     await aller('/profil/reglages');
     const ligneImport = await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
-      .filter((l) => /Importer depuis Hevy/.test(l.textContent)).length);
-    const sections = await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-sect'))
+      .filter((l) => /Importer mes séances de Hevy/.test(l.textContent)).length);
+    const sections = await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-gr[data-groupe="Mes données"] .p-lib'))
       .map((x) => x.textContent.trim()));
-    ok('[E69] Profil : la ligne « Importer depuis Hevy », dans « MES DONNÉES », (Réglages, depuis le 20/12 : « Mes exercices » n’y est plus)',
-      ligneImport === 1 && sections.indexOf('MES DONNÉES') >= 0,
+    ok('[E69] Réglages : « Importer mes séances de Hevy ou Strong » dans le groupe « Mes données », sur la première page (27/12)',
+      ligneImport === 1 && sections.length === 2 && /^Importer mes séances de Hevy/.test(sections[0]) && /^Exporter/.test(sections[1]),
       nbE({ ligneImport, sections }));
     await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
-      .filter((l) => /Importer depuis Hevy/.test(l.textContent))[0].click());
+      .filter((l) => /Importer mes séances de Hevy/.test(l.textContent))[0].click());
     await attendre(800);
     ok('[E69] l’écran à deux choix, sous « /profil/import »',
       (await visible())[0] === 'vue-import' && page.url().endsWith('/profil/import') &&

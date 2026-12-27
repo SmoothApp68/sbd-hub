@@ -2658,63 +2658,29 @@
     };
   }
 
-  // §9.15.2 (49-U10) — LA MÉMOIRE DES « NON MERCI », en fonctions pures : l'app
-  // la garde sur l'appareil (`localStorage`, `th-v2-refus-chauffes`), jamais en
-  // base. `memoire` : `{ [slug]: { n, seance } }` — `n` les refus d'affilée,
-  // un par séance au plus ; `seance` celle du dernier. Rend toujours un objet
-  // NEUF : l'app s'en sert comme clé de son mémo.
-  // 26/12/2026 — les chauffes n'y écrivent plus (leurs refus sont dans les gestes des séances) ; un silence de 4 semaines promis avant y va à son terme
-  // (`Moteur.chauffesEnSilence`). La mobilité (clé `MOBILITE_REFUS_CLE`) : la MÊME mémoire, au seuil de 3 (02/12/2026, Q13, `Moteur.seuilDeSilence`).
-  function silenceExpire(x, maintenant, slug) {
-    var seuil = Moteur().seuilDeSilence(slug);
-    return !!x && Number(x.n) >= seuil && !Moteur().chauffesEnSilence(x, maintenant, seuil);
+  // 26/12/2026 — ce refus fait-il l'habitude (le 4e d'affilée) ? `h` : `{ etat, marques, neutre }`, lus par le plan AVANT le geste. Un jour neutre ne compte pas ; déjà
+  // d'habitude : rien à redire. UNE règle, pour les chauffes et pour la mobilité. Pure.
+  function faitLHabitude(h) {
+    return !!h && !h.neutre && h.etat !== 'jamais' && Moteur().habitudeDesGestes(h.marques.concat(['-'])) === 'jamais';
   }
-
-  function refuserChauffes(memoire, slug, seanceId, quand) {
-    var r = Object.assign({}, memoire || {});
-    var x = r[slug] || { n: 0, seance: null };
-    // Un silence échu : le compte repart de zéro (la proposition est revenue, ce refus est le premier).
-    if (silenceExpire(x, quand, slug)) x = { n: 0, seance: null };
-    // `avant` : l'état d'avant ce refus, pour que « Annuler » (237-bis) le retire vraiment.
-    r[slug] = x.seance === seanceId ? x : { n: (Number(x.n) || 0) + 1, seance: seanceId, quand: quand === undefined ? null : quand,
-                                            avant: { n: Number(x.n) || 0, seance: x.seance === undefined ? null : x.seance, quand: x.quand === undefined ? null : x.quand } };
-    return r;
-  }
-
-  // 26/12/2026 — ce refus de chauffe fait-il l'habitude ? `x` : le plan de l'exercice AVANT le geste. Une ligne de la routine ou de la personne n'en est pas un ; un
-  // jour neutre ne compte pas ; déjà d'habitude : rien à redire. Pure.
+  // Un refus de chauffe : une ligne de la routine ou de la personne n'en est pas un. `x` : le plan de l'exercice.
   function refusQuiFaitLHabitude(x, geste) {
-    var h = x && x.habitudeChauffes, M = Moteur();
-    if (!h || h.neutre || h.etat === 'jamais' || geste.geste === 'chauffe_retiree' && geste.de !== 'coach') return false;
-    return M.habitudeDesGestes(h.marques.concat(['-'])) === 'jamais';
+    return !(geste.geste === 'chauffe_retiree' && geste.de !== 'coach') && faitLHabitude(x && x.habitudeChauffes);
+  }
+  // « Non merci » à la mobilité. `gestes` : ceux de la séance ; l'autre bloc déjà ajouté aujourd'hui : c'est un oui.
+  function refusDeMobiliteQuiFaitLHabitude(mobilite, gestes) {
+    return !Seance().marqueDeLaMobilite(gestes) && faitLHabitude(mobilite && mobilite.habitude);
   }
 
-  // 237-bis — ce refus vient-il de mettre l'exercice en silence ? (la phrase se dit à CE geste, une fois). Pure.
-  function miseEnSilence(avant, apres, slug, maintenant) {
-    var seuil = Moteur().seuilDeSilence(slug);
-    var a = (avant || {})[slug], b = (apres || {})[slug];
-    return !!b && Moteur().chauffesEnSilence(b, maintenant, seuil) && !(a && Moteur().chauffesEnSilence(a, maintenant, seuil));
-  }
-
-  // 237-bis — « Annuler » la mise en silence : retire ce dernier refus (celui de CETTE séance). Sans refus de cette séance : inchangé.
-  function annulerRefusChauffes(memoire, slug, seanceId) {
-    var r = Object.assign({}, memoire || {}), x = r[slug];
-    if (!x || x.seance !== seanceId) return r;
-    var a = x.avant;
-    if (a && Number(a.n) > 0) r[slug] = { n: Number(a.n), seance: a.seance, quand: a.quand };
-    else delete r[slug];
-    return r;
-  }
-
-  // « Ajouter » : le compte repart de zéro.
-  function accepterChauffes(memoire, slug) {
+  // L'ANCIENNE MÉMOIRE DES « NON MERCI » (`localStorage`, `{ [slug]: { n, seance, quand } }`), d'avant le 26/12/2026 : les silences de 4 semaines promis alors vont à
+  // leur terme, plus rien ne s'y ajoute (les refus sont dans les gestes des séances). Lever celui d'un exercice, ou de la mobilité (« Zones raides ») : un objet NEUF.
+  function sansAncienSilence(memoire, slug) {
     var r = Object.assign({}, memoire || {});
     delete r[slug];
     return r;
   }
 
-  // L'entrée du plan : `{ [slug]: true }` — refusée dans CETTE séance, ou en silence (chauffes : 2 refus depuis moins de 4
-  // semaines ; mobilité : 3 refus depuis moins de 4 semaines).
+  // L'entrée du plan : `{ [slug]: true }`, en silence (ou refusé dans CETTE séance, commencée avant la mise à jour).
   function refusChauffesDe(memoire, seanceId, maintenant) {
     var sortie = {};
     Object.keys(memoire || {}).forEach(function (slug) {
@@ -2763,8 +2729,8 @@
   //     séries de travail de l'exercice sont faites : le constat en a besoin ;
   //   · `catalogue` — `{ [slug]: { equipement, muscles_primaires } }`, les
   //     exercices de la séance lus au catalogue (§9.15, 49-U10) ;
-  //   · `refusChauffes` — `{ [slug]: true }` : la proposition de chauffes est
-  //     retirée (« Non merci » dans la séance, ou trois refus d'affilée) ;
+  //   · `refusChauffes` — `{ [slug]: true }` : un silence d'avant le 26/12/2026, encore en cours ;
+  //   · `marquesChauffes`, `marquesMobilite` — ce que les séances d'avant en ont dit (deux faits) ;
   //   · `phase` — la phase GELÉE de la séance (MOTEUR §9.16, 49-U11), lue dans
   //     le profil par l'app quand la consigne se fige ; vide = `maintien` ;
   //   · `objectif` — l'objectif GELÉ de la séance (MOTEUR §9.16, 60-2b, I40), lu
@@ -2800,14 +2766,20 @@
 
   // ── 194-1 (MOTEUR §9.31) — LA MOBILITÉ EN FIN DE SÉANCE, dans le plan ─────────────────────────────────────────────────
   // Facultative, jamais imposée : rien n'est écrit dans la séance sans le geste « Ajouter » (`Seance.insererMobilite`). Le plan se tait
-  // en Édition, en « Juste un carnet », après trois « Non merci » de suite (la mémoire des chauffes, la clé `Moteur.MOBILITE_REFUS_CLE`)
+  // en Édition, en « Juste un carnet », après « Non merci » aujourd'hui, après quatre d'affilée (`Moteur.habitudeDesGestes`, 26/12/2026)
   // et quand « J'ai peu de temps » est accepté (`entrees.raccourci` : le bloc part d'abord, avant toute série).
-  function mobiliteDuPlan(e, seance, exos, intentionProfil) {
+  // Se tait-elle dans cette séance ? (le plan et I98 lisent la même réponse)
+  function mobiliteSeTait(e, seance) {
+    var jour = Seance().marqueDeLaMobilite(seance && seance.gestes);
+    return !!(jour && jour.refusee) || Moteur().habitudeDesGestes(e.marquesMobilite) === 'jamais' || !!(e.refusChauffes || {})[Moteur().MOBILITE_REFUS_CLE];
+  }
+  // `neutre` : un jour qui ne dit rien d'une habitude (semaine allégée, jour de mesure ; écourté ou de reprise : `Seance.jourHorsHabitude`).
+  function mobiliteDuPlan(e, seance, exos, intentionProfil, neutre) {
     var M = Moteur();
     var zones = M.zonesRaidesConnues(e.zonesRaides);
     if (!zones || !zones.length || seance.edition || intentionProfil === 'entretien') return null;
     if (e.raccourci) return { retiree: 'peu_de_temps', avant: null, fin: null };
-    if ((e.refusChauffes || {})[M.MOBILITE_REFUS_CLE]) {
+    if (mobiliteSeTait(e, seance)) {
       // 02/12/2026 (Q13, I98) — le silence se DIT une fois, au geste (`chauffes_silence` sur la clé de la mobilité), avec « Annuler » : la même mécanique que les chauffes.
       var sil = silenceChauffesDe(seance.gestes, M.MOBILITE_REFUS_CLE, null, { lignes: [] }, M.phraseDuSilenceDeLaMobilite());
       return sil ? { retiree: 'silence', avant: null, fin: null, silence: sil } : null;
@@ -2822,7 +2794,8 @@
     var fin = b.fin && !(dernier && M.exerciceDeMobilite(dernier) && slugs.length > 0) ? b.fin : null;
     var avant = b.avant && !(premier && M.exerciceDeMobilite(premier)) ? b.avant : null;
     if (!fin && !avant) return null;
-    var out = { retiree: null, avant: null, fin: null };
+    var marques = e.marquesMobilite || [];
+    var out = { retiree: null, avant: null, fin: null, habitude: { etat: M.habitudeDesGestes(marques), marques: marques, neutre: neutre === true || Seance().jourHorsHabitude(seance.gestes) } };
     if (avant) out.avant = Object.assign({}, avant, { titre: 'Préparation \u00b7 ' + Math.round(avant.minutes) + ' min',
       sousTitre: avant.accord + (/^Tes /.test(avant.accord) ? ' servent' : ' sert') + ' ton ' + avant.sert + ' aujourd\u2019hui \u00b7 en mouvement, jamais tenu',
       pourquoi: M.MOBILITE_POURQUOI_AVANT });
@@ -3077,7 +3050,7 @@
       // §9.22 (53-2) — les exercices d'un bloc en cours ce jour-là (I39).
       programme: { enBloc: enBlocDuJour(e, seance) },
       // 194-1 (MOTEUR §9.31) — la mobilité : le bloc d'avant et celui de fin, ou `null` ; le plan le décide, l'écran le dessine.
-      mobilite: mobiliteDuPlan(e, seance, exos, intentionProfil),
+      mobilite: mobiliteDuPlan(e, seance, exos, intentionProfil, !!esc.allegee || !!jourDeTest),
       // 197 (MOTEUR §9.36) — la puissance des 65 ans et plus : un exercice et sa phrase, ou `null`.
       puissance: puissanceDuPlan(e, seance, exos, intentionProfil),
       // 225 (MOTEUR §9.40) — la veille d'une activité dure : une proposition (« … en Mix aujourd'hui » / « Comme prévu »), ou `null`.
@@ -10837,7 +10810,7 @@
       if (mob.avant || mob.fin) erreurs.push('I98 — un bloc de mobilité dans le silence');
       return;
     }
-    if ((e.refusChauffes || {})[M.MOBILITE_REFUS_CLE]) erreurs.push('I98 — un bloc de mobilité pendant le silence des « Non merci »');
+    if (mobiliteSeTait(e, e.seance)) erreurs.push('I98 — un bloc de mobilité pendant le silence des « Non merci »');
     if (mob.retiree) {
       if (!e.raccourci) erreurs.push('I97 — un bloc retiré sans « J\u2019ai peu de temps »');
       if (mob.avant || mob.fin) erreurs.push('I97 — un bloc de mobilité dans une séance raccourcie');
@@ -11911,11 +11884,11 @@
     reposEstConseille: reposEstConseille,
     get REPOS_ENTRE_CHAUFFES() { return Moteur().REPOS_ENTRE_CHAUFFES; },
     get REPOS_APRES_CHAUFFES() { return Moteur().REPOS_APRES_CHAUFFES; },
-    refuserChauffes: refuserChauffes, refusQuiFaitLHabitude: refusQuiFaitLHabitude, chauffesDuRemplacant: chauffesDuRemplacant,
-    accepterChauffes: accepterChauffes,
+    refusDeMobiliteQuiFaitLHabitude: refusDeMobiliteQuiFaitLHabitude, refusQuiFaitLHabitude: refusQuiFaitLHabitude, chauffesDuRemplacant: chauffesDuRemplacant,
+    sansAncienSilence: sansAncienSilence,
     gestesDuCoach: gestesDuCoach, PREFIXES_DE_REACTION: PREFIXES_DE_REACTION, GESTES_LUS_A_PART: GESTES_LUS_A_PART,
     veilleDuJour: veilleDuJour, noterVeilleDuJour: noterVeilleDuJour, veilleLegereDesGestes: veilleLegereDesGestes, retenteDe: retenteDe, causesTues: causesTues,
-    refusChauffesDe: refusChauffesDe, miseEnSilence: miseEnSilence, annulerRefusChauffes: annulerRefusChauffes,
+    refusChauffesDe: refusChauffesDe,
     SERIES_DEPART_PROGRESSER: SERIES_DEPART_PROGRESSER,
     SERIES_DEPART_ENTRETIEN: SERIES_DEPART_ENTRETIEN,
     // Le dernier plan calculé par l'app, et ses entrées : le banc le lit pour

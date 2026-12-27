@@ -2642,12 +2642,15 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .ap-habituel-t{margin:0;font-size:14px;color:var(--texte)}
 .ap-habituel-d{margin:2px 0 0;font-size:13px;color:var(--texte-2)}
 .ap-habituel-geste{min-height:44px;margin-top:6px;padding:0 12px;border:0;border-radius:var(--r-bouton);background:var(--panneau);color:var(--texte);font:600 13px var(--pile);cursor:pointer}
-/* 60-4 (ECRAN-PROFIL §4 bis) — « Exercices écartés » : une ligne par exercice, « Reprendre » à droite. */
-.ecartes-liste{margin:0 0 var(--e2)}
-.ecarte-ligne{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);
-  padding:10px 2px;border-bottom:1px solid var(--trait);font-size:14px}
-.ecarte-nom{flex:1;min-width:0;overflow-wrap:anywhere}
-.ecarte-reprendre{flex:none}
+/* « Ce que le coach a retenu » (Profil, Mon coach) : une ligne par chose retenue, son geste à droite. */
+.retenu-aide{font-size:16px;line-height:1.45;color:var(--texte-2);margin:0 0 var(--e2)}
+#profil-corps h3.p-sect{margin:0}
+.retenu-ligne{display:flex;align-items:center;gap:var(--e2);min-height:64px;padding:10px 0 10px var(--e3);border-top:1px solid var(--trait)}
+.retenu-ligne:first-child{border-top:0}
+.retenu-texte{flex:1;min-width:0;font-size:16px;line-height:1.3;color:var(--texte);overflow-wrap:anywhere}
+.retenu-texte small{display:block;font-size:15px;line-height:1.35;color:var(--texte-2);margin-top:2px}
+.retenu-ligne.efface .retenu-texte{color:var(--texte-3)}
+.retenu-geste{flex:none;min-height:48px;padding:0 14px;border:0;background:none;color:var(--texte-2);font:600 15px var(--pile);cursor:pointer}
 
 /* ── MOTEUR §9.23 (55-1) — LE MOIS ET SES RECORDS (maquette « L'onglet »,
    « Le mois »). Descriptif : le mois affiché en couleur du coach, les autres

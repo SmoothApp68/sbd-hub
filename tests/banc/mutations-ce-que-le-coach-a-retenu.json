@@ -1,0 +1,5 @@
+[
+ { "nom": "la-carte-revient-toujours", "fichier": "v2/js/equilibres.js", "ancien": "    if (estArretee(rep, e)) return true;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-equilibres.test.js"] },
+ { "nom": "effacer-la-chauffe-ne-fait-rien", "fichier": "v2/js/faits.js", "ancien": "if (q.sens === '=' && !faite || efface(g, q.place)) return;", "nouveau": "if (q.sens === '=' && !faite) return;", "banc": "aucun", "unitaires": ["tests/unit/v2-ce-que-le-coach-a-retenu.test.js"] },
+ { "nom": "effacer-la-mobilite-ne-fait-rien", "fichier": "v2/js/faits.js", "ancien": " && !(x.quand <= oubli);", "nouveau": ";", "banc": "aucun", "unitaires": ["tests/unit/v2-ce-que-le-coach-a-retenu.test.js", "tests/unit/v2-mobilite.test.js"] }
+]

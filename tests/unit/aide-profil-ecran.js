@@ -80,7 +80,7 @@ function profilEcran(profil, options) {
     // 108 — « Ma salle » (MOTEUR §10 bis) : la feuille qu'ouvre la ligne.
     cartesARetourner: () => null,   // la vraie est jouée dans v2-insolites-ecrans
     // 26/12/2026 — les pages « Mon coach » et « Mon programme » (`options.page`), et la feuille d'un réglage du coach (relevée dans `feuilles`).
-    pageDuProfil: () => opt.page || null, ouvrirPageDuProfil: (nom) => { pages.push(nom); }, ouvrirACompleter: () => {},
+    Retenu: { TITRE: 'Ce que le coach a retenu' }, pageDuProfil: () => opt.page || null, ouvrirPageDuProfil: (nom) => { pages.push(nom); }, ouvrirACompleter: () => {},
     feuilleProfil: null, ouvrirFeuilleProfil: () => { ctx.feuilleProfil({}); }, fermerVoile: () => {},
     ouvrirSalleProfil: () => { sallesOuvertes.push(true); },
     // 193-4 — « Semaine de mesure » : la ligne n'existe que s'il y a quelque chose à dire (aucune ici).

@@ -355,17 +355,16 @@ describe('17/12/2026 — la marche de plus du débutant (8 semaines, stagnation 
     expect(suivante).not.toBe(f);
     expect(avec({ jour: '2026-12-02', reponses: { [f]: { presse_epaules_assis_machine: 'garder' } } }).length).toBe(1);
   });
-  test('DISCRIMINANT — après 3 « Plus tard » sur le même exercice la carte se tait ; 2 : elle revient', () => {
-    const f1 = G.fenetreDuDebutant('2026-08-12'), f2 = G.fenetreDuDebutant('2026-09-09'), f3 = G.fenetreDuDebutant('2026-10-07');
-    const f4 = G.fenetreDuDebutant('2026-11-04');
-    expect(new Set([f1, f2, f3, f4]).size).toBe(4);
-    const deux = { [f1]: { presse_epaules_assis_machine: 'garder' }, [f2]: { presse_epaules_assis_machine: 'garder' } };
-    expect(avec({ reponses: deux }).length).toBe(1);
-    expect(avec({ reponses: Object.assign({}, deux, { [f3]: { presse_epaules_assis_machine: 'garder' } }) })).toEqual([]);
-    // un autre exercice reste proposé ; un « Essayer » n'est pas un refus
-    const trois = Object.assign({}, deux, { [f3]: { presse_epaules_assis_machine: 'garder' } });
-    expect(avec({ routines: [routine(['presse_epaules_assis_machine', 'row_machine'])], reponses: trois, faits: { presse_epaules_assis_machine: fait(8), row_machine: fait(8) } })).toEqual([]);
-    expect(avec({ reponses: { [f1]: { presse_epaules_assis_machine: 'garder' }, [f2]: { presse_epaules_assis_machine: 'changer' }, [f3]: { presse_epaules_assis_machine: 'garder' } } }).length).toBe(1);
+  test('DISCRIMINANT — après 4 « Plus tard » sur le même exercice le coach ne propose plus de le changer ; 3 : il revient ; un « Changer » laisse la question ouverte', () => {
+    const P = 'presse_epaules_assis_machine', jours = ['2026-08-12', '2026-09-09', '2026-10-07', '2026-07-15'];
+    const dits = (...r) => r.reduce((m, x, i) => Object.assign(m, { [G.fenetreDuDebutant(jours[i])]: { [P]: x } }), {});
+    expect(Object.keys(dits(1, 1, 1, 1)).length).toBe(4);
+    expect(avec({ reponses: dits('garder', 'garder', 'garder') }).length).toBe(1);
+    expect(avec({ reponses: dits('garder', 'garder', 'garder', 'garder') })).toEqual([]);
+    expect(avec({ reponses: dits('garder', 'garder', 'garder', 'changer') }).length).toBe(1);
+    // Demandé en début de bloc, au point des 8 semaines ou au débutant : la même question, un seul compte.
+    const partout = { b1: { [P]: 'garder' }, 'point:2026-09-01': { [P]: 'garder' }, 'debutant-1': { [P]: 'garder' }, b2: { [P]: 'garder', tractions: 'garder' } };
+    expect(G.changementsArretes(partout)).toEqual([P]);
   });
   // 25/12/2026 (delta programme-de-ceux-qui-s-entrainent) — la limite compte ce qui a déjà été répondu.
   test('DISCRIMINANT — deux marches au plus d’une fenêtre à la suivante : deux « Essayer » la veille du changement de fenêtre ne s’ouvrent pas sur deux autres', () => {

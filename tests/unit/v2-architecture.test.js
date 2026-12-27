@@ -1073,9 +1073,9 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['remplacantsDesEntrees', 'remplacantDeLaFiche', 'frereAuxHalteres'], 'generateur.js': ['proposableDOffice', 'rangDuRemplacant', 'departDeCalisthenie', 'marcheDeLaPersonne'], 'ou-ca-lache.js': ['echange'] },
     raison: 'une seule règle pour tous les endroits où le coach choisit un exercice ; aucune liste d’exercices par type de personne ailleurs.' },
   { notion: 'ce que la personne fait d’habitude (4 gestes clairs d’affilée)', pr: 'correctif 26/12/2026',
-    module: 'moteur.js', fonction: 'habitudeDesGestes', lecteurs: ['plan.js'],
-    parAilleurs: { 'plan.js': ['materielDe', 'refusQuiFaitLHabitude'] },
-    raison: 'un seul compte pour les chauffes et pour les sujets suivants (mobilité, cartes refusées) : chacun apporte ses marques.' },
+    module: 'moteur.js', fonction: 'habitudeDesGestes', lecteurs: ['plan.js', 'equilibres.js', 'generateur.js', 'retenu.js'],
+    parAilleurs: { 'plan.js': ['materielDe', 'faitLHabitude', 'mobiliteSeTait'], 'equilibres.js': ['estArretee'], 'generateur.js': ['changementArrete'], 'retenu.js': ['lignesDesChauffes', 'lignesDesRefus'] },
+    raison: 'un seul compte pour les chauffes, la mobilité et les cartes refusées : chacun apporte ses marques.' },
   { notion: 'un jour qui ne dit rien d’une habitude : écourté ou de reprise', pr: 'correctif 26/12/2026',
     module: 'seance.js', fonction: 'jourHorsHabitude', lecteurs: ['plan.js', 'equilibres.js'],
     raison: 'lu sur les gestes de la séance entière, à la lecture : un refus noté avant « Je manque de temps » est neutre aussi (R191-1).' },
@@ -2784,7 +2784,7 @@ const NOTIONS = [
     module: 'semaine.js', fonction: 'estSportOuCours', lecteurs: ['app.js'],
     raison: 'la liste d’« Ajouter une activité » et l’étiquette « Activité » de l’historique (`estActivite`) lisent la même règle : sinon un cours noté s’afficherait comme une séance.' },
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['seance-proposee.js', 'deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js', 'point.js', 'ou-ca-lache.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['seance-proposee.js', 'deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js', 'point.js', 'ou-ca-lache.js', 'retenu.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',
@@ -2852,9 +2852,9 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['pasMaintenantEquilibre'] },
     raison: 'la date dite est celle où la carte revient : la même règle (`silenceDe`, doublé au 2ᵉ refus) que le silence de `analyser`.' },
   { notion: 'les réponses aux cartes des gestes de la routine (`geste_routine`)', pr: 'correctif 16/11/2026',
-    module: 'equilibres.js', fonction: 'reponseAuGeste', lecteurs: ['app.js'],
+    module: 'equilibres.js', fonction: 'reponseAuGeste', lecteurs: ['app.js', 'retenu.js'],
     par: ['reponseAuGesteDatee'],
-    parAilleurs: { 'app.js': ['effacerUnRetenu'] },
+    parAilleurs: { 'retenu.js': ['cartesSans'] },
     raison: 'la carte, son « Garder », « Annuler » et « Ce que le coach a retenu » écrivent la même forme : une seule fonction rend ' +
       'la valeur de `cartes_semaine`.' },
   // P0 (28/11/2026, synthèse de la vague 3 §1.1) — CHANGER DE COMPTE SUR LE MÊME TÉLÉPHONE NE LAISSE RIEN DU PRÉCÉDENT.

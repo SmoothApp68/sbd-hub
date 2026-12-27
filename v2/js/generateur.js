@@ -2474,9 +2474,16 @@
   // sert à capter le geste, décision d'Aurélien du 17/12 ; Schwanbeck 2020 : machines puis haltères à 5 semaines, mêmes gains) : les 6 sans record
   // ne valent que pour les autres.
   var VARIATION_DEBUTANT_JOURS = 28;
-  var VARIATION_REFUS_SILENCE = 3;   // trois « Plus tard » sur le même exercice : la carte se tait (le seuil de la mobilité, `Moteur.seuilDeSilence`)
-  function refusDeLaMarche(reponses, slug) {
-    return Object.keys(reponses || {}).filter(function (w) { return w.indexOf('debutant-') === 0 && reponses[w] && reponses[w][slug] === 'garder'; }).length;
+  // 26/12/2026 — « CHANGER CET EXERCICE ? » REFUSÉ 4 FOIS (`Moteur.habitudeDesGestes`), quel que soit le moment où le coach l'a demandé (début de bloc, fenêtre du débutant,
+  // point des 8 semaines) : il ne le propose plus. L'ordre de ces moments n'est pas écrit : un seul « Changer » suffit à laisser la question ouverte.
+  function changementArrete(reponses, slug) {
+    var dites = Object.keys(reponses || {}).map(function (w) { return (reponses[w] || {})[slug]; }).filter(Boolean);
+    return dites.indexOf('changer') < 0 && racine.THMoteur.habitudeDesGestes(dites.map(function (r) { return r === 'garder' ? '-' : null; })) === 'jamais';
+  }
+  function changementsArretes(reponses) {
+    var vus = {};
+    Object.keys(reponses || {}).forEach(function (w) { Object.keys(reponses[w] || {}).forEach(function (s) { vus[s] = true; }); });
+    return Object.keys(vus).filter(function (s) { return changementArrete(reponses, s); }).sort();
   }
   function fenetreDuDebutant(jour) {
     return 'debutant-' + Math.floor(Math.round((new Date(jour + 'T12:00:00Z') - new Date('1970-01-01T12:00:00Z')) / 86400000) / VARIATION_DEBUTANT_JOURS);
@@ -2587,7 +2594,7 @@
     var cs = liste(x.candidats);
     for (var i = 0; i < cs.length; i++) {
       var c = cs[i], ici = ou(c.slug);
-      if (!ici.length) continue;
+      if (!ici.length || changementArrete(x.reponses, c.slug)) continue;
       if (c.retour && permis(c.retour) && !contient(Profil.ecartesDe(profil), c.retour) && !ou(c.retour).length) return { slug: c.slug, vers: c.retour, routines: ici, retour: true };
       var r = pour(c.slug);
       if (r) return { slug: c.slug, vers: r.vers, routines: ici, retour: false };
@@ -2626,7 +2633,7 @@
       if (!fait || !(fait.semaines >= VARIATION_SEMAINES)) return;
       if (!debutant && fait.derniereHausse && !(joursEntre(fait.derniereHausse, x.jour) > VARIATION_SANS_RECORD_JOURS)) return;
       if (possede(reponses, slug)) return;
-      if (debutant && refusDeLaMarche(x.reponses, slug) >= VARIATION_REFUS_SILENCE) return;
+      if (changementArrete(x.reponses, slug)) return;
       var r = remplacant(slug), vers = r && r.vers, muscle = r && r.muscle;
       if (!r || possede(jouees.muscles, muscle)) return;
       candidats.push({ slug: slug, vers: vers, muscle: muscle, semaines: fait.semaines, derniereHausse: fait.derniereHausse || null });
@@ -3409,7 +3416,7 @@
     faisable: faisable,
     petitsExercicesAChanger: petitsExercicesAChanger, compteDesPetits: compteDesPetits,
     changementAuPoint: changementAuPoint,
-    variationsDuBloc: variationsDuBloc, verifierVariations: verifierVariations, fenetreDuDebutant: fenetreDuDebutant, VARIATION_REFUS_SILENCE: VARIATION_REFUS_SILENCE,
+    variationsDuBloc: variationsDuBloc, verifierVariations: verifierVariations, fenetreDuDebutant: fenetreDuDebutant, changementsArretes: changementsArretes,
     VARIATION_SEMAINES: VARIATION_SEMAINES, VARIATION_SANS_RECORD_JOURS: VARIATION_SANS_RECORD_JOURS, VARIATION_PAR_BLOC: VARIATION_PAR_BLOC,
     phrasesDuSupersetHabituel: phrasesDuSupersetHabituel, PAUSE: PAUSE,
     // 66C — le programme déduit complété (QUESTIONNAIRE-COACH-V2 §5 quater.3)

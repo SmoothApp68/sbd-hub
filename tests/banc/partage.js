@@ -58,6 +58,7 @@ const CSV = 'title,start_time,end_time,description,exercise_title,superset_id,ex
     verifier(await page.evaluate(() => !/lancer/.test(location.search) && sessionStorage.getItem('th-v2-enveloppe') === '4'), 'l’adresse ne redit pas le geste, l’app se sait toujours dans l’app Android');
     await page.locator('#import-hevy button', { hasText: /^Importer/ }).first().click();
     verifier(await attendre('importée'), 'la séance s’importe', await ecran());
+    verifier(await page.waitForFunction(() => caches.has('trainhub-partage').then(async (la) => !la || !(await (await caches.open('trainhub-partage')).keys()).length), null, { timeout: 5000 }).then(() => true, () => false), '⚠️ importé : le fichier n’attend plus');
 
     await partager(CSV, 'workouts.csv');
     verifier(await attendre('Déjà dans l’app'), '⚠️ le même fichier partagé deux fois : la séance est déjà là, rien ne double', await ecran());
@@ -79,6 +80,78 @@ const CSV = 'title,start_time,end_time,description,exercise_title,superset_id,ex
     await page.evaluate(() => sessionStorage.removeItem('sans-compte'));
     await page.goto(base + '/', { waitUntil: 'load' });
     verifier(await attendre('1 séance'), '⚠️ après la connexion, le fichier n’est pas perdu', await ecran());
+
+    // 27/12/2026 — L'APP DÉJÀ OUVERTE (delta 2026-12-27-partager-app-ouverte.md) : Android ouvre une SECONDE fenêtre pour le partage.
+    const attend = () => page.evaluate(async () => (await caches.has('trainhub-partage')) ? (await (await caches.open('trainhub-partage')).keys()).length : 0);
+    const ouvre = async (contenu) => {   // la fenêtre neuve du partage ; `chargements` compte les fois où elle se recharge
+      const p = await ctx.newPage(), f = { p, chargements: 0 };
+      p.on('pageerror', (e) => errs.push(String(e).slice(0, 300)));
+      p.on('load', () => { f.chargements++; });
+      const vers = await page.evaluate(async (c) => { const d = new FormData(); d.append('fichier', new File([c], 'w.csv')); return (await fetch('/partage?enveloppe=4', { method: 'POST', body: d })).url; }, contenu);
+      await p.goto(vers, { waitUntil: 'load' });
+      return f;
+    };
+    const voit = (p, motif) => p.waitForFunction((m) => { const n = document.querySelector('#import-hevy'); return !!n && n.getBoundingClientRect().height > 0 && new RegExp(m).test(n.innerText.replace(/\s+/g, ' ')); }, motif, { timeout: 30000 }).then(() => true, () => false);
+    const dit = (p) => p.evaluate(() => (document.querySelector('#import-hevy') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 300)).catch((e) => String(e));
+    const ecrit = (p) => p.evaluate(() => window.THCache.peutEnvoyer());
+    const CSV2 = CSV.replace(/3 mars/g, '5 mars');
+
+    await partager(CSV.replace(/3 mars/g, '4 mars'), 'workouts.csv');
+    await attendre('1 séance trouvée');
+    verifier((await attend()) === 1, '⚠️ l’aperçu seul n’oublie pas le fichier', await attend());
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await page.waitForTimeout(4000);
+    verifier(!/import/.test(page.url()), 'vu une fois, il n’ouvre plus l’import tout seul', page.url());
+    await page.goto(base + '/profil/import', { waitUntil: 'load' });
+    verifier(await attendre('1 séance'), 'il s’y retrouve quand on revient à l’import', await ecran());
+    await page.locator('#import-hevy .imp-annuler').click();
+    await page.waitForFunction(() => caches.open('trainhub-partage').then((c) => c.keys()).then((k) => !k.length), null, { timeout: 5000 }).catch(() => {});
+    verifier((await attend()) === 0 && await attendre('Choisir le fichier'), '⚠️ « Annuler » le rend', await ecran());
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await page.waitForTimeout(4000);
+
+    const calme = await ouvre(CSV2);
+    verifier(await voit(calme.p, '1 séance'), '⚠️ app ouverte et au repos : l’import s’ouvre sans rien toucher', await dit(calme.p));
+    verifier(calme.chargements === 2 && await ecrit(calme.p) && !(await ecrit(page)), 'la main a changé de fenêtre une fois', calme.chargements);
+    await page.waitForTimeout(3000);
+    verifier(calme.chargements === 2 && !/import/.test(page.url()), 'aucun aller-retour, et l’autre fenêtre ne prend pas le fichier', page.url());
+    if (CAPTURES) await calme.p.screenshot({ path: path.join(CAPTURES, 'seconde-fenetre.png') });
+    await calme.p.close();
+
+    // Une séance en cours, une charge en train de se taper : la main n'est pas prise ; le bouton, lui, garde la série.
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await page.locator('.prochaine-go', { hasText: 'Démarrer' }).first().click({ timeout: 30000 });
+    const charge = page.locator('#vue-seance input[aria-label="Charge, série 1"]').first(), reps = page.locator('#vue-seance input[aria-label="Répétitions, série 1"]').first();
+    await charge.fill('62.5');
+    await reps.fill('7');
+    const tape = await ouvre(CSV2);
+    verifier(await voit(tape.p, 'autre fenêtre.*Utiliser ici'), '⚠️ une charge se tape dans l’autre fenêtre : elle garde la main, l’import dit pourquoi et montre le bouton', await dit(tape.p));
+    verifier(tape.chargements === 1 && await ecrit(page) && (await attend()) >= 1, 'rien n’a été pris, le fichier est gardé', tape.chargements);
+    if (CAPTURES) await tape.p.screenshot({ path: path.join(CAPTURES, 'utiliser-ici.png') });
+    await tape.p.locator('#import-hevy .imp-utiliser-ici').click({ timeout: 5000 });
+    verifier(await voit(tape.p, '1 séance trouvée'), '« Utiliser ici » : l’import s’ouvre sur le fichier', await dit(tape.p));
+    const gardee = await tape.p.evaluate(() => window.THCache.lireBrouillon('seance'));
+    verifier(/"charge_kg":62\.5/.test(JSON.stringify(gardee)) && /"reps":7/.test(JSON.stringify(gardee)), '⚠️ la séance en cours a gardé ce qui se tapait', JSON.stringify(gardee).slice(0, 600));
+    await tape.p.close();
+
+    // La même séance, rien en train de se taper : la main change toute seule, la séance suit.
+    await page.goto(base + '/saisie', { waitUntil: 'load' });
+    await page.locator('#vue-seance input[aria-label="Charge, série 1"]').first().waitFor({ timeout: 30000 });
+    const suit = await ouvre(CSV2);
+    verifier(await voit(suit.p, '1 séance trouvée') && suit.chargements === 2, '⚠️ une séance en cours, au repos : l’import s’ouvre sans rien toucher', await dit(suit.p));
+    verifier(/"charge_kg":62\.5/.test(JSON.stringify(await suit.p.evaluate(() => window.THCache.lireBrouillon('seance')))), 'et la séance est toujours là');
+    await suit.p.close();
+
+    // L'autre fenêtre dort (Android) : elle n'est jamais forcée, et la page rechargée ne redemande pas.
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.THCache.peutEnvoyer() && !window.THCache.estLecteur(), null, { timeout: 30000 });
+    await page.evaluate(() => { window.THCache.avantDeRendre(() => new Promise(() => {})); window.__demandes = 0; new BroadcastChannel('trainhub-v2-ecrivain').onmessage = (e) => { if (e.data.type === 'rends-le-verrou') window.__demandes++; }; });
+    const dort = await ouvre(CSV2);
+    verifier(await voit(dort.p, 'autre fenêtre.*Utiliser ici'), '⚠️ l’autre fenêtre ne répond pas : rien n’est pris, le bouton s’affiche', await dit(dort.p));
+    await dort.p.reload({ waitUntil: 'load' });
+    await dort.p.waitForTimeout(5000);
+    verifier((await page.evaluate(() => window.__demandes)) === 1 && await ecrit(page) && (await attend()) >= 1, 'une seule demande par fichier, même après un rechargement', await page.evaluate(() => window.__demandes));
+    await dort.p.close();
     verifier(errs.length === 0, 'aucune erreur de page', errs.join(' | '));
   } finally {
     await nav.close(); await new Promise((f) => serveur.close(f)); rendre && rendre();

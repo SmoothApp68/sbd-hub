@@ -59,8 +59,8 @@ describe('l’app fait le geste du raccourci', () => {
     const faits = [];
     const ctx = Object.assign({
       Routeur: R, lancementADonner: geste, seance: null, routines: [], etatRoutines: { code: 'jamais' },
-      racine: { history: { state: null, replaceState: (a, b, u) => faits.push('url ' + u) }, location: { pathname: '/', search: '?lancer=' + geste } },
-      fichierRecu: async () => null, questionnaire: null, vues: { questionnaire: { hidden: true } }, importHevy: { etape: 'choix' },
+      racine: { history: { state: null, replaceState: (a, b, u) => faits.push('url ' + u) }, location: { pathname: '/', search: '?lancer=' + geste }, performance: { timeOrigin: 1000 }, THFichierRecu: require('../../v2/js/fichier-recu.js') },
+      mainDuPartage: null, voileOuvert: null, prendreLaMainDuPartage: async () => false, ecranCourant: 'liste', fichierRecu: async () => null, questionnaire: null, vues: { questionnaire: { hidden: true } }, importHevy: { etape: 'choix' },
       Import: { MESSAGES: { partageVide: 'vide', recuAttend: 'attends' } }, partageLisible: false, rafraichirImport: () => {}, ouvrirImport: () => faits.push('import'), ouvrirImportDepuisLeQuestionnaire: () => faits.push('import du questionnaire'),
       ecranTenu: () => false, ouvrirPeseeProfil: () => faits.push('pesee'),
       chargerRoutines: async () => { faits.push('lit'); ctx.routines = [{ id: 'r1' }]; ctx.etatRoutines = { code: 'ok' }; },
@@ -93,10 +93,19 @@ describe('l’app fait le geste du raccourci', () => {
     expect(b.ctx.lancementADonner).toBeNull();
   });
   test('⚠️ un fichier partagé ouvre l’import, même une séance en cours, même si l’adresse ne le dit plus', async () => {
-    const recu = { fichierRecu: async () => ({}), ecranTenu: () => true };
+    const recu = { fichierRecu: async () => ({ le: 900 }), ecranTenu: () => true };
     for (const geste of ['partage', null]) { const b = bac(geste, recu); await b.faire(); expect(b.faits).toEqual([]); await b.partage(); expect(b.faits.pop()).toBe('import'); }
     const q = bac(null, Object.assign({}, recu, { questionnaire: {}, vues: { questionnaire: { hidden: false } } })); await q.partage();
     expect(q.faits.pop()).toBe('import du questionnaire');
+  });
+  test('⚠️ app déjà ouverte : la fenêtre du partage prend la main et se recharge ; elle n’ouvre rien avant', async () => {
+    const b = bac('partage', { prendreLaMainDuPartage: async () => true, fichierRecu: async () => ({ le: 2000 }) });
+    await b.faire(); await b.partage();
+    expect(b.faits).toEqual([]);
+  });
+  test('⚠️ l’autre fenêtre ne lit pas un fichier arrivé après elle', async () => {
+    const b = bac(null, { fichierRecu: async () => ({ le: 2000 }) }); await b.partage();
+    expect(b.faits).toEqual([]);
   });
   test('un partage dont le fichier n’est pas arrivé : l’import le dit', async () => {
     const b = bac('partage'); await b.partage();

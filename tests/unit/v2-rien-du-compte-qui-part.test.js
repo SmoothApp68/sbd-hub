@@ -146,6 +146,7 @@ const RESTENT = {
     replisEcrits escalierObserves habituelleTapee`,
   'l’écran de connexion, avant tout compte': 'modeEntree sondePseudo pseudoPris codeEtat minuteurCode',
   'le geste demandé par le raccourci de l’icône : lu avec l’adresse, avant tout compte, pris une fois à la première entrée': 'lancementADonner',
+  'la main demandée une fois pour le fichier partagé qui a ouvert cette page : un fait de la fenêtre, pas du compte': 'mainDuPartage',
   'l’année du lien d’essai du film : lue avec l’adresse, avant tout compte, prise une fois à la première entrée': 'filmADonner',
   'les outils de développement (rejeu, démonstrations)': `rejeuEnCours rejeuDemande rejeuSortie rejeuBranche demoMarche demoReponse demoMarches demoSerieDePlus
     demoDegressive demoPlafond demoLestSlug demoLest`,

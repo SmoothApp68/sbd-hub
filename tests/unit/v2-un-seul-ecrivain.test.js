@@ -261,3 +261,43 @@ describe('déc. 116 — « Utiliser ici »', () => {
   });
 });
 
+
+// 27/12/2026 — un fichier partagé quand l'app est déjà ouverte : la main se demande, elle ne se prend jamais.
+describe('la main demandée sans forcer', () => {
+  afterEach(() => { delete global.indexedDB; delete global.THCache; delete global.navigator; delete global.BroadcastChannel; });
+  const deux = async (avant) => {
+    const f = fauxDisque(), v = verrousAvecSteal();
+    global.BroadcastChannel = fauxCanaux();
+    const A = onglet(f, v); await A.devenirEcrivain(20);
+    A.avantDeRendre(avant);
+    const B = onglet(f, v); await B.devenirEcrivain(20);
+    return { A, B };
+  };
+
+  test('tout est enregistré, puis le verrou est rendu', async () => {
+    let force = null;
+    const { A, B } = await deux(async (sansForcer) => { force = sansForcer; return true; });
+    expect(await B.demanderLaMainSansForcer(500)).toBe(true);
+    expect([force, A.estLecteur(), B.estLecteur()]).toEqual([true, true, false]);
+  });
+
+  test('⚠️ une saisie ouverte, ou un disque qui refuse : l’autre fenêtre garde la main, et répond tout de suite', async () => {
+    for (const avant of [async () => false, async () => { throw new Error('disque'); }]) {
+      const { A, B } = await deux(avant);
+      const t0 = Date.now();
+      expect(await B.demanderLaMainSansForcer(2000)).toBe(false);
+      expect(Date.now() - t0).toBeLessThan(1000);
+      expect([A.estLecteur(), B.estLecteur()]).toEqual([false, true]);
+    }
+  });
+
+  test('⚠️ une fenêtre endormie n’est jamais forcée ; réveillée trop tard, elle garde le verrou', async () => {
+    let reveiller;
+    const { A, B } = await deux(() => new Promise((r) => { reveiller = r; }));
+    expect(await B.demanderLaMainSansForcer(60)).toBe(false);
+    expect(A.estLecteur()).toBe(false);
+    reveiller(true);
+    await attendre(20);
+    expect([A.estLecteur(), B.estLecteur()]).toEqual([false, true]);
+  });
+});

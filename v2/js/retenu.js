@@ -69,7 +69,7 @@
   var NOMS = {
     'tp-horizontal': 'Équilibrer tirage et poussée, à l\u2019horizontale', 'tp-vertical': 'Équilibrer tirage et poussée, à la verticale',
     chaine: 'Équilibrer l\u2019avant et l\u2019arrière des jambes', priorites: 'Travailler plus mes priorités', temps: 'Changer la durée de mes séances',
-    frequence: 'Travailler mes priorités plus souvent', ordre: 'Changer l\u2019ordre de mes séances'
+    frequence: 'Travailler mes priorités plus souvent', ordre: 'Changer l\u2019ordre de mes séances', cardio_facultatif: 'Ajouter du cardio à mes séances'
   };
   function nomDeLaCarte(cle, e) {
     var b = cle.split('|');

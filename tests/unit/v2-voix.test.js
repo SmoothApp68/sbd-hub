@@ -506,7 +506,11 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
       noter('programme', 'fin de bloc ' + i, [k.titre, k.entete].concat(k.lignes.map((l) => l.valeur),
         [k.paris, k.pari, k.suivant, k.commencer, k.ajuster, k.arreter]));
     });
-    noter('programme', 'sans pari', [M.carteFinDeBloc(b.bloc, { exercices: {}, paris: 0, tenus: 0 }, {}, null).paris]);
+    // 27/12/2026 — aucun pari fait : rien ne s'écrit. Une barre qui n'a pas monté depuis plusieurs phases : la ligne, et la phrase de la semaine de mesure.
+    expect(M.carteFinDeBloc(b.bloc, { exercices: {}, paris: 0, tenus: 0 }, {}, null).paris).toBeNull();
+    const plate = { premiere: [100, 4], derniere: [100, 4], change: false, sansMonter: { phases: 3, memes: 3 } }, prop = { propose: true, voie: 'programme', raison: null };
+    noter('programme', 'sans monter', [M.carteFinDeBloc(b.bloc, { exercices: { squat_barre: plate }, paris: 0, tenus: 0 }, noms, null, true).lignes[0].valeur,
+      M.phraseProposeTest(prop, { noms: ['couché'], memes: true }), M.phraseProposeTest(prop, { noms: ['squat', 'couché'], memes: false })]);
     // 26/11/2026 (D1) — la fin de bloc selon le but : sans comparaison à d'autres hors Force et Les deux.
     ['muscle', 'forme', 'force', 'les_deux', null].forEach((objectif) => ['mix', 'hypertrophie'].forEach((zone) => {
       const k = M.carteFinDeBloc(Object.assign({}, b.bloc, { zone }), bilan, noms, null, false, objectif);
@@ -708,9 +712,9 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
       .test(v.phrase.replace(/[\u00a0\u202f]/g, ' '))).map((v) => v.source)).toEqual(['début de bloc 0', 'début de bloc 1']);
     // 53-2 : 3 badges + 2 bandeaux + 3 cartes de fin de bloc (titre, « Pendant
     // ce bloc », 2 lignes, paris, suivant, 3 gestes ; et le pari de programme
-    // sur 2 d'entre elles) + la phrase « aucun pari » + (53-2 bis) le gris de
+    // sur 2 d'entre elles) + les 3 phrases d'une barre qui n'a pas monté + (53-2 bis) le gris de
     // la décharge.
-    expect(parFamille.programme).toBe(3 + 2 + 3 * 9 + 2 + 1 + 1 + 5 * 2 * 2);   // + D1 (26/11/2026) : 5 buts × 2 zones × (suivant, commencer)
+    expect(parFamille.programme).toBe(3 + 2 + 3 * 9 + 2 + 3 + 1 + 5 * 2 * 2);   // + D1 (26/11/2026) : 5 buts × 2 zones × (suivant, commencer)
     const prog = vues.filter((v) => v.famille === 'programme').map((v) => v.phrase.replace(/[\u00a0\u202f]/g, ' '));
     expect(prog).toContain('Bloc Mix · dès le lundi 12 oct.');
     expect(prog).toContain('Bloc Mix terminé');

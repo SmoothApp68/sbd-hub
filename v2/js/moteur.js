@@ -11770,13 +11770,41 @@
     var i = l.map(function (s) { var z = zoneParCle(s.zone); return !z || nombre(s.niveau) >= z.bas; }).indexOf(true), paire = function (s) { return [nombre(s.palier), nombre(s.niveau)]; };
     return i < 1 || aProgresse(paire(l[0]), paire(l[i])) ? l : l.slice(i);
   }
+  // 27/12/2026 (specs/deltas/2026-12-27-lot-du-programme.md) — PAS MONTÉ DEPUIS PLUSIEURS PHASES. `lues` : les séances d'une barre dans UNE zone, phase par phase, la plus récente d'abord. Chaque phase a
+  // de quoi se comparer, aucune n'est en montée, et aucune séance n'a dépassé la première de la plus ancienne. `toutes` : toutes ses séances jusqu'à la fin de la dernière phase, dans l'ordre. Une
+  // séance faite hors des phases (entre deux, ou dans une décharge passée) où elle a levé plus sans perdre de reps compte aussi, et une vraie coupure arrête la suite : on ne compare pas une reprise à
+  // l'avant-coupure (comme `point.js`). Rend `{ phases, memes }` (`memes` : depuis combien de phases la charge et les reps sont exactement les mêmes, ou `null`), ou `null` sous deux phases.
+  function sansMonterDepuis(lues, toutes, zone) {
+    var faites = [], sortie = null, paire = function (s) { return [nombre(s.palier), nombre(s.niveau)]; };
+    for (var i = 0; i < lues.length; i++) {
+      var l = departDuBloc(lues[i]), depart = l.length ? paire(l[0]) : null;
+      if (l.length < SEANCES_MIN_BLOC_LU || l.some(function (s) { return s.montee === true; })) break;
+      faites = l.concat(faites);
+      if (faites.some(function (s) { return aProgresse(depart, paire(s)); })) break;
+      if (!i) continue;
+      var depuis = toutes.filter(function (s) { return numeroDuJour(jourCivil(s.date)) >= numeroDuJour(jourCivil(l[0].date)); });
+      if (depuis.some(function (s, k) { return k > 0 && numeroDuJour(jourCivil(s.date)) - numeroDuJour(jourCivil(depuis[k - 1].date)) > SEUIL_DE_LA_COUPURE; })) break;
+      if (depuis.some(function (s) { return zoneDeLaLecture(s) === zone && nombre(s.niveau) >= depart[1] && aProgresse(depart, paire(s)); })) break;
+      var fin = paire(faites[faites.length - 1]), meme = memeCharge(depart[0], fin[0]) && depart[1] === fin[1];
+      sortie = { phases: i + 1, memes: meme ? i + 1 : sortie ? sortie.memes : null };
+    }
+    return sortie;
+  }
+  // Les barres du bilan qui n'ont monté dans AUCUNE de leurs zones comparées, dans l'ordre du programme : `[{ slug, memes }]` (`memes` : elles n'ont pas bougé du tout).
+  function barresSansMonter(bloc, bilan) {
+    return (bloc.exercices || []).map(function (slug) {
+      var l = bilan.exercices[slug] ? lecturesDuBilan(bilan.exercices[slug]).filter(function (x) { return !x.seanceUnique; }) : [];
+      return l.length && l.every(function (x) { return !!x.sansMonter; }) ? { slug: slug, memes: l.every(function (x) { return x.sansMonter.memes !== null; }) } : null;
+    }).filter(Boolean);
+  }
   // Les lectures d'un exercice du bilan : une par zone (`zones`), ou lui-même. Celles d'une zone vue une seule fois se taisent quand une autre se compare.
   function lecturesDuBilan(x) { return x.zones || [x]; }
   function lecturesAMontrer(x) {
     var comparees = lecturesDuBilan(x).filter(function (y) { return !y.seanceUnique; });
     return comparees.length ? comparees : lecturesDuBilan(x);
   }
-  function bilanDuBloc(bloc, seances, paris, montee) {
+  // `phasesDAvant` : les phases finies qui précèdent celle-ci, de la plus récente à la plus ancienne (une suite de phases seulement) ; elles disent depuis quand une barre n'a pas monté.
+  function bilanDuBloc(bloc, seances, paris, montee, phasesDAvant) {
     var d = bloc ? numeroDuJour(jourCivil(bloc.debut)) : null;
     var n = bloc ? nombre(bloc.semaines) : null;
     var sortie = { exercices: {}, paris: 0, tenus: 0 };
@@ -11786,7 +11814,15 @@
       var j = numeroDuJour(jourCivil(date));
       return j !== null && fen !== null && j >= d && j <= numeroDuJour(fen.fin);
     };
-    var exos = bloc.exercices || [];
+    var exos = bloc.exercices || [], barres = Modele().BARRES;
+    // Toutes les séances d'une barre jusqu'à la fin de la phase ; sa carte encore ouverte, jusqu'à aujourd'hui.
+    var jusquIci = function (slug) {
+      var max = bloc.statut === BLOC_EN_COURS ? null : numeroDuJour(finDuBloc(bloc));
+      return ((seances || {})[slug] || []).filter(function (s) {
+        var j = s && s.cherchee !== true && nombre(s.palier) !== null && nombre(s.niveau) !== null ? numeroDuJour(jourCivil(s.date)) : null;
+        return j !== null && (max === null || j <= max);
+      }).slice().sort(function (a, b) { return numeroDuJour(jourCivil(a.date)) - numeroDuJour(jourCivil(b.date)); });
+    };
     exos.forEach(function (slug) {
       var comparables = function (b) { return seancesDeTravailDuBloc(b, seances, slug).filter(function (s) { return s.cherchee !== true; }); };   // une recherche sans charge trouvée ne se compare pas
       var l = comparables(bloc);
@@ -11805,6 +11841,12 @@
         var x = { premiere: premiere, derniere: derniere, change: !memeCharge(premiere[0], derniere[0]) || premiere[1] !== derniere[1] };
         // Q66 (23/12/2026) : une seule séance n'a ni début ni fin de bloc à comparer — ni « inchangé », ni « charges tenues ».
         if (duDepart.length < SEANCES_MIN_BLOC_LU) x.seanceUnique = true;
+        else if (barres.indexOf(slug) >= 0) {
+          var laZone = lecture.zone || zoneDeLaLecture(b), depuis = sansMonterDepuis([lecture.seances].concat((phasesDAvant || []).map(function (p) {
+            return comparables(p).filter(function (s) { return zoneDeLaLecture(s) === laZone; });
+          })), jusquIci(slug), laZone);
+          if (depuis) x.sansMonter = depuis;
+        }
         return x;
       });
       if (parZone.length === 1) { sortie.exercices[slug] = lues[0]; return; }
@@ -11972,6 +12014,10 @@
     var j = numeroDuJour(jourCivil(jour)), f = numeroDuJour(finDuBloc(bloc));
     return !!bloc && bloc.statut === BLOC_EN_COURS && j !== null && f !== null && j > f;
   }
+  // Un programme neuf arrête les blocs en cours des autres dossiers : son aperçu le dit avant la création. `phases` : ils sont tous des phases.
+  function phraseDeLArretDesBlocs(n, phases) {
+    return (n > 1 ? 'Tes ' + (phases ? 'phases' : 'blocs') + ' en cours s’arrêtent' : (phases ? 'Ta phase' : 'Ton bloc') + ' en cours s’arrête') + ' quand tu crées ce programme.';
+  }
   // Le bandeau de la décharge planifiée — jamais présentée comme
   // scientifiquement requise.
   var FIN_DECHARGE = 'Moins de séries, avec de la marge.';
@@ -12020,7 +12066,7 @@
     // Rien n'a changé dans tout le bloc : « Charges tenues sur 3 semaines. » le dit une fois, les lignes ne répètent pas « inchangé ».
     var tenues = bilan.tenues === undefined ? phraseChargesTenues(bloc, bilan.exercices) : bilan.tenues;
     var lues = [].concat.apply([], (bloc.exercices || []).filter(function (s) { return bilan.exercices[s]; }).map(function (s) {
-      return lecturesAMontrer(bilan.exercices[s]).map(function (x) { return { nom: nom(s) + (x.zone ? ', ' + zoneParCle(x.zone).libelle.toLowerCase() : ''), x: x }; });
+      return lecturesAMontrer(bilan.exercices[s]).map(function (x) { return { nom: nom(s) + (x.zone ? ', ' + zoneParCle(x.zone).libelle.toLowerCase() : ''), slug: s, x: x }; });
     }));
     var melange = lues.some(function (l) { return l.x.montee !== true; });
     var compares = [], enReserve = function (v) { return v === null || v === undefined ? '' : ', ' + nombreFr(v, cP) + ' en réserve'; };
@@ -12031,8 +12077,10 @@
         return { nom: l.nom, valeur: (melange ? 'dernière semaine' + DEUX_POINTS : '') + chargeFois(x.derniere[0], x.derniere[1], cP) + enReserve(x.reserve),
           avant: x.premiere === null ? null : (phases ? 'phase d’avant' : 'bloc d’avant') + DEUX_POINTS + chargeFois(x.premiere[0], x.premiere[1], cP) + enReserve(x.reserveAvant) };
       }
-      return { nom: l.nom, valeur: chargeFois(x.premiere[0], x.premiere[1], cP) +
-        (x.change ? ' → ' + chargeFois(x.derniere[0], x.derniere[1], cP) : tenues || x.seanceUnique ? '' : ', inchangé') };
+      // Une barre qui n'a pas monté depuis plusieurs phases le dit ; `slug` : l'app peut y poser « En faire ma priorité ».
+      var valeur = x.sansMonter && x.sansMonter.memes ? chargeFois(x.derniere[0], x.derniere[1], cP) + ' depuis ' + Modele().enLettres(x.sansMonter.memes) + ' phases'
+        : chargeFois(x.premiere[0], x.premiere[1], cP) + (x.change ? ' → ' + chargeFois(x.derniere[0], x.derniere[1], cP) : tenues || x.seanceUnique ? '' : ', inchangé');
+      return Object.assign({ nom: l.nom, valeur: valeur }, x.sansMonter ? { slug: l.slug } : {});
     });
     var haut = avanceDuBloc(bloc, bilan), avance = !haut ? null : {
       slug: haut.slug, ligne: lues.map(function (l) { return l.x; }).indexOf(haut.lecture),
@@ -12045,7 +12093,7 @@
     var ce = phases ? 'cette phase' : 'ce bloc';
     // Un bloc fait en montée : l'en-tête dit ce qui est comparé.
     var entete = !compares.length || melange ? 'Pendant ' + ce : 'Dernière semaine' + (compares.indexOf(true) < 0 ? '' : phases ? ', comparée à celle de la phase d’avant' : ', comparée à celle du bloc d’avant');
-    var phraseParis = p === 0 ? 'Le coach n’avait fait aucun pari sur ' + ce + '.'
+    var phraseParis = p === 0 ? null
       : 'Le coach avait fait ' + nombreFr(p, regle('bilan.paris')) + (p > 1 ? ' paris' : ' pari') + ' sur ' + ce +
         DEUX_POINTS + nombreFr(t, regle('bilan.tenus')) + (t > 1 ? ' ont tenu.' : ' a tenu.');
     var phrasePari = null;
@@ -12103,10 +12151,10 @@
   }
   // LA CARTE D'UN BLOC TERMINÉ, en lecture seule : les MÊMES lignes et les MÊMES paris que `carteFinDeBloc` (`bilanDuBloc`, aucun second calcul),
   // sans geste ; le titre dit les dates (jamais un nombre de séances ni de semaines tenues). `prediteDuPari` : le pari de programme, ou `null`.
-  function carteDeBlocTermine(bloc, seances, paris, noms, prediteDuPari, phases, objectif, montee) {
+  function carteDeBlocTermine(bloc, seances, paris, noms, prediteDuPari, phases, objectif, montee, phasesDAvant) {
     var fen = bloc ? fenetreDuBloc(bloc) : null;
     if (!fen) return null;
-    var bilan = bilanDuBloc(bloc, seances, paris, montee);
+    var bilan = bilanDuBloc(bloc, seances, paris, montee, phasesDAvant);
     // « Charges tenues » se lit sur TOUT le bloc, comme sur la carte de fin : un exercice vu une seule fois, retiré des lignes ici, la fait taire aussi.
     var lu = { exercices: {}, paris: bilan.paris, tenus: bilan.tenus, tenues: phraseChargesTenues(bloc, bilan.exercices) };
     Object.keys(bilan.exercices).forEach(function (slug) {
@@ -12475,10 +12523,7 @@
   // ont de la place (§14.6) : une série de plus, gardée tant que l'exercice avance (`vieDeLaMarche`).
   // Référence : `coach49.py` (`marche_isolee_2c`, `carte_serie_de_plus`,
   // `niveau_sur_la_routine`) ; cas `cas-49u17-serie-de-plus.json`.
-  // Les muscles au SINGULIER (« ton grand dorsal reste… ») ; les autres se
-  // disent au pluriel (« tes pectoraux restent… »). Tous masculins.
-  var MUSCLES_SINGULIERS = ['bas_du_dos', 'haut_du_dos', 'grand_dorsal',
-    'deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur'];
+  // Les noms et leur accord (« ton grand dorsal reste… », « tes pectoraux restent… ») : `Semaine.tonMuscle`.
 
   // Les marches de `exercice` écrites DEPUIS SON DERNIER PROGRÈS : la marche
   // (`marche`), une réponse parmi `reponses`, un compteur au plus égal à celui
@@ -12747,9 +12792,7 @@
   // s'accorde au pluriel ; `plusieurs` : il y a plus d'un muscle.
   function motsDesMuscles(muscles) {
     var l = (muscles || []).map(function (m) {
-      var lib = String(m.libelle || m.cle || '');
-      var sing = MUSCLES_SINGULIERS.indexOf(m.cle) >= 0;
-      return { mots: (sing ? 'ton ' : 'tes ') + lib.charAt(0).toLowerCase() + lib.slice(1), sing: sing };
+      return { mots: racine.THSemaine.tonMuscle(m.cle), sing: racine.THSemaine.estAuSingulier(m.cle) };
     });
     if (!l.length) return null;
     var liste = Modele().enumerer(l.map(function (x) { return x.mots; }));
@@ -18062,7 +18105,7 @@
 
   // LA PROPOSITION. `e` : { programme: bool, phasesFaites, allegeeTerminee (la semaine allégée qui suit la 2ᵉ phase est finie), maillonManquant,
   // semainesEntrainement, semainePrecedenteAllegee, dechargeDansJours, deja (une semaine de mesure est posée ou refusée cette semaine) }.
-  // `{ propose, voie: 'programme' | 'bibliotheque' | 'alleger' | null, raison }`.
+  // `{ propose, voie: 'programme' | 'bibliotheque' | 'alleger' | null, raison, phases }` (`phases` : combien sont faites, dans un programme).
   //   · programme : toutes les 2 phases (la 2ᵉ, la 4ᵉ…), la semaine allégée qui les suit terminée : allégée → test → phase suivante (le test SUIT l'allégée) ;
   //     un maillon manquant dans la chaîne des phases : rien ; la décharge passée par la personne (`dechargePassee`, « Continuer ») : la semaine de mesure se propose encore, et la phrase dit ce qui a été fait ;
   //   · hors programme : 4 semaines d'entraînement au moins ; la semaine précédente allégée, sinon on propose d'alléger d'abord ; pas dans
@@ -18078,9 +18121,9 @@
       if (x.maillonManquant === true) return non('maillon');
       var faites = nombre(x.phasesFaites);
       if (!(faites >= TEST_PHASES_AVANT) || faites % TEST_PHASES_AVANT !== 0) return non('phases');
-      if (x.dechargePassee === true) return { propose: true, voie: 'programme', raison: 'sans_allegee' };
+      if (x.dechargePassee === true) return { propose: true, voie: 'programme', raison: 'sans_allegee', phases: faites };
       if (x.allegeeTerminee !== true) return non('allegee_a_venir');
-      return { propose: true, voie: 'programme', raison: null };
+      return { propose: true, voie: 'programme', raison: null, phases: faites };
     }
     if (!(nombre(x.semainesEntrainement) >= TEST_SEMAINES_MIN)) return non('semaines');
     var d = nombre(x.dechargeDansJours);
@@ -18137,12 +18180,17 @@
   }
   // La phrase de la proposition (la carte).
   // 5b-2 : aucune date relative (« une semaine plus tard ») — la proposition ne porte pas la date de la phase suivante, la clause se TAIT (date ou silence, I164 sens 3).
-  function phraseProposeTest(e) {
+  // `barres` (fin d'une phase, 27/12/2026) : `{ noms: ['couché'], memes }`, celles qui n'ont pas monté depuis deux phases ; la mesure dit si la force a monté quand même.
+  function phraseProposeTest(e, barres) {
     if (!e) return null;
+    var plates = barres && barres.noms.length && e.voie === 'programme' && !e.raison ? barres : null;
+    var faites = nombre(e.phases) > TEST_PHASES_AVANT ? 'Deux phases de plus sont faites' : 'Deux phases sont faites';   // la 4ᵉ, la 6ᵉ : deux de plus depuis la dernière proposition
+    if (plates) return faites + ', la décharge aussi. ' + Modele().majuscule(Modele().enumerer(plates.noms.map(function (n) { return 'ton ' + n; }))) +
+      (plates.noms.length > 1 ? ' n’ont pas ' : ' n’a pas ') + (plates.memes ? 'bougé' : 'monté') + DEUX_POINTS + 'je te propose de mesurer tes quatre barres, une par jour.';
     if (e.voie === 'alleger') return 'Pour tester, tu peux d’abord alléger une semaine. Tu peux quand même la faire.';
     if (e.voie === 'bibliotheque') return 'Tes quatre barres, un mouvement par jour, sur une semaine. Tu choisis, barre par barre, de viser ton max ou de faire une série de mesure.';
-    if (e.raison === 'sans_allegee') return 'Deux phases sont faites, sans décharge. Tu peux alléger une semaine d’abord, ou tester tes quatre barres maintenant, un mouvement par jour.';
-    return 'Deux phases sont faites, la décharge aussi. Je te propose de tester tes quatre barres, un mouvement par jour.';
+    if (e.raison === 'sans_allegee') return faites + ', sans décharge. Tu peux alléger une semaine d’abord, ou tester tes quatre barres maintenant, un mouvement par jour.';
+    return faites + ', la décharge aussi. Je te propose de tester tes quatre barres, un mouvement par jour.';
   }
   // La feuille du Profil : pourquoi pas encore, ou la proposition.
   function phraseTestPropose(prop) {
@@ -18250,6 +18298,8 @@
   // ── 197 (MOTEUR §9.36) — FORME ET SANTÉ : la semaine (renforcement, cardio) et la puissance des 65 ans et plus ──────────────────────
   // Repères généraux de l'OMS (2020) et de l'ANSES pour l'adulte, dits comme des repères, jamais une prescription ni une promesse médicale.
   var FORME_RENFORCEMENT_CIBLE = 2, FORME_CARDIO_CIBLE_MIN = 150, FORME_INTENSE_FACTEUR = 2;
+  // 26/12/2026 — à partir de tant de minutes de cardio notées par semaine à côté de ses séances (`faits.cardioACote`), le coach n'en propose pas : convention.
+  var CARDIO_A_COTE_MIN = 60;
   // Une série de cardio est INTENSE à partir de ce RPE. 8 sur 10 est une CONVENTION de l'app (décision 152), pas un chiffre de l'OMS : la source du CDC (« vigorous » : 7 ou 8 sur une échelle de 0 à 10) ; 7 est écarté pour ne pas se confondre avec le RPE de musculation. Lue par la semaine (197) et par le cardio régulier (199).
   var CARDIO_RPE_INTENSE = 8;
   // ── 225 (MOTEUR §9.40) — LES ACTIVITÉS NOTÉES ET LA VEILLE DES JAMBES LOURDES ────────────────────────────────────────────────
@@ -19068,7 +19118,7 @@
   var api = {
     GRIS_CRAN_CHOISI: GRIS_CRAN_CHOISI,
     // 197 (§9.36) — forme et santé.
-    FORME_RENFORCEMENT_CIBLE: FORME_RENFORCEMENT_CIBLE, FORME_CARDIO_CIBLE_MIN: FORME_CARDIO_CIBLE_MIN, FORME_INTENSE_FACTEUR: FORME_INTENSE_FACTEUR, CARDIO_RPE_INTENSE: CARDIO_RPE_INTENSE,
+    FORME_RENFORCEMENT_CIBLE: FORME_RENFORCEMENT_CIBLE, FORME_CARDIO_CIBLE_MIN: FORME_CARDIO_CIBLE_MIN, FORME_INTENSE_FACTEUR: FORME_INTENSE_FACTEUR, CARDIO_A_COTE_MIN: CARDIO_A_COTE_MIN, CARDIO_RPE_INTENSE: CARDIO_RPE_INTENSE,
     // 225 (§9.40) — les activités notées et la veille des jambes lourdes.
     ACTIVITE_RPE: ACTIVITE_RPE, ACTIVITE_INTENSITES: ACTIVITE_INTENSITES, intensiteDActivite: intensiteDActivite,
     ACTIVITES_JAMBES: ACTIVITES_JAMBES, activiteChargeLesJambes: activiteChargeLesJambes, veilleActivite: veilleActivite, VEILLE_LEGERE_SURPLUS_RESERVE: VEILLE_LEGERE_SURPLUS, VEILLE_LEGERE_RESERVE_PLAFOND: VEILLE_LEGERE_RESERVE_MAX, veilleLegere: veilleLegere, phraseDeLaVeilleLegere: phraseDeLaVeilleLegere, phraseDeLaVeilleReprise: phraseDeLaVeilleReprise,
@@ -19551,7 +19601,7 @@
     exercicesParDefaut: exercicesParDefaut,
     exercicesCandidatsDuBloc: exercicesCandidatsDuBloc,
     exercicesQueLeBlocChange: exercicesQueLeBlocChange,
-    bilanDuBloc: bilanDuBloc,
+    bilanDuBloc: bilanDuBloc, barresSansMonter: barresSansMonter,
     fenetreDuBloc: fenetreDuBloc,
     blocsTermines: blocsTermines,
     carteDeBlocTermine: carteDeBlocTermine,
@@ -19559,7 +19609,7 @@
     progresDuBilan: progresDuBilan,
     blocEnCours: blocEnCours,
     exercicesEnBloc: exercicesEnBloc,
-    badgeDuBloc: badgeDuBloc,
+    badgeDuBloc: badgeDuBloc, phraseDeLArretDesBlocs: phraseDeLArretDesBlocs,
     libelleZoneDeBloc: libelleZoneDeBloc,
     blocTermine: blocTermine,
     bandeauDecharge: bandeauDecharge,

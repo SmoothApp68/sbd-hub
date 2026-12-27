@@ -170,7 +170,7 @@
   }
   // « le dos et les mollets »
   function avecArticle(groupes) {
-    return racine.THModele.enumerer(groupes.map(function (g) { return (SINGULIERS.indexOf(g) >= 0 ? 'le ' : 'les ') + nomDuGroupe(g); }));
+    return racine.THModele.enumerer(groupes.map(function (g) { return g === 'dos' ? 'le dos' : racine.THSemaine.muscleAvecArticle(g); }));
   }
   // « Avec cette coupe, ta semaine compte moins de 4 séries pour les mollets et les biceps. » ; `null` : aucun muscle n'y passe. Un fait, dit avant le choix.
   function phraseDeLaCoupe(groupes) {
@@ -186,10 +186,8 @@
     deltoide_lateral: ['elev_lat'], deltoide_posterieur: ['arriere'], mollets: ['mollets', 'mollets_repli'], abdominaux: ['abdos']
   };
 
-  var NOMS_DES_GROUPES = { pectoraux: 'pectoraux', dos: 'dos', quadriceps: 'quadriceps', ischio_jambiers: 'ischio-jambiers', fessiers: 'fessiers', biceps: 'biceps',
-    triceps: 'triceps', deltoide_lateral: 'deltoïdes latéraux', deltoide_posterieur: 'deltoïdes postérieurs', mollets: 'mollets', abdominaux: 'abdominaux' };
-  function nomDuGroupe(g) { return NOMS_DES_GROUPES[g] || g; }
-  var SINGULIERS = ['dos'];   // « Ton dos monte », jamais « tes dos montent »
+  // Un groupe porte le nom de son muscle (`Semaine`) ; « dos » en réunit plusieurs.
+  function nomDuGroupe(g) { if (g === 'dos') return g; var nom = racine.THSemaine.libelleMuscle(g); return nom.charAt(0).toLowerCase() + nom.slice(1); }
 
   var CLASSE_DU_RAPPORT = { 'tp-horizontal': 'tirH', 'tp-vertical': 'tirV', 'chaine': 'post' };
   var MOTIFS_DU_RAPPORT = { 'tp-horizontal': ['rowing'], 'tp-vertical': ['tirage_vertical'], 'chaine': ['leg_curl', 'jambes_tendues', 'hip_thrust'] };

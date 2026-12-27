@@ -113,8 +113,8 @@ describe('271 — le module de l’app (js/mouvement.js) : le catalogue et les m
     Object.keys(M.MUSCLES_APP).forEach((k) => M.MUSCLES_APP[k].forEach((g) => expect([k, g, groupes.indexOf(g) >= 0]).toEqual([k, g, true])));
   });
 
-  test('les libellés par défaut sont ceux de l’app (l’app passe les siens de toute façon)', () => {
-    expect(M.commun.LIBELLES).toEqual(Semaine.LIBELLES_MUSCLE);
+  test('le module ne recopie pas les noms des muscles : l’app les passe (`Semaine.LIBELLES_MUSCLE`)', () => {
+    expect(M.commun.LIBELLES).toBeUndefined();
   });
 
   test('les rôles se lisent sur le catalogue ; une clé inconnue n’est jamais devinée', () => {

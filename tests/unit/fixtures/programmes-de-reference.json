@@ -1655,13 +1655,13 @@
    },
    {
     "nom": "Bas du corps",
-    "pourquoi": "Quadriceps 6 · Fessiers et ischios 6 · Mollets 3 séries",
+    "pourquoi": "Quadriceps 6 · Fessiers et ischios 3 · Mollets 3 · Abdos 2 séries",
     "exercices": [
      { "exercise_slug": "split_squat_bulgare", "motif": "presse", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "step_up_haltere", "motif": "presse", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "hip_thrust_barre", "motif": "hip_thrust", "role": "S", "series": 3, "reps": 9 },
+     { "exercise_slug": "extension_jambes", "motif": "quad_iso", "role": "I", "series": 3, "reps": 12 },
      { "exercise_slug": "leg_curl_allonge_machine", "motif": "leg_curl", "role": "I", "series": 3, "reps": 12 },
-     { "exercise_slug": "extension_mollets_assis", "motif": "mollets", "role": "I", "series": 3, "reps": 15 }
+     { "exercise_slug": "extension_mollets_assis", "motif": "mollets", "role": "I", "series": 3, "reps": 15 },
+     { "exercise_slug": "crunch_poulie", "motif": "abdos", "role": "T", "series": 2, "reps": 15 }
     ]
    }
   ],
@@ -2228,12 +2228,12 @@
    },
    {
     "nom": "Bas du corps",
-    "pourquoi": "Quadriceps 6 · Fessiers et ischios 6 séries",
+    "pourquoi": "Quadriceps 6 · Fessiers et ischios 3 · Abdos 2 séries",
     "exercices": [
      { "exercise_slug": "step_up_haltere", "motif": "presse", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "step_up", "motif": "presse", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "hip_thrust_barre", "motif": "hip_thrust", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "souleve_de_terre_roumain_haltere", "motif": "leg_curl", "role": "I", "series": 3, "reps": 12 }
+     { "exercise_slug": "step_up", "motif": "quad_iso", "role": "I", "series": 3, "reps": 12 },
+     { "exercise_slug": "souleve_de_terre_roumain_haltere", "motif": "leg_curl", "role": "I", "series": 3, "reps": 12 },
+     { "exercise_slug": "crunch_poulie", "motif": "abdos", "role": "T", "series": 2, "reps": 15 }
     ]
    }
   ],

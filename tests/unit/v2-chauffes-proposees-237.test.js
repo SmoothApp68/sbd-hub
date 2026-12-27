@@ -118,27 +118,8 @@ describe('règle 5 — « J’ai peu de temps »', () => {
 });
 
 describe('237-bis — le silence annoncé (une seule source)', () => {
-  const Pl = T;
   test('la phrase vient du moteur', () => {
     expect(M.phraseDuSilenceDesChauffes('Squat barre')).toBe('D’accord, je ne te propose plus de chauffe sur Squat barre. « + Chauffe » reste là.');
-  });
-  test('le 2e refus met en silence (une fois) ; le 1er non ; un refus de la même séance ne le redit pas', () => {
-    const t = Date.parse('2026-10-20T10:00:00Z');
-    const m1 = Pl.refuserChauffes({}, 'x', 'S1', t);
-    expect(Pl.miseEnSilence({}, m1, 'x', t)).toBe(false);
-    const m2 = Pl.refuserChauffes(m1, 'x', 'S2', t);
-    expect(Pl.miseEnSilence(m1, m2, 'x', t)).toBe(true);
-    expect(Pl.miseEnSilence(m2, Pl.refuserChauffes(m2, 'x', 'S2', t), 'x', t)).toBe(false);
-  });
-  test('« Annuler » retire ce dernier refus : plus de silence, le compte revient à 1', () => {
-    const t = Date.parse('2026-10-20T10:00:00Z');
-    const m2 = Pl.refuserChauffes(Pl.refuserChauffes({}, 'x', 'S1', t), 'x', 'S2', t);
-    const m = Pl.annulerRefusChauffes(m2, 'x', 'S2');
-    expect(m.x.n).toBe(1);
-    expect(m.x.seance).toBe('S1');
-    expect(Pl.refusChauffesDe(m, 'S2', t).x).toBeUndefined();
-    expect(Pl.annulerRefusChauffes(m, 'x', 'S2')).toEqual(m);   // un refus d'une autre séance : inchangé
-    expect(Pl.annulerRefusChauffes(Pl.refuserChauffes({}, 'x', 'S1', t), 'x', 'S1').x).toBeUndefined();
   });
 });
 

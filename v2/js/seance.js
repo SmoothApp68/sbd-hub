@@ -1185,6 +1185,19 @@
     });
     return pile.length ? pile[pile.length - 1] : null;
   }
+  // 26/12/2026 — CE QU'UNE SÉANCE DIT DE LA MOBILITÉ, `{ sens, refusee, neutre }` ou `null`. `refusee` : « Non merci » aujourd'hui, elle ne se repropose pas dans cette
+  // séance. `sens` : '-' refusée ; '0' ajoutée, avant ou après la séance (un oui fait repartir le compte, même si l'autre bloc est refusé). « Annuler » retire le dernier refus.
+  function marqueDeLaMobilite(gestes) {
+    var refus = [], oui = false, cle = racine.THMoteur.MOBILITE_REFUS_CLE;
+    (Array.isArray(gestes) ? gestes : []).forEach(function (g) {
+      if (!g) return;
+      if (g.geste === 'mobilite_refusee') refus.push(g);
+      else if (g.geste === 'mobilite_ajoutee') oui = true;
+      else if (g.geste === 'chauffes_silence_annule' && g.slug === cle) refus.pop();
+    });
+    if (!refus.length && !oui) return null;
+    return { sens: oui ? '0' : '-', refusee: refus.length > 0, neutre: !oui && (jourHorsHabitude(gestes) || refus[refus.length - 1].neutre === true) };
+  }
   // La dernière ligne de chauffe pas faite vient d'être supprimée (`avant` : la séance d'avant, `serie` : la ligne) : le geste qui le dit, ou `null` (il en reste une, ou
   // ce n'était pas une chauffe). La place s'y ajoute à l'écriture.
   function gesteDeLaChauffeRetiree(avant, apres, iExo, serie) {
@@ -3105,6 +3118,8 @@
   // coach, I250 : le fait « la personne les ajoute » ne le compte pas).
   var GESTES_CHAUFFES = ['chauffes_ajoutees', 'chauffes_auto', 'chauffes_annulees', 'chauffes_silence', 'chauffes_silence_annule', 'chauffe_plus', 'chauffes_refusees', 'chauffe_retiree', 'chauffes_remises'];
   var PLACES_DE_CHAUFFE = ['premier', 'deja'];
+  // 26/12/2026 — la mobilité : « Non merci » (`neutre: true` un jour qui ne dit rien d'une habitude) et « Ajouter ». Sans exercice. `marqueDeLaMobilite`, leur seule lecture.
+  var GESTES_MOBILITE = ['mobilite_refusee', 'mobilite_ajoutee'];
   var ORIGINES_DE_CHAUFFE = ['coach', 'routine', 'personne'];
   // 250 (L9, « Lire mes notes ») — les RÉPONSES de la personne aux propositions du coach sur ses notes : `note_prise` (✓), `note_refusee` (✕),
   // `note_annulee` (« Annuler »), `{ geste, slug, genre }`, `genre` ∈ `effort` · `type_serie` · `reglage` (sinon le geste ne s'écrit
@@ -3162,7 +3177,7 @@
   function estDesEtirements(seance) {
     return !!seance && Array.isArray(seance.gestes) && seance.gestes.some(function (g) { return !!g && g.geste === GESTE_ETIREMENTS; });
   }
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_MOBILITE, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3177,6 +3192,7 @@
       return o;
     }
     if (g.geste === GESTE_PROPOSEE || g.geste === GESTE_ETIREMENTS) return o;
+    if (GESTES_MOBILITE.indexOf(g.geste) >= 0) { if (g.neutre === true) o.neutre = true; return o; }
     if (g.geste === A_LA_PLACE) {
       if (!slug(g.routine)) return null;
       o.routine = g.routine;
@@ -4429,7 +4445,7 @@
     freresProposes: freresProposes, CHOISI_AU_MOINS: CHOISI_AU_MOINS, foisChoisi: foisChoisi, phraseDeLHabitude: phraseDeLHabitude,
     exercicesProposes: exercicesProposes,
     COUSINS_PROPOSES: COUSINS_PROPOSES,
-    remplacerExercice: remplacerExercice, gesteDesChauffes: gesteDesChauffes, marqueDesChauffes: marqueDesChauffes, jourHorsHabitude: jourHorsHabitude, gesteDeLaChauffeRetiree: gesteDeLaChauffeRetiree, chauffesPoseesParLeCoach: chauffesPoseesParLeCoach,
+    remplacerExercice: remplacerExercice, gesteDesChauffes: gesteDesChauffes, marqueDesChauffes: marqueDesChauffes, jourHorsHabitude: jourHorsHabitude, marqueDeLaMobilite: marqueDeLaMobilite, gesteDeLaChauffeRetiree: gesteDeLaChauffeRetiree, chauffesPoseesParLeCoach: chauffesPoseesParLeCoach,
     insererExercice: insererExercice, essaiRemis: essaiRemis,
     essayerMarche: essayerMarche, finirEnPlusFacile: finirEnPlusFacile,
     annulerEssaiMarche: annulerEssaiMarche,

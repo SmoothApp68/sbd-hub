@@ -3339,12 +3339,13 @@
     // 26/12/2026 (MOTEUR §9.41, règle 6 ; delta « chauffes et habitudes ») — CE QUE CHAQUE SÉANCE A DIT DES CHAUFFES D'UN EXERCICE : `{ [slug]: { premier: [marques],
     // deja: [marques] } }`, de la plus ancienne à la plus récente, avant `debut`. Un FAIT, lu sur les gestes (`Seance.marqueDesChauffes`) : une marque au plus par séance,
     // à la place écrite ce jour-là ; un jour neutre et une ligne de sa routine n'en font pas partie ; une chauffe posée d'office ne compte ('=') que si elle a été faite.
-    // La règle (« 4 d'affilée ») est au moteur (`habitudeDesGestes`).
-    function marquesDesChauffes(c, slugs, debut) {
+    // La règle (« 4 d'affilée ») est au moteur (`habitudeDesGestes`). `oublis` (`Retenu.oublisDe`) : ce que la personne a effacé au Profil ne compte plus.
+    function marquesDesChauffes(c, slugs, debut, oublis) {
       var sortie = {}, limite = Date.parse(debut), gestesDe = {};
       (c.seances || []).forEach(function (s) { if (s && s.id) gestesDe[s.id] = s.gestes; });
       (slugs || []).forEach(function (slug) {
-        var m = { premier: [], deja: [] }, anciens = 0;
+        var m = { premier: [], deja: [] }, anciens = 0, oubli = ((oublis || {}).chauffes || {})[slug] || {};
+        var efface = function (g, place) { return Date.parse(g.debut) <= Date.parse(oubli[place]); };
         seancesDuSlug(c, slug).filter(function (g) {
           var d = Date.parse(g.debut);
           return !isNaN(d) && (isNaN(limite) || d < limite);
@@ -3352,15 +3353,34 @@
           var q = Seance.marqueDesChauffes(gestesDe[g.id], slug);
           var faite = g.series.some(function (x) { return Modele.typeDe(x) === 'echauffement'; });
           // Avant le 26/12/2026, deux ajouts d'affilée suffisaient : qui l'avait la garde ('acquis'), sauf si une séance d'alors l'a déjà rompue.
-          anciens = q && q.ancien && q.sens === '+' ? anciens + 1 : 0;
+          anciens = q && q.ancien && q.sens === '+' && !efface(g, 'premier') ? anciens + 1 : 0;
           if (!q && !faite && m.premier[m.premier.length - 1] === 'acquis') m.premier.push('0');
           if (!q || q.neutre || q.routine) return;
-          if (q.sens === '=' && !faite) return;
+          if (q.sens === '=' && !faite || efface(g, q.place)) return;
           m[q.place].push(anciens >= Moteur.CHAUFFE_ACQUIS ? 'acquis' : q.sens);
         });
         sortie[slug] = m;
       });
       return sortie;
+    }
+
+    // Les exercices dont une séance a dit quelque chose des chauffes (« Ce que le coach a retenu »).
+    function exercicesAuxChauffesDites(c) {
+      var vus = {};
+      (c.seances || []).forEach(function (s) {
+        (Array.isArray(s && s.gestes) ? s.gestes : []).forEach(function (g) { if (g && g.slug && !vus[g.slug] && Seance.marqueDesChauffes(s.gestes, g.slug)) vus[g.slug] = true; });
+      });
+      return Object.keys(vus);
+    }
+
+    // 26/12/2026 — les mêmes marques pour la mobilité (`Seance.marqueDeLaMobilite`), de la plus ancienne à la plus récente.
+    function marquesDeLaMobilite(c, debut, oublis) {
+      var limite = Date.parse(debut), oubli = Date.parse((oublis || {}).mobilite);
+      return (c.seances || []).map(function (s) {
+        return { quand: Date.parse(s && s.debut), marque: s && s.statut !== 'en_cours' ? Seance.marqueDeLaMobilite(s.gestes) : null };
+      }).filter(function (x) {
+        return x.marque && !x.marque.neutre && !isNaN(x.quand) && !(x.quand >= limite) && !(x.quand <= oubli);
+      }).sort(function (a, b) { return a.quand - b.quand; }).map(function (x) { return x.marque.sens; });
     }
 
     // 197 (MOTEUR §9.36) — LA SEMAINE « FORME ET SANTÉ » (lundi au jour compris) : un FAIT, jamais un reproche.
@@ -3536,7 +3556,7 @@
 
     return {
       activiteDeLaVeille: activiteDeLaVeille,
-      marquesDesChauffes: marquesDesChauffes,
+      marquesDesChauffes: marquesDesChauffes, exercicesAuxChauffesDites: exercicesAuxChauffesDites, marquesDeLaMobilite: marquesDeLaMobilite,
       semaineDeForme: semaineDeForme,
       joursDeCardioReguliers: joursDeCardioReguliers,
       minutesDeMobiliteParZone: minutesDeMobiliteParZone,

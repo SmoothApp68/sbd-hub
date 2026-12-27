@@ -323,16 +323,35 @@
   function enSilence(e, reglage, cle) {
     var rep = reponseDe(e, cle);
     if (!rep || rep.r !== 'non') return false;
+    if (estArretee(rep, e)) return true;
     var s = semainesEntre(rep.le, e.jour);
     return s !== null && s < silenceDe(reglage, rep);
   }
+  // 26/12/2026 — UNE CARTE REFUSÉE 4 FOIS SANS UN « OUI » S'ARRÊTE (`Moteur.habitudeDesGestes`), jusqu'à « Effacer » au Profil. `e` : `{ profilDesRefus, programmeRefaitLe }`.
+  // `profilDesRefus` (le but et le matériel du moment, `contexteDesRefus`) est écrit avec chaque refus : le but, le matériel ou le programme changé, les refus d'avant ne valent plus.
+  function contexteDesRefus(objectif, materiel) { return [objectif || '', materiel || ''].join('|'); }
+  function refusEncoreValable(rep, e) {
+    return !(rep.pour !== undefined && rep.pour !== e.profilDesRefus) && !(e.programmeRefaitLe && e.programmeRefaitLe > rep.le);
+  }
+  function estArretee(rep, e) {
+    if (!rep || rep.r !== 'non' || rep.pour === undefined || !refusEncoreValable(rep, e)) return false;
+    var marques = [];
+    for (var i = 0; i < rep.refus; i++) marques.push('-');
+    return Moteur().habitudeDesGestes(marques) === 'jamais';
+  }
+  function cartesArretees(e) {
+    return Object.keys(e.cartes || {}).filter(function (cle) { return estArretee(reponseDe(e, cle), e); }).sort();
+  }
   // La valeur à écrire dans `profiles.cartes_semaine[cle]` pour une réponse. « Pas maintenant » de suite : `refus` monte ;
-  // un « oui » le remet à zéro. Pur : rend la nouvelle réponse, l'appelant écrit (par la file, comme `marche_reponses`).
-  function reponse(cartes, cle, r, jour) {
+  // un « oui » le remet à zéro. Pur : rend la nouvelle réponse, l'appelant écrit (par la file, comme `marche_reponses`). `e` : voir `estArretee` (sans lui, le refus ne
+  // peut pas arrêter la carte).
+  function reponse(cartes, cle, r, jour, e) {
     var avant = cartes && typeof cartes === 'object' ? cartes[cle] : null;
-    var refus = 0;
-    if (r === 'non') refus = avant && avant.r === 'non' ? Math.max(1, Number(avant.refus) || 1) + 1 : 1;
-    return { r: r === 'oui' ? 'oui' : 'non', le: jour, refus: refus };
+    if (r !== 'non') return { r: 'oui', le: jour, refus: 0 };
+    var suite = avant && avant.r === 'non' && refusEncoreValable(avant, e || { profilDesRefus: avant.pour });
+    var rep = { r: 'non', le: jour, refus: suite ? Math.max(1, Number(avant.refus) || 1) + 1 : 1 };
+    if (e) rep.pour = e.profilDesRefus;
+    return rep;
   }
   // ── Le programme : ce que les routines prévoient ──────────────────────────────────────────────────────────────
   function seriesDeTravailDe(exo) {
@@ -992,8 +1011,10 @@
     c.propositions = [{ type: 'refaire_jours', cle: 'refaire_jours|' + visee, libelle: 'Refaire mon programme sur ' + visee + ' ' + Modele().pluriel(visee, 'jour'),
                         jours: visee, refait: true }];
     c.libelleRefus = 'Garder ' + prevu + ' ' + Modele().pluriel(prevu, 'jour');
+    // La réponse que ce refus écrirait dit la suite : un silence plus long, ou plus de question du tout.
+    var refusSuivant = reponse(e.cartes, 'jours', 'non', e.jour, e);
     c.repere = 'Je ne compte que les semaines où tu t’es entraîné. Si tu gardes ' + prevu + ' ' + Modele().pluriel(prevu, 'jour') +
-      ', je ne repose pas la question avant ' + silenceDe(reglageDe(e), reponseDe(e, 'jours')) + ' semaines.';
+      (estArretee(refusSuivant, e) ? ', je ne te le demande plus.' : ', je ne repose pas la question avant ' + silenceDe(reglageDe(e), refusSuivant) + ' semaines.');
     c.garni = true;
     return c;
   }
@@ -1873,7 +1894,8 @@
     var f = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + 7 * silenceDe(r, rep)));
     return f.getUTCFullYear() + '-' + deux(f.getUTCMonth() + 1) + '-' + deux(f.getUTCDate());
   }
-  function phraseDuSilence(reglage, rep) {
+  function phraseDuSilence(reglage, rep, e) {
+    if (e && estArretee(rep, e)) return 'Noté. Je ne te le propose plus. C’est écrit dans Profil, Mon coach.';
     var f = finDuSilence(reglage, rep);
     if (!f) return 'Noté.';
     var an = dateDe(String(rep.le).slice(0, 10)).getFullYear();
@@ -2021,7 +2043,7 @@
     finDuSilence: finDuSilence,
     phraseDuSilence: phraseDuSilence,
     reponseAuGesteDe: reponseAuGesteDe,
-    gestesRetenus: gestesRetenus,
+    gestesRetenus: gestesRetenus, cartesArretees: cartesArretees, contexteDesRefus: contexteDesRefus,
     chauffesEnleveesDeLaRoutine: chauffesEnleveesDeLaRoutine,
     verifierGestes: verifierGestes,
     verifierLexique: verifierLexique,

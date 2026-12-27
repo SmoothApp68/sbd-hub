@@ -13380,24 +13380,34 @@
     });
   }
 
-  // 60-4 (ECRAN-PROFIL §4 bis, G10) — « Exercices écartés » : la liste, « Reprendre » sur chacun.  // 60-4 (ECRAN-PROFIL §4 bis, G10) — « Exercices écartés » : la liste, « Reprendre » sur chacun. Rien n'est caché
-  // ni perdu : un exercice repris revient dans les programmes et en tête du catalogue. `vue` : `{ titre, aide,
-  // exercices: [{ nom, surReprendre }], surFermer }`.
-  function rendreFeuilleEcartes(cible, vue) {
+  // 26/12/2026 — « CE QUE LE COACH A RETENU » : la page du Profil. `vue` : `{ aide, vide, pre, rubriques: [{ titre, lignes: [{ id, titre, sous, efface, bouton, surClic }] }] }`.
+  function rendreRetenu(cible, vue) {
+    // Le doigt (ou le lecteur d'écran) reste sur sa ligne à chaque redessin : le bouton de la même ligne reprend la place.
+    var tenue = doc.activeElement && cible.contains(doc.activeElement) ? doc.activeElement.parentNode.dataset.retenu : null, aReprendre = null;
     vider(cible);
-    teteFeuille(cible, vue.titre, null, vue.aide);
-    if (vue.pre) cible.appendChild(el('p', 'feuille-aide feuille-pre', vue.pre));   // « Pré-rempli d'après ta phrase. » (Parler au coach)
-    var liste = el('div', 'ecartes-liste');
-    (vue.exercices || []).forEach(function (x) {
-      var ligne = el('div', 'ecarte-ligne');
-      ligne.appendChild(el('span', 'ecarte-nom', x.nom));
-      var b = el('button', 'discret ecarte-reprendre', x.bouton || 'Reprendre');   // 16/11/2026 : « Effacer » pour « Ce que le coach a retenu »
-      b.type = 'button';
-      b.addEventListener('click', x.surReprendre);
-      ligne.appendChild(b);
-      liste.appendChild(ligne);
+    cible.appendChild(el('p', 'retenu-aide', vue.aide));
+    if (vue.pre) cible.appendChild(el('p', 'retenu-aide', vue.pre));
+    if (!vue.rubriques.length) cible.appendChild(el('p', 'vide', vue.vide));
+    vue.rubriques.forEach(function (r) {
+      cible.appendChild(el('h3', 'p-sect', r.titre));
+      var g = el('div', 'p-groupe');
+      r.lignes.forEach(function (l) {
+        var ligne = el('div', 'retenu-ligne' + (l.efface ? ' efface' : ''));
+        ligne.dataset.retenu = l.id;
+        var t = el('span', 'retenu-texte', l.titre);
+        t.appendChild(el('small', '', l.sous));
+        ligne.appendChild(t);
+        var b = el('button', 'retenu-geste', l.bouton);
+        b.type = 'button';
+        b.setAttribute('aria-label', l.bouton + '\u00a0: ' + l.titre);
+        b.addEventListener('click', l.surClic);
+        ligne.appendChild(b);
+        g.appendChild(ligne);
+        if (l.id === tenue) aReprendre = b;
+      });
+      cible.appendChild(g);
     });
-    cible.appendChild(liste);
+    if (aReprendre) aReprendre.focus();
     return cible;
   }
 
@@ -16244,7 +16254,7 @@
     rendreFeuilleSeancesQuiReviennent: rendreFeuilleSeancesQuiReviennent,
     rendreApercuProgramme: rendreApercuProgramme,
     rendreChoixFormat: rendreChoixFormat, rendreAvantApresFormat: rendreAvantApresFormat,
-    rendreFeuilleEcartes: rendreFeuilleEcartes,
+    rendreRetenu: rendreRetenu,
     rendreFeuilleSalle: rendreFeuilleSalle,
     rendreFeuilleElastique: rendreFeuilleElastique,
     rendreFeuilleAjoutElastiques: rendreFeuilleAjoutElastiques,

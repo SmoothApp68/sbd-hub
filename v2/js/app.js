@@ -59,6 +59,7 @@
   var Etirements = racine.THEtirements;   // 26/12/2026 — « Tu t'étires » : ce que l'app sait montrer, la liste du jour, le chrono des deux côtés
   var Accueil = racine.THAccueil;   // 26/12/2026 — la place de l'accueil : la liste ordonnée des cartes, et laquelle vient
   var SeanceProposee = racine.THSeanceProposee;   // 25/12/2026 — « Le coach te propose une séance » : les zones, le conseil et les mots
+  var Retenu = racine.THRetenu;       // 26/12/2026 — « Ce que le coach a retenu » (Profil, Mon coach)
   var Point = racine.THPoint;         // 25/12/2026 — le point des 8 semaines : ce qui avance, et au plus un changement
   var OuCaLache = racine.THOuCaLache; // 26/12/2026 — « Où ça lâche ? » : un échange de six semaines quand une barre cale
   var JournalSeances = racine.THJournalSeances;   // 26/12/2026 — ce que les « oui » ont changé aux séances, et comment on le rend
@@ -238,7 +239,7 @@
     suivreLEcran();   // #762 — plus de séance : l'écran n'est plus tenu allumé
     oublierSuppressionDifferee();
     // Un « Annuler » prêt à réécrire les routines du compte qui part.
-    faitVariation = null; faitEquilibre = null;
+    faitVariation = null; faitEquilibre = null; pageRetenu = pageRetenuNeuve();
     // 106 / 121 — le groupe, ses messages gardés hors ligne, et le social (liens, badge, guilde, gestes confirmés).
     oublierGroupe();
     oublierSocial();
@@ -2461,7 +2462,7 @@
     var maintenant = new Date();
     var prog = routinesDuProgramme();
     var p = profil || {};
-    return {
+    return Object.assign({
       jour: Moteur.jourCivil(maintenant),
       reglage: Profil.rythmeDe(p),
       intention: p.intention || null,
@@ -2474,15 +2475,13 @@
       dureeSeanceMin: p.duree_seance_min,
       sansSuperset: Profil.supersetsPourConstruire(p, maintenant).choix === 'non',
       periodesAllegees: periodesAllegees(),
-      programmeRefaitLe: p.programme_construit_le ? Moteur.jourCivil(new Date(p.programme_construit_le)) : null,
       priorites: Profil.prioritesDe(p),
       volume: function () { return volumeDuCoach(maintenant.toISOString()); },
       // 27/11/2026 (MOTEUR §9.27) — ce que « Je corrige » produirait : les routines refaites, à la demande, rien d'écrit.
       refait: programmeRefaitDeLaCarte,
       ecartes: Profil.ecartesDe(p),
-      sansAjout: AutreSport.musclesAlleges(JournalSeances.enService(reponsesDesCartes(), AutreSport.JOURNAL, prog.routines), catalogueIndexe(), sportDeLaPersonne() !== null && deuxSeancesSuivies() !== null),
-      cartes: reponsesDesCartes()
-    };
+      sansAjout: AutreSport.musclesAlleges(JournalSeances.enService(reponsesDesCartes(), AutreSport.JOURNAL, prog.routines), catalogueIndexe(), sportDeLaPersonne() !== null && deuxSeancesSuivies() !== null)
+    }, contexteDesReponses());
   }
 
   // Les routines que « Je corrige » (le questionnaire, `refaire`) construirait : le MÊME chemin que l'aperçu (`completer` avec un
@@ -2518,9 +2517,15 @@
     return analyse;
   }
 
+  // Ce qui décide si une suite de refus vaut encore (`Equilibres.estArretee`), lu là où l'analyse le lit.
+  function contexteDesReponses() {
+    var p = profil || {};
+    return { cartes: reponsesDesCartes(), profilDesRefus: Equilibres.contexteDesRefus(Profil.objectifDe(p), p.materiel),
+      programmeRefaitLe: p.programme_construit_le ? Moteur.jourCivil(new Date(p.programme_construit_le)) : null };
+  }
   async function repondreALaCarte(cle, r) {
     var toutes = Object.assign({}, reponsesDesCartes());
-    toutes[cle] = Equilibres.reponse(toutes, cle, r, Moteur.jourCivil(new Date()));
+    toutes[cle] = Equilibres.reponse(toutes, cle, r, Moteur.jourCivil(new Date()), contexteDesReponses());
     await poserProfil({ cartes_semaine: toutes });
   }
 
@@ -2608,10 +2613,10 @@
     // 16/11/2026 — « Pas maintenant » se dit : « Noté. Je ne t'en reparle pas avant le <date absolue>. » + « Annuler » (les réponses
     // d'avant). La date : la fin du silence que la réponse ÉCRITE pose (`Equilibres.phraseDuSilence`, le silence doublé au 2ᵉ refus).
     var reponses = suiviDesReponses();
-    var rep = Equilibres.reponse(reponsesDesCartes(), carte.cle, 'non', Moteur.jourCivil(new Date()));
+    var contexte = contexteDesReponses(), rep = Equilibres.reponse(reponsesDesCartes(), carte.cle, 'non', Moteur.jourCivil(new Date()), contexte);
     var ecriture = reponses.ecrire(function () { return repondreALaCarte(carte.cle, 'non'); });
     faitEquilibre = {
-      texte: Equilibres.phraseDuSilence(Profil.rythmeDe(profil || {}), rep), calme: true,
+      texte: Equilibres.phraseDuSilence(Profil.rythmeDe(profil || {}), rep, contexte), calme: true,
       surAnnuler: async function () {
         // « Annuler » attend l'écriture de la réponse (sinon il rendrait les réponses d'avant, puis « non » s'écrirait par-dessus).
         try { await ecriture; } catch (e) { return; }
@@ -13216,11 +13221,10 @@
   // ── MOTEUR §9.15.2 (49-U10) — LA MÉMOIRE DES « NON MERCI » ───────────────
   //
   // ⚠️ SUR L'APPAREIL SEULEMENT, aucune colonne en base : `localStorage`,
-  // clé `th-v2-refus-chauffes`, `{ [slug]: { n, seance } }`. Depuis le
-  // 26/12/2026, LA MOBILITÉ SEULE y écrit : les chauffes se lisent dans les
-  // gestes des séances (`faits.marquesDesChauffes`), sur tous les appareils ;
-  // les silences promis avant y restent lus jusqu'à leur terme. La règle vit
-  // dans `THPlan` (fonctions pures) ; ici, seulement la lecture et l'écriture.
+  // clé `th-v2-refus-chauffes`, `{ [slug]: { n, seance, quand } }`. Depuis le
+  // 26/12/2026, PLUS RIEN NE S'Y AJOUTE : les refus (chauffes, mobilité) se
+  // lisent dans les gestes des séances, sur tous les appareils ; les silences
+  // promis avant y restent lus jusqu'à leur terme (`Plan.refusChauffesDe`).
   var CLE_REFUS_CHAUFFES = 'th-v2-refus-chauffes';
   var refusChauffes = null;   // l'objet lu, remplacé (jamais modifié) à chaque écriture
 
@@ -13241,13 +13245,11 @@
 
   // 237 — l'horloge des « Non merci » (`Moteur.chauffesEnSilence`) ; la séance en cours date le plan (stable).
   function refusChauffesDe(seanceId, debut) { return Plan.refusChauffesDe(lireRefusChauffes(), seanceId, Date.parse(debut)); }
-  function refuserChauffes(slug) { ecrireRefusChauffes(Plan.refuserChauffes(lireRefusChauffes(), slug, seance.id, Date.now())); }
-  // 237-bis — un refus qui met l'exercice en silence le DIT : le geste `chauffes_silence` est noté (le plan en tire la phrase). Rend `true` si noté.
-  function refuserMobiliteEtDire() {
-    var avant = lireRefusChauffes(), slug = Moteur.MOBILITE_REFUS_CLE;
-    refuserChauffes(slug);
-    if (!Plan.miseEnSilence(avant, lireRefusChauffes(), slug, Date.now())) return;
-    seance = Seance.noterGeste(seance, { geste: 'chauffes_silence', slug: slug });
+  // 26/12/2026 — « Non merci » à la mobilité : le geste, et `chauffes_silence` au 4e d'affilée (le plan en tire la phrase et « Annuler »). `m` : le plan d'avant.
+  function refuserMobiliteEtDire(m) {
+    var habitude = Plan.refusDeMobiliteQuiFaitLHabitude(m, seance.gestes);
+    seance = Seance.noterGeste(seance, Object.assign({ geste: 'mobilite_refusee' }, m.habitude.neutre ? { neutre: true } : {}));
+    if (habitude) seance = Seance.noterGeste(seance, { geste: 'chauffes_silence', slug: Moteur.MOBILITE_REFUS_CLE });
   }
   // 26/12/2026 — UN REFUS DE CHAUFFE (« Non merci », « Annuler » d'une chauffe posée d'office, sa dernière ligne supprimée) s'écrit dans la séance, jamais sur l'appareil.
   // Celui qui fait l'habitude (`Plan.refusQuiFaitLHabitude`) le DIT : le geste `chauffes_silence`, dont le plan tire la phrase et « Annuler ». `x` : le plan d'avant.
@@ -13256,7 +13258,7 @@
     seance = Seance.noterGeste(seance, Object.assign({ slug: x.slug }, place, geste));
     if (Plan.refusQuiFaitLHabitude(x, geste)) seance = Seance.noterGeste(seance, Object.assign({ geste: 'chauffes_silence', slug: x.slug }, place));
   }
-  function accepterChauffes(slug) { ecrireRefusChauffes(Plan.accepterChauffes(lireRefusChauffes(), slug)); }
+  function leverLAncienSilence(slug) { ecrireRefusChauffes(Plan.sansAncienSilence(lireRefusChauffes(), slug)); }
 
   // 15/11/2026 (MOTEUR §9.41 bis, règles 9 et 10) — « Ajouter » (la carte du coach, `x.proposition`) et « + Chauffe » (la demande, `x.surDemande`) :
   // UN SEUL CHEMIN, un paramètre. Le geste `chauffes_ajoutees` est noté (`faits.marquesDesChauffes` le relit), les lignes
@@ -13583,7 +13585,8 @@
       // deux faits de `faits.js`, le plan décide.
       e1rms: rejeuDeLHistoire() ? {} : e1rmsDesExercices(exos),
       securites: securitesDesEntrees(exos),
-      marquesChauffes: rejeuDeLHistoire() ? {} : faits.marquesDesChauffes(corpus(), slugsDesExercices(exos), seance.debut),
+      marquesChauffes: rejeuDeLHistoire() ? {} : faits.marquesDesChauffes(corpus(), slugsDesExercices(exos), seance.debut, Retenu.oublisDe(reponsesDesCartes())),
+      marquesMobilite: rejeuDeLHistoire() ? [] : faits.marquesDeLaMobilite(corpus(), seance.debut, Retenu.oublisDe(reponsesDesCartes())),
       // 20/11/2026 (MOTEUR §9.41 delta, I250) — les exercices dont le coach choisit les chauffes (un programme qu'il a construit).
       chauffesDuCoach: chauffesDuCoachDeLaSeance(exos),
       tempsReponse: (profil && profil.temps_reponse) || null,   // Q40 : « C'est mon maximum » resserre les chauffes du programme du coach
@@ -16927,16 +16930,17 @@
       surAjouterMobilite: async function (ou) {
         var p = planActuel(), m = p && p.mobilite, b = m && (ou === 'avant' ? m.avant : m.fin);
         if (!b) return;
-        accepterChauffes(Moteur.MOBILITE_REFUS_CLE);
+        seance = Seance.noterGeste(seance, { geste: 'mobilite_ajoutee' });
         var lignes = [];
         (b.zones ? b.zones : [b]).forEach(function (z) { (z.exercices || []).forEach(function (x) { lignes.push({ slug: x.slug, series: x.series }); }); });
         seance = Seance.insererMobilite(seance, lignes, uuid, ou === 'avant' ? 'avant' : 'fin', Moteur.MOBILITE_CONSIGNE);
         await apresGeste({ structure: true });
       },
-      // 02/12/2026 (Q13, MOTEUR §9.31) — le 3e « Non merci » met la mobilité en silence 4 semaines et le DIT (le geste `chauffes_silence` sur la clé de la
-      // mobilité, la même mécanique que les chauffes) ; « Annuler » retire ce dernier refus : la proposition revient.
+      // 26/12/2026 (MOTEUR §9.31) — le 4e « Non merci » d'affilée arrête la mobilité et le DIT ; « Annuler » retire ce dernier refus : la proposition revient.
       surRefuserMobilite: async function () {
-        refuserMobiliteEtDire();
+        var p = planActuel();
+        if (!p || !p.mobilite || !p.mobilite.habitude) return;
+        refuserMobiliteEtDire(p.mobilite);
         await apresGeste({ structure: false });
       },
       silenceMobilite: function () {
@@ -16946,7 +16950,6 @@
       },
       surAnnulerSilenceMobilite: async function () {
         if (!seance) return;
-        ecrireRefusChauffes(Plan.annulerRefusChauffes(lireRefusChauffes(), Moteur.MOBILITE_REFUS_CLE, seance.id));
         seance = Seance.noterGeste(seance, { geste: 'chauffes_silence_annule', slug: Moteur.MOBILITE_REFUS_CLE });
         await apresGeste({ structure: false });
       },
@@ -18212,7 +18215,7 @@
       case 'objectif': return ouvrirReponseProfil('objectif', pre);
       case 'materiel': return ouvrirChoixProfil('materiel', pre);
       case 'raides': return ouvrirRaidesProfil(pre);
-      case 'ecartes': return ouvrirEcartesProfil(pre);
+      case 'ecartes': oublierParler(); return ouvrirRetenu(pre.slug);
       case 'objectif_charge': return ouvrirFeuilleObjectif(pre.slug);
       case 'programme': return questionnaire ? undefined : ouvrirQuestionnaire({ refaire: true, jours: pre && pre.jours, pre: true });
       default:
@@ -27956,12 +27959,11 @@
   // ── LE PROGRAMME CONSTRUIT, AU PROFIL (60-4, ECRAN-PROFIL §4 bis) ───────────
   function ouvrirProgrammeProfil(quoi) {
     if (quoi === 'raides') return ouvrirRaidesProfil();
-    if (quoi === 'ecartes') return ouvrirEcartesProfil();
     if (quoi === 'refaire') return refaireMonProgramme();
   }
 
-  // 194-1 — « Zones raides » : la même feuille à puces ; « Aucune » écrit la liste vide (une réponse). Valider remet à zéro les « Non merci »
-  // du bloc de mobilité (le retrouver ici, MOTEUR §9.31).
+  // 194-1 — « Zones raides » : la même feuille à puces ; « Aucune » écrit la liste vide (une réponse). Valider rallume la mobilité : ses « Non merci » d'avant sont
+  // oubliés, comme par « Effacer » (`Retenu`).
   // `pre` (Parler au coach) : `{ cle }` — cochée dans le BROUILLON, rien n'est écrit avant « Valider ».
   // `apres` : d'où l'on vient (la liste des étirements), rouvert à la fermeture, la réponse déjà écrite.
   function ouvrirRaidesProfil(pre, apres) {
@@ -27982,8 +27984,10 @@
         surAucune: function () { liste = []; repondu = true; redessiner(); },
         surValider: function () {
           if (repondu) {
-            ecrireRefusChauffes(Plan.accepterChauffes(lireRefusChauffes(), Moteur.MOBILITE_REFUS_CLE));
-            ecrireReponse({ zones_raides: liste });
+            leverLAncienSilence(Moteur.MOBILITE_REFUS_CLE);
+            var dits = faits.marquesDeLaMobilite(corpus(), new Date().toISOString(), Retenu.oublisDe(reponsesDesCartes())).indexOf('-') >= 0;
+            var champs = Object.assign(Profil.preparerChamps(profil, { zones_raides: liste }, new Date()), dits ? Retenu.effacer({ quoi: { type: 'mobilite' } }, profil, new Date().toISOString()) : {});
+            if (Object.keys(champs).length) ecrireProfil(champs);
           }
           fermerVoile();
         },
@@ -28057,92 +28061,70 @@
     ouvrirFeuilleProfil();
   }
 
-  // « Exercices écartés » : la liste, « Reprendre » sur chacun. La feuille reste ouverte entre deux reprises ; le
-  // dernier repris la ferme (la ligne du Profil s'efface, puisqu'elle ne s'affiche pas à vide).
-  // `pre` (Parler au coach) : `{ slug }` — une ligne « à écarter » avec son bouton « Écarter » : rien ne s'écrit avant ce geste.
-  function ouvrirEcartesProfil(pre) {
-    var index = Modele.indexerExercices(local.exercices);
-    feuilleProfil = function (cible) {
-      var ecartes = Profil.ecartesDe(profil);
-      var aEcarter = pre && pre.slug && ecartes.indexOf(pre.slug) < 0 ? [{ nom: Modele.nommer(index, pre.slug), bouton: 'Écarter',
-        surReprendre: function () { ecarterDepuisLeChat(pre.slug); } }] : [];
-      Rendu.rendreFeuilleEcartes(cible, {
-        titre: 'Exercices écartés',
-        aide: Profil.PHRASE_ECARTES,
-        pre: pre ? Parler.PHRASE_PRE : null,
-        exercices: aEcarter.concat(ecartes.map(function (slug) {
-          return { nom: Modele.nommer(index, slug), surReprendre: function () { reprendreEcarte(slug); } };
-        })),
-        surFermer: fermerVoile
-      });
-    };
-    ouvrirFeuilleProfil();
+  // ── « CE QUE LE COACH A RETENU » (26/12/2026) : la page, sous Mon coach. `Retenu` (pur) dit les lignes et ce qui s'écrit ; ici, les faits et les gestes ──
+  // `effacees` : `{ id: { ligne, avant, apres } }`, à l'écran avec « Annuler » jusqu'à la prochaine ouverture de la page. `aEcarter` : l'exercice que « Parler au coach » propose d'écarter.
+  function pageRetenuNeuve() { return { effacees: {}, aEcarter: null }; }
+  var pageRetenu = pageRetenuNeuve();
+  function lignesRetenues() {
+    var index = catalogueIndexe(), p = profil || {}, cartes = reponsesDesCartes(), oublis = Retenu.oublisDe(cartes), jour = new Date().toISOString();
+    var raides = Profil.zonesRaidesValides(p.zones_raides), carnet = Moteur.coachSeTait(p.intention);
+    return Retenu.lignes({
+      carnet: carnet, cartes: cartes,
+      nom: function (slug) { return Modele.nommer(index, slug); },
+      nomDeLaRoutine: function (id) { var r = routines.filter(function (x) { return x && x.id === id; })[0]; return r ? r.nom : null; },
+      joursVises: function () { var c = ((equilibres() || {}).constats || []).filter(function (x) { return x.cle === 'jours'; })[0]; return c ? c.vers : null; },
+      marquesChauffes: carnet ? {} : faits.marquesDesChauffes(corpus(), faits.exercicesAuxChauffesDites(corpus()), jour, oublis),
+      marquesMobilite: faits.marquesDeLaMobilite(corpus(), jour, oublis), zonesRaides: !!raides && raides.length > 0,
+      cartesArretees: Equilibres.cartesArretees(contexteDesReponses()), changementsArretes: Generateur.changementsArretes(variationsRepondues()),
+      paires: Profil.choixDesSupersets(p) === 'non' ? [] : Profil.refusDesSupersets(p), ecartes: Profil.ecartesDe(p)
+    });
   }
-
-  // 16/11/2026 (MOTEUR §9.27 quater) — « CE QUE LE COACH A RETENU » : les réponses aux cartes des gestes de la routine
-  // (`cartes_semaine.geste_routine`, lues par `Equilibres.gestesRetenus`), chacune effaçable — effacée, la carte peut revenir.
-  // La même feuille que « Exercices écartés ». Absente sans réponse.
-  var PHRASE_RETENUS = 'Tes réponses à mes propositions sur tes routines. Effacée, une réponse peut revenir en carte.';
   function ligneRetenusDuCoach() {
-    var l = Equilibres.gestesRetenus(reponsesDesCartes());
-    if (!l.length) return [];
-    return [{ libelle: 'Ce que le coach a retenu', sous: PHRASE_RETENUS, valeur: String(l.length), surChoix: ouvrirRetenusProfil }];
+    var n = lignesRetenues().length;
+    return n ? [{ libelle: Retenu.TITRE, valeur: String(n), surChoix: function () { ouvrirPageDuProfil(Retenu.TITRE); } }] : [];
   }
-  function texteDuRetenu(x, index) {
-    var nom = Modele.nommer(index, x.slug);
-    // 16/11/2026 (B) — une réponse par (exercice, rôle) vaut pour tout le programme.
-    if (x.role) {
-      var dit = Equilibres.ROLES_DITS[x.role];
-      var ou = (dit ? ' ' + dit : '') + ' dans tes routines';
-      return x.r === 'garder' ? nom + ' : je le garde' + ou + '.'
-        : x.r === 'remplacer' ? nom + ' : remplacé' + ou + '.'
-        : nom + ' : retiré de tes routines' + (dit ? ' (' + dit + ')' : '') + '.';
-    }
-    var rid = x.seule || x.routine_id;
-    var rt = routines.filter(function (r) { return r && r.id === rid; })[0];
-    var dans = rt ? '\u00ab\u00a0' + rt.nom + '\u00a0\u00bb' : 'une ancienne routine';
-    return x.r === 'garder' ? nom + ' : je le garde dans ' + dans + '.'
-      : x.r === 'remplacer' ? nom + ' : remplacé dans ' + dans + '.'
-      : nom + ' : retiré de ' + dans + '.';
+  function ouvrirRetenu(aEcarter) {
+    ouvrirPageDuProfil(Retenu.TITRE);
+    pageRetenu.aEcarter = aEcarter || null;
+    rendreProfilEcran();
   }
-  function ouvrirRetenusProfil() {
-    var index = Modele.indexerExercices(local.exercices);
-    feuilleProfil = function (cible) {
-      Rendu.rendreFeuilleEcartes(cible, {
-        titre: 'Ce que le coach a retenu',
-        aide: PHRASE_RETENUS,
-        exercices: Equilibres.gestesRetenus(reponsesDesCartes()).map(function (x) {
-          return { nom: texteDuRetenu(x, index), bouton: 'Effacer', surReprendre: function () { effacerUnRetenu(x); } };
-        }),
-        surFermer: fermerVoile
-      });
-    };
-    ouvrirFeuilleProfil();
+  function rendreRetenuEcran() {
+    var etat = pageRetenu, lignes = lignesRetenues(), effacees = {};
+    Object.keys(etat.effacees).forEach(function (id) { effacees[id] = etat.effacees[id].ligne; });
+    var rubriques = Retenu.page(lignes, effacees).map(function (r) {
+      return { titre: r.titre, lignes: r.lignes.map(function (l) {
+        return Object.assign({}, l, { bouton: l.efface ? 'Annuler' : 'Effacer', surClic: function () { return l.efface ? remettreLeRetenu(l.id) : effacerLeRetenu(l); } });
+      }) };
+    });
+    var slug = etat.aEcarter;
+    if (slug && Profil.ecartesDe(profil).indexOf(slug) < 0) {
+      rubriques.unshift({ titre: Retenu.ECARTES, lignes: [{ id: 'a-ecarter', titre: Modele.nommer(catalogueIndexe(), slug), sous: 'Toujours proposé', bouton: 'Écarter', surClic: ecarterDepuisLeChat }] });
+    } else slug = null;
+    Rendu.rendreRetenu($('profil-corps'), { aide: Retenu.AIDE, vide: Retenu.VIDE, pre: slug ? Parler.PHRASE_PRE : null, rubriques: rubriques });
+    poserLesNotesDuProfil($('profil-corps'));
   }
-  function effacerUnRetenu(x) {
-    var toutes = Equilibres.reponseAuGeste(reponsesDesCartes(), x.routine_id, x.slug, null);
-    ecrireProfil({ cartes_semaine: toutes });
+  function ecrireLeRetenu(champs) {
+    var ecrits = champs.cartes_semaine ? champs : Profil.preparerChamps(profil, champs, new Date());
+    if (Object.keys(ecrits).length) ecrireProfil(ecrits);
     memoEquilibres = null;
-    if (!Equilibres.gestesRetenus(toutes).length) return fermerVoile();
-    if (feuilleProfil) feuilleProfil($('feuille-contenu'));
+    attendreUnNouveauToucher();   // « Annuler » prend la place d'« Effacer » : le second toucher d'un double toucher ne défait pas le premier
   }
-
+  function effacerLeRetenu(ligne) {
+    var champs = Retenu.effacer(ligne, profil, new Date().toISOString());
+    pageRetenu.effacees[ligne.id] = { ligne: ligne, avant: reponsesDesCartes(), apres: champs.cartes_semaine || null };
+    ecrireLeRetenu(champs);
+  }
+  function remettreLeRetenu(id) {
+    var x = pageRetenu.effacees[id];
+    if (!x) return;
+    delete pageRetenu.effacees[id];
+    ecrireLeRetenu(Retenu.remettre(x.ligne, profil, x.avant, x.apres));
+  }
   // « Écarter » depuis « Parler au coach » : le MÊME chemin que « Je n'en veux pas » (`exercices_ecartes` par le profil).
-  function ecarterDepuisLeChat(slug) {
-    var ecartes = Profil.ecartesDe(profil);
-    if (ecartes.indexOf(slug) < 0) {
-      var champs = Profil.preparerChamps(profil, { exercices_ecartes: ecartes.concat([slug]) }, new Date());
-      if (Object.keys(champs).length) ecrireProfil(champs);
-    }
-    fermerVoile();
-  }
-
-  function reprendreEcarte(slug) {
-    var restants = Profil.ecartesDe(profil).filter(function (s) { return s !== slug; });
-    var champs = Profil.preparerChamps(profil, { exercices_ecartes: restants }, new Date());
-    if (Object.keys(champs).length) ecrireProfil(champs);
-    if (!restants.length) return fermerVoile();
-    if (feuilleProfil) feuilleProfil($('feuille-contenu'));
+  function ecarterDepuisLeChat() {
+    var slug = pageRetenu.aEcarter;
+    pageRetenu.aEcarter = null;
+    ecrireLeRetenu({ exercices_ecartes: Profil.ecartesDe(profil).concat([slug]) });
   }
 
   // Les saisies libres. Chacune rend une PHRASE quand elle refuse — jamais un
@@ -28375,9 +28357,10 @@
   // « Réglages » (la roue ⚙, `/profil/reglages`) montre les autres. Une ligne n'existe qu'une fois : les deux écrans lisent la même liste.
   var GROUPES_DU_PROFIL = ['Mon coach', 'Mon programme'];
   // Leurs pages : l'adresse dit laquelle est ouverte, rien d'autre ne le retient.
-  var PAGES_DU_PROFIL = [{ vue: Routeur.MON_COACH, nom: 'Mon coach' }, { vue: Routeur.MON_PROGRAMME, nom: 'Mon programme' }];
+  var PAGES_DU_PROFIL = [{ vue: Routeur.MON_COACH, nom: 'Mon coach' }, { vue: Routeur.MON_PROGRAMME, nom: 'Mon programme' }, { vue: Routeur.RETENU, nom: Retenu.TITRE }];
   function pageDuProfil(vue) { return (PAGES_DU_PROFIL.filter(function (p) { return p.vue === vue; })[0] || {}).nom || null; }
   function ouvrirPageDuProfil(nom) {
+    pageRetenu = pageRetenuNeuve();
     allerA(PAGES_DU_PROFIL.filter(function (p) { return p.nom === nom; })[0].vue, {});
     rendreProfilEcran();
     racine.scrollTo(0, 0);
@@ -28478,7 +28461,7 @@
             ligneDuReglage(function () { return Profil.sectionIntention(profil || {}, ecrireProfil); }),
             ligneDuReglage(function () { return Profil.sectionRythme(profil || {}, ecrireProfil); }),
             ligneDuReglage(function () { return Profil.sectionPhase(profil || {}, ecrireProfil, undefined, seriesRevenues ? Moteur.PHRASE_SERIES_REVENUES : null); })
-          ] },
+          ].concat(ligneRetenusDuCoach()) },
           // ⚠️ « TA SEMAINE », ET PLUS « RYTHME VISÉ » (ECRAN-PROFIL §2.4, renommé le 19/09) : « rythme » désigne le réglage de progression.
           // 250 — « Lire mes notes » : l'interrupteur (absent tant que la mise en service est éteinte ou que la colonne n'existe pas).
           sectionNotesIA(),
@@ -28495,8 +28478,7 @@
           sectionParlerAuCoach()
         ]),
         dansLeGroupe('Mon programme', [
-          // 60-4 (ECRAN-PROFIL §4 bis) — le programme construit : les exercices écartés (la ligne
-          // s'efface quand il n'y en a plus), « Refaire mon programme ».
+          // 60-4 (ECRAN-PROFIL §4 bis) — le programme construit : « Refaire mon programme ».
           { titre: 'CE QUE JE FAIS', lignes: [
             ligneChoix('materiel', 'Matériel'),
             // 108 (MOTEUR §10 bis, ECRAN-PROFIL §2.4 quinquies) — Ma salle ; 163 : les élastiques seulement, et seulement si un
@@ -28505,7 +28487,7 @@
             facultative(ligneSemaineDeTest()),
             ligneQuestion('supersets', 'Enchaîner des exercices'),
             ligneDuSportAuProfil()
-          ].filter(Boolean).concat(ligneFormatDeSemaine() || [], Profil.lignesProgramme(p, ouvrirProgrammeProfil), ligneRetenusDuCoach()) },
+          ].filter(Boolean).concat(ligneFormatDeSemaine() || [], Profil.lignesProgramme(p, ouvrirProgrammeProfil)) },
           // Navigation PR 2 — « Tous mes exercices » n'est plus une ligne d'ici : la tuile « Exercices » de « Mes chiffres · privé » ouvre le
           // MÊME écran, du même geste (une porte par notion).
         ]),
@@ -28642,6 +28624,7 @@
     $('profil-page').hidden = !page;
     $('profil-bandeau').hidden = !!page;
     $('profil-page-titre').textContent = page || '';
+    if (page === Retenu.TITRE) return rendreRetenuEcran();
 
     var vue = construireVueDuProfil();
     var duProfil = function (sec) { return !sec || GROUPES_DU_PROFIL.indexOf(sec.groupe) >= 0; };
@@ -30304,6 +30287,12 @@
   // Le repli d'un « ← » quand rien n'est empilé : l'écran parent, À LA PLACE de celui qu'on quitte.
   function remonterVers(vue, rendre) { remonter(function () { allerA(vue, {}, true); rendre(); }); }
 
+  // Les pages du Profil partagent leur « Retour » : « Ce que le coach a retenu » s'ouvre de Mon coach.
+  function remonterDuProfil() {
+    var retenu = Routeur.analyser(racine.location.pathname).vue === Routeur.RETENU;
+    remonterVers(retenu ? Routeur.MON_COACH : Routeur.PROFIL, function () { rendreProfilEcran(true); });
+  }
+
   // Une vue peut déclarer qu'elle refuse la sortie. C'est le point d'accroche
   // de l'écran de saisie : une séance en cours fournira ici sa propre question.
   // Rien ne l'utilise encore — seul le mécanisme existe.
@@ -30340,7 +30329,7 @@
     if (cible.redirigeDepuis) allerA(Routeur.CONNEXION, {}, true);
     if (cible.vue === Routeur.CONNEXION) return rendreEntree('connexion');
     if (cible.vue === Routeur.INSCRIPTION) return rendreEntree('inscription');
-    if (cible.vue === Routeur.PROFIL || pageDuProfil(cible.vue)) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(true); }
+    if (cible.vue === Routeur.PROFIL || pageDuProfil(cible.vue)) { demanderLesRoutinesDuProfil(); pageRetenu = pageRetenuNeuve(); return rendreProfilEcran(true); }
     if (cible.vue === Routeur.REGLAGES) { demanderLesRoutinesDuProfil(); return rendreReglagesEcran(); }
     if (cible.vue === Routeur.EXERCICES) return rendreMesExercices();
     if (cible.vue === Routeur.IMPORT) return rendreImportEcran();
@@ -30542,12 +30531,13 @@
      ['records', Routeur.PROGRESSION, rendreProgression], ['parcours', Routeur.BILANS, rendreBilans],
      ['bilans', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['progression', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['jeu', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
-     ['reglages', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['profil', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['mes-exos', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
+     ['reglages', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['mes-exos', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['import', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['muscles', Routeur.JEU, rendreJeu], ['succes', Routeur.JEU, rendreJeu], ['deblocages', Routeur.JEU, rendreJeu],
      ['insolites', Routeur.JEU, rendreJeu], ['titres', Routeur.JEU, rendreJeu], ['compteur', Routeur.INSOLITES, rendreInsolites],
      ['activite', Routeur.FIL, rendreFil], ['amis', Routeur.FIL, rendreFil]
     ].forEach(function (x) { $('btn-retour-' + x[0]).addEventListener('click', function () { remonterVers(x[1], x[2]); }); });
+    $('btn-retour-profil').addEventListener('click', function () { remonterDuProfil(); });
     // L'invitation n'a pas d'écran d'avant (on y arrive par un lien) : son retour vaut « Plus tard ».
     $('btn-retour-invitation').addEventListener('click', sortirDeLInvitation);
     // 89 — d'une sous-page (son exercice, la comparaison), l'écran parent est son profil.

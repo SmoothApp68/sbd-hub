@@ -1080,7 +1080,7 @@ describe('§9.13 — la consigne, en calcul pur', () => {
       { reglage: 'normal', equipement: 'barre', correction: 'hypertrophie' });
     // Sans correction : habitude 5 -> Lourd, le niveau touche le haut, test.
     expect(sans.zone).toBe('lourd');
-    expect(sans.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(sans)).not.toBeNull();
     // Avec « Hypertrophie » (9-12), le même niveau de 5 est loin du haut : on
     // progresse d'une rep, et plus aucun test n'est proposé.
     expect(avec.zone).toBe('hypertrophie');
@@ -1188,7 +1188,7 @@ describe('§9.13 — la consigne, en calcul pur', () => {
       seance('2026-09-06T18:00:00+00:00', 125, ...auPalier(125, 5, 3)),
       seance('2026-09-13T18:00:00+00:00', 125, ...auPalier(125, 5, 3))
     ]);
-    expect(pour(memePalier, 'prudent', 'barre').etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(pour(memePalier, 'prudent', 'barre'))).not.toBeNull();
   });
 
   test('DISCRIMINANT — l’épisode d’étirement s’arrête à un changement de palier', () => {

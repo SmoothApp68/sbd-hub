@@ -31,5 +31,5 @@ test('⚠️ DISCRIMINANT — 12, 12, 10 puis 12, 12, 6 : aucun essai plus lourd
 test('« Me pousser » garde ses deux crans hors de la garde (15 reps partout), et la tenue d’une seule séance après une dernière série à − 2', () => {
   expect(consigne(passe().concat([[15, 15, 15]].map((l) => l.map((r) => serie(r)))), 'machine', 'franc').haut.charge).toBe(110);
   const deux = consigne(passe().concat([[12, 12, 10], [12, 12, 10]].map((l) => l.map((r) => serie(r)))), 'machine', 'franc');
-  expect(deux.etat).toBe('test_propose');
+  expect(M.ligneQuiEssaie(deux)).not.toBeNull();
 });

@@ -123,9 +123,9 @@ describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', 
     expect(charges(oui)).toEqual([80, 82.5, 85, 87.5]);
     expect(oui.map((r) => r.consigne.haut)).toEqual([null, null, null, null]);
     const non = suivre(8, [reussie()], { depuis: null });
-    expect(non[1].consigne.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(non[1].consigne)).not.toBeNull();
     expect(non[1].consigne.ligne).toEqual({ charge: 80, vise: 8 });
-    expect(non[1].consigne.haut.charge).toBe(82.5);
+    expect(M.ligneQuiEssaie(non[1].consigne).charge).toBe(82.5);
   });
   test('les reps DEMANDÉES suffisent : 100 kg × 6 (zone 6-8) remonte aussi séance par séance, aux mêmes reps', () => {
     const l = suivre(6, [reussie(), reussie()]);

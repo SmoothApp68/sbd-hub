@@ -90,7 +90,7 @@ describe('175 / 3 — le test d’un gros cran', () => {
     const fin = SALLE.charges.slice();
     const fine = { materiel: 'machine', charges: [9, 9.25, 9.5, 11.5] };
     const r = pour(trois(), { salle: fine });
-    expect(r.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(r)).not.toBeNull();
     expect(r.haut.vise).toBe(9);
     expect(r.fondement.cranGros).toBeUndefined();
     expect(fin).toBeTruthy();

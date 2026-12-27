@@ -80,13 +80,13 @@ describe('180 B — D3 : la garde R < V ne retient pas le débutant', () => {
     expect(sans.fondement.effortVise).toMatchObject({ effet: 'garde' });
     expect(sans.etat).toBe('progression');
     const deb = M.consignePour(histoire('reste_0'), AV, Object.assign({}, OPT, { debutant: true }));
-    expect(deb.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(deb)).not.toBeNull();
     expect(deb.fondement.effortVise).toBeUndefined();
   });
   test('le test R ≥ V + 2 est inchangé pour le débutant', () => {
     [false, true].forEach((debutant) => {
       const k = M.consignePour(histoire('reste_3_plus'), AV, Object.assign({}, OPT, { debutant }));
-      expect(k.etat).toBe('test_propose');
+      expect(M.ligneQuiEssaie(k)).not.toBeNull();
       expect(k.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3 });
     });
   });

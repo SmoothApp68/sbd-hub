@@ -51,12 +51,12 @@ describe('190 — le pas de la barre', () => {
 
   test('rien de branché : le défaut, inchangé', () => {
     avec(null);
-    expect(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne.haut.charge).toBe(42.5);
+    expect(M.ligneQuiEssaie(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne).charge).toBe(42.5);
   });
 
   test.each([[0.5, 41], [1.25, 42.5], [2.5, 45], [null, 42.5]])('LA CONSIGNE : disque %p → la montée est de 2 × disque (40 → %p)', (d, vise) => {
     avec(d);
-    expect(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne.haut.charge).toBe(vise);
+    expect(M.ligneQuiEssaie(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne).charge).toBe(vise);
   });
 
   const VOLUME = [[40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]]];
@@ -66,8 +66,8 @@ describe('190 — le pas de la barre', () => {
     'LE DÉPASSEMENT (186) : disque %p → la proposition haute suit le cran (%p, puis %p)', (d, a, b) => {
       avec(d);
       const f = { reglage: 'franc' };
-      expect(consigne(VOLUME60.concat([[60, [14, 14, 14]]]), f).consigne.haut.charge).toBe(a);
-      expect(consigne(VOLUME60.concat([[60, [15, 15, 15]]]), f).consigne.haut.charge).toBe(b);
+      expect(consigne(VOLUME60.concat([[60, [14, 14, 14]]]), f)M.ligneQuiEssaie(.consigne).charge).toBe(a);
+      expect(consigne(VOLUME60.concat([[60, [15, 15, 15]]]), f)M.ligneQuiEssaie(.consigne).charge).toBe(b);
     });
 
   const calage = (ressenti) => M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, series: [{ charge: 20, reps: 8, ressenti }] }).suivante.charge;   // non-débutant : le débutant ne monte que d'un cran (décision 142)

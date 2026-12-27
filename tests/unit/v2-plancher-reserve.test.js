@@ -105,8 +105,8 @@ describe('PR 4a — la règle dans la consigne : la garde lit le plancher, le te
     const g = histoire(60, 9, { reps: 9, ressenti: 'reste_3_plus' });
     const sans = consigne(g, nor);
     const avec = consigne(g, Object.assign({ protegee: true }, nor));
-    expect(sans.etat).toBe('test_propose');
-    expect(avec.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(sans)).not.toBeNull();
+    expect(M.ligneQuiEssaie(avec)).not.toBeNull();
     expect(sans.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 1 });
     expect(avec.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 2, viseeTable: 1, protegee: true });
   });
@@ -120,7 +120,7 @@ describe('PR 4a — la règle dans la consigne : la garde lit le plancher, le te
   });
   test('R = 1 en hypertrophie, au haut de la zone : non protégé monte (visée 1), protégé GARDE (visée 2)', () => {
     const g = histoire(40, 12, { reps: 12, ressenti: 'reste_1' });
-    expect(consigne(g, nor).etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(consigne(g, nor))).not.toBeNull();
     const k = consigne(g, Object.assign({ protegee: true }, nor));
     expect(k.etat).toBe('progression');
     expect(k.haut).toBeNull();
@@ -144,7 +144,7 @@ describe('PR 4a — la règle dans la consigne : la garde lit le plancher, le te
   test('le drapeau de module suit options.protegee (compteur, rejeu) et se restaure', () => {
     const g = histoire(40, 12, { reps: 12, ressenti: 'reste_1' });
     consigne(g, Object.assign({ protegee: true }, nor));
-    expect(consigne(g, nor).etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(consigne(g, nor))).not.toBeNull();
   });
 });
 
@@ -242,7 +242,7 @@ describe('PR 4a — le plan : l’affichage, le pari, la phrase', () => {
   test('T-R3 la ligne de test d’une population protégée : aucune réserve affichée, aucun effort visé, aucune question, aucun pari de réserve', () => {
     // 40 kg × 12 (Volume) : le haut est touché, la séance porte une ligne de test.
     const test = M.consigneDExercice(histoire(40, 12, { reps: 12 }), undefined, AVANT, Object.assign({}, OPTIONS, { reglage: 'normal', protegee: true }));
-    expect(test.consigne.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(test.consigne)).not.toBeNull();
     const reserve = { lancement: '2026-01-01', passes: {} };
     const prot = simulateur(test, { reglage: 'normal', plus65: true, reserve });
     const x = prot.exo();

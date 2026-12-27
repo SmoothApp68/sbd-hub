@@ -108,8 +108,8 @@ describe('154 C — la règle, dans la consigne', () => {
 
   test('R = V + 2 (3 en réserve pour 1 visée) : la séance suivante pose le test, sous le haut de la zone', () => {
     const k = consigne(histoire(40, 9, { reps: 9, ressenti: 'reste_3_plus' }));
-    expect(k.etat).toBe('test_propose');
-    expect(k.haut.charge).toBe(42.5);
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
+    expect(M.ligneQuiEssaie(k).charge).toBe(42.5);
     expect(k.fondement.effortVise).toEqual({ effet: 'test', charge: 40, reps: 9, reserve: 3, visee: 1 });
   });
 
@@ -134,7 +134,7 @@ describe('154 C — la règle, dans la consigne', () => {
   test('R < V au haut de la zone : pas de montée sur sa foi (même charge, jamais de ligne haute)', () => {
     // Témoin : au haut de la zone (12, Volume), sans réponse, le test est proposé.
     const sans = consigne(histoire(40, 12, { reps: 12 }));
-    expect(sans.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(sans)).not.toBeNull();
     // Avec « 0 en réserve » pour 1 visée : on garde.
     const k = consigne(histoire(40, 12, { reps: 12, ressenti: 'reste_0' }));
     expect(k.etat).toBe('progression');

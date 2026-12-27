@@ -78,13 +78,13 @@ describe('la consigne (vrai moteur, 100 kg, zone Hypertrophie 9-12 (rejoué à +
     expect(k1.etat).toBe('progression');
     expect(k1.fondement.effortVise).toMatchObject({ effet: 'garde', visee: 2 });
     const k3 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_3_plus' }), Object.assign({ famille: SOULEVE }, franc));
-    expect(k3.haut.charge).toBe(105);
+    expect(M.ligneQuiEssaie(k3).charge).toBe(105);
     expect(k3.fondement.preuve).toBe('facile');
   });
   test('11 reps, R 2 : la barre ne change rien au squat (table 1) ; le soulevé (plancher 2) reste à un cran', () => {
     const g = histoire(100, 11, { reps: 11, ressenti: 'reste_3_plus' });
-    expect(consigne(g, franc).haut.charge).toBe(consigne(g, Object.assign({ famille: SQUAT }, franc)).haut.charge);
-    expect(consigne(g, Object.assign({ famille: SOULEVE }, franc)).haut.charge).toBeLessThanOrEqual(consigne(g, franc).haut.charge);
+    expect(M.ligneQuiEssaie(consigne(g, franc)).charge).toBe(consigne(g, Object.assign({ famille: SQUAT }, franc)).haut.charge);
+    expect(consigne(g, Object.assign({ famille: SOULEVE }, franc)).haut.charge).toBeLessThanOrEqual(M.ligneQuiEssaie(consigne(g, franc)).charge);
   });
   test('3. Normal, soulevé, 12 reps : R 1 garde (main : test) ; R 2 test, témoin inchangé', () => {
     const k1 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_1' }), { famille: SOULEVE });

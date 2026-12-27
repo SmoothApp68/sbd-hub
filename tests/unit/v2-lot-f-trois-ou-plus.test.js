@@ -65,8 +65,8 @@ describe('la fonction', () => {
 describe('la consigne', () => {
   test('1. Normal Lourd 140 × 4 « 3 ou + » : le test 142,5 (main : progression)', () => {
     const k = consigne(histoire(140, 4, { ressenti: 'reste_3_plus' }), { correction: 'lourd' });
-    expect(k.etat).toBe('test_propose');
-    expect(k.haut.charge).toBe(142.5);
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
+    expect(M.ligneQuiEssaie(k).charge).toBe(142.5);
     expect(k.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 2 });
   });
   test('2. Normal Lourd : R 2 rien ; RPE 7 test ; RPE 7,5 rien (borne de la grille)', () => {
@@ -109,7 +109,7 @@ describe('les invariants relisent la même fonction', () => {
       return consigne(h, { reglage: 'franc', correction: 'hypertrophie' }); };
     [undefined, 3, 2].forEach((dem) => {
       const c = k(dem);
-      expect(c.etat).toBe('test_propose');
+      expect(M.ligneQuiEssaie(c)).not.toBeNull();
       expect(c.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 1, preuveFacile: true });
       expect(c.fondement.effortVise.demandee).toBeUndefined();
     });

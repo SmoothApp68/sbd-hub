@@ -60,11 +60,11 @@ describe('169 — Prudent Lourd, 100 kg 5-5-5 deux fois', () => {
   test('prémisse : la zone est Lourd (3-5), le déclencheur Prudent joue sans réponse', () => {
     const k = lourd({});
     expect(k.zone).toBe('lourd');
-    expect(k.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
   });
   test('R = 3 monte, R = 2 monte (c’était bloqué à 3), non noté monte', () => {
-    expect(lourd({ ressenti: 'reste_3_plus' }).etat).toBe('test_propose');
-    expect(lourd({ ressenti: 'reste_2' }).etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(lourd({ ressenti: 'reste_3_plus' }))).not.toBeNull();
+    expect(M.ligneQuiEssaie(lourd({ ressenti: 'reste_2' }))).not.toBeNull();
     expect(lourd({ ressenti: 'reste_2' }).fondement.effortVise).toBeUndefined();
   });
   test('R = 1 garde, R = 0 garde : une fois', () => {
@@ -77,8 +77,8 @@ describe('169 — Prudent Lourd, 100 kg 5-5-5 deux fois', () => {
   });
   test('R = 1 puis, la séance suivante au haut, R = 1 : le test est posé (la sortie)', () => {
     const k = lourd({ ressenti: 'reste_1' }, { ressenti: 'reste_1' });
-    expect(k.etat).toBe('test_propose');
-    expect(k.haut.charge).toBeGreaterThan(100);
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
+    expect(M.ligneQuiEssaie(k).charge).toBeGreaterThan(100);
     expect(fond(k)).toMatchObject({ effet: 'test', sortie: true, deja: true, charge: 100, reserve: 1, visee: 2 });
     expect(k.fondement.preuve).toBeUndefined();
   });
@@ -147,7 +147,7 @@ describe('169 — Normal, Hypertrophie : 30 kg × 10 à l’échec', () => {
     const k = consigne(histoire(100, [{ reps: [5, 5, 5], ressenti: 'reste_0' }, { reps: [5, 5, 5], ressenti: 'reste_0' }].concat(sains(100, 5, 4))), { reglage: 'franc' });
     expect(fond(k)).toMatchObject({ effet: 'test', sortie: true });
     expect(k.fondement.preuve).toBeUndefined();
-    expect(k.haut.charge).toBe(102.5);
+    expect(M.ligneQuiEssaie(k).charge).toBe(102.5);
   });
 });
 

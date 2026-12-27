@@ -97,7 +97,7 @@ describe('186 - le rang 2 ne sert que la ou le pas ne se devine pas', () => {
     series: (i < 2 ? S0 : S1).map(([kg, r]) => b(kg, r, { exercise_slug: 'dc' })) }));
   const avant = new Date(Date.parse(jour(4)) + 3 * 864e5).toISOString();
   const haut = (eq) => M.consigneDExercice(hist, undefined, avant,
-    { mesure: 'charge_reps', equipement: eq, intention: 'progresser', reglage: 'normal', edition: false }).consigne.haut.charge;
+    { mesure: 'charge_reps', equipement: eq, intention: 'progresser', reglage: 'normal', edition: false })M.ligneQuiEssaie(.consigne).charge;
   test('DISCRIMINANT - barre : le cran est le pas du materiel (152,5), pas la charge deja utilisee a 155', () => {
     expect(haut('barre')).toBe(152.5);
   });

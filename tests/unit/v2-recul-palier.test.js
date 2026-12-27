@@ -46,8 +46,8 @@ describe('193-1 — le palier se lit sur la grosse série', () => {
   test('150 × 5 + reculs : le test du cran du dessus, c’est la grosse série (152,5 × 3)', () => {
     const jours = [[b(150, 5), b(135, 6, 'recul'), b(135, 6, 'recul'), b(135, 6, 'recul')]];
     const c = M.consignePour(hist(jours), '2026-10-20', OPT);
-    expect(c.etat).toBe('test_propose');
-    expect(c.haut.charge).toBe(152.5);
+    expect(M.ligneQuiEssaie(c)).not.toBeNull();
+    expect(M.ligneQuiEssaie(c).charge).toBe(152.5);
     expect(c.haut.k).toBe(1);
     expect(c.n).toBe(1);
   });

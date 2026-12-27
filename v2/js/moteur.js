@@ -7501,7 +7501,7 @@
         // retestera » serait promettre une charge qu'il va réduire.
         // Q4 (I293) — après l'essai unique d'un gros cran : le fait du test, puis le verbe de la ligne (« Mardi : 6 kg × 4, pas encore dans ta zone. Une rep de plus : 4 kg × 16. »). Rien n'est promis.
         if (monteeDe(c) !== null) {
-          if (court === true) return grisDeLaMontee(c);
+          if (court === true) return f.effortVise && f.effortVise.sortie !== true ? 'On essaie ' + ligneDeLaConsigne(c) + '.' : grisDeLaMontee(c);
           if (f.effortVise && f.effortVise.sortie !== true) return parLaReserve(ligneDeLaConsigne(c));
           return jour() + DEUX_POINTS + auPalier() + (monteeDe(c).cause === 'haut' && !f.effortVise ? ', ' + ceQuiFaitMonter() : '') + '. ' + grisDeLaMontee(c);
         }

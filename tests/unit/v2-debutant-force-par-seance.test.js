@@ -50,12 +50,12 @@ describe('le débutant en Force monte d\'un cran par séance réussie', () => {
   });
   test('témoin — « 1 » en réserve : le test habituel, la ligne ne monte pas', () => {
     const c = consigne([S(60, 5, 'reste_1')], FORCE);
-    expect(c.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(c)).not.toBeNull();
     expect(c.ligne.charge).toBe(60);
   });
   test('témoin — réserve non notée : le test habituel', () => {
     const c = consigne([S(60, 5, null)], FORCE);
-    expect(c.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(c)).not.toBeNull();
   });
   test('⚠️ DISCRIMINANT (19/12) — barre à vide sans réserve ou à « 1 » : la Force progresse par la charge (le test du cran), pas par les reps d\'abord (C6)', () => {
     for (const res of [null, 'reste_1']) {

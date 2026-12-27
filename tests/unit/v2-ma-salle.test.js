@@ -239,10 +239,10 @@ describe('§10 bis — le curl EZ à 30 kg, la plus lourde de la salle (le cas r
     const au20 = [{ seance: { id: 'U', debut: avant }, series: [20, 20, 20].map((r) => brute(30, r)) }].concat(hist);
     const t = M.consigneDExercice(au20, undefined, new Date(Date.parse(avant) + 4 * 864e5).toISOString(),
       Object.assign({ salle: avec35 }, O)).consigne;
-    expect([t.etat, t.haut && t.haut.charge]).toEqual(['test_propose', 35]);
+    expect([t.etat, t.haut && M.ligneQuiEssaie(t).charge]).toEqual(['test_propose', 35]);
     // Une zone choisie par la personne fait tester plus tôt (§9.1.1).
     const choisie = M.consigneDExercice(hist, undefined, avant, Object.assign({ salle: avec35, correction: 'volume' }, O)).consigne;
-    expect([choisie.etat, choisie.haut && choisie.haut.charge]).toEqual(['test_propose', 35]);
+    expect([choisie.etat, choisie.haut && M.ligneQuiEssaie(choisie).charge]).toEqual(['test_propose', 35]);
   });
 
   test('DISCRIMINANT — en séance, 3 reps de plus que visé à 30 kg : la réaction se tait (aucune charge introuvable)', () => {
@@ -296,10 +296,10 @@ describe('§10 bis — les haltères, arrondis aux charges déclarées', () => {
     { seance: { id: 'S1', debut: jour('09-28') }, series: [brute(48, 12), brute(48, 12), brute(48, 12)] }];
   const salleLourde = () => salleForgee({ ma_salle: { halteres: { max: 40, pas: 2.5 } } }, 'developpe_couche_haltere', INDEX);
   test('DISCRIMINANT — le test au pas déclaré (65), pas au pas de l’historique (64)', () => {
-    expect(M.consigneDExercice(histoLourd([12, 12, 12]), undefined, AVANT, DH).consigne.haut.charge).toBe(64);
+    expect(M.consigneDExercice(histoLourd([12, 12, 12]), undefined, AVANT, DH)M.ligneQuiEssaie(.consigne).charge).toBe(64);
     const c = M.consigneDExercice(histoLourd([12, 12, 12]), undefined, AVANT, Object.assign({ salle: salleLourde() }, DH)).consigne;
-    expect(c.etat).toBe('test_propose');
-    expect(c.haut.charge).toBe(65);
+    expect(M.ligneQuiEssaie(c)).not.toBeNull();
+    expect(M.ligneQuiEssaie(c).charge).toBe(65);
     expect(c.ligne.charge).toBe(60);
   });
   test('C6 — 40 → 45 kg (+12,5 %) n’est pas tenable à 12 reps : aucun test, les reps montent d’abord', () => {

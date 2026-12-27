@@ -68,7 +68,7 @@ describe('« Les chutes » — le tableau de la règle, rejoué sur le moteur (c
     expect(hors.consigne.ligne.vise).toBe(13);
     expect(gris(hors)).toMatch(/Une rep de plus : 81,3 kg × 13/);
     const haut = consigne(histoire(81.3, 12, [[12, 12, 12, 11]], 'volume'), 'volume', 'franc');
-    expect(haut.consigne.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(haut.consigne)).not.toBeNull();
     expect(haut.consigne.ligne.vise).toBe(12);
   });
 
@@ -88,7 +88,7 @@ describe('« Les chutes » — le tableau de la règle, rejoué sur le moteur (c
       expect(r.consigne.haut).toBeNull();
     });
     const un = consigne(histoire(81.3, 12, [[12, 12, 12, 11]], 'volume'), 'volume', 'franc');
-    expect(un.consigne.haut).not.toBeNull();
+    expect(M.ligneQuiEssaie(un.consigne)).not.toBeNull();
   });
 });
 
@@ -132,13 +132,13 @@ describe('« Les chutes » — la tenue sans test ne se fait qu’une fois de su
     expect(une.consigne.etat).toBe('tenue_apres_chute');
     expect(une.consigne.haut).toBeNull();
     const deux = consigne(histoire(81.3, 12, [F9, F9], 'volume'), 'volume', 'franc');
-    expect(deux.consigne.etat).toBe('test_propose');
-    expect(deux.consigne.haut).not.toBeNull();
+    expect(M.ligneQuiEssaie(deux.consigne)).not.toBeNull();
+    expect(M.ligneQuiEssaie(deux.consigne)).not.toBeNull();
     expect(deux.consigne.ligne.vise).toBe(12);
   });
   test('Franc : une séance pleine entre les deux ne change rien (la tenue reçue est celle de la veille de la dernière séance), le test revient sur la séance pleine', () => {
     const plein = consigne(histoire(81.3, 12, [F9, [12, 12, 12, 12]], 'volume'), 'volume', 'franc');
-    expect(plein.consigne.haut).not.toBeNull();
+    expect(M.ligneQuiEssaie(plein.consigne)).not.toBeNull();
     const encore = consigne(histoire(81.3, 12, [F9, [12, 12, 12, 12], F9], 'volume'), 'volume', 'franc');
     expect(encore.consigne.etat).toBe('tenue_apres_chute');
     expect(encore.consigne.haut).toBeNull();
@@ -208,7 +208,7 @@ describe('D2 — le plancher des chutes est borné au haut de la zone', () => {
       const r = lourd(rg, [[6, 6, 6, 4]]);
       expect(r.consigne.ligne.vise).toBe(5);
       if (rg === 'normal') {   // 26/11/2026 : écart B, l'essai de dépassement est gardé en Normal ; la visée est bornée au haut
-        expect(r.consigne.etat).toBe('test_propose');
+        expect(M.ligneQuiEssaie(r.consigne)).not.toBeNull();
         expect(gris(r)).toMatch(/On teste le cran au-dessus/);
         return;
       }
@@ -221,7 +221,7 @@ describe('D2 — le plancher des chutes est borné au haut de la zone', () => {
       const r = consigne(g, 'lourd', rg);
       expect(r.consigne.ligne.vise).toBe(5);
       if (rg === 'normal') {   // écart B : l'essai est gardé en Normal
-        expect(r.consigne.etat).toBe('test_propose');
+        expect(M.ligneQuiEssaie(r.consigne)).not.toBeNull();
         return;
       }
       expect(r.consigne.fondement.cibleAvant).toBeUndefined();
@@ -483,7 +483,7 @@ describe('Écart B — « essai monotone » : une rep de plus ne retire jamais l
     expect(essai(brute('lourd', 'normal', 4, [5, 5, 4]))).toBe(true);
     const k = brute('lourd', 'normal', 4, [6, 5, 4]);
     expect(essai(k)).toBe(true);
-    expect(k.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
   });
   test('Prudent, Lourd, cible 5 : 6, 6, 5 donne l’essai ; 7, 6, 5 le donne aussi', () => {
     expect(essai(brute('lourd', 'prudent', 5, [6, 6, 5]))).toBe(true);

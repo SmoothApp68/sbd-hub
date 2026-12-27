@@ -70,10 +70,10 @@ describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () 
     expect(k.fondement.capacite).toBeUndefined();
   });
   test('squat : 100 × 7 sans marge → test', () => {
-    expect(consigne('squat', 100, 4, [[100, 5, 7, 'reste_0']]).etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(consigne('squat', 100, 4, [[100, 5, 7, 'reste_0']]))).not.toBeNull();
   });
   test('témoins : squat 100 × 5 / 100 × 6 avec 1 → test, sans fait de capacité', () => {
-    [5, 6].forEach((r) => { const k = consigne('squat', 100, 4, [[100, 5, r, 'reste_2']]); expect(k.etat).toBe('test_propose'); expect(k.fondement.capacite).toBeUndefined(); });
+    [5, 6].forEach((r) => { const k = consigne('squat', 100, 4, [[100, 5, r, 'reste_2']]); expect(M.ligneQuiEssaie(k)).not.toBeNull(); expect(k.fondement.capacite).toBeUndefined(); });
   });
   test('soulevé Lourd, visée 5 garde 2 : 180 × 6 sans marge → garde (6 < 5 + 2) ; 180 × 7 sans marge → test 182,5', () => {
     const k6 = consigne('souleve', 180, 4, [[180, 5, 6, 'reste_0']]);
@@ -84,8 +84,8 @@ describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () 
   });
   test('couché Hypertrophie, visée 12 garde 1 : 80 × 13 sans marge → test 82,5 ; 80 × 12 sans marge → garde', () => {
     const k = consigne('couche', 80, 11, [[80, 12, 13, 'reste_0']]);
-    expect(k.etat).toBe('test_propose');
-    expect(k.haut.charge).toBe(82.5);
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
+    expect(M.ligneQuiEssaie(k).charge).toBe(82.5);
     expect(garde(consigne('couche', 80, 11, [[80, 12, 12, 'reste_0']]))).toBe(true);
   });
   test('curl machine témoin, 60 × 13 sans marge : test (visée 1, capacité tenue)', () => {
@@ -100,7 +100,7 @@ describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () 
 describe('I252 bis — la capacité lit les reps SAISIES (le calcul prudent 68B ne rétablit pas la garde)', () => {
   test('100 × 7 sans marge : 68B compte 5, la capacité compte 7 : le plafond §17.4 rend le test du calcul prudent', () => {
     const k = consigne('squat', 100, 4, [[100, 5, 7, 'reste_0']]);
-    expect(k.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
     // la ligne garde 100 kg et dit « sans marge » au fondement (un fait), jamais comme cause devant la ligne qui monte (I162)
     const p = sp(M.pourquoiConsigne(k, 'franc').etat || '');
     expect(p).not.toMatch(/sans marge/);
@@ -204,7 +204,7 @@ describe('C1 — les reps visées sont celles de la consigne reçue', () => {
     expect(garde(j5.suite)).toBe(false);
     expect(j5.suite.fondement.capacite).toMatchObject({ reps: 6, reserve: 0, vise: 4, visee: 2 });
     const j6 = seanceDuJour('squat_barre', 100, [4, 4, 7], 'reste_0', 3);
-    expect(j6.suite.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(j6.suite)).not.toBeNull();
     expect(sp(j6.x.effortVise.phrase)).toBe('100 kg × 7, sans marge : 3 de plus que prévu.');
     expect(j6.erreurs()).toEqual([]);
   });

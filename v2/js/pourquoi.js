@@ -72,7 +72,7 @@
     }
 
     // Une charge nouvelle sur toutes les séries : ce qui la fait monter, puis ce qui se passe si elle ne tient pas.
-    var m = Mo().monteeDe(k);
+    var m = M().monteeDe(k);
     if (m !== null) {
       var seule = (nombre(k.n) || 1) === 1, bien = f.effortVise && f.effortVise.effet === 'test' && nombre(f.effortVise.reserve) >= 3;
       var retour = seule ? '' : (m.ratees > 1 ? ' Si deux séries passent sous ' + z.bas + ' reps' : ' Si une série passe sous ' + z.bas + ' reps' + (m.aFond ? ' ou va à fond' : '')) + ', on finit à ' + kg(m.de) + '.';

@@ -14,7 +14,7 @@ Deux règles étaient déjà décidées et n'étaient pas lues ici :
 
 | À 100 kg, 5 reps demandées | Avant | Maintenant |
 |---|---|---|
-| 1, puis 0 | « 100 kg est resté à 0 rep. » | « … : je propose 80 kg pour les séries qui restent. » |
+| 1, puis 0 | « 100 kg est resté à 0 rep. » | « … : je propose 85 kg pour les séries qui restent. » |
 | 5, puis 0 | la phrase seule | pareil : un incident |
 | 5, 0, puis 0 | la phrase seule | une charge plus légère |
 

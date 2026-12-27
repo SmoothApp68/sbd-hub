@@ -383,7 +383,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'fichesDe', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
-  'cardioAProposer', 'cardioLaisse', 'enleverLeCardio', 'ecarterDansLeProgramme', 'ecarterUnePlace', 'phraseDuRefus', 'nomsEnPhrase', 'entreGuillemets', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
+  'cardioAProposer', 'cardioLaisse', 'enleverLeCardio', 'ecarterDansLeProgramme', 'placesAChanger', 'sansToucherAuxCreees', 'ecarterUnePlace', 'phraseDuRefus', 'nomsEnPhrase', 'entreGuillemets', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
   'creerLeProgramme', 'blocsQueLeProgrammeArrete', 'blocsEnCours', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
   'reponsesDesCartes', 'contexteDesReponses', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'proposerLaFigure', 'figuresSansJournal', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'programmeActuelEnSlugs', 'versionsGardees', 'phraseDesTractionsAPoser', 'proposerLaSuiteDuProgramme', 'proposerLesTractions', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
 
@@ -1639,6 +1639,24 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(b.ctx.construit.routines.length).toBe(4);
     // les DEUX places sont marquées « neuf » (une par séance concernée)
     expect(Object.keys(b.ctx.construit.neuf).length).toBe(2);
+  });
+
+  // 27/12/2026 — création coupée : la séance déjà écrite garde sa barre en base, l'aperçu ne la change ni ne la nomme, même liée.
+  test('une séance déjà créée ne bouge pas quand la place liée change : « Je n’en veux pas » et « Remplacer »', async () => {
+    for (const geste of ['ecarterDansLeProgramme', 'poserDansLeProgramme']) {
+      const b = famille();
+      await b.appel('ouvrirApercuProgramme()');
+      const places = [];
+      b.ctx.construit.routines.forEach((rt, i) => rt.exercices.forEach((x, k) => { if (x.exercise_slug === 'squat_barre') places.push([i, k]); }));
+      expect(places.length).toBe(2);
+      const [creee, reste] = places, avant = JSON.stringify(b.ctx.construit.routines[creee[0]]);
+      b.ctx.construit.faites[creee[0]] = true;
+      await b.appel(geste + '(' + reste + (geste === 'poserDansLeProgramme' ? ",'belt_squat_machine')" : ')'));
+      expect(JSON.stringify(b.ctx.construit.routines[creee[0]])).toBe(avant);
+      expect(b.ctx.construit.routines[reste[0]].exercices[reste[1]].exercise_slug).not.toBe('squat_barre');
+      expect(Object.keys(b.ctx.construit.neuf).map((m) => +m.split(':')[0])).toEqual([reste[0]]);
+      if (geste === 'ecarterDansLeProgramme') expect(b.ctx.construit.annonce).toMatch(/^[^«]+ remplace [^«]+\. Une fois/);   // une seule séance change : aucune n'est nommée
+    }
   });
 
   // 27/12/2026 — le même exercice dans deux séances SANS lien : il restait dans l'autre, et la création ne l'écartait pas alors que l'aperçu l'avait promis.

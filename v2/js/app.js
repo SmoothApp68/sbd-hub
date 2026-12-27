@@ -25179,6 +25179,9 @@
     c.erreur = '';
     rendreApercuDuProgramme();
   }
+  // Après une création coupée, une séance déjà écrite ne se retouche pas dans l'aperçu, même par une place liée : en base, elle garde son exercice.
+  function placesAChanger(c, i, k) { return Generateur.lieesDe(c.routines, i, k).filter(function (p) { return !c.faites[p[0]]; }); }
+  function sansToucherAuxCreees(c, neuves) { return neuves.map(function (rt, r) { return c.faites[r] ? c.routines[r] : rt; }); }
   // Une place, et celles qui lui sont liées (`Generateur.neVeuxPas`). `marques` : les lignes neuves de l'aperçu. Rend { vers (`null` : la place sort), seances (leurs noms), paireDefaite }.
   function ecarterUnePlace(c, i, k, marques) {
     var rt = c.routines[i], vieux = rt.exercices[k], res = Generateur.neVeuxPas(catalogueIndexe(), c.routines, c.entree, i, k);
@@ -25186,7 +25189,7 @@
     // Le remplaçant RÉEL, lu avant la fusion des voisins (un remplaçant déjà dans la séance y absorbe ses séries).
     var neuve = res.routines[i].exercices.length < rt.exercices.length ? null : res.routines[i].exercices[k];
     // 193-2 — les places liées changent avec elle : chacune de leurs séances marque le remplaçant.
-    var rangs = c.historique ? [i] : Generateur.lieesDe(c.routines, i, k).map(function (p) { return p[0]; }).filter(function (r, n, l) { return l.indexOf(r) === n; });
+    var rangs = c.historique ? [i] : placesAChanger(c, i, k).map(function (p) { return p[0]; }).filter(function (r, n, l) { return l.indexOf(r) === n; });
     var noms = rangs.map(function (r) { return c.routines[r].nom; });
     if (c.historique) {
       // 66D — avec un historique, le geste devient une RETOUCHE, réappliquée à chaque assemblage (un « Retirer »
@@ -25194,7 +25197,7 @@
       c.historique.retouches.push({ routine: rt.nom, de: vieux.exercise_slug, ligne: neuve ? ligneDeRetouche(neuve) : null });
       assemblerLeProgramme();
       rangs = [c.routines.map(function (x) { return x.nom; }).indexOf(rt.nom)];
-    } else c.routines = Construction.fondreLesVoisins(res.routines);
+    } else c.routines = Construction.fondreLesVoisins(sansToucherAuxCreees(c, res.routines));
     if (neuve) rangs.forEach(function (r) { if (r >= 0) marques[r + ':' + neuve.exercise_slug] = true; });
     // Une séance vidée par les refus n'a plus rien à écrire : elle sort du programme (et de `faites`, qui la suit), et les rangs marqués ne valent plus.
     // 193-2 — les places liées s'en vont avec elle : toute séance vidée sort, de la dernière à la première.
@@ -25246,7 +25249,7 @@
     // Un exercice déjà dans CETTE séance ne la prend pas deux fois (les voisins identiques n'en feraient qu'un bloc, et
     // les séries s'additionneraient en silence) : le coach le dit, rien ne change.
     // 193-2 — les places liées (la même barre, deux zones) se remplacent ensemble : l'exercice ne doit être dans aucune de leurs séances.
-    var places = Generateur.lieesDe(c.routines, i, k);
+    var places = placesAChanger(c, i, k);
     var dejaLa = places.some(function (cc) {
       return c.routines[cc[0]].exercices.some(function (x, jj) {
         var estUnePlace = places.some(function (d) { return d[0] === cc[0] && d[1] === jj; });
@@ -25267,7 +25270,7 @@
                                     ligne: ligneDeRetouche(remplacees[i].exercices[k]) });
       assemblerLeProgramme();
       j = c.routines.map(function (x) { return x.nom; }).indexOf(nomRt);
-    } else c.routines = Construction.fondreLesVoisins(remplacees);
+    } else c.routines = Construction.fondreLesVoisins(sansToucherAuxCreees(c, remplacees));
     if (j >= 0) o[j + ':' + slug] = true;
     if (!c.historique) places.forEach(function (cc) { o[cc[0] + ':' + slug] = true; });       // 193-2 : les places liées aussi
     c.neuf = o;

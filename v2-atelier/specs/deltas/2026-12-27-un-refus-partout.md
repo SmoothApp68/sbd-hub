@@ -8,7 +8,7 @@ Touche aussi QUESTIONNAIRE-COACH-V2 §5 bis (l'aperçu) et MOTEUR-PROGRESSION-V2
 
 Remplace « seule la place touchée change » (§7 quindecies.9, §5 bis) pour « Je n'en veux pas » seulement.
 
-- **Aperçu.** Toutes les séances qui portent l'exercice changent du même geste ; celles déjà créées (création coupée) ne bougent pas. La phrase les nomme, avec leur titre à l'écran, quand il y
+- **Aperçu.** Toutes les séances qui portent l'exercice changent du même geste ; celles déjà créées (création coupée) ne bougent pas, même par une place liée ; « Remplacer » non plus ne les touche plus. La phrase les nomme, avec leur titre à l'écran, quand il y
   en a plus d'une : « Y remplace X dans « A » et « B ». » ; « Y remplace X dans « A », Z dans « B ». » ; « … X sort de « C ». ». Puis « Une fois ton programme créé, je ne te proposerai plus X. ».
   Avant, dans l'aperçu fait de ses propres séances, l'exercice restait dans les autres, et la création ne l'écartait pas alors que l'écran venait de le promettre.
 - **Éditeur.** « Enregistrer » n'écrit toujours que la routine ouverte. Ensuite, si une autre routine du même dossier porte encore un exercice refusé, une feuille demande une fois « Changer aussi

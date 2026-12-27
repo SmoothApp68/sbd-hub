@@ -68,5 +68,15 @@
     "unitaires": [
       "tests/unit/v2-programme-construit-apercu.test.js"
     ]
+  },
+  {
+    "nom": "la-seance-creee-bouge",
+    "fichier": "v2/js/app.js",
+    "ancien": "return c.faites[r] ? c.routines[r] : rt; }); }",
+    "nouveau": "return rt; }); }",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-programme-construit-apercu.test.js"
+    ]
   }
 ]

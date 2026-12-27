@@ -1321,6 +1321,7 @@
     exos[iM] = Object.assign({}, exos[iM], { essai_marche: {
       depart: ancien.exercise_slug, nomDepart: typeof o.nomDepart === 'string' && o.nomDepart ? o.nomDepart : null,
       origine: origine, bas: typeof o.bas === 'number' ? o.bas : null, repli: null } });
+    if (o.secondes === true) exos[iM].essai_marche.secondes = true;   // une tenue de force : l'essai se lit en secondes (`THTenues`)
     // 23/12/2026 — vers une version PLUS FACILE (le départ est à 0 rep) ; `durable` : la fin de séance peut la proposer pour la routine.
     if (o.dessous === true) Object.assign(exos[iM].essai_marche, { dessous: true, durable: o.durable === true });
     return avecExercices(apres, exos);

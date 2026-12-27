@@ -147,20 +147,41 @@ describe('quand le coach se tait', () => {
     const e = vie(4, [HA, HB, HA], { programmeDuCoach: true });
     expect(parle(e)).toBe(false);
     expect(evitee(Eq.analyser(e))).not.toBeNull();   // le fait reste lisible, une seule fois
-    // Elle ne veut pas d'un programme sur moins de jours : le conseil vaut quand même.
-    expect(parle(Object.assign({}, e, { cartes: { jours: { r: 'non', le: '2026-10-20', refus: 1 } } }))).toBe(true);
+    // Six semaines : la carte des jours décide. Elle parle, le conseil attend ; refusée, ou muette, il vaut.
+    const e9 = vie(9, [HA, HB, HA], { programmeDuCoach: true }), a9 = Eq.analyser(e9);
+    expect(a9.cartes.map((c) => c.cle)).toEqual(['jours']);
+    expect(parle(Object.assign({}, e9, { cartes: { jours: { r: 'non', le: '2026-10-20', refus: 1 } } }))).toBe(true);
+  });
+  test('4 jours prévus, 3, 3 puis 4 venues : la carte des jours ne parle jamais, le conseil si', () => {
+    const irregulier = (n) => vie(n, (k) => (k % 3 === 0 ? HAUTS : [HA, HB, HA]), { programmeDuCoach: true });
+    [6, 8, 12, 16].forEach((n) => { const a = Eq.analyser(irregulier(n)); expect(a.cartes.map((c) => c.cle)).toEqual(['evitee']); });
     expect(parle(vie(4, HAUTS, { programmeDuCoach: true }))).toBe(true);
   });
-  test('le squat du but Force, ou une priorité : pas de presse à la place ; les muscles que la barre ne travaille pas ont leur conseil', () => {
+  describe('le squat du but Force, ou une priorité', () => {
     const bas = rt('ba', 'Bas A', { squat_barre: 5, presse: 10, leg_curl: 12 }), routines = [HA, HB, bas];
-    const slug = (x) => carte(Eq.analyser(vie(4, HAUTS, Object.assign({ routines }, x)))).propositions[0].slug;
-    expect(slug({ objectif: 'force' })).toBe('leg_curl');
-    expect(slug({ objectif: 'hypertrophie', priorites: ['squat_barre'] })).toBe('leg_curl');
-    expect(slug({ objectif: 'hypertrophie' })).toBe('presse');
-    // Rien d'autre à conseiller : le muscle garde sa carte, comme avant.
-    const seul = Eq.analyser(vie(12, HAUTS, { routines: [HA, HB, rt('ba', 'Bas A', { squat_barre: 5, presse: 10 })], objectif: 'force' }));
-    expect(evitee(seul)).toBeNull();
-    expect(cles(seul)).toContain('zero:quadriceps');
+    const propose = (n, x, passe) => {
+      const e = vie(n, HAUTS, Object.assign({ routines }, x));
+      if (passe) { e.seances.push({ id: 'v', debut: '2026-05-04T10:00:00Z', routine_id: null, gestes: [] }); e.series.push({ id: 'v1', session_id: 'v', exercise_slug: 'squat_barre', type_serie: 'travail', reps: 5, charge_kg: 60 }); }
+      return carte(Eq.analyser(e));
+    };
+    test('jamais une presse à sa place : le squat lui-même s’il l’a déjà fait, sinon un exercice pour les autres muscles', () => {
+      expect(propose(4, { objectif: 'force' }, true).propositions[0]).toMatchObject({ slug: 'squat_barre', series: 2, reps: 5 });
+      expect(propose(4, { objectif: 'force' }).propositions[0].slug).toBe('leg_curl');
+      expect(propose(4, { objectif: 'hypertrophie', priorites: ['squat_barre'] }).propositions[0].slug).toBe('leg_curl');
+    });
+    test('« Les deux » et « Muscle » visent aussi du volume : la presse y sert', () => {
+      expect(propose(4, { objectif: 'les_deux' }).propositions[0].slug).toBe('presse');
+      expect(propose(4, { objectif: 'hypertrophie' }).propositions[0].slug).toBe('presse');
+    });
+    test('rien à conseiller : une seule carte quand même, le fait seul, avec l’habitude des autres équilibres', () => {
+      const x = { routines: [HA, HB, rt('ba', 'Bas A', { squat_barre: 5, presse: 10 })], objectif: 'force' };
+      expect(propose(4, x)).toBeNull();
+      const a = Eq.analyser(vie(12, HAUTS, x)), c = carte(a);
+      expect(cles(a).filter((y) => /quadriceps|fessiers/.test(y))).toEqual([]);   // les ischio-jambiers ne sont dans aucune séance : une autre cause, leur carte
+      expect(c.fait).toMatch(/n’(a|ont) eu aucune série en 4/);
+      expect(c.propositions || []).toEqual([]);
+      expect(Eq.carteDeLAccueil(a, { routinesPretes: true }).fait).toBe(c.fait);
+    });
   });
   test('à la barre : jamais un exercice jamais fait ; déjà fait, avec ses reps habituelles', () => {
     const bas = rt('ba', 'Bas A', { souleve_de_terre_roumain: 10 }), routines = [HA, HB, bas], e = vie(4, HAUTS, { routines });

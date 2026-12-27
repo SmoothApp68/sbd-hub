@@ -21896,10 +21896,14 @@
     if (garde.indexOf(slug) < 0) brouillon.refus = garde.concat([slug]);
     var vers = remplacantDuRefus(brouillon.exercices.map(function (x) { return x.exercise_slug; }), slug);
     if (!vers) { sauverBrouillon(); return ouvrirRemplacerDansLEditeur(i); }
-    var ancien = nomExoBrouillon(i);
+    var nom = nomsEnPhrase([slug, vers]);
     remplacerDansLEditeur(i, vers);
-    annoncerDansLEditeur(ancien + ' est remplacé par ' + Modele.nommer(Modele.indexerExercices(local.exercices), vers) +
-      '. Une fois ta routine enregistrée, je ne te le proposerai plus.');
+    annoncerDansLEditeur(nom(vers) + ' remplace ' + nom(slug) + '. Une fois ta routine enregistrée, je ne te proposerai plus ' + nom(slug) + '.');
+  }
+  // Les noms comme les listes les montrent, sans le matériel ; en entier quand deux d'entre eux ne se distinguent que par lui.
+  function nomsEnPhrase(slugs) {
+    var index = catalogueIndexe(), tete = function (s) { return Modele.teteDuNom(Modele.nommer(index, s)); };
+    return function (slug) { return slugs.some(function (s) { return s !== slug && tete(s) === tete(slug); }) ? Modele.nommer(index, slug) : tete(slug); };
   }
   // Ce que la personne fait déjà du même mouvement (jamais la même machine sous un autre modèle), sinon le choix de l'aperçu (`Generateur.remplacantDuCoach`), sinon le premier
   // frère de « Remplacer » ; ni écarté, ni déjà là. `null` : rien à mettre. Quand la fiche du but tient au matériel (Force : une barre pour une barre), le premier frère passe avant.
@@ -21914,10 +21918,11 @@
   }
   // 27/12/2026 (delta `2026-12-27-un-refus-partout.md`) — LES AUTRES SÉANCES. L'éditeur n'écrit que la routine ouverte ; une fois enregistrée, le coach demande une fois pour celles du
   // même dossier qui portent encore l'exercice, avec ce que chacune recevrait. « Non », ou la feuille fermée : elles le gardent. « Juste un carnet » : rien.
+  function entreGuillemets(t) { return '«\u00a0' + t + '\u00a0»'; }
   function proposerLeRefusAilleurs(refuses, id) {
     var ici = routines.filter(function (r) { return r.id === id; })[0];
     if (!ici || !refuses.length || Moteur.coachSeTait(profil && profil.intention)) return;
-    var index = catalogueIndexe(), parts = [], dossier = Routines.dossierPropre(ici.dossier);
+    var parts = [], dossier = Routines.dossierPropre(ici.dossier);
     var ailleurs = routinesQuiPortent(refuses).filter(function (rt) {
       if (rt.id === id || Routines.dossierPropre(rt.dossier) !== dossier) return false;
       var choisis = remplacantsDans(rt, refuses, remplacantDuRefus), trouve = false;
@@ -21926,15 +21931,18 @@
         trouve = true;
         var p = parts.filter(function (x) { return x.slug === s && x.vers === choisis[s]; })[0];
         if (!p) parts.push(p = { slug: s, vers: choisis[s], noms: [] });
-        p.noms.push('«\u00a0' + rt.nom + '\u00a0»');
+        p.noms.push(rt.nom);
       });
       return trouve;
     });
     if (!ailleurs.length) return;
+    var nom = nomsEnPhrase([].concat.apply([], parts.map(function (p) { return [p.slug, p.vers]; })));
     Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
       titre: 'Changer aussi les autres séances ?',
-      aide: parts.map(function (p) { return 'Dans ' + Modele.enumerer(p.noms) + ', ' + Modele.nommer(index, p.vers) + ' prendrait la place de ' + Modele.nommer(index, p.slug) + '.'; }).join(' '),
-      libelle: 'Oui, les changer aussi', libelleAnnuler: 'Non, seulement celle-ci',
+      aide: parts.length === 1
+        ? nom(parts[0].slug) + ' est encore dans ' + Modele.enumerer(parts[0].noms.map(entreGuillemets)) + '. Je peux y mettre ' + nom(parts[0].vers) + ' à la place.'
+        : parts.map(function (p) { return Modele.enumerer(p.noms) + '\u00a0: ' + nom(p.vers) + ' à la place de ' + nom(p.slug) + '.'; }),
+      libelle: 'Oui, changer aussi', libelleAnnuler: 'Non, seulement ' + entreGuillemets(ici.nom),
       surConfirmer: function () {
         fermerVoile();
         var repeindre = function () { if (!vues.saisie.hidden) rendreSaisie(); };
@@ -24067,7 +24075,7 @@
   }
 
   // ⚠️ LE CHEMIN COMMUN DE « CRÉER N ROUTINES DANS UN DOSSIER » (60-3, 60-4). « En faire mes routines (N) » (la
-  // feuille « Tes séances qui reviennent ») et « Créer ces N routines » (l'aperçu du programme construit) passent
+  // feuille « Tes séances qui reviennent ») et « Créer ce programme » (l'aperçu du programme construit) passent
   // ICI : une structure (`routineDeduite`) → un brouillon (`brouillonDeStructure`) → la création de l'éditeur
   // (`Routines.enregistrer`), dans l'ordre, des noms rendus uniques, jamais de charge. `f` est l'état de la feuille
   // (`dossier`, `erreur`, `enCours`) ; `choisies` : `[{ deduite, faite, surFaite? }]` — `surFaite` court
@@ -24180,7 +24188,7 @@
   // ══ LE PROGRAMME CONSTRUIT (QUESTIONNAIRE-COACH-V2 §5 bis, 60-4) ══════════════
   //
   // « Construis-le-moi » : le coach propose un point de départ, la personne le regarde et refuse ce qu'elle ne
-  // veut pas, puis « Créer ces N routines ». Ce câblage NE DÉCIDE RIEN : `Generateur` choisit les exercices, leur
+  // veut pas, puis « Créer ce programme ». Ce câblage NE DÉCIDE RIEN : `Generateur` choisit les exercices, leur
   // ordre, les séries et les reps (jamais une charge, une chauffe, un repos, une durée) ; les repos viennent du
   // chemin de « Créer la routine » (`routineDeduite`), la durée de `Moteur.dureeEstimee` sur la MÊME structure,
   // et le raccourci de `Moteur.raccourcirRoutine` seulement si `Moteur.cibleDuProgramme` y trouve une durée à tenir
@@ -24642,7 +24650,7 @@
       }),
       erreur: c.erreur,
       enCours: c.enCours,
-      libelleCreer: restantes.length === 1 ? 'Créer cette routine' : 'Créer ces ' + restantes.length + ' routines',
+      libelleCreer: 'Créer ce programme',
       surExercice: function (iAffichee, k) { if (!c.enCours) ouvrirExerciceDuProgramme(restantes[iAffichee], k); },
       surCreer: creerLeProgramme,
       surPasMaintenant: fermerVoile
@@ -25107,11 +25115,10 @@
 
   // « Je n'en veux pas » parle de l'EXERCICE : chaque séance qui le porte change (27/12/2026) ; « Remplacer » parle de la place. Le refus reste dans l'aperçu (`c.refus`) et
   // rejoint `exercices_ecartes` quand le programme se crée (`creerLeProgramme`) : quitter l'aperçu n'écarte rien.
-  var PLUS_PROPOSE_APRES_CREATION = 'Une fois ton programme créé, je ne te le proposerai plus.';
   function ecarterDansLeProgramme(i, k) {
     var c = construit, rt = c && c.routines[i], vieux = rt && rt.exercices[k];
     if (!vieux) return;
-    var index = catalogueIndexe(), slug = vieux.exercise_slug, gestes = [], marques = {}, avant = Infinity;
+    var slug = vieux.exercise_slug, gestes = [], marques = {}, avant = Infinity;
     // Les écartés VIVANTS du profil d'abord (un autre appareil a pu en ajouter depuis l'ouverture de l'aperçu) : le remplaçant ne les reprend pas.
     Profil.ecartesDe(profil).forEach(function (sl) { if (c.entree.ecartes.indexOf(sl) < 0) c.entree.ecartes.push(sl); });
     c.refus = (c.refus || []).concat([slug]);
@@ -25127,8 +25134,11 @@
     if (!c.routines.length) { fermerVoile(); return; }
     c.neuf = marques;
     c.explication = null;   // elle comptait les séries d'avant
-    c.annonce = phraseDuRefus(Modele.nommer(index, slug), gestes, index) + ' ' + PLUS_PROPOSE_APRES_CREATION +
-      gestes.map(function (g) { return g.paireDefaite && !c.historique ? ' ' + Modele.nommer(index, g.paireDefaite) + ' ne s\u2019enchaîne plus avec un autre exercice.' : ''; }).join('');
+    // Les séances comme l'aperçu les titre (« Corps entier A (2) »).
+    var titres = {};
+    lectureDuProgramme(c).forEach(function (l, r) { if (l) titres[c.routines[r].nom] = l.nom; });
+    c.annonce = phraseDuRefus(slug, gestes.map(function (g) { return { vers: g.vers, seances: g.seances.map(function (n) { return titres[n] || n; }) }; })) +
+      gestes.map(function (g) { return g.paireDefaite && !c.historique ? ' ' + Modele.nommer(catalogueIndexe(), g.paireDefaite) + ' ne s\u2019enchaîne plus avec un autre exercice.' : ''; }).join('');
     c.erreur = '';
     rendreApercuDuProgramme();
   }
@@ -25156,8 +25166,8 @@
     }
     return { vers: neuve ? neuve.exercise_slug : null, seances: noms, paireDefaite: res.paireDefaite };
   }
-  // « X est remplacé par Y. » ; dans plusieurs séances, elles sont nommées, chacune avec ce qu'elle reçoit.
-  function phraseDuRefus(ancien, gestes, index) {
+  // « Y remplace X. » ; dans plusieurs séances, elles sont nommées, chacune avec ce qu'elle reçoit.
+  function phraseDuRefus(slug, gestes) {
     var parts = [], total = 0;
     gestes.forEach(function (g) {
       var p = parts.filter(function (x) { return x.vers === g.vers; })[0];
@@ -25165,10 +25175,9 @@
       g.seances.forEach(function (n) { if (p.seances.indexOf(n) < 0) { p.seances.push(n); total++; } });
     });
     var remplace = parts.filter(function (p) { return p.vers; }), sort = parts.filter(function (p) { return !p.vers; })[0];
-    var noms = function (p) { return Modele.enumerer(p.seances.map(function (n) { return '«\u00a0' + n + '\u00a0»'; })); };
-    if (!remplace.length) return ancien + ' sort de ton programme.';
-    return ancien + ' est remplacé ' + Modele.enumerer(remplace.map(function (p) { return 'par ' + Modele.nommer(index, p.vers) + (total > 1 ? ' dans ' + noms(p) : ''); })) +
-      (sort ? ', et sort de ' + noms(sort) : '') + '.';
+    var nom = nomsEnPhrase([slug].concat(remplace.map(function (p) { return p.vers; }))), seances = function (p) { return Modele.enumerer(p.seances.map(entreGuillemets)); };
+    return (remplace.length ? remplace.map(function (p, i) { return nom(p.vers) + (i ? '' : ' remplace ' + nom(slug)) + (total > 1 ? ' dans ' + seances(p) : ''); }).join(', ') + '. ' : '') +
+      (sort ? nom(slug) + ' sort de ' + (remplace.length ? seances(sort) : 'ton programme') + '. ' : '') + 'Une fois ton programme créé, je ne te proposerai plus ' + nom(slug) + '.';
   }
 
   // « Remplacer » : la feuille de l'éditeur (les frères, puis le catalogue) ; le choix prend la place, rien ne s'écarte.
@@ -25249,7 +25258,7 @@
     });
   }
 
-  // « Créer ces N routines » : le chemin de la feuille de 8a. ⚠️ DEUX TAPS N'ÉCRIVENT PAS DEUX FOIS, une panne au
+  // « Créer ce programme » : le chemin de la feuille de 8a. ⚠️ DEUX TAPS N'ÉCRIVENT PAS DEUX FOIS, une panne au
   // milieu garde le MÊME dossier et ne recrée pas ce qui l'est déjà (`faites`, posé routine par routine). Le nom RÉEL
   // du dossier et la date s'écrivent au profil dès la PREMIÈRE routine créée (la carte « Passer en cycles » les lit) :
   // un programme à moitié écrit, abandonné, garde sa trace. Puis la bibliothèque s'ouvre sur le dossier.
@@ -26942,7 +26951,7 @@
   }
 
   // UN ÉCRAN QUI ARRIVE NE PREND PAS LE TOUCHER DESTINÉ AU PRÉCÉDENT : les boutons se posent à la même place, et le second toucher d'un
-  // « Continuer » touché deux fois tombait sur « Passer cette partie » (tout le programme sauté), ou sur « Créer ces routines » de l'aperçu.
+  // « Continuer » touché deux fois tombait sur « Passer cette partie » (tout le programme sauté), ou sur « Créer ce programme » de l'aperçu.
   var DELAI_NOUVEAU_TOUCHER_MS = 400, minuteurNouveauToucher = null;
   function attendreUnNouveauToucher() {
     if (minuteurNouveauToucher) clearTimeout(minuteurNouveauToucher);

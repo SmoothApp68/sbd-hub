@@ -1444,7 +1444,7 @@
     var t = el('div', 'feuille-t', vue.titre);
     if (vue.sujet) t.appendChild(el('em', '', vue.sujet));
     cible.appendChild(t);
-    if (vue.aide) cible.appendChild(el('p', 'feuille-aide', vue.aide));
+    [].concat(vue.aide || []).forEach(function (a) { cible.appendChild(el('p', 'feuille-aide', a)); });   // une liste : une ligne chacune
     var menu = el('div', 'feuille-menu');
     if (vue.avant) entreeMenu(menu, vue.avant.libelle, { surClic: vue.avant.surClic });   // ce qui se fait avant un geste sans retour
     entreeMenu(menu, vue.libelle || 'Confirmer',
@@ -10605,7 +10605,7 @@
   // « {N} séances par semaine. », la voix du coach (ce qu'il propose, ce qu'il ménage, ce qu'il vient de
   // changer), puis UNE CARTE PAR SÉANCE : son nom, « ≈ 69 min », la ligne « pourquoi » (les séries par zone), et
   // chaque exercice avec séries × reps — un bouton, qui ouvre « Je n'en veux pas / Remplacer / Annuler ». RIEN
-  // n'est écrit avant « Créer ces N routines ». Les textes viennent de l'app (les phrases de `THGenerateur`, la
+  // n'est écrit avant « Créer ce programme ». Les textes viennent de l'app (les phrases de `THGenerateur`, la
   // durée de `THMoteur`) : ici on pose des nœuds. `vue` : `{ titre, voix: [texte], routines: [{ nom, duree,
   // pourquoi, exercices: [{ nom, series, mentions: [texte], neuf }] }], erreur, enCours, libelleCreer,
   // surExercice(r, k), surCreer, surPasMaintenant }`.

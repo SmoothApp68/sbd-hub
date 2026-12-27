@@ -18389,13 +18389,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         align: cs.textAlign, haut: b.getBoundingClientRect().height, famille: cs.fontFamily, casse: cs.textTransform,
         contraste: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), autreFond: ca.backgroundColor, autreAlign: ca.textAlign };
     });
-    ok('[R60] G — ⚠️ « Créer ces 4 routines » est à l’AMBRE de la forge (`--accent`), texte `--sur-accent`, centré, capitales condensées, 44 px',
+    ok('[R60] G — ⚠️ « Créer ce programme » est à l’AMBRE de la forge (`--accent`), texte `--sur-accent`, centré, capitales condensées, 44 px',
       creerStyle.fond === creerStyle.accent && creerStyle.texte === creerStyle.surAccent && creerStyle.align === 'center' &&
         creerStyle.haut >= 44 && creerStyle.casse === 'uppercase' && /Barlow Condensed/.test(creerStyle.famille), JSON.stringify(creerStyle));
     ok('[R60] G — le contraste du texte du bouton est d’au moins 4,5:1, et « Pas maintenant » reste une ligne de menu (fond transparent, à gauche)',
       creerStyle.contraste >= 4.5 && creerStyle.autreFond === 'rgba(0, 0, 0, 0)' && creerStyle.autreAlign === 'left', JSON.stringify(creerStyle));
-    ok('[R60] G — « Créer ces 4 routines » actif, « Pas maintenant » ; RIEN n’est écrit (aucune routine, aucun écarté)',
-      JSON.stringify(ap.boutons) === JSON.stringify([['Créer ces 4 routines', false], ['Pas maintenant', false]]) &&
+    ok('[R60] G — « Créer ce programme » actif, « Pas maintenant » ; RIEN n’est écrit (aucune routine, aucun écarté)',
+      JSON.stringify(ap.boutons) === JSON.stringify([['Créer ce programme', false], ['Pas maintenant', false]]) &&
         ROUTINES.length === 0 && !profilBase().exercices_ecartes && !profilBase().programme_construit_dossier,
       JSON.stringify([ap.boutons, ROUTINES.length, profilBase().exercices_ecartes]));
 
@@ -18428,12 +18428,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(900);
     ap = await apercuR();
     const neuvNom = ap.cartes[0].exos[0].nom;
+    const sansMateriel = (n) => n.replace(/ \([^()]*\)$/, '');
     // 193-2 — le squat passe deux fois dans la semaine (Lourd le jour A, Mix le jour D) : ses deux places sont LIÉES, elles changent ENSEMBLE
     // (la fréquence ne casse pas), chacune garde sa zone. Rien d'autre ne bouge : le jour C reste tel quel.
     ok('[R60] G — « Je n’en veux pas » : la place touchée ET sa place liée changent (le même remplaçant), la phrase du coach le dit, les autres lignes restent',
       neuvNom !== premierNom && ap.cartes[0].exos[0].neuf === true && ap.cartes[0].exos.slice(1).every((x) => !x.neuf) &&
         ap.cartes[3].exos[0].nom === neuvNom && ap.cartes[3].exos[0].neuf === true && ap.cartes[3].exos.slice(1).every((x) => !x.neuf) &&
-        ap.voix[ap.voix.length - 1] === premierNom + ' est remplacé par ' + neuvNom + '. Une fois ton programme créé, je ne te le proposerai plus.' &&
+        ap.voix[ap.voix.length - 1] === sansMateriel(neuvNom) + ' remplace ' + sansMateriel(premierNom) + ' dans « Jour A » et « Jour D ». Une fois ton programme créé, je ne te proposerai plus ' + sansMateriel(premierNom) + '.' &&
         JSON.stringify(ap.cartes[2]) === autresHautB, JSON.stringify([premierNom, neuvNom, ap.voix[ap.voix.length - 1], ap.cartes.map((k) => k.exos.map((x) => [x.nom, x.neuf]))]));
     ok('[R60] G — ⚠️ le refus n’écrit RIEN au geste (ni écarté, ni routine) : il attend « Créer »',
       !profilBase().exercices_ecartes && ROUTINES.length === 0,
@@ -18479,7 +18480,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[R60] G — « Remplacer » n’écarte rien, et rien n’est encore écrit au profil',
       !profilBase().exercices_ecartes, JSON.stringify(profilBase().exercices_ecartes));
 
-    // « Créer ces 4 routines » : le chemin de la feuille de 8a. Deux taps dans le même instant.
+    // « Créer ce programme » : le chemin de la feuille de 8a. Deux taps dans le même instant.
     const nomsApercu = ap.cartes.map((k) => [k.nom, k.exos.map((x) => x.nom)]);
     await page.evaluate(() => { const b = document.querySelector('#feuille-contenu .apercu-creer'); b.click(); b.click(); });
     for (let n = 0; n < 60 && (await apercuR()).ouverte; n++) await attendre(250);
@@ -18487,7 +18488,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const formeG = (r) => r.routine_exercises.slice().sort((a, b) => a.rang - b.rang)
       .map((x) => [x.exercise_slug, x.repos_cible_s, (x.routine_sets || []).map((l) => [l.type_serie, l.charge_cible_kg === null])]);
     const rg = ROUTINES.slice().sort((a, b) => a.rang - b.rang);
-    ok('[R60] G — « Créer ces 4 routines » : QUATRE routines (deux taps n’écrivent pas deux fois), dans « Mon programme », dans l’ordre',
+    ok('[R60] G — « Créer ce programme » : QUATRE routines (deux taps n’écrivent pas deux fois), dans « Mon programme », dans l’ordre',
       rg.length === 4 && rg.every((r) => r.dossier === 'Mon programme') && rg.map((r) => r.nom).join('|') === 'Jour A|Jour B|Jour C|Jour D',
       JSON.stringify(ROUTINES.map((r) => [r.nom, r.dossier, r.rang])));
     ok('[R60] G — la forme écrite : des séries de travail seulement (ni chauffe, ni charge), le premier exercice au repos conseillé de base (150 s)',
@@ -19267,7 +19268,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
                dansEcran: r.top >= 0 && r.bottom <= window.innerHeight }; });
     ok('[RP60] D — « Je n’en veux pas » : le PREMIER FRÈRE prend la place, la phrase du coach le dit, DANS l’écran',
       /Remp A U603/.test(nomsD[0]) && nomsD.length === 3 && voixD.cache === false && voixD.dansEcran === true &&
-        voixD.texte === 'Remp Frère U603 (Haltères) est remplacé par Remp A U603 (Barre). Une fois ta routine enregistrée, je ne te le proposerai plus.',
+        voixD.texte === 'Remp A U603 remplace Remp Frère U603. Une fois ta routine enregistrée, je ne te proposerai plus Remp Frère U603.',
       JSON.stringify([nomsD, voixD]));
     await attendre(900);
     ok('[RP60] D — ⚠️ rien n’est écrit avant « Enregistrer » : ni l’écarté (le profil), ni le remplacement',
@@ -19318,9 +19319,44 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       voixFuite.texte === '' && voixFuite.cache === true, JSON.stringify(voixFuite));
     base.profiles[0].exercices_ecartes = ecartesAvantD;
 
+    // ── E. 27/12/2026 — le refus vaut pour tout le programme : la question vient APRÈS « Enregistrer ». Discriminant : trois routines portent
+    // l'exercice, dont une d'un AUTRE dossier, que la question ne nomme pas et que « Oui » ne touche pas.
+    const autre = (n, nom, dossier) => ({ id: '00000000-0000-4000-8603-00000000050' + n, nom, note: null, archivee_a: null, rang: n, dossier,
+      created_at: '2026-09-01T10:00:00.000Z', modifiee_a: '2026-09-01T10:00:00.000Z',
+      routine_exercises: [{ id: 'remp-f' + n, routine_id: '00000000-0000-4000-8603-00000000050' + n, exercise_slug: 'remp-a-u603', rang: 0,
+        groupe_superset: null, repos_cible_s: 90, note: null, routine_sets: [ligneR(1, 'travail', 10, 50), ligneR(2, 'travail', 10, 50)] }] });
+    const [routineB, routineC] = [autre(1, 'Remplacer B U603', 'Dossier U603'), autre(2, 'Ailleurs U603', 'Vieux U603')];
+    routineR().dossier = 'Dossier U603';
+    ROUTINES.push(routineB, routineC);
+    const formeDe = (id) => ROUTINES.filter((r) => r.id === id)[0].routine_exercises.map((e) => [e.exercise_slug,
+      (e.routine_sets || []).slice().sort((x, y) => x.rang - y.rang).map((l) => [l.reps_visees, l.charge_cible_kg])]);
+    const avantE = JSON.stringify(formeDe(routineB.id));
+    await aller('/saisie');
+    await attendre(1200);
+    await aller('/routine/' + ID_R);
+    for (let n = 0; n < 60 && JSON.stringify(await nomsEditeur()).indexOf('Remp A U603') < 0; n++) await attendre(250);
+    await menuExo(0);
+    await entreeE('Je n’en veux pas');
+    await page.click('#btn-enregistrer-routine');
+    await attendre(2400);
+    f = await feuilleE();
+    const aideE = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-aide')).map((n) => n.textContent.replace(/[\u00a0\u202f]/g, ' ')));
+    ok('[RP60] E — « Enregistrer » demande si l’autre séance du dossier change aussi, sans nommer celle d’un autre dossier',
+      f.ouverte && f.titre === 'Changer aussi les autres séances ?' &&
+        JSON.stringify(aideE) === JSON.stringify(['Remp A U603 est encore dans « Remplacer B U603 ». Je peux y mettre Remp Frère U603 à la place.']) &&
+        JSON.stringify(f.boutons.map((x) => x.replace(/[\u00a0\u202f]/g, ' '))) === JSON.stringify(['Oui, changer aussi', 'Non, seulement « Remplacer U603 »']), JSON.stringify([f, aideE]));
+    ok('[RP60] E — la question n’a rien écrit dans l’autre séance ; celle qu’on enregistre l’est, et l’exercice est écarté',
+      JSON.stringify(formeDe(routineB.id)) === avantE && formeR()[0][0] === 'remp-frere-u603' &&
+        JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-a-u603"]', JSON.stringify([formeDe(routineB.id), formeR()[0][0], base.profiles[0].exercices_ecartes]));
+    await entreeE('Oui, changer aussi');
+    await attendre(1800);
+    ok('[RP60] E — « Oui » : l’autre séance reçoit le même remplaçant, ses séries gardées, sa charge retirée ; l’autre dossier reste tel quel',
+      JSON.stringify(formeDe(routineB.id)) === JSON.stringify([['remp-frere-u603', [[10, null], [10, null]]]]) && JSON.stringify(formeDe(routineC.id)) === avantE,
+      JSON.stringify([formeDe(routineB.id), formeDe(routineC.id)]));
+    base.profiles[0].exercices_ecartes = ecartesAvantD;
+
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.
-    const i = ROUTINES.findIndex((r) => r.id === ID_R);
-    if (i >= 0) ROUTINES.splice(i, 1);
+    [ID_R, routineB.id, routineC.id].forEach((id) => { const i = ROUTINES.findIndex((r) => r.id === id); if (i >= 0) ROUTINES.splice(i, 1); });
     CATALOGUE.splice(catalogueAvant, CATALOGUE.length - catalogueAvant);
     await aller('/saisie');
     ok('[RP60] aucun refus du faux serveur, aucune erreur de page',
@@ -22607,7 +22643,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         !profilBase().exercices_ecartes,
       JSON.stringify([ap.cartes.map((c) => c.nom), ROUTINES.length]));
 
-    // « Créer ces 2 routines » : le superset écrit (le premier membre au repos du superset), les chauffes gardées.
+    // « Créer ce programme » : le superset écrit (le premier membre au repos du superset), les chauffes gardées.
     await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
     for (let n = 0; n < 60 && (await apercu()).ouverte; n++) await attendre(250);
     await attendre(1500);

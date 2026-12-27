@@ -1,6 +1,6 @@
-Complète : ECRAN-PROFIL-V1.md
-
 # « Ancien record » se lit depuis la dernière séance (27/12/2026)
+
+Complète : ECRAN-PROFIL-V1.md
 
 La ligne « Ancien record » de la page d'un exercice recalculait les records de toutes ses séances pour n'en garder que le dernier. Sur un long historique, ouvrir la page
 prenait deux fois plus de temps qu'avant cette ligne.

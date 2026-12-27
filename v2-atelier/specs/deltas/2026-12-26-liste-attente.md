@@ -11,9 +11,10 @@ Tant que l'inscription est fermée, la page d'arrivée propose « Rejoindre la l
 | Invitation valable, ou inscription ouverte | « Créer un compte », pas de liste |
 
 - Demandé : téléphone, e-mail, ancienneté (les choix du questionnaire), séances par semaine, outil de notes, 18 ans ou plus (jamais coché d'avance). Rien sur le poids ni la santé.
+- La promesse, la même partout (27/12, oui d'Aurélien) : un message si la personne est invitée, un à l'ouverture à tous ; les textes : formulaire, écran « Tu es sur la liste », Confidentialité (app et page publique).
 - Aucun e-mail de confirmation : le quota d'envoi est celui des codes d'inscription. L'adresse se relit et se corrige à l'écran.
 - Une adresse déjà inscrite donne le même écran qu'une neuve.
 - La base (v2_200) : table fermée à tous, deux fonctions, et seules les valeurs proposées à l'écran. Une adresse ne change que depuis l'écran qui l'a inscrite (sa clé) : sinon rien ne bouge et l'écran est le même. Clé perdue : par l'adresse de contact.
 - Robots : un champ piège, 500 inscriptions par heure, 5000 au total, avec une phrase différente pour chaque borne et la saisie gardée à l'écran. Pas de test anti-robot pour l'instant.
 - En cas d'abus : le test anti-robot de Cloudflare (gratuit) se branche par une fonction serveur qui vérifie le jeton puis appelle la base, l'appel direct sans compte étant alors retiré. Il demande une clé secrète posée par Aurélien.
-- Effacement : une tâche quotidienne de la base efface ce qui a plus de 12 mois ; la liste entière se vide à la main à l'ouverture à tous.
+- Effacement : une tâche quotidienne de la base efface ce qui a plus de 12 mois ; à l'ouverture à tous, chaque adresse reçoit le message promis, puis la liste entière se vide à la main.

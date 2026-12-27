@@ -4068,10 +4068,10 @@
     if (mob && mob.avant) cible.appendChild(carteDeMobilite(mob.avant, 'avant', vue));
     var pliee = null;   // dans l'éditeur, les exercices repliés qui se suivent partagent une carte
     blocs.forEach(function (bloc, iBloc) {
-      if (vue.surOuvrirExo && !vue.modifier) {
+      if (vue.surOuvrirExo && !vue.modifier && !enCoursDeSelection(vue)) {
         if (!bloc.exercices.some(function (x) { return x._iExo === vue.exoOuvert; })) {
           if (!pliee) cible.appendChild(pliee = el('div', 'prog-pliee'));
-          return pliee.appendChild(blocDuProgramme(bloc, vue));
+          return pliee.appendChild((vue.programme ? blocDuProgramme : blocEnUneLigne)(bloc, vue));
         }
         pliee = null;
       }
@@ -4106,6 +4106,24 @@
       if (x.note) t.appendChild(el('span', 'prog-note', x.note));
       b.appendChild(t);
       b.appendChild(el('span', 'p-fl', '\u203a'));
+      b.addEventListener('click', function () { vue.surOuvrirExo(x._iExo); });
+      n.appendChild(b);
+    });
+    return n;
+  }
+  // 27/12/2026 — le même repli en séance (« Un exercice à la fois ») : « Développé couché haltères        3 × 11 · 10 kg », « 1 sur 3 », « ✓ 3 séries ».
+  function blocEnUneLigne(bloc, vue) {
+    var n = el('div', 'prog-bloc' + (bloc.superset ? ' superset' : ''));
+    if (bloc.superset) n.appendChild(el('div', 'prog-superset', titreDuSuperset(bloc)));
+    bloc.exercices.forEach(function (x) {
+      var r = vue.resumeDuJour(x._iExo), b = el('button', 'prog-exo exo-ligne' + (r.fini ? ' fini' : ''));
+      b.type = 'button';
+      b.setAttribute('data-iexo', String(x._iExo));
+      b.setAttribute('aria-expanded', 'false');
+      b.appendChild(el('span', 'prog-nom', x.nom));
+      b.appendChild(el('span', 'exo-ligne-fait num', r.fini ? '\u2713\u00a0' + r.total + '\u00a0s\u00e9rie' + (r.total > 1 ? 's' : '')
+        : r.faites ? r.faites + '\u00a0sur\u00a0' + r.total
+        : [resumeStructure(r.series, null), r.charge].filter(Boolean).join(' \u00b7 ')));
       b.addEventListener('click', function () { vue.surOuvrirExo(x._iExo); });
       n.appendChild(b);
     });
@@ -4601,8 +4619,9 @@
         if (ce) noeud.appendChild(carteChargesEstimees(ce, x._iExo, vue));
       });
     }
-    noeud.appendChild(boutonsAjoutSerie(bloc, vue));
-    if (vue.surOuvrirExo) {
+    // Un exercice à la fois, en séance : « Ajouter une série » et « Ajouter une chauffe » sont dans le « ⋯ » de l'exercice.
+    if (vue.programme || !vue.surOuvrirExo) noeud.appendChild(boutonsAjoutSerie(bloc, vue));
+    if (vue.programme && vue.surOuvrirExo) {
       var plier = el('button', 'discret prog-replier', 'Replier');
       plier.type = 'button';
       plier.addEventListener('click', function () { vue.surOuvrirExo(null); });
@@ -4844,6 +4863,8 @@
       }
       var lib = constat ? null : (!vue.programme && vue.libelles ? vue.libelles(x.slug, x._iExo) : null);
       if (lib) {
+        // 27/12/2026 — en mots simples, l'effort du jour se dit en phrase, après ce que le coach change (« Une rep de plus : 10 kg × 11. À la fin, tu pourrais encore en faire 2. »).
+        var gris = [lib.gris, typeof vue.effortEnMots === 'function' ? vue.effortEnMots(x.slug, x._iExo) : null].filter(Boolean).join(' ');
         // §3.10 — TOUCHER LA CONSIGNE OUVRE LE CALCUL. Les lignes jaunes comme
         // la phrase grise, et le silence compris : « pourquoi rien ? » est la
         // question qu'on se pose le plus. Chaque ligne porte le geste plutôt
@@ -4912,10 +4933,10 @@
           entree.replaceChild(rangHeros, heros);
           rangHeros.appendChild(heros);
           rangHeros.appendChild(lp);
-          if (lib.gris) entree.appendChild(el('div', 'consigne-dit', lib.gris));
+          if (gris) entree.appendChild(el('div', 'consigne-dit', gris));
         }
-        if (surLeChiffre) { /* déjà posé sur la ligne du chiffre */ } else if (lib.gris) {
-          var ligneGris = el('div', 'consigne-dit', lib.gris);
+        if (surLeChiffre) { /* déjà posé sur la ligne du chiffre */ } else if (gris) {
+          var ligneGris = el('div', 'consigne-dit', gris);
           if (lp) { var rangGris = el('div', 'ligne-gris'); rangGris.appendChild(ligneGris); rangGris.appendChild(lp); entree.appendChild(rangGris); }
           else entree.appendChild(ligneGris);
         } else if (lp && derniereJaune && derniereJaune.classList.contains('consigne-grande')) {
@@ -6711,12 +6732,26 @@
 
     if (vue.quoi === 'type') {
       var menu = el('div', 'feuille-menu');
+      // 27/12/2026 — en mots simples : « Série normale » et « Échauffement », les autres types repliés (ouverts d'office si la série en porte un).
+      var type = M().typeDe(vue.serie), utiles = vue.simple ? ['travail', 'echauffement'] : null, autres = null;
       LIBELLE_TYPE.forEach(function (t) {
-        var b = el('button', M().typeDe(vue.serie) === t[0] ? 'sel' : '', t[1]);
+        var b = el('button', type === t[0] ? 'sel' : '', utiles && t[0] === 'travail' ? 'Série normale' : t[1]);
         if (t[2]) b.appendChild(el('small', 'aide-type', t[2]));
         b.type = 'button';
         b.addEventListener('click', function () { vue.surType(t[0]); });
-        menu.appendChild(b);
+        if (!utiles || utiles.indexOf(t[0]) >= 0) return menu.appendChild(b);
+        if (!autres) {
+          autres = el('div', 'autres-types');
+          autres.hidden = utiles.indexOf(type) >= 0;
+          var plus = el('button', 'autres-types-t', 'Autres types\u00a0\u203a');
+          plus.appendChild(el('small', 'aide-type', 'Dégressive, à l’échec, test, plus légère'));
+          plus.type = 'button';
+          plus.setAttribute('aria-expanded', autres.hidden ? 'false' : 'true');
+          plus.addEventListener('click', function () { autres.hidden = !autres.hidden; plus.setAttribute('aria-expanded', autres.hidden ? 'false' : 'true'); });
+          menu.appendChild(plus);
+          menu.appendChild(autres);
+        }
+        autres.appendChild(b);
       });
       cible.appendChild(menu);
 
@@ -7782,6 +7817,7 @@
     var menu = el('div', 'feuille-menu');
     if (vue.surRoutine) entreeMenu(menu, 'Voir la routine', { classe: 'menu-routine', surClic: vue.surRoutine });
     entreeMenu(menu, 'Modifier', { classe: 'menu-modifier', surClic: vue.surModifier });
+    if (vue.unALaFois) entreeMenu(menu, vue.unALaFois.actif ? 'Tout afficher' : 'Un exercice à la fois', { classe: 'menu-un-a-la-fois', surClic: vue.unALaFois.surClic });
     if (vue.surEnsemble) entreeMenu(menu, 'S’entraîner ensemble', { classe: 'menu-ensemble', surClic: vue.surEnsemble });
     if (vue.montre) {
       entreeMenu(menu, vue.montre.connectee ? 'Déconnecter ma montre' : 'Connecter ma montre', { classe: 'menu-montre', surClic: vue.montre.surClic });
@@ -7915,6 +7951,8 @@
   // `vue` : { surMachinePrise, sansCoach: { remettre, sur } | null, surRemplacer, note, surNote, surDisques }.
   function entreesDeLExercice(menu, vue) {
     if (vue.surMachinePrise) entreeMenu(menu, 'Machine prise', { surClic: vue.surMachinePrise });
+    if (vue.surAjoutSerie) entreeMenu(menu, 'Ajouter une série', { classe: 'menu-serie', surClic: vue.surAjoutSerie });
+    if (vue.surAjoutChauffe) entreeMenu(menu, 'Ajouter une chauffe', { classe: 'menu-chauffe', surClic: vue.surAjoutChauffe });
     if (vue.sansCoach) entreeMenu(menu, vue.sansCoach.remettre ? REMETTRE_LE_COACH : 'Sans coach cette fois',
       { classe: 'menu-sans-coach', surClic: vue.sansCoach.sur });
     if (vue.surTenteMax) entreeMenu(menu, 'Je tente mon max', { classe: 'menu-tente-max', surClic: vue.surTenteMax });

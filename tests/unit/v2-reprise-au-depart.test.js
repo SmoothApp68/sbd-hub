@@ -67,6 +67,7 @@ describe('la question de la reprise, au départ d’une séance', () => {
 });
 
 describe('les mots de la feuille du départ (écrits par le moteur)', () => {
+  require('../../v2/js/modele.js'); require('../../v2/js/profil.js'); require('../../v2/js/palier.js'); require('../../v2/js/periode.js');
   const M = require('../../v2/js/moteur.js');
   const mots = (coupure, doses) => M.invitationDeReprise(coupure, doses).auDepart;
   test('les charges : un texte court, trois réponses qui disent ce qu’elles font', () => {

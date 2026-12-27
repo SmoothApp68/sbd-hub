@@ -1,4 +1,4 @@
-# « Essayer » une notification, et deux TrainBase sur un téléphone (27/12/2026)
+# Tester les notifications, et deux TrainBase sur un téléphone (27/12/2026)
 
 Complète : SOCIAL-V1.md
 
@@ -8,9 +8,9 @@ notification à celle qu'il a installée lui-même, jamais à celle du Play Stor
 La cause exacte sur le téléphone concerné n'est pas prouvée : l'essai est là pour la dire.
 
 **La règle.**
-1. Réglages, sous l'interrupteur allumé : « Essayer » pose une vraie notification sur cet appareil. Rien ne passe par le serveur, rien ne part à personne d'autre.
+1. Réglages, sous l'interrupteur allumé : « Tester les notifications » pose une vraie notification sur cet appareil. Rien ne passe par le serveur, rien ne part à personne d'autre.
 2. Le navigateur ne dit jamais qu'elle s'est affichée : l'app non plus. Jetée, le téléphone retire l'autorisation ou l'abonnement dans la foulée (relu
-   pendant quatre secondes) : l'app dit « Rien n'a pu s'afficher » et l'interrupteur s'éteint. Sinon, elle dit qu'elle est partie, et où regarder.
+   pendant quatre secondes) : l'app dit « Rien ne s'est affiché » et l'interrupteur s'éteint. Sinon, elle dit « Envoyée », et où regarder.
 3. Deux TrainBase : dit seulement DANS l'app du Play Store (`deuxFoisInstallee`, lu par `related_applications` du manifeste). Dans Chrome ou sur iPhone, l'app
    installée est la seule, et la bonne. L'app ne désinstalle rien.
 4. L'icône de la barre d'état est une silhouette blanche sur fond vide (`icons/badge-96.png`) : une image en couleurs y devient un carré blanc.

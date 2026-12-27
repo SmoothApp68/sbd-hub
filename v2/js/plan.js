@@ -9234,7 +9234,7 @@
           if (x.consigne.etat !== 'test_propose' && Moteur().monteeDe(x.consigne) === null && !(x.consigne.fondement || {}).parSeance) erreurs.push('I57' + nom + 'un test par la réserve dans l’état « ' + x.consigne.etat + ' »');
         } else if (ev.effet === 'garde') {
           if (!(ev.reserve < ev.visee)) erreurs.push('I58' + nom + 'une montée retenue avec ' + ev.reserve + ' en réserve pour ' + ev.visee + ' visées');
-          if (x.consigne.haut || ETATS_TEST_PLAN[x.consigne.etat] === true) erreurs.push('I58' + nom + 'une montée ouverte malgré une réserve sous la visée');
+          if (Moteur().ligneQuiEssaie(x.consigne) !== null) erreurs.push('I58' + nom + 'une montée ouverte malgré une réserve sous la visée');
         } else {
           erreurs.push('I57' + nom + 'un effet « ' + ev.effet + ' » inconnu');
         }
@@ -11553,10 +11553,12 @@
         var f = k.fondement;
         var hp = f.horsPalier ? nombre(f.horsPalier.charge) : null;
         var cL = k.ligne ? nombre(k.ligne.charge) : null;
-        var cH = k.haut ? nombre(k.haut.charge) : null;
+        var essai71 = Moteur().ligneQuiEssaie(k), cH = essai71 ? nombre(essai71.charge) : null;
         if (hp !== null && ((cL !== null && cL === hp) || (cH !== null && cH === hp))) {
           erreurs.push(nom + 'la charge hors palier ' + hp + ' kg sert de cran à la consigne');
         }
+        var montee71 = Moteur().monteeDe(k);
+        if (montee71 !== null) cL = montee71.de;   // la charge nouvelle est sur toutes les séries : le saut part de la charge d'avant
         if (f.crans > 1 && cL !== null && cH !== null && cL > 0) {
           var plafond = nombre(f.plafond) !== null ? nombre(f.plafond) : Moteur().PRUDENCE.plafondDeSaut;
           // 191 — jamais au-dessus du plafond de la prudence de montée, jamais plusieurs crans quand elle dit « un cran à la fois ».

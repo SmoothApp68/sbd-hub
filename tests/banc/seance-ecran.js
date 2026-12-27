@@ -19502,7 +19502,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         /^⏱\s/.test(cibles0.texteRepos), JSON.stringify(cibles0));
     await ouvrirMenuSeance();
     const menuS = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent));
-    ok('[salle] 204 — le « ⋯ » de la séance propose Voir la routine, Modifier, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Voir la routine","Modifier","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
+    ok('[salle] 204 — le « ⋯ » de la séance propose Voir la routine, Modifier, Un exercice à la fois, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Voir la routine","Modifier","Un exercice à la fois","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
     await capture204('menu-de-la-seance');
     // 23/12/2026 (specs/deltas/2026-12-23-fiche-de-routine.md) — la fiche de la routine, par le menu puis par le nom (44 px à toucher).
     const fiche = () => page.evaluate(() => ({ eti: (document.querySelector('#feuille-contenu .fiche-eti') || {}).textContent || null,

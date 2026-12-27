@@ -16712,7 +16712,9 @@
     });
     var faites = travail.filter(Seance.partEnBase).length;
     var memes = charges.length > 0 && charges[0] > 0 && charges.every(function (c) { return c === charges[0]; });
-    return { faites: faites, total: travail.length, fini: travail.length > 0 && faites === travail.length, series: series, charge: memes ? Modele.kgTexte(charges[0]) : null };
+    // La première fois d'un exercice : ce que ses essais ont trouvé (« Ta charge : 42,5 kg × 10 ») reste sous les yeux, replié compris.
+    var fini = travail.length > 0 && faites === travail.length, c = fini ? (planDeLExercice(iExo) || {}).calage : null;
+    return { faites: faites, total: travail.length, fini: fini, trouve: c && c.finie && c.libelles ? c.libelles.titre : null, series: series, charge: memes ? Modele.kgTexte(charges[0]) : null };
   }
 
   function redessinerSiSaisieFinie() {

@@ -4120,7 +4120,9 @@
       b.type = 'button';
       b.setAttribute('data-iexo', String(x._iExo));
       b.setAttribute('aria-expanded', 'false');
-      b.appendChild(el('span', 'prog-nom', x.nom));
+      var nom = el('span', 'prog-nom', x.nom);
+      if (r.trouve) nom.appendChild(el('small', 'exo-replie-trouve', r.trouve));
+      b.appendChild(nom);
       b.appendChild(el('span', 'exo-replie-fait num', r.fini ? '\u2713\u00a0' + r.total + '\u00a0s\u00e9rie' + (r.total > 1 ? 's' : '')
         : r.faites ? r.faites + '\u00a0sur\u00a0' + r.total
         : [resumeStructure(r.series, null), r.charge].filter(Boolean).join(' \u00b7 ')));

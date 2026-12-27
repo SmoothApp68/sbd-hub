@@ -92,6 +92,10 @@ describe('à l’écran', () => {
     expect(tout.querySelectorAll('.legende-exo')).toHaveLength(2);
     expect(sp(tout.textContent)).toMatch(/\+ Série/);
   });
+  test('la première fois d’un exercice : replié, sa ligne garde la charge trouvée', () => {
+    const c = dessiner(seance({ a: '1', b: '0' }), { exoOuvert: 1, surOuvrirExo() {}, resumeDuJour: () => ({ fini: true, faites: 1, total: 1, trouve: 'Ta charge : 42,5 kg × 10' }) });
+    expect(c.querySelector('.exo-replie .prog-nom .exo-replie-trouve').textContent).toBe('Ta charge : 42,5 kg × 10');
+  });
   const types = (type, simple) => { const c = document.createElement('div');
     R.rendreFeuilleSerie(c, { quoi: 'type', titre: 'Série 1', exercice: 'Exo A', simple, serie: { type_serie: type }, surType() {}, surNote() {}, surSupprimer() {} }); return c; };
   test('mots simples : « Série normale », « Échauffement », le reste sous « Autres types »', () => {

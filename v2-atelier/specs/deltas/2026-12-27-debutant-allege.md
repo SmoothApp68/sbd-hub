@@ -10,7 +10,9 @@ L'exercice qu'on fait est ouvert, les autres tiennent sur une ligne : « 3 × 11
 
 - Une décision, `Seance.exerciceOuvert` (pure) : l'exercice ouvert le reste jusqu'à ce que toutes ses séries soient cochées (hors chauffes) ET qu'aucune question à son sujet n'attende (« Il t'en
   restait combien ? », une saisie à vérifier, un essai proposé). Le suivant pas fini s'ouvre alors ; après le dernier, un exercice sauté. « Sans réponse », le repos passé ou fini valent réponse.
-- Le constat de l'exercice fini (« 55 kg : 9, 10, 10 lundi, puis 10, 10, 10 ») se lit pendant la question, puis en rouvrant la ligne.
+- Le constat de l'exercice fini (« 55 kg : 9, 10, 10 lundi, puis 10, 10, 10 ») se lit pendant la question, puis en rouvrant la ligne. La première fois d'un exercice, la ligne repliée garde ce que les
+  essais ont trouvé (« Ta charge : 42,5 kg × 10 »).
+- « Record… Je l'inscris ? » arrive après la validation : elle rouvre son exercice, même après le dernier.
 - Un superset s'ouvre et se ferme en entier. Un exercice fini, rouvert pour être relu, ne se referme pas tout seul.
 - D'office pour un débutant. « Un exercice à la fois » / « Tout afficher » dans le « ⋯ » de la séance, pour tout le monde. Le choix vit sur l'appareil (`th-v2-un-exercice-a-la-fois`) et s'écrit la
   première fois : l'écran ne change jamais tout seul, même le jour où le niveau monte. Il part au changement de compte.

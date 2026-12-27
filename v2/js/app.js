@@ -59,6 +59,7 @@
   var Etirements = racine.THEtirements;   // 26/12/2026 — « Tu t'étires » : ce que l'app sait montrer, la liste du jour, le chrono des deux côtés
   var Accueil = racine.THAccueil;   // 26/12/2026 — la place de l'accueil : la liste ordonnée des cartes, et laquelle vient
   var SeanceProposee = racine.THSeanceProposee;   // 25/12/2026 — « Le coach te propose une séance » : les zones, le conseil et les mots
+  var Pourquoi = racine.THPourquoi;   // 26/12/2026 — la feuille « Pourquoi ? » : la question, sa raison, la courbe, la suite, le détail
   var Retenu = racine.THRetenu;       // 26/12/2026 — « Ce que le coach a retenu » (Profil, Mon coach)
   var Point = racine.THPoint;         // 25/12/2026 — le point des 8 semaines : ce qui avance, et au plus un changement
   var OuCaLache = racine.THOuCaLache; // 26/12/2026 — « Où ça lâche ? » : un échange de six semaines quand une barre cale
@@ -224,7 +225,7 @@
     local = localVide(); lectureDuCompte = { faite: false, manquee: null, part: 0 };
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
     zonesDuCompte = { legers: null, parSlug: {} };
-    etatsExercices = {}; constats = null; consignes = null; planMemo = null; memoPoint = null; memoPlaces = null; catalogueMemo = null;
+    etatsExercices = {}; constats = null; lecturesDuPourquoi = null; consignes = null; planMemo = null; memoPoint = null; memoPlaces = null; catalogueMemo = null;
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     compteTitres = null; visiteInsolites = null;   // le compte des titres en cours s'arrête, celui du suivant repart de rien
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
@@ -753,24 +754,11 @@
 
   // 211 — le point du « Pourquoi » : tant que cet appareil n'en a jamais ouvert un (préférence locale, sans base).
   var CLE_POURQUOI_OUVERT = 'th-v2-pourquoi-ouvert';
-  // 21/11/2026 (« Simplifier », décision 3) — la raison de la chauffe vit désormais dans la feuille du « Pourquoi » (section « La chauffe ») : le point ambre de « Pourquoi ? » reste allumé, sur
-  // l'exercice dont la chauffe est proposée, TANT QUE cette section n'a pas été lue (préférence locale, sans base ; lue = la feuille s'est ouverte avec elle).
-  var CLE_CHAUFFE_LUE = 'th-v2-pourquoi-chauffe-lue';
-  function pourquoiNeuf(slug) {
-    try {
-      if (!racine.localStorage.getItem(CLE_POURQUOI_OUVERT)) return true;
-      if (slug) {
-        var x = planDuSlug(slug);
-        if (x && x.tete && x.tete.chauffe === 'feuille' && !racine.localStorage.getItem(CLE_CHAUFFE_LUE)) return true;
-      }
-      return false;
-    } catch (e) { return false; }
+  function pourquoiNeuf() {
+    try { return !racine.localStorage.getItem(CLE_POURQUOI_OUVERT); } catch (e) { return false; }
   }
-  function pourquoiOuvert(avecLaChauffe) {
-    try {
-      racine.localStorage.setItem(CLE_POURQUOI_OUVERT, '1');
-      if (avecLaChauffe) racine.localStorage.setItem(CLE_CHAUFFE_LUE, '1');
-    } catch (e) { /* tant pis : le point reste */ }
+  function pourquoiOuvert() {
+    try { racine.localStorage.setItem(CLE_POURQUOI_OUVERT, '1'); } catch (e) { /* tant pis : le point reste */ }
   }
 
   // LE BILAN D'UN BLOC : les charges de travail de chacun de ses exercices
@@ -14124,6 +14112,27 @@
     if (!x || !x.consigne || !x.pourquoi) return null;
     return x.pourquoi;
   }
+  // 26/12/2026 — CE QUE LA FEUILLE MONTRE (`pourquoi.js`). La consigne et les paragraphes viennent du plan ; les séances de la courbe et la suite viennent du calcul rejoué (`Moteur.lectureDuPourquoi`),
+  // que le plan ne peut pas faire : il n'a pas l'historique. Rejoué à l'ouverture seulement, et gardé tant que la consigne est la même.
+  var lecturesDuPourquoi = null;   // { consigne, valeur }
+  function lectureDuPourquoi(slug, consigne, debut, modele) {
+    if (lecturesDuPourquoi && lecturesDuPourquoi.consigne === consigne) return lecturesDuPourquoi.valeur;
+    var options = optionsDeConsigne(slug, catalogueIndexe()[slug], instantDuCalcul()), valeur = null;
+    var groupes = options.zonePlan && !routinesPretes() ? null : groupesDuMoteur(slug, options.salle);
+    if (groupes === null) return null;
+    // Une panne ici ne ferme pas la feuille : la raison du calcul reste, sans courbe, et la panne se lit au journal.
+    try { valeur = Moteur.lectureDuPourquoi(groupes, etatDuMoteur(slug, options.salle, groupes), debut, options, consigne, modele); }
+    catch (e) { if (racine.THErreurs) racine.THErreurs.noter('js', { message: 'courbe du « Pourquoi ? » : ' + String((e && e.message) || e), pile: e && e.stack }); }
+    lecturesDuPourquoi = { consigne: consigne, valeur: valeur };
+    return valeur;
+  }
+  function feuilleDuPourquoi(slug) {
+    var x = planDuSlug(slug), p = pourquoiDe(slug);
+    if (!p) return null;
+    var c = consigneDe(slug);
+    return Pourquoi.feuille({ slug: slug, consigne: x.consigne, lecture: x.consigne ? lectureDuPourquoi(slug, x.consigne, seance.debut, { routine_id: seance.routine_id || null }) : null, plan: c && c.plan || null,
+      pourquoi: p, exercice: x, reglage: Profil.rythmeDe(profil), debut: seance.debut, fini: exerciceFini(slug), premierPari: premierPariDeLExercice(slug) });
+  }
 
   // ── §3.9 — LE CONSTAT DE FIN DE BLOC ─────────────────────────────────────
   //
@@ -17944,10 +17953,8 @@
   function ouvrirPourquoi(slug, section) {
     var pq = pourquoiDe(slug);
     if (!pq) return;
-    // Le point ambre annonce la raison de la chauffe : tant qu'elle n'a pas été lue, elle s'ouvre avec la feuille.
-    var vers = typeof section === 'string' ? section : (pq.chauffe && pourquoiNeuf(slug) ? 'chauffe' : null);
-    pourquoiOuvert(!!pq.chauffe);
-    feuille = { quoi: 'pourquoi', slug: slug, vue: 'fiche', section: vers, conv: { bulles: [], saisie: '', enCours: false } };
+    pourquoiOuvert();
+    feuille = { quoi: 'pourquoi', slug: slug, vue: 'fiche', section: typeof section === 'string' ? section : null, conv: { bulles: [], saisie: '', enCours: false } };
     rendreFeuille();
     ouvrirVoile($('feuille-seance'), function () {
       feuille = null;
@@ -18121,13 +18128,14 @@
     }
   }
 
-  // 11/12/2026 — « pourquoi 82,5 kg au squat ? » : ce que la feuille « Pourquoi » répondrait HORS séance (aucun plan). La MÊME source que la page
-  // d'exercice (`consigneDeLExercice`) et la MÊME rédaction que le plan (`Moteur.pourquoiConsigne`, `sansDonc`) ; `null` : pas d'historique (consigne
-  // absente ou coach muet). Rien n'est écrit, aucun nombre dit n'est lu.
+  // 11/12/2026 — « pourquoi 82,5 kg au squat ? » : LA MÊME feuille « Pourquoi ? », HORS séance (aucun plan). La consigne de la page d'exercice (`consigneDeLExercice`) et les
+  // paragraphes du calcul (`Moteur.pourquoiConsigne`, `sansDonc`) ; `null` : pas d'historique (consigne absente ou coach muet). Rien n'est écrit, aucun nombre dit n'est lu.
   function pourquoiHorsSeance(slug) {
     var c = consigneDeLExercice(slug);
     if (!c || !c.consigne || c.consigne.etat === 'silence') return null;
-    return Moteur.pourquoiConsigne(c.consigne, Profil.rythmeDe(profil), null, { sansDonc: true });
+    var debut = seance ? seance.debut : new Date().toISOString(), reglage = Profil.rythmeDe(profil);
+    return Pourquoi.feuille({ slug: slug, consigne: c.consigne, lecture: lectureDuPourquoi(slug, c.consigne, debut, {}), plan: c.plan || null, pourquoi: Moteur.pourquoiConsigne(c.consigne, reglage, debut, { sansDonc: true }),
+      exercice: null, reglage: reglage, debut: debut, fini: false, premierPari: null });
   }
 
   // 24/12/2026 — la carte d'aide (`Parler.aideDe`, `THAide`), à la place de la réponse. Le fuseau dit le pays ; rien n'est gardé.
@@ -18547,8 +18555,7 @@
     if (feuille.quoi === 'pourquoi') {
       return Rendu.rendreFeuillePourquoi(cible, {
         nom: Modele.nommer(index, feuille.slug),
-        pourquoi: pourquoiDe(feuille.slug),
-        premierPari: premierPariDeLExercice(feuille.slug),
+        pourquoi: feuilleDuPourquoi(feuille.slug),
         section: feuille.section || null,
         // 26/12/2026 — « Me la reproposer » : le geste lève l'habitude dès aujourd'hui, la feuille se redit.
         surRemettreLaChauffe: async function () {

@@ -113,6 +113,9 @@
   function enTitre(nom) { return M().majuscule(nom.toLowerCase()); }
   function titreDe(a) { return enTitre(a.exo); }
 
+  // Où la barre attend, d'après le geste (`Modele.placeDuGeste`) : posée au sol (un soulevé de terre, un arraché) ou sur les crochets d'un support (un squat, un couché, un militaire).
+  function attendAuSol(place) { return place === 'sol' || place === 'tete'; }
+
   // LE FILM DES CHARGES (/annee/film.js) : une barre dont la charge a battu tout ce qui précède, un avion ou une locomotive de disques, des médailles.
   function desCharges(vue, o, par) {
     var b = vue.bilan, t = par.tonnes, z = par.muscle, a = par.avance, m = par.medailles, c = par.charge, sa = c && c.salle;
@@ -126,9 +129,9 @@
       objet: { genre: ob.cle, n: ob.n, disques: d, texte: t.phrase, note: ob.legende + ', soit ' + M().nombreGroupe(d) + ' disques' },
       zones: z.zones.map(function (x) { return [x.cle, x.libelle, x.pct]; }), cardio: cardioEnMots(b),
       avance: Object.assign({ titre: titreDe(a), de: a.a, a: a.b, reps: a.repsTxt, gain: a.pill, dates: a.dates },
-        a.kind === 'machine' ? { genre: 'pile', pas: a.pas, plaques: a.nb } : { genre: 'barre', barre: a.barre, disques: a.disques }),
+        a.kind === 'machine' ? { genre: 'pile', pas: a.pas, plaques: a.nb } : { genre: 'barre', barre: a.barre, disques: a.disques, auSol: attendAuSol(a.place) }),
       medailles: { total: m.total, titre: 'Tes records de toujours', tete: typeDeTete(vue.repartition) },
-      charge: { genre: 'barre', titre: c.titre, de: c.kg0, a: c.kg1, barre: sa.barre, disques: sa.disques, quand: c.quand, vie: c.vieVraie ? c.vie : '' }
+      charge: { genre: 'barre', titre: c.titre, de: c.kg0, a: c.kg1, barre: sa.barre, disques: sa.disques, auSol: attendAuSol(sa.place), quand: c.quand, vie: c.vieVraie ? c.vie : '' }
     });
   }
 

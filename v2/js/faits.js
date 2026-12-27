@@ -2923,7 +2923,7 @@
       var Profil = racine.THProfil, kind = sceneDe(exo);
       var vues = (charges || []).map(Number).filter(function (v) { return isFinite(v) && v > 0; });
       var max = vues.length ? Math.max.apply(null, vues) : 0, out = { kind: kind };
-      if (kind === 'barre') { out.barre = Profil.barreDe(profil); out.disques = Profil.disquesPresentsDuProfil(profil); }
+      if (kind === 'barre') { out.barre = Profil.barreDe(profil); out.disques = Profil.disquesPresentsDuProfil(profil); out.place = Modele.placeDuGeste(exo).barre; }
       if (kind === 'lest') out.disques = Profil.disquesPresentsDuProfil(profil);
       if (kind === 'machine') {
         var cran = Moteur.cranDeLExercice(seancesDuSlug(c, slug).map(function (g) { return { debut: g.debut, votantes: g.series }; }), aujourdhui, exo.equipement);

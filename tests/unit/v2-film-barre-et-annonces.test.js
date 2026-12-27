@@ -28,6 +28,17 @@ describe('la barre se recharge comme à la salle', () => {
   test('rien à retirer : on ajoute, comme avant', () => {
     expect(recharger({ de: 100, a: 105, barre: 20, disques: SALLE })).toMatchObject({ garde: 2, plus: [2.5], revient: [false], cales: false });
   });
+  test('la barre attend là où le geste la prend : au sol pour un soulevé de terre ou un arraché, sur un support sinon, dans les deux scènes', () => {
+    const auSol = (place) => { const salle = Object.assign({}, F.SALLE, { place }), f = Film.faits(F.vue({ salleCharge: salle, salleAvance: salle })); return [f.charge.auSol, f.avance.auSol]; };
+    expect(['sol', 'tete', 'debout', 'banc', 'epaules'].map(auSol)).toEqual([[true, true], [true, true], [false, false], [false, false], [false, false]]);
+    // la hauteur : les disques touchent le sol, ou la barre est sur ses crochets
+    const src = lire('barres.js'), hauteur = new Function('FAITS', 'Objets', src.slice(src.indexOf('  function rayon'), src.indexOf('  var N =')) + src.slice(src.indexOf('  var HAUTEUR'), src.indexOf('\n', src.indexOf('  var HAUTEUR'))) + '\n' +
+      src.slice(src.indexOf('  function hauteur'), src.indexOf('  function attente')) + '\nreturn [S, hauteur];')({ avance: { avant: [10], plus: [5], cales: false } }, { TAILLE: { 20: [2.25], 10: [1.6], 5: [1.2] } });
+    expect(hauteur[0]).toBe(-1.6);
+    expect(hauteur[1]({ avant: [20], plus: [5], cales: false, auSol: true })).toBeCloseTo(-1.6 + 2.25);
+    expect(hauteur[1]({ avant: [10], plus: [20], cales: true, auSol: true })).toBeCloseTo(-1.6 + 2.25 + .22);
+    expect(hauteur[1]({ avant: [20], plus: [5], cales: true, auSol: false })).toBeCloseTo(-1.6 + 10.6);
+  });
   test('un plus gros disque arrive : la barre attend sur ses cales', () => {
     expect(recharger({ de: 40, a: 60, barre: 20, disques: SALLE })).toMatchObject({ avant: [10], garde: 0, plus: [20], cales: true });
   });

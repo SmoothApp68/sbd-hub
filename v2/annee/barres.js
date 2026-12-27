@@ -1,6 +1,8 @@
 // LES BARRES ET LE HANGAR, partagés par « Ce qui a avancé » et « Ta plus lourde » : la barre olympique chargée, la magnésie, et le lieu où l'année est rangée
 var Barres = (function () {
-  var S = -Math.max.apply(null, FAITS.avance.avant ? FAITS.avance.avant.concat(FAITS.avance.plus).map(function (kg) { return (Objets.TAILLE[kg] || Objets.TAILLE[5])[0]; }) : [2.25]) - (FAITS.avance.cales ? .22 : 0);   // le sol : la première barre y repose sur ses disques, ou juste au-dessus, sur ses cales
+  // le plus grand rayon d'une barre, avant ou après la recharge ; et le sol : la première barre y repose sur ses disques, ou juste au-dessus, sur ses cales
+  function rayon(d) { return Math.max.apply(null, d.avant.concat(d.plus).map(function (kg) { return (Objets.TAILLE[kg] || Objets.TAILLE[5])[0]; })); }
+  var CALE = .22, S = FAITS.avance.avant ? -rayon(FAITS.avance) - (FAITS.avance.cales ? CALE : 0) : -2.25;
   var N = Formes.N, hasard = Formes.hasard, poser = Formes.poser, mel = Formes.mel, NOIR = Formes.NOIR, ACIER = Formes.ACIER, OR = Formes.OR;
 
   // ── LE RANGEMENT ──   une allée, deux râteliers, des piles au sol, un mur au fond. Les places les plus en vue se remplissent d'abord.
@@ -74,7 +76,7 @@ var Barres = (function () {
     d.avant.concat(d.plus).forEach(function (kg, i) { var t = Objets.TAILLE[kg] || Objets.TAILLE[5], pose = i - na, neuf = pose >= 0 && !d.revient[pose], cle = kg + (neuf ? 'p' : ''), s = sortes[cle] || (sortes[cle] = { kg: kg, neuf: neuf, places: [] });
       if (i === d.garde) x0 = x; if (!pose) x = B.contact = i === d.garde ? x : x0;
       [1, -1].forEach(function (c) { s.places.push({ x: c * (x + t[1] / 2), cote: c, rang: pose, sort: i >= d.garde && pose < 0 ? na - 1 - i : -1 }); }); x += t[1] + .004; });
-    B.bout = x; if (B.contact === undefined) B.contact = x; B.nPlus = d.plus.length; B.nSort = d.avant.length - d.garde; B.rayon = Math.max.apply(null, d.avant.concat(d.plus).map(function (kg) { return (Objets.TAILLE[kg] || Objets.TAILLE[5])[0]; }));
+    B.bout = x; if (B.contact === undefined) B.contact = x; B.nPlus = d.plus.length; B.nSort = d.avant.length - d.garde; B.rayon = rayon(d);
     function monter(leger) { var g = new THREE.Group(), m = new THREE.Mesh(Objets.corpsDeBarre(leger), Objets.acierTourne(B.flexion)); g.add(m);
       Object.keys(sortes).forEach(function (k) { var s = sortes[k], I = new THREE.InstancedMesh(Objets.corpsDe(s.kg, leger), Objets.fonteMoulee(s.kg, s.neuf), s.places.length); I.places = s.places; g.add(I); B.lots.push(I); });
       if (!leger) { B.colliers = new THREE.InstancedMesh(Objets.collier(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .6, roughness: .38 }), 2); g.add(B.colliers); }
@@ -110,6 +112,30 @@ var Barres = (function () {
     B.lots.forEach(function (I) { I.places.forEach(function (p, i) { var e = p.sort >= 0 ? retirer(t, o.retrait + pasRetrait(B.nSort) * p.sort, Math.abs(p.x)) || [0, -400, 0, 0] : p.rang < 0 ? [0, 0, 0, 0] : enfiler(t, o.pose - pasPose(B.nPlus) * (B.nPlus - 1 - p.rang), Math.abs(p.x)); mettre(p.x + p.cote * e[0], e[1], e[2] * p.cote, Math.PI / 2 + (o.roulis || 0) + e[3], i, I); }); I.instanceMatrix.needsUpdate = true; });
     [1, -1].forEach(function (c, i) { var e = enfiler(t, o.serre, B.bout + .2); mettre(c * (B.bout + .2 + e[0]), e[1], e[2] * c, (o.roulis || 0) + e[3] - .5, i, B.colliers); }); B.colliers.instanceMatrix.needsUpdate = true; B.colliers.visible = t > o.serre - 1.6;
   }
+  // LE SUPPORT : deux cadres de tube percé, leurs crochets, les barres de sécurité. `centre` : le milieu de la barre posée dessus ; `cap` : le sens de son axe
+  var HAUTEUR = 10.6, MONTANT = 5.7;   // du sol à la barre, et du milieu au montant
+  function support(K, centre, cap) {
+    var b = Objets.boite, L = [], noir = 0x2a2b2f, h = 14.6, y0 = -HAUTEUR;
+    [1, -1].forEach(function (c) { var x = c * MONTANT;
+      [.62, 7.2].forEach(function (z) { L.push([b(.74, h, .74, x, y0 + h / 2, z), noir]); });
+      L.push([b(.74, .74, 7.2, x, y0 + h - .4, 3.9), noir], [b(.74, .74, 7.4, x, y0 + .4, 3.9), noir], [b(.5, .5, 6.6, x, -3.6, 3.9), noir]);
+      L.push([b(.5, .95, .2, x, .1, .18), 0x8d9096], [b(.5, .2, .62, x, -.25, -.12), 0x8d9096], [b(.5, .5, .14, x, -.05, -.42), 0xd98a1e]);
+    });
+    [y0 + h - .4].forEach(function (y) { [.62, 7.2].forEach(function (z) { L.push([b(MONTANT * 2, .74, .74, 0, y, z), noir]); }); });
+    var m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .55, roughness: .42 });
+    // les trous de réglage, percés au pixel
+    m.onBeforeCompile = function (s) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;vN=normal;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL,vN;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat tr=0.;{float ax=abs(vL.x);if(ax>' + (MONTANT - .38).toFixed(2) + '&&ax<' + (MONTANT + .38).toFixed(2) + '&&(vL.z<1.05&&vL.z>.2||vL.z>6.8)&&abs(vN.y)<.5){float u=abs(vN.x)>.5?(vL.z<2.?vL.z-.62:vL.z-7.2):ax-' + MONTANT.toFixed(2) + ';float w=(fract(vL.y)-.5);float r=length(vec2(u,w));tr=1.-smoothstep(.13,.15,r);diffuseColor.rgb=mix(diffuseColor.rgb*(1.+.9*smoothstep(.21,.17,r)),vec3(.004),tr);}}'); };
+    var g = Objets.ombres(new THREE.Mesh(Objets.fondre(L), m)); g.frustumCulled = false; g.position.set(centre[0], centre[1], centre[2]); g.rotation.y = cap; K.scene.add(g); return g;
+  }
+  // deux cales au sol et leur reflet, sous une barre qui change de gros disques
+  function cales(K, centre, cap) {
+    var g = Objets.cales(centre[1] - S), m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .55, roughness: .42 });
+    return [1, -1].map(function (s) { var o = new THREE.Mesh(g, s > 0 ? m : Object.assign(m.clone(), { side: THREE.BackSide })); if (s > 0) Objets.ombres(o); o.frustumCulled = false; o.position.set(centre[0], s > 0 ? centre[1] : 2 * S - centre[1], centre[2]); o.scale.y = s; o.rotation.y = cap; K.scene.add(o); return o; });
+  }
+  // OÙ LA BARRE ATTEND, d'après le geste (`auSol`, annee-film.js) : au sol sur ses disques, sur deux cales quand ses gros disques changent, ou sur les crochets d'un support
+  function hauteur(d) { return !d.auSol ? S + HAUTEUR : S + rayon(d) + (d.cales ? CALE : 0); }
+  function attente(K, d, centre, cap) { return !d.auSol ? [support(K, centre, cap)] : d.cales ? cales(K, centre, cap) : []; }
   // un point de la barre, dans le monde
   function point(o, x) { return [o.pos[0] + Math.cos(o.cap) * x, o.pos[1], o.pos[2] - Math.sin(o.cap) * x]; }
 
@@ -126,5 +152,5 @@ var Barres = (function () {
     P.frustumCulled = false; P.renderOrder = 5; K.scene.add(P); return P;
   }
   function souffler(P, t, choc, a, b, axe, rayon, couleur) { var d = t - choc, u = P.material.uniforms; P.visible = d > 0 && d < 3.2; if (!P.visible) return; u.t.value = d; u.a.value.fromArray(a); u.b.value.fromArray(b); u.x.value.fromArray(axe); u.r.value = rayon; u.h.value = Film.L()[1] * 1.1; u.c.value.set(couleur).multiplyScalar(1.1); }
-  return { S: S, arene: arene, hangar: hangar, eclairerHangar: eclairerHangar, creer: creer, placer: placer, point: point, heureDuChoc: heureDuChoc, magnesie: magnesie, souffler: souffler };
+  return { S: S, arene: arene, hangar: hangar, eclairerHangar: eclairerHangar, creer: creer, placer: placer, hauteur: hauteur, attente: attente, MONTANT: MONTANT, point: point, heureDuChoc: heureDuChoc, magnesie: magnesie, souffler: souffler };
 })();

@@ -219,8 +219,8 @@ describe('le document et les fichiers', () => {
     const sw = lire('service-worker.js'), page = lire('index.html');
     ['annee-film.js', '/annee/'].forEach((x) => { expect(sw).not.toContain(x); expect(page).not.toContain(x); });
   });
-  test('fermé tant qu’il n’a pas été essayé sur un vrai téléphone', () => {
-    expect(lire('js/config.js')).toMatch(/FILM_DE_L_ANNEE_OUVERT: false/);
+  test('ouvert à tous ; celui du Winter Arc attend encore', () => {
+    expect(lire('js/config.js')).toMatch(/FILM_DE_L_ANNEE_OUVERT: true/);
     expect(lire('js/config.js')).toMatch(/FILM_DU_WINTER_ARC_OUVERT: false/);
   });
 });

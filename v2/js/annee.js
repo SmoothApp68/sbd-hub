@@ -427,7 +427,7 @@
         pill: M().kgTexte(ch.a - ch.de, { plus: true }),
         dates: ch.jourDe && ch.jourA ? M().jourDit(ch.jourDe, { annee: Number(String(ch.jourA).slice(0, 4)) }) + ' → ' + M().jourDit(ch.jourA) : '',
         egal: 'à ' + M().repsTexte(ch.reps) + ', les deux fois' };
-      if (kind === 'barre') { donnees.barre = sl.barre; donnees.disques = sl.disques; }
+      if (kind === 'barre') { donnees.barre = sl.barre; donnees.disques = sl.disques; donnees.place = sl.place; }
       if (kind === 'lest') donnees.disques = sl.disques;
       if (kind === 'machine') { donnees.pas = sl.pas; donnees.nb = sl.nb; }
       if (kind === 'halteres') {
@@ -475,7 +475,7 @@
         rangAvant: 'Avant ' + an, rangIci: an,
         vie: corps ? 'Le plus long de ta vie.' : 'La plus lourde de ta vie.',
         final: corps ? String(cg.reps) : M().nombreTexte(cg.kg) };
-      if (!corps && salle) { d.salle = { barre: salle.barre, disques: salle.disques }; d.pas = salle.pas; d.nb = salle.nb; }
+      if (!corps && salle) { d.salle = { barre: salle.barre, disques: salle.disques, place: salle.place }; d.pas = salle.pas; d.nb = salle.nb; }
       out.contenu.push(de('charge', d,
         { lab: d.titre, chiffre: { v: corps ? cg.reps : cg.kg, dec: corps || cg.kg % 1 === 0 ? 0 : 2, unite: corps ? M().uniteReps(cg.reps) : 'kg', moyen: true, espace: true },
           txt: [d.def + '. ' + d.avant + '.' + (cg.vie ? ' ' + d.vie : '')] }));

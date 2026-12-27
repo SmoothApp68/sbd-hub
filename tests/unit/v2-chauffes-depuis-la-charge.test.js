@@ -87,7 +87,7 @@ describe('règle 8-9 — la demande est la proposition, sans la raison, sans le 
   test('I127 — « J’ai peu de temps » : deux chauffes dès 100 kg à la barre, une en dessous, même pour la demande', () => {
     expect(P({ equipement: 'barre', reference: 60, premier: false, peuDeTemps: true, demande: true }).lignes).toEqual([[40, 3]]);
     expect(P({ equipement: 'barre', reference: 100, premier: false, peuDeTemps: true, demande: true }).lignes).toEqual([[50, 6], [90, 1]]);
-    expect(P({ equipement: 'barre', reference: 140, premier: false, peuDeTemps: true, demande: true }).lignes).toEqual([[70, 6], [120, 1]]);
+    expect(P({ equipement: 'barre', reference: 140, premier: false, peuDeTemps: true, demande: true }).lignes).toEqual([[70, 6], [125, 1]]);
   });
   test('sans référence : rien (I188) ; au poids du corps : le mouvement au tiers des reps visées', () => {
     expect(P({ equipement: 'barre', reference: null, premier: true, demande: true }).lignes).toEqual([]);
@@ -95,14 +95,14 @@ describe('règle 8-9 — la demande est la proposition, sans la raison, sans le 
     expect(P({ equipement: 'aucun', corps: true, premier: false, demande: true, reps: 8 }).lignes).toEqual([[null, 3]]);
     expect(P({ equipement: 'aucun', corps: true, premier: false, demande: true }).lignes).toEqual([]);
   });
-  test('rejeu des montées : crans du matériel, plancher, plafond 90 %, charge absurde', () => {
+  test('rejeu des montées : crans du matériel, plancher, plafond 95 %, charge absurde', () => {
     const d = (eq, ref, extra) => P(Object.assign({ equipement: eq, reference: ref, premier: false, demande: true, cran: 2.5 }, extra || {}));
     expect(charges(d('barre', 90))).toEqual([20, 45, 80]);
     expect(charges(d('barre', 110))).toEqual([20, 50, 95]);
-    expect(charges(d('barre', 140))).toEqual([20, 70, 100, 120]);
+    expect(charges(d('barre', 140))).toEqual([20, 70, 100, 125]);
     expect(charges(d('barre', 160)).length).toBe(4);
-    expect(charges(d('barre', 60))).toEqual([20, 50]);
-    expect(charges(d('haltere', 24, { cran: 2 }))).toEqual([12, 20]);
+    expect(charges(d('barre', 60))).toEqual([20, 55]);
+    expect(charges(d('haltere', 24, { cran: 2 }))).toEqual([12, 22]);
     expect(charges(d('machine', 80, { cran: 2.5 }))).toEqual([40, 70]);
     const gros = d('barre', 500);
     expect(gros.lignes.length).toBeLessThanOrEqual(6);
@@ -239,7 +239,7 @@ describe('le plan — la référence suit la saisie', () => {
     expect(lourd.erreurs).toEqual([]);
   });
 
-  test('I186 — une chauffe faite reste figée ; les suivantes se recalent (au-dessus de la plus lourde faite, 90 % au plus)', () => {
+  test('I186 — une chauffe faite reste figée ; les suivantes se recalent (au-dessus de la plus lourde faite, 95 % au plus)', () => {
     let se = seanceDe([{ geste: 'chauffes_ajoutees', slug: 'squat_barre' }]);
     se = S.insererChauffes(se, 0, [[50, 8], [80, 3], [null, null]], id);   // la 3e : « + Chauffe » après
     se = S.modifierSerie(se, 0, 3, { charge_kg: 100 });                     // 1re ligne de travail = la ligne 3
@@ -252,7 +252,7 @@ describe('le plan — la référence suit la saisie', () => {
     const r110 = plan(S.modifierSerie(se, 0, 3, { charge_kg: 110 }));
     const c110 = r110.x.lignes.filter((l) => l.type === 'echauffement')[2];
     expect(c110.fantome.charge).toBeGreaterThan(80);
-    expect(c110.fantome.charge).toBeLessThanOrEqual(0.9 * 110 + 1e-9);
+    expect(c110.fantome.charge).toBeLessThanOrEqual(0.95 * 110 + 1e-9);
     // 85 : trop proche
     const r85 = plan(S.modifierSerie(se, 0, 3, { charge_kg: 85 }));
     const c85 = r85.x.lignes.filter((l) => l.type === 'echauffement')[2];
@@ -302,15 +302,15 @@ describe('I190 — « Annuler » pour les trois sources ; I130 complété', () =
     return S.insererChauffes(se, 0, [[50, 8], [80, 3]], id);
   };
 
-  test('après « Ajouter » ou « + Chauffe » : « Montée posée sur ta 1re série : 100 kg. » et « Annuler »', () => {
+  test('après « Ajouter » ou « + Chauffe » : « Chauffe adaptée à 100 kg. » et « Annuler »', () => {
     const r = plan(pose([{ geste: 'chauffes_ajoutees', slug: 'squat_barre' }], 100));
     expect(r.x.chauffesPosees).toEqual(expect.objectContaining({ slug: 'squat_barre', annuler: 'Annuler', origine: 'posee' }));
-    expect(nb(r.x.chauffesPosees.texte)).toBe('Montée posée sur ta 1re série : 100 kg.');
+    expect(nb(r.x.chauffesPosees.texte)).toBe('Chauffe adaptée à 100 kg.');
     expect(r.erreurs).toEqual([]);
   });
-  test('référence du plan : « Montée posée sur ta charge de travail : 90 kg. »', () => {
+  test('référence du plan : « Chauffe posée pour 90 kg. »', () => {
     const r = plan(pose([{ geste: 'chauffes_ajoutees', slug: 'squat_barre' }], null));
-    expect(nb(r.x.chauffesPosees.texte)).toBe('Montée posée sur ta charge de travail : 90 kg.');
+    expect(nb(r.x.chauffesPosees.texte)).toBe('Chauffe posée pour 90 kg.');
   });
   test('l’ajout automatique garde sa phrase, avec l’origine « auto »', () => {
     const r = plan(pose([{ geste: 'chauffes_auto', slug: 'squat_barre' }], null));

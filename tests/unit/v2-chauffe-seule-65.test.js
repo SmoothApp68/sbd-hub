@@ -35,7 +35,7 @@ describe('la chauffe seule : 65 % × 6, au plus proche cran', () => {
   });
   test('avec une chauffe d\'avant, le milieu du dernier saut ne change pas (I247)', () => {
     const r = M.chauffesDe({ equipement: 'barre', reference: 135, deja_sollicite: false, routine: [10, 6, 3, 1, null], plus: [false, false, false, false, true], reps: 4 });
-    expect(r.lignes.map((l) => l.charge)).toEqual([20, 70, 90, 120, 125]);
+    expect(r.lignes.map((l) => l.charge)).toEqual([20, 70, 100, 120, 125]);
   });
   test('la ligne dit « sous 79 kg », sans citer un saut', () => {
     const r = M.chauffesDe({ equipement: 'poulie', reference: 79, cran: 2.5, routine: [null], plus: [true], reps: 10 });

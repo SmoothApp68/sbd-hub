@@ -16792,6 +16792,13 @@
     return { faites: faites, total: travail.length, fini: fini, trouve: c && c.finie && c.libelles ? c.libelles.titre : null, series: series, charge: memes ? Modele.kgTexte(charges[0]) : null };
   }
 
+  // Les chauffes à faire suivent la charge pendant la frappe (`Rendu.majDesChauffes`), lues sur le plan recalculé.
+  function suivreAvecLesChauffes(iExo) {
+    if (enEdition() || !$('blocs-seance')) return;
+    Rendu.majDesChauffes($('blocs-seance'), iExo, seance.exercices[iExo].series, function (k) { return fantomeDe(iExo, k); },
+      function (k, tapee) { var x = planDeLExercice(iExo); return x ? Plan.partDeLaChauffe(x, k, tapee) : null; });
+  }
+
   function redessinerSiSaisieFinie() {
     if (!reactionPerimee || !seance) return;
     if (champDuJournalActif() || appuiEnCours) return;
@@ -17126,6 +17133,7 @@
         if (enBase && casesPerduesPar(i, j, defObjet(champ, valeur)).length) { reactionPerimee = true; return; }
         seance = Seance.modifierSerie(seance, i, j, defObjet(champ, valeur));
         rafraichirConstats();
+        if (champ === 'charge_kg') suivreAvecLesChauffes(i);
         await apresGeste({ rendre: false });
         // §9.11 — une valeur corrigée sur une série DÉJÀ validée : l'observation
         // suit, ou se retire si la charge ne correspond plus.
@@ -17191,10 +17199,16 @@
       // à la SORTIE du champ, pas à chaque frappe : redessiner à la frappe
       // volerait le focus au milieu de « 130 ». La réaction se refait alors sur
       // la valeur finale.
-      surChampQuitte: function (i, j) {
+      surChampQuitte: function (i, j, champ) {
         var s0 = seance && seance.exercices[i] && seance.exercices[i].series[j];
         direLeRefus(i, j);
-        if (!s0 || !Seance.partEnBase(s0)) return;
+        if (!s0) return;
+        if (!Seance.partEnBase(s0)) {
+          // 27/12/2026 — une charge tapée change la montée : la phrase et la proposition se redessinent à la sortie de la case.
+          var xq = enEdition() || champ !== 'charge_kg' ? null : planDeLExercice(i);
+          if (xq && (xq.chauffes || xq.proposition)) { reactionPerimee = true; setTimeout(redessinerSiSaisieFinie, 0); }
+          return;
+        }
         // Carnet (D2) — la correction retenue pose sa question maintenant ; le redessin ci-dessous la montre sous la série.
         if (reglerLaCorrection(i, j)) {
           apresGeste({ rendre: false }).then(function () { return observerSerie(i, j); })
@@ -17243,6 +17257,15 @@
         if (enEdition()) return null;
         var x = planDeLExercice(i);
         return x && x.chauffesPosees ? x.chauffesPosees : null;
+      },
+      // 27/12/2026 (maquette validée) — « Chauffe adaptée à 140 kg. », et ce que la chauffe pèse dans sa case (`Plan.partDeLaChauffe`).
+      chauffesAdaptees: function (i) {
+        var x = enEdition() ? null : planDeLExercice(i);
+        return x ? x.chauffesAdaptees || null : null;
+      },
+      partDeLaChauffe: function (i, k, tapee) {
+        var x = enEdition() ? null : planDeLExercice(i);
+        return x ? Plan.partDeLaChauffe(x, k, tapee) : null;
       },
       // 02/12/2026 (Q4, I293) — « Retenter » posé : la phrase du plan et « Annuler » (le geste `gros_retente_annulee` ; la consigne revient aux reps).
       retente: function (i) {

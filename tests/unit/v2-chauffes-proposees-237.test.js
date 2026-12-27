@@ -48,9 +48,9 @@ describe('règle 1 — quand proposer', () => {
 
 describe('règle 2 — les paliers', () => {
   // 20/11/2026 (MOTEUR §9.15 delta) — la montée du coach : la barre vide, une marche par 40 kg, la dernière à 88 % (bande inconnue).
-  test('une barre lourde : la barre vide et trois marches qui montent, la dernière vers 88 %, jamais au-delà de 90 %', () => {
+  test('une barre lourde : la barre vide et trois marches qui montent, la dernière vers 90 %, jamais au-delà de 95 %', () => {
     const r = P({ equipement: 'barre', reference: 140, e1rm: 160, premier: true });
-    expect(charges(r)).toEqual([20, 70, 100, 120]);
+    expect(charges(r)).toEqual([20, 70, 100, 125]);
     expect(reps(r)).toEqual([10, 6, 3, 1]);
     expect(Math.max.apply(null, charges(r))).toBeLessThanOrEqual(0.9 * 140);
   });
@@ -74,7 +74,7 @@ describe('règle 2 — les paliers', () => {
     for (let ref = 25; ref <= 220; ref += 7.5) {
       const r = P({ equipement: 'barre', reference: ref, premier: true });
       charges(r).forEach((c, i) => { expect(c).toBeLessThan(ref); if (i) expect(c).toBeGreaterThan(charges(r)[i - 1]); });
-      if (r.lignes.length) expect(charges(r)[r.lignes.length - 1]).toBeLessThanOrEqual(0.9 * ref + 1e-9);
+      if (r.lignes.length) expect(charges(r)[r.lignes.length - 1]).toBeLessThanOrEqual(0.95 * ref + 1e-9);
     }
   });
 });
@@ -288,8 +288,8 @@ describe('le plan — proposition, ajout automatique, « Annuler », silence', (
       const e = Object.assign({}, r.e, { e1rms: { squat_barre: 300 } });
       expect(T.verifierPlan(clone(r.p), e).erreurs.join('\n')).toMatch(/I125.*sous 60 % du max estimé/);
     });
-    test('I126 — la dernière chauffe au-dessus de 90 %', () => {
-      expect(bad((x) => { x.proposition.lignes[x.proposition.lignes.length - 1][0] = 135; })).toMatch(/I126.*dépasse 90 %/);
+    test('I126 — la dernière chauffe au-dessus de 95 %', () => {
+      expect(bad((x) => { x.proposition.lignes[x.proposition.lignes.length - 1][0] = 135; })).toMatch(/I126.*dépasse 95 %/);
     });
     test('I126 — des chauffes qui ne montent pas', () => {
       expect(bad((x) => { x.proposition.lignes[1][0] = 10; })).toMatch(/I126.*ne montent pas/);

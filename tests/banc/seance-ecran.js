@@ -11176,11 +11176,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     let f = await fantomesU();
     const pb = await planU('bench-u10');
     ok('[U10] la référence des chauffes est la ligne de la consigne : 127,5 (la charge du jour, dès la première série)', pb && pb.reference === 127.5, JSON.stringify(pb));
-    ok('[U10] DISCRIMINANT — les chauffes de la routine, remplies d’office : 20 · 60 · 90 · 110 (avant : vides)',
-      JSON.stringify(f.slice(0, 4)) === JSON.stringify(['20', '60', '90', '110']), JSON.stringify(f.slice(0, 7)));
+    ok('[U10] DISCRIMINANT — les chauffes de la routine, remplies d’office : 20 · 60 · 100 · 115 (avant : vides)',
+      JSON.stringify(f.slice(0, 4)) === JSON.stringify(['20', '60', '100', '115']), JSON.stringify(f.slice(0, 7)));
     // Écran 5 (11/12/2026) : la phrase des chauffes quitte la grille pour la section « La chauffe » de « Pourquoi ? ».
     ok('[U10] la phrase des chauffes, dans « Pourquoi ? » (plus au-dessus de la première)',
-      pb && esp(pb.phrase) === 'Chauffes calées sur 127,5 kg : 20 kg × 10 · 60 kg × 6 · 90 kg × 3 · 110 kg × 1.' &&
+      pb && esp(pb.phrase) === 'Chauffes calées sur 127,5 kg : 20 kg × 10 · 60 kg × 6 · 100 kg × 3 · 115 kg × 1.' &&
       (await phrasesU('chauffe')).length === 0,
       esp(JSON.stringify(pb && pb.phrase)) + ' · grille : ' + esp(JSON.stringify(await phrasesU('chauffe'))));
     ok('[U10] aucun pari sur une chauffe ni une dégressive', pb && pb.paris.every((t) => t === 'travail'), JSON.stringify(pb && pb.paris));
@@ -11262,8 +11262,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Un exercice ajouté hors routine, à la barre, sans chauffe : la proposition.
     await ajouterExoSeance('Militaire U10');
     const prop1 = await propositionU(3);
-    ok('[U10] DISCRIMINANT — ajouté sans chauffe : le coach PROPOSE la montée vers la charge du jour (20 × 10 · 40 × 6 · 70 × 2)',
-      esp(prop1) === 'Chauffe : 20 kg × 10 · 40 kg × 6 · 70 kg × 2.', esp(prop1));
+    ok('[U10] DISCRIMINANT — ajouté sans chauffe : le coach PROPOSE la montée vers la charge du jour (20 × 10 · 40 × 6 · 75 × 1)',
+      esp(prop1) === 'Chauffe : 20 kg × 10 · 40 kg × 6 · 75 kg × 1.', esp(prop1));
     const deplie265 = await page.evaluate(() => {
       const n = document.querySelector('.proposition-chauffes[data-iexo="3"]');
       const b = n ? n.querySelector('.pc-ajouter') : null;
@@ -11289,8 +11289,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('.proposition-chauffes[data-iexo="3"] .pc-ajouter');
     await attendre(900);
     f = await fantomesU();
-    ok('[U10] « Ajouter » : trois lignes au-dessus du travail, remplies 20 · 40 · 70 (les charges proposées, 20/11/2026)',
-      (await compter('.ligne-serie')) === avantAjout + 3 && JSON.stringify(f.slice(13, 16)) === JSON.stringify(['20', '40', '70']),
+    ok('[U10] « Ajouter » : trois lignes au-dessus du travail, remplies 20 · 40 · 75 (les charges proposées, 20/11/2026)',
+      (await compter('.ligne-serie')) === avantAjout + 3 && JSON.stringify(f.slice(13, 16)) === JSON.stringify(['20', '40', '75']),
       JSON.stringify(f.slice(13)));
     ok('[U10] et la proposition disparaît', (await propositionU(3)) === null, '');
     ok('[U10] 15/11/2026 — « Ajouter » expose « Annuler » (la ligne du plan, bouton secondaire)',
@@ -25933,8 +25933,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[S112] la ligne ajoutée est une chauffe, et la table n’en prévoyait aucune (situation « aucune »)',
       !!une112 && JSON.stringify(une112.types) === '["travail","travail","echauffement"]' &&
       !!une112.chauffes && une112.chauffes.situation === 'aucune' && une112.chauffes.reference === 60, nb112(une112));
-    // 20/11/2026 (MOTEUR §9.15 delta) — la même montée : une ligne à froid, 70 % au plus ; ses reps (vides) celles de la règle.
-    ok('[S112] DISCRIMINANT (§9.15.5) — UNE chauffe ajoutée se remplit : à froid, 70 % au plus de 60 kg → 40 kg × 3 (avant 94 : vide)',
+    // 20/11/2026 (MOTEUR §9.15 delta) — la même montée ; depuis le 27/12/2026, une seule ligne sur un muscle déjà travaillé vise 65 % ; ses reps (vides) celles de la règle.
+    ok('[S112] DISCRIMINANT (§9.15.5) — UNE chauffe ajoutée se remplit : muscle déjà travaillé, vers 65 % de 60 kg → 40 kg × 3 (avant 94 : vide)',
       !!r1 && r1.charge === '40' && r1.reps === '3', nb112(r1));
     ok('[S112] et sa phrase : « Chauffe calée sur 60 kg : 40 kg × 3. »',
       esp112(une112 && une112.chauffes.phrase) === 'Chauffe calée sur 60 kg : 40 kg × 3.', nb112(une112 && une112.chauffes));
@@ -25942,8 +25942,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await typer112(1, 3, ECHAUFFEMENT);
     const deux112 = await plan112('extension-s112');
     const r2a = await rangee112(1, 2), r2b = await rangee112(1, 3);
-    ok('[S112] DISCRIMINANT (§9.15.5) — DEUX chauffes ajoutées : ~60 % (muscle déjà sollicité) puis ~88 % → 35 kg × 3 · 50 kg × 2',
-      !!r2a && !!r2b && r2a.charge === '35' && r2a.reps === '3' && r2b.charge === '50' && r2b.reps === '2',
+    ok('[S112] DISCRIMINANT (§9.15.5) — DEUX chauffes ajoutées : ~60 % (muscle déjà sollicité) puis la dernière, 5 points sous celle à froid → 35 kg × 3 · 40 kg × 3',
+      !!r2a && !!r2b && r2a.charge === '35' && r2a.reps === '3' && r2b.charge === '40' && r2b.reps === '3',
       nb112([r2a, r2b, deux112 && deux112.charges]));
     // Écran 5 (11/12/2026) : la phrase des chauffes est dans « Pourquoi ? » (section « La chauffe ») quand l'exercice en a un ; sinon dans la grille.
     const phrasesChauffe112 = await page.evaluate(() => {
@@ -25952,8 +25952,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return Array.from(document.querySelectorAll('.reaction-serie.chauffe')).map((e) => e.textContent)
         .concat(x && x.pourquoi && x.pourquoi.chauffesPhrase ? [x.pourquoi.chauffesPhrase] : []);
     });
-    ok('[S112] la phrase suit, à l’écran ou dans « Pourquoi ? » : « Chauffes calées sur 60 kg : 35 kg × 3 · 50 kg × 2. »',
-      phrasesChauffe112.map(esp112).indexOf('Chauffes calées sur 60 kg : 35 kg × 3 · 50 kg × 2.') >= 0, nb112(phrasesChauffe112));
+    ok('[S112] la phrase suit, à l’écran ou dans « Pourquoi ? » : « Chauffes calées sur 60 kg : 35 kg × 3 · 40 kg × 3. »',
+      phrasesChauffe112.map(esp112).indexOf('Chauffes calées sur 60 kg : 35 kg × 3 · 40 kg × 3.') >= 0, nb112(phrasesChauffe112));
 
     // ── (2) LA DÉGRESSIVE QUE LE COACH NE PEUT PAS REMPLIR ──────────────────────────────────────────────
     await valider112(2, 0, 5, 12);
@@ -32833,8 +32833,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       !!raison19 && raison19.pli === false && !!sectionChauffe && /^Pourquoi cette chauffe ?.*ton premier exercice de la séance sur ce muscle.*échauffe.*kg × \d/.test(sp237(sectionChauffe)), JSON.stringify([raison19, sectionChauffe]));
     ok('[RT237] 265 — la proposition est la ligne du coach, dépliée, ses charges en clair ; le Pourquoi dit la règle',
       !!resume1 && resume1.replie === false && /^Chauffe : \d/.test(resume1.texte) && /^Premier exercice de la séance sur ce muscle.*60 %/.test(sp237(s1.prop && s1.prop.pourquoi)), nb237([resume1, s1.prop && s1.prop.pourquoi]));
-    ok('[RT237] I126 — les charges montent, aucune n’atteint 100 kg, la dernière ≤ 90 kg',
-      s1.prop.lignes.every((l, i) => l[0] < 100 && (i === 0 || l[0] > s1.prop.lignes[i - 1][0])) && s1.prop.lignes[s1.prop.lignes.length - 1][0] <= 90, nb237(s1.prop.lignes));
+    ok('[RT237] I126 — les charges montent, aucune n’atteint 100 kg, la dernière ≤ 95 kg (102,5 kg de travail)',
+      s1.prop.lignes.every((l, i) => l[0] < 100 && (i === 0 || l[0] > s1.prop.lignes[i - 1][0])) && s1.prop.lignes[s1.prop.lignes.length - 1][0] <= 95, nb237(s1.prop.lignes));
     await ouvrirEtAjouter237();
     await attendreQue(() => lire237('rt237-squat').then((p) => p.prop === null && p.types.filter((t) => t === 'echauffement').length === s1.prop.lignes.length), 15000, 'ajouter1RT237');
     const s1b = await lire237('rt237-squat');
@@ -32942,7 +32942,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await attendreQue(() => lireD().then((p) => !!p.ref && p.ref.charge === 120), 15000, 'refSaisieRT237');
       const d0 = await lireD();
       ok('[RT237] I184/I187 — DISCRIMINANT — 120 kg tapés : la référence est la SAISIE (le plan disait 102,5), la demande existe malgré le silence, la carte non',
-        d0.ref.source === 'saisie' && d0.ref.plan === 102.5 && !!d0.demande && d0.demande.length >= 2 && d0.prop === false && d0.demande[d0.demande.length - 1][0] <= 108, nb237(d0));
+        d0.ref.source === 'saisie' && d0.ref.plan === 102.5 && !!d0.demande && d0.demande.length >= 2 && d0.prop === false && d0.demande[d0.demande.length - 1][0] <= 114, nb237(d0));
       await page.click('.ajout-chauffe');
       await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') >= 0), 15000, 'demandeRT237');
       const d1 = await lireD();
@@ -32951,12 +32951,26 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         nb237(d1.fantomes) === nb237(d0.demande.map((l) => l[0])), nb237([d0.demande, d1]));
       const carteD = await page.evaluate(() => { const n = document.querySelector('.proposition-chauffes.chauffes-posees'); return n ? { texte: n.querySelector('.pc-texte').textContent.replace(/[\u00a0\u202f]/g, ' '),
         classe: n.querySelector('button').className, bouton: n.querySelector('button').textContent, h: n.querySelector('button').getBoundingClientRect().height } : null; });
-      ok('[RT237] I190 — la ligne « Montée posée sur ta 1re série : 120 kg. » et « Annuler », bouton SECONDAIRE (jamais le bouton plein), 44 px',
-        !!carteD && carteD.texte === 'Montée posée sur ta 1re série : 120 kg.' && carteD.bouton === 'Annuler' && /pc-refuser/.test(carteD.classe) && !/pc-ajouter/.test(carteD.classe) && carteD.h >= 44, nb237(carteD));
+      ok('[RT237] I190 — la ligne « Chauffe adaptée à 120 kg. » et « Annuler », bouton SECONDAIRE (jamais le bouton plein), 44 px',
+        !!carteD && carteD.texte === 'Chauffe adaptée à 120 kg.' && carteD.bouton === 'Annuler' && /pc-refuser/.test(carteD.classe) && !/pc-ajouter/.test(carteD.classe) && carteD.h >= 44, nb237(carteD));
       ok('[RT237] I187 — la demande ne touche pas la mémoire des « Non merci »', (await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'))) === memoireAvantD, memoireAvantD);
       await page.click('.proposition-chauffes.chauffes-posees button');
       await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') < 0), 15000, 'annulerDemandeRT237');
       ok('[RT237] I187 — « Annuler » retire la montée et ne note aucun refus', (await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'))) === memoireAvantD && (await compter('.chauffes-posees')) === 0, '');
+      // 27/12/2026 — la charge retapée : les chauffes affichées suivent PENDANT la frappe (le focus reste), la phrase à la sortie, et un ✓ touché aussitôt enregistre le chiffre lu.
+      await page.click('.ajout-chauffe');
+      await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') >= 0), 15000, 'demande2RT237');
+      const nCh = d1.types.filter((t) => t === 'echauffement').length;
+      const caseW = page.locator('.ligne-serie').nth(nCh).locator('input').nth(0), lueW = (k) => page.locator('.ligne-serie').nth(k).locator('input').nth(0).getAttribute('placeholder');
+      const avantW = await lueW(1);
+      await caseW.fill('80');
+      await attendreQue(async () => (await lueW(1)) !== avantW, 15000, 'chauffesSuiventRT237');
+      const lue1 = await lueW(1), focusW = await caseW.evaluate((n) => document.activeElement === n), attenduW = (await lireD()).fantomes[1];
+      ok('[RT237] DISCRIMINANT — 80 kg tapés : la chauffe affichée suit sans perdre le focus, la même que celle du plan', focusW && Number(lue1.replace(',', '.')) === attenduW, nb237([avantW, lue1, attenduW, focusW]));
+      await page.locator('.ligne-serie').nth(1).locator('.ok-serie').click();
+      await attendreQue(() => page.evaluate(() => { const n = document.querySelector('.chauffes-posees .pc-texte, .chauffes-adaptees'); return !n || /80/.test(n.textContent); }), 15000, 'phraseSuitRT237');
+      const valW = await page.locator('.ligne-serie').nth(1).locator('input').nth(0).inputValue();
+      ok('[RT237] DISCRIMINANT — le ✓ touché aussitôt valide la 2e chauffe, au chiffre qu’on lisait', valW === lue1, nb237([valW, lue1]));
       await abandonner();
     }
     // ── 26/12/2026 — LA CHAUFFE ÉCRITE DANS LA ROUTINE : enlevée aujourd'hui et 2 fois sur les 3 d'avant, elle entre dans la question de FIN de séance (aucune carte),

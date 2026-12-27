@@ -128,9 +128,8 @@ Lexique fermé (tutoiement, un fait, aucun « bravo », aucun jugement) ; chaque
 
 | Où | Phrase | Bouton |
 |---|---|---|
-| Après « + Chauffe » ou « Ajouter » (référence saisie) | Montée posée sur ta 1re série : 100 kg. | *Annuler* (secondaire) |
-| Idem, référence du plan | Montée posée sur ta charge de travail : 90 kg. | *Annuler* (secondaire) |
-| Une seule chauffe posée (23/12/2026) | Chauffe posée sur ta 1re série : 200 kg. | *Annuler* (secondaire) |
+| Après « + Chauffe » ou « Ajouter », charge tapée autre que le plan (27/12/2026) | Chauffe adaptée à 100 kg. | *Annuler* (secondaire) |
+| Sinon | Chauffe posée pour 90 kg. | *Annuler* (secondaire) |
 | Ajout automatique (inchangé) | Chauffe ajoutée, comme d'habitude. | *Annuler* (secondaire) |
 | Pourquoi de la carte, saisie ≠ plan | Calée sur ta 1re série, 100 kg. Le plan disait 90 kg. | — |
 

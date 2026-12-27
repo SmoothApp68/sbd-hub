@@ -4976,10 +4976,11 @@
   // du corps. Le fait d'abord, le mot après. LA SEULE fonction qui l'écrit ; tout le reste dit un fait.
   function bravo(fait) { return (fait ? fait + ' ' : '') + 'Bravo.'; }
   // Cette première fois (`slug`, une ligne `marche` de `recordsBattus`) se félicite quand la personne y est MONTÉE : une version plus facile de la même échelle déjà faite une autre séance
-  // (`passees`, avant `debut`), aucune aussi dure. Jamais une charge ajoutée ni une aide, ni une descente seule (on peut toujours descendre). Sans rien avant, on ne sait pas si ça résistait.
+  // (`passees`, avant `debut`), aucune aussi dure. Sans rien avant, on ne sait pas si ça résistait. Et seulement le mouvement qui donne son nom à l'échelle (la vraie traction, la vraie pompe)
+  // ou une figure : jamais une prise ou des pieds changés, une charge ajoutée, une aide, ni une descente seule (on peut toujours descendre).
   function premiereFoisQuiCompte(index, slug, passees, debut) {
     var x = index[slug], E = echelleDe(x), t0 = instantRecord(debut), haut = null;
-    if (E === null || x.charge !== 'aucune' || estUneNegative(slug)) return false;
+    if (E === null || x.charge !== 'aucune' || estUneNegative(slug) || (x.nature !== 'habilete' && slug !== E)) return false;
     (passees || []).forEach(function (h) {
       var t = instantRecord(h && h.debut);
       if (t === null || t >= t0) return;

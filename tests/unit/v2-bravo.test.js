@@ -14,6 +14,8 @@ const CATALOGUE = [
   corps('tractions', 'Tractions', 'tractions', 3),
   corps('tractions_leste', 'Tractions Lestées', 'tractions', 4, { mesure: 'charge_reps', charge: 'ajoutee' }),
   corps('traction_archer', 'Tractions Archer', 'tractions', 5, { nature: 'habilete' }),
+  corps('pompes', 'Pompes', 'pompes', 3), corps('pompes_serrees', 'Pompes Prise Serrée', 'pompes', 4), corps('muscle_up_negatif', 'Muscle-Up Négatif', 'muscle_up', 2, { nature: 'habilete' }),
+  corps('muscle_up_elastique', 'Muscle-Up (Élastique)', 'muscle_up', 1, { mesure: 'charge_reps', charge: 'assistance', equipement: 'elastique', nature: 'habilete' }),
   corps('dragon_flag', 'Dragon Flag', null, null, { nature: 'habilete' }),
   corps('grenouille', 'Grenouille d’Équilibre', 'planche_street', 1, { nature: 'habilete', mesure: 'temps' }),
   { slug: 'couche', nom: 'Développé Couché (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', nature: 'force', muscles_primaires: ['pectoraux'] }
@@ -50,6 +52,8 @@ describe('la première fois sur une version plus dure', () => {
     ['une figure sans échelle', AVANT, 'dragon_flag', serie(3), null],
     ['le premier barreau d’une échelle', AVANT, 'grenouille', serie(null, null, { duree_s: 10 }), null],
     ['une descente seule', AVANT, 'traction_negative', serie(4), null],
+    ['une descente seule, même d’une figure', [seance('2026-12-01', [['muscle_up_elastique', [serie(3, -20)]]])], 'muscle_up_negatif', serie(3), null],
+    ['la même chose avec les mains plus serrées', [seance('2026-12-01', [['pompes', [serie(20)]]])], 'pompes_serrees', serie(12), null],
     ['une charge ajoutée', [seance('2026-12-01', [['tractions', [serie(12)]]])], 'tractions_leste', serie(5, 5), null],
     ['une version moins dure que celles déjà faites', [seance('2026-12-01', [['tractions_leste', [serie(5, 10)]]])], 'tractions', serie(8), null],
     ['un élastique noté sur la série', AVANT, 'tractions', serie(5, null, { elastique: 'vert' }), null],

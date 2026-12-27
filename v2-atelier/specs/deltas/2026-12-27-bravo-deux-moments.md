@@ -18,9 +18,11 @@ Le récap ne disait pas qu'un objectif venait d'être atteint : il fallait ouvri
 ## Quand la première fois compte
 
 `Modele.premiereFoisQuiCompte` : le record « première fois » existe déjà (`recordsBattus`, type `marche`) ; il se félicite si la personne est MONTÉE sur l'échelle, c'est-à-dire si une version plus facile a été faite à
-une autre séance, et aucune aussi dure. Donc jamais :
+une autre séance, et aucune aussi dure ; et si c'est le mouvement qui donne son nom à l'échelle (la vraie traction, le vrai dip, la vraie pompe) ou une figure (`nature` habileté). 36 exercices du catalogue y ont
+droit (relevé du 27/12/2026). Donc jamais :
 
 - une version de départ, ou une figure sans échelle : on ne sait pas si elle résistait (quelqu'un qui fait des tractions depuis dix ans arrive dans l'app) ;
+- la même chose avec une autre prise ou les pieds surélevés (Pompes Prise Serrée, Squat Bulgare) : une réussite facile, que les coachs lus déconseillent de féliciter ;
 - une charge ajoutée ou une aide (Tractions Lestées, Pistol Squat à l'haltère, machine assistée, élastique noté sur la série) ;
 - une descente seule (négatives) : on peut toujours descendre ;
 - un étirement : il n'a pas de record.

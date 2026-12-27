@@ -4181,7 +4181,9 @@
     // La montée que la dernière séance avait REÇUE (`{ de, niveau, cause, vers }`), ou `null` : c'est sur sa première série qu'elle se juge.
     // Relue seulement quand elle peut compter : une charge essayée au-dessus, ou une série sous la zone.
     var dAvant = ant.length > 1 ? ant[ant.length - 2] : null, chargeDAvant = dAvant === null ? null : nombre(dAvant.palier), niveauDAvant = dAvant === null ? null : niveauValide(seriesAuPalier(dAvant));
-    var monteePossible = testDeL !== null || (chargeDAvant !== null && A.some(function (se) { var x = comptees(se); return x !== null && x < lo; }) &&
+    // Un essai au-dessus : la première série à cette charge ne compte que si elle dit autre chose que les suivantes (relire la consigne reçue coûte cher, la fiche d'un exercice le fait à chaque séance).
+    var premiereAuTest = testDeL === null ? null : comptees((L.votantes || []).filter(function (se) { return memeCharge(nombre(se.charge_kg), testDeL.charge); })[0]);
+    var monteePossible = testDeL !== null ? premiereAuTest !== null && (premiereAuTest >= lo) !== (testDeL.niveau >= lo) : (chargeDAvant !== null && A.some(function (se) { var x = comptees(se); return x !== null && x < lo; }) &&
       ((P > chargeDAvant && !memeCharge(P, chargeDAvant)) || (memeCharge(P, chargeDAvant) && niveauDAvant !== null && niveauDAvant < lo)));
     var monteeRecue = monteePossible ? monteeDe(consigneRecue()) : null;
     var premiereALaMontee = monteeRecue === null ? null : comptees((L.votantes || []).filter(function (se) { return memeCharge(nombre(se.charge_kg), monteeRecue.vers); })[0]);

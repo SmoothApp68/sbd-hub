@@ -306,7 +306,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(c.cle === null && c.pose === null, '⚠️ ni la carte des charges ni celle des figures : il ne reste rien à doser', JSON.stringify(c));
       await b.demarrer();
       const couche = await b.exo('developpe-couche');
-      verifier(!!couche && couche.lignes === 3 && /80/.test(couche.champs[0]) && !/Reprise/.test(couche.texte), 'la séance d’un jour ordinaire, à 80 kg', JSON.stringify(couche && [couche.champs, couche.texte.slice(0, 160)]));
+      verifier(!!couche && couche.lignes === 3 && /82,5/.test(couche.champs[0]) && !/Reprise/.test(couche.texte), 'la séance d’un jour ordinaire : 80 kg × 8 refait, on essaie 82,5 kg', JSON.stringify(couche && [couche.champs, couche.texte.slice(0, 160)]));
     }, { retours: [{ jours: 31 }] });
 
     await scenario('G. Revenue, tout refait sauf le développé couché : la carte ne promet que pour lui', 37, async (b) => {

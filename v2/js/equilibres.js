@@ -617,7 +617,8 @@
   // choisie, `null` si l'estimation n'est pas fiable. `portent(r)` : en plus, les routines qui portent déjà le mouvement (la fréquence)
   // sont écartées. Aucune routine du bon côté, ou aucune rep connue : `null`.
   // `pour` (27/12/2026, la séance qu'on ne fait jamais) : `{ routines, reps }`, les seules routines possibles et les reps de la ligne quand
-  // l'exercice n'a jamais été fait. Une séance du bon côté d'abord ; aucune n'est faite : celles qui le sont.
+  // l'exercice n'a jamais été fait. Une séance du bon côté d'abord ; aucune n'est faite : celles qui le sont. Une séance est d'un côté quand la moitié
+  // au moins de ses exercices l'est : une presse déjà ajoutée au haut n'en fait pas une séance du bas (l'ajout suivant irait toujours au même endroit).
   function ajoutPropose(prep, slug, portent, pour) {
     var e = prep.e, cat = prep.cat, fiche = slug ? cat[slug] : null;
     if (!fiche) return null;
@@ -634,7 +635,12 @@
       if (portent && portent(r)) return false;
       return true;
     });
-    var duBonCote = candidates.filter(function (r) { return cote === null || liste(r.exercices).some(function (y) { return coteDeLexercice(cat[y.exercise_slug]) === cote; }); });
+    var duBonCote = candidates.filter(function (r) {
+      if (cote === null) return true;
+      var cotes = liste(r.exercices).map(function (y) { return coteDeLexercice(cat[y.exercise_slug]); }).filter(Boolean);
+      var n = cotes.filter(function (c) { return c === cote; }).length;
+      return n > 0 && (!pour || n * 2 >= cotes.length);
+    });
     if (!pour || duBonCote.length) candidates = duBonCote;
     if (!candidates.length) return null;
     var famille = function (r) {
@@ -829,9 +835,9 @@
   // Des muscles sans série parce que les séances du programme qui les portent n'ont pas été faites : UNE cause, UNE carte (`evitee`), au
   // lieu d'une par muscle. Le coach conseille un exercice de ces séances dans une séance faite presque chaque semaine ; un fait et un
   // conseil, jamais un compte d'absences. La cause étant connue, la carte n'attend pas l'habitude (5 semaines sur 8).
-  // `zeros` : les constats `zero` en écart. Rend `null` quand aucun n'a cette cause.
+  // `zeros` : les constats `zero` en écart. Rend `null` quand aucun n'a cette cause, ou sans exercice à conseiller : chaque muscle garde alors sa carte.
   function constatDeLaSeanceEvitee(prep, zeros, apres) {
-    var e = prep.e, cat = prep.cat, M = Modele(), S = Semaine();
+    var e = prep.e, cat = prep.cat, M = Modele(), S = Semaine(), aLaBarre = barresChoisies(prep);
     var finies = prep.semaines.filter(function (w) { return w.complete; }).slice(0, SEMAINES_ZERO);
     if (!zeros.length || finies.length < SEMAINES_ZERO) return null;
     var debut = finies[finies.length - 1].lundi, routines = liste(e.routines);
@@ -843,61 +849,67 @@
     var evitee = function (r) { return semainesOu(r) === 0 && !!r.creee && lundiDe(r.creee) <= debut; };
     var muscles = zeros.map(function (c) { return c.muscle; }).filter(function (m) {
       var ou = routines.filter(function (r) { return porte(r, m); });
-      return ou.length > 0 && ou.every(evitee) && !recentes.some(function (w) { return w.volume[m] > 0; });
+      return ou.length > 0 && ou.every(evitee) && !ou.some(function (r) { return liste(r.exercices).some(function (x) { return aLaBarre(x) && contient(cat[x.exercise_slug].muscles_primaires, m); }); }) && !recentes.some(function (w) { return w.volume[m] > 0; });
     });
     if (!muscles.length) return null;
     var evitees = routines.filter(function (r) { return muscles.some(function (m) { return porte(r, m); }); });
-    var faites = routines.filter(function (r) { return semainesOu(r) > 0; });
-    var choix = conseilDeLaSeanceEvitee(prep, muscles, evitees, faites.filter(function (r) { return semainesOu(r) >= SEMAINES_ZERO - 1; }));
+    // Les séances faites, elles-mêmes (pas une autre « à la place ») : celles d'au moins trois semaines sur quatre, sinon les plus fréquentes.
+    var fois = function (r) { return semainesFaites(tenues.filter(function (x) { return x.routine_id === r.id; })); };
+    var faites = routines.filter(function (r) { return fois(r) > 0; }), plancher = Math.min(SEMAINES_ZERO - 1, Math.max.apply(null, [0].concat(faites.map(fois))));
+    var choix = conseilDeLaSeanceEvitee(prep, muscles, evitees, faites.filter(function (r) { return fois(r) >= plancher; }));
+    if (!choix) return null;
     // Le muscle dit : ceux que l'exercice conseillé travaille ; l'avant et l'arrière de la cuisse sans série se disent « tes cuisses ».
-    var dits = choix ? muscles.filter(function (m) { return contient(cat[choix.slug].muscles_primaires, m); }) : muscles;
+    var dits = muscles.filter(function (m) { return contient(cat[choix.slug].muscles_primaires, m); });
     var CUISSE = ['quadriceps', 'ischio_jambiers'];
-    if (CUISSE.every(function (m) { return contient(muscles, m); }) && dits.some(function (m) { return contient(CUISSE, m); })) {
-      dits = ['cuisses'].concat(choix ? [] : dits.filter(function (m) { return !contient(CUISSE, m); }));
-    }
-    var deSuite = semainesEntre(debut, finies[0].lundi) === SEMAINES_ZERO - 1;
+    if (CUISSE.every(function (m) { return contient(muscles, m); }) && dits.some(function (m) { return contient(CUISSE, m); })) dits = ['cuisses'];
+    // « en 4 semaines » : quatre semaines qui se suivent, jusqu'à la semaine dernière. Après une coupure : « semaines d'entraînement ».
+    var deSuite = semainesEntre(debut, finies[0].lundi) === SEMAINES_ZERO - 1 && semainesEntre(finies[0].lundi, lundiDe(e.jour)) <= 1;
     var singulier = dits.length === 1 && dits[0] !== 'cuisses' && S.estAuSingulier(dits[0]);
-    var c = { cle: 'evitee', famille: 'equilibre', kind: 'evitee', titre: muscles.length > 1 ? 'Des muscles sans série' : 'Un muscle sans série', ecart: true, muscles: muscles,
+    var c = { cle: 'evitee', famille: 'equilibre', kind: 'evitee', titre: dits.length > 1 || dits[0] === 'cuisses' ? 'Des muscles sans série' : 'Un muscle sans série', ecart: true, muscles: muscles,
               fenetre: zeros[0].fenetre, repere: zeros[0].repere,
               fait: M.majuscule(M.enumerer(dits.map(function (m) { return m === 'cuisses' ? 'tes cuisses' : S.tonMuscle(m); }))) + (singulier ? ' n’a' : ' n’ont') +
                 ' eu aucune série en ' + SEMAINES_ZERO + '\u00a0semaines' + (deSuite ? '' : ' d’entraînement') + '.' };
-    c.causes = [{ texte: (e.programmeDuCoach ? 'Ton programme travaille ' : 'Tes routines travaillent ') + M.enumerer(muscles.map(S.tonMuscle)) + ' dans ' + M.enumerer(evitees.map(entreGuillemets)) + '.' +
+    c.causes = [{ texte: (e.programmeDuCoach ? 'Ton programme travaille ' : 'Tes routines travaillent ') + M.enumerer(muscles.map(S.tonMuscle)) + ' dans ' + nommerLesSeances(evitees) + '.' +
       (faites.length && faites.length <= ROUTINES_DITES ? ' Ces semaines-là, tu as fait ' + M.enumerer(faites.map(entreGuillemets)) + '.' : ''), proposition: null }];
-    if (choix) {
-      var p = propositionAjouter(choix), nomme = M.nomParle(nomDe(e, choix.slug));
-      p.cle = 'ajouter|' + choix.routine_id + '|' + choix.slug + '|';
-      p.demande = (faites.length <= ROUTINES_DITES ? 'Si tu restes sur ' + M.enumerer(faites.map(entreGuillemets)) + ', je te conseille' : 'Je te conseille') +
-        ' d’ajouter ' + nomme + ' à «\u00a0' + choix.nomRoutine + '\u00a0».';
-      p.libelle = 'Oui, l’ajouter';
-      p.oui = p.libelle;
-      p.precision = choix.series + '\u00a0×\u00a0' + choix.reps + (choix.minutes ? '. Environ ' + M.dureeEnMinutes(choix.minutes) + ' de plus, sans séance en plus.' : ', sans séance en plus.');
-      c.propositions = [p];
-      c.court = c.fait + ' ' + p.demande;
-    }
+    var p = propositionAjouter(choix);
+    p.cle = 'ajouter|' + choix.routine_id + '|' + choix.slug + '|';
+    p.demande = (faites.length <= ROUTINES_DITES ? 'Si tu restes sur ' + M.enumerer(faites.map(entreGuillemets)) + ', je te conseille' : 'Je te conseille') +
+      ' d’ajouter ' + M.nomParle(nomDe(e, choix.slug)) + ' à «\u00a0' + choix.nomRoutine + '\u00a0».';
+    p.libelle = 'Oui, l’ajouter';
+    p.oui = p.libelle;
+    p.precision = choix.series + '\u00a0×\u00a0' + choix.reps + (choix.minutes ? '. Environ ' + M.dureeEnMinutes(choix.minutes) + ' de plus, sans séance en plus.' : ', sans séance en plus.');
+    c.propositions = [p];
+    c.court = c.fait + ' ' + p.demande;
     c.garni = true;
-    // Le coach parle : avec un conseil, sur des semaines que sa dernière réponse (ou un programme neuf) n'a pas fait repartir, et si la
-    // personne vient autant que prévu. Sinon c'est la carte des jours : refaire le programme sur ses vrais jours.
+    // Le coach parle sur des semaines que sa dernière réponse (ou un programme neuf) n'a pas fait repartir, et si la personne vient autant que
+    // prévu. Elle vient moins : la carte des jours d'abord (refaire le programme sur ses vrais jours) ; elle n'en veut pas, le conseil vaut.
     var prevu = joursPrevus(prep), jours = M.mediane(finies.map(function (w) { return w.jours; }));
     var venueComptee = prevu === null || jours > prevu - (prevu <= JOURS_COURTS_MAX ? ECART_MEDIANE_COURT : ECART_MEDIANE_LONG);
-    c.habitudeOk = !!choix && venueComptee && !(apres && debut <= apres);
+    c.habitudeOk = (venueComptee || enSilence(e, reglageDe(e), 'jours')) && !(apres && debut <= apres);
     // Les autres cartes de la même cause se taisent : un rapport dont tout le côté absent est dans ces séances.
-    c.rapports = !choix ? [] : RAPPORTS.filter(function (r) {
+    c.rapports = RAPPORTS.filter(function (r) {
       var ou = routines.filter(function (rt) { return liste(rt.exercices).some(function (x) { return !!classesDe(x.exercise_slug, cat)[r.a]; }); });
       return ou.length > 0 && ou.every(function (rt) { return contient(evitees, rt); });
     }).map(function (r) { return r.cle; });
     return c;
   }
-  // L'exercice conseillé : la première ligne de ces séances (la plus importante) qui travaille un muscle sans série, jamais un exercice écarté ni un
-  // muscle retiré exprès. À la barre, seulement si la personne l'a déjà fait. Rien quand la barre EST le but (`programme.barreEnPriorite`) ou une priorité
-  // de la personne : une presse ne remplace pas son squat. Rend la forme de `ajoutPropose`, ou `null`.
-  function conseilDeLaSeanceEvitee(prep, muscles, evitees, faites) {
+  // La barre EST le but (`programme.barreEnPriorite`) ou une priorité de la personne : une presse ne remplace pas son squat, ses muscles gardent leur carte.
+  function barresChoisies(prep) {
     var e = prep.e, cat = prep.cat, G = Generateur(), programme = Modele().specialiteDe(e.objectif).programme || {};
-    var lignes = [];
-    evitees.forEach(function (r) { liste(r.exercices).forEach(function (x) { if (cat[x.exercise_slug]) lignes.push(x); }); });
-    var choisie = function (x) {
-      return contient(e.priorites, x.exercise_slug) || (G.estBarreLourde(x.exercise_slug, cat) && (programme.barreEnPriorite === true || contient(e.priorites, G.familleDeBarre(x.exercise_slug, cat))));
+    return function (x) {
+      return !!cat[x.exercise_slug] && (contient(e.priorites, x.exercise_slug) || (G.estBarreLourde(x.exercise_slug, cat) && (programme.barreEnPriorite === true || contient(e.priorites, G.familleDeBarre(x.exercise_slug, cat)))));
     };
-    if (!faites.length || lignes.some(choisie)) return null;
+  }
+  // Trois séances au plus, puis « … et 3 autres séances ».
+  function nommerLesSeances(rs) {
+    return Modele().enumerer(rs.length <= ROUTINES_DITES ? rs.map(entreGuillemets) : rs.slice(0, ROUTINES_DITES - 1).map(entreGuillemets).concat([(rs.length - ROUTINES_DITES + 1) + ' autres séances']));
+  }
+  // L'exercice conseillé : la première ligne de ces séances (la plus importante) qui travaille un muscle sans série, jamais un exercice écarté ni un
+  // muscle retiré exprès. À la barre, seulement si la personne l'a déjà fait. Rend la forme de `ajoutPropose`, ou `null`.
+  function conseilDeLaSeanceEvitee(prep, muscles, evitees, faites) {
+    var e = prep.e, cat = prep.cat, lignes = [];
+    if (!faites.length) return null;
+    evitees.forEach(function (r) { liste(r.exercices).forEach(function (x) { if (cat[x.exercise_slug]) lignes.push(x); }); });
     for (var i = 0; i < lignes.length; i++) {
       var x = lignes[i], slug = x.exercise_slug, f = cat[slug];
       if (!liste(f.muscles_primaires).some(function (m) { return contient(muscles, m); }) || contient(e.ecartes, slug) || !Semaine().porteDuVolume(f)) continue;

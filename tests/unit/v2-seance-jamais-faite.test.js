@@ -8,6 +8,7 @@ const H = require('./helpers-equilibres.js');
 const { Eq, construire, entree } = H;
 const Routines = require('../../v2/js/routines.js');
 const Retenu = require('../../v2/js/retenu.js');
+const Modele = require('../../v2/js/modele.js');
 
 const nbsp = '\u00a0', g = (n) => '«' + nbsp + n + nbsp + '»';
 const CAT = Object.assign({}, H.CAT, {
@@ -94,9 +95,38 @@ describe('la phrase reste vraie', () => {
   test('une seule séance toujours refaite', () => {
     expect(carte(Eq.analyser(vie(4, [HA, HA, HA, HA]))).propositions[0].demande).toMatch(new RegExp('^Si tu restes sur ' + g('Haut A') + ', je te conseille'));
   });
+  test('le titre suit les muscles dits ; une séance faite « à la place » d’une autre ne la fait pas passer pour faite', () => {
+    const e = vie(4, HAUTS);
+    e.seances.filter((s) => s.routine_id === 'ha').forEach((s) => { s.routine_id = null; s.gestes = [{ geste: Modele.A_LA_PLACE, routine: 'ha' }]; });
+    expect(carte(Eq.analyser(vie(4, HAUTS))).titre).toBe('Des muscles sans série');
+    expect(carte(Eq.analyser(vie(4, HAUTS, { routines: [HA, HB, BB] }))).titre).toBe('Un muscle sans série');
+    expect(carte(Eq.analyser(e)).propositions[0]).toMatchObject({ routine_id: 'hb' });
+    expect(carte(Eq.analyser(e)).propositions[0].demande).not.toContain('Haut A');
+  });
+  test('la dernière semaine faite est loin : « semaines d’entraînement »', () => {
+    expect(carte(Eq.analyser(vie(0, HAUTS, {}, [8, 9, 10, 11]))).fait).toMatch(/semaines d’entraînement\.$/);
+  });
+  test('beaucoup de séances jamais faites : trois noms au plus', () => {
+    const J = [1, 2, 3, 4, 5].map((k) => rt('j' + k, 'Jambes ' + k, { presse: 10 }));
+    expect(carte(Eq.analyser(vie(4, HAUTS, { routines: [HA, HB].concat(J) }))).causes[0].texte).toContain(g('Jambes 1') + ', ' + g('Jambes 2') + ' et 3 autres séances');
+  });
   test('au-delà de trois séances faites, la phrase ne les nomme plus', () => {
     const H4 = ['w', 'x', 'y', 'z'].map((k) => rt(k, 'Haut ' + k, HAUT));
     expect(carte(Eq.analyser(vie(4, H4, { routines: H4.concat([BA]) }))).propositions[0].demande).toMatch(/^Je te conseille d’ajouter/);
+  });
+});
+
+describe('la séance qui reçoit l’exercice', () => {
+  test('aucune faite trois semaines sur quatre : la plus fréquente', () => {
+    const c = carte(Eq.analyser(vie(16, (k) => [k % 2 ? HA : HB, k % 2 ? HA : HB, k % 2 ? HA : HB])));
+    expect(c.propositions[0]).toMatchObject({ slug: 'presse' });
+    expect(['ha', 'hb']).toContain(c.propositions[0].routine_id);
+  });
+  test('la presse déjà ajoutée à une séance n’y attire pas l’ajout suivant', () => {
+    const avecPresse = Object.assign({}, HA, { exercices: Routines.ajoutDExercice(HA, 'presse', 2, { reps: 10, cat: CAT }) });
+    const c = carte(Eq.analyser(vie(4, [avecPresse, HB, avecPresse, HB], { routines: [avecPresse, BA, HB, BB] })));
+    expect(c.propositions[0]).toMatchObject({ routine_id: 'hb' });
+    expect(c.propositions[0].slug).not.toBe('presse');
   });
 });
 
@@ -117,13 +147,20 @@ describe('quand le coach se tait', () => {
     const e = vie(4, [HA, HB, HA], { programmeDuCoach: true });
     expect(parle(e)).toBe(false);
     expect(evitee(Eq.analyser(e))).not.toBeNull();   // le fait reste lisible, une seule fois
+    // Elle ne veut pas d'un programme sur moins de jours : le conseil vaut quand même.
+    expect(parle(Object.assign({}, e, { cartes: { jours: { r: 'non', le: '2026-10-20', refus: 1 } } }))).toBe(true);
     expect(parle(vie(4, HAUTS, { programmeDuCoach: true }))).toBe(true);
   });
-  test('le squat du but Force, ou une priorité : pas de presse à la place', () => {
+  test('le squat du but Force, ou une priorité : pas de presse à la place ; les muscles que la barre ne travaille pas ont leur conseil', () => {
     const bas = rt('ba', 'Bas A', { squat_barre: 5, presse: 10, leg_curl: 12 }), routines = [HA, HB, bas];
-    expect(parle(vie(4, HAUTS, { routines, objectif: 'force' }))).toBe(false);
-    expect(parle(vie(4, HAUTS, { routines, objectif: 'hypertrophie', priorites: ['squat_barre'] }))).toBe(false);
-    expect(parle(vie(4, HAUTS, { routines, objectif: 'hypertrophie' }))).toBe(true);
+    const slug = (x) => carte(Eq.analyser(vie(4, HAUTS, Object.assign({ routines }, x)))).propositions[0].slug;
+    expect(slug({ objectif: 'force' })).toBe('leg_curl');
+    expect(slug({ objectif: 'hypertrophie', priorites: ['squat_barre'] })).toBe('leg_curl');
+    expect(slug({ objectif: 'hypertrophie' })).toBe('presse');
+    // Rien d'autre à conseiller : le muscle garde sa carte, comme avant.
+    const seul = Eq.analyser(vie(12, HAUTS, { routines: [HA, HB, rt('ba', 'Bas A', { squat_barre: 5, presse: 10 })], objectif: 'force' }));
+    expect(evitee(seul)).toBeNull();
+    expect(cles(seul)).toContain('zero:quadriceps');
   });
   test('à la barre : jamais un exercice jamais fait ; déjà fait, avec ses reps habituelles', () => {
     const bas = rt('ba', 'Bas A', { souleve_de_terre_roumain: 10 }), routines = [HA, HB, bas], e = vie(4, HAUTS, { routines });

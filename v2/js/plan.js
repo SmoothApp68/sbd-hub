@@ -4839,6 +4839,7 @@
     var enBloc = M.exercicesEnBloc(blocsDuProgramme(e), jour);
     var prendre = function (l) { (l || []).forEach(function (s) { pris[s] = true; }); };
     if (esc.carte) prendre(esc.carte.cites);
+    prendre(esc.attente);
     prendre(E.muets);   // 26/12/2026 — une variante est à l'essai pour cette barre (« Où ça lâche ? ») : pas deux essais à la fois
     cartes.forEach(function (k) {
       if (k && k.seance === seance.id) prendre((k.cites && k.cites.length) ? k.cites : [k.declencheur]);
@@ -5620,10 +5621,15 @@
     if (esc.carteSuspendue === true) return vide;
     var J = joursDesCompteurs(esc, seance, consignes, jour);
     var pasMap = pasDesExercices(e, esc, consignes);
-    var b = M.blocageGeneralise(J.jours, jour, esc.noms || null, J.ouverts, pasMap);
     // 189 — UNE FOIS PAR ÉPISODE : aucune carte de fatigue dans les 4 semaines d'une autre, quel que soit son déclencheur
     // (elle s'ajoute à la mémoire du déclencheur, §14.3, sans la remplacer).
-    if (b && (!M.carteAutorisee(b.declencheur, jour, cartes, esc.compteurs || [], blocs) || !M.fatigueAutorisee(cartes, jour))) b = null;
+    var blocage = function (reprise) {
+      var x = M.blocageGeneralise(J.jours, jour, esc.noms || null, J.ouverts, pasMap, reprise);
+      return x && M.carteAutorisee(x.declencheur, jour, cartes, esc.compteurs || [], blocs) && M.fatigueAutorisee(cartes, jour) ? x : null;
+    };
+    // 27/12/2026 — juste après une décharge planifiée, la carte attend que ses exercices aient repris ; eux aussi : pas d'étape isolée à sa place (`marchesIsolees`).
+    var reprise = M.repriseApresDecharge(esc.compteurs, blocs, finsAllegees(cartes), jour);
+    var b = blocage(reprise), retenue = reprise && !b ? blocage(null) : null;
     // 189 (MOTEUR §14.11) — LE SECOND DÉCLENCHEUR, LA MÊME CARTE : tes séries baissent depuis 3 semaines. Aucune carte de fatigue
     // dans les 4 semaines d'une autre, ni pendant une semaine allégée ou une décharge planifiée (déjà rendues plus haut), ni
     // pendant une « série de moins » en cours. Les deux déclencheurs la même séance : une seule carte, le texte de la baisse.
@@ -5634,7 +5640,7 @@
       var r = donnees ? M.baisseGenerale(donnees) : null;
       if (r && r.declenche) baisse = r;
     }
-    if (!b && !baisse) return vide;
+    if (!b && !baisse) return retenue ? { allegee: null, carte: null, attente: retenue.cites } : vide;
     var nom = function (s) { return esc.noms && esc.noms[s] ? esc.noms[s] : s; };
     if (!baisse) {
       return {
@@ -7885,6 +7891,10 @@
       'habitude.valeur': f.habitude ? { valeur: f.habitude.valeur } : null,
       seuil: f.seuil === undefined ? null : { valeur: f.seuil },
       cible: f.cible === undefined ? null : { valeur: f.cible },
+      // 27/12/2026 — un essai raté là où la charge passe avant les reps : la marge à retrouver et les séances réussies (`fondement.chargeDabord`).
+      'essai.marge': f.chargeDabord ? { valeur: f.chargeDabord.marge } : null,
+      'essai.seances': f.chargeDabord ? { valeur: f.chargeDabord.seances } : null,
+      'essai.reussies': f.chargeDabord ? { valeur: f.chargeDabord.reussies } : null,
       'allegee.series': k.allegee ? { valeur: k.allegee.series } : null,
       'allegee.routine': k.allegee && k.allegee.routine !== null && k.allegee.routine !== undefined ? { valeur: k.allegee.routine } : null,
       // « Les mots disent vrai » PR 1 — la cible d'avant la décharge (la consigne normale), dite au « Pourquoi » : « 52,5 kg × 6 au lieu de 52,5 kg × 8 ».
@@ -10310,9 +10320,9 @@
       }
       if (k.etat === 'test_propose' && k.haut && k.haut.vise !== g.plancher) erreurs.push(nom + 'le test du gros cran vise ' + k.haut.vise + ', pas le plancher ' + g.plancher);
       if (g.ratees !== undefined) {
-        var cible = k.fondement.cible;
-        var max = M.cibleMaxDuGros(z);
-        if (typeof cible === 'number' && (cible > max || cible > 30 || cible < z.haut + M.GROS_RECUL_REPS)) {
+        var cible = k.fondement.cible, max = M.cibleMaxDuGros(z);
+        if (k.fondement.chargeDabord) { if (cible !== z.haut) erreurs.push(nom + 'la charge passe avant les reps, la cible ' + cible + ' n’est pas le haut de la zone ' + z.haut); }
+        else if (typeof cible === 'number' && (cible > max || cible > 30 || cible < z.haut + M.GROS_RECUL_REPS)) {
           erreurs.push(nom + 'la cible d’étirement ' + cible + ' hors de ' + (z.haut + M.GROS_RECUL_REPS) + '-' + max);
         }
         var carte = x.escalier && x.escalier.gros === true;

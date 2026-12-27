@@ -58,6 +58,12 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
     expect(A.TEXTES.accord.flat().join('')).toContain('Tes questions sont gardées 30 jours chez TrainBase, sans lien avec ton compte, pour améliorer les réponses.');
     expect(JSON.stringify(M.page('suppression'))).toContain('le compteur de tes messages au coach');
   });
+  test('les annonces par e-mail sont dites avant d’être envoyées : pourquoi, par qui, et comment les arrêter', () => {
+    const texte = (cle, titre) => M.page(cle).blocs.find((b) => b.titre === titre).texte;
+    expect(texte('confidentialite', 'Pourquoi')).toMatch(/nouveauté de TrainBase \(voir « Tes e-mails »\)/);
+    expect(texte('confidentialite', 'Tes e-mails')).toMatch(/boîte Gmail \(Google\).*hors de l’Union européenne.*Réponds « stop »/);
+    expect(texte('mentions', 'Envoi des e-mails')).toMatch(/Gmail \(Google\) pour les annonces/);
+  });
   test('interrupteur allumé : le bloc de l’IA (ce qui part, à qui, combien de temps, jamais pour entraîner, base) et le retrait', () => {
     config.NOTES_IA_OUVERTE = true;
     const blocs = M.page('confidentialite').blocs;

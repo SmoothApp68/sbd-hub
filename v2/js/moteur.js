@@ -603,7 +603,9 @@
       // (elle ne vote pas), donc aucune zone ; sans cette ligne elle sortait de la sous-histoire et la 1re séance d'après passait pour une reprise.
       // Rangée par les reps de ses séries faites, elle n'est QUE présence : `compte` reste faux (aucune référence, I60), et seule elle ne ferme
       // pas l'historique de la zone (`presenceSeule`).
-      var presenceSeule = false;
+      // 27/12/2026 — UN JOUR DE MAX (rien d'autre que des chauffes, des essais et des séries plus légères) non plus : elle a REÇU la zone sans rien y mesurer. Seule, elle fermait l'historique
+      // et le coach disait « trop lourd » d'une charge que la personne venait de dépasser. Une recherche ou une série à 0 rep, elles, ont mesuré quelque chose : elles comptent.
+      var presenceSeule = (((groupes || [])[i] || {}).series || []).every(function (x) { return !x || Modele().typeDe(x) === 'echauffement' || Modele().estTest(x) || Modele().estRecul(x); });
       if (!zs.length && vue.neutre === true) {
         zs = zonesDeLaSeanceDePlan({ retenues: parRole(vue.series, ROLES_RETENUS) }, (groupes || [])[i], null);
         presenceSeule = zs.indexOf(zonePlan) >= 0;

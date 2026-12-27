@@ -15093,7 +15093,7 @@
   var slugsDeLaRoutine = function (rt) { return (rt.exercices || []).map(function (l) { return l.exercise_slug; }); };
   // REMPLACER UN EXERCICE (`slugs` : lui et, pour une machine, ses autres modèles) DANS CHAQUE ROUTINE EN SERVICE QUI LE PORTE : même rang, mêmes séries (`Routines.exerciceRemplace`).
   // `versDe(slugs de la routine)` : le remplaçant, ou `null` (la ligne reste comme elle est) ; deux modèles dans une routine reçoivent deux remplaçants. `garderLaNote` : faux quand la note
-  // parlait de l'ancien exercice. `dans` : ces routines-là seulement. Rend le geste, qui s'annule, et la ligne neuve de la routine de la séance.
+  // parlait de l'ancien exercice. `dans` : les identifiants des seules routines à changer. Rend le geste, qui s'annule, et la ligne neuve de la routine de la séance.
   function remplacantsDans(rt, slugs, versDe) {
     var presents = slugsDeLaRoutine(rt), choisis = {};
     presents.slice().forEach(function (s) {
@@ -15105,7 +15105,7 @@
   }
   function remplacerDansLesRoutines(slugs, versDe, garderLaNote, dans) {
     var deLaSeance = routineDeLaSeance(), idLigne = null, ecrites = [];
-    (dans || routinesQuiPortent(slugs)).forEach(function (rt) {
+    routinesQuiPortent(slugs).filter(function (rt) { return !dans || dans.indexOf(rt.id) >= 0; }).forEach(function (rt) {
       var choisis = remplacantsDans(rt, slugs, versDe), change = false;
       var voulues = rt.exercices.map(function (l) {
         var s = l.exercise_slug;
@@ -21934,7 +21934,7 @@
         p.noms.push(rt.nom);
       });
       return trouve;
-    });
+    }).map(function (rt) { return rt.id; });   // relues au « Oui » : une synchronisation a pu passer pendant que la feuille était ouverte
     if (!ailleurs.length) return;
     var nom = nomsEnPhrase([].concat.apply([], parts.map(function (p) { return [p.slug, p.vers]; })));
     Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {

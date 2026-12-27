@@ -1,0 +1,72 @@
+[
+  {
+    "nom": "bloc-mix-devient-phase",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (restent.length < bloc.exercices.length && !formeDePhase(bloc)) return false;",
+    "nouveau": "",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-phase-programme.test.js"
+    ]
+  },
+  {
+    "nom": "une-barre-partie-defait-la-phase",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "return restent.every(function (slug) {\n      return lignes.some(",
+    "nouveau": "return bloc.exercices.every(function (slug) {\n      return lignes.some(",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-phase-programme.test.js"
+    ]
+  },
+  {
+    "nom": "un-curl-lourd-entre-dans-la-phase",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (!lignes.length || restent.length === bloc.exercices.length) return",
+    "nouveau": "if (!lignes.length) return",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-phase-programme.test.js"
+    ]
+  },
+  {
+    "nom": "presse-pour-presse",
+    "fichier": "v2/js/app.js",
+    "ancien": "filter(function (f) { return f.fait && autre(f); })[0];",
+    "nouveau": "filter(function (f) { return f.fait; })[0];",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-ecartes.test.js"
+    ]
+  },
+  {
+    "nom": "autre-dossier-propose",
+    "fichier": "v2/js/app.js",
+    "ancien": "if (rt.id === id || Routines.dossierPropre(rt.dossier) !== dossier) return false;",
+    "nouveau": "if (rt.id === id) return false;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-ecartes.test.js"
+    ]
+  },
+  {
+    "nom": "oui-ecrit-tous-les-dossiers",
+    "fichier": "v2/js/app.js",
+    "ancien": "return !dans || dans.indexOf(rt.id) >= 0;",
+    "nouveau": "return true;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-ecartes.test.js"
+    ]
+  },
+  {
+    "nom": "une-seule-place-dans-l-apercu",
+    "fichier": "v2/js/app.js",
+    "ancien": "ou && reste.length < avant; ou = reste[0])",
+    "nouveau": "ou && reste.length < avant; ou = null)",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-programme-construit-apercu.test.js"
+    ]
+  }
+]

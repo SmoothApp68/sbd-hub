@@ -11999,26 +11999,32 @@
   // personne repasse une de ces lignes en Automatique, le bloc redevient un bloc classique : c'est cohérent. Pure.
   // `routines` : `[{ dossier, exercices: [{ exercise_slug, zone }] }]`.
   var SEMAINES_PHASE = 5;
-  // 27/12/2026 — une barre qui n'est plus dans le dossier (remplacée, retirée) ne compte plus : avant, en changer une seule défaisait la phase des autres.
+  // La forme de toute phase (`phaseDuProgramme` la crée, `blocSuivant` la garde) : elle seule permet de dire « phase » quand des barres ont quitté le dossier.
+  function formeDePhase(bloc) { return bloc.zone === 'lourd' && nombre(bloc.semaines) === SEMAINES_PHASE && bloc.decharge === true; }
+  // Les lignes des séances en service du dossier ; un dossier rangé en entier garde les siennes (le sommaire des blocs finis les relit).
   function lignesDuDossier(bloc, routines) {
-    return [].concat.apply([], (Array.isArray(routines) ? routines : []).filter(function (r) { return r && r.dossier === bloc.dossier && Array.isArray(r.exercices); })
-      .map(function (r) { return r.exercices.filter(Boolean); }));
+    var toutes = (Array.isArray(routines) ? routines : []).filter(function (r) { return r && r.dossier === bloc.dossier && Array.isArray(r.exercices); });
+    var vivantes = toutes.filter(function (r) { return !r.archivee_a; });
+    return [].concat.apply([], (vivantes.length ? vivantes : toutes).map(function (r) { return r.exercices.filter(Boolean); }));
   }
   function nommeesEncoreLa(bloc, lignes) {
     return (Array.isArray(bloc.exercices) ? bloc.exercices : []).filter(function (slug) { return lignes.some(function (x) { return x.exercise_slug === slug; }); });
   }
+  // 27/12/2026 — une barre remplacée ou retirée ne compte plus : avant, en changer une seule défaisait la phase des autres. Toutes remplacées : leurs lignes gardent la zone.
   function blocAPhases(bloc, routines) {
-    if (!bloc) return false;
+    if (!bloc || !Array.isArray(bloc.exercices) || !bloc.exercices.length) return false;
     var lignes = lignesDuDossier(bloc, routines), restent = nommeesEncoreLa(bloc, lignes);
-    return restent.length > 0 && restent.every(function (slug) {
+    if (restent.length < bloc.exercices.length && !formeDePhase(bloc)) return false;
+    if (!restent.length) return lignes.some(function (x) { return x.zone === bloc.zone; });
+    return restent.every(function (slug) {
       return lignes.some(function (x) { return x.exercise_slug === slug && !!zoneParCle(x.zone); });
     });
   }
-  // Les barres de la phase qui vient : celles du bloc encore au dossier, puis celles mises à leur place (elles gardent la zone de la ligne). Sans routines lues : celles du bloc.
+  // Les barres de la phase qui vient : celles du bloc ; si certaines ont quitté le dossier, celles qui restent, puis celles mises à leur place (elles gardent la zone de la ligne).
   function barresDeLaPhase(bloc, routines) {
-    var lignes = lignesDuDossier(bloc, routines);
-    if (!lignes.length) return (bloc.exercices || []).slice();
-    return nommeesEncoreLa(bloc, lignes).concat(lignes.filter(function (x) { return x.zone === bloc.zone; }).map(function (x) { return x.exercise_slug; }))
+    var lignes = lignesDuDossier(bloc, routines), restent = nommeesEncoreLa(bloc, lignes);
+    if (!lignes.length || restent.length === bloc.exercices.length) return bloc.exercices.slice();
+    return restent.concat(lignes.filter(function (x) { return x.zone === bloc.zone; }).map(function (x) { return x.exercise_slug; }))
       .filter(function (s, i, l) { return l.indexOf(s) === i; });
   }
 

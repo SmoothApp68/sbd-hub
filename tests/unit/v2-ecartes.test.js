@@ -364,7 +364,7 @@ describe('« Changer aussi les autres séances ? »', () => {
     vm.createContext(ctx);
     ['ecartesALEcran', 'freresDe', 'faitsDesFreres', 'sansBarresParalleles', 'horsDuMateriel', 'mesuresDuRemplacement', 'remplacantDuRefus', 'routinesQuiPortent', 'remplacantsDans', 'remplacerDansLesRoutines', 'nomsEnPhrase', 'entreGuillemets', 'proposerLeRefusAilleurs'].forEach((f) => vm.runInContext(extraire(f), ctx));
     vm.runInContext(/^ {2}var slugsDeLaRoutine = .*$/m.exec(APP)[0], ctx);
-    return { j, demander: (refuses, id) => vm.runInContext('proposerLeRefusAilleurs(' + JSON.stringify(refuses) + ',' + JSON.stringify(id) + ')', ctx) };
+    return { j, ctx, demander: (refuses, id) => vm.runInContext('proposerLeRefusAilleurs(' + JSON.stringify(refuses) + ',' + JSON.stringify(id) + ')', ctx) };
   }
   test('elle nomme les séances du même dossier et ce que chacune recevrait, jamais un exercice déjà dedans ; l’autre dossier ne compte pas', () => {
     const b = bacAilleurs(); b.demander(['dc-barre'], 'a');
@@ -392,6 +392,11 @@ describe('« Changer aussi les autres séances ? »', () => {
   test('la même chose partout : une seule phrase, qui dit pourquoi la question', () => {
     const b = bacAilleurs({ routines: PROGRAMME().slice(0, 2) }); b.demander(['dc-barre'], 'a');
     expect(b.j.feuille.aide).toMatch(/^Développé couché \(barre\) est encore dans «\u00a0Corps entier B\u00a0»\. Je peux y mettre Développé couché \(.+\) à la place\.$/);
+  });
+  test('« Oui » écrit les séances du moment, pas celles lues à l’ouverture de la feuille (une synchronisation est passée)', () => {
+    const b = bacAilleurs(); b.demander(['dc-barre'], 'a');
+    const neuves = PROGRAMME(); b.ctx.routines = neuves; b.j.feuille.surConfirmer();
+    expect(b.j.ecrites[0].map((x) => neuves.indexOf(x.rt))).toEqual([1, 2]);
   });
   test('« Non » n’écrit rien', () => { const b = bacAilleurs(); b.demander(['dc-barre'], 'a'); b.j.feuille.surAnnuler(); expect(b.j.ecrites).toEqual([]); });
   test('aucune question : exercice nulle part ailleurs, rien de refusé, « Juste un carnet »', () => {

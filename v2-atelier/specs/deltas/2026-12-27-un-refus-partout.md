@@ -14,7 +14,7 @@ Remplace « seule la place touchée change » (§7 quindecies.9, §5 bis) pour �
 - **Éditeur.** « Enregistrer » n'écrit toujours que la routine ouverte. Ensuite, si une autre routine du même dossier porte encore un exercice refusé, une feuille demande une fois « Changer aussi
   les autres séances ? » : « X est encore dans « B » et « C ». Je peux y mettre Y à la place. », ou une ligne par remplacement quand elles ne reçoivent pas la même chose. « Oui, changer aussi » :
   ces routines sont écrites (même rang, mêmes séries, la charge et la note de l'ancien exercice en moins). « Non, seulement « A » », ou la feuille fermée : elles le gardent. L'exercice est écarté
-  dans tous les cas. Rien en « Juste un carnet », ni après un enregistrement en échec.
+  dans tous les cas. Rien en « Juste un carnet », ni après un enregistrement en échec. Les routines sans dossier comptent comme un même programme.
 - **Les noms** se disent sans le matériel (« Hack Squat »), en entier quand deux d'entre eux ne se distinguent que par lui.
 - Le bouton de l'aperçu dit « Créer ce programme », quel que soit le nombre de séances (avant : « Créer ces 4 routines »).
 - En séance, rien ne change : un refus y est souvent passager.
@@ -30,10 +30,12 @@ maintenant la liste d'un de ses frères ; sa place disparaissait de l'aperçu.
 ## Une phase tient tant qu'une de ses barres est au dossier
 
 `Moteur.blocAPhases` demandait une ligne à zone pour CHAQUE barre nommée. Remplacer une seule barre défaisait donc la phase des autres : « Bloc Lourd » au lieu de « Phase », puis un bloc Mix
-proposé à la fin (48 programmes sur 48 construits en Force ou Force et muscle à un an et plus ; 108 barres sur 156). Une barre qui n'est plus au dossier ne compte plus. Une barre encore là et
-repassée en Automatique rend toujours un bloc classique, comme décidé le 31/10/2026.
+proposé à la fin (48 programmes sur 48 construits en Force ou Force et muscle à un an et plus ; 108 barres sur 156). Une barre qui n'est plus au dossier ne compte plus, quand le bloc a la forme d'une phase (zone Lourd, 5 semaines,
+décharge) : un bloc Mix dont une barre part ne devient pas une phase. Toutes ses barres remplacées, c'est encore une phase tant qu'une ligne du dossier garde sa zone. Une barre encore là et
+repassée en Automatique rend toujours un bloc classique, comme décidé le 31/10/2026. Une séance rangée ne compte plus, sauf si tout le dossier l'est.
 
-La phase suivante prend les barres du jour (`Moteur.barresDeLaPhase`) : celles du bloc encore au dossier, puis celles mises à leur place, qui gardent la zone de la ligne.
+La phase suivante garde les barres du bloc ; si certaines ont quitté le dossier (`Moteur.barresDeLaPhase`), elle prend celles qui restent, puis celles mises à leur place, qui gardent la zone
+de la ligne. Un exercice passé en Lourd à la main n'y entre pas tant qu'aucune barre n'est partie.
 
 ## Sources
 

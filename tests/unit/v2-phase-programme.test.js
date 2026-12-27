@@ -39,8 +39,21 @@ describe('blocAPhases — pure, sans colonne', () => {
   test('la barre qui reste, repassée en Automatique : un bloc classique, comme avant', () => {
     expect(M.blocAPhases(bloc(), [rt('Mon programme', [['front_squat', 'lourd'], ['developpe_couche_barre', null]])])).toBe(false);
   });
-  test('plus aucune barre du bloc au dossier : un bloc classique', () => {
-    expect(M.blocAPhases(bloc(), [rt('Mon programme', [['front_squat', 'lourd']])])).toBe(false);
+  test('toutes ses barres remplacées : encore une phase, leurs lignes gardent la zone ; plus aucune ligne à cette zone : un bloc classique', () => {
+    expect(M.blocAPhases(bloc(), [rt('Mon programme', [['front_squat', 'lourd']])])).toBe(true);
+    expect(M.blocAPhases(bloc(), [rt('Mon programme', [['front_squat', null], ['leg_curl_assis', 'hypertrophie']])])).toBe(false);
+  });
+  // Un bloc classique dont la barre qui reste a sa propre zone ne devient pas une phase parce que l'autre est partie.
+  test('un bloc qui n’a pas la forme d’une phase ne le devient pas quand une barre part', () => {
+    const reste = [rt('Mon programme', [['developpe_couche_barre', 'mix']])];
+    [{ zone: 'hypertrophie' }, { zone: 'mix' }, { semaines: 4 }, { decharge: false }].forEach((o) => expect(M.blocAPhases(bloc(o), reste)).toBe(false));
+    expect(M.blocAPhases(bloc(), reste)).toBe(true);
+  });
+  test('une séance rangée ne compte plus ; un dossier rangé en entier garde sa phase', () => {
+    const rangee = Object.assign(rt('Mon programme', [['squat_barre', 'lourd']]), { archivee_a: '2026-12-01' });
+    const jour = [rangee, rt('Mon programme', [['front_squat', 'lourd'], ['developpe_couche_barre', 'lourd']])];
+    expect(M.blocSuivant(bloc(), true, 'force', jour).exercices).toEqual(['developpe_couche_barre', 'front_squat']);
+    expect(M.blocAPhases(bloc({ exercices: ['squat_barre'] }), [rangee])).toBe(true);
   });
   test('la constante : 5 semaines', () => { expect(M.SEMAINES_PHASE).toBe(5); });
 });
@@ -72,6 +85,8 @@ describe('blocSuivant d’une phase', () => {
       rt('Autre', [['souleve_de_terre_barre', 'lourd']])];
     expect(M.blocSuivant(bloc(), true, 'force', jour).exercices).toEqual(['developpe_couche_barre', 'front_squat']);
     expect(M.blocSuivant(bloc(), true, 'force', PHASE).exercices).toEqual(['squat_barre', 'developpe_couche_barre']);
+    // Rien n'est parti : un exercice passé en Lourd à la main n'entre pas dans la phase.
+    expect(M.blocSuivant(bloc(), true, 'force', PHASE.concat([rt('Mon programme', [['curl_barre', 'lourd']])])).exercices).toEqual(['squat_barre', 'developpe_couche_barre']);
     expect(M.blocSuivant(bloc(), true, 'force', []).exercices).toEqual(['squat_barre', 'developpe_couche_barre']);   // routines pas lues : celles du bloc
   });
   test('un bloc classique : Mix ↔ Lourd comme avant, sans `sansZones`', () => {

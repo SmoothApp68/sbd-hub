@@ -12,7 +12,7 @@ Demande d'Aurélien du 26/12/2026 : motiver, sans démotiver. Image et phrase va
 
 | Le fait | Ce que l'écran dit |
 |---|---|
-| Même charge et mêmes reps qu'au départ | « Tu les avais. Tu les as toujours. » |
+| Même charge et mêmes reps qu'au départ | « Peu de gens peuvent en dire autant. » (27/12, deltas/2026-12-27-winter-arc-derniers-retours.md) |
 | Aucune série de ce mouvement avant le contrat | « Ton point de départ » |
 | Le reste | « Ta plus lourde série depuis le 9 décembre » (au poids du corps, « longue »), sans comparaison |
 

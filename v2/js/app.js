@@ -2218,7 +2218,6 @@
     // Une AUTRE semaine se relit : ce qui parle d'aujourd'hui (la séance du jour, le coach, les cartes à faire) ne passe pas devant ses séances.
     $('vue-liste').classList.toggle('autre-semaine', !Semaine.memeSemaine(sem.bornes.lundi, new Date()));
     Rendu.rendreBarreSemaine($('barre-seances'), barrePour(sem, true));
-    rendreCoachDeLAccueil();
     majAFaireDeProgramme();
     var resume = faits.resumeDeLaSemaine(corpus(), sem.seances);
     Rendu.rendreResumeSemaine($('resume-semaine'), sem.seances.length ? {
@@ -2235,6 +2234,7 @@
       if (p) { r.duree_min = p.duree_min; r.records = p.records; }
       return r;
     }, afficherDetail, ouvrirMenuSeance, phraseVideDeLaSemaine(sem));
+    rendreCoachDeLAccueil();   // après la liste : tant qu'aucune séance n'existe, la ligne d'import s'y pose ou s'y tait selon la carte montrée
     // 91 — mes invitations à un groupe, et le groupe qui finit.
     dessinerGroupeAccueil();
     rafraichirGroupe();
@@ -3355,8 +3355,7 @@
           surProposition: function (carte, p) {
             if (seance || voileOuvert) return;
             if (p.type === 'film:prevenir') { mePrevenirDuFilm(an); return; }
-            allerA(Routeur.IMPORT, {});
-            ouvrirImport();
+            ouvrirLImport();
           },
           surPlusTard: function () { noterLesReponses(FilmAttendu.avec(reponsesDesCartes(), an, { non: jourDuJour() }), true, FilmAttendu.MOTS.noteNon); }
         });
@@ -3515,6 +3514,16 @@
     memoireDeLaPlace = apres;
     try { racine.localStorage.setItem(CLE_ACCUEIL + userId(), JSON.stringify(apres)); } catch (e) { /* la mémoire vive suffit pour cette ouverture */ }
   }
+  // Avant la toute première séance (27/12/2026, delta `2026-12-27-import-facile-a-trouver.md`) : « Importer mes séances… » à la place de « Aucune séance cette semaine. ».
+  // `libre` : la carte du film ne propose pas déjà d'importer, et rien ne vient d'être répondu. Tant que tout n'est pas lu, la phrase reste : « aucune séance » n'est pas encore un fait.
+  function poserLaLigneDImport(libre) {
+    if (local.seances.length) return;
+    var sem = semaineCourante();
+    if (!Semaine.memeSemaine(sem.bornes.lundi, new Date())) return;
+    if (libre && !seance && accueilPret()) Rendu.rendreLigneDImport($('liste-seances'), Modele.IMPORTER_MES_SEANCES, ouvrirLImport);
+    else Rendu.rendreJours($('liste-seances'), [], null, null, null, phraseVideDeLaSemaine(sem));
+  }
+  function ouvrirLImport() { allerA(Routeur.IMPORT, {}); ouvrirImport(); }
   function rendreCoachDeLAccueil() {
     var noeud = $('coach-accueil');
     if (!noeud) return;
@@ -3524,6 +3533,7 @@
     var cartes = cartesDeLAccueil(), jour = jourDuJour(), memoire = placeEnMemoire();
     var choix = Accueil.choisir({ enSeance: !!seance, note: !!fait, suite: fait && fait.suite, pret: accueilPret(), jour: jour, memoire: memoire }, function (cle) { return cartes[cle](); });
     if (choix) garderLaPlace(memoire, Accueil.montree(memoire, choix, jour, fait && fait.suite));
+    poserLaLigneDImport(!fait && !(choix && choix.cle === 'film'));
     if (choix && choix.cle === 'niveau') return Rendu.rendreAnnonceDeNiveau(noeud, choix.vue);
     if (choix && choix.cle === 'bilan') return Rendu.rendreBilanDeLAccueil(noeud, choix.vue);
     return Rendu.rendreCoachDeLAccueil(noeud, fait ? Object.assign({ fait: fait }, choix && choix.vue) : choix && choix.vue);
@@ -22537,7 +22547,7 @@
     intentionCatalogue = { apres: indiceOuNul(apres), remplace: indiceOuNul(remplace), apercu: apercu || null,
                            rattacher: rattacher || null, geste: typeof geste === 'string' ? geste : null };
     $('titre-catalogue').hidden = !rattacher;
-    $('titre-catalogue').textContent = rattacher ? Import.titreRattacher(rattacher) : '';
+    $('titre-catalogue').textContent = rattacher ? Import.titreRattacher(rattacher, !!importHevy && importHevy.strong) : '';
     $('pied-rattacher').hidden = !rattacher;
     // 60-1 — les exercices déjà faits, relevés UNE FOIS à l'ouverture : la
     // recherche se relance à chaque frappe, et le balayage des séries est le
@@ -27321,7 +27331,7 @@
     if (q.ecran === Questionnaire.RECENTE) chargesDeDepartDuQuestionnaire = Questionnaire.seriesRecentes(q.rep);
     // 187 (A2) — « Oui, dans Hevy ou Strong » : l'import se fait ICI (l'écran et le code de l'import du Profil), puis
     // le questionnaire reprend à l'écran suivant. Les réponses de cet écran sont déjà écrites (ci-dessus).
-    if (q.ecran === Questionnaire.ANCIENNETE && q.rep.notees === 'import' && q.rep.depuis !== Questionnaire.COMMENCE) {
+    if (Questionnaire.versLImport(q.ecran, q.rep)) {
       return ouvrirImportDepuisLeQuestionnaire();
     }
     var visibles = ecransDuQuestionnaire();
@@ -27427,7 +27437,7 @@
     }
     if (Object.keys(ecrit.champs).length) poserProfil(ecrit.champs).catch(function (e) { console.warn('Inscription non écrite :', texteErreur(e)); });
     q.rep = Questionnaire.apresEcriture(q.rep, ecrit.champs);
-    if (q.ecran === Questionnaire.ANCIENNETE && q.rep.notees === 'import' && q.rep.depuis !== Questionnaire.COMMENCE) return ouvrirImportDepuisLeQuestionnaire();
+    if (Questionnaire.versLImport(q.ecran, q.rep)) return ouvrirImportDepuisLeQuestionnaire();
     actualiserFaitsDuQuestionnaire();   // une synchronisation a pu apporter des séances
     var suivant = finir ? null : Questionnaire.ecranSuivant(ecransDuQuestionnaire(), q.ecran);
     if (!suivant) return terminerQuestionnaire();
@@ -29085,8 +29095,8 @@
               valeur: (sessionActive && sessionActive.user && sessionActive.user.email) || null },
             // 70 — appelée SANS argument : le rendu passe l'événement du clic, qui n'est pas une récupération.
             { libelle: 'Mot de passe', valeur: '••••••••', surChoix: function () { ouvrirMotDePasseProfil(false); } },
-            // 207 — la portabilité (RGPD art. 20) : une feuille, deux fichiers, construits sur l'appareil. Rien n'est écrit.
-            { libelle: 'Exporter mes données', sansValeur: true, surChoix: ouvrirExport }
+            // 17/12/2026 — le widget d'écran d'accueil : un lien secret qui relie le widget à l'aperçu de la prochaine séance.
+            { libelle: 'Widget d’accueil', sansValeur: true, surChoix: ouvrirLeWidget }
           ]) },
           // 273 — « Faits seulement » : sur CET appareil, le niveau, l'XP, les succès, les titres et les cadres se masquent.
           { titre: 'AFFICHAGE', lignes: [
@@ -29101,13 +29111,15 @@
               surChoix: testerLAlerte }
           ] },
           // 23/12/2026 — les notifications web du social (fermées tant que la clé VAPID publique n'est pas posée).
-          groupeDesNotifications(),
-          // 69 (ECRAN-PROFIL §2.4 quater) — « MES DONNÉES ». Le jeu, quitter et supprimer suivent, dans le rendu (213 : au bas de ce groupe).
-          { titre: 'MES DONNÉES', lignes: [
-            { libelle: 'Importer depuis Hevy ou Strong', sansValeur: true,
-              surChoix: function () { allerA(Routeur.IMPORT, {}); ouvrirImport(); } },
-            // 17/12/2026 — le widget d'écran d'accueil : un lien secret qui relie le widget à l'aperçu de la prochaine séance.
-            { libelle: 'Widget d’accueil', sansValeur: true, surChoix: ouvrirLeWidget }
+          groupeDesNotifications()
+          // Le jeu, quitter et supprimer suivent, dans le rendu (213 : au bas de ce groupe).
+        ]),
+        // 27/12/2026 — ce qui entre et ce qui sort, dès la première page de Réglages : l'import était au bas de « Mon compte ». Un seul bloc, donc pas de second titre.
+        dansLeGroupe('Mes données', [
+          { titre: null, lignes: [
+            { libelle: Modele.IMPORTER_MES_SEANCES, sansValeur: true, surChoix: ouvrirLImport },
+            // 207 — la portabilité (RGPD art. 20) : une feuille, deux fichiers, construits sur l'appareil. Rien n'est écrit.
+            { libelle: 'Exporter mes données', sansValeur: true, surChoix: ouvrirExport }
           ] }
         ]),
         dansLeGroupe('À propos', [
@@ -29900,8 +29912,8 @@
     var entraine = faits.seancesDEntrainement(corpus()).length > 0, avec = entraine && p.rep.historique !== 'debutant';
     var visibles = Questionnaire.ecransVisibles({ aDesSeances: entraine, historique: p.rep.historique,
       programme: p.rep.programme, depuis: p.rep.depuis, objectif: p.rep.objectif, court: !!p.court, aDesRoutines: aDesRoutinesConnu() });
-    // L'inscription : l'essentiel est écrit ; des routines déjà là (retrouvées par l'import), il n'y a rien à construire.
-    if (p.court && visibles.indexOf(Questionnaire.SALLE) < 0) { allerA(Routeur.RACINE, {}, true); rendreSemaine(); return; }
+    // L'inscription : l'essentiel est écrit ; des routines déjà là (retrouvées par l'import) ou « Juste un carnet », il n'y a rien à construire.
+    if (p.court && (p.rep.carnet || visibles.indexOf(Questionnaire.SALLE) < 0)) { allerA(Routeur.RACINE, {}, true); rendreSemaine(); return; }
     var ecran = avec ? Questionnaire.SAIT : Questionnaire.ecranSuivant(visibles, Questionnaire.ANCIENNETE);
     ouvrirQuestionnaire({ ecran: ecran || Questionnaire.RECAP, rep: p.rep, court: !!p.court });
   }
@@ -29965,6 +29977,7 @@
         imp.texteEnAttente = null;
       }
     }
+    imp.strong = strong;   // la feuille de rattachement nomme l'appli d'où vient le fichier
     if (!strong) {
       try { lues = genre === 'csv' ? Import.lireCsv(texte) : Import.lireTexte(texte); }
       catch (e) { lues = null; enAnglais = !!(e && e.enAnglais); }

@@ -908,7 +908,8 @@
       'Mon coach': coach || 'À régler',
       'Mon programme': n === null ? '' : n ? n + (n > 1 ? ' routines' : ' routine') : 'Aucune routine',
       'Moi': lie([p.username, c.poids, p.taille_cm ? p.taille_cm + ' cm' : null, age_ !== null ? age_ + ' ans' : null]) || 'À renseigner',
-      'Mon compte': c.email || 'Export, suppression',
+      'Mon compte': c.email || 'Connexion, suppression',
+      'Mes données': 'Importer de Hevy ou Strong \u00B7 Exporter',
       'À propos': (c.pages || []).join(' \u00B7 ')
     };
   }

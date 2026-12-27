@@ -37,11 +37,11 @@ describe('deux écrans, une seule construction', () => {
   test('le Profil garde « Mon coach » et « Mon programme » ; les trois autres groupes passent derrière ⚙', () => {
     const e = profilEcran(PROFIL);
     expect(e.partielle.sections.every((s) => !s || ['Mon coach', 'Mon programme'].includes(s.groupe))).toBe(true);
-    expect(e.partielle.complement.map((s) => s.groupe).filter((g, i, a) => a.indexOf(g) === i)).toEqual(['Moi', 'Mon compte', 'À propos']);
+    expect(e.partielle.complement.map((s) => s.groupe).filter((g, i, a) => a.indexOf(g) === i)).toEqual(['Moi', 'Mon compte', 'Mes données', 'À propos']);
     expect(e.partielle.pied).toBe(false);
     // La vue entière les porte toutes : aucune ligne n'est perdue, aucune n'est en double.
     const groupes = e.vue.sections.filter(Boolean).map((s) => s.groupe).filter((g, i, a) => a.indexOf(g) === i);
-    expect(groupes).toEqual(['Mon coach', 'Mon programme', 'Moi', 'Mon compte', 'À propos']);
+    expect(groupes).toEqual(['Mon coach', 'Mon programme', 'Moi', 'Mon compte', 'Mes données', 'À propos']);
   });
 
   test('rendu du Profil : ni Quitter, ni Supprimer, ni interrupteur du jeu ; « Voir comme », le graphique et les tuiles y sont', () => {
@@ -63,7 +63,7 @@ describe('deux écrans, une seule construction', () => {
       sections: e.vue.sections.filter((s) => s && !['Mon coach', 'Mon programme'].includes(s.groupe)),
       groupeCompte: e.vue.groupeCompte, resumes: e.vue.resumes, jeu: e.vue.jeu, surQuitter: () => {}, surSupprimer: () => {}
     });
-    expect(Array.from(cible.querySelectorAll('.p-gr')).map((n) => n.dataset.groupe)).toEqual(['Moi', 'Mon compte', 'À propos']);
+    expect(Array.from(cible.querySelectorAll('.p-gr')).map((n) => n.dataset.groupe)).toEqual(['Moi', 'Mon compte', 'Mes données', 'À propos']);
     expect(cible.querySelector('#btn-deconnexion')).not.toBeNull();
     expect(cible.querySelector('#btn-supprimer-compte')).not.toBeNull();
     expect(cible.textContent).toContain('LE JEU');

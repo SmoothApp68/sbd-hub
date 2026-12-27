@@ -57,7 +57,7 @@
 
   // 24/12/2026 (M68) — les chemins du menu, écrits une fois. « Mon compte » vit derrière la roue ; « Mon coach » reste sur le Profil (`GROUPES_DU_PROFIL`, app.js).
   var REGLAGES = 'Profil › Réglages (la roue)';
-  var EXPORTER = REGLAGES + ' › Mon compte › Exporter mes données';
+  var EXPORTER = REGLAGES + ' › Mes données › Exporter mes données';
   var SUPPRIMER = REGLAGES + ' › Mon compte, tout en bas';
 
   // 24/12/2026 (M70) — « Qui voit tes séances » : les phrases de l'écran Amis (`Profil.COMPTE_PRIVE_DIT`) et les trois niveaux de Découvrir

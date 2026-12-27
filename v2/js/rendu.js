@@ -1931,6 +1931,17 @@
     }
   }
 
+  // Avant la toute première séance : une ligne qui ouvre l'import, à la place de la phrase d'une semaine vide.
+  function rendreLigneDImport(cible, libelle, surChoix) {
+    vider(cible);
+    var b = el('button', 'ligne-import');
+    b.type = 'button';
+    b.appendChild(el('span', '', libelle));
+    b.appendChild(el('span', 'p-fl', '\u203A'));
+    b.addEventListener('click', surChoix);
+    cible.appendChild(b);
+  }
+
   // ⚠️ `surMenu` EST FACULTATIF : sans lui, la carte reste exactement ce qu'elle
   // était. C'est ce qui permet d'ajouter le menu sans toucher aux appelants qui
   // n'en veulent pas.
@@ -12509,7 +12520,7 @@
       });
 
       gr.sections.forEach(function (sec) {
-        corps.appendChild(el('div', 'p-sect', sec.titre));
+        if (sec.titre) corps.appendChild(el('div', 'p-sect', sec.titre));
         var g = el('div', 'p-groupe');
         remplirSection(g, sec);
         corps.appendChild(g);
@@ -16337,6 +16348,7 @@
     jour: jour,
     signe: signe,
     rendreJours: rendreJours,
+    rendreLigneDImport: rendreLigneDImport,
     resumeSortie: resumeSortie,
     metaDeSeance: metaDeSeance,
     rendreBloc: rendreBloc,
@@ -16510,6 +16522,7 @@
     jour: jour,
     signe: signe,
     rendreJours: rendreJours,
+    rendreLigneDImport: rendreLigneDImport,
     resumeSortie: resumeSortie,
     metaDeSeance: metaDeSeance,
     rendreBloc: rendreBloc,

@@ -1729,7 +1729,7 @@ function ok(nom, cond, detail) {
       });
       ok('[213] « Quitter » et « Supprimer mon compte » sont dans « Mon compte », derrière la roue ⚙ (/profil/reglages)',
         compte.q && compte.s && compte.j && compte.route === '/profil/reglages' && compte.retour && !compte.acompleter &&
-        JSON.stringify(compte.groupes) === JSON.stringify(['Moi', 'Mon compte', 'À propos']), JSON.stringify(compte));
+        JSON.stringify(compte.groupes) === JSON.stringify(['Moi', 'Mon compte', 'Mes données', 'À propos']), JSON.stringify(compte));
       await page.click('#btn-retour-reglages');
       ok('[213] « ← Retour » ramène au Profil', await attendreQue(page, () => page.evaluate(() => location.pathname === '/profil' && !document.querySelector('#vue-profil').hidden), 4000));
       // Un réglage vide ouvert depuis la carte : la feuille s'ouvre, et au retour son groupe est ouvert.

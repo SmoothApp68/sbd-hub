@@ -27,7 +27,7 @@ describe('M68 — les chemins', () => {
     expect(tout).toMatch(/Social, la loupe « Trouver des amis »/);
     expect(lire('js/rendu.js')).toContain("'Trouver des amis'");
     expect(tout).not.toMatch(/Profil, tout en bas/);
-    expect(tout).toContain('Mon compte › Exporter mes données');
+    expect(tout).toContain('Mes données › Exporter mes données');
   });
 });
 

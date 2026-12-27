@@ -4328,7 +4328,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     (await page.inputValue('#feuille-contenu .champs-fin textarea[placeholder^="Comment"]')).includes('Dos fatigué'), await texte('#feuille-contenu .champ-salle'));
   await page.evaluate(() => {
     const b = Array.from(document.querySelectorAll('#feuille-contenu .choix-routine button'))
-      .filter((x) => /Reporter/.test(x.textContent))[0];
+      .filter((x) => /Modifier ma routine/.test(x.textContent))[0];
     b.click();
   });
   await attendre(400);
@@ -4354,7 +4354,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const a = avantReport.find((x) => x.id === e.id) || {};
     Object.keys(e).filter((c) => JSON.stringify(e[c]) !== JSON.stringify(a[c])).forEach((c) => { changes[e.id + '.' + c] = e[c]; });
   });
-  ok('« Reporter » écrit les écarts sur la routine, et RIEN d’autre (ni une ligne programmée, ni un autre exercice)',
+  ok('« Modifier ma routine » écrit les écarts sur la routine, et RIEN d’autre (ni une ligne programmée, ni un autre exercice)',
     JSON.stringify(Object.keys(changes).sort()) === '["re1.note","re1.repos_cible_s"]' &&
     changes['re1.repos_cible_s'] === 120 && /Ceinture/.test(changes['re1.note'] || ''),
     JSON.stringify(changes));
@@ -4389,7 +4389,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
   // ⚠️ L'AUTRE MOITIÉ : « GARDER », qui est le DÉFAUT.
   //
-  // Prouver que « Reporter » écrit ne vaut que si l'on prouve aussi que ne rien
+  // Prouver que « Modifier ma routine » écrit ne vaut que si l'on prouve aussi que ne rien
   // demander n'écrit pas. Sans ce test, une implémentation qui reporte TOUJOURS
   // passerait le banc — et corrigerait les routines d'Aurélien dans son dos.
   await ouvrirFeuilleBloc(0, '.repos-cible');
@@ -4400,7 +4400,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   await attendre(600);
   ok('une déviation ROUVRE la question', (await compter('#feuille-contenu .question-routine')) === 1,
     (await texte('#feuille-contenu .ecarts')).replace(/\s+/g, ' ').slice(0, 60));
-  ok('et « Garder la routine » est sélectionné par défaut',
+  ok('et « Garder ma routine » est sélectionné par défaut',
     await page.evaluate(() => {
       const s = document.querySelector('#feuille-contenu .choix-routine button.sel');
       return !!s && /Garder/.test(s.textContent);
@@ -5071,7 +5071,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // Lot 3 : l'écran de fin est UN écran (le compte, les records…) ; la question de routine est son bloc `.question-routine`.
   const question = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .question-routine')).map((n) => n.textContent).join(' '));
   ok('la question de fin dit ce qui a dévié, en toutes lettres',
-    /s’écarte de/.test(question) && /Tractions — ajouté/.test(question) &&
+    /Tu as fait autrement que/.test(question) && /Tractions — ajouté/.test(question) &&
     /Curl Biceps Haltères — retiré/.test(question) && /Squat \(Barre\) — retiré/.test(question),
     question.replace(/\s+/g, ' ').slice(0, 180));
   ok('aucune charge, aucun poids dans la question',
@@ -5080,7 +5080,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     Array.from(document.querySelectorAll('.choix-routine button'))
       .map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')));
   ok('le défaut est de NE PAS toucher la routine',
-    JSON.stringify(defaut) === '["Garder la routine:true","Reporter sur la routine:false"]',
+    JSON.stringify(defaut) === '["Garder ma routine:true","Modifier ma routine:false"]',
     JSON.stringify(defaut));
 
   await page.click('#feuille-contenu .principal');
@@ -5130,15 +5130,15 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   ok('ordre ET groupement se rapportent, dans la MÊME question',
     /L’ordre des exercices a changé/.test(q2) &&
     /Le groupement en superset a changé/.test(q2) &&
-    (q2.match(/s’écarte de/g) || []).length === 1,
+    (q2.match(/Tu as fait autrement que/g) || []).length === 1,
     q2.replace(/\s+/g, ' ').slice(0, 160));
   ok('et la série ajoutée n’y figure pas — le nombre de séries ne se prescrit pas ici',
-    !/série/.test(q2.split('s’écarte de')[1] || ''),
-    (q2.split('s’écarte de')[1] || '').replace(/\s+/g, ' ').slice(0, 120));
+    !/série/.test(q2.split('Tu as fait autrement que')[1] || ''),
+    (q2.split('Tu as fait autrement que')[1] || '').replace(/\s+/g, ' ').slice(0, 120));
 
   await page.evaluate(() => {
     Array.from(document.querySelectorAll('.choix-routine button'))
-      .filter((b) => /Reporter/.test(b.textContent))[0].click();
+      .filter((b) => /Modifier ma routine/.test(b.textContent))[0].click();
   });
   await attendre(400);
   await page.click('#feuille-contenu .principal');
@@ -5188,7 +5188,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     (await texte('#feuille-contenu')).replace(/\s+/g, ' ').slice(0, 140));
   await page.evaluate(() => {
     Array.from(document.querySelectorAll('.choix-routine button'))
-      .filter((b) => /Reporter/.test(b.textContent))[0].click();
+      .filter((b) => /Modifier ma routine/.test(b.textContent))[0].click();
   });
   await attendre(400);
   await page.click('#feuille-contenu .principal');
@@ -6451,11 +6451,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(700);
   ok('[D5] la déviation est annoncée, donc la question est posée',
-    /s’écarte/.test(await texte('#feuille-contenu')),
+    /Tu as fait autrement que/.test(await texte('#feuille-contenu')),
     (await texte('#feuille-contenu')).replace(/\s+/g, ' ').slice(0, 80));
   await page.evaluate(() => {
     const b = Array.from(document.querySelectorAll('#feuille-contenu .choix-routine button'))
-      .filter((x) => /Reporter/.test(x.textContent))[0];
+      .filter((x) => /Modifier ma routine/.test(x.textContent))[0];
     b.click();
   });
   await attendre(400);
@@ -14451,18 +14451,18 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[M52] …et le menu du second n’agit que sur lui : le premier garde ses lignes',
       JSON.stringify(g2.blocs) === JSON.stringify(e1.blocs) && g2.blocs[0] === n0, JSON.stringify([n0, g2.blocs]));
     // 24/12/2026 — « MACHINE PRISE » NE VAUT QUE POUR CE JOUR-LÀ : deux « Plus tard » et un frère plus haut, et la fin de séance ne propose rien pour la
-    // routine (elle disait « Frère Récent — ajouté » : « Reporter » aurait écrit le dépannage).
+    // routine (elle disait « Frère Récent — ajouté » : « Modifier ma routine » aurait écrit le dépannage).
     await page.click('#bandeau-seance .bandeau-fin');
     await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
     const finM = sp(await texte('#feuille-contenu'));
     ok('[M52] DISCRIMINANT — la fin de séance s’ouvre', /Terminer/.test(finM), finM.slice(0, 120));
     ok('[M52] DISCRIMINANT — après « Plus tard » et un frère de « Machine prise », la fin de séance ne dit aucun écart avec la routine',
-      !/s’écarte|ajouté|retiré|ordre des exercices/.test(finM), finM.slice(0, 200));
+      !/fait autrement|ajouté|retiré|ordre des exercices/.test(finM), finM.slice(0, 200));
     await fermerFeuille();
     await abandonner();
 
     // ── G bis (24/12/2026, relecture NEC-1). LA MACHINE SE LIBÈRE : deux dépannages de suite, puis retour à l'exercice, fait en entier. La fin disait
-    // « Prise U52 — retiré », et « Reporter sur la routine » l'effaçait de la routine.
+    // « Prise U52 — retiré », et « Modifier ma routine » l'effaçait de la routine.
     const blocEnTete = (slug) => page.waitForFunction((x) => {
       const l = document.querySelector('.bloc-seance .legende-exo');
       return !!l && l.getAttribute('data-exo') === x && document.getElementById('feuille-seance').hidden;
@@ -14484,7 +14484,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
     const finR = sp(await texte('#feuille-contenu'));
     ok('[M52] DISCRIMINANT — la machine s’est libérée, l’exercice est fait : la fin de séance ne le dit pas « retiré », et ne propose rien pour la routine',
-      /Terminer/.test(finR) && !/s’écarte|ajouté|retiré|Reporter sur la routine/.test(finR), finR.slice(0, 240));
+      /Terminer/.test(finR) && !/fait autrement|ajouté|retiré|Modifier ma routine/.test(finR), finR.slice(0, 240));
     await fermerFeuille();
     // 24/12/2026 (relecture, R58-2) — le dépanneur QUITTÉ, puis AJOUTÉ par la personne : c'est un exercice qu'elle ajoute, la fin le dit (elle se taisait : la table
     // des places le prenait encore pour le dépanneur).
@@ -14533,7 +14533,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
     const finT = sp(await texte('#feuille-contenu'));
     ok('[M52] DISCRIMINANT — deux lignes dépannées, dont une par un exercice de la routine : la fin ne dit rien « retiré » et ne propose rien pour la routine',
-      /2 séries enregistrées/.test(finT) && !/s’écarte|ajouté|retiré|Reporter sur la routine/.test(finT), finT.slice(0, 240));
+      /2 séries enregistrées/.test(finT) && !/fait autrement|ajouté|retiré|Modifier ma routine/.test(finT), finT.slice(0, 240));
     await fermerFeuille();
     await abandonner();
 
@@ -18399,13 +18399,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         align: cs.textAlign, haut: b.getBoundingClientRect().height, famille: cs.fontFamily, casse: cs.textTransform,
         contraste: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), autreFond: ca.backgroundColor, autreAlign: ca.textAlign };
     });
-    ok('[R60] G — ⚠️ « Créer ces 4 routines » est à l’AMBRE de la forge (`--accent`), texte `--sur-accent`, centré, capitales condensées, 44 px',
+    ok('[R60] G — ⚠️ « Créer ce programme » est à l’AMBRE de la forge (`--accent`), texte `--sur-accent`, centré, capitales condensées, 44 px',
       creerStyle.fond === creerStyle.accent && creerStyle.texte === creerStyle.surAccent && creerStyle.align === 'center' &&
         creerStyle.haut >= 44 && creerStyle.casse === 'uppercase' && /Barlow Condensed/.test(creerStyle.famille), JSON.stringify(creerStyle));
     ok('[R60] G — le contraste du texte du bouton est d’au moins 4,5:1, et « Pas maintenant » reste une ligne de menu (fond transparent, à gauche)',
       creerStyle.contraste >= 4.5 && creerStyle.autreFond === 'rgba(0, 0, 0, 0)' && creerStyle.autreAlign === 'left', JSON.stringify(creerStyle));
-    ok('[R60] G — « Créer ces 4 routines » actif, « Pas maintenant » ; RIEN n’est écrit (aucune routine, aucun écarté)',
-      JSON.stringify(ap.boutons) === JSON.stringify([['Créer ces 4 routines', false], ['Pas maintenant', false]]) &&
+    ok('[R60] G — « Créer ce programme » actif, « Pas maintenant » ; RIEN n’est écrit (aucune routine, aucun écarté)',
+      JSON.stringify(ap.boutons) === JSON.stringify([['Créer ce programme', false], ['Pas maintenant', false]]) &&
         ROUTINES.length === 0 && !profilBase().exercices_ecartes && !profilBase().programme_construit_dossier,
       JSON.stringify([ap.boutons, ROUTINES.length, profilBase().exercices_ecartes]));
 
@@ -18438,12 +18438,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(900);
     ap = await apercuR();
     const neuvNom = ap.cartes[0].exos[0].nom;
+    const sansMateriel = (n) => n.replace(/ \([^()]*\)$/, '');
     // 193-2 — le squat passe deux fois dans la semaine (Lourd le jour A, Mix le jour D) : ses deux places sont LIÉES, elles changent ENSEMBLE
     // (la fréquence ne casse pas), chacune garde sa zone. Rien d'autre ne bouge : le jour C reste tel quel.
     ok('[R60] G — « Je n’en veux pas » : la place touchée ET sa place liée changent (le même remplaçant), la phrase du coach le dit, les autres lignes restent',
       neuvNom !== premierNom && ap.cartes[0].exos[0].neuf === true && ap.cartes[0].exos.slice(1).every((x) => !x.neuf) &&
         ap.cartes[3].exos[0].nom === neuvNom && ap.cartes[3].exos[0].neuf === true && ap.cartes[3].exos.slice(1).every((x) => !x.neuf) &&
-        ap.voix[ap.voix.length - 1] === premierNom + ' est remplacé par ' + neuvNom + '. Une fois ton programme créé, je ne te le proposerai plus.' &&
+        ap.voix[ap.voix.length - 1] === sansMateriel(neuvNom) + ' remplace ' + sansMateriel(premierNom) + ' dans « Jour A » et « Jour D ». Une fois ton programme créé, je ne te proposerai plus ' + sansMateriel(premierNom) + '.' &&
         JSON.stringify(ap.cartes[2]) === autresHautB, JSON.stringify([premierNom, neuvNom, ap.voix[ap.voix.length - 1], ap.cartes.map((k) => k.exos.map((x) => [x.nom, x.neuf]))]));
     ok('[R60] G — ⚠️ le refus n’écrit RIEN au geste (ni écarté, ni routine) : il attend « Créer »',
       !profilBase().exercices_ecartes && ROUTINES.length === 0,
@@ -18489,7 +18490,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[R60] G — « Remplacer » n’écarte rien, et rien n’est encore écrit au profil',
       !profilBase().exercices_ecartes, JSON.stringify(profilBase().exercices_ecartes));
 
-    // « Créer ces 4 routines » : le chemin de la feuille de 8a. Deux taps dans le même instant.
+    // « Créer ce programme » : le chemin de la feuille de 8a. Deux taps dans le même instant.
     const nomsApercu = ap.cartes.map((k) => [k.nom, k.exos.map((x) => x.nom)]);
     await page.evaluate(() => { const b = document.querySelector('#feuille-contenu .apercu-creer'); b.click(); b.click(); });
     for (let n = 0; n < 60 && (await apercuR()).ouverte; n++) await attendre(250);
@@ -18497,7 +18498,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const formeG = (r) => r.routine_exercises.slice().sort((a, b) => a.rang - b.rang)
       .map((x) => [x.exercise_slug, x.repos_cible_s, (x.routine_sets || []).map((l) => [l.type_serie, l.charge_cible_kg === null])]);
     const rg = ROUTINES.slice().sort((a, b) => a.rang - b.rang);
-    ok('[R60] G — « Créer ces 4 routines » : QUATRE routines (deux taps n’écrivent pas deux fois), dans « Mon programme », dans l’ordre',
+    ok('[R60] G — « Créer ce programme » : QUATRE routines (deux taps n’écrivent pas deux fois), dans « Mon programme », dans l’ordre',
       rg.length === 4 && rg.every((r) => r.dossier === 'Mon programme') && rg.map((r) => r.nom).join('|') === 'Jour A|Jour B|Jour C|Jour D',
       JSON.stringify(ROUTINES.map((r) => [r.nom, r.dossier, r.rang])));
     ok('[R60] G — la forme écrite : des séries de travail seulement (ni chauffe, ni charge), le premier exercice au repos conseillé de base (150 s)',
@@ -19277,7 +19278,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
                dansEcran: r.top >= 0 && r.bottom <= window.innerHeight }; });
     ok('[RP60] D — « Je n’en veux pas » : le PREMIER FRÈRE prend la place, la phrase du coach le dit, DANS l’écran',
       /Remp A U603/.test(nomsD[0]) && nomsD.length === 3 && voixD.cache === false && voixD.dansEcran === true &&
-        voixD.texte === 'Remp Frère U603 (Haltères) est remplacé par Remp A U603 (Barre). Une fois ta routine enregistrée, je ne te le proposerai plus.',
+        voixD.texte === 'Remp A U603 remplace Remp Frère U603. Une fois ta routine enregistrée, je ne te proposerai plus Remp Frère U603.',
       JSON.stringify([nomsD, voixD]));
     await attendre(900);
     ok('[RP60] D — ⚠️ rien n’est écrit avant « Enregistrer » : ni l’écarté (le profil), ni le remplacement',
@@ -19328,9 +19329,44 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       voixFuite.texte === '' && voixFuite.cache === true, JSON.stringify(voixFuite));
     base.profiles[0].exercices_ecartes = ecartesAvantD;
 
+    // ── E. 27/12/2026 — le refus vaut pour tout le programme : la question vient APRÈS « Enregistrer ». Discriminant : trois routines portent
+    // l'exercice, dont une d'un AUTRE dossier, que la question ne nomme pas et que « Oui » ne touche pas.
+    const autre = (n, nom, dossier) => ({ id: '00000000-0000-4000-8603-00000000050' + n, nom, note: null, archivee_a: null, rang: n, dossier,
+      created_at: '2026-09-01T10:00:00.000Z', modifiee_a: '2026-09-01T10:00:00.000Z',
+      routine_exercises: [{ id: 'remp-f' + n, routine_id: '00000000-0000-4000-8603-00000000050' + n, exercise_slug: 'remp-a-u603', rang: 0,
+        groupe_superset: null, repos_cible_s: 90, note: null, routine_sets: [ligneR(1, 'travail', 10, 50), ligneR(2, 'travail', 10, 50)] }] });
+    const [routineB, routineC] = [autre(1, 'Remplacer B U603', 'Dossier U603'), autre(2, 'Ailleurs U603', 'Vieux U603')];
+    routineR().dossier = 'Dossier U603';
+    ROUTINES.push(routineB, routineC);
+    const formeDe = (id) => ROUTINES.filter((r) => r.id === id)[0].routine_exercises.map((e) => [e.exercise_slug,
+      (e.routine_sets || []).slice().sort((x, y) => x.rang - y.rang).map((l) => [l.reps_visees, l.charge_cible_kg])]);
+    const avantE = JSON.stringify(formeDe(routineB.id));
+    await aller('/saisie');
+    await jusqua(() => page.evaluate(() => /Remplacer B U603/.test(document.body.innerText)), 15000);   // la synchronisation a apporté les deux autres
+    await aller('/routine/' + ID_R);
+    await jusqua(async () => JSON.stringify(await nomsEditeur()).indexOf('Remp A U603') >= 0, 15000);
+    await menuExo(0);
+    await entreeE('Je n’en veux pas');
+    await page.click('#btn-enregistrer-routine');
+    await jusqua(async () => (await feuilleE()).titre === 'Changer aussi les autres séances ?', 8000);
+    f = await feuilleE();
+    const aideE = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-aide')).map((n) => n.textContent.replace(/[\u00a0\u202f]/g, ' ')));
+    ok('[RP60] E — « Enregistrer » demande si l’autre séance du dossier change aussi, sans nommer celle d’un autre dossier',
+      f.ouverte && f.titre === 'Changer aussi les autres séances ?' &&
+        JSON.stringify(aideE) === JSON.stringify(['Remp A U603 est encore dans « Remplacer B U603 ». Je te conseille d’y mettre Remp Frère U603 à la place : ce sont les mêmes muscles.']) &&
+        JSON.stringify(f.boutons.map((x) => x.replace(/[\u00a0\u202f]/g, ' '))) === JSON.stringify(['Oui, changer aussi', 'Non, seulement « Remplacer U603 »']), JSON.stringify([f, aideE]));
+    ok('[RP60] E — la question n’a rien écrit dans l’autre séance ; celle qu’on enregistre l’est, et l’exercice est écarté',
+      JSON.stringify(formeDe(routineB.id)) === avantE && formeR()[0][0] === 'remp-frere-u603' &&
+        JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-a-u603"]', JSON.stringify([formeDe(routineB.id), formeR()[0][0], base.profiles[0].exercices_ecartes]));
+    await entreeE('Oui, changer aussi');
+    await jusqua(() => formeDe(routineB.id)[0][0] !== 'remp-a-u603', 8000);
+    ok('[RP60] E — « Oui » : l’autre séance reçoit le même remplaçant, ses séries gardées, sa charge retirée ; l’autre dossier reste tel quel',
+      JSON.stringify(formeDe(routineB.id)) === JSON.stringify([['remp-frere-u603', [[10, null], [10, null]]]]) && JSON.stringify(formeDe(routineC.id)) === avantE,
+      JSON.stringify([formeDe(routineB.id), formeDe(routineC.id)]));
+    base.profiles[0].exercices_ecartes = ecartesAvantD;
+
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.
-    const i = ROUTINES.findIndex((r) => r.id === ID_R);
-    if (i >= 0) ROUTINES.splice(i, 1);
+    [ID_R, routineB.id, routineC.id].forEach((id) => { const i = ROUTINES.findIndex((r) => r.id === id); if (i >= 0) ROUTINES.splice(i, 1); });
     CATALOGUE.splice(catalogueAvant, CATALOGUE.length - catalogueAvant);
     await aller('/saisie');
     ok('[RP60] aucun refus du faux serveur, aucune erreur de page',
@@ -22617,7 +22653,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         !profilBase().exercices_ecartes,
       JSON.stringify([ap.cartes.map((c) => c.nom), ROUTINES.length]));
 
-    // « Créer ces 2 routines » : le superset écrit (le premier membre au repos du superset), les chauffes gardées.
+    // « Créer ce programme » : le superset écrit (le premier membre au repos du superset), les chauffes gardées.
     await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
     for (let n = 0; n < 60 && (await apercu()).ouverte; n++) await attendre(250);
     await attendre(1500);
@@ -32910,7 +32946,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await abandonner();
     }
     // ── 26/12/2026 — LA CHAUFFE ÉCRITE DANS LA ROUTINE : enlevée aujourd'hui et 2 fois sur les 3 d'avant, elle entre dans la question de FIN de séance (aucune carte),
-    // et « Reporter » n'enlève qu'elle. Sans la règle, la fin ne demande rien.
+    // et « Modifier ma routine » n'enlève qu'elle. Sans la règle, la fin ne demande rien.
     {
       ROUTINES.push({ id: 'r-rt237-ch', nom: 'Chauffe RT237', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
         routine_exercises: [{ id: 're-rt237-ch', routine_id: 'r-rt237-ch', exercise_slug: 'rt237-hack', rang: 0, zone: null, repos_cible_s: 120, groupe_superset: null, note: null,
@@ -32936,15 +32972,15 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const q237 = await page.evaluate(() => ({ ecarts: Array.from(document.querySelectorAll('.question-routine .ecarts li')).map((n) => n.textContent),
         choisi: (document.querySelector('.choix-routine button.sel') || {}).textContent }));
       if (process.env.BANC_CAPTURES_265) { await page.evaluate(() => { const n = document.querySelector('.question-routine'); if (n) n.scrollIntoView({ block: 'center' }); }); await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_265, 'chauffe-de-routine.png') }); }
-      ok('[RT237] routine — DISCRIMINANT — la question de fin dit « sans chauffe », « Garder la routine » choisi d’avance',
-        nb237(q237) === nb237({ ecarts: ['Hack Squat RT237 (Machine) — sans chauffe'], choisi: 'Garder la routine' }), nb237(q237));
-      await page.evaluate(() => { Array.from(document.querySelectorAll('.choix-routine button')).filter((n) => /Reporter/.test(n.textContent))[0].click(); });
+      ok('[RT237] routine — DISCRIMINANT — la question de fin dit « sans chauffe », « Garder ma routine » choisi d’avance',
+        nb237(q237) === nb237({ ecarts: ['Hack Squat RT237 (Machine) — sans chauffe'], choisi: 'Garder ma routine' }), nb237(q237));
+      await page.evaluate(() => { Array.from(document.querySelectorAll('.choix-routine button')).filter((n) => /Modifier ma routine/.test(n.textContent))[0].click(); });
       await validerLaFin();
       await terminerQuandMeme();
       await seanceSortie();
       const types237 = () => ROUTINES.filter((r) => r.id === 'r-rt237-ch')[0].routine_exercises[0].routine_sets.map((q) => q.type_serie).join();
       await attendreQue(async () => types237() === 'travail,travail', 15000, 'reporterChauffeRT237').catch(() => {});
-      ok('[RT237] routine — « Reporter » enlève la chauffe de la routine, ses séries restent', types237() === 'travail,travail', types237());
+      ok('[RT237] routine — « Modifier ma routine » enlève la chauffe de la routine, ses séries restent', types237() === 'travail,travail', types237());
     }
     ok('[RT237] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
       base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,

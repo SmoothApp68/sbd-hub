@@ -1500,7 +1500,7 @@
   // Un vrai « Remplacer » d'un exercice de la routine n'y est pas : la question de fin le propose. Les gestes se lisent dans l'ordre où ils ont été notés.
   // (La fiche de la routine suit les mêmes gestes dans l'autre sens, `routineEtSeance` : elle montre toute suite, du jour ou non.)
   // 24/12/2026 (relecture, NEC-1) — UN RETOUR FERME LA SUITE. La machine se libère, la personne reprend son exercice (« Machine prise » ou « Remplacer », de B vers A) : la
-  // table écrivait « A tient la place de A », et A, trouvé dans la séance, n'était plus comparé à rien : la fin disait « A, retiré », et « Reporter sur la routine »
+  // table écrivait « A tient la place de A », et A, trouvé dans la séance, n'était plus comparé à rien : la fin disait « A, retiré », et « Modifier ma routine »
   // l'effaçait. Chaque suite de gestes garde donc son point de départ (`racines`) : revenir à lui, par un geste ou par l'autre, rend l'exercice à lui-même
   // (`places[A] === A` : il tient sa propre place, sa ligne garde son repos et sa note). Un geste qui REPART d'un exercice revenu repart de zéro.
   function placesTenuesPourLeJour(seance) {

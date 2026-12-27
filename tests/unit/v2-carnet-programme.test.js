@@ -142,7 +142,7 @@ describe('60-2a — `programmeDuDossier` : programme en cours, profil en carnet 
       poserBloc: interdit, poserLignesDeZone: interdit, poserPariDeProgramme: interdit, poser: interdit, ecrireProfil: interdit
     };
     vm.createContext(ctx);
-    ['programmeDuDossier', 'programmeDuDossierCalcule'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    ['programmeDuDossier', 'programmeDuDossierCalcule', 'blocDApres'].forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, releve, vue: (d) => vm.runInContext('programmeDuDossier(' + JSON.stringify(d) + ')', ctx) };
   }
 

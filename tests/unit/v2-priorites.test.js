@@ -350,7 +350,7 @@ describe('§9.22 — « Faire de ce dossier un programme » : l’exercice prior
       };
       vm.createContext(ctx);
       vm.runInContext(extraire('semainesDuPremierBloc'), ctx);
-      vm.runInContext(extraire('ouvrirProgramme'), ctx);
+      vm.runInContext(extraire('blocDApres') + extraire('ouvrirProgramme'), ctx);
       return (depuis) => { vm.runInContext('ouvrirProgramme("Force", depuis)', Object.assign(ctx, { depuis: depuis || null })); return ctx.programmeEnCours; };
     }
     const cochees = (p) => Object.keys(p.coches).filter((s) => p.coches[s]);

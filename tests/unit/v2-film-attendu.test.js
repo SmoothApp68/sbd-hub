@@ -105,7 +105,7 @@ describe('les réglages des notifications, lus au lancement ou en entrant dans R
     const reseau = { la: false }, essais = [], ctx = {
       Promise, poserLesNotesDuProfil: () => {}, Rendu: { rendreProfil: () => {} }, Routeur: {}, GROUPES_DU_PROFIL: [], $: () => ({}), construireVueDuProfil: () => ({ sections: [] }), notifsOuvertes: () => true, userId: () => 'u', envPush: () => ({}), racine: {},
       ecranCourant: 'liste', montrer: (e) => { ctx.ecranCourant = e; }, etatNotifs: { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false },
-      Push: { MOTS: Push.MOTS, abonnementActuel: async () => ({ endpoint: 'e' }), fuseauDeLAppareil: () => 'Europe/Paris' },
+      racine: {}, enveloppeAndroid: () => 0, Push: { MOTS: Push.MOTS, deuxFoisInstallee: async () => false, abonnementActuel: async () => ({ endpoint: 'e' }), fuseauDeLAppareil: () => 'Europe/Paris' },
       Donnees: { appareilPushConnu: async () => { essais.push(1); if (!reseau.la) throw new Error('réseau'); return true; }, lireReglagesNotifs: async () => ({ types: [] }), poserAppareilPush: async () => {} }
     };
     vm.createContext(ctx);
@@ -118,5 +118,23 @@ describe('les réglages des notifications, lus au lancement ou en entrant dans R
     expect([essais.length, ctx.etatNotifs.abonne, ctx.etatNotifs.message]).toEqual([3, true, '']);
     ctx.ecranCourant = 'liste'; ctx.rendreReglagesEcran(); await passe();  // lu une fois : rien de plus
     expect(essais.length).toBe(3);
+  });
+  test('R222-1 — « installée deux fois ? » ne répond jamais : les réglages se chargent quand même ; répond après un changement de compte : ignoré', async () => {
+    let repondre, peints = 0;
+    const neuf = () => ({ charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false, double: false }), ctx = {
+      Promise, racine: {}, enveloppeAndroid: () => 7, notifsOuvertes: () => true, userId: () => 'u', envPush: () => ({}), etatNotifs: neuf(), repeindreLesNotifs: () => { peints++; },
+      Push: { MOTS: Push.MOTS, deuxFoisInstallee: () => new Promise((f) => { repondre = f; }), abonnementActuel: async () => ({ endpoint: 'e' }), fuseauDeLAppareil: () => 'Europe/Paris' },
+      Donnees: { appareilPushConnu: async () => true, lireReglagesNotifs: async () => ({ types: [] }), poserAppareilPush: async () => {} }
+    };
+    vm.createContext(ctx);
+    vm.runInContext(extraire('chargerLesNotifications'), ctx);
+    const passe = () => new Promise((f) => setTimeout(f, 20));
+    ctx.chargerLesNotifications(); await passe();
+    expect([ctx.etatNotifs.charge, ctx.etatNotifs.abonne, ctx.etatNotifs.occupe, peints]).toEqual([true, true, false, 1]);
+    repondre(true); await passe();
+    expect([ctx.etatNotifs.double, peints]).toEqual([true, 2]);
+    ctx.etatNotifs = neuf(); ctx.chargerLesNotifications(); await passe();
+    const ancien = repondre; ctx.etatNotifs = neuf(); ancien(true); await passe();
+    expect(ctx.etatNotifs.double).toBe(false);
   });
 });

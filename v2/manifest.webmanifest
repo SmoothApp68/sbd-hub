@@ -9,6 +9,10 @@
   "background_color": "#0A0C10",
   "theme_color": "#0A0C10",
   "lang": "fr",
+  "related_applications": [
+    { "platform": "webapp", "url": "https://trainbase.dev/manifest.webmanifest" },
+    { "platform": "play", "id": "app.trainbase" }
+  ],
   "icons": [
     {
       "src": "./icons/icon-192.png",

@@ -2,10 +2,9 @@
 
 Complète : SOCIAL-V1.md
 
-**Constat.** Une notification acceptée par Google n'a pas été vue sur le téléphone. Elle partait en urgence `normal`, avec une heure de garde.
-D'après la documentation de Firebase (« Set and manage Android message priority »), une priorité normale peut attendre que le téléphone sorte de veille,
-une priorité haute est livrée tout de suite. Une heure de veille suffit donc à jeter la notification sans que personne ne le sache. C'est la cause la
-plus probable, pas une cause prouvée : le pont sait que Google a accepté, jamais que le téléphone a affiché.
+**Constat.** En urgence `normal`, une notification peut attendre que le téléphone sorte de veille (Firebase, « Set and manage Android message priority »), et
+au bout d'une heure de garde elle est jetée. Ce n'était PAS la cause de la notification jamais vue ce jour-là : la seconde est partie vers un téléphone en
+main. Rejouée sur un téléphone simulé en veille forcée, même `high` a attendu la fin de la veille. Suite : `2026-12-27-essayer-une-notification.md`.
 
 **Règle.** Le pont (`functions/api/push.js`) envoie tout en urgence `high`. Firebase la réserve aux messages que la personne voit, et peut la baisser si
 rien ne s'affiche : c'est le cas de tous nos types, le service worker affiche toujours. Un futur envoi sans affichage ne devra pas passer par là.

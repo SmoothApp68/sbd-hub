@@ -147,6 +147,10 @@ describe('W, F, D, le minuteur et la note', () => {
     const s = lire(ligne('Squat (Barbell)', '1', 100, 5), ligne('Squat (Barbell)', '2', 100, 5), ligne('Squat (Barbell)', 'W', 60, 8), ligne('Squat (Barbell)', '1', 90, 8));
     expect(vu(s).map((e) => e[1])).toEqual([['travail 100x5', 'travail 100x5'], ['echauffement 60x8', 'travail 90x8']]);
   });
+  test('un échauffement noté en dernier reste à son exercice quand un autre commence', () => {
+    const s = lire(ligne('Squat (Barbell)', '1', 100, 5), ligne('Squat (Barbell)', 'W', 60, 8), ligne('Bench Press (Barbell)', '1', 80, 5));
+    expect(vu(s)).toEqual([['Squat (Barbell)', ['travail 100x5', 'echauffement 60x8']], ['Bench Press (Barbell)', ['travail 80x5']]]);
+  });
   test('la note devient celle de l’exercice, même posée avant sa première série', () => {
     const s = lire(ligne('Squat (Barbell)', 'Note', 0, 0, '', 'talons surélevés'), ligne('Squat (Barbell)', '1', 100, 5), ligne('Squat (Barbell)', 'Note', 0, 0, '', 'ceinture'));
     expect(vu(s)).toEqual([['Squat (Barbell)', ['travail 100x5']]]);

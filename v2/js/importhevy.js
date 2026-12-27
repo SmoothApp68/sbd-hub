@@ -474,7 +474,7 @@
       var exo = s.exercices.length ? s.exercices[s.exercices.length - 1] : null;
       // Une lettre ne porte pas de numéro : seule une série numérotée peut dire que le même exercice recommence. Les
       // échauffements notés juste avant ce « 1 » sont les siens.
-      var rang = lettre || uneNote ? null : Number(ordre), recommence = exo !== null && rang !== null && rang <= exo.dernierRang;
+      var rang = lettre || uneNote ? null : Number(ordre), recommence = exo !== null && exo.nom === x['Exercise Name'] && rang !== null && rang <= exo.dernierRang;
       if (exo === null || exo.nom !== x['Exercise Name'] || recommence) {
         var chauffes = [];
         while (recommence && exo.series.length && exo.series[exo.series.length - 1].type_serie === 'echauffement') chauffes.unshift(exo.series.pop());

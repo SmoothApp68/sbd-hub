@@ -129,7 +129,7 @@ function extraire(nom) {
   return m[0];
 }
 const FONCTIONS = ['ecartesALEcran', 'champsDesRefus', 'ouvrirFeuilleExoRoutine', 'propositionDeRecul', 'ouvrirReculsDansLEditeur', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
-  'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'sansBarresParalleles', 'horsDuMateriel', 'nomExoBrouillon', 'mesuresDuRemplacement'];
+  'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'remplacantDuRefus', 'annoncerDansLEditeur', 'faitsDesFreres', 'sansBarresParalleles', 'horsDuMateriel', 'nomExoBrouillon', 'mesuresDuRemplacement'];
 
 const CATALOGUE = [
   { slug: 'dc-barre', nom: 'Développé couché (barre)', mesure: 'charge_reps', mouvement: 'developpe_couche', equipement: 'barre' },
@@ -152,7 +152,7 @@ function bac(options) {
   const ctx = {
     // 18/12/2026 — « Séries plus légères » : aucune proposition dans ces bancs (leurs tests : v2-reculs-proposes).
     Moteur: { propositionDeReculs: () => null }, Plan: { cleDePlancherDe: () => null }, pastillesDe: () => ({ menager: false, choisie: 2 }), poserReserveGrosse: async () => {},
-    faits: { remplacementsDe: () => ({}) }, corpus: () => ({}),
+    faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), entreeDuProgramme: () => ({ objectif: 'muscle', materiel: o.materiel || null, faits: {} }), catalogueIndexe: () => Modele.indexerExercices(CATALOGUE),
     Routines, Seance, Modele, Generateur, Profil, profil,
     local: { exercices: CATALOGUE },
     derniereSeanceDe: (slug) => (slug === 'dc-machine' && !o.jamaisFait ? { charge_kg: 70, reps: 8, date: '2026-09-30T10:00:00Z' } : null),
@@ -308,7 +308,7 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
 // ═══ L'ENREGISTREMENT ═══════════════════════════════════════════════════════
 describe('« Enregistrer » écrit les refus, et lui seul', () => {
   function bacEnregistrer(brouillon, options) {
-    const o = options || {}, ecrits = [];
+    const o = options || {}, ecrits = [], questions = [];
     const noeuds = {}, noeud = (id) => (noeuds[id] = noeuds[id] || { id, value: 'Push', textContent: '', disabled: false });
     const ctx = {
       Profil, profil: { id: 'u1', exercices_ecartes: o.ecartes || null }, brouillon, routines: [], attente: [], enregistrementEnCours: false, uuid: () => 'n1',
@@ -316,11 +316,11 @@ describe('« Enregistrer » écrit les refus, et lui seul', () => {
       Routines: { nomPropre: (x) => x, dossierPropre: (x) => x || null, valider: () => ({ valide: true }), identifier: () => {},
                   enregistrer: async () => (o.panne ? { ok: false, erreur: 'reseau' } : { ok: true, routine: { id: 'r1' } }), messageErreur: () => 'Pas de réseau.' },
       messageVerdict: () => '', sauverBrouillon: async () => {}, oublierBrouillon: async () => {}, adopterLaRoutineEcrite: async () => {}, chargerRoutines: async () => {}, allerA: () => {}, rendreSaisie: () => {},
-      poserProfil: async (c) => { ecrits.push(JSON.parse(JSON.stringify(c))); }
+      poserProfil: async (c) => { ecrits.push(JSON.parse(JSON.stringify(c))); }, proposerLeRefusAilleurs: (refuses, id) => { questions.push([Array.from(refuses), id]); }
     };
     vm.createContext(ctx);
     ['champsDesRefus', 'enregistrerBrouillon'].forEach((n) => vm.runInContext(extraire(n), ctx));
-    return { ecrits, enregistrer: () => vm.runInContext('enregistrerBrouillon()', ctx) };
+    return { ecrits, questions, enregistrer: () => vm.runInContext('enregistrerBrouillon()', ctx) };
   }
   const brouillon = (slugs, refus) => ({ id: 'r1', nom: 'Push', refus, exercices: slugs.map((s) => ({ exercise_slug: s })) });
 
@@ -340,6 +340,57 @@ describe('« Enregistrer » écrit les refus, et lui seul', () => {
       await b.enregistrer();
       expect(b.ecrits).toEqual([]);
     }
+  });
+  test('la question pour les autres séances vient après l’écriture, avec les seuls exercices sortis de la routine ; un échec n’en pose aucune', async () => {
+    const b = bacEnregistrer(brouillon(['dc-barre', 'curl'], ['dc-barre', 'dc-machine'])), panne = bacEnregistrer(brouillon(['dc-machine'], ['dc-barre']), { panne: true });
+    await b.enregistrer(); await panne.enregistrer();
+    expect(b.questions).toEqual([[['dc-machine'], 'r1']]);
+    expect(panne.questions).toEqual([]);
+  });
+});
+
+// 27/12/2026 (delta 2026-12-27-un-refus-partout) — un refus dit une fois : l'éditeur n'écrit que la routine ouverte, la question propose les autres.
+describe('« Changer aussi les autres séances ? »', () => {
+  const rt = (id, nom, slugs, dossier) => ({ id, nom, dossier: dossier === undefined ? 'Mon programme' : dossier, archivee_a: null, exercices: slugs.map((s, i) => exo(id + i, s, [ligne('travail', 8, 60)], { note: 'n' })) });
+  const PROGRAMME = () => [rt('a', 'Corps entier A', ['dc-machine', 'curl']), rt('b', 'Corps entier B', ['squat-barre', 'dc-barre']), rt('c', 'Corps entier C', ['dc-barre', 'dc-machine']), rt('d', 'Ancienne', ['dc-barre'], 'Autre dossier')];
+  function bacAilleurs(o) {
+    const j = { feuille: null, voile: 0, ecrites: [], rendus: 0 };
+    let n = 0;
+    const ctx = { routines: (o && o.routines) || PROGRAMME(), profil: { objectif: 'muscle', materiel: null, exercices_ecartes: ['dc-barre'], intention: (o && o.intention) || 'progresser' }, construit: null, brouillon: null,
+      vues: { routine: { hidden: true }, saisie: { hidden: false } }, local: { exercices: CATALOGUE }, Modele, Profil, Routines, Seance, Generateur, Moteur: { coachSeTait: (i) => i === 'suivre' }, FichesMachines: {},
+      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), derniereSeanceDe: () => null, entreeDuProgramme: () => ({ objectif: 'muscle', materiel: null, faits: {} }), catalogueIndexe: () => Modele.indexerExercices(CATALOGUE),
+      Rendu: { rendreFeuilleConfirmer: (c, v) => { j.feuille = v; } }, $: (id) => id, ouvrirVoile: () => { j.voile++; }, fermerVoile: () => {}, rendreSaisie: () => { j.rendus++; }, routineDeLaSeance: () => null, uuid: () => 'u' + (++n),
+      ecrireDesRoutines: (l) => { j.ecrites.push(l); return { ecriture: Promise.resolve() }; }, texteErreur: String, console, Object, Date };
+    vm.createContext(ctx);
+    ['ecartesALEcran', 'freresDe', 'faitsDesFreres', 'sansBarresParalleles', 'horsDuMateriel', 'mesuresDuRemplacement', 'remplacantDuRefus', 'routinesQuiPortent', 'remplacantsDans', 'remplacerDansLesRoutines', 'proposerLeRefusAilleurs'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    vm.runInContext(/^ {2}var slugsDeLaRoutine = .*$/m.exec(APP)[0], ctx);
+    return { j, demander: (refuses, id) => vm.runInContext('proposerLeRefusAilleurs(' + JSON.stringify(refuses) + ',' + JSON.stringify(id) + ')', ctx) };
+  }
+  test('elle nomme les séances du même dossier et ce que chacune recevrait, jamais un exercice déjà dedans ; l’autre dossier ne compte pas', () => {
+    const b = bacAilleurs(); b.demander(['dc-barre'], 'a');
+    expect(b.j.feuille.titre).toBe('Changer aussi les autres séances ?');
+    expect(b.j.feuille.aide).toMatch(/^Dans «\u00a0Corps entier B\u00a0», .+ prendrait la place de .+\. Dans «\u00a0Corps entier C\u00a0», .+ prendrait la place de .+\.$/);
+    expect(b.j.feuille.aide).not.toContain('Ancienne');
+    expect(b.j.ecrites).toEqual([]);                                   // rien n'est écrit avant la réponse
+  });
+  test('« Oui » écrit ces séances, avec ce que la question avait dit ; séries et place gardées, la note de l’ancien exercice non', async () => {
+    const b = bacAilleurs(); b.demander(['dc-barre'], 'a'); b.j.feuille.surConfirmer();
+    await new Promise((r) => setTimeout(r, 0));
+    const [liste] = b.j.ecrites;
+    expect(liste.map((x) => x.rt.id)).toEqual(['b', 'c']);
+    liste.forEach((x) => {
+      const k = x.rt.exercices.findIndex((e) => e.exercise_slug === 'dc-barre'), neuve = x.voulues[k];
+      expect(x.voulues.map((e) => e.exercise_slug)).not.toContain('dc-barre');
+      expect(new Set(x.voulues.map((e) => e.exercise_slug)).size).toBe(2);
+      expect([neuve.series.length, neuve.note, neuve.series[0].charge_kg]).toEqual([1, null, null]);
+      expect(b.j.feuille.aide).toContain(Modele.nommer(Modele.indexerExercices(CATALOGUE), neuve.exercise_slug));
+    });
+    expect(b.j.rendus).toBe(1);
+  });
+  test('« Non » n’écrit rien', () => { const b = bacAilleurs(); b.demander(['dc-barre'], 'a'); b.j.feuille.surAnnuler(); expect(b.j.ecrites).toEqual([]); });
+  test('aucune question : exercice nulle part ailleurs, rien de refusé, « Juste un carnet »', () => {
+    [[bacAilleurs(), ['curl']], [bacAilleurs(), []], [bacAilleurs({ intention: 'suivre' }), ['dc-barre']], [bacAilleurs({ routines: PROGRAMME().slice(0, 1).concat(PROGRAMME().slice(3)) }), ['dc-barre']]]
+      .forEach(([b, refuses]) => { b.demander(refuses, 'a'); expect(b.j.feuille).toBeNull(); });
   });
 });
 

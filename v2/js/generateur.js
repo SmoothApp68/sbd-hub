@@ -1333,6 +1333,14 @@
     }
     if (barreDePause !== null && !vieux.motif) vieux.motif = motifDe(barreDePause);   // une pause n'est dans aucun motif : celui de sa barre
     var pris = {};
+    // 27/12/2026 — un exercice hors de tout motif (la presse horizontale) suit celui d'un frère, sans les autres modèles de sa machine : avant, sa place disparaissait.
+    if (!vieux.motif) {
+      var Mo = racine.THModele, freres = Mo.freresDe(catalogue, vieux.exercise_slug), porte = freres.filter(function (s) { return motifDe(s) !== null; })[0];
+      if (porte) {
+        vieux.motif = motifDe(porte);
+        freres.forEach(function (s) { if (Mo.memePoste(catalogue, s, vieux.exercise_slug)) pris[s] = true; });
+      }
+    }
     var liees = lieesDe(nouveau, r, k);
     // Les séances des places liées : l'exercice choisi ne doit être dans AUCUNE d'elles.
     liees.forEach(function (c) { nouveau[c[0]].exercices.forEach(function (x) { pris[x.exercise_slug] = true; }); });
@@ -1355,6 +1363,13 @@
     var paireDefaite = null;
     liees.forEach(function (c) { paireDefaite = accorderLesSupersets(catalogue, nouveau[c[0]].exercices) || paireDefaite; });
     return { routines: nouveau, ecartes: ecartes, paireDefaite: paireDefaite };
+  }
+
+  // Le remplaçant d'un exercice refusé dans une routine déjà écrite (`presents` : ses exercices) : le même choix que dans l'aperçu. `null` : rien au catalogue.
+  function remplacantDuCoach(catalogue, entree, presents, slug) {
+    var k = presents.indexOf(slug), seance = { nom: '', exercices: presents.map(function (s) { return habiller(catalogue, { exercise_slug: s, series: 1, reps: 10 }, entree); }) };
+    var apres = k < 0 ? [] : neVeuxPas(catalogue, [seance], entree, 0, k).routines[0].exercices;
+    return apres.length === presents.length ? apres[k].exercise_slug : null;
   }
 
   // Le motif d'un exercice : `prefere` s'il en est un candidat, sinon le premier de la table qui le contient, sinon `null`
@@ -3444,7 +3459,7 @@
     phraseDesLonguesSeances65: phraseDesLonguesSeances65,
     choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
     generer: generer,
-    neVeuxPas: neVeuxPas,
+    neVeuxPas: neVeuxPas, remplacantDuCoach: remplacantDuCoach,
     lieesDe: lieesDe,
     remplacePar: remplacePar,
     pourquoi: pourquoi,

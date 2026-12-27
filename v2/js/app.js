@@ -15093,15 +15093,22 @@
   var slugsDeLaRoutine = function (rt) { return (rt.exercices || []).map(function (l) { return l.exercise_slug; }); };
   // REMPLACER UN EXERCICE (`slugs` : lui et, pour une machine, ses autres modèles) DANS CHAQUE ROUTINE EN SERVICE QUI LE PORTE : même rang, mêmes séries (`Routines.exerciceRemplace`).
   // `versDe(slugs de la routine)` : le remplaçant, ou `null` (la ligne reste comme elle est) ; deux modèles dans une routine reçoivent deux remplaçants. `garderLaNote` : faux quand la note
-  // parlait de l'ancien exercice. Rend le geste, qui s'annule, et la ligne neuve de la routine de la séance.
-  function remplacerDansLesRoutines(slugs, versDe, garderLaNote) {
+  // parlait de l'ancien exercice. `dans` : ces routines-là seulement. Rend le geste, qui s'annule, et la ligne neuve de la routine de la séance.
+  function remplacantsDans(rt, slugs, versDe) {
+    var presents = slugsDeLaRoutine(rt), choisis = {};
+    presents.slice().forEach(function (s) {
+      if (slugs.indexOf(s) < 0 || choisis[s] !== undefined) return;
+      choisis[s] = versDe(presents, s);
+      if (choisis[s]) presents.push(choisis[s]);
+    });
+    return choisis;
+  }
+  function remplacerDansLesRoutines(slugs, versDe, garderLaNote, dans) {
     var deLaSeance = routineDeLaSeance(), idLigne = null, ecrites = [];
-    routinesQuiPortent(slugs).forEach(function (rt) {
-      var presents = slugsDeLaRoutine(rt), choisis = {}, change = false;
+    (dans || routinesQuiPortent(slugs)).forEach(function (rt) {
+      var choisis = remplacantsDans(rt, slugs, versDe), change = false;
       var voulues = rt.exercices.map(function (l) {
         var s = l.exercise_slug;
-        if (slugs.indexOf(s) < 0) return l;
-        if (choisis[s] === undefined) { choisis[s] = versDe(presents); if (choisis[s]) presents.push(choisis[s]); }
         if (!choisis[s]) return l;
         change = true;
         var neuve = Object.assign(Routines.exerciceRemplace(l, choisis[s], mesuresDuRemplacement(s, choisis[s])), { id: uuid() }, garderLaNote ? null : { note: null });
@@ -15121,7 +15128,7 @@
   function remplacantDeLaFiche(slug, presents) {
     var index = catalogueIndexe(), ecartes = Profil.ecartesDe(profil), machines = FichesMachines.memesMachines(slug), hors = horsDuMateriel(index);
     var libre = function (s) { return !!index[s] && presents.indexOf(s) < 0 && ecartes.indexOf(s) < 0 && machines.indexOf(s) < 0; };
-    var autrePoste = function (s) { return index[s].equipement !== 'barre' && !(index[s].equipement === index[slug].equipement && Modele.regroupementDe(index, s) === Modele.regroupementDe(index, slug)); };
+    var autrePoste = function (s) { return index[s].equipement !== 'barre' && !Modele.memePoste(index, s, slug); };
     var fait = freresDe(slug, presents, false).filter(function (f) { return f.fait && libre(f.slug) && autrePoste(f.slug); })[0];
     return fait ? fait.slug : FichesMachines.aLaPlace(slug, function (s) { return libre(s) && !(hors && hors(s)) && !Modele.pasDOffice(s, Profil.quiPourLeCoach(profil), index[s]); });
   }
@@ -21878,8 +21885,7 @@
   }
 
   // ES §7 quindecies.9 (60-4) — « JE N'EN VEUX PAS », dans le menu ⋯ d'un exercice de l'éditeur, à côté de « Remplacer ».
-  // Le remplaçant est LE PREMIER FRÈRE de la feuille de « Remplacer » (`freresDe` : la même fonction, le même ordre)
-  // qui n'est ni écarté ni déjà dans la routine ; aucun : la feuille de « Remplacer » s'ouvre. Le refus
+  // Le remplaçant : `remplacantDuRefus` ; aucun : la feuille de « Remplacer » s'ouvre. Le refus
   // reste dans le brouillon (`brouillon.refus`) et s'écrit au profil avec « Enregistrer », comme le remplacement (qui
   // suit les règles de « Remplacer ») ; « Abandonner » les oublie ensemble. Jamais en séance : là, un refus est souvent passager (« Machine prise »).
   function neVeutPasDansLEditeur(i) {
@@ -21888,13 +21894,56 @@
     var slug = e.exercise_slug;
     var garde = brouillon.refus || [];
     if (garde.indexOf(slug) < 0) brouillon.refus = garde.concat([slug]);
-    var presents = brouillon.exercices.map(function (x) { return x.exercise_slug; });
-    var premier = freresDe(slug, presents).filter(function (f) { return !f.deja_dans_la_seance && !f.ecarte; })[0];
-    if (!premier) { sauverBrouillon(); return ouvrirRemplacerDansLEditeur(i); }
+    var vers = remplacantDuRefus(brouillon.exercices.map(function (x) { return x.exercise_slug; }), slug);
+    if (!vers) { sauverBrouillon(); return ouvrirRemplacerDansLEditeur(i); }
     var ancien = nomExoBrouillon(i);
-    remplacerDansLEditeur(i, premier.slug);
-    annoncerDansLEditeur(ancien + ' est remplacé par ' + Modele.nommer(Modele.indexerExercices(local.exercices), premier.slug) +
+    remplacerDansLEditeur(i, vers);
+    annoncerDansLEditeur(ancien + ' est remplacé par ' + Modele.nommer(Modele.indexerExercices(local.exercices), vers) +
       '. Une fois ta routine enregistrée, je ne te le proposerai plus.');
+  }
+  // Ce que la personne fait déjà du même mouvement (jamais la même machine sous un autre modèle), sinon le choix de l'aperçu (`Generateur.remplacantDuCoach`), sinon le premier
+  // frère de « Remplacer » ; ni écarté, ni déjà là. `null` : rien à mettre. Quand la fiche du but tient au matériel (Force : une barre pour une barre), le premier frère passe avant.
+  function remplacantDuRefus(presents, slug) {
+    var index = catalogueIndexe(), autre = function (f) { return !Modele.memePoste(index, f.slug, slug); };
+    var libres = freresDe(slug, presents).filter(function (f) { return !f.deja_dans_la_seance && !f.ecarte; });
+    var fait = libres.filter(function (f) { return f.fait && autre(f); })[0];
+    if (fait) return fait.slug;
+    var premier = libres.filter(autre)[0] || libres[0], tient = !!Modele.rangDuMaterielDeRemplacement(index, slug, profil && profil.objectif);
+    if (tient && premier) return premier.slug;
+    return Generateur.remplacantDuCoach(index, Object.assign(entreeDuProgramme(), { ecartes: ecartesALEcran() }), presents, slug) || (premier ? premier.slug : null);
+  }
+  // 27/12/2026 (delta `2026-12-27-un-refus-partout.md`) — LES AUTRES SÉANCES. L'éditeur n'écrit que la routine ouverte ; une fois enregistrée, le coach demande une fois pour celles du
+  // même dossier qui portent encore l'exercice, avec ce que chacune recevrait. « Non », ou la feuille fermée : elles le gardent. « Juste un carnet » : rien.
+  function proposerLeRefusAilleurs(refuses, id) {
+    var ici = routines.filter(function (r) { return r.id === id; })[0];
+    if (!ici || !refuses.length || Moteur.coachSeTait(profil && profil.intention)) return;
+    var index = catalogueIndexe(), parts = [], dossier = Routines.dossierPropre(ici.dossier);
+    var ailleurs = routinesQuiPortent(refuses).filter(function (rt) {
+      if (rt.id === id || Routines.dossierPropre(rt.dossier) !== dossier) return false;
+      var choisis = remplacantsDans(rt, refuses, remplacantDuRefus), trouve = false;
+      Object.keys(choisis).forEach(function (s) {
+        if (!choisis[s]) return;
+        trouve = true;
+        var p = parts.filter(function (x) { return x.slug === s && x.vers === choisis[s]; })[0];
+        if (!p) parts.push(p = { slug: s, vers: choisis[s], noms: [] });
+        p.noms.push('«\u00a0' + rt.nom + '\u00a0»');
+      });
+      return trouve;
+    });
+    if (!ailleurs.length) return;
+    Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
+      titre: 'Changer aussi les autres séances ?',
+      aide: parts.map(function (p) { return 'Dans ' + Modele.enumerer(p.noms) + ', ' + Modele.nommer(index, p.vers) + ' prendrait la place de ' + Modele.nommer(index, p.slug) + '.'; }).join(' '),
+      libelle: 'Oui, les changer aussi', libelleAnnuler: 'Non, seulement celle-ci',
+      surConfirmer: function () {
+        fermerVoile();
+        var repeindre = function () { if (!vues.saisie.hidden) rendreSaisie(); };
+        remplacerDansLesRoutines(refuses, remplacantDuRefus, false, ailleurs).geste.ecriture
+          .catch(function (e) { console.warn('Autres séances non écrites :', texteErreur(e)); }).then(repeindre);
+      },
+      surAnnuler: fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'));
   }
 
   // La voix du coach sous les exercices de l'éditeur : une phrase, effacée à l'ouverture d'une routine.
@@ -21998,6 +22047,7 @@
       await adopterLaRoutineEcrite(r.routine);
       var refus = Profil.preparerChamps(profil, champsDesRefus(b.refus, b.exercices.map(function (e) { return e.exercise_slug; })), new Date());
       if (Object.keys(refus).length) poserProfil(refus).catch(function () {});
+      var refuses = (b.refus || []).filter(function (s) { return b.exercices.every(function (e) { return e.exercise_slug !== s; }); });
       // ⚠️ LE BROUILLON EST CONSOMMÉ, PAS LAISSÉ DERRIÈRE. Il n'existait que
       // pour protéger du départ accidentel ; la routine est en base, donc il
       // n'a plus rien à protéger — et un bandeau qui proposerait de « reprendre »
@@ -22006,6 +22056,7 @@
       await chargerRoutines();
       allerA(Routeur.SAISIE, {}, true);
       rendreSaisie();
+      proposerLeRefusAilleurs(refuses, r.routine.id);
     } finally {
       enregistrementEnCours = false;
       bouton.disabled = false; bouton.textContent = 'Enregistrer';

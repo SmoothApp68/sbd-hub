@@ -1,6 +1,6 @@
-Complète : MOTEUR-PROGRESSION-V2.md (§9.27, ta semaine et tes équilibres)
-
 # La séance qu'on ne fait jamais
+
+Complète : MOTEUR-PROGRESSION-V2.md (§9.27, ta semaine et tes équilibres)
 
 Validé par Aurélien le 27/12/2026 (maquette et carte de décision). Recherche : coachs et études, dossier `metier-coach/bloc33` du projet.
 

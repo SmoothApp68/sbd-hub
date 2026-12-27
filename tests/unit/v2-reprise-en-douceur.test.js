@@ -370,7 +370,7 @@ describe('l’écran', () => {
   // La carte de l'accueil, sa réponse et « Annuler », sur le vrai code de l'app ; `ecrits` : ce qui part par la file du profil.
   function accueil(o) {
     const noeud = document.createElement('div'), ecrits = [];
-    const ctx = { Accueil: require('../../v2/js/accueil.js'), Profil, Moteur: M, Modele: window.THModele, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => o.equilibre || null }, Date,
+    const ctx = { Accueil: require('../../v2/js/accueil.js'), FilmAttendu: { anneeAttendue: () => null }, Profil, Moteur: M, Modele: window.THModele, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => o.equilibre || null }, Date,
       seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, accueilPret: () => true, placeEnMemoire: () => null, garderLaPlace() {}, niveauDeLAccueil: () => null, bilanDeLAccueil: () => null, faitEquilibre: o.fait || null, garde: { active: false },
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' },
       // Ce que le coach dosera (`chargesADoser`, jouée plus bas sur le vrai code) : ici, la réponse seule.

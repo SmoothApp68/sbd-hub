@@ -203,6 +203,51 @@ describe('5. l’écart entre les deux listes est détecté, pas silencieux', ()
   });
 });
 
+// 27/12/2026 — LA TROISIÈME MOITIÉ DE L'ÉCART : lue, écrite, mais PERDUE entre les deux. La légende était dans la liste lue et dans la liste
+// écrite ; `reprendre` ne la recopiait pas, et corriger une rep l'effaçait en base. La ligne pleine ci-dessous porte une valeur dans CHAQUE
+// colonne déclarée : une colonne neuve oubliée par `reprendre` (ou absente de cette ligne) fait échouer le test.
+describe('5 bis. rouvrir puis enregistrer rend chaque colonne', () => {
+  const PLEINE = {
+    id: 'sess-pleine', user_id: 'u-1', debut: '2026-09-01T17:00:00.000Z', fin: '2026-09-01T18:00:00.000Z',
+    titre: 'Haut A', note: 'Privé', salle: 'Ma salle', legende: 'Belle séance', routine_id: 'r-1',
+    source: 'hevy', source_ref: 'hevy:1', statut: 'terminee',
+    gestes: [{ geste: 'ajout_serie', slug: 'squat', n: 1 }], prevu: [{ slug: 'squat', n: 1 }]
+  };
+  const SERIE_PLEINE = {
+    id: 'l1', session_id: 'sess-pleine', user_id: 'u-1', exercise_slug: 'squat', type_serie: 'travail',
+    charge_kg: 100, reps: 5, duree_s: 30, distance_m: 400, rpe: 8, ressenti: 'reste_2', note: 'Une note', groupe_superset: 1,
+    validee_a: '2026-09-01T17:10:00.000Z', rang: 1, repos_s: 120, source: 'app',
+    occurrence: '11111111-1111-4111-8111-111111111111', sans_coach: true,
+    denivele_m: 12, etages: 3, pente_pct: 2.5, elastique: 'Rouge', hors_calcul: true, serie_de_mesure: true
+  };
+  const vide = (v) => v === undefined || v === null || v === false || (Array.isArray(v) && !v.length);
+
+  test('la séance : aucune colonne perdue', () => {
+    const relue = Seance.ligneSession(Seance.reprendre(PLEINE, []));
+    Seance.COLONNES_SESSION.forEach((c) => {
+      expect([c, vide(PLEINE[c])]).toEqual([c, false]);
+      expect([c, relue[c]]).toEqual([c, PLEINE[c]]);
+    });
+  });
+
+  test('la légende d’une séance refaite ne revient pas : c’est une autre séance', () => {
+    const neuve = Seance.refaire({ id: 's2', userId: 'u-1', titre: PLEINE.titre, blocs: [], idSerie: uuid });
+    expect(Seance.ligneSession(neuve).legende).toBeNull();
+  });
+
+  test('la série : aucune colonne perdue', () => {
+    const ligne = Object.assign({}, SERIE_PLEINE);
+    // Un superset à un seul exercice se dissout : il en faut deux pour lire son numéro.
+    const autre = Object.assign({}, ligne, { id: 'l2', exercise_slug: 'dc', rang: 2, occurrence: '22222222-2222-4222-8222-222222222222' });
+    const relue = Seance.lignes(Seance.reprendre(PLEINE, Modele.construireBlocs([ligne, autre], CATALOGUE))).filter((l) => l.id === 'l1')[0];
+    // `douleur` n'est plus lue, exprès (« J'ai mal » retiré, 12/2026).
+    Seance.COLONNES_SET.filter((c) => c !== 'douleur').forEach((c) => {
+      expect([c, vide(ligne[c])]).toEqual([c, false]);
+      expect([c, relue[c]]).toEqual([c, ligne[c]]);
+    });
+  });
+});
+
 describe('6. trois séries créées avec une chaîne', () => {
   const routine = { id: 'r', nom: 'R', exercices: [
     { id: 're', exercise_slug: 'squat', series: progTravail(3, 5),

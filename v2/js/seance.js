@@ -358,6 +358,8 @@
               note: commune === null ? texteOuNul(ligne.note) : null,
               validee_a: ligne.validee_a || null,
               repos_s: ligne.repos_s === undefined ? null : ligne.repos_s,
+              // 132 — le nom de l'élastique : « Modifier » ne le perd pas (27/12/2026).
+              elastique: ligne.elastique === undefined ? null : ligne.elastique,
               // 185 (v2_116) — « Non, ne compte pas » relu de la base : rouvrir une séance ne le perd pas.
               hors_calcul: ligne.hors_calcul === true,
               // 21/11/2026 (I253) — la marque de la série de mesure relue de la base : « Modifier » ne la perd pas. (`refaire` passe par `vider` :
@@ -390,6 +392,8 @@
       routine_id: session.routine_id || null,
       salle: session.salle || null,
       note: session.note || null,
+      // Toute colonne écrite par `ligneSession` se recopie ici : une correction renvoie la ligne entière, une absente l'effacerait en base.
+      legende: session.legende || null,
       statut: session.statut || TERMINEE,
       gestes: gestesPropres(session.gestes),
       prevu: Array.isArray(session.prevu) ? session.prevu : null,

@@ -3754,8 +3754,8 @@
         recueMemo = consigneDeLaSeance(bruteR, iR, avant, oR, true);
         var brute = recueMemo;
         afficheeMemo = function () {
-          var V = seriesAFondDeLaDerniere(bruteR.slice(0, iR), L.debut);
-          return V === null ? brute : plafonnerAFond(brute, enPrudent(function () { return consigneDeLaSeance(bruteR, iR, avant, oR, true); }), V);
+          var V = seriesAFondDeLaDerniere(bruteR.slice(0, iR), L.debut), garde = V === null ? null : gardeAFond(bruteR.slice(0, iR), L.debut, oR);
+          return V === null || garde.sans ? brute : plafonnerAFond(brute, enPrudent(function () { return consigneDeLaSeance(bruteR, iR, avant, oR, true); }), V, garde);
         };
         // Une `zero_rep` reçue reste telle quelle ici : `estApresZero` exclut la capacité (I252) ; seule la règle de bord la rejoue sur les neutres.
       } finally { prudent = p0; }
@@ -15280,13 +15280,29 @@
     return aFond ? V : null;
   }
 
+  // 27/12/2026 — CE QUE LA NOTE « À FOND » RETIENT ENCORE (delta `2026-12-27-a-fond-une-seance.md`). Rend `{ sans }` quand elle ne retient rien, sinon `{ sans: false, levee(charge) }`.
+  //   · débutant : rien. Il se croit à fond avec 4 ou 5 reps en réserve (Steele 2017) ; ses reps FAITES décident, comme pour toutes les gardes de l'effort visé (180) ;
+  //   · 65 ans et plus, « Me ménager », et la population protégée hors débutant : la garde reste, ils visent 2 en réserve ;
+  //   · les autres : une séance. Déjà à fond à cette charge la fois d'avant : la rep de plus revient.
+  function gardeAFond(seances, avant, o) {
+    var debutant = debutantEnCours || o.debutant === true, reste = plus65DuCalcul(o) || o.reglage === 'prudent';
+    if (debutant && !reste) return { sans: true };
+    var ant = reste || protegeeEnCours || o.protegee === true ? [] : anterieures((seances || []).map(vueDeSeance), avant).filter(function (se) { return Modele().vote(se, 'palier'); });
+    var dAvant = ant.length > 1 ? ant[ant.length - 2].votantes : [];
+    return { sans: false, levee: function (charge) {
+      return dAvant.some(function (s) { return Palier().cranDeSerie(s) === 'max' && memeCharge(nombre(s.charge_kg), charge); });
+    } };
+  }
+
   // §17.4 (74) — LES QUATRE PLAFONDS, dans l'ordre du MOTEUR §17.4. `faite` :
   // la consigne sur les reps faites ; `prudente` : celle du calcul prudent ;
   // `V` : les séries de travail de la dernière séance (au moins une à fond).
   // Le NIVEAU et le PALIER restent ceux des reps faites, toujours. Quand l'état
   // revient au calcul prudent, son fondement vient avec : c'est lui qui porte
   // de quoi dire « sans marge » (68B), et la phrase suit l'état.
-  function plafonnerAFond(faite, prudente, V) {
+  // 27/12/2026 — LA GARDE « À FOND » NE DURE QU'UNE SÉANCE, partout dans la zone (`gardeAFond`, la règle 169 du haut de la zone) : `garde.levee(charge)` dit qu'une série à fond, à cette
+  // charge, avait déjà retenu la rep de plus la fois d'avant.
+  function plafonnerAFond(faite, prudente, V, garde) {
     if (!faite || !prudente || faite.etat === 'silence') return faite;
     var r = {};
     Object.keys(faite).forEach(function (k) { r[k] = faite[k]; });
@@ -15348,7 +15364,7 @@
     function borner(l) {
       if (!l) return l;
       var c = nombre(l.charge);
-      if (poidsDuCorps || !aFondA(c)) return l;
+      if (poidsDuCorps || !aFondA(c) || garde.levee(c)) return l;
       var m = plusDeReps(c);
       if (m === null || m < 1 || nombre(l.vise) === null || nombre(l.vise) <= m) return l;   // R76-1 : une charge faite à 0 rep ne borne pas la visée à zéro
       var b = {};
@@ -15435,9 +15451,10 @@
   function consigneApresAFond(seances, avant, options) {
     var consigne = consignePour(seances, avant, options);
     var V = seriesAFondDeLaDerniere(seances, avant);
-    if (V === null) return consigne;
+    var garde = V === null ? null : gardeAFond(seances, avant, options || {});
+    if (V === null || garde.sans) return consigne;
     var prudente = enPrudent(function () { return consignePour(seances, avant, options); });
-    var plafonnee = plafonnerAFond(consigne, prudente, V);
+    var plafonnee = plafonnerAFond(consigne, prudente, V, garde);
     // 174 (3/3) — le compte long de la règle de bord (`_bord`, non énumérable) suit la consigne plafonnée : une série à fond
     // (0 en réserve) ne le fait ni naître ni disparaître.
     if (plafonnee && plafonnee !== consigne && consigne) {

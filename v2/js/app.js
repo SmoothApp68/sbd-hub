@@ -3098,8 +3098,10 @@
   // qui vient. La phrase ne dit ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis).
   // 23/12/2026 (delta « la reprise dès quatre semaines ») — les MOTS viennent du moteur (`Moteur.invitationDeReprise` : la suite dite est celle de CETTE coupure), la reco de
   // `THReco` ; la carte ne se pose qu'à qui le coach dosera au moins une charge (`chargesADoser`). Rend `{ mots, coupure }`, ou `null`.
-  function repriseDuJour() {
-    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu || etatRoutines.code !== 'ok') return null;
+  // 27/12/2026 — `auDepart` : au moment de démarrer, on lit ce que le téléphone sait (`apresLaReprise` a déjà attendu le serveur ; à la salle, il n'y a parfois pas de réseau).
+  function lectureDeLaReprise() { return niveauSeancesCompletes && niveauProfilLu && etatRoutines.code === 'ok'; }
+  function repriseDuJour(auDepart) {
+    if (seance || !profil || !(auDepart === true || lectureDeLaReprise())) return null;
     var coupure = Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date());
     if (!Profil.repriseAProposer(profil, coupure)) return null;
     var doses = chargesADoser(coupure);
@@ -3138,8 +3140,8 @@
   }
   // 23/12/2026 (second lot de la reprise) — LA CARTE DES FIGURES, après celle des charges (`Profil.figuresAProposer`) : les figures du programme que la personne a déjà
   // tenues (`faits.figuresAReprendre`), les mots du moteur (`Moteur.invitationDeFigures`). La réponse garde les figures que la carte nommait.
-  function figuresDuJour() {
-    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu || etatRoutines.code !== 'ok') return null;
+  function figuresDuJour(auDepart) {
+    if (seance || !profil || !(auDepart === true || lectureDeLaReprise())) return null;
     var coupure = Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date());
     if (!coupure) return null;
     var slugs = [];
@@ -3233,16 +3235,16 @@
   // 26/12/2026 — ce que chaque carte de la place a à dire (sa vue et ses gestes), ou `null`. L'ORDRE N'EST PAS ICI : `THAccueil.CARTES` le tient, et lui seul.
   function cartesDeLAccueil() {
     return {
-      reprise: function () {
-        var reprise = repriseDuJour();
+      reprise: function (auDepart) {
+        var reprise = repriseDuJour(auDepart);
         return reprise && {
           accueil: accueilDeLaReprise(reprise),
           surProposition: function () { repondreALaReprise(reprise, true); },
           surPlusTard: function () { repondreALaReprise(reprise, false); }
         };
       },
-      figures: function () {
-        var figuresJ = figuresDuJour();
+      figures: function (auDepart) {
+        var figuresJ = figuresDuJour(auDepart);
         return figuresJ && {
           accueil: accueilDesFigures(figuresJ),
           surProposition: function (carte, p) { repondreAuxFigures(figuresJ, String(p.type).slice('figure:'.length)); },
@@ -8453,7 +8455,7 @@
   // ne change jamais (ECRAN-SAISIE §6.3).
   // 84 — commencer passe d'abord par la question de l'autre appareil.
   function demarrerSeance(routine, raccourci, gestes) {
-    return avantDeCommencer(function () { return creerSeance(routine, raccourci, gestes); });
+    return avantDeCommencer(function () { return apresLaReprise(function () { return creerSeance(routine, raccourci, gestes); }); });
   }
   // 24/12/2026 — « SÉANCE LIBRE » (delta 2026-12-24-seance-libre.md) : toutes ses portes ouvrent CETTE page. Elle demande ce que la personne veut du coach avant de
   // démarrer. « Juste un carnet » : le coach se tait déjà, la page ne demanderait rien, le catalogue s'ouvre.
@@ -8797,9 +8799,11 @@
   }
   // Une séance sans routine, et le catalogue tout de suite : il n'y a rien d'autre à y faire. Une question posée au départ (une autre séance ouverte) passe avant.
   function demarrerSeanceLibre(gestes) {
-    return avantDeCommencer(async function () {
-      await creerSeance(null, null, gestes);
-      if (seance && !seance.exercices.length && !voileOuvert) ouvrirCatalogue();
+    return avantDeCommencer(function () {
+      return apresLaReprise(async function () {
+        await creerSeance(null, null, gestes);
+        if (seance && !seance.exercices.length && !voileOuvert) ouvrirCatalogue();
+      });
     });
   }
   // « Remettre le coach » : il revient sur les exercices pas encore commencés, avec les mêmes gestes qu'au départ d'une séance (la semaine allégée, une série de plus…),
@@ -9304,6 +9308,28 @@
     var partir = function () { return demanderLaMain() || seanceEnCoursBloque() ? undefined : commencer(); };
     if (demanderLaMain()) return Promise.resolve();   // avant de lire le serveur : la réponse ne dépend pas de lui
     return unSeulDepart(function () { return demanderPuisCommencer(partir); });
+  }
+  // 27/12/2026 (delta « la question de la reprise avant la séance ») — « ON REPART EN DOUCEUR ? » RESTÉE SANS RÉPONSE. Posée sur le seul accueil, elle se manquait : la séance
+  // démarrait aux charges d'avant l'arrêt, comme après un « Non » que personne n'avait dit. Elle décide des charges de CETTE séance, donc elle se pose avant elle : la MÊME carte
+  // (`cartesDeLAccueil`), dans une feuille, les charges puis les figures. Répondre démarre ; fermer ne démarre rien. Tout se relit après la réponse (`avantDeCommencer`).
+  // « Démarrer » touché dès l'ouverture : la lecture du serveur a `DELAI_AVANT_COMMENCER` pour finir, et seulement s'il y a peut-être une question.
+  async function apresLaReprise(creer) {
+    var cartes = cartesDeLAccueil(), question = function () { return cartes.reprise(true) || cartes.figures(true); };
+    var vue = question(), fin = Date.now() + DELAI_AVANT_COMMENCER;
+    if (vue && !horsLigne() && !lectureDeLaReprise()) {
+      while (!lectureDeLaReprise() && Date.now() < fin) await new Promise(function (f) { setTimeout(f, 50); });
+      vue = question();
+    }
+    if (!vue) return creer();
+    var puis = function (repondre) {
+      return function (carte, p) {
+        fermerVoile();
+        repondre(carte, p);
+        return avantDeCommencer(function () { return apresLaReprise(creer); });
+      };
+    };
+    Rendu.rendreCoachDeLAccueil($('feuille-contenu'), { feuille: true, accueil: vue.accueil, surProposition: puis(vue.surProposition), surPlusTard: puis(vue.surPlusTard) });
+    ouvrirVoile($('feuille-seance'));
   }
   async function demanderPuisCommencer(commencer) {
     if (!sessionActive || horsLigne()) return commencer();
@@ -25455,7 +25481,7 @@
   async function refaireSeance(ligne, blocs) {
     if (seanceEnCoursBloque()) return;
     // 84 — commencer passe d'abord par la question de l'autre appareil.
-    return avantDeCommencer(function () { return creerRefaite(ligne, blocs); });
+    return avantDeCommencer(function () { return apresLaReprise(function () { return creerRefaite(ligne, blocs); }); });
   }
   async function creerRefaite(ligne, blocs) {
     seance = Seance.refaire({

@@ -2792,7 +2792,8 @@
     cible.hidden = false;
     var c = a.carte;
     // Une réponse mise en avant : deux textes. Plusieurs réponses de même poids gardent leur contour, pour se lire comme un choix.
-    var auChoix = c.egales === true || (c.propositions || []).length > 1;
+    // `v.feuille` : la même carte posée dans une feuille (la reprise, au départ d'une séance) ; ses réponses y ont leur contour, comme les boutons d'une feuille.
+    var auChoix = v.feuille === true || c.egales === true || (c.propositions || []).length > 1;
     var carte = el('div', 'coach-accueil' + (auChoix ? ' au-choix' : ''));
     carte.setAttribute('data-equilibre', c.cle);
     var tete = el('div', 'coach-tete');

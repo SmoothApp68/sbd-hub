@@ -203,7 +203,7 @@ describe('les cas du contradicteur à froid : le verbe lit la LIGNE finale', () 
     expect(M.verbeDeLaConsigne(c.consigne).verbe).toBe('neutre');
   });
   test('G — population protégée : « Tu restes à », jamais « sans marge » ni « il ne t’en restait aucune »', () => {
-    const c = consigneDe([g(SIX[0], S_(70, [9, 9, 9])), g(SIX[1], S_(70, [9, 9, 9], [null, null, 'reste_0']))], { protegee: true, debutant: true });
+    const c = consigneDe([g(SIX[0], S_(70, [9, 9, 9])), g(SIX[1], S_(70, [9, 9, 9], [null, null, 'reste_0']))], { protegee: true });   // 27/12/2026 : protégé sans être débutant (le débutant n'a plus la garde « à fond », `v2-a-fond-une-seance`)
     // Écart A (25/11/2026) : la consigne reçue demandait 10 ; la visée 9 est SOUS la cible d'avant, la phrase le dit (avant : « Tu restes à », faux).
     expect(M.verbeDeLaConsigne(c.consigne)).toMatchObject({ verbe: 'borne', cause: false });
     expect(A(c)).toBe('Mardi : 70 kg × 9, 9, 9. Ta cible passe à 70 kg × 9.');

@@ -504,7 +504,7 @@ describe('51-1 ter — la séance raccourcie : la semaine allégée et la série
       testDesCartes: () => null, jourDuJour: () => '2026-12-23',
       Routeur: { SAISIE: 'saisie' },
       // 84 — la question de l'autre appareil : aucune séance ailleurs, on commence.
-      avantDeCommencer: (commencer) => commencer()
+      avantDeCommencer: (commencer) => commencer(), apresLaReprise: (creer) => creer()
     };
     vm.createContext(ctx);
     ctx.chauffesPrevuesDeLaRoutine = () => []; ctx.seriesGardeesAuRetour = () => [];
@@ -547,7 +547,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
       appliquerAllegee: async () => {}, poserLaRepriseDesFigures: async () => {}, appliquerSerieDeMoins: async () => {}, ecrireReplis: async () => {}, appliquerSerieDePlus: async () => {},
       appliquerDegressive: async () => {}, appliquerChauffesAuto: async () => {}, poserLesGestesDuCoach: async () => {}, reprendreLaVeilleDuJour: async () => {},
       apresCreationPourLeGroupe: async () => {}, ouvrirLaFicheDeSecurite: () => {}, fermerLAnnonceDeNiveau: () => {}, testDesCartes: () => null, jourDuJour: () => '2026-12-23', Routeur: { SAISIE: 'saisie' },
-      avantDeCommencer: (commencer) => commencer(),
+      avantDeCommencer: (commencer) => commencer(), apresLaReprise: (creer) => creer(),
       avecLesAjoutsDeLaSemaine: (r) => (r && r.id === 'r-1' ? servie() : { routine: r, mentions: [] }),
       demarre: null
     };

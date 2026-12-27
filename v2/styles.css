@@ -3923,6 +3923,7 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .coach-lien{background:none;border:0;color:var(--texte-2);font-size:13px;font-weight:600;padding:0 2px;min-height:44px;margin:-10px 0}
 .coach-fait{font-size:15px;line-height:1.4;margin-top:4px}
 .coach-detail .pc-note{margin:6px 0 0}
+#feuille-contenu>.coach-accueil{border-left:0;padding:0}
 .coach-accueil .eq-actions{gap:6px;margin-top:8px}
 .coach-accueil .eq-actions .discret{font-size:13px;padding:6px 9px}
 /* Une réponse et « Plus tard » : deux textes. Plusieurs réponses de même poids (`au-choix`) gardent leur contour. */

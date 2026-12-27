@@ -164,7 +164,7 @@ describe('« Je tente mon max »', () => {
     let se = faire(viser(depart(SDT), 172.5), 1, 2);
     se = faire(poser(se, 'test'), 0, null);
     const x = lire(se), t = x.semaineDeTest;
-    expect(x.reaction).toBeFalsy();   // un max raté ne demande rien : ni réaction, ni question
+    expect(x.reaction).toMatchObject({ attente: null, message: null, plan: [] });   // un max raté ne demande rien : ni réaction, ni question
     expect(etat(t).titre).toMatch(/^Pas encore /);
     expect(etat(t).detail).toMatch(/^Ton dernier essai réussi : /);
     expect(t.ajout).toBeNull();

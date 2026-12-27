@@ -32421,6 +32421,25 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.locator('.menu-un-a-la-fois').click();
     await attendreQue(() => ecran236().then((e) => e.ouverts.length === 2), 15000, 'toutRT236');
     ok('[RT236] « Tout afficher » : tout est ouvert, et le choix est gardé', (await ecran236()).replies.length === 0 && (await page.evaluate(() => localStorage.getItem('th-v2-un-exercice-a-la-fois'))) === '0', nb236(await ecran236()));
+    await abandonner();
+    // R205-1 — le DERNIER exercice, sans question d'effort : tout s'est replié à la validation, « Je l'inscris ? » rouvre quand même son exercice.
+    ROUTINES[ROUTINES.length - 1].routine_exercises = [deux236('rt236-marteau', 0), deux236('rt236-curl', 1)];
+    await page.evaluate(() => localStorage.setItem('th-v2-un-exercice-a-la-fois', '1'));
+    await aller('/saisie');
+    await page.evaluate(() => { window.THReserve.questionsDeReserve = () => []; });
+    await demarrerRoutine('Deux RT236');
+    await attendreQue(() => ecran236().then((e) => e.replies.length === 1), 15000, 'recordRT236');
+    await saisirSerie(0, 20, 13);
+    await page.locator('#repos button', { hasText: /Sans réponse/ }).click();   // une première fois : le calage pose sa question
+    await attendreQue(() => ecran236().then((e) => e.ouverts[0] === '1'), 15000, 'dernierRT236');
+    await saisirSerie(0, 30, 13);
+    const record236 = page.locator('#blocs-seance .question-saisie.record');
+    await attendreQue(() => record236.count().then((n) => n === 1), 15000, 'questionRecordRT236');
+    ok('[RT236] dernier exercice, record de plus de 20 % : la question se voit, son exercice est rouvert',
+      (await record236.isVisible()) && /inscris/.test(await record236.innerText()) && nb236((await ecran236()).ouverts) === nb236(['1']), nb236(await ecran236()));
+    await record236.locator('button').last().click();
+    await attendreQue(() => ecran236().then((e) => e.ouverts.length === 0), 15000, 'finRT236');
+    ok('[RT236] répondue : tout est replié', nb236((await ecran236()).replies) === nb236(['0 fini', '1 fini']), nb236(await ecran236()));
     await page.evaluate(() => localStorage.removeItem('th-v2-un-exercice-a-la-fois'));
     await abandonner();
     ok('[RT236] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',

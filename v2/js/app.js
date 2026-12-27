@@ -11413,8 +11413,8 @@
     var cle = cleDeQuestion(iExo, iSerie);
     if (!cle) return;
     if (questionsDeSaisie.seance !== seance.id) questionsDeSaisie = { seance: seance.id, liste: {} };
-    // La question du record arrive après la validation : le suivant s'est déjà ouvert, on revient à l'exercice qu'elle concerne.
-    if (mode === 'record' && ouvertEnSeance) ouvertEnSeance.etat = { iExo: iExo, slug: seance.exercices[iExo].exercise_slug, fini: false };
+    // La question du record arrive après la validation : le suivant s'est déjà ouvert (ou tout s'est replié, après le dernier), on revient à l'exercice qu'elle concerne.
+    if (mode === 'record') ouvertEnSeance = { seance: seance.id, etat: { iExo: iExo, slug: seance.exercices[iExo].exercise_slug, fini: false } };
     questionsDeSaisie.liste[cle] = { mode: mode, q: q, champ: q.champ || CHAMP_DE_LA_QUESTION[q.genre] || null };
   }
   // Les questions des corrections retenues, celles que le brouillon garde (un refus ne vaut que sous le texte refusé : il ne se garde pas).

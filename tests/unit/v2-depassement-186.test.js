@@ -36,7 +36,7 @@ const VOLUME = [[40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]], [40,
 // À 40 kg, deux crans de 2,5 kg font +12,5 % : au-dessus du plafond de 10 % (pour tous). Les tests de deux crans partent de 60 kg (62,5 = +4,2 %, 65 = +8,3 %).
 const VOLUME60 = VOLUME.map(([, r]) => [60, r]);
 const ligne = (c) => c.consigne.ligne.charge;
-const haut = (c) => (c.consigne.haut ? c.consigne.haut.charge : null);
+const haut = (c) => { const e = M.ligneQuiEssaie(c.consigne); return e ? e.charge : null; };   // 27/12/2026 : à toutes les séries, ou à la dernière pour un gros cran
 
 describe('186 — le plafond des reps de l\'habitude', () => {
   const SERIES = VOLUME.concat([[40, 15], [40, 15], [40, 15], [40, 15], [40, 15]]);

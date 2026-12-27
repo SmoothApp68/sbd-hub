@@ -43,8 +43,8 @@ describe('la série de test en dernière position', () => {
   });
   test('à la charge du palier, au-dessus de la visée et à fond (100 × 7 pour 5 en gardant 2) : la capacité tenue, le test, aucune garde', () => {
     const k = consigne(b(100, 7, 'reste_0', TEST));
-    expect(k.etat).toBe('test_propose');
-    expect(k.haut.charge).toBe(102.5);
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
+    expect(M.ligneQuiEssaie(k).charge).toBe(102.5);
     expect(k.fondement.effortVise && k.fondement.effortVise.effet).not.toBe('garde');
   });
 });

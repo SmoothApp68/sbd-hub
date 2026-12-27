@@ -129,12 +129,12 @@ describe('le plan d’une séance de décharge : I166 tient, et attrape la doubl
 });
 
 describe('une séance de retour faite en décharge ne referme pas la reprise', () => {
-  test('TÉMOIN — sans décharge, 8 semaines : 80, 90, puis 100 kg', () => {
-    expect(suite(56, 4)).toEqual([['-', 'reprise_longue', 80, 80, 8], ['-', 'reprise_longue', 90, 90, 8], ['-', 'reprise_courte', 100, 100, 8], ['-', 'test_propose', 100, 100, 8]]);
+  test('TÉMOIN — sans décharge, 8 semaines : 80, 90, 100 kg, puis la charge nouvelle', () => {
+    expect(suite(56, 4)).toEqual([['-', 'reprise_longue', 80, 80, 8], ['-', 'reprise_longue', 90, 90, 8], ['-', 'reprise_courte', 100, 100, 8], ['-', 'progression', 102.5, 102.5, 6]]);
   });
   test('DISCRIMINANT — la séance de retour en décharge : la suivante repart à 80 kg, pas à 100 kg ; puis 90, puis 100', () => {
     expect(suite(56, 5, { decharge: PREMIERE })).toEqual([['D', 'reprise_longue', 80, 80, 8], ['-', 'reprise_longue', 80, 80, 8],
-      ['-', 'reprise_longue', 90, 90, 8], ['-', 'reprise_courte', 100, 100, 8], ['-', 'test_propose', 100, 100, 8]]);
+      ['-', 'reprise_longue', 90, 90, 8], ['-', 'reprise_courte', 100, 100, 8], ['-', 'progression', 102.5, 102.5, 6]]);
   });
   test('toute la semaine de retour en décharge : la dose à chaque séance, jamais plus bas, et les marches commencent après', () => {
     expect(suite(56, 6, { decharge: SEMAINE }).map((l) => [l[0], l[2], l[3]])).toEqual([['D', 80, 80], ['D', 80, 80], ['D', 80, 80], ['-', 80, 80], ['-', 90, 90], ['-', 100, 100]]);

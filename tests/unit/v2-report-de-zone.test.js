@@ -151,7 +151,7 @@ describe('53-1 — le câblage : la correction à l’étiquette (Lourd → Mix)
 
   test('⚠️ DISCRIMINANT — sans changement de zone, rien ne change (la consigne d’avant 53-1)', () => {
     const r = consigne(LOURD, {});
-    expect([r.consigne.etat, r.consigne.zone, r.consigne.ligne]).toEqual(['test_propose', 'lourd', { charge: 100, vise: 5 }]);
+    expect([r.consigne.etat, r.consigne.zone, r.consigne.ligne]).toEqual(['progression', 'lourd', { charge: 102.5, vise: 3, approchee: true }]);   // 27/12/2026 : la charge nouvelle, à toutes les séries
   });
 
   test('⚠️ DISCRIMINANT — la zone choisie PENDANT la dernière séance est la sienne : pas de second report', () => {

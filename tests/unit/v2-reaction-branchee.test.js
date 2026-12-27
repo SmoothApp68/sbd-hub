@@ -32,11 +32,11 @@ const AVANT = jour('09-20');
 const OPTIONS = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser',
                   reglage: 'normal', edition: false };
 
-// Le couché : une montée régulière de 115 à 125, puis 125 × 5, 125 × 5, test 130 × 3.
+// Le couché : une montée régulière de 115 à 125, puis 125 × 4, 4, 4 (à 5, la charge nouvelle viendrait à toutes les séries).
 function couche() {
   return [
     { seance: { id: 'S5', debut: jour('09-13') },
-      series: [brute(100, 5, 'echauffement'), brute(125, 5), brute(125, 5), brute(130, 3)] },
+      series: [brute(100, 5, 'echauffement'), brute(125, 4), brute(125, 4), brute(125, 4)] },
     { seance: { id: 'S4', debut: jour('08-09') }, series: [brute(122.5, 5), brute(122.5, 5), brute(122.5, 5)] },
     { seance: { id: 'S3', debut: jour('08-02') }, series: [brute(120, 5), brute(120, 5), brute(120, 5)] },
     { seance: { id: 'S2', debut: jour('07-26') }, series: [brute(117.5, 5), brute(117.5, 5), brute(117.5, 5)] },

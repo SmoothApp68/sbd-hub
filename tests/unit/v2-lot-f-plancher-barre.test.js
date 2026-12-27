@@ -78,19 +78,19 @@ describe('la consigne (vrai moteur, 100 kg, zone Hypertrophie 9-12 (rejoué à +
     expect(k1.etat).toBe('progression');
     expect(k1.fondement.effortVise).toMatchObject({ effet: 'garde', visee: 2 });
     const k3 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_3_plus' }), Object.assign({ famille: SOULEVE }, franc));
-    expect(k3.haut.charge).toBe(105);
+    expect(M.ligneQuiEssaie(k3).charge).toBe(105);
     expect(k3.fondement.preuve).toBe('facile');
   });
   test('11 reps, R 2 : la barre ne change rien au squat (table 1) ; le soulevé (plancher 2) reste à un cran', () => {
     const g = histoire(100, 11, { reps: 11, ressenti: 'reste_3_plus' });
-    expect(consigne(g, franc).haut.charge).toBe(consigne(g, Object.assign({ famille: SQUAT }, franc)).haut.charge);
-    expect(consigne(g, Object.assign({ famille: SOULEVE }, franc)).haut.charge).toBeLessThanOrEqual(consigne(g, franc).haut.charge);
+    expect(M.ligneQuiEssaie(consigne(g, franc)).charge).toBe(M.ligneQuiEssaie(consigne(g, Object.assign({ famille: SQUAT }, franc))).charge);
+    expect(M.ligneQuiEssaie(consigne(g, Object.assign({ famille: SOULEVE }, franc))).charge).toBeLessThanOrEqual(M.ligneQuiEssaie(consigne(g, franc)).charge);
   });
   test('3. Normal, soulevé, 12 reps : R 1 garde (main : test) ; R 2 test, témoin inchangé', () => {
     const k1 = consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_1' }), { famille: SOULEVE });
     expect(k1.etat).toBe('progression');
     expect(k1.fondement.effortVise).toMatchObject({ effet: 'garde', visee: 2, viseeTable: 1 });
-    expect(consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_2' }), { famille: SOULEVE }).etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(consigne(histoire(100, 12, { reps: 12, ressenti: 'reste_2' }), { famille: SOULEVE }))).not.toBeNull();
   });
   test('4. témoin du périmètre : une machine (famille null) en Franc : visée 1', () => {
     const g = histoire(100, 12, { reps: 12, ressenti: 'reste_3_plus' });
@@ -111,7 +111,7 @@ describe('la consigne (vrai moteur, 100 kg, zone Hypertrophie 9-12 (rejoué à +
     expect(/ce que je visais/.test(p) && /Tu avais de la marge/.test(p)).toBe(false);
     const k2 = consigneDe(histoire(100, 11, { reps: 11, ressenti: 'reste_3_plus' }), Object.assign({ famille: SQUAT }, franc));
     const p2 = sp(JSON.stringify(M.pourquoiConsigne(k2.consigne, 'franc', AVANT)));
-    expect(p2).toMatch(/au-dessus du 1 visé\s*:\s*on teste/);
+    expect(p2).toMatch(/au-dessus du 1 visé\s*:\s*on (?:teste|passe à)/);
     expect(p2).not.toMatch(/les 1 visées/);
   });
   test('le report de zone lit l’affichée de la barre (plus léger, voulu)', () => {

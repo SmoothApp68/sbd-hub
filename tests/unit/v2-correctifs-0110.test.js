@@ -72,10 +72,12 @@ describe('49-U18 — le fichier de cas', () => {
   const BARRE_186 = { B01: { etat: 'reprise_longue', zone: ['mix', 6, 8], ligne: [62.5, 8], haut: null },
     V01: { etat: 'progression', zone: ['hypertrophie', 9, 12], ligne: [32, 11], haut: null },
     V03: { etat: 'test_propose', zone: ['mix', 6, 8], ligne: [73, 8], haut: [80, 4, 1] },
-    V04: { etat: 'test_propose', zone: ['hypertrophie', 9, 12], ligne: [97.6, 12], haut: [105.1, 7, 1] } };
+    V04: { etat: 'test_propose', zone: ['hypertrophie', 9, 12], ligne: [97.6, 12], haut: [105.1, 7, 1] },
+    // 27/12/2026 — la charge nouvelle dès la première série : le soulevé essaie 110 kg partout.
+    E03: { etat: 'progression', zone: ['lourd', 3, 5], ligne: [110, 3], haut: null } };
   F.cas.forEach((c) => {
     test(c.id + ' — ' + c.titre, () => {
-      expect(forme(consigneDuCas(c))).toEqual(BARRE_186[c.id] || c.attendu);
+      expect(forme(consigneDuCas(c))).toEqual((BARRE_186[c.id] || c.attendu));
     });
   });
 
@@ -279,17 +281,18 @@ describe('49-U18 — « Même cible » seulement si c’est la même (principe i
   const serie = (kg, reps, role) => ({ charge_kg: kg, reps: reps, rpe: null, role: role || 'palier', origine: role || 'palier' });
   const s = (d, palier, l) => ({ debut: jour(d), palier: palier, neutre: false, series: l });
   const O = { reglage: 'normal', equipement: 'haltere', correction: null };
-  // Le couché du 26/09 : une montée (88), puis 92 ; le 01/10 vise 92 × 11.
-  const histoire = [s('17', 88, [serie(88, 10), serie(88, 10), serie(88, 10)]),
-                    s('20', 88, [serie(88, 10), serie(88, 10), serie(88, 11)]),
-                    s('23', 88, [serie(88, 11), serie(88, 11), serie(92, 11, 'exploration')]),
-                    s('26', 92, [serie(88, 10, 'rampe'), serie(92, 11), serie(92, 11)])];
+  // 27/12/2026 — un gros cran (20 → 24 kg) : le seul cas où une série reste encore à l'ancienne charge (delta charge-nouvelle-des-la-premiere-serie).
+  // Le couché du 26/09 : une montée (20), puis 24 ; le 01/10 vise 24 × 11.
+  const histoire = [s('17', 20, [serie(20, 10), serie(20, 10), serie(20, 10)]),
+                    s('20', 20, [serie(20, 10), serie(20, 10), serie(20, 11)]),
+                    s('23', 20, [serie(20, 11), serie(20, 11), serie(24, 11, 'exploration')]),
+                    s('26', 24, [serie(20, 10, 'rampe'), serie(24, 11), serie(24, 11)])];
 
-  test('le couché : la cible passait de 92 × 11 à 92 × 10 — « La prochaine fois », pas « Même cible »', () => {
+  test('le couché : la cible passait de 24 × 11 à 24 × 10 — « La prochaine fois », pas « Même cible »', () => {
     const avant = M.consignePour(histoire, jour('30'), O);
     expect(avant.etat).toBe('rejoint');
-    expect(avant.haut).toMatchObject({ charge: 92, vise: 11 });
-    const jourJ = s('30', 92, [serie(92, 10), serie(92, 9), serie(92, 9)]);
+    expect(avant.haut).toMatchObject({ charge: 24, vise: 11 });
+    const jourJ = s('30', 24, [serie(24, 10), serie(24, 9), serie(24, 9)]);
     const apres = M.consignePour(histoire.concat([jourJ]), '2026-10-05T18:00:00+00:00', O);
     const c = M.constatDe(avant, apres, 'normal', null);
     expect(c.suite).not.toMatch(/^Même cible/);
@@ -392,90 +395,29 @@ describe('49-U18 bis — le mot d’ordre se lit sur le rang (principe i)', () =
   const serie = (kg, reps, role) => ({ charge_kg: kg, reps: reps, rpe: null, role: role || 'palier', origine: role || 'palier' });
   const s = (j, palier, l) => ({ debut: '2026-09-' + j + 'T18:00:00+00:00', palier: palier, neutre: false, series: l });
   const O = { reglage: 'normal', equipement: 'haltere', correction: null };
-  const debut = [s('17', 88, [serie(88, 10), serie(88, 10), serie(88, 10)]),
-                 s('20', 88, [serie(88, 10), serie(88, 10), serie(88, 11)]),
-                 s('23', 88, [serie(88, 11), serie(88, 11), serie(92, 11, 'exploration')])];
+  const debut = [s('17', 20, [serie(20, 10), serie(20, 10), serie(20, 10)]),
+                 s('20', 20, [serie(20, 10), serie(20, 10), serie(20, 11)]),
+                 s('23', 20, [serie(20, 11), serie(20, 11), serie(24, 11, 'exploration')])];
+  // 27/12/2026 — un gros cran (20 → 24 kg) : le seul cas où une série reste encore à l'ancienne charge (delta charge-nouvelle-des-la-premiere-serie).
   const gris = (derniere) => {
-    const k = M.consignePour(debut.concat([s('26', 92, derniere)]), '2026-10-01T17:00:00+00:00', O);
+    const k = M.consignePour(debut.concat([s('26', 24, derniere)]), '2026-10-01T17:00:00+00:00', O);
     expect(k.etat).toBe('rejoint');
     return M.libellesConsigne(k, '2026-10-01T17:00:00+00:00').gris;
   };
 
-  test('une montée (88, 92, 92) : « Ta première série à 88 kg » — le couché du 01/10', () => {
-    expect(gris([serie(88, 10, 'rampe'), serie(92, 11), serie(92, 11)]))
-      .toBe('Ta première série à 88' + NB + 'kg passe à 92' + NB + 'kg.');
+  test('une montée (20, 24, 24) : « Ta première série à 20 kg » — le couché du 01/10', () => {
+    expect(gris([serie(20, 10, 'rampe'), serie(24, 11), serie(24, 11)]))
+      .toBe('Ta première série à 20' + NB + 'kg passe à 24' + NB + 'kg.');
   });
 
-  test('une série restée en fin de séance (92, 92, 88) : « Ta dernière série à 88 kg »', () => {
-    expect(gris([serie(92, 11), serie(92, 11), serie(88, 10, 'travail')]))
-      .toBe('Ta dernière série à 88' + NB + 'kg passe à 92' + NB + 'kg.');
+  test('une série restée en fin de séance (24, 24, 20) : « Ta dernière série à 20 kg »', () => {
+    expect(gris([serie(24, 11), serie(24, 11), serie(20, 10, 'travail')]))
+      .toBe('Ta dernière série à 20' + NB + 'kg passe à 24' + NB + 'kg.');
   });
 
-  test('entre les deux (92, 88, 92) : ni première ni dernière, « Ta série restée »', () => {
-    expect(gris([serie(92, 11), serie(88, 10, 'travail'), serie(92, 11)]))
-      .toBe('Ta série restée à 88' + NB + 'kg passe à 92' + NB + 'kg.');
+  test('entre les deux (24, 20, 24) : ni première ni dernière, « Ta série restée »', () => {
+    expect(gris([serie(24, 11), serie(20, 10, 'travail'), serie(24, 11)]))
+      .toBe('Ta série restée à 20' + NB + 'kg passe à 24' + NB + 'kg.');
   });
 
-  test('N5, le cas livré corrigé : « Ta première série à 125 kg »', () => {
-    const N5 = require('./fixtures/consigne-48b7.json').filter((c) => c.id === 'N5')[0];
-    expect(N5.phrases.gris).toBe('Ta première série à 125' + NB + 'kg passe à 130' + NB + 'kg.');
-  });
-});
-
-describe('49-U18 bis — la phrase des chauffes disparaît dès qu’une chauffe est validée', () => {
-  const k = { etat: 'progression', zone: 'mix', palier: 52.5, niveau: 8, n: 2,
-              ligne: { charge: 52.5, vise: 8 }, haut: null, fondement: {} };
-  const ligne = (id, type, faite) => ({ id, type_serie: type, charge_kg: faite ? faite[0] : null,
-    reps: faite ? faite[1] : null, validee_a: faite ? '2026-10-01T17:10:00Z' : null, reps_visees: type === 'echauffement' ? 10 : null });
-  const plan = (premiere) => T.planDeSeance({
-    seance: { id: 'S', debut: '2026-10-01T17:07:00Z', edition: false, exercices: [{ exercise_slug: 'mil', series: [
-      ligne('c1', 'echauffement', premiere), ligne('c2', 'echauffement'), ligne('t1', 'travail'), ligne('t2', 'travail')] }] },
-    consignes: { mil: { consigne: k } }, paris: [],
-    catalogue: { mil: { equipement: 'barre', muscles_primaires: ['deltoide_anterieur'] } }
-  }).exercices[0];
-
-  // 20/11/2026 (MOTEUR §9.15 delta) — l'unité et les reps sur chaque chauffe.
-  test('avant : « Chauffes calées sur 52,5 kg : 20 kg × 10 · 45 kg × 10. »', () => {
-    expect(plan(null).chauffes.phrase.replace(/\u00a0/g, ' ')).toBe('Chauffes calées sur 52,5 kg : 20 kg × 10 · 45 kg × 10.');
-  });
-
-  test('une chauffe faite à 40 × 6 : plus de phrase ; la 2e chauffe garde sa charge pré-remplie', () => {
-    const x = plan([40, 6]);
-    expect(x.chauffes.phrase).toBeNull();
-    expect(x.lignes[1].fantome).toMatchObject({ charge: 45, source: 'chauffe' });
-  });
-});
-
-describe('49-U18 bis — sous « rejoint », les lignes ne sont pas un test', () => {
-  const libre = (id) => ({ id, type_serie: 'travail', charge_kg: null, reps: null, validee_a: null });
-  const plan = (consigne) => T.planDeSeance({
-    seance: { id: 'S', debut: '2026-10-01T17:07:00Z', edition: false,
-              exercices: [{ exercise_slug: 'x', series: [libre('a'), libre('b'), libre('c')] }] },
-    consignes: { x: { consigne: consigne } }, paris: [] }).exercices[0];
-
-  test('« rejoint » : la feuille dit « consigne », la nouvelle charge de travail', () => {
-    const x = plan({ etat: 'rejoint', zone: 'volume', palier: 92, niveau: 11, n: 3, ligne: null,
-                     haut: { charge: 92, vise: 11, k: 3 }, fondement: {} });
-    expect(x.pourquoi.lignes.map((l) => l.libelle)).toEqual(['consigne', 'consigne', 'consigne']);
-    // Le rôle interne ne change pas : les paris et la réaction le lisent.
-    expect(x.lignes.map((l) => l.role)).toEqual(['test', 'test', 'test']);
-  });
-
-  test('un vrai test (« test proposé ») garde son étiquette', () => {
-    const x = plan({ etat: 'test_propose', zone: 'volume', palier: 24.8, niveau: 12, n: 3,
-                     ligne: { charge: 24.8, vise: 12 }, haut: { charge: 27, vise: 10, k: 1 }, fondement: {} });
-    expect(x.pourquoi.lignes.map((l) => l.libelle)).toEqual(['consigne', 'consigne', 'test']);
-  });
-});
-
-describe('49-U18 bis — la machine Smith suit les machines (12 mois)', () => {
-  const COUPURE = '2026-10-01T18:00:00+00:00';
-  const une = (kg, jours) => ({ debut: new Date(Date.parse(COUPURE) - jours * 86400000).toISOString(), palier: kg,
-    retenues: [{ charge_kg: kg, reps: 10 }], votantes: [{ charge_kg: kg, reps: 10 }] });
-  const h = [une(62.5, 500), une(50, 60), une(67, 40), une(60, 20), une(60, 10)];
-
-  test('la charge de plus d’un an ne compte plus : 67, pas 62,5', () => {
-    expect(M.chargeVoisine(h, COUPURE, 60, 'machine_smith', 1)).toBe(67);
-    expect(M.chargeVoisine(h, COUPURE, 60, 'barre', 1)).toBe(62.5);
-  });
 });

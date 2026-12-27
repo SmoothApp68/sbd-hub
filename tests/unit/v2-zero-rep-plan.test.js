@@ -47,14 +47,14 @@ const erreurs = (p, e) => T.verifierPlan(p, e).erreurs;
 const dedans = (liste, re) => liste.filter((m) => re.test(m));
 
 describe('le plan — après un zéro rep (zero_rep)', () => {
-  test('p1 — badge « plus léger », ligne 97,5 × 9 préremplie, aucune carte « Au max », aucun test, aucune erreur', () => {
+  test('p1 — badge « plus léger », la charge d’avant (100 × 8) préremplie, aucune carte « Au max », aucun test, aucune erreur', () => {
     const { p, e, x } = monPlan([BONNE, [102.5, 0]]);
     expect(x.consigne.etat).toBe('zero_rep');
     expect(x.cranDeMoins).toBe('plus léger');
     expect(x.propositionAuMax || null).toBeNull();
     const aPreremplir = (x.lignes || []).filter((l) => !l.validee && l.prerempli);
     expect(aPreremplir.length).toBeGreaterThan(0);
-    aPreremplir.forEach((l) => expect(l.prerempli.charge_kg).toBe(97.5));
+    aPreremplir.forEach((l) => expect([l.prerempli.charge_kg, l.prerempli.reps]).toEqual([100, 8]));
     expect((x.lignes || []).some((l) => l.role === 'test')).toBe(false);
     expect(erreurs(p, e)).toEqual([]);
   });
@@ -121,7 +121,7 @@ describe('les invariants I152 à I154 voient ce qu\'ils doivent voir (cas négat
   test('I153 : une ligne préremplie au-dessus de la charge dite', () => {
     const { p, e, x } = monPlan([BONNE, [102.5, 0]]);
     const l = (x.lignes || []).filter((q) => !q.validee && q.prerempli)[0];
-    l.prerempli = Object.assign({}, l.prerempli, { charge_kg: 100 });
+    l.prerempli = Object.assign({}, l.prerempli, { charge_kg: 102.5 });
     expect(dedans(erreurs(p, e), /I153.*préremplie/).length).toBeGreaterThan(0);
   });
   test('I153 : la première séance toute à zéro, une ligne préremplie à la charge échouée', () => {

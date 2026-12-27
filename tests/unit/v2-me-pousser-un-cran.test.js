@@ -18,7 +18,7 @@ const D = 'reste_3_plus', Z = 'reste_0';
 test('⚠️ DISCRIMINANT — deux séances de suite à fond : un seul cran, même avec une série « 3 et + » ou 15 reps au départ', () => {
   [['machine', 105], ['barre', 102.5]].forEach(([materiel, attendu]) => {
     [() => [serie(12), serie(12), serie(12, Z)], () => [serie(12, D), serie(12, D), serie(12, Z)], () => [serie(15), serie(13), serie(12, Z)]].forEach((s) => {
-      expect([materiel, consigne(passe().concat([s(), s()]), materiel, 'franc').haut.charge]).toEqual([materiel, attendu]);
+      expect([materiel, M.ligneQuiEssaie(consigne(passe().concat([s(), s()]), materiel, 'franc')).charge]).toEqual([materiel, attendu]);
     });
   });
 });
@@ -31,5 +31,5 @@ test('⚠️ DISCRIMINANT — 12, 12, 10 puis 12, 12, 6 : aucun essai plus lourd
 test('« Me pousser » garde ses deux crans hors de la garde (15 reps partout), et la tenue d’une seule séance après une dernière série à − 2', () => {
   expect(consigne(passe().concat([[15, 15, 15]].map((l) => l.map((r) => serie(r)))), 'machine', 'franc').haut.charge).toBe(110);
   const deux = consigne(passe().concat([[12, 12, 10], [12, 12, 10]].map((l) => l.map((r) => serie(r)))), 'machine', 'franc');
-  expect(deux.etat).toBe('test_propose');
+  expect(M.ligneQuiEssaie(deux)).not.toBeNull();
 });

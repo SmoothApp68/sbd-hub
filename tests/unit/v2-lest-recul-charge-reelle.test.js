@@ -83,7 +83,7 @@ describe('pendant la séance, la même charge réelle', () => {
   // Une séance entière par `Plan.planDeSeance` : une séance tenue avant, puis des séries validées aujourd'hui à la charge demandée.
   const apres = (P, corps, faites, extra, fiche) => {
     let k = 0; const id = () => 's' + (++k);
-    const r = calcul([tenue(P)], corps, extra);
+    const r = calcul([S(P, 4, 'reste_2')], corps, extra);   // 27/12/2026 : 4 reps, la charge demandée reste P (à 5, la charge nouvelle viendrait)
     let se = Seance.ajouterExercice(Seance.creer({ id: 'S', userId: 'u', idSerie: id }), 'x', id, { series: 4 });
     se.exercices[0].series.forEach((s) => { s.reps_visees = r.consigne.ligne.vise; });
     faites.forEach(([reps, res], i) => {

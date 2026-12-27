@@ -68,7 +68,8 @@ describe('une séance passée se range dans la zone demandée ce jour-là', () =
     const tout = passe.concat([seance(3, kg, [4, 4, 4], 'X', [], ['reste_0', 'reste_0', 'reste_0'])]);
     const o = { zonePlan: 'lourd', zonesDeRoutine, reglage: 'franc' }, k = consigne(tout, Object.assign({ zonesRecues: recues(['lourd', 'mix', 'lourd', 'mix']) }, o));
     expect(k.consigne.fondement.date).toBe(jour(2));
-    expect(k.consigne.ligne.charge).toBe(115);
+    // 115 kg × 5, 5, 4 le dernier jour Lourd : « Me pousser » monte d'un cran, depuis 115 kg (27/12/2026 : à toutes les séries) ; la séance de Mix, à moins de 115 kg, n'y entre pas.
+    expect([k.consigne.palier, k.consigne.ligne.charge]).toEqual([115, 117.5]);
   });
 });
 

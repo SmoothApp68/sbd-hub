@@ -71,27 +71,28 @@ function simulateur(slug, consigneObj, series, types, suiteDe) {
   return api;
 }
 
+// 27/12/2026 — un gros cran (20 → 25 kg) : le seul cas où l'essai se pose encore sur une série (delta charge-nouvelle-des-la-premiere-serie). La forme est celle du 26/09.
 // ── LE CAS DU 26/09/2026 ────────────────────────────────────────────────────
 describe('49-U1 — le cas du 26/09/2026, rejoué sur le plan', () => {
   const set = (sid, kg, reps, rang) => ({ id: sid + '-' + rang, session_id: sid, exercise_slug: 'terre',
     charge_kg: kg, reps, rpe: null, ressenti: null, type_serie: 'travail', rang, validee_a: 'v', source: 'app' });
   const jour = (d) => (d === '01' ? '2026-08-' : '2026-09-') + d + 'T18:00:00+00:00';
-  const seances = [['z', '01', [[127.5, 3], [127.5, 3], [127.5, 3]]], ['a', '05', [[120, 5], [120, 5], [120, 5]]],
-    ['b', '12', [[122.5, 5], [122.5, 5], [122.5, 5]]], ['c', '19', [[125, 5], [125, 5], [125, 5], [130, 4]]]]
+  const seances = [['z', '01', [[22.5, 3], [22.5, 3], [22.5, 3]]], ['a', '05', [[15, 5], [15, 5], [15, 5]]],
+    ['b', '12', [[17.5, 5], [17.5, 5], [17.5, 5]]], ['c', '19', [[20, 5], [20, 5], [20, 5], [25, 4]]]]
     .map(([sid, d, l]) => ({ seance: { id: sid, debut: jour(d) }, series: l.map(([kg, r], i) => set(sid, kg, r, i + 1)) }));
   const etat = P.etatsExercices(P.seanceExercices([].concat(...seances.map((g) =>
     g.series.map((s) => Object.assign({ slug: 'terre' }, s))))));
   const cons = M.consigneDExercice(seances, etat.terre, AVANT,
     { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'normal', edition: false });
 
-  test('prémisse : `etend`, n = 4, deux tests à 130, et le cran au-dessus de 125 est 127,5', () => {
-    expect(cons.consigne).toMatchObject({ etat: 'etend', n: 4, ligne: { charge: 125, vise: 5 },
-      haut: { charge: 130, vise: 4, k: 2 } });
-    expect(cons.contexte.cran).toBe(127.5);
+  test('prémisse : `etend`, n = 4, deux tests à 25, et le cran au-dessus de 20 est 22,5', () => {
+    expect(cons.consigne).toMatchObject({ etat: 'etend', n: 4, ligne: { charge: 20, vise: 5 },
+      haut: { charge: 25, vise: 4, k: 2 } });
+    expect(cons.contexte.cran).toBe(22.5);
     // La consigne brute, seule, décrit QUATRE séries — c'est ce que l'en-tête
     // affichait le 26/09.
-    expect(cons.libelles.jaune.map(esp)).toEqual(['130 kg × 4 sur les 2 dernières séries',
-      '125 kg × 5 sur les 2 d\'avant']);
+    expect(cons.libelles.jaune.map(esp)).toEqual(['25 kg × 4 sur les 2 dernières séries',
+      '20 kg × 5 sur les 2 d\'avant']);
   });
 
   test('DISCRIMINANT — routine à 3 : l’en-tête décrit les 3 séries de la grille (I6)', () => {
@@ -99,37 +100,37 @@ describe('49-U1 — le cas du 26/09/2026, rejoué sur le plan', () => {
     const x = sim.exo();
     // ECRAN §3.12 (68A) — l'objectif du jour ; le « Donc » de la feuille garde
     // ses phrases (avant 68A, l'en-tête disait les mêmes).
-    expect(x.entete.jaune.map(esp)).toEqual(['Aujourd\'hui : 125 kg × 5.',
-      'Si ça passe, 130 kg × 4 sur 2 séries, celles que tu veux.']);
-    expect(esp(x.donc)).toBe('Donc 130 kg × 4 sur les 2 dernières séries, 125 kg × 5 sur celle d\'avant.');
-    expect(x.lignes.map((l) => l.role + ':' + l.charge + '×' + l.vise)).toEqual(['ligne:125×5', 'test:130×4', 'test:130×4']);
+    expect(x.entete.jaune.map(esp)).toEqual(['Aujourd\'hui : 20 kg × 5.',
+      'Si ça passe, 25 kg × 4 sur 2 séries, celles que tu veux.']);
+    expect(esp(x.donc)).toBe('Donc 25 kg × 4 sur les 2 dernières séries, 20 kg × 5 sur celle d\'avant.');
+    expect(x.lignes.map((l) => l.role + ':' + l.charge + '×' + l.vise)).toEqual(['ligne:20×5', 'test:25×4', 'test:25×4']);
     // I26 (49-U19) se rapporte à part (`ecartsPhrases`) : ici, I1 à I25.
     const v = sim.verifier();
     expect({ ok: v.ok, erreurs: v.erreurs }).toEqual({ ok: true, erreurs: [] });
   });
 
-  test('DISCRIMINANT — 125 × 8 : AUCUNE proposition à 127,5, la série 2 reste le test à 130 (I2)', () => {
+  test('DISCRIMINANT — 20 × 8 : AUCUNE proposition à 22,5, la série 2 reste le test à 25 (I2)', () => {
     const sim = simulateur('terre', cons, 3);
-    sim.valider(0, 125, 8);
+    sim.valider(0, 20, 8);
     const x = sim.exo();
-    expect(x.lignes[1]).toMatchObject({ role: 'test', charge: 130, vise: 4, source: 'consigne', proposee: false });
+    expect(x.lignes[1]).toMatchObject({ role: 'test', charge: 25, vise: 4, source: 'consigne', proposee: false });
     expect(x.reaction.revision).toBe(0);
-    expect(esp(x.message.phrase)).toBe('125 kg × 8, 3 de plus que prévu : ton test à 130 kg arrive dès la série 2, avec de la marge.');
+    expect(esp(x.message.phrase)).toBe('20 kg × 8, 3 de plus que prévu : ton test à 25 kg arrive dès la série 2, avec de la marge.');
     expect(x.message).toMatchObject({ type: 'test_suit', iSerie: 1 });
     expect(sim.verifier().ok).toBe(true);
   });
 
-  test('130 × 4 en série 2 : pas de « ton test a avancé », et le pari est celui du test', () => {
+  test('25 × 4 en série 2 : pas de « ton test a avancé », et le pari est celui du test', () => {
     const sim = simulateur('terre', cons, 3);
-    sim.valider(0, 125, 8);
-    const pari = sim.valider(1, 130, 4);
+    sim.valider(0, 20, 8);
+    const pari = sim.valider(1, 25, 4);
     expect(pari).toHaveLength(1);
-    expect(pari[0].fondement).toMatchObject({ rang: 2, role: 'haut', charge: 130 });
+    expect(pari[0].fondement).toMatchObject({ rang: 2, role: 'haut', charge: 25 });
     expect(pari[0].fondement.revision).toBeUndefined();
     const x = sim.exo();
     expect(x.message).toBeNull();
     expect(sim.verifier().ok).toBe(true);
-    sim.valider(2, 130, 4);
+    sim.valider(2, 25, 4);
     expect(sim.verifier().ok).toBe(true);
   });
 });

@@ -144,6 +144,7 @@
   --degressive:#A9B3C1; /* « ↓ Dégressive » dans un tour : gris (la valeur de --texte-2), 8,06:1 sur la carte ; l'ancien doré #E0B25A ressemblait à l'ambre du coach (ΔE 7,0) */
   --rail-fond:#12161D; /* le rail d'un tour : une région plus sombre que la carte */
   --trait-case-saisie:#606C80; /* le contour pointillé d'une case à remplir : 3:1 sur la carte (WCAG 1.4.11) */
+  --sous-cible:#C9D0DA;      /* une série faite sous la cible : gris clair, 9,3:1 sur la surface 2 */
   --fond-serie-faite:#1B3135; /* 260-d : LE vert d'une série faite, --reussi (jade) à 11 % sur la surface, valeur calculée posée en dur (opaque ; un rendu color(srgb …) se lit mal) */
   /* Le sens : manque et ambre, fonds et traits */
   --manque-trait:#4A3330; /* contour d'un état destructif ou en erreur */
@@ -1609,6 +1610,9 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .ok-serie.cochee{background:var(--reussi);border-color:var(--reussi);color:var(--sur-accent)}
 /* 8 px avant la coche (4 d'écart + 4 de colonne), seule cible dont l'erreur écrit quelque chose ; l'écart vient de PRÉC. */
 .serie.grille:not(.en-tours).g-charge_reps .ok-serie,.serie.grille:not(.en-tours).g-reps .ok-serie{width:44px;justify-self:end}
+/* 27/12/2026 — une série faite SOUS la cible du coach : faite, donc numéro et coche pleins, mais en gris clair. Le vert dit « toutes les reps y sont ». */
+.serie.fait.sous-cible{background:var(--panneau-2)}
+.serie.fait.sous-cible .ok-serie.cochee{background:var(--sous-cible);border-color:var(--sous-cible);color:var(--fond)}
 @media (prefers-reduced-motion: no-preference){
   .ok-serie.cochee svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:tracer-coche .2s ease-out forwards}
   @keyframes tracer-coche{to{stroke-dashoffset:0}}}
@@ -4097,6 +4101,8 @@ button[id^="btn-retour"]{padding:0 14px 0 2px;border-color:transparent;font-size
 .rate-boutons{display:flex;flex-wrap:wrap;gap:var(--e2);margin-top:6px}
 .rate-bouton{padding:0 14px;color:var(--texte);
   font-family:inherit;cursor:pointer}
+.rate-liens{display:flex;flex-wrap:wrap;column-gap:var(--e4)}
+.rate-lien{background:none;border:0;padding:0;min-height:44px;font:inherit;font-size:14px;color:var(--texte-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .rate-forme,.rate-paris{border-style:solid}
 .rate-forme .pc-texte,.rate-paris .pc-texte{color:var(--texte)}
 
@@ -4159,6 +4165,7 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 /* Le numéro d'une série faite redevient plein et lisible (27/11/2026) : la règle précédente (265) écrasait le fond jade et gardait
    le texte --sur-accent, soit 1,29:1. Un carré plein contre un carré vide : une forme, lisible en niveaux de gris (10,61:1). */
 .bloc-seance .serie.fait .no-serie:not(.c):not(.d){background:var(--reussi);border-color:var(--reussi);color:var(--sur-accent)}
+.bloc-seance .serie.fait.sous-cible .no-serie:not(.c):not(.d){background:var(--sous-cible);border-color:var(--sous-cible);color:var(--fond)}
 .bloc-seance .ajout-serie button{border-style:dashed;font-size:14px;font-weight:400;color:var(--texte-3)}
 .ajouts{display:flex;flex-wrap:wrap;gap:6px;padding:var(--e2) var(--e3) var(--e3)}
 .ajouts .ajout-serie{flex:1 1 auto;padding:0}

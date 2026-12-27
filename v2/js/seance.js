@@ -3040,7 +3040,9 @@
   //   (« Annuler ») ; `plan.js` (`cranTenteDe`) les lit, `equilibres.js` non.
   //   253 (X2) — la veille d'une activité dure : `veille_legere` (« <barre> plus léger aujourd'hui », `{ slug }`) et `veille_legere_annulee` (« Changer ») ;
   //   une séance terminée qui garde un `veille_legere` non annulé est NEUTRE pour la suite (`Plan.veilleLegereDesGestes`), comme une séance ajustée à la forme.
-  var GESTES_DU_COACH = ['rate_prise', 'rate_ignoree', 'forme_ajustee', 'forme_gardee', 'paris_cran', 'paris_retente', 'cran_tente', 'cran_tente_annule',
+  //   27/12/2026 — `rate_cause` (`{ slug, rang, serie, reps, cause? }`) : la réponse à « Qu'est-ce qui t'a arrêté ? » sous une série ratée de loin ; sans `cause`, la réponse est retirée
+  //   (« Changer ma réponse »). `Moteur.avecLesCauses` est sa seule lecture.
+  var GESTES_DU_COACH = ['rate_prise', 'rate_ignoree', 'rate_cause', 'forme_ajustee', 'forme_gardee', 'paris_cran', 'paris_retente', 'cran_tente', 'cran_tente_annule',
                          'veille_legere', 'veille_legere_annulee',
                          'cran_zero_tente', 'cran_zero_tente_annule',
                          'gros_retente', 'gros_retente_annulee'];
@@ -3161,6 +3163,12 @@
       // 19/11/2026 — « Prendre X kg » sous une réaction au zéro : le cas (`Z1`) suit le geste (la décision reste appliquée si le zéro est corrigé).
       if (g.geste === 'rate_prise' && g.cas === 'Z1') o.cas = g.cas;
       if (g.geste === 'rate_prise' && typeof g.serie === 'string' && g.serie) o.serie = g.serie;   // 23/12/2026 — la série sous laquelle il est posé (son rang bouge)
+      if (g.geste === 'rate_cause') {
+        if (typeof g.serie !== 'string' || !g.serie) return null;
+        o.serie = g.serie;
+        if (racine.THMoteur.CAUSES_DU_RATE.indexOf(g.cause) >= 0) o.cause = g.cause;
+        if (typeof g.reps === 'number' && isFinite(g.reps)) o.reps = g.reps;
+      }
       if (g.geste === 'rate_ignoree') {
         if (typeof g.cas === 'string' && g.cas) o.cas = g.cas;
         if (Array.isArray(g.boutons)) o.boutons = g.boutons.filter(function (b) { return typeof b === 'string' && b; });

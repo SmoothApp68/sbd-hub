@@ -174,7 +174,7 @@
     });
     var jourMax = e.jour || null;
     var lundiMax = jourMax ? lundiDe(jourMax) : null;
-    var semaines = {}, seancesParId = {};
+    var semaines = {};
     liste(e.seances).forEach(function (s) {
       if (!s || !s.id || !s.debut) return;
       var series = parSeance[s.id] || [];
@@ -208,7 +208,6 @@
                      // Second lot de la reprise (23/12/2026) : le coach a retiré des séries à cette séance (`reprise_series`).
                      reprise: liste(s.gestes).some(function (g) { return g && g.geste === 'reprise_series'; }) };
       w.seances.push(seance);
-      seancesParId[s.id] = seance;
     });
     // `volumeParMuscle` lit le catalogue en LISTE de fiches portant leur `slug` : dressée une fois.
     var fiches = Object.keys(cat).map(function (k2) { return Object.assign({ slug: k2 }, cat[k2]); });
@@ -219,7 +218,7 @@
       S.volumeParMuscle(w.series, fiches).forEach(function (v) { w.volume[v.muscle] = v.series; });
       return w;
     });
-    return { e: e, cat: cat, semaines: nz, seancesParId: seancesParId, M: M };
+    return { e: e, cat: cat, semaines: nz, M: M };
   }
 
   // La fenêtre qui commence à la k-ième semaine non nulle (0 = la plus récente) : jusqu'à 12 semaines, valide à partir de
@@ -757,7 +756,7 @@
     if (e.programmeDuCoach && (pa + pb) > 0 && pb > 0) {
       var nsem = ec.fenetre.semaines.length;
       var prevuTotalA = pa * nsem, prevuTotalB = pb * nsem;
-      c.coach = { prevuRatio: pa / pb, malConstruit: pa / pb < r.seuil };
+      c.coach = { malConstruit: pa / pb < r.seuil };
       c.fait = pa > 0
         ? 'Ton programme prévoit 1 série de ' + r.nomA + ' pour ' + nb(pb / pa) + ' de ' + r.nomB + '.'
         : 'Ton programme ne prévoit aucune série de ' + r.nomA + '.';
@@ -969,7 +968,7 @@
     // Le sens « moins » ne parle qu'après 3 semaines finies de suite sous le programme (le sens « plus » ne change pas).
     if (sens === 'moins' && !troisSemainesSousLeProgramme(prep, prevu, apres)) sens = null;
     var c = { cle: 'jours', famille: 'jours', kind: 'jours', titre: 'Ta semaine prévue et ta semaine réelle', ecart: !!sens,
-              prevu: prevu, reel: moy, mediane: med, sens: sens, fenetre: { semaines: ws }, jourslongs: prevu > JOURS_COURTS_MAX };
+              prevu: prevu, reel: moy, mediane: med, sens: sens, fenetre: { semaines: ws } };
     if (!sens) return c;
     c.habitude = { tenu: tenu, sur: SEMAINES_HABITUDE };
     if (prevu > JOURS_COURTS_MAX) c.habitudeOk = true;

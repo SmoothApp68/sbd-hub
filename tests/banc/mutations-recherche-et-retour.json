@@ -22,7 +22,7 @@
   {
     "nom": "a-fond-debutant-muet",
     "fichier": "v2/js/plan.js",
-    "ancien": "return intention === 'entretien' || !!allegee || !!edition || debutant === true;",
+    "ancien": "return intention === 'entretien' || !!allegee || !!edition || (debutant === true && Moteur().RATE_DEBUTANT);",
     "nouveau": "return intention === 'entretien' || !!allegee || !!edition;",
     "banc": "aucun",
     "unitaires": [

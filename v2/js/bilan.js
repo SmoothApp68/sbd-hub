@@ -1,31 +1,20 @@
-// v2/js/bilan.js — le bilan d'un mois (MOTEUR §9.23, ECRAN-SAISIE §7 bis.14).
+// v2/js/bilan.js — les mois, le volume soulevé et les paris (MOTEUR §9.23, ECRAN-SAISIE §7 bis.14).
 //
 // Module PUR : aucune dépendance au DOM, au réseau, au cache. Il reçoit des
-// séances (avec leurs séries) et des paris déjà lus, et rend des comptes.
-//
-// DES MOIS CALENDAIRES, ET C'EST VOULU ICI. `periode.js` compare deux
-// fenêtres glissantes pour le radar (un mois entamé contre un mois complet
-// fabriquerait une chute) ; le bilan, lui, ne compare pas pour juger : il
-// raconte UN mois, celui qu'on a vécu — « Septembre : 22 séances ». Les
-// séries par muscle s'affichent à côté de celles du mois d'avant, sans
-// flèche ni couleur.
+// séries et des paris déjà lus, et rend des comptes. Le bilan d'une période
+// se fait dans `faits.bilanDePeriode` et `THBilans`, qui lisent ce module.
 //
 // RIEN N'EST JUGÉ. Aucune couleur de jugement, aucune phrase sur l'assiduité
 // (CADRAGE) : un mois plus court n'est pas un échec, et l'app n'en connaît
 // pas la raison.
 //
 // Les définitions ne sont PAS refaites ici : la série de travail est
-// `THModele.estTravail`, le compte des séries de travail
-// `THSemaine.compteSeriesTravail` — celui de la barre et de la carte de
-// séance —, les séries par muscle `THSemaine.volumeParMuscle`, celle du bloc
-// Volume (REGLE-VOLUME : un muscle principal compte la série entière, un
-// secondaire pour moitié — MOTEUR §9.23, H2, #371 : une seule définition).
+// `THModele.estTravail`, la charge `THModele.chargeEffective`.
 
 (function (racine) {
   'use strict';
 
   function Mo() { return racine.THModele; }
-  function Se() { return racine.THSemaine; }
 
   function deux(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -58,10 +47,6 @@
   // jusqu'à la fin du mois suivant — le 31 octobre, c'est encore septembre.
   function moisEcoule(aujourdhui) { return moisPrecedent(cleMois(aujourdhui)); }
 
-  function seancesDuMois(seances, mois) {
-    return (seances || []).filter(function (s) { return s && cleMois(s.debut) === mois; });
-  }
-
   // Le volume soulevé : la charge EFFECTIVE (`Modele.chargeEffective`, la seule formule) × reps des séries de travail.
   // `ctx` (facultatif) : `{ fiche(slug), poids }` — la fiche du catalogue d'un exercice et le poids du corps DU JOUR de ces séries
   // (une seule journée par appel). Sans `ctx`, ou sur un exercice sans `coef_pdc`, la charge saisie compte (barre, machine).
@@ -82,7 +67,6 @@
     });
     return { kg: Math.round(v * 100) / 100, halteres: Math.round(halteres * 100) / 100, nonComptees: non, corps: corps };
   }
-  function volumeKg(series, ctx) { return volumeDetail(series, ctx).kg; }
 
   // ⚠️ LE COMPTE DES PARIS VÉRIFIÉS ET TENUS, UNE FOIS (71) : le bilan du mois
   // et le récap de fin de séance (ECRAN-SAISIE §7 septies.4 bis) le lisent ici.
@@ -108,55 +92,19 @@
   }
   function estTenu(q) { return Number(q.observee) >= Number(q.predite); }
 
-  // LE BILAN D'UN MOIS.
-  //   `o.mois`      : « AAAA-MM » ;
-  //   `o.seances`   : `[{ debut, fin, series }]` — toutes, le mois les trie ;
-  //   `o.exercices` : le catalogue (le compte des séries de travail, les
-  //                   muscles) ; sans lui, toute série de travail compte.
-  // Rend `{ mois, seances, series, volume_kg, muscles }`. 124 (audit du 16/10/2026, 04 #13, #14) — les jours, le
-  // temps (la règle « tout ou rien », contraire à celle des heures à la salle, 97) et les exercices les plus faits
-  // (par séries) de l'ancien bilan sont retirés : rien ne les lisait depuis la story du mois (98), qui a les siens
-  // (`THBilans`) ; et les paris du mois ont UN fil, celui de la période (`bilan.coach`, `THBilans`).
-  function bilanDuMois(o) {
-    var p = o || {};
-    var du = seancesDuMois(p.seances, p.mois);
-    var series = [];
-    du.forEach(function (s) { (s.series || []).forEach(function (x) { series.push(x); }); });
-    var avant = [];
-    seancesDuMois(p.seances, moisPrecedent(p.mois)).forEach(function (s) {
-      (s.series || []).forEach(function (x) { avant.push(x); });
-    });
-    var ici = Se().volumeParMuscle(series, p.exercices);
-    var la = {};
-    Se().volumeParMuscle(avant, p.exercices).forEach(function (m) { la[m.muscle] = m.series; });
-    return {
-      mois: p.mois,
-      seances: du.length,
-      series: Se().compteSeriesTravail(series, p.exercices),
-      volume_kg: volumeKg(series),
-      muscles: ici.map(function (m) {
-        return { muscle: m.muscle, libelle: m.libelle, series: m.series, avant: la[m.muscle] || 0 };
-      })
-    };
-  }
-
   // LA PHRASE DES PARIS : « Sur 10 paris vérifiés, le coach en a tenu 9. » —
   // ramenée à 10 dès 10 paris vérifiés (au plus proche), les chiffres tels
   // quels en dessous, rien sans pari vérifié.
-  // 71 — `options.telsQuels` : le récap de fin de séance dit les chiffres tels
-  // quels (« Sur 16 paris vérifiés, le coach en a tenu 14. ») — une séance en
-  // compte rarement plus de 30, et « sur 10 » contredirait le compte. Une
-  // phrase, deux réglages ; le bilan du mois garde la sienne.
   // 29/11/2026 (« Les paris en coulisse ») — le compte ramené à 10 dès 10 paris vérifiés : UNE fonction, pour la phrase ET pour la valeur
   // de la ligne du Profil (« 9 sur 10 »). Un compte nul ne se dit pas (rien sans pari vérifié).
-  function compteRamene(verifies, tenus, options) {
+  function compteRamene(verifies, tenus) {
     var v = Number(verifies) || 0, t = Number(tenus) || 0;
     if (v <= 0) return null;
-    if (v >= 10 && !(options && options.telsQuels)) { t = Math.round(t * 10 / v); v = 10; }
+    if (v >= 10) { t = Math.round(t * 10 / v); v = 10; }
     return { verifies: v, tenus: t };
   }
-  function phraseParis(verifies, tenus, options) {
-    var c = compteRamene(verifies, tenus, options);
+  function phraseParis(verifies, tenus) {
+    var c = compteRamene(verifies, tenus);
     if (!c) return null;
     return 'Sur ' + c.verifies + ' pari' + (c.verifies > 1 ? 's' : '') + ' vérifié' + (c.verifies > 1 ? 's' : '') +
       ', le coach en a tenu ' + c.tenus + '.';
@@ -274,10 +222,7 @@
     moisSuivant: moisSuivant,
     premierJour: premierJour,
     moisEcoule: moisEcoule,
-    seancesDuMois: seancesDuMois,
-    volumeKg: volumeKg,
     volumeDetail: volumeDetail,
-    bilanDuMois: bilanDuMois,
     compterParis: compterParis,
     compteLe: compteLe,
     estTenu: estTenu,

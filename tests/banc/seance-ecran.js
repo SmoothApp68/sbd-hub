@@ -32299,7 +32299,39 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[RT236] avant tout, le coach se tait : aucune réaction, aucune phrase', avant236.rate === null && avant236.phrases === 0, nb236(avant236));
     await saisirSerie(0, 20, 5);
     await attendreQue(() => lire236().then((p) => !!p.rate), 15000, 'rateRT236');
+    // 27/12/2026 — 5 reps, loin sous la zone, sans effort noté : le coach demande d'abord. Rien d'autre à toucher que les réponses ; la ligne est faite, en gris clair.
+    const question236 = await lire236();
+    const ligneRatee236 = await page.evaluate(() => { const l = document.querySelector('.serie.fait'), c = getComputedStyle(l.querySelector('.ok-serie'));
+      return { classe: l.className, coche: c.backgroundColor, numero: getComputedStyle(l.querySelector('.no-serie')).backgroundColor, debord: document.documentElement.scrollWidth > window.innerWidth }; });
+    ok('[RT236] raté de loin : « Qu’est-ce qui t’a arrêté ? », trois réponses sous la première série (pas de repos avant elle)',
+      /^5 au lieu de 13\. Qu’est-ce qui t’a arrêté \?$/.test(sp236(question236.rate.phrase)) && nb236(question236.rate.boutons) === nb236(['force', 'geste', 'coupe']), nb236(question236));
+    ok('[RT236] la série sous la cible est faite, en gris clair (jamais verte), sans débord',
+      / sous-cible/.test(ligneRatee236.classe) && ligneRatee236.coche === 'rgb(201, 208, 218)' && ligneRatee236.numero === ligneRatee236.coche && !ligneRatee236.debord, nb236(ligneRatee236));
+    await page.click('.rate-reaction button[data-cle="coupe"]');
+    await attendreQue(() => lire236().then((p) => !!p.rate && p.rate.cas === 'K'), 15000, 'coupeRT236');
+    const coupe236 = await lire236();
+    ok('[RT236] « On m’a interrompu » : rien ne change, la charge et la cible restent', /^Noté\. Cette série ne change rien : 20 kg × 13\.$/.test(sp236(coupe236.rate.phrase)) &&
+      coupe236.charges.every((c) => c === 20) && coupe236.rate.boutons.length === 0, nb236(coupe236));
+    // Touché deux fois : les boutons suivants se posent à la même place, le second toucher ne répond pas à la question et ne prend pas la charge.
+    const deuxTouchers236 = async (cle) => {
+      const bouton = page.locator('.rate-reaction button[data-cle="' + cle + '"]');
+      await bouton.click({ trial: true });   // attend que l'écran prenne de nouveau les touchers
+      const b = await bouton.boundingBox(), x = b.x + Math.min(40, b.width / 2), y = b.y + b.height / 2;
+      await page.mouse.dblclick(x, y);
+      await page.waitForTimeout(150);
+      await page.mouse.click(x, y);          // le même geste, plus lent : les nouveaux boutons sont là
+    };
+    await deuxTouchers236('changer');
+    await attendreQue(() => lire236().then((p) => !!p.rate && p.rate.boutons.indexOf('force') >= 0), 15000, 'changerRT236');
+    await page.waitForTimeout(600);
+    const change236 = await lire236();
+    ok('[RT236] « Changer ma réponse » touché deux fois : la question revient, sans réponse donnée à la place de la personne',
+      nb236(change236.rate.boutons) === nb236(['force', 'geste', 'coupe']) && change236.rate.pris.length === 0, nb236(change236));
+    await deuxTouchers236('force');
+    await attendreQue(() => lire236().then((p) => !!p.rate && p.rate.boutons.indexOf('prendre') >= 0), 15000, 'forceRT236');
+    await page.waitForTimeout(600);
     const apres236 = await lire236();
+    ok('[RT236] « Je n’avais plus de force » touché deux fois : la charge est proposée, pas prise', apres236.rate.pris.length === 0 && apres236.rate.boutons.indexOf('prendre') >= 0, nb236(apres236));
     const dom236 = await page.evaluate(() => {
       const n = document.querySelector('.rate-reaction:not(.rate-porte)');
       if (!n) return null;
@@ -32312,7 +32344,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // 23/12/2026 (un jour sans) : 20 kg est tenu depuis six séances, un premier raté de loin ne change pas la charge de travail : « On finit à », jamais « On passe à ».
     ok('[RT236] DISCRIMINANT — 5 au lieu de 13, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
       !!apres236.rate && apres236.rate.charge && apres236.rate.charge.action === 'baisse' && apres236.rate.charge.kg < 20 &&
-      /^5 au lieu de 13\. On finit à [\d,]+ kg, vise 1 en réserve, entre 9 et 11\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
+      /^5 au lieu de 13\. On finit à [\d,]+ kg : vise 9 à 11 reps, garde 1 rep sous le pied\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
     ok('[RT236] l’écran dit la phrase du plan, UNE fois, annoncée poliment (role status, aria-live polite)',
       !!dom236 && dom236.nb === 1 && dom236.role === 'status' && dom236.live === 'polite' && sp236(dom236.texte) === sp236(apres236.rate.phrase), nb236(dom236));
     ok('[RT236] les gestes tiennent au doigt (44 px), « Prendre X kg » en fait partie',

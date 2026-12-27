@@ -153,7 +153,7 @@ describe('« Prendre X kg » tient jusqu’au bout de l’exercice', () => {
     const e = () => ({ seance: { id: 'S', debut: jour(2), edition: false, exercices: se.exercices, gestes: se.gestes || [], routine_id: null }, consignes: { dc: cons }, suites: {}, catalogue: CAT, precedents: {}, reculs: {},
       paris: [], reglage: 'normal', objectif: 'muscle', debutant: false, plus65: false, phase: 'maintien', anciennete: '1_3_ans', intention: 'progresser' });
     const lire = () => { const en = e(), p = T.planDeSeance(en); expect((T.verifierPlan(p, en) || {}).erreurs).toEqual([]); return p.exercices[0]; };
-    const valider = (j, kg, r, res) => { se = S.modifierSerie(se, 0, j, { charge_kg: kg, reps: r }); if (res) se = S.modifierSerie(se, 0, j, { ressenti: res }); se = S.valider(se, 0, j, new Date(Date.parse(jour(2)) + (j + 1) * 24e4)); };
+    const valider = (j, kg, r, res) => { se = S.modifierSerie(se, 0, j, { charge_kg: kg, reps: r }); if (res) se = S.definirEffort(se, 0, j, { ressenti: res }); se = S.valider(se, 0, j, new Date(Date.parse(jour(2)) + (j + 1) * 24e4)); };
     const kg0 = lire().lignes[0].charge;
     const serie = se.exercices[0].series[0].id;
     valider(0, kg0, 4, 'reste_0');

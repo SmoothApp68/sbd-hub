@@ -1322,11 +1322,11 @@
       // 16/11/2026 — un seul haltère (`haltere_seul`, le matériel effectif du catalogue du plan) : l'haltère tenu, un seul.
       question: racine.THModele.chargeEstLaPaire(cat) ? 'Ta charge habituelle, les deux haltères ensemble ?'
         : (cat.equipement === Moteur().EQUIPEMENT_HALTERE_SEUL ? 'Ta charge habituelle, avec un haltère ?' : cat.charge === 'assistance' ? 'Ton aide habituelle ?' : 'Ta charge habituelle ?'), pour: 'Pour ' + racine.THModele.repsTexte(r.n) + ' environ' + (cat.charge === 'assistance' ? (r.saisieEnLigne ? '. Tape-la dans la case KG.' : '') : '. Jamais fait ? Mets une charge facile.' + (r.saisieEnLigne ? ' Tape-la dans la case KG.' : '')),
-      passer: 'Je ne sais pas' + (cat.charge === 'assistance' ? '' : '\u00a0: ' + racine.THModele.kgTexte(r.plancher)) }); }
+      passer: 'Je ne sais pas' + (cat.charge === 'assistance' ? '' : '\u00a0: ' + racine.THModele.kgTexte(r.plancher) + (racine.THModele.chargeEstLaPaire(cat) ? ' les deux' : '')) }); }
     if (r.demandeFacile) {
       var paire = racine.THModele.chargeEstLaPaire(cat);
       Object.assign(r.libelles, { titre: 'Essai 1 : ' + racine.THModele.repsTexte(r.n) + ' faciles', question: paire ? 'Prends deux haltères qui te semblent faciles.' : 'Prends une charge qui te semble facile.',
-        pour: 'Dans le doute, plus ' + (paire ? 'légers. Tape le poids des deux ensemble' : 'légère. Tape-la') + (r.saisieEnLigne ? ' dans la case KG' : '') + ', je pars de là.', passer: r.libelles.passer + (paire ? ' les deux' : '') });
+        pour: 'Dans le doute, plus ' + (paire ? 'légers. Tape le poids des deux ensemble' : 'légère. Tape-la') + (r.saisieEnLigne ? ' dans la case KG' : '') + ', je pars de là.' });
     }
     return r;
   }

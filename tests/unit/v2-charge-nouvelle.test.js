@@ -101,7 +101,7 @@ describe('dans la séance', () => {
   test('sous la zone après un repos trop court : une fois la même charge, avec du repos, au bas de la zone (jamais dessous) ; la suivante revient', () => {
     expect(enSeance([[82.5, 9], [82.5, 8]], 'normal', {}, null, 0.5)).toBe(82.5);
     expect(enSeance.phrase).toBe('8 au lieu de 9. Même charge : vise 9 reps, garde 1 rep sous le pied.');
-    expect(enSeance.plan.exercices[0].rate.leviers.map((l) => l.cle)).toEqual(['repos']);
+    expect(enSeance.plan.exercices[0].rate.boutons.map((l) => l.cle)).toEqual(['repos']);
     expect(enSeance([[82.5, 9], [82.5, 8], [82.5, 8]], 'normal', {}, null, 0.5)).toBe(80);
   });
   test('I327 voit une charge nouvelle mal posée', () => {

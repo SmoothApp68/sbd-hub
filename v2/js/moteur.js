@@ -16634,12 +16634,13 @@
   // 26/12/2026 (décision d'Aurélien : « 4-5 fois d'affilée ») — L'HABITUDE : 4 gestes clairs d'affilée dans le même sens, par exercice et par place.
   var HABITUDE_SUITE = 4;
   var CHAUFFE_ACQUIS = 2;   // la règle d'avant le 26/12/2026 (deux ajouts), pour ne rien retirer à qui l'avait déjà
-  // Les silences de quatre semaines promis AVANT le 26/12/2026 (2 « Non merci », gardés sur l'appareil) vont à leur terme ; il ne s'en écrit plus.
+  // Les silences de quatre semaines promis AVANT le 26/12/2026 (2 « Non merci » pour une chauffe, 3 pour la mobilité, gardés sur l'appareil) vont à leur terme ; il
+  // ne s'en écrit plus.
   var CHAUFFE_REFUS_SILENCE = 2;
-  var MOBILITE_REFUS_SILENCE = 3;   // 02/12/2026 (Q13) : le 3e « Non merci » de la mobilité met la proposition en silence (`CHAUFFE_SILENCE_JOURS`)
+  var MOBILITE_REFUS_SILENCE = 3;
   var CHAUFFE_SILENCE_JOURS = 28;
 
-  // 26/12/2026 — CE QUE LA PERSONNE FAIT D'HABITUDE, LE SEUL COMPTE (les chauffes ; tout autre sujet le relira avec ses propres marques). `marques` : une par séance,
+  // 26/12/2026 — CE QUE LA PERSONNE FAIT D'HABITUDE, LE SEUL COMPTE (les chauffes, la mobilité, les cartes refusées : chacune avec ses propres marques). `marques` : une par séance,
   // de la plus ancienne à la plus récente (`faits.marquesDesChauffes`) : '+' ajoutée, '-' enlevée ou refusée, '=' faite telle que posée, 'acquis' déjà d'habitude, '0' « Me la reproposer ». Rend 'toujours', 'jamais' ou `null` (le coach décide). Quatre contraires
   // renversent ; une chauffe faite coupe une suite de refus sans rien changer d'autre. PURE.
   function habitudeDesGestes(marques) {
@@ -16695,9 +16696,9 @@
     return slug === 'squat_barre' || slug === 'developpe_couche_barre' ? 'Descends en contrôlant, remonte franchement.' : null;
   }
 
-  // 02/12/2026 (Q13, §9.31) — la phrase du silence de la mobilité, dite UNE fois au 3e « Non merci » : la même mécanique, une seule source (le plan la porte, I98 la vérifie).
+  // 26/12/2026 (§9.31) — la mobilité s'arrête au 4e « Non merci » d'affilée, comme une chauffe : la phrase, dite UNE fois (le plan la porte, I98 la vérifie).
   function phraseDuSilenceDeLaMobilite() {
-    return 'Je ne te propose plus la mobilit\u00e9 pendant ' + (CHAUFFE_SILENCE_JOURS / 7) + ' semaines.';
+    return 'D\u2019accord, je ne te propose plus la mobilit\u00e9. Tu la retrouves dans Profil, Mon coach.';
   }
 
   // `entree` : { equipement, reference (la charge de travail ; au lesté, le lest), e1rm (le max estimé connu, ou null), premier (le premier
@@ -16824,9 +16825,8 @@
     if (q.auto) pourquoi += ' Tu en ajoutes d’habitude : c’est fait.';
     return pourquoi.trim();
   }
-  // 6. LA MÉMOIRE DES « NON MERCI » : 2 refus d'affilée sur un exercice -> silence pendant 4 semaines, puis la proposition revient.
+  // 6. L'ANCIENNE MÉMOIRE DES « NON MERCI » (avant le 26/12/2026) : un silence de 4 semaines promis alors va à son terme. Lue seulement, plus rien ne s'y ajoute.
   // `x` : { n, seance, quand (ms) } ; `maintenant` : ms. Pure.
-  // 02/12/2026 (Q13, §9.31) — le MÊME silence pour la mobilité (clé `MOBILITE_REFUS_CLE`), au seuil de TROIS « Non merci » (`seuilDeSilence`) : plus de « définitif sans un mot ».
   function seuilDeSilence(slug) { return slug === MOBILITE_REFUS_CLE ? MOBILITE_REFUS_SILENCE : CHAUFFE_REFUS_SILENCE; }
   function chauffesEnSilence(x, maintenant, seuil) {
     if (!x || !(Number(x.n) >= (seuil || CHAUFFE_REFUS_SILENCE))) return false;
@@ -17683,7 +17683,7 @@
   var MOBILITE_AVANT_MIN = 2;           // la préparation d'avant : 2 minutes, en mouvement
   var MOBILITE_AVANT_S = 30;
   var MOBILITE_CONSIGNE = 'Jusqu\u2019à une tension nette, pas plus loin.';
-  var MOBILITE_REFUS_CLE = '__mobilite';   // la clé de la mémoire des « Non merci » (celle des chauffes, `Plan.refuserChauffes`)
+  var MOBILITE_REFUS_CLE = '__mobilite';   // la mobilité, là où un geste ou l'ancienne mémoire porte le nom d'un exercice
   // 26/12/2026 (delta 2026-12-26-tu-t-etires.md) — dans `tenus`, ceux que l'app sait montrer passent d'abord (`THEtirements.montre`, un test tient les deux ensemble).
   var MOBILITE_ZONES = {
     chevilles: { libelle: 'Chevilles', accord: 'Ta cheville', muscles: ['mollets'],

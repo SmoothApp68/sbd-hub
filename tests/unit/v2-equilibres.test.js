@@ -366,6 +366,11 @@ describe('le réglage décide QUAND le coach parle, jamais ce qu’il constate',
     expect(il('prudent', '2026-08-12')).toBe(true);   // 11 semaines : encore (12)
     expect(il('prudent', '2026-08-05')).toBe(false);  // 12 semaines : revenue
   });
+  test('26/12 — quatre « Pas maintenant » : la carte se tait pour de bon, même deux ans après ; trois, ou le but changé : elle revient', () => {
+    const il = (refus, profilDesRefus) => Eq.analyser(trois({ profilDesRefus, cartes: { 'tp-horizontal': { r: 'non', le: '2024-10-01', refus, pour: 'muscle|salle' } } }))
+      .constats.filter((c) => c.cle === 'tp-horizontal')[0].silence;
+    expect([il(4, 'muscle|salle'), il(3, 'muscle|salle'), il(4, 'force|salle')]).toEqual([true, false, false]);
+  });
   test('deux « Pas maintenant » de suite DOUBLENT le silence', () => {
     const r1 = Eq.reponse({}, 'c', 'non', '2026-01-05');
     expect(r1).toEqual({ r: 'non', le: '2026-01-05', refus: 1 });

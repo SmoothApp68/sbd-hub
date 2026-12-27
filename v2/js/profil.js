@@ -1697,10 +1697,10 @@
     { cle: 'epaules', libelle: 'Épaules' },
     { cle: 'haut_du_dos', libelle: 'Haut du dos' }
   ];
-  // « deux zones au plus » = `Moteur.MOBILITE_ZONES_MAX` ; « trois Non merci » = `Moteur.MOBILITE_REFUS_SILENCE` : lus, jamais recopiés.
+  // « deux zones au plus » = `Moteur.MOBILITE_ZONES_MAX`, lu, jamais recopié.
   function phraseRaides() {
     var M = racine.THModele, Mo = racine.THMoteur;
-    return 'Celles où tu manques d\u2019amplitude. Je t\u2019ajoute un bloc court en fin de séance pour elles, ' + M.enLettres(Mo.MOBILITE_ZONES_MAX, 'f') + ' zones au plus par séance. Après ' + M.enLettres(Mo.MOBILITE_REFUS_SILENCE) + ' « Non merci » de suite, je ne le propose plus\u00a0: tu le retrouves ici.';
+    return 'Celles où tu manques d\u2019amplitude. Je t\u2019ajoute un bloc court en fin de séance pour elles, ' + M.enLettres(Mo.MOBILITE_ZONES_MAX, 'f') + ' zones au plus par séance.';
   }
   function zonesRaidesValides(liste) {
     if (!Array.isArray(liste)) return null;
@@ -2163,24 +2163,17 @@
 
   // ══ LE PROGRAMME CONSTRUIT, AU PROFIL (60-4, ECRAN-PROFIL §4 bis, G10) ════════
   //
-  // Trois lignes dans la section du matériel : « Exercices écartés » (la
-  // liste, « Reprendre » sur chacun ; vide : la ligne ne s'affiche pas) et « Refaire mon programme » (les deux
+  // Dans la section du matériel : « Zones raides » et « Refaire mon programme » (les deux
   // questions de l'écran 8b, puis l'aperçu ; un NOUVEAU dossier, l'ancien reste). Chaque phrase dit ce qui est
   // branché : le programme construit lit les écartés, rien d'autre.
-  var PHRASE_ECARTES = 'Un exercice écarté n\u2019est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.';
   var PHRASE_REFAIRE = 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.';
 
-  // `ouvrir(quoi)` : 'zones', 'ecartes' ou 'refaire'. Les lignes sont rendues par `rendreProfil` comme les autres.
+  // `ouvrir(quoi)` : 'raides' ou 'refaire'. Les lignes sont rendues par `rendreProfil` comme les autres.
   function lignesProgramme(profil, ouvrir) {
     var lignes = [];
-    var ecartes = ecartesDe(profil);
-    if (ecartes.length) {
-      lignes.push({ libelle: 'Exercices écartés', sous: PHRASE_ECARTES, valeur: String(ecartes.length),
-                    surChoix: function () { ouvrir('ecartes'); } });
-    }
     lignes.push({ libelle: 'Refaire mon programme', sous: PHRASE_REFAIRE, sansValeur: true,
                   surChoix: function () { ouvrir('refaire'); } });
-    // 194-1 — le bloc de mobilité se retrouve ici (zones raides ; après trois « Non merci », valider les zones le remet).
+    // 194-1 — les zones du bloc de mobilité ; les valider le remet s'il s'était arrêté.
     lignes.push({ libelle: 'Zones raides', sous: phraseRaides(), valeur: libelleDesZonesRaides(profil), surChoix: function () { ouvrir('raides'); } });
     return lignes;
   }
@@ -3241,7 +3234,7 @@
     aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
-    PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
+    PHRASE_REFAIRE: PHRASE_REFAIRE,
     questionnaireAFaire: questionnaireAFaire,
     accesALIA: accesALIA, champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe, bilanCorpsValide: bilanCorpsValide, bilanCorpsDe: bilanCorpsDe,
     WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,

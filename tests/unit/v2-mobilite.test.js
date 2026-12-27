@@ -148,68 +148,57 @@ describe('194-1 — le plan : proposé, jamais imposé (I94 à I98)', () => {
     expect(T.planDeSeance(ed).mobilite).toBeNull();
     expect(T.planDeSeance(entrees(se, { intention: 'entretien' })).mobilite).toBeNull();
   });
-  // 02/12/2026 (Q13, I98 amendé) — le silence de la mobilité se DIT une fois, s'annule, et prend fin seul au bout de 4 semaines.
-  describe('Q13 — la mobilité dit son silence (3 « Non merci », 4 semaines)', () => {
+  // 26/12/2026 (I98) — la même règle que les chauffes : 4 « Non merci » d'affilée, et la proposition s'arrête ; dit une fois, avec « Annuler ».
+  describe('la mobilité s’arrête au 4e « Non merci » d’affilée', () => {
     const J = 24 * 3600 * 1000, t0 = Date.parse('2026-10-31T10:00:00Z'), K = M.MOBILITE_REFUS_CLE;
-    const refus = (n, ids = ['A', 'B', 'C']) => ids.slice(0, n).reduce((m, id, i) => T.refuserChauffes(m, K, id, t0 + i * J), {});
-    const planAvec = (mem, gestes, maintenant, seanceId = 'S') => {
-      const se = seanceDe([SQ]);
-      const e = entrees(se, { refusChauffes: T.refusChauffesDe(mem, seanceId, maintenant) });
+    const REFUS = { geste: 'mobilite_refusee' }, SILENCE = { geste: 'chauffes_silence', slug: K }, ANNULE = { geste: 'chauffes_silence_annule', slug: K };
+    const plan = (marques, gestes, plus) => {
+      const e = entrees(seanceDe([SQ]), Object.assign({ marquesMobilite: marques }, plus));
       e.seance = Object.assign({}, e.seance, { gestes: gestes || [] });
-      return { p: T.planDeSeance(e), e };
+      const p = T.planDeSeance(e);
+      expect(erreurs(p, e)).toEqual([]);
+      return { p, e, m: p.mobilite };
     };
-    const silence = [{ geste: 'chauffes_silence', slug: K }];
+    const proposee = (m) => !!m && !!(m.fin || m.avant);
 
-    test('le 3e « Non merci » met en silence (et pas le 2e) : miseEnSilence le dit une fois', () => {
-      const m2 = refus(2), m3 = refus(3);
-      expect(T.miseEnSilence(refus(1), m2, K, t0 + 3 * J)).toBe(false);
-      expect(T.miseEnSilence(m2, m3, K, t0 + 3 * J)).toBe(true);
-      expect(T.miseEnSilence(m3, T.refuserChauffes(m3, K, 'C', t0 + 3 * J), K, t0 + 3 * J)).toBe(false);
+    test('DISCRIMINANT — 3 d’affilée : proposée ; 4 : plus rien, sans un mot de plus ; un oui entre deux recommence le compte', () => {
+      expect(proposee(plan(['-', '-', '-']).m)).toBe(true);
+      expect(plan(['-', '-', '-', '-']).m).toBeNull();
+      expect(proposee(plan(['-', '-', '0', '-', '-']).m)).toBe(true);
     });
-    test('3 refus : la phrase s\u2019affiche une fois (avec « Annuler »), puis silence', () => {
-      const m = refus(3);
-      const dit = planAvec(m, silence, t0 + 3 * J, 'C');
-      expect(dit.p.mobilite.retiree).toBe('silence');
-      expect(dit.p.mobilite.silence).toEqual({ slug: K, texte: 'Je ne te propose plus la mobilité pendant 4 semaines.', annuler: 'Annuler' });
-      expect(dit.p.mobilite.avant).toBeNull();
-      expect(dit.p.mobilite.fin).toBeNull();
-      expect(erreurs(dit.p, dit.e)).toEqual([]);
-      // une autre séance, 5 jours plus tard : le silence tient, sans un mot de plus
-      const apres = planAvec(m, [], t0 + 8 * J, 'S');
-      expect(apres.p.mobilite).toBeNull();
+    test('« Non merci » : elle ne revient pas dans cette séance ; celui qui fait l’habitude est le 4e, jamais un jour neutre', () => {
+      expect(plan([], [REFUS]).m).toBeNull();
+      const f = (marques, plus, gestes) => T.refusDeMobiliteQuiFaitLHabitude(plan(marques, [], plus).m, gestes);
+      expect([f(['-', '-']), f(['-', '-', '-']), f(['-', '-', '-'], {}, [{ geste: 'mobilite_ajoutee' }])]).toEqual([false, true, false]);
+      expect(T.refusDeMobiliteQuiFaitLHabitude({ habitude: { etat: null, marques: ['-', '-', '-'], neutre: true } }, [])).toBe(false);
     });
-    test('« Annuler » : la proposition revient tout de suite', () => {
-      const m = refus(3, ['A', 'B', 'S']);
-      expect(planAvec(m, silence, t0 + 3 * J, 'S').p.mobilite.silence).not.toBeNull();
-      const annule = T.annulerRefusChauffes(m, K, 'S');
-      expect(annule[K].n).toBe(2);
-      const g = silence.concat([{ geste: 'chauffes_silence_annule', slug: K }]);
-      const r = planAvec(annule, g, t0 + 3 * J, 'S');
-      expect(r.p.mobilite.fin || r.p.mobilite.avant).toBeTruthy();
-      expect(r.p.mobilite.silence).toBeUndefined();
-      expect(erreurs(r.p, r.e)).toEqual([]);
+    test('au 4e refus, la phrase une fois ; « Annuler » : la proposition revient tout de suite', () => {
+      const dit = plan(['-', '-', '-'], [REFUS, SILENCE]);
+      expect(dit.m.silence).toEqual({ slug: K, texte: 'D’accord, je ne te propose plus la mobilité. Tu la retrouves dans Profil, Mon coach.', annuler: 'Annuler' });
+      expect([dit.m.avant, dit.m.fin]).toEqual([null, null]);
+      expect(proposee(plan(['-', '-', '-'], [REFUS, SILENCE, ANNULE]).m)).toBe(true);
     });
-    test('au bout de 4 semaines, la proposition revient seule, et le compte repart de zéro', () => {
-      const m = refus(3);
-      const avant = planAvec(m, [], t0 + 2 * J + 27 * J);
-      expect(avant.p.mobilite).toBeNull();
-      const apres = planAvec(m, [], t0 + 2 * J + 29 * J);
-      expect(apres.p.mobilite.fin || apres.p.mobilite.avant).toBeTruthy();
-      // un refus après l'échéance est le premier : pas de silence
-      const m4 = T.refuserChauffes(m, K, 'D', t0 + 40 * J);
-      expect(m4[K].n).toBe(1);
-      expect(T.miseEnSilence(m, m4, K, t0 + 40 * J)).toBe(false);
-    });
-    test('I98 forgé — un silence sans sa phrase, ou sans geste, est attrapé', () => {
-      const dit = planAvec(refus(3), silence, t0 + 3 * J, 'C');
+    test('I98 forgé — un silence sans sa phrase, ou sans geste, est attrapé ; un bloc pendant l’arrêt aussi', () => {
+      const dit = plan(['-', '-', '-'], [REFUS, SILENCE]);
       const p = JSON.parse(JSON.stringify(dit.p));
       p.mobilite.silence.texte = 'Bon.';
       expect(erreurs(p, dit.e).join('\n')).toMatch(/I98 — le silence de la mobilité sans sa phrase/);
-      const q = JSON.parse(JSON.stringify(dit.p));
-      expect(erreurs(q, Object.assign({}, dit.e, { seance: Object.assign({}, dit.e.seance, { gestes: [] }) })).join('\n')).toMatch(/I98 — la phrase du silence/);
+      expect(erreurs(dit.p, Object.assign({}, dit.e, { seance: Object.assign({}, dit.e.seance, { gestes: [] }) })).join('\n')).toMatch(/I98 — la phrase du silence/);
+      const ok = plan(['-', '-', '-']);
+      expect(erreurs(ok.p, Object.assign({}, ok.e, { marquesMobilite: ['-', '-', '-', '-'] })).join('\n')).toMatch(/I98 — un bloc de mobilité pendant/);
     });
-    test('« Ajouter » ou valider les zones dans le Profil remet le compte à zéro', () => {
-      expect(T.accepterChauffes(refus(3), K)[K]).toBeUndefined();
+    test('un silence de 4 semaines promis avant cette règle va à son terme, puis la proposition revient', () => {
+      const memoire = { [K]: { n: 3, seance: 'C', quand: t0 } };
+      const a = (jours) => plan([], [], { refusChauffes: T.refusChauffesDe(memoire, 'S', t0 + jours * J) }).m;
+      expect(a(27)).toBeNull();
+      expect(proposee(a(29))).toBe(true);
+    });
+    test('les faits : une marque par séance, du plus ancien au plus récent ; ni un jour neutre, ni la séance en cours, ni ce qui a été effacé', () => {
+      const s = (id, jour, gestes, statut) => ({ id, debut: '2026-12-' + jour + 'T10:00:00Z', statut: statut || 'terminee', gestes });
+      const c = { seances: [s('5', '20', [REFUS], 'en_cours'), s('4', '09', [REFUS]), s('3', '07', [Object.assign({ neutre: true }, REFUS)]), s('6', '08', [REFUS, { geste: 'raccourci' }]), s('2', '05', [REFUS, { geste: 'mobilite_ajoutee' }]), s('1', '01', [REFUS]), s('0', '02', [REFUS, ANNULE])] };
+      const F = Faits.creer();
+      expect(F.marquesDeLaMobilite(c, '2026-12-26T10:00:00Z')).toEqual(['-', '0', '-']);
+      expect(F.marquesDeLaMobilite(c, '2026-12-26T10:00:00Z', { mobilite: '2026-12-05T10:00:00Z' })).toEqual(['-']);
     });
   });
   test('« J’ai peu de temps » retire le bloc d’abord, avant toute série (I97)', () => {

@@ -18553,27 +18553,46 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Les lignes se lisent PAR LIBELLÉ, jamais par position (30/10/2026, 190 : « Ma salle » est toujours là et décale tout).
     const lh = (rows, lib) => (rows || []).filter((l) => l.lib === lib)[0] || {};
     // 108 — « Ma salle » (ECRAN-PROFIL 2.4 quinquies) ; 190 : toujours visible ; 213 : elle est dans « Moi », plus sous « Matériel ».
-    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Enchaîner des exercices et Mon sport principal (à renseigner), Exercices écartés (1), Refaire mon programme, Zones raides ; plus de ligne « À ménager »',
-      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Mon sport principal|Exercices écartés|Refaire mon programme|Zones raides' &&
-        lh(sh, 'Enchaîner des exercices').val === 'à renseigner' && lh(sh, 'Exercices écartés').val === '1' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
-    ok('[R60] H — les phrases de la spec (G10), au mot près',
-      !!sh && lh(sh, 'Exercices écartés').sous === 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.' &&
-        lh(sh, 'Refaire mon programme').sous === 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
-    // Exercices écartés : la liste, « Reprendre ».
-    await toucherH('Exercices écartés');
-    const liste = () => page.evaluate(() => ({ titre: ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''),
-      noms: Array.from(document.querySelectorAll('#feuille-contenu .ecarte-nom')).map((n) => n.textContent),
-      ouverte: !document.getElementById('feuille-seance').hidden }));
-    let li = await liste();
-    ok('[R60] H — « Exercices écartés » : la liste (le squat barre refusé plus haut), « Reprendre » sur chacun',
-      li.ouverte && li.titre === 'Exercices écartés' && /^Squat (\(Barre\)|barre)$/.test(li.noms.join('|')), JSON.stringify(li));
-    await page.click('#feuille-contenu .ecarte-reprendre');
-    await attendre(900);
-    li = await liste();
-    sh = await sectionH();
-    ok('[R60] H — « Reprendre » : l’exercice n’est plus écarté (NULL), la feuille se ferme, la ligne « Exercices écartés » s’efface',
-      !profilBase().exercices_ecartes && !li.ouverte && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Mon sport principal|Refaire mon programme|Zones raides',
-      JSON.stringify([profilBase().exercices_ecartes, li.ouverte, sh && sh.map((l) => l.lib)]));
+    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Enchaîner des exercices et Mon sport principal (à renseigner), Refaire mon programme, Zones raides ; les exercices écartés sont dans Mon coach (26/12) ; plus de ligne « À ménager »',
+      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Mon sport principal|Refaire mon programme|Zones raides' &&
+        lh(sh, 'Enchaîner des exercices').val === 'à renseigner' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
+    ok('[R60] H — la phrase de la spec (G10), au mot près',
+      !!sh && lh(sh, 'Refaire mon programme').sous === 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
+    // « Ce que le coach a retenu » (26/12/2026) : l'exercice écarté, « Effacer », « Annuler », puis la page rouverte à neuf.
+    const retenu = () => page.evaluate(() => ({ chemin: location.pathname, titres: Array.from(document.querySelectorAll('#profil-corps .p-sect')).map((n) => n.textContent),
+      lignes: Array.from(document.querySelectorAll('#profil-corps .retenu-ligne')).map((l) => [l.querySelector('.retenu-texte').firstChild.textContent, l.querySelector('small').textContent, l.querySelector('button').textContent]),
+      hauteur: Math.min.apply(null, Array.from(document.querySelectorAll('#profil-corps .retenu-geste')).map((b) => b.getBoundingClientRect().height)),
+      texte: document.getElementById('profil-corps').textContent }));
+    const toucherRetenu = async (mot, slug) => {
+      await page.evaluate((x) => document.querySelector('[data-retenu="' + x + '"] button').click(), 'ecarte|' + slug);
+      await attendreQue(() => page.evaluate((a) => { const b = document.querySelector('[data-retenu="' + a[0] + '"] button'); return !!b && b.textContent !== a[1]; }, ['ecarte|' + slug, mot]), 8000, 'retenu' + mot).catch(() => {});
+    };
+    const ecartesH = (profilBase().exercices_ecartes || []).slice();
+    await aller('/profil/retenu');
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#profil-corps .retenu-ligne')), 8000, 'pageRetenue').catch(() => {});
+    let li = await retenu();
+    ok('[R60] H — « Ce que le coach a retenu » : le squat barre refusé plus haut, « Plus proposé », « Effacer » (44 px)',
+      ecartesH.length === 1 && li.chemin === '/profil/retenu' && li.titres.indexOf('EXERCICES ÉCARTÉS') >= 0 && li.hauteur >= 44 &&
+        li.lignes.filter((l) => /^Squat (\(Barre\)|barre)$/.test(l[0]) && l[1] === 'Plus proposé' && l[2] === 'Effacer').length === 1, JSON.stringify([ecartesH, li]));
+    await toucherRetenu('Effacer', ecartesH[0]);
+    await attendreQue(() => !profilBase().exercices_ecartes, 8000, 'ecarteEfface').catch(() => {});
+    li = await retenu();
+    ok('[R60] H — DISCRIMINANT — « Effacer » : l’exercice n’est plus écarté (NULL), la ligne reste avec « Annuler »',
+      !profilBase().exercices_ecartes && li.lignes.some((l) => l[1] === 'Effacé, plus pris en compte' && l[2] === 'Annuler'), JSON.stringify([profilBase().exercices_ecartes, li]));
+    await toucherRetenu('Annuler', ecartesH[0]);
+    await attendreQue(() => !!profilBase().exercices_ecartes, 8000, 'ecarteRemis').catch(() => {});
+    ok('[R60] H — « Annuler » : il est de nouveau écarté', JSON.stringify(profilBase().exercices_ecartes) === JSON.stringify(ecartesH), JSON.stringify(profilBase().exercices_ecartes));
+    await page.waitForFunction(() => !document.body.classList.contains('ecran-arrive'));
+    await page.dblclick('[data-retenu="ecarte|' + ecartesH[0] + '"] button');
+    await attendreQue(() => !profilBase().exercices_ecartes, 8000, 'ecarteEfface2').catch(() => {});
+    await page.waitForFunction(() => !document.body.classList.contains('ecran-arrive'));
+    ok('[R60] H — DISCRIMINANT — un double toucher sur « Effacer » efface, il n’annule pas aussitôt (R195-1)',
+      !profilBase().exercices_ecartes && (await retenu()).lignes.some((l) => l[2] === 'Annuler'), JSON.stringify([profilBase().exercices_ecartes, await retenu()]));
+    await aller('/profil');
+    await aller('/profil/retenu');
+    li = await retenu();
+    ok('[R60] H — page rouverte : la ligne effacée est partie', li.titres.indexOf('EXERCICES ÉCARTÉS') < 0, JSON.stringify(li));
+    await aller('/profil');
     // Refaire mon programme : « Retour » ramène au Profil sans rien écrire.
     const avantRefaire = JSON.stringify([profilBase().seances_par_semaine, ROUTINES.length]);
     await toucherH('Refaire mon programme');
@@ -31891,20 +31910,18 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendreQue(() => page.evaluate(() => !!document.querySelector('#parcours .section-t')), 15000, 'parcoursGR').catch(() => {});
     ok('[GR] après « Garder », au rechargement : plus de carte pour cet exercice (I209)', !(await lireGR()).carte, '');
 
-    // « Ce que le coach a retenu » : la ligne du Profil, la feuille, « Effacer » — la carte peut revenir.
-    await aller('/profil');
+    // « Ce que le coach a retenu » : la ligne de Mon coach, la page, « Effacer » — la carte peut revenir.
+    await aller('/profil/coach');
     await attendreQue(() => page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne .p-lib'))
       .some((l) => l.firstChild && l.firstChild.textContent === 'Ce que le coach a retenu')), 15000, 'retenuGR').catch(() => {});
     await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
       .filter((l) => l.querySelector('.p-lib').firstChild.textContent === 'Ce que le coach a retenu')[0].click());
-    await attendreQue(() => page.evaluate(() => ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || '') === 'Ce que le coach a retenu'), 8000, 'feuilleGR').catch(() => {});
-    const fGR = await page.evaluate(() => ({ titre: ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''),
-      noms: Array.from(document.querySelectorAll('#feuille-contenu .ecarte-nom')).map((n) => n.textContent),
-      boutons: Array.from(document.querySelectorAll('#feuille-contenu .ecarte-reprendre')).map((n) => n.textContent) }));
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#profil-corps .retenu-ligne')), 8000, 'pageGR').catch(() => {});
+    const fGR = await page.evaluate(() => ({ chemin: location.pathname, lignes: Array.from(document.querySelectorAll('#profil-corps .retenu-ligne'))
+      .map((l) => [l.querySelector('.retenu-texte').firstChild.textContent, l.querySelector('small').textContent, l.querySelector('button').textContent].join(' · ')) }));
     ok('[GR] « Ce que le coach a retenu » : la réponse, lisible, avec « Effacer »',
-      fGR.titre === 'Ce que le coach a retenu' && fGR.noms.map(spGR).join('|') === 'Incliné GR (Haltères) : je le garde dans tes routines.' &&
-      fGR.boutons.join('|') === 'Effacer', nbGR(fGR));
-    await page.click('#feuille-contenu .ecarte-reprendre');
+      fGR.chemin === '/profil/retenu' && fGR.lignes.map(spGR).join('|') === 'Incliné GR (Haltères) · Gardé dans mes routines · Effacer', nbGR(fGR));
+    await page.click('#profil-corps .retenu-geste');
     await attendreQue(() => !(base.profiles[0].cartes_semaine || {}).geste_routine, 8000, 'effaceGR').catch(() => {});
     ok('[GR] « Effacer » retire la réponse (la carte peut revenir)', !(base.profiles[0].cartes_semaine || {}).geste_routine,
       nbGR(base.profiles[0].cartes_semaine));
@@ -32759,6 +32776,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[RT237] 237-bis — après « Annuler » puis un nouveau « Non merci » : le silence est redit', nb237((await gestesPresse237()).slice(-2)) === '["chauffes_refusees","chauffes_silence"]', nb237(await gestesPresse237()));
     await saisirSerie(0, 100, 5);
     await terminer();
+    await aller('/profil/retenu');
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#profil-corps .retenu-ligne')), 15000, 'retenuRT237').catch(() => {});
+    const retenu237 = await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .retenu-texte')).map((n) => n.firstChild.textContent + ' · ' + n.querySelector('small').textContent));
+    ok('[RT237] 26/12 — « Ce que le coach a retenu » : la presse, « Jamais de chauffe » ; le squat, ajouté puis enlevé, n’a pas de ligne « Jamais »',
+      retenu237.filter((l) => /^Presse RT237/.test(l) && / · Jamais de chauffe$/.test(l)).length === 1 && !retenu237.some((l) => /^Squat RT237.*Jamais/.test(l)), nb237(retenu237));
     await aller('/saisie');
     await demarrerRoutine('Presse RT237');
     await planPret237('rt237-presse');

@@ -48,6 +48,20 @@ describe('« plus petite chauffe si même muscle »', () => {
     expect(fautes.slice(0, 8)).toEqual([]);
     expect(egales.slice(0, 8)).toEqual([]);
   });
+  test('DISCRIMINANT — une seule chauffe des deux côtés : pas plus de reps non plus (82,5 × 8 à la barre, peu de temps : 55 × 3 à froid, 52,5 × 3 ensuite)', () => {
+    const lignes = (e) => M.monteeDeChauffe(e).marches.filter((q) => q.charge !== null);
+    const e = { equipement: 'barre', reference: 82.5, reps: 8, origine: 'routine', n: 4, peuDeTemps: true };
+    expect(lignes(e).map((q) => [q.charge, q.reps])).toEqual([[55, 3]]);
+    expect(lignes(Object.assign({ deja_sollicite: true }, e)).map((q) => [q.charge, q.reps])).toEqual([[52.5, 3]]);
+    const fautes = [];
+    for (const equipement of ['barre', 'machine', 'haltere']) for (let reference = 20; reference <= 300; reference += 2.5) for (const reps of [1, 3, 5, 6, 8, 10, 15])
+      for (const [n, peuDeTemps] of [[null, true], [1, false], [1, true], [3, true]]) {
+        const c = { equipement, reference, reps, cran: 5, origine: n === null ? 'coach' : 'routine', n, peuDeTemps };
+        const froid = lignes(c), apres = lignes(Object.assign({ deja_sollicite: true, rangDuMuscle: 1, demande: true }, c));
+        if (froid.length === 1 && apres.length === 1 && apres[0].reps > froid[0].reps) fautes.push([equipement, reference, reps, n, peuDeTemps, froid[0].charge, froid[0].reps, apres[0].charge, apres[0].reps].join('|'));
+      }
+    expect(fautes.slice(0, 8)).toEqual([]);
+  });
   test('la barre lourde comprise : soulevé 165 × 3 après le squat, deux chauffes (à froid : quatre, jusqu’à 150)', () => {
     expect(kilos({ sol: true, reference: 165, reps: 3 })).toEqual([50, 90, 120, 150]);
     expect(kilos({ sol: true, reference: 165, reps: 3, deja_sollicite: true })).toEqual([100, 145]);

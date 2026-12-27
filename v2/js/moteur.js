@@ -16778,8 +16778,11 @@
     // Muscle déjà travaillé, une seule chauffe (la sienne ou celle du coach) : vers 65 %, jamais plus lourde qu'à froid.
     var seuleDeja = k === 1 && !bv && deja ? chargeDeLaChauffeAjoutee(e, null) : null;
     if (seuleDeja !== null) seuleDeja = Math.min(seuleDeja, unique !== null ? unique : g.bas(CHAUFFE_FROID_MAX * R) || seuleDeja);
+    // Là où il n'y en a qu'une aussi à froid (peu de temps, une seule ligne), pas plus de reps qu'à froid.
+    var repsDeja = repsDeLaChauffeSeule(e);
+    if (seuleDeja !== null && unique === null && (peu || (fixee && n === 1))) repsDeja = Math.min(repsDeja, repsDeChauffe(g.bas(CHAUFFE_FROID_MAX * R) || seuleDeja, R, false));
     if (courte && k === 1) {
-      if (seuleDeja !== null) sortie.marches.push({ charge: seuleDeja, reps: repsDeLaChauffeSeule(e) });
+      if (seuleDeja !== null) sortie.marches.push({ charge: seuleDeja, reps: repsDeja });
       return remplir();
     }
     if (seuleDeja !== null) unique = seuleDeja;
@@ -16800,7 +16803,7 @@
       if (nonDistincte) { tropLegeres++; return; }
       // CONTRA-725 D9 — « peu de temps » sur un nombre fixé : les chauffes gardées prennent les reps de la règle (70 × 6 · 120 × 1, 40 × 3),
       // pas celles des lignes du bas ; les lignes laissées vides viennent APRÈS (jamais deux lignes vides en tête de l'écran).
-      var repsC = seuleDeja !== null ? repsDeLaChauffeSeule(e) : unique !== null ? CHAUFFE_UNIQUE_REPS : repsDeChauffe(c, R, false);
+      var repsC = seuleDeja !== null ? repsDeja : unique !== null ? CHAUFFE_UNIQUE_REPS : repsDeChauffe(c, R, false);
       sortie.marches.push(vides ? { charge: c, reps: repsC, peu: true } : { charge: c, reps: repsC });
       prev = c;
     });

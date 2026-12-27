@@ -105,7 +105,7 @@ describe('les réglages des notifications, lus au lancement ou en entrant dans R
     const reseau = { la: false }, essais = [], ctx = {
       Promise, poserLesNotesDuProfil: () => {}, Rendu: { rendreProfil: () => {} }, Routeur: {}, GROUPES_DU_PROFIL: [], $: () => ({}), construireVueDuProfil: () => ({ sections: [] }), notifsOuvertes: () => true, userId: () => 'u', envPush: () => ({}), racine: {},
       ecranCourant: 'liste', montrer: (e) => { ctx.ecranCourant = e; }, etatNotifs: { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false },
-      Push: { MOTS: Push.MOTS, abonnementActuel: async () => ({ endpoint: 'e' }), fuseauDeLAppareil: () => 'Europe/Paris' },
+      racine: {}, enveloppeAndroid: () => 0, Push: { MOTS: Push.MOTS, deuxFoisInstallee: async () => false, abonnementActuel: async () => ({ endpoint: 'e' }), fuseauDeLAppareil: () => 'Europe/Paris' },
       Donnees: { appareilPushConnu: async () => { essais.push(1); if (!reseau.la) throw new Error('réseau'); return true; }, lireReglagesNotifs: async () => ({ types: [] }), poserAppareilPush: async () => {} }
     };
     vm.createContext(ctx);

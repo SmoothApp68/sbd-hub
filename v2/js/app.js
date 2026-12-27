@@ -702,9 +702,10 @@
   // observés : `[{ date, exercice, predite, observee }]` pour le bilan.
   function parisDeConsigneConnus(enCours) {
     var debutDe = {};
-    (local.seances || []).forEach(function (x) { if (x && x.id) debutDe[x.id] = x.debut; });
+    var gestesDe = {};
+    (local.seances || []).forEach(function (x) { if (x && x.id) { debutDe[x.id] = x.debut; gestesDe[x.id] = x.gestes; } });
     // Lot 3 — l'écran de fin lit la séance EN COURS (pas encore dans la liste) : ses paris vérifiés comptent comme au récap.
-    if (enCours && enCours.id && enCours.debut && !debutDe[enCours.id]) debutDe[enCours.id] = enCours.debut;
+    if (enCours && enCours.id && enCours.debut && !debutDe[enCours.id]) { debutDe[enCours.id] = enCours.debut; gestesDe[enCours.id] = enCours.gestes; }
     var parId = {};
     (local.parisLegers || []).forEach(function (l) { if (l && l.id) parId[l.id] = { l: l, seance: l.session_id }; });
     (local.predictions || []).forEach(function (l) {
@@ -712,7 +713,9 @@
     });
     return Object.keys(parId).map(function (k) { return parId[k]; }).filter(function (x) {
       return x.l.module === Moteur.MODULE_CONSIGNE && x.l.valeur_observee !== null && x.l.valeur_observee !== undefined &&
-        x.seance && debutDe[x.seance];
+        x.seance && debutDe[x.seance] &&
+        // 27/12/2026 — le pari d'une série interrompue n'est ni tenu ni perdu.
+        !Moteur.avecLesCauses([{ id: x.l.set_observe, reps: x.l.valeur_observee }], gestesDe[x.seance], x.l.exercise_slug).some(Moteur.estInterrompue);
     }).map(function (x) {
       return { date: debutDe[x.seance], seance: x.seance, exercice: x.l.exercise_slug,
                predite: Number(x.l.valeur_predite), observee: Number(x.l.valeur_observee),
@@ -15267,7 +15270,7 @@
   //
   // Le plan décide (`x.rate`, `x.carteForme`, `x.parisRates`) ; ici, seulement poser le geste de la personne. Rien n'est écrit dans une série :
   //   · « +1 min » : le repos en cours repart d'une minute ; « Prendre X kg » : un geste que le plan lit (les lignes restantes à X kg) ;
-  //   · « Dégressive » : une ligne dégressive ;
+  //   · une réponse à « Qu'est-ce qui t'a arrêté ? » : le geste `rate_cause`, que le plan lit ; « plus de force » note aussi 0 en réserve sur la série, comme la case d'effort ;
   //   · « Ajuster la fin » : une série de moins par exercice restant (`Plan.lignesAAjuster`), le reste est dans le plan.
   // Chaque geste (et chaque proposition passée sans réponse, à la série suivante) s'écrit dans `sessions.gestes`, pour recaler les seuils.
   async function repondreRate(iExo, iSerie, cle) {
@@ -15278,9 +15281,10 @@
     // 26/12/2026 — la version plus facile prend la place des séries qui restent : le geste d'« Essayer », avec son « Annuler » (le bouton revient alors).
     var bouton = r.boutons.filter(function (b) { return b.cle === cle; })[0];
     if (bouton && bouton.vers) return essayerLaMarche(iExo, x, bouton.vers);
+    var ligneDuGeste = seance.exercices[iExo] && seance.exercices[iExo].series[iSerie];
+    if ((bouton && bouton.cause) || (cle === 'changer' && r.changer)) return repondreLaCause(iExo, iSerie, ligneDuGeste, x.slug, bouton ? cle : null, r.cause);
     reponseEnCours = true;
     try {
-      var ligneDuGeste = seance.exercices[iExo] && seance.exercices[iExo].series[iSerie];
       var g = { geste: 'rate_prise', slug: x.slug, rang: iSerie, serie: ligneDuGeste ? ligneDuGeste.id : null, bouton: cle };   // `serie` : le geste suit sa série, même si une chauffe s'ajoute au-dessus
       if (cle === 'prendre' && r.charge && r.charge.kg !== null && r.charge.kg !== undefined) g.kg = r.charge.kg;
       // « Une seule voix après un zéro » (19/11/2026, règle 7) — le cas de la réaction au zéro suit le geste : le plan relit « Prendre X kg » après un zéro même si le zéro est corrigé.
@@ -15290,8 +15294,6 @@
         // Un geste de la personne, pas le conseil (R2, #732) : ni `reposConseille` ni `repos_cible_s` ne sont lus. `-1` : aucune question de réserve ne repart avec.
         if (chrono) ajusterRepos(Moteur.RATE_PLUS_REPOS_S);
         else demarrerChrono(Moteur.RATE_PLUS_REPOS_S, iExo, x.slug, -1);
-      } else if (cle === 'degressive') {
-        seance = Seance.ajouterDegressive(seance, iExo, uuid);
       } else if (cle === 'approche') {
         ajouterUneChauffe(iExo, 'reste');
       }
@@ -15300,6 +15302,21 @@
       reponseEnCours = false;
     }
     await apresGeste();
+  }
+  // « Qu'est-ce qui t'a arrêté ? » : la réponse (`cause`), ou `null` pour la retirer (« Changer ma réponse »). L'effort que « plus de force » a noté part avec elle, sauf si la personne l'a changé.
+  async function repondreLaCause(iExo, iSerie, serie, slug, cause, avant) {
+    if (!serie) return;
+    attendreUnNouveauToucher();   // « Prendre X kg » se pose à la place de la réponse : le second toucher d'un double toucher ne prend pas la charge
+    reponseEnCours = true;
+    try {
+      seance = Seance.noterGeste(seance, Object.assign({ geste: 'rate_cause', slug: slug, rang: iSerie, serie: serie.id, reps: Number(serie.reps) }, cause ? { cause: cause } : {}));
+    } finally {
+      reponseEnCours = false;
+    }
+    if (cause === 'force') await noterEffort(iExo, iSerie, { ressenti: 'reste_0' });
+    else if (!cause && avant === 'force' && serie.ressenti === 'reste_0') await noterEffort(iExo, iSerie, {});
+    else await apresGeste();
+    attendreUnNouveauToucher();   // compté depuis les nouveaux boutons : sur un téléphone lent, ils arrivent après le premier délai
   }
   // 251 (D2, MOTEUR §9.39) — LA PORTE DU CRAN : « Tenter 110 kg quand même » / « Annuler ». Le plan décide (`x.porteDuCran`) ; ici, seulement le geste,
   // écrit par `Seance.noterGeste` (`cran_tente`, `cran_tente_annule`), jamais dans une série.
@@ -16948,6 +16965,15 @@
         return x && x.rate && x.rate.iSerie === j ? x.rate : null;
       },
       surRate: function (i, j, cle) { return repondreRate(i, j, cle); },
+      sousCible: function (i, j) {
+        if (enEdition()) return false;
+        var x = planDeLExercice(i);
+        return !!x && (x.lignes || []).some(function (l) { return l.iSerie === j && l.sousCible === true; });
+      },
+      surVoirLeGeste: function (i) {
+        var slug = seance.exercices[i].exercise_slug, cat = catalogueIndexe()[slug];
+        return (cat && cat.description) || FichesMachines.ficheDe(slug) ? function () { ouvrirCommentFaire(slug); } : null;
+      },
       // 251 — la porte du cran, sous la série qui l'a fermée : la phrase et le geste viennent du plan.
       porte: function (i, j) {
         if (enEdition()) return null;

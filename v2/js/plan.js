@@ -240,6 +240,9 @@
   function seanceLueParLePlan(e) {
     var seance = seanceAuxRangsDuJour((e && e.seance) || {}), change = false;
     var exos = (seance.exercices || []).map(function (exo) {
+      // 27/12/2026 — les réponses à « Qu'est-ce qui t'a arrêté ? », lues une fois sur les gestes : chaque série porte la sienne (`cause`).
+      var dites = exo ? Moteur().avecLesCauses(exo.series, seance.gestes, exo.exercise_slug) : null;
+      if (dites && exo.series && dites !== exo.series) { change = true; exo = Object.assign({}, exo, { series: dites }); }
       var st = structureDuBloc(e, exo && exo.exercise_slug, seance);
       if (!st || !st.grosse) return exo;
       var series = Moteur().seriesEnGrosseEtReculs(exo.series, st);
@@ -276,14 +279,14 @@
     for (var k = 0; k < indices.length; k++) {
       var s = liste[indices[k]];
       if (!S.partEnBase(s)) break;
-      faites.push({ charge_kg: chargeLue(s, pdc), reps: s.reps, rpe: s.rpe, ressenti: s.ressenti });
+      faites.push({ charge_kg: chargeLue(s, pdc), reps: s.reps, rpe: s.rpe, ressenti: s.ressenti, cause: s.cause });
     }
     // 23/12/2026 (PLA1-1) — « PRENDRE X KG » EST UNE ENTRÉE DU PLAN : la charge acceptée est celle des lignes qui suivent, AVANT toute réaction. Lignes, phrase et paris sortent du même état.
     // `planDeLaConsigne` reste ce que la consigne demandait (l'en-tête le dit) ; `planInitial` est ce que la réaction lit.
     var planDeLaConsigne = M.planDeCouverture(consigne, couvertes);
     var planInitial = lignesAvecLesPrises(planDeLaConsigne.slice(), indices, o.prises);
     // `Object.create` : le contexte porte des lectures non énumérables (`jugement`), une copie les perdrait.
-    if (o.rateMuet === true) contexte = Object.create(contexte || {}, { rateMuet: { value: true } });
+    if (o.rateMuet) contexte = Object.create(contexte || {}, { rateMuet: { value: o.rateMuet } });
     // « Une seule voix après un zéro » (19/11/2026, I157) — sous une série à 0 rep, la réaction au zéro (`Moteur.reactionAuZero`) parle SEULE : la réaction §9.14 (le
     // message, l'élan, « plus léger ») ne se lit pas sur les séries d'avant ; les lignes qui restent sont celles de la consigne (`planInitial`).
     var reaction = M.reactionPour(consigne, faites, o.apresUnZero === true ? Object.assign({}, contexte || {}, { apresUnZero: true }) : (contexte || null), planInitial);
@@ -1892,7 +1895,7 @@
     if (!zone || cran.charge === null || cran.charge <= 0) return null;
     var vise = nombre(consigne.ligne.vise), lues = [];
     (series || []).forEach(function (s, i) {
-      if (!S.partEnBase(s) || !T.estTravailHorsRecul(s)) return;
+      if (!S.partEnBase(s) || !T.estTravailHorsRecul(s) || M.estInterrompue(s)) return;
       var ch = nombre(s.charge_kg);
       if (ch === null || ch <= 0 || ch >= cran.charge || memeChargeOuVides(ch, cran.charge)) return;
       lues.push({ iSerie: i, charge: ch, reps: nombre(s.reps), vise: vise, reserve: P.reserveDeSerie(s) });
@@ -2075,7 +2078,7 @@
       ? porteDeLExercice(series, consigne, Object.assign({}, porteCtx, { objectif: objectif, barre: !!(materiel && materiel.equipement === 'barre') })) : null;
     var dZ = derniereValideDeLExercice({ series: series });
     var r = planDesLignes(series, consigne, c.contexte || null, figees, {
-      prises: prises || null, rateMuet: rateMuet === true,
+      prises: prises || null, rateMuet: rateMuet || false,
       apresUnZero: !!porteCtx && dZ !== null && racine.THModele.estZeroDeTravail(series[dZ]) && !consigne.allegee && consigne.etat !== 'silence',
       sansTest: !!(porte && porte.fermee && !porte.tente),
       slug: base.slug, seance: seanceId === undefined ? null : seanceId,
@@ -3837,7 +3840,7 @@
   // Ce que le plan sait d'un exercice pour la forme du jour : fini ? sous la cible ? charge baissée ?
   function resumeDeLExercice(x, series, travail, faites) {
     var nom = x.nom ? racine.THModele.nomParle(x.nom) : x.slug;     // 256 (D13) — le nom parlé : la carte de la forme du jour le dit dans une phrase
-    var valid = faites.filter(function (l) { return l.type === 'travail'; });
+    var valid = faites.filter(function (l) { return l.type === 'travail' && !Moteur().estInterrompue(series[l.iSerie]); });
     var sous = 0, baissee = false;
     // 251 (D1) — « tu as baissé la charge » : une série faite plus légère que ce que le plan proposait ET que la charge de travail. Un cran de
     // test, une ligne du coach ou d'élan non suivis (leur charge est AU-DESSUS du travail) ne sont pas une baisse. Une ligne posée plus bas par
@@ -3862,12 +3865,6 @@
     var isolation = x.polyarticulaire === false;
     return {
       reglage: plan.reglage, objectif: plan.objectif,
-      // Lot E, A5 (20/11/2026, MOTEUR §9.39 et §14.8, I238) — le levier « Dégressive » d'une réaction n'existe que là où la dégressive est permise
-      // par la même fonction que l'escalier (`Moteur.degressivePossible` : une isolation, ni Lourd ni Mix, ni sèche, ni décharge, ni Entretenir,
-      // ni débutant). Seule la condition « la routine n'en a pas déjà une » est ignorée : la réaction propose UNE ligne, elle ne se cumule pas.
-      // Le matériel et la mesure (pas de barre, pas de durée ni de distance) restent ceux d'avant.
-      peutDegressive: equip !== 'barre' && x.mesure !== 'temps' && x.mesure !== 'charge_distance' && x.mesure !== 'charge_temps' &&
-        Moteur().degressivePossible(conditionsDegressiveDuRate(plan, x, e, seance)),
       // I216 — le plancher de la réaction = la réserve AFFICHÉE de la ligne, déjà calculée (`Moteur.reserveAffichee`, plus haut) : jamais recalculée ni copiée.
       // Il ne vaut que là où la réserve affichée est un PLANCHER (population protégée I160, reprise longue I206) : ailleurs c'est la table (Lourd, Mix : 2) et la
       // réaction garde sa règle propre (« garde 1 » en Normal).
@@ -3887,16 +3884,6 @@
       pas: cs ? nombre(cs.pas) : null
     };
   }
-  // Lot E, A5 — les conditions de la dégressive pour la réaction : celles de l'escalier (`conditionsDegressive`, une seule lecture), sans
-  // « la routine en a déjà une ». Lue aussi par I238 (`verifierRate`).
-  function conditionsDegressiveDuRate(plan, x, e, seance) {
-    var allegee = !!(plan && plan.allegee) || !!(x && x.consigne && x.consigne.allegee);
-    var cond = conditionsDegressive(e || {}, seance, x && x.slug, x && x.consigne ? x.consigne.zone : null, plan ? plan.phase : null,
-      { allegee: allegee }, plan ? plan.intention : null);
-    cond.aUneDegressive = false;
-    return cond;
-  }
-
   // « Une seule voix après un zéro » (19/11/2026, MOTEUR §9.39 et §9.42 bis, I158, I236, I237) — LA RÉACTION D'UNE SÉRIE À 0 REP, UNE FONCTION. Toute série validée
   // à 0 rep (charge > 0, de travail ou manquée : `Modele.estZeroDeTravail`) a SA réaction, Z1 ou Z2 (`Moteur.reactionAuZero`) : la même pour l'affichage (`x.rate`), pour
   // les étapes du niveau 2, pour le compte des propositions ignorées et pour le geste `rate_ignoree` ; jamais `reactionDeSerie`. En séance, la porte « plus lourd que
@@ -4019,11 +4006,12 @@
   function verdictSurLaCharge(x, faites, series, charge) {
     var l = faites[faites.length - 1];
     if (!l || charge === null || !(charge > 0) || !x.contexte || typeof x.contexte.jugement !== 'function') return null;
-    var memes = faites.filter(function (q) { return q.type === l.type && q.role !== 'test' && memeChargeOuVides(nombre((series[q.iSerie] || {}).charge_kg), charge); });
+    var interrompue = function (q) { return Moteur().estInterrompue(q); };
+    var memes = faites.filter(function (q) { return q.type === l.type && q.role !== 'test' && !interrompue(series[q.iSerie]) && memeChargeOuVides(nombre((series[q.iSerie] || {}).charge_kg), charge); });
     if (memes.indexOf(l) < 0) memes = [l];
     // Une charge plus lourde tentée avant, au choix de la personne (une ligne « hors ») ou en test : la fois d'après ne juge pas celle-ci. Un recul suit toujours une série plus lourde : ça ne dit rien.
     var plusLourd = l.type !== 'recul' && series.some(function (q, i) { return i < l.iSerie && q && q.validee_a && nombre(q.charge_kg) > charge + 1e-9; });
-    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }), l.type === 'recul', plusLourd, series.slice(0, l.iSerie + 1).filter(function (q) { return q && q.validee_a; }));
+    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }), l.type === 'recul', plusLourd, series.slice(0, l.iSerie + 1).filter(function (q) { return q && q.validee_a && !interrompue(q); }));
   }
 
   // 20/12/2026 — 1 si la série validée juste avant `l` (même exercice) était un raté à la même charge et au même rôle (0 en réserve ou effort non noté, sous sa visée), sinon 0.
@@ -4031,14 +4019,14 @@
     if (!(n > 0) || !faites[n - 1]) return 0;
     var q = faites[n - 1], sq = series[q.iSerie] || {};
     var c2 = nombre(sq.charge_kg), r = nombre(sq.reps), v = nombre(q.vise);
-    if (c2 === null || ch === null || Math.abs(c2 - ch) > 1e-9 || (q.type === 'recul') !== (l.type === 'recul')) return 0;
+    if (Moteur().estInterrompue(sq) || c2 === null || ch === null || Math.abs(c2 - ch) > 1e-9 || (q.type === 'recul') !== (l.type === 'recul')) return 0;
     var rs = P.reserveDeSerie(sq);
     return (rs === 0 || rs === null) && r !== null && v !== null && r < v ? 1 : 0;
   }
 
-  // Où la réaction au raté n'a pas la parole (entretien, semaine allégée, correction d'une séance passée, débutant). UNE lecture : la réaction elle-même, et la phrase « à fond » (§9.14 ter), qui parle à sa place.
+  // Où la réaction au raté n'a pas la parole (entretien, semaine allégée, correction d'une séance passée) ; chez un débutant, `RATE_DEBUTANT` : sauf sur une série ratée de loin. UNE lecture : la réaction elle-même, et la phrase « à fond » (§9.14 ter), qui parle à sa place.
   function rateSeTait(intention, allegee, edition, debutant) {
-    return intention === 'entretien' || !!allegee || !!edition || debutant === true;
+    return intention === 'entretien' || !!allegee || !!edition || (debutant === true && Moteur().RATE_DEBUTANT);
   }
 
   // 26/12/2026 (specs/deltas/2026-12-26-boutons-apres-un-rate.md) — UN BOUTON SOUS UNE SÉRIE RATÉE CHANGE LA SÉANCE, ou il n'existe pas (ni affiché, ni compté comme
@@ -4086,7 +4074,7 @@
     var parle = reactionAuZeroDuPlan(x, gs, zrDerniere, iDerniere);
     appliquerLesPrisesDuZero(x, gs, zrs);
     if (parle) return;
-    if (silence || premiere || !zone || !mesureOk || !faites.length || !aUnPari(x) || x.veilleLegere) return;
+    if (silence === true || premiere || !zone || !mesureOk || !faites.length || !aUnPari(x) || x.veilleLegere) return;
     // 23/12/2026 — AU POIDS DU CORPS, seule la PREMIÈRE série a une cible, et elle seule, sous le bas des bornes, appelle une réaction. En petit max,
     // la phrase de l'exercice et sa carte ont déjà dit quoi faire. Tant que CHAQUE série est restée à 0 rep, rien n'est encore passé : l'aide reste proposée sous la dernière.
     var auCorps = M.corpsDe(k);
@@ -4107,7 +4095,7 @@
       // Au poids du corps, le niveau 1 classe E (jamais D ni L, `reactionDeSerie`) : le niveau 2 y garde la parole (les tractions 7, 7 de 236).
       return reps !== null && vise !== null && reps < vise && !lu.corps && (lu.sous || lu.echec);
     };
-    var ignorees = 0, sousAvant = 0, apres = false, dernier = null, etapes = [];
+    var ignorees = 0, sousAvant = 0, apres = false, dernier = null, etapes = [], demandee = false;
     faites.forEach(function (l, n) {
       // Les zéros « manquée » ne sont pas des lignes de travail : leur proposition passée sans réponse compte aussi, dans l'ordre des séries.
       zrs.forEach(function (q) {
@@ -4132,6 +4120,7 @@
         rang: rang, derniere: rang === travail.length - 1 && role !== 'grosse',
         // Il ne reste que la ligne de test, qui garde sa charge (251, D2) : « On finit à 60 kg » et « Prendre 60 kg » ne changeraient aucune ligne.
         resteQueLeTest: rang < travail.length - 1 && travail.slice(rang + 1).every(function (t) { return t.role === 'test'; }), reserve: P.reserveDeSerie(s), reposReel: reposReel, reposCible: reposCible,
+        loin: zone.loin, cause: s.cause || null, causeDemandee: demandee || x.serieReserve === l.iSerie,   // une question par série, une cause demandée par exercice
         sousZoneAvant: sousAvant, ignorees: ignorees, apres: apres, chauffeValidee: chauffeValidee,
         // 20/12/2026 — le raté d'AVANT : la série validée juste avant, à la même charge, au même rôle, à 0 en réserve et sous sa visée ; `superset` : le repos y est « le tour », jamais fiable.
         echecsAvant: echecAvantCetteSerie(faites, n, series, l, ch, P), superset: superset,
@@ -4142,8 +4131,9 @@
       ctx.verdict = function () { return verdictSurLaCharge(x, faites.slice(0, n + 1), series, ch); };
       var d = zrn !== null ? zrn.d : sansBoutonMort(x, e, M.reactionAuRate(ctx));
       var estLaDerniere = n === faites.length - 1;
-      apres = !d.silence && d.cas !== 'R';
-      if (reps !== null && reps < zone.bas && l.type === 'travail') sousAvant++;
+      apres = !d.silence && d.cas !== 'R' && d.cas !== 'K';
+      if (d.causes || s.cause) demandee = true;
+      if (reps !== null && reps < zone.bas && l.type === 'travail' && !M.estInterrompue(s)) sousAvant++;
       dernier = { l: l, d: d, ctx: ctx };
       // La décision d'APRÈS cette série (niveau 2 s'il parle, sinon niveau 1) : une ligne déjà validée garde la visée et le pari qu'elle
       // affichait avant sa validation (un pari est toujours la ligne affichée), même quand la décision suivante ne la porte plus.
@@ -4152,7 +4142,7 @@
       var dn = d;
       if (l.type === 'travail' && !autreAvant && zrn === null) {
         var d2n = M.reactionAuRate(Object.assign({}, cx, { niveau: 'exercice', charge: ch, ignorees: ignoreesAvant,
-          faites: prefixe.filter(function (q) { return q.type === 'travail'; }).map(function (q) { return { reps: nombre((series[q.iSerie] || {}).reps), vise: nombre(q.vise) }; }),
+          faites: prefixe.filter(function (q) { return q.type === 'travail' && !M.estInterrompue(series[q.iSerie]); }).map(function (q) { return { reps: nombre((series[q.iSerie] || {}).reps), vise: nombre(q.vise) }; }),
           restantes: travail.length - 1 - rang }));
         if (!d2n.silence && !classeDOuL(l)) dn = d2n;
       }
@@ -4166,7 +4156,7 @@
     var autreCharge = faites.some(function (l) { var c1 = nombre((series[l.iSerie] || {}).charge_kg), c2 = nombre(l.charge); return c1 !== null && c2 !== null && Math.abs(c1 - c2) > 1e-9; });
     // Niveau 2 : après 2 séries sous la cible, la suite vise ce qui vient d'être fait ; il remplace la phrase de la série (une seule).
     var d2 = M.reactionAuRate(Object.assign({}, cx, { niveau: 'exercice', charge: dernier.ctx.charge, ignorees: ignorees,
-      faites: faites.filter(function (l) { return l.type === 'travail'; }).map(function (l) {
+      faites: faites.filter(function (l) { return l.type === 'travail' && !M.estInterrompue(series[l.iSerie]); }).map(function (l) {
         return { reps: nombre((series[l.iSerie] || {}).reps), vise: nombre(l.vise) };
       }), restantes: travail.filter(function (l) { return !l.validee; }).length }));
     // I236 : sous une série à 0 rep (poids du corps, lest, aide), le niveau 2 ne parle pas (aucune fourchette ni « garde » sous un 0).
@@ -4224,7 +4214,10 @@
     if (nombre(d.zero) !== null) chiffres.charge.push(d.zero);   // la charge restée à 0 rep, dite par la même phrase (`phraseDeRate`)
     x.rate = {
       iSerie: iSerie, niveau: d.niveau, cas: d.cas, base: d.base || null, phrase: cap.texte,
-      boutons: (d.leviers || []).map(function (cle) { return boutonDeLaReaction(x, e, d, cle, pris); }),
+      // Tant que « Qu'est-ce qui t'a arrêté ? » attend, ses réponses prennent la place des propositions ; répondue, elle se change tant qu'aucune charge n'est prise.
+      boutons: d.causes ? d.causes.map(function (cle) { return { cle: cle, texte: M.boutonDeRate(cle, d), pris: false, cause: true }; })
+        : (d.leviers || []).map(function (cle) { return boutonDeLaReaction(x, e, d, cle, pris); }),
+      cause: d.cause || null, changer: d.cause && pris.indexOf('prendre') < 0 ? 'Changer ma réponse' : null,
       charge: d.charge || null, garde: d.garde === undefined ? null : d.garde, fourchette: d.fourchette || null, recale: d.recale === true,
       approche: d.approche === true, recalculeReculs: d.recalculeReculs === true,
       faites: d.faites === undefined ? null : d.faites, visees: d.visees === undefined ? null : d.visees,
@@ -4411,6 +4404,18 @@
     });
   }
 
+  // 27/12/2026 — UNE SÉRIE FAITE SOUS LA CIBLE DU COACH (`l.sousCible`) : ses reps, à la charge demandée, sous la visée que la ligne affichait. L'écran la montre faite, en gris clair ; il ne compare rien.
+  function marquerSousLaCible(x, exo) {
+    if (!x || !exo || !(x.mesure === null || x.mesure === undefined || x.mesure === 'charge_reps' || x.mesure === 'reps') || x.sansCoach || !aUnPari(x)) return;
+    (x.lignes || []).filter(laLigneAUnSens).forEach(function (l) {
+      var s = l.validee ? (exo.series || [])[l.iSerie] : null, vise = nombre(l.vise), reps = s ? nombre(s.reps) : null;
+      if (reps === null || vise === null || reps >= vise) return;
+      var faite = nombre(s.charge_kg), prevue = nombre(l.charge);
+      if (faite !== null && prevue !== null && Math.abs(faite - prevue) > 1e-9) return;
+      l.sousCible = true;
+    });
+  }
+
   function reactionsDuPlan(plan, e, seance) {
     // Un décor de test qui rejoue l'état d'avant la règle (`entrees.sansReactionAuRate`) ; l'app ne le pose jamais.
     if (e && e.sansReactionAuRate === true) return plan;
@@ -4429,6 +4434,7 @@
       });
     });
     formeDuJourDuPlan(plan, e, seance, gs, resumes);
+    (plan.exercices || []).forEach(function (x) { marquerSousLaCible(x, (seance.exercices || [])[x.iExo]); });
     (plan.exercices || []).forEach(function (x) { enSesMots(x, function () { recomposerLaFeuille(x); }); });
     return plan;
   }
@@ -8532,12 +8538,6 @@
             var rvp = pr2 && pr2.fondement ? nombre(pr2.fondement.reserve_visee) : null;
             if (l.rate && !l.validee && rvp !== null && r.garde < rvp) erreurs.push('I216' + nom + 'un pari de réserve ' + rvp + ' sous une réaction qui dit « garde ' + r.garde + ' »');
           });
-        }
-        // I238 (lot E, A5, 20/11/2026, MOTEUR §9.39 et §14.8) — un levier « Dégressive » de la réaction satisfait la règle de l'escalier,
-        // relue depuis les ENTRÉES (`Moteur.degressivePossible` : isolation, ni Lourd ni Mix, ni sèche, ni décharge, ni Entretenir, ni débutant).
-        if ((r.boutons || []).some(function (b) { return b && b.cle === 'degressive'; }) &&
-            !M.degressivePossible(conditionsDegressiveDuRate(plan, x, entrees || {}, entrees && entrees.seance))) {
-          erreurs.push('I238' + nom + 'un levier « Dégressive » là où la dégressive n’est pas permise (zone ' + (x.consigne ? x.consigne.zone : '?') + ', phase ' + plan.phase + ')');
         }
       }
       // I322 (23/12/2026) — JAMAIS DEUX AVIS CONTRAIRES SUR UNE MÊME SÉRIE : une réaction qui baisse et la fois d'après sortent du même jugement (`contexte.jugement`, relu ici sur les séries de la séance).

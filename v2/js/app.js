@@ -17639,12 +17639,19 @@
   // renseigné (rien ne change). La règle est `Profil.estHorsMateriel`.
   // 190 — et sans barre de traction (Ma salle : « Non »), ce qui en demande une passe après aussi : `Profil.estHorsDeMaSalle`.
   // `duJour` : une séance proposée se change avec le matériel d'AUJOURD'HUI (`avecLeMaterielDuJour`), le reste avec celui du profil.
+  // 26/12/2026 — hors d'une salle, des dips passent après aussi, sauf si la personne en a dit, déjà fait, ou en a dans sa séance (`Profil.sansBarresParalleles`). Jamais dit à l'écran.
+  function sansBarresParalleles(index, p) {
+    if (Profil.enSalle(p && p.materiel)) return false;
+    var deja = Object.keys(faits.seancesParExercice(corpus())).concat(seance ? seance.exercices.map(function (e) { return e.exercise_slug; }) : []);
+    return Profil.sansBarresParalleles(p.materiel, Profil.departCalisthenieValide(p.depart_calisthenie), deja.map(function (s) { return index[s]; }));
+  }
   function horsDuMateriel(index, duJour) {
     var p = duJour || profil;
     var autorises = Profil.equipementsDe(p && p.materiel);
     var sansBarre = Profil.sansBarreDeTraction(p);
-    if (!autorises && !sansBarre) return null;
-    return function (s) { return Profil.estHorsDeMaSalle(s, index[s], autorises, sansBarre); };
+    var sansParalleles = sansBarresParalleles(index, p);
+    if (!autorises && !sansBarre && !sansParalleles) return null;
+    return function (s) { return Profil.estHorsDeMaSalle(s, index[s], autorises, sansBarre) || (sansParalleles && Profil.demandeDesBarresParalleles(index[s])); };
   }
 
   // « Je n'en veux pas » s'écrit avec ce qui est ENREGISTRÉ (la routine de l'éditeur, le programme de l'aperçu), jamais au geste : abandonner
@@ -23499,7 +23506,7 @@
   function rendreApercuDeLaCopie() {
     if (enRoutine.coach) return rendreLaSeanceProposee();
     var copie = routineDeLaCopie(), muet = Moteur.coachSeTait(profil && profil.intention);
-    var t = tempsDeLaRoutine(copie), hors = horsDuMateriel(Modele.indexerExercices(local.exercices));
+    var t = tempsDeLaRoutine(copie), fiches = Modele.indexerExercices(local.exercices);
     var q = questionDeMaCopie(copie);
     var aLaPlace = q ? (enRoutine.place === null ? q.conseil === 'place' : enRoutine.place) : false;
     var reponse = function (cle, place) {
@@ -23513,7 +23520,7 @@
       lignes: lignesDeLApercu(copie, muet).map(function (l, i) {
         return { nom: l.nom, series: l.n + ' ' + Modele.pluriel(l.n, 'série') + (l.superset ? ' · superset' : ''),
                  visee: l.neuf ? 'première fois' : l.visee,
-                 manque: hors && hors(l.slug) ? manqueDeMaSalle(l.slug) : null,
+                 manque: manqueDeMaSalle(l.slug, fiches[l.slug]),
                  surChanger: function () { changerExerciceDeLApercu(i); } };
       }),
       question: q ? { texte: q.texte, choix: [reponse('place', true), reponse('plus', false)] } : null,
@@ -23527,12 +23534,11 @@
       surAnnuler: function () { enRoutine = null; fermerVoile(); }
     });
   }
-  // Ce qui manque à MA salle pour cet exercice, en deux mots : le matériel, ou la barre de traction (la règle du prédicat `horsDuMateriel`).
-  function manqueDeMaSalle(slug) {
-    var fiche = Modele.indexerExercices(local.exercices)[slug];
+  // Ce qui manque à MA salle pour cet exercice, en deux mots : le matériel, ou la barre de traction (`Profil.estHorsDeMaSalle`) ; `null` : rien.
+  function manqueDeMaSalle(slug, fiche) {
     var autorises = Profil.equipementsDe(profil && profil.materiel);
     if (autorises && fiche && Profil.estHorsMateriel(fiche.equipement, autorises)) return String(Profil.libelleEquipement(fiche.equipement)).toLowerCase();
-    return 'une barre de traction';
+    return Profil.estHorsDeMaSalle(slug, fiche, autorises, Profil.sansBarreDeTraction(profil)) ? 'une barre de traction' : null;
   }
   // « Changer » : les frères et la famille de l'exercice (la feuille de « Remplacer »), jamais un remplacement en silence.
   function changerExerciceDeLApercu(i) {

@@ -80,7 +80,7 @@ function bac(exercices, opts) {
   const o = opts || {};
   const appels = [];
   const ctx = {
-    faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Generateur, Seance,
+    faits: { remplacementsDe: () => ({}), seancesParExercice: () => ({}) }, corpus: () => ({}), Profil, Modele, Generateur, Seance,
     profil: Object.assign({ materiel: null, exercices_ecartes: null }, o.profil || {}),
     local: { exercices: exercices },
     seance: { exercices: (o.seance || ['base']).map((s) => ({ exercise_slug: s, series: [] })) },
@@ -95,7 +95,7 @@ function bac(exercices, opts) {
     construit: null, brouillon: null, vues: { routine: { hidden: true } }
   };
   vm.createContext(ctx);
-  ['ecartesALEcran', 'horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
+  ['ecartesALEcran', 'sansBarresParalleles', 'horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
   ctx.blocs = [{ exercices: [{ slug: 'base', nom: 'base', series: [] }] }];
   ctx.appels = appels;
   return ctx;

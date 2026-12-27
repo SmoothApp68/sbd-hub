@@ -2525,6 +2525,11 @@
     var f = fiche || {};
     return f.echelle === 'dips_torse' && f.equipement !== 'machine' && f.equipement !== 'poulie';
   }
+  // 26/12/2026 — hors d'une salle, rien ne dit que la personne a des barres parallèles (le catalogue note les dips « aucun » matériel). Des dips dits ou déjà faits le disent.
+  // `depart` : `departCalisthenieValide` ; `fiches` : celles des exercices déjà faits.
+  function sansBarresParalleles(materiel, depart, fiches) {
+    return !enSalle(materiel) && !(depart && depart.dips > 0) && !(fiches || []).some(demandeDesBarresParalleles);
+  }
   // La barre de traction que la personne a dite absente : ce qui la demande sort du matériel (rangé, jamais caché, hors le
   // générateur qui ne le propose pas). `true` ou inconnue : rien ne sort.
   function sansBarreDeTraction(profil) { return barreTractionDe(profil) === false; }
@@ -3267,7 +3272,7 @@
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
     lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
-    demandeDesBarresParalleles: demandeDesBarresParalleles, enSalle: enSalle,
+    demandeDesBarresParalleles: demandeDesBarresParalleles, sansBarresParalleles: sansBarresParalleles, enSalle: enSalle,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.
     ELASTIQUES_MAX: ELASTIQUES_MAX, peutAjouterElastique: peutAjouterElastique, ajouterElastique: ajouterElastique,
     retirerElastique: retirerElastique, deplacerElastique: deplacerElastique, poserParNom: poserParNom, PHRASE_GRANDS_ELASTIQUES: PHRASE_GRANDS_ELASTIQUES, PHRASE_MINI_BANDES: PHRASE_MINI_BANDES, PHRASE_PAR_NOM: PHRASE_PAR_NOM,

@@ -78,5 +78,15 @@
     "unitaires": [
       "tests/unit/v2-programme-construit-apercu.test.js"
     ]
+  },
+  {
+    "nom": "memes-muscles-toujours",
+    "fichier": "v2/js/app.js",
+    "ancien": "parts.every(function (p) { return Routines.memeMuscle(index, p.slug, p.vers); }) ?",
+    "nouveau": "true ?",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-ecartes.test.js"
+    ]
   }
 ]

@@ -9288,13 +9288,13 @@
       if (!vue.ecarts || !vue.ecarts.length) return;
       var q = el('div', 'question-routine');
       q.appendChild(el('p', 'question-t',
-        'Cette séance s’écarte de « ' + vue.routine + ' ».'));
+        'Tu as fait autrement que «\u00a0' + vue.routine + '\u00a0»\u00a0:'));
       var liste = el('ul', 'ecarts');
       vue.ecarts.forEach(function (e) { liste.appendChild(el('li', null, libelleEcart(e))); });
       q.appendChild(liste);
 
       var choix = el('div', 'choix-routine');
-      [[false, 'Garder la routine'], [true, 'Reporter sur la routine']].forEach(function (c) {
+      [[false, 'Garder ma routine'], [true, 'Modifier ma routine']].forEach(function (c) {
         var b = el('button', !!vue.majRoutine === c[0] ? 'sel' : '', c[1]);
         b.type = 'button';
         b.setAttribute('aria-pressed', !!vue.majRoutine === c[0] ? 'true' : 'false');

@@ -12,12 +12,19 @@ Remplace « seule la place touchée change » (§7 quindecies.9, §5 bis) pour �
   en a plus d'une : « Y remplace X dans « A » et « B ». » ; « Y remplace X dans « A », Z dans « B ». » ; « … X sort de « C ». ». Puis « Une fois ton programme créé, je ne te proposerai plus X. ».
   Avant, dans l'aperçu fait de ses propres séances, l'exercice restait dans les autres, et la création ne l'écartait pas alors que l'écran venait de le promettre.
 - **Éditeur.** « Enregistrer » n'écrit toujours que la routine ouverte. Ensuite, si une autre routine du même dossier porte encore un exercice refusé, une feuille demande une fois « Changer aussi
-  les autres séances ? » : « X est encore dans « B » et « C ». Je peux y mettre Y à la place. », ou une ligne par remplacement quand elles ne reçoivent pas la même chose. « Oui, changer aussi » :
+  les autres séances ? » : « X est encore dans « B » et « C ». Je te conseille d’y mettre Y à la place : ce sont les mêmes muscles. », ou « Je te conseille ces changements : … » et une ligne par remplacement quand elles ne
+  reçoivent pas la même chose. Le pourquoi se vérifie (`Routines.memeMuscle` : un muscle principal en commun) ; sinon « c’est l’exercice le plus proche ». « Oui, changer aussi » :
   ces routines sont écrites (même rang, mêmes séries, la charge et la note de l'ancien exercice en moins). « Non, seulement « A » », ou la feuille fermée : elles le gardent. L'exercice est écarté
   dans tous les cas. Rien en « Juste un carnet », ni après un enregistrement en échec. Les routines sans dossier comptent comme un même programme.
 - **Les noms** se disent sans le matériel (« Hack Squat »), en entier quand deux d'entre eux ne se distinguent que par lui.
 - Le bouton de l'aperçu dit « Créer ce programme », quel que soit le nombre de séances (avant : « Créer ces 4 routines »).
 - En séance, rien ne change : un refus y est souvent passager.
+
+## Un conseil du coach, ou un écart de la personne : deux questions (Aurélien, 27/12/2026)
+
+Règle permanente : `.claude/rules/conseil-ou-ecart.md`. Le coach conseille : « Je te conseille… », le pourquoi, et la réponse conseillée en avant. La personne a fait autrement un jour : « Terminer » dit
+« Tu as fait autrement que « A » : », la liste, puis « Garder ma routine » (choisi d'avance) et « Modifier ma routine ». Remplace « Cette séance s'écarte de « A ». », « Garder la routine » et « Reporter sur la
+routine ». Le calcul des écarts ne change pas : il ne compte déjà rien de ce que le coach a posé.
 
 ## Quel remplaçant, dans l'éditeur
 
@@ -41,5 +48,7 @@ de la ligne. Un exercice passé en Lourd à la main n'y entre pas tant qu'aucune
 
 Pratique de coachs (on change l'exercice que la personne déteste, on garde le reste) ; la portée est un raisonnement. Boostcamp la demande, MyFitCoach et Fitbod l'appliquent partout.
 Détail, mesures et contradicteur : `/mnt/project-files/recherche/metier-coach/bloc32/`.
+
+Touche aussi ECRAN-SAISIE-V1 §6.2 (la question de fin).
 
 Tests : `v2-ecartes`, `v2-programme-construit-apercu`, `v2-phase-programme` ; banc `seance-ecran`, sections `remplacer` et `retrouver`.

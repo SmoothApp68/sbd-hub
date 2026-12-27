@@ -372,12 +372,13 @@ describe('« Enregistrer » écrit les refus, et lui seul', () => {
 describe('« Changer aussi les autres séances ? »', () => {
   const rt = (id, nom, slugs, dossier) => ({ id, nom, dossier: dossier === undefined ? 'Mon programme' : dossier, archivee_a: null, exercices: slugs.map((s, i) => exo(id + i, s, [ligne('travail', 8, 60)], { note: 'n' })) });
   const PROGRAMME = () => [rt('a', 'Corps entier A', ['dc-machine', 'curl']), rt('b', 'Corps entier B', ['squat-barre', 'dc-barre']), rt('c', 'Corps entier C', ['dc-barre', 'dc-machine']), rt('d', 'Ancienne', ['dc-barre'], 'Autre dossier')];
+  const PECS = CATALOGUE.map((e) => (/^dc-/.test(e.slug) ? Object.assign({}, e, { muscles_primaires: ['pectoraux'] }) : e));
   function bacAilleurs(o) {
     const j = { feuille: null, voile: 0, ecrites: [], rendus: 0 };
     let n = 0;
     const ctx = { routines: (o && o.routines) || PROGRAMME(), profil: { objectif: 'muscle', materiel: null, exercices_ecartes: ['dc-barre'], intention: (o && o.intention) || 'progresser' }, construit: null, brouillon: null,
       vues: { routine: { hidden: true }, saisie: { hidden: false } }, local: { exercices: CATALOGUE }, Modele, Profil, Routines, Seance, Generateur, Moteur: { coachSeTait: (i) => i === 'suivre' }, FichesMachines: {},
-      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), derniereSeanceDe: () => null, entreeDuProgramme: () => ({ objectif: 'muscle', materiel: null, faits: {} }), catalogueIndexe: () => Modele.indexerExercices(CATALOGUE),
+      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), derniereSeanceDe: () => null, entreeDuProgramme: () => ({ objectif: 'muscle', materiel: null, faits: {} }), catalogueIndexe: () => Modele.indexerExercices((o && o.catalogue) || PECS),
       Rendu: { rendreFeuilleConfirmer: (c, v) => { j.feuille = v; } }, $: (id) => id, ouvrirVoile: () => { j.voile++; }, fermerVoile: () => {}, rendreSaisie: () => { j.rendus++; }, routineDeLaSeance: () => null, uuid: () => 'u' + (++n),
       ecrireDesRoutines: (l) => { j.ecrites.push(l); return { ecriture: Promise.resolve() }; }, texteErreur: String, console, Object, Date };
     vm.createContext(ctx);
@@ -388,9 +389,10 @@ describe('« Changer aussi les autres séances ? »', () => {
   test('elle nomme les séances du même dossier et ce que chacune recevrait, jamais un exercice déjà dedans ; l’autre dossier ne compte pas', () => {
     const b = bacAilleurs(); b.demander(['dc-barre'], 'a');
     expect(b.j.feuille.titre).toBe('Changer aussi les autres séances ?');
-    expect(b.j.feuille.aide.length).toBe(2);                          // la machine est déjà dans C : les deux séances ne reçoivent pas la même chose
-    expect(b.j.feuille.aide[0]).toMatch(/^Corps entier B\u00a0: .+ à la place de Développé couché \(barre\)\.$/);
-    expect(b.j.feuille.aide[1]).toMatch(/^Corps entier C\u00a0: .+ à la place de Développé couché \(barre\)\.$/);
+    expect(b.j.feuille.aide.length).toBe(3);                          // la machine est déjà dans C : les deux séances ne reçoivent pas la même chose
+    expect(b.j.feuille.aide[0]).toBe('Je te conseille ces changements\u00a0: ce sont les mêmes muscles.');
+    expect(b.j.feuille.aide[1]).toMatch(/^Corps entier B\u00a0: .+ à la place de Développé couché \(barre\)\.$/);
+    expect(b.j.feuille.aide[2]).toMatch(/^Corps entier C\u00a0: .+ à la place de Développé couché \(barre\)\.$/);
     expect(b.j.feuille.libelleAnnuler).toBe('Non, seulement «\u00a0Corps entier A\u00a0»');
     expect(b.j.ecrites).toEqual([]);                                   // rien n'est écrit avant la réponse
   });
@@ -410,7 +412,14 @@ describe('« Changer aussi les autres séances ? »', () => {
   });
   test('la même chose partout : une seule phrase, qui dit pourquoi la question', () => {
     const b = bacAilleurs({ routines: PROGRAMME().slice(0, 2) }); b.demander(['dc-barre'], 'a');
-    expect(b.j.feuille.aide).toMatch(/^Développé couché \(barre\) est encore dans «\u00a0Corps entier B\u00a0»\. Je peux y mettre Développé couché \(.+\) à la place\.$/);
+    expect(b.j.feuille.aide).toMatch(/^Développé couché \(barre\) est encore dans «\u00a0Corps entier B\u00a0»\. Je te conseille d’y mettre Développé couché \(.+\) à la place\u00a0: ce sont les mêmes muscles\.$/);
+  });
+  test('le pourquoi du conseil est vrai : sans muscle principal en commun, « le plus proche », jamais « les mêmes muscles »', () => {
+    const autres = PECS.map((e) => (e.slug === 'dc-barre' ? Object.assign({}, e, { muscles_primaires: ['ailleurs'] }) : e));
+    const seule = bacAilleurs({ routines: PROGRAMME().slice(0, 2), catalogue: autres }); seule.demander(['dc-barre'], 'a');
+    expect(seule.j.feuille.aide).toMatch(/à la place\u00a0: c’est l’exercice le plus proche\.$/);
+    const deux = bacAilleurs({ catalogue: autres }); deux.demander(['dc-barre'], 'a');
+    expect(deux.j.feuille.aide[0]).toBe('Je te conseille ces changements\u00a0: ce sont les exercices les plus proches.');
   });
   test('« Oui » écrit les séances du moment, pas celles lues à l’ouverture de la feuille (une synchronisation est passée)', () => {
     const b = bacAilleurs(); b.demander(['dc-barre'], 'a');

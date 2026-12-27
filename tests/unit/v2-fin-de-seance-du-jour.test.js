@@ -5,7 +5,7 @@
  *   1. Une séance RELUE DE LA BASE ne sait plus ce qui était prévu : elle ne propose rien sur la routine, et la fiche de la routine ne dit pas
  *      « Retiré aujourd'hui » de ce qui n'a pas encore été fait.
  *   2. « Machine prise » ne vaut que pour ce jour-là : le dépanneur tient la place de sa ligne, l'exercice repoussé garde son rang de routine,
- *      et « Reporter sur la routine », touché pour une autre raison, n'emporte rien du dépannage. Un vrai « Remplacer » continue de proposer.
+ *      et « Modifier ma routine », touché pour une autre raison, n'emporte rien du dépannage. Un vrai « Remplacer » continue de proposer.
  */
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
@@ -130,7 +130,7 @@ describe('« Machine prise » ne vaut que pour ce jour-là', () => {
     expect(v.voulues.map((x) => x.exercise_slug)).toEqual(['couche', 'curl_poulie', 'triceps']);
   });
   // 24/12/2026 (relecture, NEC-1) — vu dans l'app : « Machine prise » sur un exercice, puis retour à lui quand la machine se libère. La fin disait « retiré », et
-  // « Reporter sur la routine » effaçait de la routine un exercice fait en entier.
+  // « Modifier ma routine » effaçait de la routine un exercice fait en entier.
   describe('la machine se libère : revenir à son exercice ferme la suite', () => {
     const suite = (gestes, r) => gestes.reduce((s, [geste, vers]) => depanner(s, 1, vers, geste), neuve(r));
     const MP = 'machine_prise', R = 'remplacement';

@@ -19127,7 +19127,7 @@
   }
 
   // ECRAN §7 septies.4 (prompt 131, écran 6) — LA DONNÉE FACULTATIVE RESTÉE VIDE, choisie UNE FOIS à l'ouverture de
-  // la feuille (`Seance.donneeFacultativeVide`) : un rendu suivant (« Reporter sur la routine ») ne passe pas à la
+  // la feuille (`Seance.donneeFacultativeVide`) : un rendu suivant (« Modifier ma routine ») ne passe pas à la
   // suivante. Tapée, elle s'écrit sur la série, donc avec la séance ; laissée vide, rien ne se passe — la carte
   // « Ce qui manque à tes séances » la reprendra. Jamais en Édition (« Enregistrer » ne passe pas par cette feuille).
   var manqueFin = null;
@@ -22084,11 +22084,15 @@
     }).map(function (rt) { return rt.id; });   // relues au « Oui » : une synchronisation a pu passer pendant que la feuille était ouverte
     if (!ailleurs.length) return;
     var nom = nomsEnPhrase([].concat.apply([], parts.map(function (p) { return [p.slug, p.vers]; })));
+    // Un conseil du coach se dit comme un conseil, avec son pourquoi (Aurélien, 27/12/2026 ; `.claude/rules/conseil-ou-ecart.md`).
+    var seul = parts.length === 1, index = catalogueIndexe();
+    var pourquoi = parts.every(function (p) { return Routines.memeMuscle(index, p.slug, p.vers); }) ? 'ce sont les mêmes muscles.'
+      : seul ? 'c’est l’exercice le plus proche.' : 'ce sont les exercices les plus proches.';
     Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
       titre: 'Changer aussi les autres séances ?',
-      aide: parts.length === 1
-        ? nom(parts[0].slug) + ' est encore dans ' + Modele.enumerer(parts[0].noms.map(entreGuillemets)) + '. Je peux y mettre ' + nom(parts[0].vers) + ' à la place.'
-        : parts.map(function (p) { return Modele.enumerer(p.noms) + '\u00a0: ' + nom(p.vers) + ' à la place de ' + nom(p.slug) + '.'; }),
+      aide: seul
+        ? nom(parts[0].slug) + ' est encore dans ' + Modele.enumerer(parts[0].noms.map(entreGuillemets)) + '. Je te conseille d’y mettre ' + nom(parts[0].vers) + ' à la place\u00a0: ' + pourquoi
+        : ['Je te conseille ces changements\u00a0: ' + pourquoi].concat(parts.map(function (p) { return Modele.enumerer(p.noms) + '\u00a0: ' + nom(p.vers) + ' à la place de ' + nom(p.slug) + '.'; })),
       libelle: 'Oui, changer aussi', libelleAnnuler: 'Non, seulement ' + entreGuillemets(ici.nom),
       surConfirmer: function () {
         fermerVoile();

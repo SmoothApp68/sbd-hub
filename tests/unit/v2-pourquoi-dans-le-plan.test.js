@@ -149,35 +149,31 @@ describe('PR 1 — le mot d’ordre de la série restée : l’en-tête et la fe
   const serie = (kg, reps, role) => ({ charge_kg: kg, reps, rpe: null, role: role || 'palier', origine: role || 'palier' });
   const s = (j, palier, l) => ({ debut: '2026-09-' + j + 'T18:00:00+00:00', palier, neutre: false, series: l });
   const O = { reglage: 'normal', equipement: 'haltere', correction: null };
-  const debut = [s('17', 88, [serie(88, 10), serie(88, 10), serie(88, 10)]),
-                 s('20', 88, [serie(88, 10), serie(88, 10), serie(88, 11)]),
-                 s('23', 88, [serie(88, 11), serie(88, 11), serie(92, 11, 'exploration')])];
+  // 27/12/2026 — un gros cran (20 → 24 kg) : le seul cas où une série reste encore à l'ancienne charge (delta charge-nouvelle-des-la-premiere-serie).
+  const debut = [s('17', 20, [serie(20, 10), serie(20, 10), serie(20, 10)]),
+                 s('20', 20, [serie(20, 10), serie(20, 10), serie(20, 11)]),
+                 s('23', 20, [serie(20, 11), serie(20, 11), serie(24, 11, 'exploration')])];
   const deux = (derniere) => {
-    const k = M.consignePour(debut.concat([s('26', 92, derniere)]), '2026-10-01T15:00:00+00:00', O);
+    const k = M.consignePour(debut.concat([s('26', 24, derniere)]), '2026-10-01T15:00:00+00:00', O);
     expect(k.etat).toBe('rejoint');
     const x = planDe(k).exercices[0];
     return [esp(x.entete.gris), esp(x.pourquoi.etat)];
   };
 
-  test('⚠️ DISCRIMINANT — le couché du 01/10 (88, 92, 92) : « première » des deux côtés (la feuille disait « dernière »)', () => {
-    expect(deux([serie(88, 10, 'rampe'), serie(92, 11), serie(92, 11)])).toEqual([
-      'Ta première série à 88 kg passe à 92 kg.',
-      '92 kg est maintenant ta charge de travail : ta première série passe de 88 kg à 92 kg.']);
+  test('⚠️ DISCRIMINANT — le couché du 01/10 (20, 24, 24) : « première » des deux côtés (la feuille disait « dernière »)', () => {
+    expect(deux([serie(20, 10, 'rampe'), serie(24, 11), serie(24, 11)])).toEqual([
+      'Ta première série à 20 kg passe à 24 kg.',
+      '24 kg est maintenant ta charge de travail : ta première série passe de 20 kg à 24 kg.']);
   });
-  test('une série restée en fin de séance (92, 92, 88) : « dernière » des deux côtés', () => {
-    expect(deux([serie(92, 11), serie(92, 11), serie(88, 10, 'travail')])).toEqual([
-      'Ta dernière série à 88 kg passe à 92 kg.',
-      '92 kg est maintenant ta charge de travail : ta dernière série passe de 88 kg à 92 kg.']);
+  test('une série restée en fin de séance (24, 24, 20) : « dernière » des deux côtés', () => {
+    expect(deux([serie(24, 11), serie(24, 11), serie(20, 10, 'travail')])).toEqual([
+      'Ta dernière série à 20 kg passe à 24 kg.',
+      '24 kg est maintenant ta charge de travail : ta dernière série passe de 20 kg à 24 kg.']);
   });
-  test('entre les deux (92, 88, 92) : « série restée » des deux côtés', () => {
-    expect(deux([serie(92, 11), serie(88, 10, 'travail'), serie(92, 11)])).toEqual([
-      'Ta série restée à 88 kg passe à 92 kg.',
-      '92 kg est maintenant ta charge de travail : ta série restée passe de 88 kg à 92 kg.']);
-  });
-  test('N5, le cas livré (125, 130, 130) : la feuille dit « première », comme son gris corrigé le 02/10', () => {
-    const N5 = require('./fixtures/consigne-48b7.json').filter((c) => c.id === 'N5')[0];
-    expect(esp(N5.pourquoi.etat)).toBe('130 kg est maintenant ta charge de travail : ta première série passe de 125 kg à 130 kg.');
-    expect(esp(N5.phrases.gris)).toBe('Ta première série à 125 kg passe à 130 kg.');
+  test('entre les deux (24, 20, 24) : « série restée » des deux côtés', () => {
+    expect(deux([serie(24, 11), serie(20, 10, 'travail'), serie(24, 11)])).toEqual([
+      'Ta série restée à 20 kg passe à 24 kg.',
+      '24 kg est maintenant ta charge de travail : ta série restée passe de 20 kg à 24 kg.']);
   });
 });
 

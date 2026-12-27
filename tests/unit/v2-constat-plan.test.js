@@ -4,7 +4,7 @@
 // ECRAN-SAISIE §3.9).
 //
 // LE CONSTAT DU 26/09/2026 (D4). Sous l'ancienne règle, le coach proposait
-// 127,5 sur la série 2 ; la séance a fait 125 × 8, 127,5 × 4, 130 × 4. Trois
+// 22,5 sur la série 2 ; la séance a fait 20 × 8, 22,5 × 4, 25 × 4. Trois
 // charges différentes : aucune charge répétée, donc aucun palier pour
 // `analyser`, et le constat — calculé à part sur les séries BRUTES — disait
 // « Pas de palier aujourd'hui » juste après une montée annoncée « dans ta
@@ -52,8 +52,8 @@ const pari = (sid, rang, role, charge, vise, extra) => Object.assign({
 const set = (sid, kg, reps, rang) => ({ id: sid + '-' + rang, session_id: sid, exercise_slug: 'terre',
   charge_kg: kg, reps, rpe: null, ressenti: null, type_serie: 'travail', rang, validee_a: 'v', source: 'app' });
 const jour = (d) => (d === '01' ? '2026-08-' : '2026-09-') + d + 'T18:00:00+00:00';
-const HISTOIRE = [['z', '01', [[127.5, 3], [127.5, 3], [127.5, 3]]], ['a', '05', [[120, 5], [120, 5], [120, 5]]],
-  ['b', '12', [[122.5, 5], [122.5, 5], [122.5, 5]]], ['c', '19', [[125, 5], [125, 5], [125, 5], [130, 4]]]]
+const HISTOIRE = [['z', '01', [[22.5, 3], [22.5, 3], [22.5, 3]]], ['a', '05', [[15, 5], [15, 5], [15, 5]]],
+  ['b', '12', [[17.5, 5], [17.5, 5], [17.5, 5]]], ['c', '19', [[20, 5], [20, 5], [20, 5], [25, 4]]]]
   .map(([sid, d, l]) => ({ seance: { id: sid, debut: jour(d) }, series: l.map(([kg, r], i) => set(sid, kg, r, i + 1)) }));
 const ETAT = P.etatsExercices(P.seanceExercices([].concat(...HISTOIRE.map((g) =>
   g.series.map((s) => Object.assign({ slug: 'terre' }, s))))));
@@ -73,45 +73,45 @@ function planDu26(series, paris, sansSuite) {
 }
 
 // Les paris que l'ANCIENNE règle écrivait : la proposition du coach (révision
-// 1) sur la série 2, prévue en test à 130 (avant 49-U1).
+// 1) sur la série 2, prévue en test à 25 (avant 49-U1).
 const PARIS_ANCIENS = [
-  pari('t1', 1, 'ligne', 125, 5),
-  pari('t2', 2, 'coach', 127.5, 3, { revision: 1, charges: [127.5] }),
-  pari('t3', 3, 'haut', 130, 4)
+  pari('t1', 1, 'ligne', 20, 5),
+  pari('t2', 2, 'coach', 22.5, 3, { revision: 1, charges: [22.5] }),
+  pari('t3', 3, 'haut', 25, 4)
 ];
-const SEANCE_26 = [serie('t1', 125, 8), serie('t2', 127.5, 4), serie('t3', 130, 4)];
+const SEANCE_26 = [serie('t1', 20, 8), serie('t2', 22.5, 4), serie('t3', 25, 4)];
 
 describe('49-U4 — le cas du 26/09, reconstitué sous l’ancienne règle', () => {
   const { entrees, plan } = planDu26(SEANCE_26, PARIS_ANCIENS);
   const x = plan.exercices[0];
 
   test('prémisse : la ligne 2 est une ligne du COACH, faite à sa charge ; les trois sont figées', () => {
-    expect(x.lignes.map((l) => l.role + ':' + l.charge)).toEqual(['ligne:125', 'coach:127.5', 'test:130']);
+    expect(x.lignes.map((l) => l.role + ':' + l.charge)).toEqual(['ligne:20', 'coach:22.5', 'test:25']);
     expect(x.lignes.every((l) => l.figee && l.validee)).toBe(true);
   });
 
   test('prémisse : l’ancien constat, calculé à part sur les séries brutes, ne disait pas la montée', () => {
     // Avant 49-U8, il disait « Pas de palier aujourd'hui » ; depuis le §7.6,
-    // la séance prend 130, sa plus lourde charge tenue dans la zone, et le
-    // calcul à part dit « Aujourd'hui : 130 kg × 4. » (avant « Les mots disent vrai » PR 2 : « Pas encore ») — toujours pas la montée.
+    // la séance prend 25, sa plus lourde charge tenue dans la zone, et le
+    // calcul à part dit « Aujourd'hui : 25 kg × 4. » (avant « Les mots disent vrai » PR 2 : « Pas encore ») — toujours pas la montée.
     const ancien = constatBrut(HISTOIRE, { seance: { debut: AVANT }, series: SEANCE_26 },
       ETAT.terre, AVANT, APRES, OPTS);
-    expect(ancien.constat.verdict.replace(/[\u00a0\u202f]/g, ' ')).toBe('Aujourd\'hui : 130 kg × 4.');
+    expect(ancien.constat.verdict.replace(/[\u00a0\u202f]/g, ' ')).toBe('Aujourd\'hui : 25 kg × 4.');
   });
 
   test('⚠️ DISCRIMINANT — le constat du plan ne dit plus « Pas de palier » : il dit la montée tenue', () => {
     expect(x.constat.verdict).not.toMatch(/Pas de palier/);
-    expect(x.constat.montee).toEqual({ charge: 127.5, reps: 4 });
+    expect(x.constat.montee).toEqual({ charge: 22.5, reps: 4 });
     expect(x.constat.verdict.replace(/[\u00a0\u202f]/g, ' ')).toBe(
-      '127,5 kg × 4, dans ta zone : la montée a tenu. Elle compte comme un test tenu.');
+      '22,5 kg × 4, dans ta zone : la montée a tenu. Elle compte comme un test tenu.');
   });
 
   test('⚠️ DISCRIMINANT — 49-U8 (MOTEUR §7.6) : la suite propose une charge, I10 ne signale plus rien', () => {
     // Rapporté, non corrigé en 49-U4 : trois charges différentes, la consigne
     // d'après était en silence (`suite` nulle) et I10 (b) le signalait. Depuis
-    // le §7.6, la séance prend 130, sa plus lourde charge tenue dans la zone.
+    // le §7.6, la séance prend 25, sa plus lourde charge tenue dans la zone.
     expect(x.constat.suiteEtat).toBe('rejoint');
-    expect(x.constat.suite.replace(/[\u00a0\u202f]/g, ' ')).toBe('La prochaine fois : 130 kg × 4.');
+    expect(x.constat.suite.replace(/[\u00a0\u202f]/g, ' ')).toBe('La prochaine fois : 25 kg × 4.');
     const v = T.verifierPlan(plan, entrees);
     expect(v.erreurs).toEqual([]);
   });
@@ -121,30 +121,30 @@ describe('49-U4 — le cas du 26/09, reconstitué sous l’ancienne règle', () 
 //
 // Décidé le 27/09/2026 : la montée tenue ne prend la place du verdict que
 // s'il la contredit (« Pas de palier », « Pas encore »). Une séance qui a
-// tenu PLUS que la montée — ici deux tests à 130 après la montée à 127,5 —
+// tenu PLUS que la montée — ici deux tests à 25 après la montée à 22,5 —
 // garde son verdict : il dit déjà mieux.
 describe('49-U4 — un verdict qui ne contredit pas la montée reste tel qu’il était', () => {
-  const SEANCE = [serie('t1', 125, 5), serie('t2', 127.5, 4), serie('t3', 130, 4), serie('t4', 130, 4)];
-  const PARIS = PARIS_ANCIENS.concat([pari('t4', 4, 'haut', 130, 4)]);
+  const SEANCE = [serie('t1', 20, 5), serie('t2', 22.5, 4), serie('t3', 25, 4), serie('t4', 25, 4)];
+  const PARIS = PARIS_ANCIENS.concat([pari('t4', 4, 'haut', 25, 4)]);
   const { entrees, plan } = planDu26(SEANCE, PARIS);
   const x = plan.exercices[0];
 
-  test('prémisse : une montée du coach tenue, puis deux tests tenus à 130', () => {
-    expect(x.lignes.map((l) => l.role + ':' + l.charge)).toEqual(['ligne:125', 'coach:127.5', 'test:130', 'test:130']);
+  test('prémisse : une montée du coach tenue, puis deux tests tenus à 25', () => {
+    expect(x.lignes.map((l) => l.role + ':' + l.charge)).toEqual(['ligne:20', 'coach:22.5', 'test:25', 'test:25']);
     expect(x.lignes.every((l) => l.validee)).toBe(true);
   });
 
   test('⚠️ DISCRIMINANT — le verdict reste « ta nouvelle charge tient » ; la montée est portée à part', () => {
     expect(x.constat.verdict.replace(/[\u00a0\u202f]/g, ' ')).toBe(
-      '130 kg × 4, 4 : ta nouvelle charge tient sur 2 séries, dans ta zone.');
-    expect(x.constat.montee).toEqual({ charge: 127.5, reps: 4 });
+      '25 kg × 4, 4 : ta nouvelle charge tient sur 2 séries, dans ta zone.');
+    expect(x.constat.montee).toEqual({ charge: 22.5, reps: 4 });
     expect(T.verifierPlan(plan, entrees).erreurs).toEqual([]);
   });
 });
 
 describe('49-U4 — I10 (a) : pas de constat avant la dernière ligne validée', () => {
   test('deux séries faites sur trois : aucun constat, même si une suite est fournie', () => {
-    const series = [serie('t1', 125, 8), serie('t2', 127.5, 4), serie('t3', null, null)];
+    const series = [serie('t1', 20, 8), serie('t2', 22.5, 4), serie('t3', null, null)];
     const suite = M.suiteDExercice(HISTOIRE, { seance: { debut: AVANT }, series: series.slice(0, 2) },
       ETAT.terre, APRES, OPTS);
     const entrees = { seance: { id: 'S', debut: AVANT, edition: false, exercices: [{ exercise_slug: 'terre', series }] },
@@ -227,33 +227,33 @@ describe('49-U4 — I10 : verifierPlan voit chaque violation', () => {
   test('⚠️ DISCRIMINANT — (b) une montée tenue que le constat ne dit pas', () => {
     const p = copie();
     p.exercices[0].constat.montee = null;
-    p.exercices[0].constat.verdict = 'Pas encore : 8-4-4 à 125.';
-    expect(i10(p)).toMatch(/une montée du coach a tenu à 127.5, le constat ne la dit pas/);
+    p.exercices[0].constat.verdict = 'Pas encore : 8-4-4 à 20.';
+    expect(i10(p)).toMatch(/une montée du coach a tenu à 22.5, le constat ne la dit pas/);
   });
 
   test('⚠️ DISCRIMINANT — (b) la montée portée, mais un verdict qui la contredit', () => {
-    ['Pas encore : 8-4-4 à 125.', 'Pas de palier aujourd\'hui : rien de répété sur deux séries.'].forEach((v) => {
+    ['Pas encore : 8-4-4 à 20.', 'Pas de palier aujourd\'hui : rien de répété sur deux séries.'].forEach((v) => {
       const p = copie(); p.exercices[0].constat.verdict = v;
-      expect(i10(p)).toMatch(/une montée du coach a tenu à 127.5, le constat ne la dit pas/);
+      expect(i10(p)).toMatch(/une montée du coach a tenu à 22.5, le constat ne la dit pas/);
     });
     // Témoin : un verdict qui ne la contredit pas passe.
-    const q = copie(); q.exercices[0].constat.verdict = '130 kg × 4, 4 : ta nouvelle charge tient sur 2 séries, dans ta zone.';
+    const q = copie(); q.exercices[0].constat.verdict = '25 kg × 4, 4 : ta nouvelle charge tient sur 2 séries, dans ta zone.';
     expect(i10(q)).toBe('');
   });
 
   test('⚠️ DISCRIMINANT — (c) « Pas de palier » alors que tout a suivi le plan', () => {
     const p = copie();
     p.exercices[0].lignes[1].role = 'ligne';            // plus de montée à dire
-    p.exercices[0].lignes[1].charge = 127.5;
+    p.exercices[0].lignes[1].charge = 22.5;
     p.exercices[0].constat.montee = null;
     p.exercices[0].constat.verdict = 'Pas de palier aujourd\'hui : rien de répété sur deux séries.';
     expect(i10(p)).toMatch(/« Pas de palier » alors que toutes les séries ont suivi le plan/);
   });
 
   test('(b) la suite : sous la montée, signalée à part ; à sa hauteur, rien', () => {
-    const bas = copie(); bas.exercices[0].constat.suiteCharges = [125, null];
-    expect(T.verifierPlan(bas).erreurs.join(' ')).toMatch(/I10 suite — .*propose 125/);
-    const juste = copie(); juste.exercices[0].constat.suiteCharges = [125, 127.5];
+    const bas = copie(); bas.exercices[0].constat.suiteCharges = [20, null];
+    expect(T.verifierPlan(bas).erreurs.join(' ')).toMatch(/I10 suite — .*propose 20/);
+    const juste = copie(); juste.exercices[0].constat.suiteCharges = [20, 22.5];
     expect(T.verifierPlan(juste).erreurs.filter((e) => /^I10/.test(e))).toEqual([]);
   });
 });
@@ -263,12 +263,12 @@ describe('49-U4 — I10 : verifierPlan voit chaque violation', () => {
 // Le même décor, les paris écrits comme l'app les écrit AUJOURD'HUI (lus dans
 // le plan, validation après validation), sur QUATRE séries — à trois, la série
 // 2 est déjà un test (« ton test arrive », 49-U1) : la forme de #327, une
-// ligne en série 2 et le test plus loin, en demande quatre ici. 125 × 8 avant
-// le test prévu à 130 :
+// ligne en série 2 et le test plus loin, en demande quatre ici. 20 × 8 avant
+// le test prévu à 25 :
 // la proposition prend la charge du test dès la série 2 — une seule montée
-// dans le bloc. 130 se répète, et la séance suivante a une charge.
+// dans le bloc. 25 se répète, et la séance suivante a une charge.
 describe('49-U5 — le cas de #327 : une seule montée, et une suite chiffrée', () => {
-  const FAITES = [['t1', 125, 8], ['t2', 130, 4], ['t3', 130, 4], ['t4', 130, 4]];
+  const FAITES = [['t1', 20, 8], ['t2', 25, 4], ['t3', 25, 4], ['t4', 25, 4]];
   const paris = [];
   let series = FAITES.map(([sid]) => serie(sid, null, null));
   const plans = [];
@@ -279,18 +279,18 @@ describe('49-U5 — le cas de #327 : une seule montée, et une suite chiffrée',
     plans.push(planDu26(series, paris.slice()));
   });
 
-  test('⚠️ DISCRIMINANT — après 125 × 8, la proposition est 130 dès la série 2 (avant : 127,5)', () => {
+  test('⚠️ DISCRIMINANT — après 20 × 8, la proposition est 25 dès la série 2 (avant : 22,5)', () => {
     const x = plans[0].plan.exercices[0];
-    expect(x.lignes.map((l) => l.role + ':' + l.charge)).toEqual(['ligne:125', 'coach:130', 'test:130', 'test:130']);
+    expect(x.lignes.map((l) => l.role + ':' + l.charge)).toEqual(['ligne:20', 'coach:25', 'test:25', 'test:25']);
     expect(x.lignes[1].proposee).toBe(true);
-    expect(x.message.phrase.replace(/[  ]/g, ' ')).toBe('125 kg × 8, 3 de plus que visé : je passe ta série 2 à 130 kg, vise 3 à 5.');
+    expect(x.message.phrase.replace(/[  ]/g, ' ')).toBe('20 kg × 8, 3 de plus que visé : je passe ta série 2 à 25 kg, vise 3 à 5.');
   });
 
   test('⚠️ DISCRIMINANT — le constat annonce une suite chiffrée (avant : aucune, `silence`)', () => {
     const k = plans[3].plan.exercices[0].constat;
     expect(k.suiteEtat).not.toBe('silence');
-    expect(k.suiteCharges.filter((c) => c !== null)).toContain(130);
-    expect(k.suite.replace(/[  ]/g, ' ')).toMatch(/^La prochaine fois : 130 kg/);
+    expect(k.suiteCharges.filter((c) => c !== null)).toContain(25);
+    expect(k.suite.replace(/[  ]/g, ' ')).toMatch(/^La prochaine fois : 25 kg/);
   });
 
   test('chaque plan passe verifierPlan, I4 d’un plan au suivant et I14 compris', () => {

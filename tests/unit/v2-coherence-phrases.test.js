@@ -205,13 +205,14 @@ describe('I26 — la garde laisse passer ce qui est juste', () => {
 // Le couché du 01/10 (section 4), joué aussi par le balayage.
 const serie0110 = (kg, reps, role) => ({ charge_kg: kg, reps: reps, rpe: null, role: role || 'palier', origine: role || 'palier' });
 const s0110 = (d, palier, l) => ({ debut: '2026-09-' + d + 'T18:00:00+00:00', palier: palier, neutre: false, series: l });
+// 27/12/2026 — un gros cran (20 → 24 kg) : le seul cas où une série reste encore à l'ancienne charge.
 const COUCHE_0110 = {
   id: 'couche', avant: '2026-10-01T15:07:00+00:00', reglage: 'normal', equipement: 'haltere',
-  seances: [s0110('17', 88, [serie0110(88, 10), serie0110(88, 10), serie0110(88, 10)]),
-            s0110('20', 88, [serie0110(88, 10), serie0110(88, 10), serie0110(88, 11)]),
-            s0110('23', 88, [serie0110(88, 11), serie0110(88, 11), serie0110(92, 11, 'exploration')]),
-            s0110('26', 92, [serie0110(88, 10, 'rampe'), serie0110(92, 11), serie0110(92, 11)])],
-  seanceDuJour: { series: [{ charge_kg: 92, reps: 10 }, { charge_kg: 92, reps: 9 }, { charge_kg: 92, reps: 9 }] }
+  seances: [s0110('17', 20, [serie0110(20, 10), serie0110(20, 10), serie0110(20, 10)]),
+            s0110('20', 20, [serie0110(20, 10), serie0110(20, 10), serie0110(20, 11)]),
+            s0110('23', 20, [serie0110(20, 11), serie0110(20, 11), serie0110(24, 11, 'exploration')]),
+            s0110('26', 24, [serie0110(20, 10, 'rampe'), serie0110(24, 11), serie0110(24, 11)])],
+  seanceDuJour: { series: [{ charge_kg: 24, reps: 10 }, { charge_kg: 24, reps: 9 }, { charge_kg: 24, reps: 9 }] }
 };
 
 // ── 3. LE BALAYAGE ───────────────────────────────────────────────────────────
@@ -457,7 +458,7 @@ function plansDu0110() {
     const apres = M.consignePour(tous, plusHeures(debut, 2), { reglage: 'normal', equipement: 'haltere', correction: null });
     return { consigne: apres, cranSuivant: M.chargeVoisine(tous, plusHeures(debut, 2), apres.palier, 'haltere', 1) };
   };
-  seanceJouee({ k, debut, gestes: [[92, 10], [92, 9], [92, 9]], series: 3, suite,
+  seanceJouee({ k, debut, gestes: [[24, 10], [24, 9], [24, 9]], series: 3, suite,
     contexte: M.contexteReaction(COUCHE_0110.seances, COUCHE_0110.avant, k, 'haltere', null) }, (p) => plans.push(p));
   return { k, plans };
 }
@@ -469,12 +470,12 @@ describe('49-U19 — la séance du 01/10 : la garde retrouve les phrases d’ava
   const Q = (nature, objet, v, texte) => Object.assign({ nature, objet, texte }, v);
   const K = (kg, reps) => kg + NB + 'kg' + (reps ? NB + '×' + NB + reps : '');
 
-  test('prémisse : le décor est le couché du 01/10 — « rejoint » à 92 × 11, le jour 92 × 10, 9, 9', () => {
+  test('prémisse : le décor est le couché du 01/10 — « rejoint » à 24 × 11, le jour 24 × 10, 9, 9', () => {
     expect(k.etat).toBe('rejoint');
-    expect(esp(x.entete.jaune.join(' / '))).toBe('92 kg × 11');
-    expect(esp(x.entete.gris)).toBe('Ta première série à 88 kg passe à 92 kg.');
-    expect(esp(x.constat.verdict)).toBe('Pas encore : 92 kg × 10, 9, 9 pour une cible de 11.');
-    expect(esp(x.constat.suite)).toBe('La prochaine fois : 92 kg × 10.');
+    expect(esp(x.entete.jaune.join(' / '))).toBe('24 kg × 11');
+    expect(esp(x.entete.gris)).toBe('Ta première série à 20 kg passe à 24 kg.');
+    expect(esp(x.constat.verdict)).toBe('Pas encore : 24 kg × 10, 9, 9 pour une cible de 11.');
+    expect(esp(x.constat.suite)).toBe('La prochaine fois : 24 kg × 10.');
   });
 
   test('ÉTAT ACTUEL : aucun écart, et `verifierPlan` passe', () => {
@@ -482,22 +483,22 @@ describe('49-U19 — la séance du 01/10 : la garde retrouve les phrases d’ava
     plans.forEach((p) => expect(T.verifierPlan(p).ok).toBe(true));
   });
 
-  test('ÉTAT D’AVANT #350 (décor) : « dernière » sur une montée, « Même cible : 92 kg × 10 », « × null »', () => {
+  test('ÉTAT D’AVANT #350 (décor) : « dernière » sur une montée, « Même cible : 24 kg × 10 », « × null »', () => {
     const avant = JSON.parse(JSON.stringify(fin));
     const ph = avant.exercices[0].phrases;
     const ou = (o) => ph.filter((p) => p.ou === o)[0];
     // Ligne 4 du tableau de #349 : le mot d'ordre écrit d'office.
-    Object.assign(ou('entete.gris'), { texte: 'Ta dernière série à ' + K(88) + ' passe à ' + K(92) + '.',
-      citations: [Q('fait_passe', { quoi: 'reste', ordre: 'dernière' }, { charge: 88 }, K(88)),
-                  Q('cible_du_jour', { role: 'haut' }, { charge: 92 }, K(92))] });
+    Object.assign(ou('entete.gris'), { texte: 'Ta dernière série à ' + K(20) + ' passe à ' + K(24) + '.',
+      citations: [Q('fait_passe', { quoi: 'reste', ordre: 'dernière' }, { charge: 20 }, K(20)),
+                  Q('cible_du_jour', { role: 'haut' }, { charge: 24 }, K(24))] });
     // Ligne 8 : « Même cible » décidé sans comparer la cible.
-    Object.assign(ou('constat'), { texte: 'Pas encore' + NB + ': ' + K(92, '10, 9, 9') + '. Même cible la prochaine fois' + NB + ': ' + K(92, 10) + '.',
-      citations: [Q('fait_passe', { quoi: 'du_jour' }, { charge: 92, reps: [10, 9, 9] }, K(92, '10, 9, 9')),
-                  Q('cible_du_jour', { role: 'ligne' }, { charge: 92, reps: [10] }, K(92, 10))] });
+    Object.assign(ou('constat'), { texte: 'Pas encore' + NB + ': ' + K(24, '10, 9, 9') + '. Même cible la prochaine fois' + NB + ': ' + K(24, 10) + '.',
+      citations: [Q('fait_passe', { quoi: 'du_jour' }, { charge: 24, reps: [10, 9, 9] }, K(24, '10, 9, 9')),
+                  Q('cible_du_jour', { role: 'ligne' }, { charge: 24, reps: [10] }, K(24, 10))] });
     // Pendant #350 : la ligne couverte sans sa source, « × null ».
-    Object.assign(ou('entete.jaune'), { texte: 'Le cran au-dessus' + NB + '×' + NB + 'null sur une série, puis ' + K(92, 11) + ' sur 2 séries',
+    Object.assign(ou('entete.jaune'), { texte: 'Le cran au-dessus' + NB + '×' + NB + 'null sur une série, puis ' + K(24, 11) + ' sur 2 séries',
       citations: [Q('cible_du_jour', { role: 'ligne' }, { charge: null, reps: [null] }, 'Le cran au-dessus' + NB + '×' + NB),
-                  Q('cible_du_jour', { role: 'haut' }, { charge: 92, reps: [11] }, K(92, 11))] });
+                  Q('cible_du_jour', { role: 'haut' }, { charge: 24, reps: [11] }, K(24, 11))] });
     const e = T.verifierPhrases(avant);
     expect(e.map((q) => q.ou + ' · ' + q.cause).sort()).toEqual([
       'constat · cible_hors_lignes',

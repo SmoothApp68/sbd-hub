@@ -174,9 +174,27 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
     'franc|tirage_poitrine_bras_tendus_poulie#10': { etat: 'progression', zone: 'series_longues', palier: 36, niveau: 10, ligne: { charge: 36, vise: 11 }, haut: null },
     'franc|developpe_militaire_barre#10': { etat: 'progression', zone: 'hypertrophie', palier: 52.5, niveau: 10, ligne: { charge: 52.5, vise: 11 }, haut: null }
   };
+  // 27/12/2026 — LA CHARGE NOUVELLE DÈS LA PREMIÈRE SÉRIE (delta 2026-12-27-charge-nouvelle-des-la-premiere-serie) : un essai passé, ou le haut de la zone, change la charge de TOUTES les séries.
+  const CHARGE_NOUVELLE_2712 = {
+    'franc|developpe_couche_haltere#10': { etat: 'progression', zone: 'hypertrophie', palier: 88, niveau: 10, ligne: { charge: 88, vise: 11 }, haut: null },
+    'franc|developpe_couche_haltere#12': { etat: 'progression', zone: 'hypertrophie', palier: 92, niveau: 8, ligne: { charge: 92, vise: 9 }, haut: null },
+    'franc|developpe_couche_haltere#13': { etat: 'progression', zone: 'hypertrophie', palier: 92, niveau: 10, ligne: { charge: 92, vise: 11 }, haut: null },
+    'franc|presse_a_cuisses#22': { etat: 'progression', zone: 'hypertrophie', palier: 275.7, niveau: 12, ligne: { charge: 295.7, vise: 12 }, haut: null },
+    'franc|souleve_de_terre_barre#9': { etat: 'progression', zone: 'lourd', palier: 140, niveau: 5, ligne: { charge: 145, vise: 5 }, haut: null },
+    'franc|developpe_couche_barre#9': { etat: 'progression', zone: 'lourd', palier: 120, niveau: 5, ligne: { charge: 125, vise: 3 }, haut: null },
+    'franc|developpe_couche_barre#34': { etat: 'progression', zone: 'lourd', palier: 122.5, niveau: 5, ligne: { charge: 125, vise: 3 }, haut: null },
+    'franc|developpe_couche_barre#35': { etat: 'progression', zone: 'lourd', palier: 122.5, niveau: 5, ligne: { charge: 125, vise: 3 }, haut: null },
+    'franc|squat_barre#36': { etat: 'progression', zone: 'lourd', palier: 125, niveau: 5, ligne: { charge: 130, vise: 5 }, haut: null },
+    'franc|squat_barre#37': { etat: 'progression', zone: 'lourd', palier: 130, niveau: 4, ligne: { charge: 130, vise: 5 }, haut: null },
+    'franc|developpe_couche_incline_haltere#20': { etat: 'progression', zone: 'mix', palier: 80, niveau: 8, ligne: { charge: 84, vise: 6 }, haut: null },
+    'franc|extension_mollets_debout_machine#10': { etat: 'progression', zone: 'series_longues', palier: 140.4, niveau: 15, ligne: { charge: 140.4, vise: 15 }, haut: null },
+    'franc|extension_mollets_debout_machine#12': { etat: 'progression', zone: 'series_longues', palier: 140.4, niveau: 16, ligne: { charge: 150.4, vise: 13 }, haut: null },
+    'franc|hack_squat_machine#9': { etat: 'progression', zone: 'hypertrophie', palier: 122.6, niveau: 10, ligne: { charge: 127.6, vise: 10 }, haut: null },
+    'franc|ecarte_machine#11': { etat: 'progression', zone: 'series_longues', palier: 107, niveau: 12, ligne: { charge: 107, vise: 13 }, haut: null }
+  };
   const auCorps = (r) => !!r && r.palier === 0;
   test('0 écart avec `aujourdhui_74` (état, zone, palier, niveau, ligne, haut)', () => {
-    const attendu = (c) => UNE_SEANCE_2712[c.cle + '#' + c.jusqua] || TENABLE_C6[c.cle + '#' + c.jusqua] || RESERVE_14_12[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
+    const attendu = (c) => CHARGE_NOUVELLE_2712[c.cle + '#' + c.jusqua] || UNE_SEANCE_2712[c.cle + '#' + c.jusqua] || TENABLE_C6[c.cle + '#' + c.jusqua] || RESERVE_14_12[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
     const ecarts = D.cas
       .map((c) => ({ c, r: consigneDuCas(c) }))
       .filter(({ c, r }) => !auCorps(r) && JSON.stringify(r) !== JSON.stringify(attendu(c)))
@@ -204,11 +222,11 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
 });
 
 describe('74 — les exemples du MOTEUR §17.4', () => {
-  test('couché 01/09/2026, test 125 × 3 à RPE 10 : plus d’étirement à 122,5 ; déjà 125 à fond la fois d’avant, une rep de plus (27/12/2026)', () => {
+  test('couché 01/09/2026, test 125 × 3 à RPE 10 : plus d’étirement à 122,5 ; déjà 125 à fond la fois d’avant, l’essai s’installe sur toutes les séries (27/12/2026)', () => {
     const c = cas('franc|developpe_couche_barre', 34);
     expect(D.exercices[c.cle].seances[34].debut.slice(0, 10)).toBe('2025-07-01');
     const r = consigneDuCas(c);
-    expect([r.etat, r.haut]).toEqual(['garde', { charge: 125, vise: 4, k: 1 }]);
+    expect([r.etat, r.ligne]).toEqual(['progression', { charge: 125, vise: 3 }]);
     expect(c.aujourdhui_main.etat).toBe('etirement');
   });
 
@@ -219,11 +237,11 @@ describe('74 — les exemples du MOTEUR §17.4', () => {
     expect(c.aujourdhui_main.haut).toEqual({ charge: 145, vise: 3, k: 1 });
   });
 
-  test('couché 08/09/2026, 122,5 × 6, 5, 5 à RPE 10 : niveau 5 (68B : 4), le test posé par la sortie (169)', () => {
+  test('couché 08/09/2026, 122,5 × 6, 5, 5 à RPE 10 : niveau 5 (68B : 4), la charge nouvelle posée par la sortie (169)', () => {
     const c = cas('franc|developpe_couche_barre', 35);
     const r = consigneDuCas(c);
     // 169 : le niveau reste 5 ; le test, lui, est posé par la sortie de la garde (deux séances de suite au haut, R < V).
-    expect([r.niveau, r.haut]).toEqual([5, { charge: 125, vise: 3, k: 1 }]);
+    expect([r.niveau, r.ligne]).toEqual([5, { charge: 125, vise: 3 }]);
     expect(c.aujourdhui_main.niveau).toBe(4);
   });
 });
@@ -263,7 +281,7 @@ describe('74 — les phrases : plus aucun « compté », « sans marge » pour u
   // suite en phrase séparée — sans « à RPE 10 ».
   const CINQ = [
     ['franc|presse_a_cuisses', 19, 'Ton test : 285,7 kg × 12, sans marge. '],
-    ['franc|presse_a_cuisses', 22, 'Ton test : 295,7 kg × 12, sans marge. '],
+    ['franc|presse_a_cuisses', 22, 'Tu as fait 295,7 kg × 12, sans marge : assez pour ta zone, '],
     ['franc|developpe_couche_barre', 13, 'Ton test : 125 kg × 4, sans marge. '],
     ['franc|extensions_une_jambe', 9, 'Ton test : 54,6 kg × 12, sans marge. '],
     ['franc|leg_curl_allonge_machine', 9, 'Ton test : 50 kg × 12, sans marge. ']

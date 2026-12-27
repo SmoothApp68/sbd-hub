@@ -6978,7 +6978,7 @@
     var f = c.fondement, m = monteeDe(c), t = f.test || null, ligne = ligneDeLaConsigne(c), cT = cite(FAIT, { quoi: 'test' });
     var monte = 'on passe à ' + ligne + (uneSerie(c) ? '.' : ', ' + PARTOUT + '.') + retourDit(c);
     if (m.cause === 'encore') return 'Ta première série est passée, pas les suivantes' + DEUX_POINTS + 'on refait ' + ligne + '.' + retourDit(c);
-    if (m.cause === 'tenue' && t !== null) return 'Tu as fait ' + chargeFois(t.charge, t.reps, cT) + DEUX_POINTS + 'assez pour ta zone, ' + monte;
+    if (m.cause === 'tenue' && t !== null) return 'Tu as fait ' + chargeFois(t.charge, t.reps, cT) + (testSansMarge(t, zoneParCle(c.zone)) ? ', sans marge' : '') + DEUX_POINTS + 'assez pour ta zone, ' + monte;
     if (m.cause === 'un_cran' && t !== null) return chargeFois(t.charge, t.reps, cT) + DEUX_POINTS + 'c’était un peu trop lourd. Un cran plus bas, ' + monte;
     if (m.cause === 'retest' && t !== null) return 'Tu as regagné des reps depuis ' + chargeFois(t.charge, t.reps, cT) + DEUX_POINTS + 'on retente ' + ligne + '.' + retourDit(c);
     return raisonDeMonter(c, monte);
@@ -8057,7 +8057,8 @@
         }
         // C6 — le test n'est pas proposé parce qu'il ne serait pas tenable : l'écart du cran, dit une fois, et ce que fait le coach à la place.
         if (f.cranGros && f.cranGros.intenable === true && c.ligne) return phraseGrosCranIntenable(f.cranGros) + ' ' + pourquoiDeLaProgression(c);
-        return (t !== null ? rateDit() + ' ' : '') + pourquoiDeLaProgression(c);
+        // Une charge nouvelle dit son essai elle-même (`pourquoiDeLaChargeNouvelle`).
+        return (t !== null && monteeDe(c) === null ? rateDit() + ' ' : '') + pourquoiDeLaProgression(c);
 
       case 'test_propose':
         return raisonDeMonter(c, 'on teste le cran au-dessus.', reglage);

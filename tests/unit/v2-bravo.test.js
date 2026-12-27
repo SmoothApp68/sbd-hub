@@ -38,13 +38,14 @@ const OBJECTIF = { exercise_slug: 'couche', charge_kg: 90, reps: 5, pose_le: '20
 const COUCHE = [seance('2026-12-05', [['couche', [serie(5, 85)]]])];
 
 describe('la première fois sur une version plus dure', () => {
-  test('des tractions à l’élastique, puis la vraie : le fait, puis « Bravo. » une seule fois, sur sa ligne', () => {
+  test('des tractions à l’élastique, puis la vraie : le fait, puis « Bravo », une seule fois, sur sa ligne', () => {
     const r = recap(AVANT, seance('2026-12-27', [['tractions', [serie(2), serie(1)]]]));
-    expect(dits(r)).toEqual([['Tractions', 'Bravo.']]);
-    expect(r.records[0].phrase[0]).toBe('Première fois : Tractions.');
+    expect(dits(r)).toEqual([['Tractions', 'Première fois : Tractions. Bravo.']]);
+    expect(r.records[0].phrase[0]).toBeNull();                          // dite une fois, pas deux
+    expect(r.records[0].phrase[1]).toMatch(/^Avant : Tractions \(Élastique\)/);
   });
   test('une figure de son échelle se félicite aussi, quand on y est monté', () => {
-    expect(dits(recap([seance('2026-12-01', [['tractions', [serie(8)]]])], seance('2026-12-27', [['traction_archer', [serie(2)]]])))).toEqual([['Tractions Archer', 'Bravo.']]);
+    expect(dits(recap([seance('2026-12-01', [['tractions', [serie(8)]]])], seance('2026-12-27', [['traction_archer', [serie(2)]]])))).toEqual([['Tractions Archer', 'Première fois : Tractions Archer. Bravo.']]);
   });
   test.each([
     ['rien avant sur l’échelle (dix ans de tractions, l’app est neuve)', COUCHE, 'tractions', serie(12), null],
@@ -64,7 +65,7 @@ describe('la première fois sur une version plus dure', () => {
   });
   test('la vraie traction déjà faite avec un élastique noté sur la série : la première sans aide compte', () => {
     const passees = [seance('2026-12-01', [['tractions_elastique', [serie(8, -20)]]]), seance('2026-12-15', [['tractions', [serie(6, null, { elastique: 'vert' })]]])];
-    expect(dits(recap(passees, seance('2026-12-27', [['tractions', [serie(2)]]])))).toEqual([['Tractions', 'Bravo.']]);
+    expect(dits(recap(passees, seance('2026-12-27', [['tractions', [serie(2)]]])))).toEqual([['Tractions', 'Première fois : Tractions. Bravo.']]);
   });
   test('la deuxième fois, plus rien', () => {
     expect(dits(recap(AVANT.concat([seance('2026-12-24', [['tractions', [serie(1)]]])]), seance('2026-12-27', [['tractions', [serie(3)]]])))).toEqual([]);

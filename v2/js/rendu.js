@@ -9620,7 +9620,8 @@
         rec.appendChild(l1);
         rec.appendChild(typesDeMedaille(x.types));
         var p = x.phrase || [];
-        var texte = [p[0], p[1], x.bravo].filter(Boolean).join(' ');
+        if (x.bravo) rec.appendChild(el('div', 'l2 felicite', x.bravo));
+        var texte = [p[0], p[1]].filter(Boolean).join(' ');
         if (texte) rec.appendChild(el('div', 'l2', texte));
         cible.appendChild(rec);
       });
@@ -9632,7 +9633,8 @@
       r.mieux.forEach(function (x) {
         var li = el('div', 'recap-rec recap-mieux');
         li.appendChild(el('div', 'l1', x.nom + ' : ' + x.mesure));
-        li.appendChild(el('div', 'l2', x.phrase.concat(x.bravo).filter(Boolean).join(' ')));
+        if (x.bravo) li.appendChild(el('div', 'l2 felicite', x.bravo));
+        if (x.phrase.some(Boolean)) li.appendChild(el('div', 'l2', x.phrase.filter(Boolean).join(' ')));
         cible.appendChild(li);
       });
     }

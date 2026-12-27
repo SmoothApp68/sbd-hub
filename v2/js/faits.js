@@ -1122,7 +1122,7 @@
           var complet = index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug;
           var ligne = { nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s, exo.exercise_slug), types: Modele.nomsDesTypes(lu.types) };
           if (avecPhrase) ligne.phrase = Modele.avecNoms(Modele.nomsDuZero(exo.exercise_slug), function () { return Modele.phraseDeRecord(r, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c), lu.types); });
-          if (options && options.bravo && options.bravo.cle === i + ':' + j) ligne.bravo = options.bravo.texte;
+          if (options && options.bravo && options.bravo.cle === i + ':' + j) feliciterLaLigne(ligne, options.bravo);
           // social 2 — « Partager en image » : la série médaillée et ses records bruts (l'écart, la courbe), jamais recalculés ailleurs.
           if (avecDetail) { ligne.slug = exo.exercise_slug; ligne.serie = s; ligne.records = r; ligne.typesBattus = lu.types; }
           out.push(ligne);
@@ -1142,11 +1142,16 @@
           var complet = index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug;
           var phrase = Modele.avecNoms(Modele.nomsDuZero(exo.exercise_slug), function () { return Modele.phraseDeRecord(m, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c)); });
           var ligne = { nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s, exo.exercise_slug), phrase: phrase };
-          if (bravo && bravo.cle === i + ':' + j) ligne.bravo = bravo.texte;
+          if (bravo && bravo.cle === i + ':' + j) feliciterLaLigne(ligne, bravo);
           out.push(ligne);
         });
       });
       return out;
+    }
+    // La phrase félicitée passe devant, le reste (ce qu'il y avait avant) la suit. Sans texte : la première fois, déjà dite par la médaille (« Première fois : Tractions. »), jamais répétée.
+    function feliciterLaLigne(ligne, bravo) {
+      ligne.bravo = bravo.texte || Modele.bravo(ligne.phrase[0]);
+      if (!bravo.texte) ligne.phrase = [null, ligne.phrase[1]];
     }
     // LE « BRAVO » DU RÉCAP (`.claude/rules/bravo.md`) : `{ cle: 'exercice:série', texte }`, ou `null`. Une fois par séance au plus, l'objectif d'abord. Relu à chaque affichage : une
     // série corrigée ou annulée l'emporte avec elle. Jamais dans le partage, le groupe, le film ni les bilans : ils ne lisent pas ce champ.
@@ -1163,7 +1168,7 @@
       seance.exercices.forEach(function (exo, i) {
         (exo.series || []).forEach(function (s, j) {
           if (trouve || !s.validee_a || s.elastique || !recordsDeLaSerie(c, seance, i, j, v).records.some(function (r) { return r.type === 'marche'; })) return;
-          if (Modele.premiereFoisQuiCompte(index, exo.exercise_slug, toutesLesSeancesPourMarche(c), seance.debut)) trouve = { cle: i + ':' + j, texte: Modele.bravo() };
+          if (Modele.premiereFoisQuiCompte(index, exo.exercise_slug, toutesLesSeancesPourMarche(c), seance.debut)) trouve = { cle: i + ':' + j, texte: null };
         });
       });
       return trouve;

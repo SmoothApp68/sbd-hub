@@ -9,11 +9,13 @@ fois sur un exercice au poids du corps. Rien d'autre ne change. »). Règle perm
 
 | Moment | Où | La phrase |
 |---|---|---|
-| l'objectif choisi est atteint dans cette séance | l'écran de fin et le récap, sur la ligne de la série | « … Ton objectif est atteint. Bravo. » |
+| l'objectif choisi est atteint dans cette séance | l'écran de fin et le récap, sur la ligne de la série | « Ton objectif est atteint. Bravo. », puis la phrase de la médaille |
 | le même, le jour même | la carte de la page de l'exercice | « Atteint le 27 décembre. Tu partais de 85 kg × 5. Bravo. » ; dès le lendemain, sans le mot |
-| une version plus dure au poids du corps, jamais faite | l'écran de fin et le récap | « Première fois : Tractions. Avant : Tractions (Élastique), le 3 oct. Bravo. » |
+| une version plus dure au poids du corps, jamais faite | l'écran de fin et le récap | « Première fois : Tractions. Bravo. », puis « Avant : Tractions (Élastique), le 3 oct. » |
 
 Le récap ne disait pas qu'un objectif venait d'être atteint : il fallait ouvrir la page de l'exercice pour l'apprendre. Un coach le dit à la fin de la séance.
+
+La phrase félicitée est en clair, sur sa propre ligne sous le titre ; le reste garde le gris de la médaille.
 
 ## Quand la première fois compte
 

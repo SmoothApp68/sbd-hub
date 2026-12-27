@@ -4974,7 +4974,7 @@
 
   // « BRAVO », DEUX MOMENTS ET PAS UN DE PLUS (Aurélien, 27/12/2026, `.claude/rules/bravo.md`) : l'objectif choisi est atteint ; la première fois sur une version plus dure au poids
   // du corps. Le fait d'abord, le mot après. LA SEULE fonction qui l'écrit ; tout le reste dit un fait.
-  function bravo(fait) { return (fait ? fait + ' ' : '') + 'Bravo.'; }
+  function bravo(fait) { return fait + ' Bravo.'; }
   // Cette première fois (`slug`, une ligne `marche` de `recordsBattus`) se félicite quand la personne y est MONTÉE : une version plus facile de la même échelle déjà faite une autre séance
   // (`passees`, avant `debut`), aucune aussi dure. Sans rien avant, on ne sait pas si ça résistait. Et seulement le mouvement qui donne son nom à l'échelle (la vraie traction, la vraie pompe)
   // ou une figure : jamais une prise ou des pieds changés, une charge ajoutée, une aide, ni une descente seule (on peut toujours descendre).

@@ -1,4 +1,4 @@
-# Le film de l'année s'ouvre à tous (28/12/2026)
+# Le film de l'année s'ouvre à tous (27/12/2026)
 
 Complète : BILANS-V1.md.
 

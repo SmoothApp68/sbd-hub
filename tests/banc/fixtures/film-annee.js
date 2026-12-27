@@ -13,7 +13,7 @@ function bilan(sur) {
     charge: { slug: 'squat_barre', nom: 'Squat (Barre)', variante: 'barre', kg: 110, reps: null, avant: 90, vie: true } }, sur || {});
 }
 function vue(sur, surBilan) {
-  return Object.assign({ trois_d: true, objectif: 'les_deux', aujourdhui: '2027-01-01', qui: 'banc', sexe: 'homme', bilan: bilan(surBilan), salleAvance: SALLE, salleCharge: SALLE,
+  return Object.assign({ trois_d: true, objectif: 'les_deux', aujourdhui: '2027-01-01', qui: 'banc', sexe: 'homme', bilan: bilan(surBilan), salleAvance: Object.assign({ place: 'banc' }, SALLE), salleCharge: Object.assign({ place: 'debout' }, SALLE),
     medaillesAnnee: { total: 48, exercices: 12, medailles: [{ types: [{ cle: 'lourde' }], exercice: 'Squat (Barre)', charge: 110, reps: 3, jour: '2026-11-27' }] },
     repartition: { total: 48, types: [{ cle: 'serie', libelle: 'Meilleure série', n: 21 }, { cle: 'force', libelle: 'Force estimée', n: 15 }] } }, sur || {});
 }

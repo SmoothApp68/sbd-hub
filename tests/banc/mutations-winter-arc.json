@@ -6,6 +6,9 @@
    "ancien": "var mois = Bilan.moisPrecedent(String(contrat.debut).slice(0, 7));", "nouveau": "var mois = String(contrat.debut).slice(0, 7);",
    "banc": "aucun", "unitaires": ["tests/unit/v2-winter-arc.test.js"]},
   {"nom": "winter-arrivee-avant-activation", "fichier": "v2/js/faits.js",
-   "ancien": "meilleurQueLeDepart(c, l, contrat.debut, fin);", "nouveau": "meilleurQueLeDepart(c, l, null, fin);",
+   "ancien": "meilleurQueLeDepart(c, l, l.des, fin);", "nouveau": "meilleurQueLeDepart(c, l, null, fin);",
+   "banc": "aucun", "unitaires": ["tests/unit/v2-winter-arc.test.js"]},
+  {"nom": "winter-fin-meme-annee", "fichier": "v2/js/faits.js",
+   "ancien": "? an : an + 1) + FIN_DE_L_HIVER", "nouveau": "? an : an) + FIN_DE_L_HIVER",
    "banc": "aucun", "unitaires": ["tests/unit/v2-winter-arc.test.js"]}
 ]

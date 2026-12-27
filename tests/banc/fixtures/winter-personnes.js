@@ -34,7 +34,7 @@ const PERSONNES = [
   { nom: 'une seule chose, aux haltères', avant: [['curl', 20, 9]], depuis: [['curl', 20, 12]] },
   { nom: 'rien n’a avancé', avant: [['squat', 100, 5]], depuis: [['squat', 95, 5]], fois: 3 }, { nom: 'une barre tenue, l’autre pas', avant: [['squat', 100, 5], ['couche', 80, 5]], depuis: [['squat', 95, 5], ['couche', 80, 5]], fois: 4 },
   { nom: 'haltères tenus, avec sa phrase', phrase: 'Tenir trois séances par semaine, même entre Noël et le jour de l’an', avant: [['incline', 44, 8]], depuis: [['incline', 44, 8]] }, { nom: 'pile tenue', avant: [['tirage', 55, 9]], depuis: [['tirage', 55, 9]] },
-  { nom: 'rien avant', avant: [], depuis: [['squat', 60, 8]] }, { nom: 'rien avant, au poids du corps', avant: [], depuis: [['pompes', null, 15]], fois: 3 }
+  { nom: 'rien avant', avant: [], depuis: [['squat', 60, 8]], fois: 2 }, { nom: 'rien avant, au poids du corps', avant: [], depuis: [['pompes', null, 15]], fois: 3 }
 ];
 PERSONNES.forEach((p) => { const f = Film.faitsDuWinterArc(filmDe(p)); f.tete.note = ''; p.faits = f; });
 module.exports = { PERSONNES, corpus, filmDe, Faits, Film };

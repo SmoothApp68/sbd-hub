@@ -2336,22 +2336,24 @@
     if (!profil) return null;
     var contrat = Profil.winterArcDe(profil), etat = faits.etatDeWinterArc(contrat, Moteur.jourCivil(new Date()));
     if (!etat) return null;
-    if (etat === 'proposer') return { etat: etat, surActiver: ouvrirWinterArc };
+    if (etat === 'proposer') return { etat: etat, jusquAu: faits.finDeWinterArc(jourDuJour()), surActiver: ouvrirWinterArc };
     var dep = faits.departDeWinterArc(corpus(), contrat), jour = Moteur.jourCivil(new Date());
     // 24/12/2026 — le RÉSULTAT se lit ici (le film de l'année n'en parle pas) : « départ → arrivée » pour les mouvements qui ont monté.
-    var fin = faits.clotureDeWinterArc(corpus(), contrat, Number(contrat.debut.slice(0, 4)), jour), monte = {};
+    var fin = faits.clotureDeWinterArc(corpus(), contrat, null, jour), monte = {}, dernier = faits.finDeWinterArc(contrat.debut);
     (fin ? fin.mouvements : []).forEach(function (m) { monte[m.slug] = m.arrivee.mesure; });
-    var sous = 'Ta plus lourde série de travail de ' + nomDuMois(dep.mois, true);
-    return { etat: etat, sous: sous + (fin ? ', puis ta meilleure ' + Modele.depuisOuPlage(fin.debut, fin.fin, jour) : '') + ' :',
-             lignes: dep.mouvements.map(function (m) { return { n: Modele.nomParle(m.nom), v: m.mesure + (monte[m.slug] ? ' → ' + monte[m.slug] : '') }; }),
-             vide: 'Pas de série de travail ce mois-là sur ces mouvements.', phrase: dep.phrase, surFilm: filmDuWinterArc(contrat, jour), sansFilm: winterSansFilm, surAbandonner: abandonnerWinterArc };
+    // 27/12/2026 — sans série le mois d'avant, le départ est la première séance du mouvement depuis l'activation : la carte le dit.
+    var duMois = dep.mouvements.some(function (m) { return !m.premiere; }), mois = nomDuMois(dep.mois, true);
+    var sous = !dep.mouvements.length ? 'Pas de série de travail en ' + mois + ' sur ces mouvements' : duMois ? 'Ta plus lourde série de travail de ' + mois : 'Ta première séance du défi sur chaque mouvement';
+    return { etat: etat, jusquAu: jour <= dernier ? dernier : null, sous: sous + (fin ? ', puis ta meilleure ' + Modele.depuisOuPlage(fin.debut, fin.fin, jour) : '') + (dep.mouvements.length ? ' :' : '.'),
+             lignes: dep.mouvements.map(function (m) { return { n: Modele.nomParle(m.nom) + (duMois && m.premiere ? ', première séance du défi' : ''), v: m.mesure + (monte[m.slug] ? ' → ' + monte[m.slug] : '') }; }),
+             vide: 'Ton départ sera ta première séance du défi sur chacun.', phrase: dep.phrase, surFilm: filmDuWinterArc(contrat, jour), sansFilm: winterSansFilm, surAbandonner: abandonnerWinterArc };
   }
-  // 24/12/2026 — LE FILM DU WINTER ARC (`annee-film.js`, specs/deltas/2026-12-24-film-du-winter-arc.md) : un bouton de sa carte, dès le 1er janvier (l'année du contrat finie), si le réglage
+  // 24/12/2026 — LE FILM DU WINTER ARC (`annee-film.js`, specs/deltas/2026-12-24-film-du-winter-arc.md) : un bouton de sa carte, une fois son dernier jour passé (`faits.finDeWinterArc`), si le réglage
   // l'ouvre et s'il y a une série à montrer. Sans 3D, trop lent ou un fichier qui manque : il se ferme, et la carte dit déjà le résultat.
   var winterSansFilm = false;   // il ne s'est pas lancé sur cet appareil : la carte le dit, le bouton s'en va
   function filmDuWinterArc(contrat, jour) {
     var film = reglageDuFilm('FILM_DU_WINTER_ARC_OUVERT');
-    if (!film || winterSansFilm || (!garde.active && jour <= contrat.debut.slice(0, 4) + '-12-31')) return null;
+    if (!film || winterSansFilm || (!garde.active && jour <= faits.finDeWinterArc(contrat.debut))) return null;
     var w = faits.filmDeWinterArc(corpus(), profil, contrat, jour);
     return w ? function () { jouerLeWinterArc(w, film); } : null;
   }

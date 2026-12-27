@@ -321,10 +321,10 @@ var Film = (function () {
     M.forEach(function (m, k) {
       if (t < m.de || t > m.a) return; var o = vis(m.de + .15, m.a - .05); mot(m.nom, 22, 7.6, 1, o);
       if (COURT) { mot(m.apres, 43, 22, 1, o); mot(FAITS.courtDit, 52.6, 4.8, 0, o); return; }
-      if (m.gain === 'charge') { var c = m.coups[m.coups.length - 1], b = t - c, w = part(t, c - .08, c); var la = o * (1 - (m.retrait ? part(t, m.retrait + .1, m.retrait + .35) : w)); mot(m.avant, 43, 22, 1, la); mot('Avant ton Winter Arc', 52.6, 4.8, 0, la); if (b >= 0) { mot(m.apres, 43, 22, 1, o, part(b, .1, .9), 1 + .16 * Math.exp(-8 * b)); mot('Avant ton Winter Arc : ' + m.avant, 52.6, 4.8, 0, o * part(b, .3, .6)); } return; }
+      if (m.gain === 'charge') { var c = m.coups[m.coups.length - 1], b = t - c, w = part(t, c - .08, c); var la = o * (1 - (m.retrait ? part(t, m.retrait + .1, m.retrait + .35) : w)); mot(m.avant, 43, 22, 1, la); mot(m.avantDit, 52.6, 4.8, 0, la); if (b >= 0) { mot(m.apres, 43, 22, 1, o, part(b, .1, .9), 1 + .16 * Math.exp(-8 * b)); mot(m.avantDit + ' : ' + m.avant, 52.6, 4.8, 0, o * part(b, .3, .6)); } return; }
       var n = 0; m.heures.forEach(function (x) { if (t >= x - .04) n++; }); var gagne = n > m.avantReps, z = n ? t - m.heures[n - 1] + .04 : 9;
       if (n) mot([m.tete, String(n), m.queue && n ? (n > 1 ? m.queue + 's' : m.queue) : ''], 43, 22, 1, o, gagne ? part(z, .2, 1.2) : 1, 1 + (gagne ? .3 : .12) * Math.exp(-8 * z)); else if (m.tete) mot(m.tete.replace(/\s*×\s*$/, ''), 43, 22, 1, o);
-      mot('Avant ton Winter Arc : ' + m.avant, 52.6, 4.8, 0, o);
+      mot(m.avantDit + ' : ' + m.avant, 52.6, 4.8, 0, o);
     });
     var f = PHRASE ? PHRASE : 0; o = doux(part(t, AUBE + 2.6, AUBE + 3.1)); mot('Winter Arc', 27, 17, 1, o); mot(FAITS.dates, 34, 4.8, 0, o);
     if (!COURT) { var pas = M.length > 2 ? 15 : 20, g = M.length > 2 ? 8.4 : 11; M.forEach(function (m, k) { var v = doux(part(t, LISTE + k * .55, LISTE + k * .55 + .4)) * (f ? 1 - doux(part(t, f - .3, f)) : 1), y = 45 + k * pas; mot(m.nom, y, M.length > 2 ? 4.8 : 5.4, 0, v); mot(m.apres, y + g * .92, g, 1, v); }); }

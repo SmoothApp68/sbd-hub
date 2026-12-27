@@ -2731,8 +2731,8 @@ const NOTIONS = [
     interditAilleurs: { motif: /['"]ce mois-ci['"]|['"]cette semaine['"]/, raison: '« ce mois-ci » et « cette semaine » ne s’écrivent qu’ici, derrière `THPeriode.contient` : une période passée ne se dit jamais « ce / cette »' },
     raison: 'MAQUETTE-PR6 R-ENCOURS / R-DATE : un écran ne choisit pas lui-même « ce mois-ci » ; il nomme la période par `Modele.libelleDePeriode`, qui lit `contient`.' },
   { notion: 'une date « il y a N mois » (calendaire, jour plafonné à la fin du mois, fin de journée locale)', pr: 'correctif 14/11/2026',
-    module: 'periode.js', fonction: 'moisAvant', lecteurs: ['app.js', 'social.js', 'generateur.js'],
-    parAilleurs: { 'app.js': ['rendreExercice', 'faitsDans12Mois'], 'social.js': ['debutSixMois'], 'generateur.js': ['relecture'] },
+    module: 'periode.js', fonction: 'moisAvant', lecteurs: ['app.js', 'social.js', 'generateur.js', 'faits.js'],
+    parAilleurs: { 'faits.js': ['etatDeWinterArc'], 'app.js': ['rendreExercice', 'faitsDans12Mois'], 'social.js': ['debutSixMois'], 'generateur.js': ['relecture'] },
     interditAilleurs: {
       // I194 (MOTEUR §9.51 ter) — UNE SEULE ARITHMÉTIQUE DE MOIS : aucun `setMonth` / `setFullYear` (UTC ou non), aucun `getMonth() − k`, aucun
       // `getMonth() + k` (k ≥ 2) hors de `periode.js` ; `+ 1` reste l'étiquette « mois suivant » (le premier du mois, le dernier jour par `0`).
@@ -2743,8 +2743,9 @@ const NOTIONS = [
       'Les colonnes « Il y a 6 mois / 1 an » des records la lisent ici ; depuis la PR B (MOTEUR §9.51 ter), la carte de variations (12 mois), le générateur ' +
       '(« pas encore dépassé »), le social (6 mois) aussi, et toutes les autres entrées de mois (`instantMois…`, `debutDeFenetreDeMois`) sont bâties dessus.' },
   { notion: 'une date « dans N mois » (le symétrique de « il y a N mois » : 31 janvier + 1 mois = 28 février)', pr: 'correctif 15/11/2026',
-    module: 'periode.js', fonction: 'moisApres', lecteurs: [],
-    raison: 'MOTEUR §9.51 ter : `moisApres(j, n) = moisAvant(j, −n)` ; aucun écran ne l’appelle seul aujourd’hui (la limite « plus d’un an » de l’objectif passe par ' +
+    module: 'periode.js', fonction: 'moisApres', lecteurs: ['faits.js'],
+    parAilleurs: { 'faits.js': ['etatDeWinterArc'] },
+    raison: 'MOTEUR §9.51 ter : `moisApres(j, n) = moisAvant(j, −n)` ; lue par la carte du Winter Arc, un mois après sa fin (la limite « plus d’un an » de l’objectif passe par ' +
       '`instantMoisApres`), mais c’est LA fonction à lire quand une date future se calcule : jamais `setMonth(+ n)`.' },
   { notion: 'un instant « il y a N mois » (le jour calendaire de `moisAvant`, la même heure locale)', pr: 'correctif 15/11/2026',
     module: 'periode.js', fonction: 'instantMoisAvant', lecteurs: ['moteur.js', 'faits.js', 'objectif.js'],

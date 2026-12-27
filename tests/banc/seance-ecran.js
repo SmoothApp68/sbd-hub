@@ -16248,12 +16248,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[P55] DISCRIMINANT — Bilans : le mois écoulé y est, et tout suit l’ordre année, mois, parcours, blocs terminés, Winter Arc',
       rangs.indexOf(1) >= 0 && rangs.every((r, i) => r >= 0 && (i === 0 || r > rangs[i - 1])), JSON.stringify(bilans55));
 
-    // ── WINTER ARC (12/12/2026) : la carte n'est proposée que du 1er au 31 décembre ; « Activer » ouvre le choix, « Abandonner » remet à rien.
-    const enDecembre = ici.getMonth() === 11;
+    // ── WINTER ARC (12/12/2026) : la carte n'est proposée que du 1er décembre au 20 février ; « Activer » ouvre le choix, « Abandonner » remet à rien.
+    const enHiver = [11, 0].includes(ici.getMonth()) || (ici.getMonth() === 1 && ici.getDate() <= 20);
     const carteWinter = () => page.evaluate(() => { const b = document.querySelector('#bilans .bloc-winter'); return b ? { texte: b.textContent, activer: !!b.querySelector('.bloc-winter-activer'), abandonner: !!b.querySelector('.bloc-winter-abandonner') } : null; });
     const winter0 = await carteWinter();
-    ok('[W-A] la carte « Winter Arc » : proposée en décembre seulement (« Activer »), rien sinon', enDecembre ? !!winter0 && winter0.activer && !winter0.abandonner : winter0 === null, JSON.stringify([enDecembre, winter0]));
-    if (enDecembre && winter0) {
+    ok('[W-A] la carte « Winter Arc » : proposée du 1er décembre au 20 février (« Activer »), rien sinon', enHiver ? !!winter0 && winter0.activer && !winter0.abandonner : winter0 === null, JSON.stringify([enHiver, winter0]));
+    if (enHiver && winter0) {
       await page.click('#bilans .bloc-winter-activer');
       await page.waitForSelector('#feuille-contenu .winter-activer', { timeout: 5000 }).catch(() => {});
       const choix = await page.evaluate(() => ({ cartes: document.querySelectorAll('#feuille-contenu .retrouver-carte').length, cochees: document.querySelectorAll('#feuille-contenu .retrouver-carte.active').length,

@@ -2275,13 +2275,13 @@
   }
   // 12/12/2026 — « WINTER ARC » (Progression, BILANS-V2 delta § Winter Arc) : un défi facultatif, un contrat. L'écran LIT `v` (`faits.etatDeWinterArc`,
   // `faits.departDeWinterArc`, tout fait par l'app) et n'écrit rien : « Activer » ouvre le choix, « Abandonner » remet le contrat à rien, sans
-  // trace ni reproche. `v.etat` : `proposer` (du 1er au 31 décembre, sans contrat) ou `actif` (le départ : `v.lignes` `{ n, v }`, `v.phrase` ;
+  // trace ni reproche. `v.etat` : `proposer` (sans contrat) ou `actif` (le départ : `v.lignes` `{ n, v }`, `v.phrase` ;
   // une ligne qui a monté dit « départ → arrivée »). Aucun objectif écrit à la place de la personne, aucune série de jours, aucune assiduité.
   function blocWinterArc(v) {
     var bloc = coquilleBloc('Winter Arc', '', true);
     bloc.classList.add('neuf', 'bloc-winter');
     if (v.etat === 'proposer') {
-      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; TrainBase note ta plus lourde série du mois d’avant, puis ce qui a avancé, ici.'));
+      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi pour l’hiver, jusqu’au ' + M().jourDit(v.jusquAu, { mois: 'long' }) + ', si tu veux. Tu choisis 1 à 4 mouvements ; TrainBase note ta plus lourde série du mois d’avant (ou ta première séance), puis ce qui a avancé, ici.'));
       bloc.appendChild(el('div', 'bloc-ligne bloc-gris', 'Rien ne change si tu ne l’actives pas.'));
       var act = el('button', 'principal bloc-winter-activer', 'Activer le Winter Arc');
       act.type = 'button';
@@ -2298,6 +2298,7 @@
         bloc.appendChild(r);
       });
     } else bloc.appendChild(el('div', 'bloc-ligne bloc-gris', v.vide));
+    if (v.jusquAu) bloc.appendChild(el('div', 'bloc-ligne bloc-gris', 'Il va jusqu’au ' + M().jourDit(v.jusquAu, { mois: 'long' }) + '.'));
     if (v.phrase) bloc.appendChild(el('div', 'bloc-ligne winter-phrase', '« ' + v.phrase + ' »'));
     if (v.sansFilm) bloc.appendChild(el('div', 'bloc-ligne', 'Le film ne se lance pas sur cet appareil.'));
     if (v.surFilm) {

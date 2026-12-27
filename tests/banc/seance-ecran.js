@@ -13564,7 +13564,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     poserP('p50-lest', 3, 'pdc-u50-l', [[2.5, 8], [2.5, 8], [2.5, 8]]);
     await aller('/saisie');
     await demarrerRoutine('Corps U50');
-    await attendre(900);
+    await jusqua(async () => !!(await rendu('pdc-u50')));
     ok('[P50] la carte ne revient pas après « J’ai du lest » non plus, le lest fait il y a trois jours', (await cartes()).length === 0,
       JSON.stringify(await cartes()));
     await abandonner();

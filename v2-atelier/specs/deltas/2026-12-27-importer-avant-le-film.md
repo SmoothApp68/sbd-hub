@@ -35,3 +35,12 @@ et 12 h ne rattrapent que ce que le premier a manqué. Elle ouvre « Bilans ». 
 Un compte dont les notifications sont déjà allumées la reçoit aussi ; elle se coupe dans Réglages.
 
 Tests : `tests/unit/v2-film-attendu.test.js`, `v2-accueil-une-place.test.js`, banc `reprise-ecran.js` (scénarios L).
+
+## Si l'appareil ne peut pas s'inscrire
+
+« Me prévenir » écrit d'abord les types, puis l'appareil. Si l'appareil ne s'inscrit pas, les types du compte reprennent leur valeur d'avant (relu par Codex) : sinon les réactions et les commentaires restaient
+éteints sans qu'on le dise. Tout à fait hors ligne, rien ne peut s'écrire : rien ne s'allume, et Réglages montre l'état réel.
+
+## Les bancs, du 26 au 31 décembre
+
+La carte passe devant presque toutes les autres. Les bancs de nuit jouent à l'heure réelle : le décor commun y a déjà répondu (`Horloge.filmRepondu`), sauf s'il demande la carte (`film: true`).

@@ -61,7 +61,7 @@ function telephone(o) {
       abonner: async () => { ordre.push('abonner'); if (opt.refus) throw new Error('autorisation_refusee'); return { endpoint: 'e' }; } },
     Donnees: { unAppareilPush: async () => base.appareils > 0, lireReglagesNotifs: async () => lus(),
       poserReglagesNotifs: async (p) => { ordre.push('types'); if (opt.panne === 'types') throw new Error('réseau'); Object.assign(base.types, p.types); },
-      poserAppareilPush: async () => { ordre.push('appareil'); if (opt.panne === 'appareil') throw new Error('réseau'); base.appareils++; }, quitterAppareilPush: async () => { base.appareils--; } }
+      poserAppareilPush: async () => { ordre.push('appareil'); if (opt.panne === 'appareil') throw new Error('réseau'); base.appareils++; }, quitterAppareilPush: async () => { base.appareils = Math.max(0, base.appareils - 1); } }
   };
   vm.createContext(ctx);
   vm.runInContext(['peutPrevenirDuFilm', 'mePrevenirDuFilm', 'nePlusPrevenirDuFilm'].map(extraire).join('\n'), ctx);
@@ -86,6 +86,11 @@ describe('« Me prévenir »', () => {
     const refus = telephone({ refus: true }), bloque = telephone({ refus: true, permission: 'denied' }), panne = telephone({ panne: 'appareil' });
     for (const t of [refus, bloque, panne]) { await t.ctx.mePrevenirDuFilm(2026); expect([t.ctx.notes, t.base.appareils, t.ctx.etatNotifs.occupe]).toEqual([[], 0, false]); }
     expect([refus, bloque, panne].map((t) => t.ctx.faitEquilibre && t.ctx.faitEquilibre.texte)).toEqual([null, F.MOTS.bloquees, Push.MOTS.echec]);
+  });
+  test('⚠️ l’appareil n’a pas pu s’inscrire : les autres types du compte reprennent leur valeur', async () => {
+    const t = telephone({ panne: 'appareil', types: { commentaire: false } });
+    await t.ctx.mePrevenirDuFilm(2026);
+    expect([t.actifs(), t.ctx.etatNotifs.abonne]).toEqual([['reaction', 'film'], false]);
   });
   test('⚠️ proposé seulement si la base connaît le film, et là où rien n’est allumé', () => {
     expect(telephone().ctx.peutPrevenirDuFilm()).toBe(true);

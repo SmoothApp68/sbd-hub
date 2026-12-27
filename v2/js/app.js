@@ -3347,7 +3347,8 @@
         };
       },
       film: function () {
-        var an = FilmAttendu.anneeAttendue(jourDuJour());
+        // Sans la colonne des réponses (base d'avant), « Non » ne tiendrait pas : rien ne se propose, comme les questions ajoutées.
+        var an = profil && 'cartes_semaine' in profil ? FilmAttendu.anneeAttendue(jourDuJour()) : null;
         var vue = an === null ? null : FilmAttendu.carte({ an: an, cartes: reponsesDesCartes(), dejaImporte: local.seances.some(function (s) { return !!s.source_ref; }), peutPrevenir: peutPrevenirDuFilm() });
         return vue && Object.assign(vue, {
           surProposition: function (carte, p) {
@@ -29459,10 +29460,10 @@
   async function mePrevenirDuFilm(an) {
     if (etatNotifs.occupe) return;
     etatNotifs.occupe = true;
-    var g = generation, avant = etatNotifs.reglages.types, note = null;
+    var g = generation, avant = etatNotifs.reglages.types, note = null, a = null;
     try {
       // PREMIER appel, avant tout autre `await` : il demande l'autorisation, et doit rester dans le geste.
-      var a = await Push.abonner(envPush(), racine.THConfig.PUSH_VAPID_PUBLIQUE, Push.fuseauDeLAppareil(racine.Intl));
+      a = await Push.abonner(envPush(), racine.THConfig.PUSH_VAPID_PUBLIQUE, Push.fuseauDeLAppareil(racine.Intl));
       if (!generationValide(g)) return;
       // Les types d'abord, l'appareil ensuite : arrêté entre les deux, rien d'autre que le film ne peut s'allumer.
       await Donnees.poserReglagesNotifs({ types: FilmAttendu.typesDuFilmSeul(avant, await Donnees.unAppareilPush()) });
@@ -29472,6 +29473,9 @@
       etatNotifs.abonne = true; etatNotifs.message = '';
       etatNotifs.reglages = await Donnees.lireReglagesNotifs();
     } catch (e) {
+      if (!generationValide(g)) return;
+      // L'appareil n'a pas suivi : les types du compte reprennent leur valeur, sinon il ne resterait que le film le jour où elle allume tout.
+      if (a && !etatNotifs.abonne) await nePlusPrevenirDuFilm(avant);
       if (!generationValide(g)) return;
       if (!etatNotifs.abonne) note = racine.Notification.permission === 'denied' ? FilmAttendu.MOTS.bloquees : e && e.message === 'autorisation_refusee' ? '' : Push.MOTS.echec;
     }
@@ -29485,10 +29489,12 @@
   }
   // « Annuler » : l'appareil ne reçoit plus rien, et les types reprennent ce qu'ils valaient.
   async function nePlusPrevenirDuFilm(types) {
+    var g = generation;
     try {
       var ici = await Push.abonnementActuel(envPush());
       if (ici) await Donnees.quitterAppareilPush(ici.endpoint);
       await Push.desabonner(envPush());
+      if (!generationValide(g)) return;
       etatNotifs.abonne = false;
       await Donnees.poserReglagesNotifs({ types: FilmAttendu.typesDAvant(types) });
       etatNotifs.reglages = await Donnees.lireReglagesNotifs();

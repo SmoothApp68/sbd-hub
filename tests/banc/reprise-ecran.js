@@ -357,7 +357,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       const fin = b.cartes[b.cartes.length - 1] || {};
       verifier(!!(fin['question:sexe'] || {}).vu && !!(fin['question:supersets'] || {}).vu, 'chaque question garde sa marque', JSON.stringify(fin));
       await b.photo('H4-note');
-      const annule = b.page.waitForResponse((r) => /\/profiles\b/.test(r.url()) && r.request().method() !== 'GET' && /"cartes_semaine":\{\}/.test(r.request().postData() || ''), { timeout: 15000 }).catch(() => null);
+      const annule = b.page.waitForResponse((r) => /\/profiles\b/.test(r.url()) && r.request().method() !== 'GET' && /"cartes_semaine":/.test(r.request().postData() || '') && !/question:/.test(r.request().postData()), { timeout: 15000 }).catch(() => null);
       await b.page.locator('#coach-accueil button', { hasText: 'Annuler' }).click();
       verifier(!!(await annule), '« Annuler » s’envoie : plus aucune marque');
       await b.page.waitForTimeout(300);
@@ -413,7 +413,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(/^Noté\./.test(await b.repondre(/^Non$/) || ''), '« Non » se dit, avec « Annuler »');
       await b.accueil();
       verifier(!/^film:/.test((await b.carte()).cle || ''), '⚠️ après « Non », elle ne revient pas', JSON.stringify(await b.carte()));
-    });
+    }, { film: true });
     for (const [nom, decor] of [
       ['aucune séance', { seances: 0 }], ['ni séance ni routine', { seances: 0, sansRoutine: true, lignes: [] }],
       ['ni séance, ni routine, ni but', { seances: 0, sansRoutine: true, lignes: [], profil: { objectif: null, questionnaire_fait_le: null, intention: null, anciennete: null, sexe: 'non_precise', date_naissance: null } }]
@@ -422,7 +422,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       const c = await b.carte();
       verifier(/^film:/.test(c.cle || '') && FILM.test(c.fait || ''), '⚠️ la carte du film se montre', JSON.stringify(c));
       await b.photo('L3-' + nom.replace(/[^a-z]+/gi, '-'));
-    }, decor);
+    }, Object.assign({ film: true }, decor));
   } finally {
     await nav.close(); await new Promise((f) => serveur.close(f)); rendre && rendre();
   }

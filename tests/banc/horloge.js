@@ -94,4 +94,12 @@ function installerNode(ms) {
 const DECALAGE = decalage();
 installerNode(DECALAGE);
 
-module.exports = { DECALAGE, scriptNavigateur, decalageDuDecor };
+// « Ton film arrive » (accueil, du 26 au 31 décembre) passe devant presque toutes les cartes : un banc qui en vérifie une AUTRE pose cette réponse dans son profil, sinon il
+// échouait six jours par an. Les années voisines aussi : `reprise-ecran.js` avance l'horloge du navigateur.
+function filmRepondu() {
+  const an = new Date().getFullYear(), out = {};
+  [an - 1, an, an + 1].forEach((a) => { out['film:' + a] = { non: a + '-12-26' }; });
+  return out;
+}
+
+module.exports = { DECALAGE, scriptNavigateur, decalageDuDecor, filmRepondu };

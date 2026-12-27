@@ -5272,7 +5272,7 @@
     tonnesValeur: tonnesValeur,
     tonnesNombre: tonnesNombre,
     quantieme: quantieme,
-    jourDit: jourDit, moisDit: moisDit,
+    jourDit: jourDit, moisDit: moisDit, jourLocal: jourLocal,
     numeroDuJourDe: numeroDuJourDe, joursEntre: joursEntre,
     SEANCE_LONGUE_MS: SEANCE_LONGUE_MS, dureeDeSeanceMin: dureeDeSeanceMin,
     formatDistance: formatDistance,

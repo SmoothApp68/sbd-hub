@@ -9525,8 +9525,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // la consigne dit `n` = 3. Une feuille qui relirait la consigne brute
     // décrirait 3 séries ; la grille en porte 4. Et une proposition du coach :
     // la ligne 2 n'est pas celle de la consigne.
-    const feuilleU = () => page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-plan'))
-      .map((n) => n.querySelector('.pq-quoi').textContent + ' | ' + n.querySelector('.pq-role').textContent));
+    const feuilleU = () => page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-note-ligne')).map((n) => n.textContent));
     const planFeuilleU = () => page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;
       const x = d && d.plan.exercices.filter((e) => e.slug === 'souleve-terre')[0];
@@ -9560,7 +9559,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     const f1 = await feuilleCommeLaGrille('proposition affichée');
     ok('[U6] la ligne 2 est dite « proposée après » la série 1, à la charge proposée',
-      f1.length >= 1 && /proposée par le coach · proposée après /.test(f1[0]) && !/\./.test(f1.join(' ')), nb(f1));
+      f1.length >= 1 && / · proposée après /.test(f1[0]) && !/\./.test(f1.join(' ')), nb(f1));
     const phProp = await (await ligne(1)).$$eval('input', (l) => l.map((x) => x.placeholder));
     const cProp = Number(String(phProp[0]).replace(',', '.')), vProp = Number(String(phProp[1]).split('-')[0]);
     await saisirSerie(1, cProp, vProp);
@@ -11958,10 +11957,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       if (c) c.click();
     });
     await attendre(700);
-    const feuille = (await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-p'))
+    const feuille = (await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-r'))
       .map((n) => n.textContent))).map(esp);
-    ok('[U13] la feuille « Pourquoi » le dit en une ligne (quand l’en-tête le dit)',
-      feuille.filter((t) => t === phraseU13).length === (lignesCompteur[0] ? 1 : 0), JSON.stringify(feuille));
+    ok('[U13] la feuille « Pourquoi » le dit une fois, sous « Depuis quand ça n’avance plus ? » (quand l’en-tête le dit)',
+      feuille.filter((t) => t.indexOf(phraseU13) >= 0).length === (lignesCompteur[0] ? 1 : 0), JSON.stringify(feuille));
     await page.click(FERMER_LA_FEUILLE);
     await attendre(600);
     ok('[U13] la garde (C6) n’a rien signalé dans cette section', gardeBanc.violations === violationsAvant,
@@ -13268,15 +13267,15 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     for (let i = 0; i < enteteD.length; i++) {
       await page.evaluate((k) => document.querySelectorAll('.legende-exo')[k].querySelector('.lien-pourquoi').click(), i);   // 230 : le lien seul ouvre la feuille
       await attendre(700);
-      const pq = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-p')).map((n) => n.textContent));
-      feuilleD.push(pq.filter((t) => /^Pendant ce temps, /.test(sp(t))).map(sp));
+      const pq = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-r')).map((n) => n.textContent));
+      feuilleD.push(pq.map(sp).filter((t) => /Pendant ce temps, /.test(t)));
       await page.click(FERMER_LA_FEUILLE);
       await attendre(600);
     }
     ok('[E] 49-U20 — DISCRIMINANT : la phrase du frère, la même dans le plan, l’en-tête et la feuille « Pourquoi » (deux exercices)',
       // 21/11/2026 (3+1) : le compteur prend le troisième élément de la tête ; « Pendant ce temps » y reste seulement sans compteur, et la feuille le dit toujours.
       freresD.length === 2 && freresD.every(Boolean) && enteteD.length === 2 &&
-      freresD.every((f, i) => (compteursD[i] ? enteteD[i] === null : sp(enteteD[i]) === sp(f)) && feuilleD[i].length === 1 && feuilleD[i][0] === sp(f)) &&
+      freresD.every((f, i) => (compteursD[i] ? enteteD[i] === null : sp(enteteD[i]) === sp(f)) && feuilleD[i].length === 1 && feuilleD[i][0].indexOf(sp(f)) >= 0) &&
       compteursD.length === 2 && compteursD.some(Boolean) && !compteursD.every(Boolean),
       JSON.stringify([freresD, enteteD, feuilleD, compteursD]));
     await abandonner();
@@ -23855,7 +23854,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         points: document.querySelectorAll('.lien-pourquoi.pourquoi-neuf').length }));
       await page.evaluate(() => { const c = document.querySelector('.legende-exo .lien-pourquoi'); if (c) c.click(); });
       await feuilleOuverte();
-      const lignes = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-premier-pari')).map((x) => x.textContent));
+      const lignes = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-note-pari')).map((x) => x.textContent));
       await page.evaluate(() => { const f = document.querySelector('#btn-fermer-feuille'); if (f) f.click(); });
       await feuilleFermee();
       return { lignes, surLExercice: surLExercice.lignes, points: surLExercice.points };
@@ -28699,8 +28698,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.evaluate(() => { const c = document.querySelector('.legende-exo .lien-pourquoi'); if (c) c.click(); });
     await feuilleOuverte();
     const feuille154 = sp154(await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu')).map((x) => x.textContent).join(' | ')));
-    ok('[EV154] la raison de l’essai (« la dernière fois, 40 kg × 9 avec 3 en réserve ou plus ») est à la feuille « Pourquoi ? »',
-      /40 kg × 9/.test(feuille154) && /3 en réserve ou plus/.test(feuille154), feuille154.slice(0, 400));
+    ok('[EV154] la raison de l’essai (« À 40 kg, il t’en restait encore 3 ou plus ») est à la feuille « Pourquoi ? »',
+      /À 40 kg, il t’en restait encore 3 ou plus : j’essaie ≈ 42,5 kg/.test(feuille154), feuille154.slice(0, 400));
     await page.evaluate(() => { const b = document.querySelector('#btn-fermer-feuille'); if (b) b.click(); });
     await feuilleFermee();
     await abandonner();
@@ -29044,8 +29043,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.evaluate(() => { const b = document.querySelector('#btn-fermer-feuille'); if (b) b.click(); });
     await feuilleFermee();
     // 02/12/2026 : « × 8 » et non « × 6 » — l'exercice (un seul muscle principal, aucun secondaire) est une ISOLATION pour le moteur (`estIsolation`) : le plancher du gros cran est 8 (MOTEUR §9.7 bis, delta 02/12/2026).
-    ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et la feuille dit « Deux séances de suite, 30 kg × 12 au haut de ta zone »',
-      a2.dit === null && /Deux séances de suite, 30 kg × 12 au haut de ta zone, sans la marge visée : on teste le cran au-dessus\./.test(sp169(a2.feuille)) &&
+    ok('[JB169] DISCRIMINANT — 2e fois (B : la séance d’avant a échoué aussi) : le coach pose le test (32,5 kg), un seul cran, et la feuille dit « Deux séances de suite, 12 reps à 30 kg, même si ça force »',
+      a2.dit === null && /Deux séances de suite, 12 reps à 30 kg, même si ça force : j’essaie ≈ 32,5 kg/.test(sp169(a2.feuille)) &&
         a2.jaune.some((t) => /32,5/.test(sp169(t))), JSON.stringify(a2));
     const v169 = await page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;
@@ -30755,13 +30754,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(() => page.evaluate(() => !!document.querySelector('.parler-pourquoi')), 8000, 'carte pourquoi');
     const pq = await page.evaluate(() => {
       const c = document.querySelector('.parler-pourquoi');
-      return { texte: c.textContent, entete: c.querySelector('.parler-coach-entete').textContent, paragraphes: c.querySelectorAll('.pq-p').length,
+      return { texte: c.textContent, entete: c.querySelector('.parler-coach-entete').textContent, question: (c.querySelector('.pq-question') || {}).textContent || '', reponses: c.querySelectorAll('.pq-r').length,
         puces: document.querySelectorAll('.parler-puce').length, compris: document.querySelectorAll('.parler-compris').length,
         feuille: !document.getElementById('feuille-seance').hidden, chat: !document.getElementById('vue-parler').hidden };
     });
     const envoyePq = corpsPourquoi ? JSON.parse(corpsPourquoi) : {};
-    ok('[PAC] « pourquoi 82,5 kg au squat ? » : la carte dit « Voilà ce que je te proposerais si tu t’entraînais maintenant. » puis les paragraphes de la feuille « Pourquoi » (dernière séance, réglage)',
-      pq.entete === 'Voilà ce que je te proposerais si tu t’entraînais maintenant.' && /Ta dernière séance/.test(pq.texte) && /Ton réglage/.test(pq.texte) && pq.paragraphes >= 2, JSON.stringify(pq));
+    ok('[PAC] « pourquoi 82,5 kg au squat ? » : la carte dit « Voilà ce que je te proposerais si tu t’entraînais maintenant. » puis la feuille « Pourquoi ? » (la question du jour, le réglage)',
+      pq.entete === 'Voilà ce que je te proposerais si tu t’entraînais maintenant.' && /^Pourquoi .*kg/.test(pq.question) && /Ça se change dans Profil/.test(pq.texte) && pq.reponses >= 2, JSON.stringify(pq));
     ok('[PAC] la phrase part avec la clé de l’exercice FAIT dans les listes (liste des exercices)',
       envoyePq.mode === 'comprendre' && envoyePq.listes && envoyePq.listes.exercices_faits.indexOf('squat_pac') >= 0, corpsPourquoi && corpsPourquoi.slice(0, 200));
     ok('[PAC] AUCUN POIDS NE PART : « 82,5 kg » reste sur le téléphone, la phrase dit « charge »', envoyePq.phrase === 'pourquoi charge au squat', String(envoyePq.phrase));
@@ -32714,15 +32713,15 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const resume1 = await page.evaluate(() => { const n = document.querySelector('.proposition-chauffes'); return n ? { replie: !!n.closest('details'), texte: n.querySelector('.pc-texte').textContent.replace(/\s+/g, ' ').trim() } : null; });
     ok('[RT237] DISCRIMINANT — séance 1 : le coach PROPOSE, trois ajouts d’affilée ne suffisent pas (premier exercice du muscle, 100 kg au-dessus de 60 % du max), sans rien écrire',
       !!s1.prop && s1.prop.mode === 'proposer' && s1.prop.raison === 'muscle' && s1.prop.lignes.length >= 2 && s1.types.every((t) => t === 'travail'), nb237(s1));
-    // 21/11/2026 (3+1, décision 3) : « Pourquoi cette chauffe ? » rejoint le « Pourquoi ? » de l'exercice : plus de pli sur la carte, une section « La chauffe » à la feuille.
+    // 21/11/2026 (3+1, décision 3) : « Pourquoi cette chauffe ? » rejoint le « Pourquoi ? » de l'exercice : plus de pli sur la carte, une question à la feuille.
     const raison19 = await page.evaluate(() => { const n = document.querySelector('.proposition-chauffes:not(.chauffes-auto)'); return n ? { pli: !!n.querySelector('details.pc-raison') } : null; });
     await page.evaluate(() => { const c = document.querySelector('.legende-exo .lien-pourquoi'); if (c) c.click(); });
     await feuilleOuverte();
     const sectionChauffe = await page.evaluate(() => { const n = document.querySelector('#feuille-contenu [data-pq-section="chauffe"]'); return n ? n.textContent.replace(/\s+/g, ' ').trim() : null; });
     await page.evaluate(() => { const b = document.querySelector('#btn-fermer-feuille'); if (b) b.click(); });
     await feuilleFermee();
-    ok('[RT237] 21/11 — la raison de la chauffe n’est plus repliée sur la carte : elle est la section « La chauffe » du « Pourquoi ? », son texte intact',
-      !!raison19 && raison19.pli === false && !!sectionChauffe && /Premier exercice de la séance sur ce muscle.*60 %/.test(sp237(sectionChauffe)), JSON.stringify([raison19, sectionChauffe]));
+    ok('[RT237] 21/11 — la raison de la chauffe n’est plus repliée sur la carte : elle répond à « Pourquoi cette chauffe ? » dans le détail du « Pourquoi ? » : le premier exercice du muscle, et la dose',
+      !!raison19 && raison19.pli === false && !!sectionChauffe && /^Pourquoi cette chauffe ?.*ton premier exercice de la séance sur ce muscle.*échauffe.*kg × \d/.test(sp237(sectionChauffe)), JSON.stringify([raison19, sectionChauffe]));
     ok('[RT237] 265 — la proposition est la ligne du coach, dépliée, ses charges en clair ; le Pourquoi dit la règle',
       !!resume1 && resume1.replie === false && /^Chauffe : \d/.test(resume1.texte) && /^Premier exercice de la séance sur ce muscle.*60 %/.test(sp237(s1.prop && s1.prop.pourquoi)), nb237([resume1, s1.prop && s1.prop.pourquoi]));
     ok('[RT237] I126 — les charges montent, aucune n’atteint 100 kg, la dernière ≤ 90 kg',

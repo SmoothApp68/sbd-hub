@@ -181,7 +181,7 @@
   },
   {
    "ecran": "feuille-pourquoi",
-   "selecteur": ".pq-p, .pq-p.fort, .pq-ligne .pq-quoi, .pq-ligne .pq-role",
+   "selecteur": ".pq-question, .pq-raison, .pq-suite, .pq-note, .pq-q, .pq-r",
    "source": "phrase"
   },
   {

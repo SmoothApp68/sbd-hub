@@ -4850,7 +4850,7 @@
           var a = el('button', 'lien-pourquoi', 'Pourquoi\u00a0?');
           a.type = 'button';
           // 211 — un petit point d'accent tant que cet appareil n'a jamais ouvert un « Pourquoi » (CSS, `::before`).
-          if (typeof vue.pourquoiNeuf === 'function' && vue.pourquoiNeuf(x.slug)) a.classList.add('pourquoi-neuf');
+          if (typeof vue.pourquoiNeuf === 'function' && vue.pourquoiNeuf()) a.classList.add('pourquoi-neuf');
           a.addEventListener('click', function (e) { e.stopPropagation(); vue.surPourquoi(x.slug); });
           return a;
         };
@@ -6811,113 +6811,97 @@
     return b;
   }
 
-  // ── §3.10 — LA FEUILLE « POURQUOI » ─────────────────────────────────────
+  // ── §3.10 — LA FEUILLE « POURQUOI ? » (26/12/2026, specs/deltas/2026-12-27-pourquoi-courbe.md) ──────────
   //
-  // ⚠️ ELLE N'ÉCRIT AUCUNE PHRASE. Tout son texte vient de `pourquoiConsigne`,
-  // qui le tire du fondement (§9.13) ; ici on ne fait que poser des nœuds dans
-  // l'ordre des sept lignes. Une phrase composée à l'écran finirait par dire
-  // autre chose que le moteur, et personne ne saurait laquelle a raison.
-  //
-  // Le renvoi au Profil est un LIEN, pas une phrase : « il se change dans
-  // Profil » sans moyen d'y aller est une indication, pas une porte.
-  // 26/12/2026 (`ecrans-legers.md`) — dans l'ordre où on se pose la question : quoi faire (en grand), pourquoi, sur quoi le coach s'appuie. Ce qui a changé
-  // aujourd'hui reste sous les yeux ; la zone, la chauffe et les sources s'ouvrent. Tout vient du plan : aucun texte n'est composé ici.
+  // ⚠️ ELLE N'ÉCRIT AUCUNE PHRASE ET NE CALCULE RIEN : la question, la raison, les points de la courbe, la suite et le détail viennent de `THPourquoi.feuille`. Ici on pose des nœuds.
+  // Le renvoi au Profil est un LIEN : « Ça se change dans Profil » sans moyen d'y aller est une indication, pas une porte.
+  function courbeDuPourquoi(c) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var noeud = function (nom, attributs, texte) {
+      var n = doc.createElementNS(NS, nom);
+      Object.keys(attributs).forEach(function (k) { n.setAttribute(k, attributs[k]); });
+      if (texte !== undefined) n.textContent = texte;
+      return n;
+    };
+    var svg = noeud('svg', { 'class': 'pq-courbe', viewBox: '0 0 ' + c.largeur + ' ' + c.hauteur, role: 'img', 'aria-label': c.dite });
+    var jour = c.points.map(function (p) { return p.quoi; }).indexOf('jour');
+    var trait = function (de, a, classe) {
+      if (a > de) svg.appendChild(noeud('polyline', { 'class': classe, points: c.points.slice(de, a + 1).map(function (p) { return p.x + ',' + p.y; }).join(' ') }));
+    };
+    trait(0, jour, 'pq-trait');
+    trait(jour, c.points.length - 1, 'pq-trait pq-trait-ensuite');
+    c.points.forEach(function (p) {
+      svg.appendChild(noeud('circle', { 'class': 'pq-point pq-point-' + p.quoi, cx: p.x, cy: p.y, r: p.quoi === 'jour' ? 7 : 5 }));
+      var ecrit = function (y, texte, classe) { svg.appendChild(noeud('text', { 'class': 'pq-texte-' + p.quoi + ' ' + classe, x: p.x, y: y }, texte)); };
+      if (p.dire) ecrit(p.y - 32, p.dire, 'pq-kg');
+      ecrit(p.y - 14, p.repsDites, 'pq-reps');
+      ecrit(c.hauteur - 4, p.jour, 'pq-jour');
+    });
+    return svg;
+  }
   function rendreFeuillePourquoi(cible, vue) {
     vider(cible);
     var p = vue.pourquoi;
     if (!p) return cible;
-    var dire = function (ou, texte, classe) { if (texte) ou.appendChild(el('p', 'pq-p' + (classe ? ' ' + classe : ''), texte)); };
-    var groupe = function (classe, nom, textes) {
-      var d = ligneQuiSOuvre(classe, nom);
-      textes.forEach(function (t) { dire(d, t[0], t[1]); });
-      return d.childNodes.length > 1 ? d : null;
-    };
+    var dire = function (ou, texte, classe) { if (texte) ou.appendChild(el('p', classe, texte)); };
     cible.appendChild(el('div', 'feuille-sous', vue.nom));
-    if (p.donc) {
-      var donc = p.donc.replace(/^Donc /, '');
-      cible.appendChild(el('p', 'pq-donc', donc.charAt(0).toUpperCase() + donc.slice(1)));
-    }
-    dire(cible, p.veille, 'pq-veille');   // 253 (X2) — la veille d'une activité dure
-    dire(cible, p.etat, 'pq-etat');
-    var seance = p.seance ? p.seance.lignes : [], faites = seance.filter(function (l) { return l.muet !== true; }), chauffes = seance.filter(function (l) { return l.muet === true; });
-    if (p.seance) {
-      // La date vient du formateur de la voix : « mardi », ou « le 13 sept. ».
-      cible.appendChild(el('div', 'pq-sec', 'Ta dernière séance, ' + p.seance.date));
-      cible.appendChild(el('div', 'pq-faites num', M().enUneLigne((faites.length ? faites : seance).map(function (l) { return l.texte; }))));
-    }
-    dire(cible, p.palier);
-    dire(cible, p.nonLues, 'pq-non-lues');   // MOTEUR §9.54 — ce que le coach n'a pas lu
-    // Une ligne de la séance en cours qui a SA raison (une ligne du coach, un retour) ; les autres sont déjà à l'écran.
-    (p.lignes || []).filter(function (l) { return l.raison; }).forEach(function (l) {
-      var n = el('div', 'pq-ligne pq-plan');
-      n.appendChild(el('span', 'pq-quoi', l.texte));
-      n.appendChild(el('span', 'pq-role', [l.libelle, l.raison, l.faite].filter(Boolean).join(' · ')));
-      cible.appendChild(n);
+    cible.appendChild(el('h2', 'pq-question', p.question));
+    dire(cible, p.raison, 'pq-raison');
+    if (p.courbe) cible.appendChild(courbeDuPourquoi(p.courbe));
+    dire(cible, p.suite, 'pq-suite');
+    p.notes.forEach(function (n) {
+      dire(cible, n.texte, 'pq-note pq-note-' + n.cle);
+      cible.lastChild.setAttribute('data-pq-section', n.cle);
     });
-    // 21/11/2026 — comment charger un « ≈ » : la puce « Si ça passe » ouvre la feuille ici.
-    if (p.approchee) {
-      cible.appendChild(el('div', 'pq-sec pq-sec-approchee', 'Si ça passe'));
-      dire(cible, p.approchee, 'pq-approchee');
-      cible.lastChild.setAttribute('data-pq-section', 'approchee');
-    }
-    dire(cible, p.compteur);                 // MOTEUR §12.9 — le compteur de stagnation
-    dire(cible, p.frere);                    // MOTEUR §13.6 — le frère qui progresse
-    dire(cible, p.repos);                    // 188-2 — le repos d'un gros mouvement qui stagne
-    dire(cible, p.porte, 'pq-porte');        // 251 (D2) — pourquoi le test n'est pas là aujourd'hui
-    dire(cible, p.reculPhrase, 'pq-recul-phrase');   // 193-1, 200-7 — comment les séries de recul suivent la grosse
-    dire(cible, p.recul);
-
     var plis = el('div', 'pq-plis');
-    var zone = groupe('pq-zone', 'Ma zone et mes séries', [[p.plan], [p.zone], [p.series, 'pq-series'], [p.superset, 'pq-superset'], [p.plancher, 'pq-plancher']]);
-    if (zone) plis.appendChild(zone);
-    // Les chauffes de la dernière fois, celles d'aujourd'hui et leur raison ; `p.chauffes` (MOTEUR §9.15.1) : la routine en prévoit plus que la table.
-    var chauffe = groupe('pq-sec-chauffe', 'La chauffe', [[p.chauffesPhrase, 'pq-chauffes-phrase'], [p.chauffe, 'pq-chauffe'],
-      [p.chauffe || p.chauffesPhrase ? p.chauffeGeste : null, 'pq-chauffe-geste'], [p.chauffeJamais ? p.chauffeJamais.texte : null, 'pq-chauffe'], [p.chauffes],
-      [faites.length && chauffes.length ? 'La dernière fois\u00a0: ' + chauffes.map(function (l) { return l.texte; }).join(' · ') + '.' : null]]);
-    if (chauffe) {
-      chauffe.setAttribute('data-pq-section', 'chauffe');
-      if (p.chauffeJamais) {   // 26/12/2026 — la personne n'en veut plus d'habitude : le geste qui lève ce silence
-        var remise = el('button', 'discret pq-chauffe-remise', p.chauffeJamais.geste);
-        remise.type = 'button';
-        remise.addEventListener('click', vue.surRemettreLaChauffe);
-        chauffe.appendChild(remise);
+    if (p.detail) {
+      var d = ligneQuiSOuvre('pq-detail', p.detail.titre);
+      p.detail.questions.forEach(function (q) {
+        var bloc = el('div', 'pq-qr');
+        if (q.cle) bloc.setAttribute('data-pq-section', q.cle);
+        bloc.appendChild(el('h3', 'pq-q', q.question));
+        var r = el('p', 'pq-r'), i = q.cle === 'reglage' ? q.reponse.lastIndexOf('Profil') : -1;
+        if (i < 0) r.textContent = q.reponse;
+        else {   // « Profil » est le dernier mot : la phrase se coupe dessus, le lien le porte
+          var lien = el('button', 'lien-profil', 'Profil');
+          lien.type = 'button';
+          lien.addEventListener('click', vue.surProfil);
+          r.appendChild(doc.createTextNode(q.reponse.slice(0, i)));
+          r.appendChild(lien);
+          r.appendChild(doc.createTextNode(q.reponse.slice(i + 'Profil'.length)));
+        }
+        bloc.appendChild(r);
+        if (q.geste) {   // « Me la reproposer » : le geste qui lève l'habitude (26/12/2026, chauffes et habitudes)
+          var remise = el('button', 'discret pq-chauffe-remise', q.geste);
+          remise.type = 'button';
+          remise.addEventListener('click', vue.surRemettreLaChauffe);
+          bloc.appendChild(remise);
+        }
+        d.appendChild(bloc);
+      });
+      if (p.detail.sources.length) {
+        var dou = p.detail.questions.length ? ligneQuiSOuvre('pq-sources', 'Les études') : d;
+        lignesDeSources(dou, p.detail.sources);
+        if (dou !== d) d.appendChild(dou);
       }
-      plis.appendChild(chauffe);
+      plis.appendChild(d);
     }
-    if ((p.sources && p.sources.length) || p.reglage) {
-      var dou = ligneQuiSOuvre('pq-sources', 'D\u2019où ça vient');
-      lignesDeSources(dou, p.sources || []);
-      if (p.reglage) {
-        // « Profil » est le dernier mot de la phrase : on la coupe dessus plutôt que d'en réécrire une seconde à côté du lien.
-        var pr = el('p', 'pq-p'), i = p.reglage.lastIndexOf('Profil'), lien = el('button', 'lien-profil', 'Profil');
-        pr.appendChild(doc.createTextNode(p.reglage.slice(0, i)));
-        lien.type = 'button';
-        lien.addEventListener('click', vue.surProfil);
-        pr.appendChild(lien);
-        pr.appendChild(doc.createTextNode(p.reglage.slice(i + 'Profil'.length)));
-        dou.appendChild(pr);
-      }
-      plis.appendChild(dou);
+    // 160 — « Demander au coach » : une ligne, comme le détail. Le texte n'est pas écrit ici (`vue.assistant`).
+    if (vue.assistant) {
+      var a = vue.assistant, bd = el('button', 'pq-demander assistant-demander', a.bouton);
+      bd.type = 'button';
+      if (a.horsLigne) bd.disabled = true;
+      else bd.addEventListener('click', a.surDemander);
+      plis.appendChild(bd);
+      if (a.horsLigne) plis.appendChild(el('div', 'assistant-reste', a.horsLigne));   // la limite du jour se lit dans la discussion
     }
     if (plis.childNodes.length) cible.appendChild(plis);
     // On arrive de la tête d'un exercice sur UNE partie : elle est ouverte et sous les yeux.
     var vers = vue.section ? cible.querySelector('[data-pq-section="' + vue.section + '"]') : null;
     if (vers) {
-      if (vers.tagName === 'DETAILS') vers.open = true;
+      var pli = vers.parentNode;
+      if (pli && pli.tagName === 'DETAILS') pli.open = true;
       if (typeof vers.scrollIntoView === 'function') setTimeout(function () { try { vers.scrollIntoView({ block: 'nearest' }); } catch (e) { /* tant pis : la feuille reste lisible */ } }, 0);
-    }
-    // 211 — « Mon premier pari : … » : la phrase du plan, une fois, tant que le compte n'a aucun pari.
-    dire(cible, vue.premierPari, 'pq-note pq-premier-pari');
-    dire(cible, p.fin, 'pq-note');
-    // 160 — « Demander au coach » : un bouton en bas, rien ne change au-dessus. Le texte n'est pas écrit ici (`vue.assistant`).
-    if (vue.assistant) {
-      var a = vue.assistant;
-      var bd = el('button', 'principal assistant-demander', a.bouton);
-      bd.type = 'button';
-      if (a.horsLigne) bd.disabled = true;
-      else bd.addEventListener('click', a.surDemander);
-      cible.appendChild(bd);
-      if (a.horsLigne) cible.appendChild(el('div', 'assistant-reste', a.horsLigne));   // la limite du jour se lit dans la discussion
     }
     return cible;
   }

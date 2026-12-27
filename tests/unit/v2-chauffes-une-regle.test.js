@@ -81,6 +81,16 @@ describe('« plus petite chauffe si même muscle »', () => {
   });
 });
 
+describe('hors barre, après un autre exercice (tour de table du 27/12)', () => {
+  const nombre = (reps, x) => kilos(Object.assign({ equipement: 'machine', cran: 5, reference: 200, reps }, x)).length;
+  test('DISCRIMINANT — une dès 8 reps, deux à 6 et 7, trois en dessous ; au premier exercice et à la barre rien ne change', () => {
+    expect([5, 6, 7, 8, 9].map((r) => nombre(r, { apresUnAutre: true }))).toEqual([3, 2, 2, 1, 1]);
+    expect([5, 6, 7, 8, 9].map((r) => nombre(r))).toEqual([3, 3, 3, 3, 1]);
+    expect(M.monteeDeChauffe({ equipement: 'poulie', cran: 7, reference: 79, reps: 8, apresUnAutre: true }).marches.map((q) => [q.charge, q.reps])).toEqual([[58, 5]]);
+    expect(kilos({ reference: 140, reps: 4, apresUnAutre: true })).toEqual(kilos({ reference: 140, reps: 4 }));
+  });
+});
+
 describe('une charge que la salle ne peut pas monter', () => {
   test('DISCRIMINANT — barre de 15 kg, plus petit disque de 5 : tout se compte depuis la barre (avant : 20 demandé pour 35)', () => {
     const salle = { disques_absents: [2.5, 1.25, 1, 0.5, 0.25], barre_kg: 15, disques: null };

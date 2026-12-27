@@ -16518,13 +16518,16 @@
   // gros mouvement ; aucun essai).
   var CHAUFFE_UNE_SEULE_HORS_BARRE = { hautes: true, longues: true };
   function repsHautes(reps) { return CHAUFFE_UNE_SEULE_HORS_BARRE[Modele().bandeDeReps(reps)] === true; }
-  function uneSeuleChauffe(e) { return !estBarre(e.equipement) && (e.isolation === true || repsHautes(e.reps)); }
+  // 27/12/2026 (tour de table, TABLE-ARBITRE.md) — hors barre, une fois un autre exercice fait (quel que soit son muscle) : une seule dès 8 reps, deux au plus en dessous.
+  var CHAUFFE_APRES_UN_AUTRE_REPS = 8, CHAUFFE_APRES_UN_AUTRE_MAX = 2;
+  function longueHorsBarre(e) { return repsHautes(e.reps) || (e.apresUnAutre === true && nombre(e.reps) !== null && nombre(e.reps) >= CHAUFFE_APRES_UN_AUTRE_REPS); }
+  function uneSeuleChauffe(e) { return !estBarre(e.equipement) && (e.isolation === true || longueHorsBarre(e)); }
   var CHAUFFE_FROID_MAX = 0.70;
   // 26/12/2026 (décision d'Aurélien, delta « chauffes et habitudes ») — LA CHAUFFE UNIQUE HORS BARRE À 9 REPS ET PLUS (jamais une isolation) : 75 % au cran le plus
   // proche, 80 % au plus, × 5. Aucun cran entre 60 et 80 % : la marche à froid d'avant (`CHAUFFE_FROID_MAX`). Vaut aussi pour UNE ligne écrite dans une routine.
   var CHAUFFE_UNIQUE_PART = 0.75, CHAUFFE_UNIQUE_MAX = 0.80, CHAUFFE_UNIQUE_MIN = 0.60, CHAUFFE_UNIQUE_REPS = 5;
   function chauffeUnique(e, R, g) {
-    if (estBarre(e.equipement) || e.isolation === true || !repsHautes(e.reps)) return null;
+    if (estBarre(e.equipement) || e.isolation === true || !longueHorsBarre(e)) return null;
     var c = g.proche(CHAUFFE_UNIQUE_PART * R);
     if (c !== null && c > CHAUFFE_UNIQUE_MAX * R + 1e-9) c = g.dessous(c);
     return c !== null && c >= CHAUFFE_UNIQUE_MIN * R - 1e-9 ? c : null;
@@ -16760,6 +16763,7 @@
       else k = D === null ? 0 : Math.max(1, Math.ceil((Math.min(D, CHAUFFE_DERNIERE_SANS_REPS * R) - B) / CHAUFFE_KG_PAR_MARCHE - 1e-9));
       if (bv && k === 1 && grandSaut) k = 2;
       if (!barre) k = Math.min(k, CHAUFFE_HORS_BARRE_MAX);
+      if (!barre && e.apresUnAutre === true && reps !== null && reps > CHAUFFE_LOURDE_REPS) k = Math.min(k, CHAUFFE_APRES_UN_AUTRE_MAX);
       if (deja && D === null) k = 0;
       if (!bv && k === 1 && D !== null && D > CHAUFFE_FROID_MAX * R + 1e-9) k = 2;
       if (uneSeuleChauffe(e)) k = Math.min(k, 1);

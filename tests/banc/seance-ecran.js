@@ -25934,10 +25934,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       !!une112 && JSON.stringify(une112.types) === '["travail","travail","echauffement"]' &&
       !!une112.chauffes && une112.chauffes.situation === 'aucune' && une112.chauffes.reference === 60, nb112(une112));
     // 20/11/2026 (MOTEUR §9.15 delta) — la même montée ; depuis le 27/12/2026, une seule ligne sur un muscle déjà travaillé vise 65 % ; ses reps (vides) celles de la règle.
-    ok('[S112] DISCRIMINANT (§9.15.5) — UNE chauffe ajoutée se remplit : muscle déjà travaillé, vers 65 % de 60 kg → 40 kg × 5 (avant 94 : vide)',
-      !!r1 && r1.charge === '40' && r1.reps === '5', nb112(r1));
-    ok('[S112] et sa phrase : « Chauffe calée sur 60 kg : 40 kg × 5. »',
-      esp112(une112 && une112.chauffes.phrase) === 'Chauffe calée sur 60 kg : 40 kg × 5.', nb112(une112 && une112.chauffes));
+    ok('[S112] DISCRIMINANT (§9.15.5) — UNE chauffe ajoutée se remplit : muscle déjà travaillé, vers 65 % de 60 kg → 40 kg × 3 (avant 94 : vide)',
+      !!r1 && r1.charge === '40' && r1.reps === '3', nb112(r1));
+    ok('[S112] et sa phrase : « Chauffe calée sur 60 kg : 40 kg × 3. »',
+      esp112(une112 && une112.chauffes.phrase) === 'Chauffe calée sur 60 kg : 40 kg × 3.', nb112(une112 && une112.chauffes));
     await plusSerie(1);
     await typer112(1, 3, ECHAUFFEMENT);
     const deux112 = await plan112('extension-s112');
@@ -32957,6 +32957,20 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await page.click('.proposition-chauffes.chauffes-posees button');
       await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') < 0), 15000, 'annulerDemandeRT237');
       ok('[RT237] I187 — « Annuler » retire la montée et ne note aucun refus', (await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'))) === memoireAvantD && (await compter('.chauffes-posees')) === 0, '');
+      // 27/12/2026 — la charge retapée : les chauffes affichées suivent PENDANT la frappe (le focus reste), la phrase à la sortie, et un ✓ touché aussitôt enregistre le chiffre lu.
+      await page.click('.ajout-chauffe');
+      await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') >= 0), 15000, 'demande2RT237');
+      const nCh = d1.types.filter((t) => t === 'echauffement').length;
+      const caseW = page.locator('.ligne-serie').nth(nCh).locator('input').nth(0), lueW = (k) => page.locator('.ligne-serie').nth(k).locator('input').nth(0).getAttribute('placeholder');
+      const avantW = await lueW(1);
+      await caseW.fill('80');
+      await attendreQue(async () => (await lueW(1)) !== avantW, 15000, 'chauffesSuiventRT237');
+      const lue1 = await lueW(1), focusW = await caseW.evaluate((n) => document.activeElement === n), attenduW = (await lireD()).fantomes[1];
+      ok('[RT237] DISCRIMINANT — 80 kg tapés : la chauffe affichée suit sans perdre le focus, la même que celle du plan', focusW && Number(lue1.replace(',', '.')) === attenduW, nb237([avantW, lue1, attenduW, focusW]));
+      await page.locator('.ligne-serie').nth(1).locator('.ok-serie').click();
+      await attendreQue(() => page.evaluate(() => { const n = document.querySelector('.chauffes-posees .pc-texte, .chauffes-adaptees'); return !n || /80/.test(n.textContent); }), 15000, 'phraseSuitRT237');
+      const valW = await page.locator('.ligne-serie').nth(1).locator('input').nth(0).inputValue();
+      ok('[RT237] DISCRIMINANT — le ✓ touché aussitôt valide la 2e chauffe, au chiffre qu’on lisait', valW === lue1, nb237([valW, lue1]));
       await abandonner();
     }
     // ── 26/12/2026 — LA CHAUFFE ÉCRITE DANS LA ROUTINE : enlevée aujourd'hui et 2 fois sur les 3 d'avant, elle entre dans la question de FIN de séance (aucune carte),

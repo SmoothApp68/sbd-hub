@@ -6,6 +6,7 @@
   écrits ailleurs, ni une règle à part pour la routine.
 - **Muscle déjà travaillé : toujours plus petite qu'à froid** (moins lourde, pas plus de séries), barre lourde comprise.
 - **Une chauffe ne change jamais une charge de travail, un volume ni un record.** Toute retouche se compare avant et après sur les séries de travail.
+- **Jamais dire** que le corps est déjà chaud donc que ça suffit, ni que la chauffe évite les blessures : rien ne le démontre en musculation.
 - Une chauffe remplie mais pas validée n'est pas faite.
 
 Tests : `tests/unit/v2-chauffes-une-regle.test.js`.

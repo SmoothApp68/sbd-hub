@@ -25,18 +25,26 @@ Pour le coach comme pour les lignes d'une routine (la routine garde son nombre d
 - Cinq points de moins à la dernière, et moins de marches. Une seule, vers 65 % × 5, jamais plus lourde qu'à froid. Seule une barre de 70 kg et plus à 5 reps et moins en garde deux :
   soulevé 165 × 3 après le squat, 100 puis 145 (à froid 50, 90, 120, 150).
 - Elle se propose maintenant aussi à 9 reps et plus et à la barre de moins de 70 kg, au DEUXIÈME exercice du muscle seulement, hors programme du coach (il tient dans le temps déclaré).
-- Jamais : débutant, « J'ai peu de temps », isolation. Un autre muscle : la montée normale. En Forme, la chauffe reste, petite.
+- Jamais : débutant, « J'ai peu de temps », isolation. En Forme, la chauffe reste, petite.
 
-## 4. À l'écran
+## 4. Un autre exercice est déjà passé, sur un AUTRE muscle (tour de table du 27/12)
+- Barre : la montée normale. Hors barre : une seule chauffe dès 8 reps (75 % × 5), deux au plus à 6 et 7 reps, trois au plus à 5 et moins. Le cardio ne compte pas.
+- Pourquoi : les coachs sont partagés (moins de séries : Nippard, Barbell Logic ; montée refaite pour chaque muscle : Coia, A Workout Routine). Aucun essai ne compare une chauffe à
+  deux ou trois au deuxième exercice. Statut : pratique de coachs et convention.
+- **Non démontré, à ne jamais afficher** : « ton corps est déjà chaud, donc ça suffit » (Neves 2025, 22 hommes : après 10 min de course et le couché, refaire la chauffe rend encore le squat
+  un peu plus rapide) ; « la chauffe évite les blessures » (aucune étude trouvée en musculation, ni pour ni contre).
+
+## 5. À l'écran
 - La case de kilos d'une chauffe se remplit selon la part de la première série de travail ; la première série est pleine.
 - « Chauffe adaptée à 140 kg. » quand la charge tapée n'est pas celle du plan ; « Chauffe posée pour 100 kg. » après « Ajouter » ou « + Chauffe ».
+- Pendant la frappe d'une charge, les chauffes à faire suivent sur place ; la phrase et la proposition se redessinent à la sortie de la case. Ce qu'on valide est ce qu'on lit.
 
-## 5. Corrigé au passage
+## 6. Corrigé au passage
 - Une barre dont le poids ne tombe pas sur le pas des disques présents : les chauffes se comptent depuis la barre (15, 25, 35), donc se montent vraiment.
 - Valider une chauffe ne change plus la dernière annoncée.
 - Une chauffe laissée vide (« Trop léger pour une chauffe de plus. ») ne se remplit plus avec la charge d'une autre ligne, et ne retient plus la recherche de charge.
 
-## 6. Ce qui ne bouge pas
+## 7. Ce qui ne bouge pas
 Aucune charge de travail : 2 448 lectures avant et après (quatre profils, 4, 8 et 12 reps, avec et sans chauffes, quatre semaines) et 54 jours de max (chauffes absentes, remplies,
 validées) sont identiques hors séries de chauffe. Volume, records et habitudes non plus.
 

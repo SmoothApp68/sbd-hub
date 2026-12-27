@@ -971,7 +971,7 @@
         salle: materiel.salle || null,
         isolation: materiel.isolation, premierExercice: materiel.premierExercice,
         // 26/12/2026 — ce que la personne fait d'habitude (`Moteur.habitudeDesGestes`) : la proposition ET les lignes posées le lisent (la même charge).
-        rangDuMuscle: materiel.rangDuMuscle, debutant: materiel.debutant === true, habitude: materiel.habitude, forme: materiel.forme, duCoach: materiel.duCoach === true,
+        rangDuMuscle: materiel.rangDuMuscle, apresUnAutre: materiel.apresUnAutre === true, debutant: materiel.debutant === true, habitude: materiel.habitude, forme: materiel.forme, duCoach: materiel.duCoach === true,
         // 20/11/2026 — la zone (les reps visées de la 1re ligne de travail), « peu de temps », et ce qui borne la chauffe ajoutée (I247).
         reps: repsVisees, peuDeTemps: materiel.peuDeTemps === true, tempsMax: materiel.tempsMax === true, protegee: materiel.protegee === true, repriseLongue: M.enRepriseLongue(consigne)
       };
@@ -1004,7 +1004,7 @@
     // 23/12/2026 — AUCUNE CHARGE CONNUE (un compte neuf) : la séance d'aperçu compte les chauffes que la règle posera une fois la charge trouvée.
     if (reference === null && materiel.sansCharge === true && materiel.duCoach === true && rienDeFait && !deChauffe.length
         && (materiel.mesure === null || materiel.mesure === 'charge_reps') && MATERIELS_DE_CHAUFFE.indexOf(materiel.equipement) >= 0) {
-      sortie.chauffesAttendues = M.chauffesSansCharge({ equipement: materiel.equipement, deja_sollicite: !!materiel.deja_sollicite, sol: !!materiel.sol,
+      sortie.chauffesAttendues = M.chauffesSansCharge({ equipement: materiel.equipement, deja_sollicite: !!materiel.deja_sollicite, apresUnAutre: materiel.apresUnAutre === true, sol: !!materiel.sol,
         isolation: materiel.isolation, premierExercice: materiel.premierExercice, premier: !materiel.deja_sollicite, dejaTravaille: materiel.dejaTravaille === true,
         forme: materiel.forme, reps: repsVisees, tempsMax: materiel.tempsMax === true, protegee: materiel.protegee === true, duCoach: true, debutant: materiel.debutant === true, habitude: materiel.habitude });
     }
@@ -2677,10 +2677,11 @@
     // Sans matériel au catalogue, on ne devine pas : l'étape se tait.
     if (!cat || !cat.equipement) return null;
     var miens = cat.muscles_primaires || [];
-    var deja = false, rangDuMuscle = 0;
+    var deja = false, rangDuMuscle = 0, apresUnAutre = false;
     for (var k = 0; k < i; k++) {
       var autre = exos[k] && !queDesChauffes(exos[k]) && catalogue[exos[k].exercise_slug];
       var siens = (autre && autre.muscles_primaires) || [];
+      if (siens.length) apresUnAutre = true;   // un exercice de musculation, pas du cardio
       if (siens.some(function (m) { return miens.indexOf(m) >= 0; })) { deja = true; rangDuMuscle++; }
     }
     var pas = consigneDuSlug ? nombre(consigneDuSlug.pas) : null;
@@ -2732,7 +2733,7 @@
       // 119 (E6) — la mesure, pour que `chauffesEtDegressive` se taise sur une mesure sans charge.
       mesure: cat.mesure || null,
       sol: Moteur().SOULEVES_AU_SOL.indexOf(slug) >= 0,
-      deja_sollicite: deja, rangDuMuscle: rangDuMuscle,
+      deja_sollicite: deja, rangDuMuscle: rangDuMuscle, apresUnAutre: apresUnAutre,
       dejaTravaille: dejaTravaille,
       pas: pas,
       refus: !!(refus && refus[slug] && !(auj && auj.sens === '0')) || !!(auj && auj.sens === '-'),
@@ -10647,10 +10648,11 @@
       var fiche = cat[x.slug] || {};
       var barre = fiche.equipement === 'barre';
       var sol = (M.SOULEVES_AU_SOL || []).indexOf(x.slug) >= 0;
-      var miens = fiche.muscles_primaires || [], deja = false;
-      for (var k = 0; k < i && !deja; k++) {
+      var miens = fiche.muscles_primaires || [], deja = false, apresX = false;
+      for (var k = 0; k < i; k++) {
         var autre = queDesChauffes(exos[k]) ? null : cat[exos[k] && exos[k].exercise_slug];
-        deja = !!autre && (autre.muscles_primaires || []).some(function (m) { return miens.indexOf(m) >= 0; });
+        apresX = apresX || !!autre && (autre.muscles_primaires || []).length > 0;
+        deja = deja || !!autre && (autre.muscles_primaires || []).some(function (m) { return miens.indexOf(m) >= 0; });
       }
       var seriesX = (exos[i] && exos[i].series) || [];
       var premiere = (x.lignes || []).filter(function (l) {
@@ -10683,7 +10685,7 @@
         if (av !== null && ref !== null && m.situation === 'paliers' && av > 0.95 * ref + 1e-9) erreurs.push('I244' + nom + ' : ' + q[0] + ' finit au-dessus de 95 % (' + av + ' kg sur ' + ref + ')');
         // I323 — hors barre à 9 reps et plus, ou une isolation : une seule (la visée se lit sur la ligne, la frontière est celle de `Modele.bandeDeReps`).
         var bandeV = visee === null ? null : racine.THModele.bandeDeReps(visee);
-        var seuleHorsBarre = !barre && (isolationX || bandeV === 'hautes' || bandeV === 'longues');
+        var seuleHorsBarre = !barre && (isolationX || bandeV === 'hautes' || bandeV === 'longues' || apresX && visee !== null && visee >= 8);
         if (seuleHorsBarre && m.situation === 'paliers' && m.lignes.length > 1) erreurs.push('I323' + nom + ' : ' + q[0] + ' compte ' + m.lignes.length + ' chauffes hors barre à ' + visee + ' reps' + (isolationX ? ' (une isolation)' : ''));
         var courteX = deja && (!barre || ref < M.SEUIL_BARRE_LOURDE || visee !== null && visee > 5);
         if (courteX && m.situation === 'paliers') {

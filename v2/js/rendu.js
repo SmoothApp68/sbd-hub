@@ -3775,6 +3775,31 @@
     return enveloppe;
   }
 
+  // La case de kilos d'une chauffe à faire se remplit selon sa part de la 1re série (`vue.partDeLaChauffe`, le plan) ; `null` : rien.
+  function poserLaPart(caseSerie, part) {
+    caseSerie.classList.toggle('part', part !== null);
+    if (part !== null) caseSerie.style.setProperty('--part', part + '%');
+  }
+  // 27/12/2026 — PENDANT LA FRAPPE d'une charge, les chauffes à faire du même exercice suivent sur place : le gris et le remplissage, sans redessiner (le focus et
+  // la place des lignes ne bougent pas). Ce qu'on valide est ce qu'on lit. `fantome(iSerie)` et `part(iSerie, tapee)` viennent du plan.
+  function majDesChauffes(racine, iExo, series, fantome, part) {
+    (series || []).forEach(function (s, iSerie) {
+      var rangee = racine.querySelector('.serie[data-iexo="' + iExo + '"][data-iserie="' + iSerie + '"]');
+      if (!rangee || s.validee_a) return;
+      var kilos = rangee.querySelector('[data-champ="charge_kg"]');
+      if (kilos) poserLaPart(kilos, part(iSerie, s.charge_kg));
+      if (M().typeDe(s) !== 'echauffement') return;
+      var f = fantome(iSerie) || {};
+      ['charge_kg', 'reps'].forEach(function (cle) {
+        var c = rangee.querySelector('[data-champ="' + (cle === 'reps' ? 'reps' : 'charge_kg') + '"]'), input = c && c.querySelector('input');
+        if (!input || input.value !== '') return;
+        var v = f[cle] === undefined ? null : f[cle];
+        input.placeholder = v === null ? '' : nombreFr(v);
+        c.classList.toggle('fantome', v !== null);
+      });
+    });
+  }
+
   // De la colonne à ce qu'on tape. `null` reste `null` : un champ vide n'est
   // pas un zéro.
   function enUniteDeSaisie(valeur, facteur) {
@@ -5289,7 +5314,7 @@
       function (v) { vue.surChamp(iExo, iSerie, nom, v, v); },
       { nom: M().motDeChamp(c), max: M().maxDeSaisie(nom),
         surQuitte: typeof vue.surChampQuitte === 'function'
-          ? function () { vue.surChampQuitte(iExo, iSerie); } : null });
+          ? function () { vue.surChampQuitte(iExo, iSerie, nom); } : null });
     caseSerie.setAttribute('data-champ', nom);
     n.appendChild(caseSerie);
     return n;
@@ -6296,13 +6321,13 @@
           ferme: c.cle === 'reps' && !vue.programme,
           selectionne: !!s.faite && !vue.programme,   // carnet (D2) : corriger une série validée remplace son chiffre
           surQuitte: typeof vue.surChampQuitte === 'function'
-            ? function () { vue.surChampQuitte(iExo, iSerie); } : null });
+            ? function () { vue.surChampQuitte(iExo, iSerie, nom); } : null });
       caseSerie.setAttribute('data-champ', nom);
       // 26/11/2026 (lot 5 n° 6) — la case de charge de la ligne 1 SERT DE RÉPONSE à « Ta charge habituelle ? » : cernée d'ambre. Le plan le dit (`ligne.reponseCalage`), l'écran ne décide rien.
       if (c.cle === 'charge_kg' && !vue.programme && typeof vue.reponseCalage === 'function' && vue.reponseCalage(iExo, iSerie)) caseSerie.classList.add('reponse-calage');
       // 27/12/2026 (maquette validée) — la case se remplit selon ce que pèse la chauffe ; la 1re série de travail est pleine.
       var part = c.cle === 'charge_kg' && !vue.programme && !s.faite && typeof vue.partDeLaChauffe === 'function' ? vue.partDeLaChauffe(iExo, iSerie, s.charge_kg) : null;
-      if (part !== null) { caseSerie.classList.add('part'); caseSerie.style.setProperty('--part', part + '%'); }
+      if (part !== null) poserLaPart(caseSerie, part);
       rangee.appendChild(caseSerie);
     });
 
@@ -16375,6 +16400,7 @@
     majEtirement: majEtirement, rendreEtirementsFinis: rendreEtirementsFinis,
     rendreBlocsSeance: rendreBlocsSeance, carteDeMobilite: carteDeMobilite,
     majConstat: majConstat,
+    majDesChauffes: majDesChauffes,
     demanderReps: demanderReps,
     demanderCases: demanderCases,
     montrerQuestion: montrerQuestion,

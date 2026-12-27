@@ -1177,15 +1177,18 @@
     // L'ANCIEN RECORD D'UN EXERCICE (la fiche) : la dernière fois que la charge la plus lourde a été battue — celle d'avant (`ancien`), celle qui
     // l'a battue (`valeur`) et le jour. `null` si elle n'a jamais été battue. La MÊME règle que la médaille (`recordsCalcules` → `Modele.recordsBattus`) : rien
     // ne se recalcule ailleurs, rien ne s'écrit.
+    // 27/12/2026 — on part de la dernière séance et on s'arrête à la première trouvée : la fiche recalculait les records de toutes les séances pour n'en garder qu'une.
+    // Le tri reste celui des récits (croissant), lu par la fin : deux séances au même début donnent la même réponse qu'en les lisant toutes.
     function ancienRecordDeLExercice(c, slug) {
+      var ses = seancesDuSlug(c, slug).slice().sort(function (a, b) { return String(a.debut).localeCompare(String(b.debut)); });
       var dernier = null;
-      seancesDuSlug(c, slug).slice().sort(function (a, b) { return String(a.debut).localeCompare(String(b.debut)); }).forEach(function (se) {
-        recordsCalcules(c, se, slug).forEach(function (m) {
+      for (var i = ses.length - 1; i >= 0 && !dernier; i--) {
+        recordsCalcules(c, ses[i], slug).forEach(function (m) {
           m.records.forEach(function (r) {
-            if (r.type === 'charge_max' && r.ancien !== null && r.ancien !== undefined) dernier = { ancien: r.ancien, valeur: r.valeur, debut: se.debut };
+            if (r.type === 'charge_max' && r.ancien !== null && r.ancien !== undefined) dernier = { ancien: r.ancien, valeur: r.valeur, debut: ses[i].debut };
           });
         });
-      });
+      }
       return dernier;
     }
 

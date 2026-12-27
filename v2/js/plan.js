@@ -1222,6 +1222,7 @@
     var entree = {
       debutant: e.debutant === true, prudence: prudenceDuPlan(e), equipement: cat.equipement, salle: c.salle || null, mesure: cat.mesure || 'charge_reps',
       corps: c.corps === undefined ? null : c.corps,   // la part du corps qu'un lest soulève avec lui (figée avec la consigne) ; `null` : pas du lest, ou aucune pesée
+      isolation: M.estIsolation({ prim: cat.muscles_primaires || [], sec: cat.muscles_secondaires || [], stab: cat.muscles_stabilisateurs || [] }),   // le plancher d'un gros cran
       reps: reps, habituelle: tapee !== null ? tapee : habituelle, prochain: prochain,
       chauffes: series.filter(function (sr) { return S.typeDe(sr) === 'echauffement'; }).length,   // les lignes posées, faites ou non : la phrase les compte
       // 23/12/2026 — la recherche rouverte (`fondement.rouvert`) : la 1re série part de la dernière charge connue, jamais du plus petit cran.
@@ -3276,6 +3277,8 @@
         // 187 (MOTEUR §9.21 bis) — LE CALAGE DE LA PREMIÈRE SÉANCE : un exercice sans historique ni charge de départ.
         x.calage = coachee && !sansCoachX && !salleEl && intentionX !== 'entretien' && !seance.edition
           ? calageDuPlan(x, exo, c, e, slug, seance) : null;
+        // 27/12/2026 (specs/deltas/2026-12-27-bloc-tenable.md) — dès qu'une série est faite, « Pourquoi ? » dit la raison de l'essai affiché, la même phrase que la carte : jamais « Rien avant aujourd'hui ».
+        if (x.calage && x.calage.faites > 0 && x.pourquoi && x.consigne && x.consigne.etat === 'silence' && x.calage.libelles.pourquoi) x.pourquoi.etat = x.calage.libelles.pourquoi;
         poserLeCalage(x);
         poserLaReponseDuCalage(x);
         // 188-2 (MOTEUR §9.27 bis, I76) — LE REPOS D'UN GROS MOUVEMENT QUI STAGNE : une seule ligne dans le « Pourquoi », jamais une
@@ -8565,7 +8568,9 @@
       }
       if (!large && pru && pru.unCran && monteDePlusieurs && s.pourquoi !== 'en_montant') erreurs.push('I73' + nom + s.crans + ' crans, un seul à la fois');
       if (s) {
-        if (s.role !== 'approche' && s.reps !== k.n) erreurs.push('I73' + nom + 'des reps proposées différentes des ' + k.n + ' de la routine');
+        if (s.role !== 'approche' && s.pourquoi !== 'bloc_loin' && s.reps !== k.n) erreurs.push('I73' + nom + 'des reps proposées différentes des ' + k.n + ' de la routine');
+        // 27/12/2026 (specs/deltas/2026-12-27-bloc-tenable.md) — le bloc suivant est hors de portée : la même charge, jamais moins de reps que la série faite, et jamais un gros cran que la suite refuserait.
+        if (s.pourquoi === 'bloc_loin' && !(s.charge === s.depuis && s.reps >= s.repsFaites && s.loin > s.charge)) erreurs.push('I73' + nom + 'un bloc hors de portée, et pas la même charge avec plus de reps');
         if (s.depuis !== undefined && s.depuis !== null) {
           // PR 3 (B5-03) — sauf la proposition BORNÉE : une charge restée à 0 rep ne se reprend pas, la suivante peut être plus légère que la série d'avant (I153 prime).
           if (!(s.charge >= s.depuis - 1e-9) && s.bornee !== true && s.pourquoi !== 'trop_lourd' && s.pourquoi !== 'retour' && s.pourquoi !== 'rouvert') erreurs.push('I73' + nom + 'une proposition plus légère que la série d’avant');

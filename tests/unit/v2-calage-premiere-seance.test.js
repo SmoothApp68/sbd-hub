@@ -61,12 +61,9 @@ describe('187 — le calage : autorégulation série par série (la réserve de 
     }
     expect(suite).toEqual([20, 25, 32.5, 42.5]);                       // avant : 20, 22,5, 25, 27,5 (un cran par série)
   });
-  test('⚠️ (Q2) un seul cran reste toujours permis : machine à 10 kg, cran de 5 (+50 %) — la charge monte quand même d’un cran', () => {
+  test('⚠️ (Q2, 27/12/2026) machine à 10 kg, cran de 5 (+50 %) : « il en restait 2 » garde la charge et ajoute des reps ; « 3 ou + » monte', () => {
     const m = M.calagePremiereFois({ equipement: 'machine', reps: 10, debutant: true, series: [faite(10, 10, 'reste_2')] });
-    expect(m.suivante.charge).toBe(15);   // « il en restait 2 » : un cran (la règle d'avant, gardée)
-    const m2 = M.calagePremiereFois({ equipement: 'machine', reps: 10, debutant: true, series: [faite(10, 12, 'reste_2')] });
-    expect(m2.suivante.charge).toBe(15);
-    expect(m2.suivante.crans).toBe(1);
+    expect([m.suivante.charge, m.suivante.reps]).toEqual([10, 11]);   // choix d'Aurélien : `tests/unit/v2-bloc-tenable.test.js`
     const f = M.calagePremiereFois({ equipement: 'machine', reps: 10, debutant: true, series: [faite(10, 10, 'reste_3_plus')] });
     expect(f.suivante.charge).toBe(20);   // le saut de recherche : au moins deux crans (+25 % = 12,5 → 15 ne suffit pas)
     expect(f.suivante.crans).toBe(2);

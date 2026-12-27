@@ -29160,8 +29160,9 @@
 
   // « Réglages » (la roue ⚙ du Profil, /profil/reglages) : « Moi », « Mon compte » et « À propos », le jeu, Quitter, Supprimer.
   function rendreReglagesEcran() {
+    var entree = ecranCourant !== 'reglages';
     montrer('reglages', Routeur.REGLAGES);
-    chargerLesNotifications();   // une lecture, une fois par compte (rien ne s'écrit au rendu)
+    chargerLesNotifications(entree);   // une lecture réussie suffit par compte (rien ne s'écrit au rendu)
     var vue = construireVueDuProfil();
     Rendu.rendreProfil($('reglages-corps'), {
       sections: vue.sections.filter(function (sec) { return sec && GROUPES_DU_PROFIL.indexOf(sec.groupe) < 0; }),
@@ -29413,9 +29414,10 @@
   function notifsOuvertes() { return !!(Push && racine.THConfig && racine.THConfig.PUSH_VAPID_PUBLIQUE); }
   function envPush() { return { Notification: racine.Notification, serviceWorker: racine.navigator.serviceWorker, PushManager: racine.PushManager }; }
   function repeindreLesNotifs() { if (ecranCourant === 'reglages') rendreReglagesEcran(); }
-  async function chargerLesNotifications() {
-    if (!notifsOuvertes() || etatNotifs.occupe || etatNotifs.tente || !userId()) return;
-    etatNotifs.occupe = true; etatNotifs.tente = true;   // une seule tentative par ouverture : hors ligne, on ne boucle pas
+  // `entree` : on arrive dans Réglages. Un essai raté (au lancement, ou à la visite d'avant) s'y reprend ; un écran repeint n'en refait pas, sinon il bouclerait hors ligne.
+  async function chargerLesNotifications(entree) {
+    if (!notifsOuvertes() || etatNotifs.occupe || etatNotifs.charge || (etatNotifs.tente && entree !== true) || !userId()) return;
+    etatNotifs.occupe = true; etatNotifs.tente = true;
     try {
       var sub = await Push.abonnementActuel(envPush());
       etatNotifs.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));

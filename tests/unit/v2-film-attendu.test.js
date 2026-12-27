@@ -99,3 +99,24 @@ describe('« Me prévenir »', () => {
     expect([sans, allume, telephone({ permission: 'denied' })].map((t) => t.ctx.peutPrevenirDuFilm())).toEqual([false, false, false]);
   });
 });
+
+describe('les réglages des notifications, lus au lancement ou en entrant dans Réglages (R217-1)', () => {
+  test('⚠️ raté au lancement, repris à l’entrée de Réglages ; un écran repeint ne boucle pas', async () => {
+    const reseau = { la: false }, essais = [], ctx = {
+      Promise, poserLesNotesDuProfil: () => {}, Rendu: { rendreProfil: () => {} }, Routeur: {}, GROUPES_DU_PROFIL: [], $: () => ({}), construireVueDuProfil: () => ({ sections: [] }), notifsOuvertes: () => true, userId: () => 'u', envPush: () => ({}), racine: {},
+      ecranCourant: 'liste', montrer: (e) => { ctx.ecranCourant = e; }, etatNotifs: { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false },
+      Push: { MOTS: Push.MOTS, abonnementActuel: async () => ({ endpoint: 'e' }), fuseauDeLAppareil: () => 'Europe/Paris' },
+      Donnees: { appareilPushConnu: async () => { essais.push(1); if (!reseau.la) throw new Error('réseau'); return true; }, lireReglagesNotifs: async () => ({ types: [] }), poserAppareilPush: async () => {} }
+    };
+    vm.createContext(ctx);
+    vm.runInContext(['rendreReglagesEcran', 'repeindreLesNotifs', 'chargerLesNotifications'].map(extraire).join('\n'), ctx);
+    const passe = () => new Promise((f) => setTimeout(f, 20));
+    await ctx.chargerLesNotifications();                                   // au lancement, sans réseau
+    ctx.rendreReglagesEcran(); await passe();                              // toujours sans réseau : un essai, le repeint n'en ajoute pas
+    expect([essais.length, ctx.etatNotifs.message]).toEqual([2, Push.MOTS.hors_ligne]);
+    reseau.la = true; ctx.ecranCourant = 'liste'; ctx.rendreReglagesEcran(); await passe();
+    expect([essais.length, ctx.etatNotifs.abonne, ctx.etatNotifs.message]).toEqual([3, true, '']);
+    ctx.ecranCourant = 'liste'; ctx.rendreReglagesEcran(); await passe();  // lu une fois : rien de plus
+    expect(essais.length).toBe(3);
+  });
+});

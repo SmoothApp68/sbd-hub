@@ -208,6 +208,8 @@
         { titre: 'Pouls', texte: 'Si tu connectes une montre ou une ceinture pendant une séance, ton pouls est lu en Bluetooth, montré à la fin de la séance, et gardé sur ce téléphone seulement. Il n’est jamais envoyé, ni à nos serveurs ni à une IA. Tu peux le supprimer séance par séance ; « Tout effacer » et « Supprimer mon compte » l’effacent aussi de ce téléphone.' },
         // 24/12/2026 (M69) — les photos du carnet (`photos.js`) : comme le pouls, elles ne quittent pas le téléphone.
         { titre: 'Photos de progression', texte: 'Les photos que tu ajoutes à tes mesures du corps restent sur ce téléphone. Elles ne sont jamais envoyées, ni à nos serveurs ni à une IA, et ne sont donc pas dans l’export. « Tout effacer » et « Supprimer mon compte » les effacent de ce téléphone ; « Quitter » les y laisse.' },
+        // 26/12/2026 — la liste d'attente (v2_200) : des personnes sans compte.
+        { titre: 'Liste d’attente', texte: 'Sans compte, tu peux laisser ton adresse e-mail et tes réponses (téléphone, ancienneté, séances par semaine, outil de notes, 18 ans ou plus). Elles servent seulement à choisir les testeurs et à t’inviter, avec ton accord. Elles sont gardées dans l’Union européenne et effacées à l’ouverture à tous, au plus tard dans 12 mois. Tu te retires depuis l’écran qui suit l’inscription, ou en écrivant à l’adresse de contact des mentions légales.' },
         { titre: 'Revente et publicité', texte: 'Aucune revente de tes données, aucune publicité.' },
         // 24/12/2026 (L43) — avant Garmin : une fonction qui n'existe pas encore ne passe pas devant tes droits.
         { titre: 'Tes droits',

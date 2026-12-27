@@ -12,8 +12,9 @@ const lire = (f) => fs.readFileSync(path.join(__dirname, '../../v2', f), 'utf8')
 
 describe('la page d’arrivée', () => {
   test('sans invitation valable et inscription fermée, aucun compte ne se propose, et la page dit pourquoi', () => {
-    [null, { etat: 'lecture' }, { etat: 'morte' }, { etat: 'panne' }].forEach((i) => { const v = Arrivee.vue(false, i); expect(v.creer).toBe(false); expect(v.mot.titre).toBeTruthy(); });
-    expect(Arrivee.vue(false, null).mot.texte).toMatch(/on entre sur invitation/);
+    [null, { etat: 'lecture' }, { etat: 'morte' }, { etat: 'panne' }].forEach((i) => { const v = Arrivee.vue(false, i); expect(v.creer).toBe(false); expect(v.mot ? v.mot.titre : v.sous).toBeTruthy(); });
+    expect(Arrivee.vue(false, null).mot).toBeNull();
+    expect(Arrivee.vue(false, null).sous).toMatch(/Demande-lui une invitation/);
     expect(Arrivee.vue(false, { etat: 'panne' }).reessayer).toBe(true);
   });
   test('une invitation valable nomme qui invite et ouvre la porte ; inscription ouverte, tout le monde entre', () => {

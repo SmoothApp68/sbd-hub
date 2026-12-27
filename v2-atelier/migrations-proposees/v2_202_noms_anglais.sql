@@ -1,4 +1,4 @@
--- v2_202 (27/12/2026) : LES NOMS ANGLAIS DE HEVY ET DE STRONG. PROPOSÉE, PAS APPLIQUÉE : relecture du coordinateur, puis accord d'Aurélien sur une carte.
+-- v2_202 (27/12/2026) : LES NOMS ANGLAIS DE HEVY ET DE STRONG. APPLIQUÉE le 27/12/2026, relue par le coordinateur, accord d'Aurélien sur une carte.
 --
 -- Ce qu'elle fait : ajoute 109 noms anglais à `exercise_alias`, chacun vers une fiche qui existe déjà (source 'hevy', comme les 41 d'avant).
 -- Effet : à l'import d'un Hevy ou d'un Strong en anglais, ces exercices se reconnaissent seuls. Sur les 101 noms que Hevy publie, 30 aujourd'hui, 92 après.

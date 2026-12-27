@@ -97,6 +97,13 @@ describe('« Je tente mon max »', () => {
     expect(lire(se).semaineDeTest).toBeNull();
   });
 
+  test('un exercice ajouté ce jour-là entre dans la routine avec ses séries à lui, pas avec les essais', () => {
+    const se = Object.assign(viser(depart(SDT), 172.5), { routine_id: 'R' });
+    const autre = S.creer({ id: 'S2', userId: 'u', idSerie: id });
+    const v = S.ecartsRoutine(Object.assign(autre, { routine_id: 'R', exercices: se.exercices, gestes: se.gestes }), { id: 'R', routine_exercises: [] });
+    expect(v.voulues[0].series.map((q) => q.type_serie)).toEqual(['travail', 'travail', 'travail']);
+  });
+
   test.each([[SQ], [DC]])('%s : la barre vide ouvre la montée, et la phrase dit les sécurités', (slug) => {
     const t = lire(viser(depart(slug), 140)).semaineDeTest;
     expect(t.montee[0]).toMatchObject({ charge: 20, reps: 10 });
@@ -156,7 +163,8 @@ describe('« Je tente mon max »', () => {
   test('un essai raté : « Pas encore », le dernier réussi ; le premier sans marge : on s’arrête', () => {
     let se = faire(viser(depart(SDT), 172.5), 1, 2);
     se = faire(poser(se, 'test'), 0, null);
-    const t = lire(se).semaineDeTest;
+    const x = lire(se), t = x.semaineDeTest;
+    expect(x.reaction).toBeFalsy();   // un max raté ne demande rien : ni réaction, ni question
     expect(etat(t).titre).toMatch(/^Pas encore /);
     expect(etat(t).detail).toMatch(/^Ton dernier essai réussi : /);
     expect(t.ajout).toBeNull();

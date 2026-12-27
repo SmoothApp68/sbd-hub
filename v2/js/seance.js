@@ -2035,6 +2035,11 @@
     })).map(function (v) { return neufs[v.id] ? Object.assign({}, v, { id: null }) : v; });
   }
 
+  // Les séries de la personne : ce que le coach a posé pour un essai (`test_pose`) n'entre jamais dans une routine, ce qu'elle a rangé pour tenter son max (`mises_de_cote`) y reste.
+  function seriesDeLaPersonne(exo) {
+    var siennes = (exo.series || []).filter(function (q) { return !(q && q.test_pose === true); }).concat(exo.mises_de_cote || []);
+    return siennes.length ? siennes : exo.series || [];
+  }
   function ecartsRoutine(seance, routine, options) {
     var o = options || {};
     var vide = { ecarts: [], voulues: [] };
@@ -2082,7 +2087,7 @@
         // où l'entier était repris de la routine ou compté sur la séance.
         series: o.series
           ? (garder ? (ligne.series || []) : deSeance)
-          : ligne ? (ligne.series || []) : (exo.series || []).map(function (x) {
+          : ligne ? (ligne.series || []) : seriesDeLaPersonne(exo).map(function (x) {
             return { type_serie: (x && x.type_serie) || 'travail', reps: null };
           }),
         // 24/12/2026 — celui qui tient la place d'une ligne pour ce jour-là la laisse telle quelle : son repos et sa note du jour ne sont pas ceux de la ligne.

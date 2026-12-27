@@ -174,7 +174,7 @@
     });
     var jourMax = e.jour || null;
     var lundiMax = jourMax ? lundiDe(jourMax) : null;
-    var semaines = {}, seancesParId = {};
+    var semaines = {};
     liste(e.seances).forEach(function (s) {
       if (!s || !s.id || !s.debut) return;
       var series = parSeance[s.id] || [];
@@ -208,7 +208,6 @@
                      // Second lot de la reprise (23/12/2026) : le coach a retiré des séries à cette séance (`reprise_series`).
                      reprise: liste(s.gestes).some(function (g) { return g && g.geste === 'reprise_series'; }) };
       w.seances.push(seance);
-      seancesParId[s.id] = seance;
     });
     // `volumeParMuscle` lit le catalogue en LISTE de fiches portant leur `slug` : dressée une fois.
     var fiches = Object.keys(cat).map(function (k2) { return Object.assign({ slug: k2 }, cat[k2]); });
@@ -219,7 +218,7 @@
       S.volumeParMuscle(w.series, fiches).forEach(function (v) { w.volume[v.muscle] = v.series; });
       return w;
     });
-    return { e: e, cat: cat, semaines: nz, seancesParId: seancesParId, M: M };
+    return { e: e, cat: cat, semaines: nz, M: M };
   }
 
   // La fenêtre qui commence à la k-ième semaine non nulle (0 = la plus récente) : jusqu'à 12 semaines, valide à partir de
@@ -757,7 +756,7 @@
     if (e.programmeDuCoach && (pa + pb) > 0 && pb > 0) {
       var nsem = ec.fenetre.semaines.length;
       var prevuTotalA = pa * nsem, prevuTotalB = pb * nsem;
-      c.coach = { prevuRatio: pa / pb, malConstruit: pa / pb < r.seuil };
+      c.coach = { malConstruit: pa / pb < r.seuil };
       c.fait = pa > 0
         ? 'Ton programme prévoit 1 série de ' + r.nomA + ' pour ' + nb(pb / pa) + ' de ' + r.nomB + '.'
         : 'Ton programme ne prévoit aucune série de ' + r.nomA + '.';
@@ -969,7 +968,7 @@
     // Le sens « moins » ne parle qu'après 3 semaines finies de suite sous le programme (le sens « plus » ne change pas).
     if (sens === 'moins' && !troisSemainesSousLeProgramme(prep, prevu, apres)) sens = null;
     var c = { cle: 'jours', famille: 'jours', kind: 'jours', titre: 'Ta semaine prévue et ta semaine réelle', ecart: !!sens,
-              prevu: prevu, reel: moy, mediane: med, sens: sens, fenetre: { semaines: ws }, jourslongs: prevu > JOURS_COURTS_MAX };
+              prevu: prevu, reel: moy, mediane: med, sens: sens, fenetre: { semaines: ws } };
     if (!sens) return c;
     c.habitude = { tenu: tenu, sur: SEMAINES_HABITUDE };
     if (prevu > JOURS_COURTS_MAX) c.habitudeOk = true;
@@ -1632,6 +1631,27 @@
     }).map(function (it) { return carteDuGeste(prep, it); }).filter(Boolean);
   }
 
+  // 26/12/2026 (delta « chauffes et habitudes ») — LES CHAUFFES ÉCRITES DANS LA ROUTINE QUE LA PERSONNE ENLÈVE : aujourd'hui, et dans 3 des 4 dernières séances de
+  // cette routine (aujourd'hui compris ; la fenêtre et le seuil des autres gestes de la routine). Rend les slugs ; `Seance.ecartsRoutine` les met dans la question de fin
+  // de séance, seule à changer une routine. Une séance compte si l'exercice y a été fait et si ce jour dit quelque chose d'une habitude. PURE : `c` = `{ seances, seriesDe }`.
+  function chauffesEnleveesDeLaRoutine(seance, c) {
+    var s0 = seance || {}, vus = {};
+    var marque = function (s, slug) { return racine.THSeance.marqueDesChauffes(s.gestes, slug); };
+    var enlevee = function (s, slug) { var q = marque(s, slug); return !!q && q.routine && !q.neutre; };
+    if (!s0.routine_id) return [];
+    return liste(s0.gestes).map(function (g) { return g && g.geste === 'chauffe_retiree' ? g.slug : null; }).filter(function (slug) {
+      if (!slug || vus[slug] || !enlevee(s0, slug)) return false;
+      vus[slug] = true;
+      var avant = liste(c && c.seances).filter(function (s) {
+        if (!s || s.id === s0.id || s.routine_id !== s0.routine_id || s.statut === 'en_cours' || s.decharge === true || !(Date.parse(s.debut) < Date.parse(s0.debut))) return false;
+        if (racine.THSeance.jourHorsHabitude(s.gestes)) return false;
+        var q = marque(s, slug);
+        return !(q && q.neutre) && exerciceFaitDansLaSeance(c.seriesDe(s.id), slug);
+      }).sort(function (a, b) { return Date.parse(b.debut) - Date.parse(a.debut); }).slice(0, GESTES_FENETRE - 1);
+      return avant.length === GESTES_FENETRE - 1 && 1 + avant.filter(function (s) { return enlevee(s, slug); }).length >= GESTES_SEUIL;
+    });
+  }
+
   // L'ABSORPTION : une carte de retrait SANS report dont l'exercice est du côté qui MANQUE d'une carte d'équilibre qui parle ne
   // parle pas seule (retirer ce qui manque déjà contredirait la carte) : son fait devient une cause de cette carte. Rien n'est
   // écrit d'office : la carte d'équilibre garde ses propositions, qui s'écrivent sur un geste.
@@ -2002,6 +2022,7 @@
     phraseDuSilence: phraseDuSilence,
     reponseAuGesteDe: reponseAuGesteDe,
     gestesRetenus: gestesRetenus,
+    chauffesEnleveesDeLaRoutine: chauffesEnleveesDeLaRoutine,
     verifierGestes: verifierGestes,
     verifierLexique: verifierLexique,
     verifierRetrait: verifierRetrait,

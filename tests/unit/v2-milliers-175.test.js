@@ -36,12 +36,11 @@ describe('175 — « 1 265 t » : l\'espace fine insécable des milliers', () =>
     expect(sommaire({ kg: 999000 }).querySelector('.bh-n').textContent).toBe('999 t');
     expect(sommaire({ kg: 7500 }).querySelector('.bh-n').textContent).toBe('7,5 t');
   });
-  test('les reps (un mois au poids du corps), les records, le volume par muscle', () => {
+  test('les reps (un mois au poids du corps), les records', () => {
     const c = sommaire({ kg: 0, reps: 1234, records: 1500 },
       [{ libelle: 'Dos', series: 1100 }]);
     expect(c.querySelector('.bloc-heros').textContent)
       .toBe('1' + FINE + '234 reps · 1' + FINE + '500 records');
-    expect(c.querySelector('.bloc-zone b').textContent).toBe('1' + FINE + '100');
   });
   test('le bilan : « 1 265,3 t » passe par le même formateur', () => {
     expect(window.THModele.tonnesTexte(1265300)).toBe('1' + FINE + '265,3\u00a0t');

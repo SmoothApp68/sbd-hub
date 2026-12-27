@@ -1,0 +1,7 @@
+[
+{"nom": "rc-seulement-le-debutant", "fichier": "v2/js/moteur.js", "ancien": "if (o.debutant !== true && !vues[vues.length - 1].tropLegere) return null;", "nouveau": "if (o.debutant !== true) return null;", "banc": "aucun", "unitaires": ["tests/unit/v2-la-recherche-continue.test.js"]},
+{"nom": "rc-zero-rep-cinq-pour-cent", "fichier": "v2/js/moteur.js", "ancien": "if (tenueZ === null) { var parUne", "nouveau": "if (false) { var parUne", "banc": "aucun", "unitaires": ["tests/unit/v2-la-recherche-continue.test.js"]},
+{"nom": "rc-saute-la-charge-tenue", "fichier": "v2/js/moteur.js", "ancien": "if (c !== null && tenue !== null && c < tenue) c = ", "nouveau": "if (false) c = ", "banc": "aucun", "unitaires": ["tests/unit/v2-la-recherche-continue.test.js"]},
+{"nom": "cd-carte-des-la-reprise", "fichier": "v2/js/plan.js", "ancien": "M.repriseApresDecharge(esc.compteurs, blocs, finsAllegees(cartes), jour)", "nouveau": "null", "banc": "aucun", "unitaires": ["tests/unit/v2-carte-apres-la-decharge.test.js"]},
+{"nom": "cd-declenchement-perdu", "fichier": "v2/js/moteur.js", "ancien": " || !!reprise && reprise(x) === REPRISE_FINIE && aujourdhui[x] >= p;", "nouveau": ";", "banc": "aucun", "unitaires": ["tests/unit/v2-carte-apres-la-decharge.test.js"]}
+]

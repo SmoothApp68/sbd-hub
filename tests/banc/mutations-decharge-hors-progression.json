@@ -20,16 +20,6 @@
   ]
  },
  {
-  "nom": "leste-sans-les-periodes",
-  "fichier": "v2/js/moteur.js",
-  "ancien": "                 periodesAllegees: o.periodesAllegees, lestReponse: o.lestReponse };",
-  "nouveau": "                 lestReponse: o.lestReponse };",
-  "banc": "aucun",
-  "unitaires": [
-   "tests/unit/v2-decharge-hors-progression.test.js"
-  ]
- },
- {
   "nom": "ordinaire-avec-decharge",
   "fichier": "v2/js/modele.js",
   "ancien": "      if (x._allegee) return;",

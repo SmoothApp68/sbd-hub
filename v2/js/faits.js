@@ -84,7 +84,7 @@
 
     // 89 (SOCIAL-V1 « Étage 2 ») — MES SÉRIES COMPTÉES, la forme des fonctions sociales de la base (v2_079) :
     // `{ session_id, debut, exercise_slug, charge_kg, reps }`, séries `travail`, charge > 0, reps > 0 (la règle de
-    // `Bilan.volumeKg`). `de`, `a` : des jours civils `AAAA-MM-JJ` inclus, ou null ; `slug` : un exercice, ou null.
+    // `Bilan.volumeDetail`). `de`, `a` : des jours civils `AAAA-MM-JJ` inclus, ou null ; `slug` : un exercice, ou null.
     // Le social compare mes chiffres à ceux d'un ami avec les MÊMES fonctions (`social.js`) : la règle est ici, une fois.
     function seriesComptees(c, de, a, slug) {
       var out = [];
@@ -214,18 +214,32 @@
       });
       return lignes.length ? { phrase: dep.phrase, mois: dep.mois, debut: dep.debut, fin: fin, mouvements: lignes } : null;
     }
-    // CE QUE LE FILM DU WINTER ARC MONTRE (`annee-film.js`) : la clôture, avec la salle de chaque mouvement. Rien n'a avancé, ou rien à comparer : `court`, la plus lourde
-    // série de travail depuis le départ, seule (au poids du corps, la plus longue). Aucune série depuis : `null`, pas de film.
+    // CE QUE LA PERSONNE A FAIT EN TOUT de `de` à `a`, pour la fin courte du Winter Arc : `{ kg }` (la charge effective, comme au récap) ou `{ reps }` (`auCorps`). `null` sous trois séances
+    // (le chiffre dirait surtout qu'il y en a eu peu), ou quand une série ne peut pas se compter faute de pesée : un total faux ne s'écrit pas.
+    function totalDeLaPeriode(c, de, a, auCorps) {
+      var L = seancesAvecSeries(c).filter(function (s) { var j = s.debut ? jourDeLaSeance(s.debut) : null; return !!j && j >= de && j <= a && s.series.some(function (x) { return Modele.estTravail(x); }); });
+      if (L.length < SEANCES_DU_TOTAL) return null;
+      if (auCorps) return { reps: L.reduce(function (n, s) { return n + s.series.reduce(function (r, x) { return r + (Modele.estTravail(x) ? nombreOuNul(x.reps) || 0 : 0); }, 0); }, 0) };
+      var vols = L.map(function (s) { return tonnageDeLaSeance(c, s.series, s.debut); }), kg = vols.reduce(function (n, v) { return n + v.kg; }, 0);
+      return kg > 0 && !vols.some(function (v) { return v.nonComptees; }) ? { kg: kg } : null;
+    }
+    var SEANCES_DU_TOTAL = 3;
+    // CE QUE LE FILM DU WINTER ARC MONTRE (`annee-film.js`) : la clôture, avec la salle de chaque mouvement. Rien n'a avancé, ou rien à comparer : `court`, une seule série de travail depuis le
+    // départ : d'abord un mouvement TENU (la même série qu'au départ), sinon la plus lourde (au poids du corps, la plus longue). `court` dit ce qu'elle est (`tenu`, `premiere` : aucune série
+    // de ce mouvement avant le contrat) et le total de la période (26/12/2026, specs/deltas/2026-12-26-winter-arc-rien-n-a-monte.md). Aucune série depuis : `null`, pas de film.
     function filmDeWinterArc(c, profil, contrat, jour) {
       if (!contrat || !contrat.debut) return null;
-      var an = Number(String(contrat.debut).slice(0, 4)), dernier = an + '-12-31', fin = jour && jour < dernier ? jour : dernier, k = clotureDeWinterArc(c, contrat, an, jour), catalogue = c.catalogue() || {}, L = k && k.mouvements;
+      var an = Number(String(contrat.debut).slice(0, 4)), dernier = an + '-12-31', fin = jour && jour < dernier ? jour : dernier, k = clotureDeWinterArc(c, contrat, an, jour), catalogue = c.catalogue() || {}, L = k && k.mouvements, court = null;
       if (!L) {
+        var avant = {}; departDeWinterArc(c, contrat).mouvements.forEach(function (d) { avant[d.slug] = d; });
+        var tenu = function (x) { var d = avant[x.slug]; return !!d && d.charge === x.arrivee.charge && d.reps === x.arrivee.reps; };
         var une = (contrat.mouvements || []).filter(function (s) { return winterArcPossible(catalogue[s]); }).map(function (s) { return { slug: s, nom: catalogue[s].nom, depart: null, arrivee: meilleureSerieDeTravail(c, s, contrat.debut, fin) }; })
-          .filter(function (x) { return x.arrivee; }).sort(function (x, y) { return (y.arrivee.charge || 0) - (x.arrivee.charge || 0) || y.arrivee.reps - x.arrivee.reps; })[0];
+          .filter(function (x) { return x.arrivee; }).sort(function (x, y) { return tenu(y) - tenu(x) || (y.arrivee.charge || 0) - (x.arrivee.charge || 0) || y.arrivee.reps - x.arrivee.reps; })[0];
         if (!une) return null;
+        court = { tenu: tenu(une), premiere: !seriesDeTravailDe(c, une.slug).some(function (x) { return x.jour < contrat.debut; }), total: totalDeLaPeriode(c, contrat.debut, fin, une.arrivee.charge === null) };
         une.arrivee = Object.assign({ mesure: mesureDeLaSerie(une.arrivee, une.slug) }, une.arrivee); L = [une];
       }
-      return { an: an, debut: contrat.debut, fin: fin, jour: jour, phrase: contrat.phrase || '', court: !k, mouvements: L.map(function (m) {
+      return { an: an, debut: contrat.debut, fin: fin, jour: jour, phrase: contrat.phrase || '', court: court, mouvements: L.map(function (m) {
         var e = catalogue[m.slug];
         return Object.assign({}, m, { equipement: e.equipement, place: Modele.placeDuGeste(e), salle: salleDeLaScene(c, profil, m.slug, [m.depart && m.depart.charge, m.arrivee.charge], jour),
           disques: racine.THProfil.disquesPresentsDuProfil(profil), barre: racine.THProfil.barreDe(profil) });
@@ -1222,7 +1236,7 @@
     //
     // ⚠️ IL CÂBLE, IL NE RECOPIE RIEN. Chaque chiffre vient de la fonction qui
     // le dit ailleurs : les séries de travail (`Seance.compter`, celle du
-    // bandeau et de la feuille), le volume (`Bilan.volumeKg`, celle du bilan du
+    // bandeau et de la feuille), le volume (`Bilan.volumeDetail`, celle du bilan du
     // mois), les séries par muscle (`Semaine.volumeParMuscle`, celle du bloc
     // Volume), les records (`recordsDuJour`, celle de la médaille), la comparaison (`Bilan.phraseComparaison`). Il n'écrit rien.
     //   `seance` : la séance terminée (le modèle de l'app).
@@ -1312,7 +1326,7 @@
     }
 
     // Carnet (11/12/2026, maquette « Détail d'une séance », écran 6) — CE QUE LE DÉTAIL D'UNE SÉANCE PASSÉE MONTRE EN TÊTE : la durée,
-    // les séries de travail (`Semaine.compteSeriesTravail`, la règle unique), le volume (`Bilan.volumeKg`), les exercices de musculation
+    // les séries de travail (`Semaine.compteSeriesTravail`, la règle unique), le volume (`Bilan.volumeDetail`), les exercices de musculation
     // (`Semaine.exercicesDeMusculation`, comme la tuile du récap) et SES RECORDS, lus par la règle (`recordsDeLaSeance`, 12/12/2026) :
     // une médaille par SÉRIE (`set_id`), comme partout. Rien n'est recalculé ni écrit. `series` : les séries de la séance.
     // Les chauffes FAITES d'une séance : leur nombre et leur volume (charge × reps, sans zéro), en tonnes écrites par le formateur unique.
@@ -1398,7 +1412,7 @@
     // Aucun écran ne calcule : le compte passe par `Bilan.compterParis` (donc `Bilan.compteLe` : un pari de Décharge ou de jour sans n'est pas une
     // vérification), la phrase et la valeur par `Bilan.phraseParis` / `Bilan.valeurParis`. Les lignes sont celles du compte (une ligne par séance et
     // par exercice, la plus récente d'abord) : jamais plus de lignes que de paris comptés. Rien n'est écrit, `predictions` reste immuable.
-    //   `paris` : `[{ date, seance, exercice, emise, predite, observee, charge, allegee, jourSans }]` (`app.js` `parisDeConsigneConnus`).
+    //   `paris` : `[{ date, seance, exercice, predite, observee, charge, allegee, jourSans }]` (`app.js` `parisDeConsigneConnus`).
     // Rend `null` sans pari vérifié, sinon `{ verifies, tenus, phrase, valeur, lignes: [{ nom, tenu, quand, prevu, fait, explication }] }`.
     // Un exercice « pas tenu » dit son écart au « j'avais prévu », jamais un « tu n'as pas réussi » ; « tenu » et « pas tenu » sans jugement.
     var LIGNES_DES_PARIS = 100;
@@ -2678,12 +2692,17 @@
       seances.sort(function (a, b) { return a.jour < b.jour ? -1 : (a.jour > b.jour ? 1 : 0); });
       var index = c.catalogue() || {};
       var auj = Moteur.jourCivil(aujourdhui);
+      var ordre = o.avecOrdre ? ordreDeLaPeriode(c, periode, o.priorites) : [];
       return {
         periode: periode,
         aujourdhui: auj,
         compte: o.compte || '',   // le tirage stable de l'objet des tonnes (par compte et par période)
         // BILANS-V2 §1.1 : l'ordre des exercices de la période (les priorités du profil d'abord), lu par `avance` et `charge`.
-        ordre: o.avecOrdre ? ordreDeLaPeriode(c, periode, o.priorites) : [],
+        ordre: ordre,
+        // la barre de l'année (`bilan.charge`) : une priorité d'abord, puis un gros mouvement, jamais un curl
+        priorites: o.priorites || [], grosMouvements: ordre.filter(function (slug) {
+          var x = index[slug]; return !Moteur.estIsolation({ prim: x.muscles_primaires, sec: x.muscles_secondaires, stab: x.muscles_stabilisateurs });
+        }),
         // BILANS-V2 delta §3 — le nombre de records du mois (`recordsDuMois`, la seule fonction) : l'un des écrans de contenu du plancher.
         nRecords: o.avecOrdre && periode.type === 'mois' ? recordsDuMois(c, periode.cle).length : 0,
         seances: seances,
@@ -2773,7 +2792,7 @@
         var r = x.entree;
         if (exclus[r.slug]) return;
         // Une catégorie HORS OBJECTIF (sorties, sports, figures, mobilité quand elles ne sont pas le programme) compte au total mais n'a pas
-        // de place au premier plan : elle a sa page (`activitesHorsObjectif`). Décision d'Aurélien, 17/12/2026.
+        // de place au premier plan. Décision d'Aurélien, 17/12/2026.
         if (index[r.slug] && principales.indexOf(Modele.categorieDActivite(index[r.slug])) < 0) return;
         // Le gain se lit sur le premier type nommé de la médaille (celui que sa phrase dit), sinon sur sa ligne (une durée, une distance).
         var rec = r.types.filter(function (y) { return y.valeur !== undefined; })[0] || r.records[0];
@@ -2794,47 +2813,6 @@
       var out = { total: par.total, exercices: par.parExercice.length, medailles: premier };
       if (m && m.bilan === bilan) m.medailles = out;
       return out;
-    }
-
-    // ── 17/12/2026 — LES PAGES « HORS OBJECTIF » (décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ») ──────────
-    //
-    // Pour chaque catégorie d'activité (`Modele.categorieDActivite`) qui n'est PAS principale pour la personne (`autres.categoriesPrincipales`,
-    // `Modele.categoriesPrincipalesDe` : son objectif et ceux qu'elle entretient), la plus belle chose faite dans la période, avec sa vraie
-    // mesure : sorties = la plus longue durée (à défaut la plus longue distance), toutes activités confondues : une durée se compare, un kilomètre à vélo et à pied non ; sports et mobilité = la plus longue séance ; figures = la
-    // plus longue tenue (à défaut le plus de reps). Un FAIT : aucun mot « record », aucune médaille, aucune allure, aucune comparaison.
-    // Un plancher (20 min, ou 3 km pour une sortie sans durée) écarte les gestes d'échauffement : sous le plancher, pas de page. Une catégorie sans
-    // rien à montrer n'existe pas dans le résultat. Lecture seule. Rend `{ categories: [{ categorie, slug, exercice, jour, duree, distance, reps,
-    // denivele }] }` dans l'ordre de `Modele.CATEGORIES_D_ACTIVITE`.
-    var PLANCHER_DUREE_S = 20 * 60, PLANCHER_SORTIE_M = 3000;
-    function activitesHorsObjectif(c, periode, aujourdhui, autres) {
-      var principales = (autres && autres.categoriesPrincipales) || Modele.categoriesPrincipalesDe(null);
-      var auj = Moteur.jourCivil(aujourdhui), fin = auj && auj < periode.fin ? auj : periode.fin;
-      var index = c.catalogue() || {}, meilleur = {}, encours = {};
-      (c.seances || []).forEach(function (s) { if (s && s.statut === 'en_cours') encours[s.id] = true; });
-      seancesAvecSeries(c).forEach(function (se) {
-        if (!se || encours[se.id]) return;
-        var jour = se.debut ? Moteur.jourCivil(se.debut) : null;
-        if (!jour || jour < periode.debut || jour > fin) return;
-        se.series.forEach(function (x) {
-          var exo = x && index[x.exercise_slug];
-          if (!exo || !Modele.estTravail(x) || Modele.estHorsCalcul(x)) return;
-          var cat = Modele.categorieDActivite(exo);
-          if (cat === 'force' || principales.indexOf(cat) >= 0) return;
-          var d = Number(x.duree_s) > 0 ? Number(x.duree_s) : 0, m = Number(x.distance_m) > 0 ? Number(x.distance_m) : 0, r = Number(x.reps) > 0 ? Number(x.reps) : 0;
-          var rang; // [grandeur, valeur] : on compare d'abord la grandeur (distance avant durée, durée avant reps), puis la valeur
-          if (cat === 'sorties') { if (d >= PLANCHER_DUREE_S) rang = [2, d]; else if (m >= PLANCHER_SORTIE_M) rang = [1, m]; }
-          else if (cat === 'figures') { if (d > 0) rang = [2, d]; else if (r > 0) rang = [1, r]; }
-          else if (d >= PLANCHER_DUREE_S) rang = [1, d];   // sports, mobilité
-          if (!rang) return;
-          var cur = meilleur[cat];
-          if (cur && (cur.rang[0] > rang[0] || (cur.rang[0] === rang[0] && (cur.rang[1] > rang[1] || (cur.rang[1] === rang[1] && cur.jour >= jour))))) return;
-          meilleur[cat] = { rang: rang, categorie: cat, slug: x.exercise_slug, exercice: exo.nom, jour: jour, duree: d || null, distance: m || null,
-                            reps: r || null, denivele: Number(x.denivele_m) > 0 ? Number(x.denivele_m) : null };
-        });
-      });
-      return { categories: Modele.CATEGORIES_D_ACTIVITE.filter(function (k) { return !!meilleur[k]; }).map(function (k) {
-        var o = meilleur[k]; delete o.rang; return o;
-      }) };
     }
 
     // ── BILANS-V2 §8 — LA SALLE DES SCÈNES (écrans `avance` et `charge`) ────────────────────────────────────────────────────
@@ -3062,15 +3040,6 @@
     }
     function seancesFaites(historique) {
       return (historique || []).filter(function (g) { return seriesDeReference(g && g.series).length > 0; }).length;
-    }
-    // L'habitude : la charge la plus lourde de la dernière séance de l'exercice qui a du travail (l'historique arrive de
-    // la plus récente à la plus ancienne, comme `seancesDeLExercice`).
-    function habitudeDeLExercice(historique) {
-      for (var i = 0; i < (historique || []).length; i++) {
-        var l = seriesDeReference(historique[i] && historique[i].series);
-        if (l.length) return Math.max.apply(null, l.map(function (x) { return Number(x.charge_kg); }));
-      }
-      return null;
     }
     // Une correction plausible pour des reps démesurées : le dernier chiffre en trop (100 -> 10, 30 -> 3), tant qu'elle
     // reste dans la fourchette crédible. Sinon, rien : seuls « Oui » et « Corriger » restent.
@@ -3367,32 +3336,29 @@
       return sortie;
     }
 
-    // 237 (MOTEUR §9.41, règle 6) — LES SÉANCES D'AFFILÉE OÙ LA PERSONNE A AJOUTÉ SES CHAUFFES, par exercice : un FAIT lu dans les séances
-    // terminées d'avant `debut` qui portent l'exercice, de la plus récente à la plus ancienne, jusqu'à la première qui n'en a pas. Une séance
-    // compte si l'exercice y a une série typée échauffement, ou si un geste `chauffes_ajoutees` / `chauffes_auto` le nomme — et pas si la
-    // personne a annulé l'ajout (`chauffes_annulees`). La règle (« 2 séances ») est au moteur (`CHAUFFE_AUTO_APRES`).
-    function chauffesAjoutees(c, slugs, debut) {
+    // 26/12/2026 (MOTEUR §9.41, règle 6 ; delta « chauffes et habitudes ») — CE QUE CHAQUE SÉANCE A DIT DES CHAUFFES D'UN EXERCICE : `{ [slug]: { premier: [marques],
+    // deja: [marques] } }`, de la plus ancienne à la plus récente, avant `debut`. Un FAIT, lu sur les gestes (`Seance.marqueDesChauffes`) : une marque au plus par séance,
+    // à la place écrite ce jour-là ; un jour neutre et une ligne de sa routine n'en font pas partie ; une chauffe posée d'office ne compte ('=') que si elle a été faite.
+    // La règle (« 4 d'affilée ») est au moteur (`habitudeDesGestes`).
+    function marquesDesChauffes(c, slugs, debut) {
       var sortie = {}, limite = Date.parse(debut), gestesDe = {};
-      (c.seances || []).forEach(function (s) { if (s && s.id) gestesDe[s.id] = Array.isArray(s.gestes) ? s.gestes : []; });
+      (c.seances || []).forEach(function (s) { if (s && s.id) gestesDe[s.id] = s.gestes; });
       (slugs || []).forEach(function (slug) {
-        var n = 0;
-        var liste = seancesDuSlug(c, slug).filter(function (g) {
+        var m = { premier: [], deja: [] }, anciens = 0;
+        seancesDuSlug(c, slug).filter(function (g) {
           var d = Date.parse(g.debut);
           return !isNaN(d) && (isNaN(limite) || d < limite);
-        }).sort(function (a, b) { return Date.parse(b.debut) - Date.parse(a.debut); });
-        for (var i = 0; i < liste.length; i++) {
-          var g = liste[i], gs = gestesDe[g.id] || [];
-          var annulee = gs.some(function (q) { return q && q.geste === 'chauffes_annulees' && q.slug === slug; });
-          // 20/11/2026 (I250) — des chauffes posées par un programme du coach (`chauffes_auto` marqué `programme`) ne disent pas que la
-          // personne les ajoute : la séance est NEUTRE (ni comptée, ni rupture).
-          var parLeProgramme = gs.some(function (q) { return q && q.geste === 'chauffes_auto' && q.programme === true && q.slug === slug; });
-          if (parLeProgramme && !annulee) continue;
-          var ajoutee = gs.some(function (q) { return q && (q.geste === 'chauffes_ajoutees' || q.geste === 'chauffes_auto') && q.slug === slug; }) ||
-            g.series.some(function (x) { return Modele.typeDe(x) === 'echauffement'; });
-          if (!ajoutee || annulee) break;
-          n++;
-        }
-        sortie[slug] = n;
+        }).sort(function (a, b) { return Date.parse(a.debut) - Date.parse(b.debut); }).forEach(function (g) {
+          var q = Seance.marqueDesChauffes(gestesDe[g.id], slug);
+          var faite = g.series.some(function (x) { return Modele.typeDe(x) === 'echauffement'; });
+          // Avant le 26/12/2026, deux ajouts d'affilée suffisaient : qui l'avait la garde ('acquis'), sauf si une séance d'alors l'a déjà rompue.
+          anciens = q && q.ancien && q.sens === '+' ? anciens + 1 : 0;
+          if (!q && !faite && m.premier[m.premier.length - 1] === 'acquis') m.premier.push('0');
+          if (!q || q.neutre || q.routine) return;
+          if (q.sens === '=' && !faite) return;
+          m[q.place].push(anciens >= Moteur.CHAUFFE_ACQUIS ? 'acquis' : q.sens);
+        });
+        sortie[slug] = m;
       });
       return sortie;
     }
@@ -3570,7 +3536,7 @@
 
     return {
       activiteDeLaVeille: activiteDeLaVeille,
-      chauffesAjoutees: chauffesAjoutees,
+      marquesDesChauffes: marquesDesChauffes,
       semaineDeForme: semaineDeForme,
       joursDeCardioReguliers: joursDeCardioReguliers,
       minutesDeMobiliteParZone: minutesDeMobiliteParZone,
@@ -3585,7 +3551,7 @@
       tempsALaSalle: tempsALaSalle, heuresParSeance: heuresParSeance,
       lectureDesInsolites: lectureDesInsolites,
       bilanDePeriode: bilanDePeriode,
-      medaillesDeLAnnee: medaillesDeLAnnee, activitesHorsObjectif: activitesHorsObjectif,
+      medaillesDeLAnnee: medaillesDeLAnnee,
       salleDeLaScene: salleDeLaScene,
       faitsDuJeuDeLaPeriode: faitsDuJeuDeLaPeriode,
       entreeDuParcours: entreeDuParcours,

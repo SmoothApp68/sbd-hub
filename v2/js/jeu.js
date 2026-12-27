@@ -421,9 +421,7 @@
       collectionneur: { cle: COLLECTIONNEUR, succes: SUCCES_COLLECTIONNEUR },
       cadres: CADRES.slice(),
       vitrine: { succes: SUCCES_VITRINE },
-      grave: { titre: TITRE_GRAVE },
-      niveauMaxMuscle: NIVEAU_MAX_MUSCLE,
-      niveauMax: NIVEAU_MAX
+      grave: { titre: TITRE_GRAVE }
     };
   }
 

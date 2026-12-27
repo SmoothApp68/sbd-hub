@@ -127,10 +127,10 @@ describe('règle 3 — le COACH choisit le nombre : la barre vide, une marche pa
 });
 
 describe('règle 5 — « peu de temps »', () => {
-  test('DISCRIMINANT — dès 100 kg à la barre : 50 % et la dernière ; en dessous et hors barre : une, 70 % au plus × 3 (avant : 80 × 5)', () => {
+  test('DISCRIMINANT — dès 100 kg à la barre : 50 % et la dernière ; en dessous et hors barre : une, la chauffe unique (75 % × 5 depuis le 26/12) (avant : 80 × 5)', () => {
     expect(montee({ equipement: 'barre', reference: 135, reps: 4, peuDeTemps: true })).toEqual([[70, 6], [120, 1]]);
     expect(montee({ equipement: 'barre', reference: 57.5, reps: 4, peuDeTemps: true })).toEqual([[40, 3]]);
-    expect(montee({ equipement: 'machine', reference: 100, cran: 5, reps: 10, peuDeTemps: true })).toEqual([[70, 3]]);
+    expect(montee({ equipement: 'machine', reference: 100, cran: 5, reps: 10, peuDeTemps: true })).toEqual([[75, 5]]);
   });
   test('rien en isolation (sauf zone à ménager) ni au poids du corps ; au lesté, le poids du corps seul', () => {
     expect(P({ equipement: 'machine', reference: 40, premier: true, peuDeTemps: true, isolation: true, cran: 5 }).mode).toBe('rien');
@@ -472,7 +472,7 @@ describe('faits — des chauffes posées par un programme du coach ne disent pas
     ];
     const corpus = { seances, series: [].concat(series.a, series.b, series.c), seriesDe: (id) => series[id] || [], catalogue: () => ({}) };
     // avant : 3 (les lignes du programme comptaient comme « ajoutées » et lançaient l'ajout automatique)
-    expect(F.creer().chauffesAjoutees(corpus, ['sq'], '2026-10-20T10:00:00Z')).toEqual({ sq: 1 });
+    expect(F.creer().marquesDesChauffes(corpus, ['sq'], '2026-10-20T10:00:00Z')).toEqual({ sq: { premier: ['+'], deja: [] } });
   });
   test('le geste `chauffe_plus` garde sa série, `chauffes_auto` sa marque « programme »', () => {
     let se = S.creer({ id: 'S1', userId: 'u', idSerie: () => 'x' });

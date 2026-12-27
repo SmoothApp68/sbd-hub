@@ -12,8 +12,8 @@
  {
   "nom": "cdc-2-la-demande-compte-un-refus",
   "fichier": "v2/js/app.js",
-  "ancien": "    if (!demande) accepterChauffes(x.slug);\n",
-  "nouveau": "    if (demande) refuserChauffes(x.slug); else accepterChauffes(x.slug);\n",
+  "ancien": "noterEtInsererLesChauffes(i, carte.lignes, { geste: 'chauffes_ajoutees' }, x);",
+  "nouveau": "noterEtInsererLesChauffes(i, carte.lignes, { geste: demande ? 'chauffes_refusees' : 'chauffes_ajoutees' }, x);",
   "banc": "seance",
   "unitaires": [
    "tests/unit/v2-chauffes-depuis-la-charge.test.js"
@@ -25,8 +25,8 @@
  {
   "nom": "cdc-3-la-demande-respecte-le-silence",
   "fichier": "v2/js/moteur.js",
-  "ancien": "    if (e.silence === true && !demande) return rien;",
-  "nouveau": "    if (e.silence === true) return rien;",
+  "ancien": "if ((e.silence === true || e.habitude === 'jamais') && !demande) return rien;",
+  "nouveau": "if (e.silence === true || e.habitude === 'jamais') return rien;",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-chauffes-depuis-la-charge.test.js"

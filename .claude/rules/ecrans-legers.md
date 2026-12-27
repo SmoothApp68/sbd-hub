@@ -15,3 +15,4 @@
 
 Mon parcours, Profil, éditeur de routine : `v2-atelier/specs/deltas/2026-12-26-ecrans-legers-suite.md`.
 Tests : `tests/unit/v2-ecrans-legers.test.js`, `tests/unit/v2-ecrans-legers-suite.test.js`.
+Page d'un exercice, « Pourquoi ? », Volume, Statistiques : `v2-atelier/specs/deltas/2026-12-26-ecrans-legers-quatre.md`, `tests/unit/v2-ecrans-legers-quatre.test.js`.

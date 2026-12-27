@@ -336,8 +336,8 @@ describe('4 et 5 — ouvrir une séance ne change rien aux chiffres affichés', 
   test('radar de période identique avec et sans séance en cours', () => {
     const f = Periode.fenetres(30, new Date(2026, 8, 13));
     const coupe = (corpus) => {
-      const c = Periode.decouper(Sync.ranger(corpus), SERIES, f.courante);
-      return { seances: c.seances.map((s) => s.id), series: c.series.map((s) => s.id) };
+      const ids = Sync.ranger(corpus).filter((s) => Periode.dans(s.debut, f.courante)).map((s) => s.id);
+      return { seances: ids, series: SERIES.filter((s) => ids.includes(s.session_id)).map((s) => s.id) };
     };
     expect(coupe(AVEC)).toEqual(coupe(SANS));
   });

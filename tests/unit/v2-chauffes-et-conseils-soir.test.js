@@ -64,14 +64,14 @@ describe('CHA-7 — pendant la recherche de charge, les chauffes suivent les rep
   test('DISCRIMINANT — presse à 200 kg, séance vide sans reps écrites : une chauffe (avant : cinq)', () => {
     const { x, err } = planDe(seance('presse'), { debutant: true, consignes: { presse: rouvert } });
     expect(x[0].calage.suivante).toMatchObject({ charge: 200, reps: 11 });
-    expect(x[0].proposition.lignes).toEqual([[140, 3]]);
-    expect(x[0].surDemande.lignes).toEqual([[140, 3]]);
+    expect(x[0].proposition.lignes).toEqual([[150, 5]]);
+    expect(x[0].surDemande.lignes).toEqual([[150, 5]]);
     expect(err).toEqual([]);
   });
   test('DISCRIMINANT — la charge tapée pendant la recherche : la même chauffe', () => {
     const se = S.modifierSerie(seance('presse'), 0, 0, { charge_kg: 200 });
     const { x, err } = planDe(se, { debutant: true, consignes: { presse: rouvert } });
-    expect(x[0].surDemande.lignes).toEqual([[140, 3]]);
+    expect(x[0].surDemande.lignes).toEqual([[150, 5]]);
     expect(err).toEqual([]);
   });
   test('une charge tapée sans aucune rep connue (jamais fait, routine muette) : on ne devine pas, la montée d’avant', () => {
@@ -116,7 +116,7 @@ describe('SEQ-7 — « Remplacer » : les chauffes du coach se recalculent, cell
     const r = remplacer(squat3(), 'hack');
     expect(r.pose).toEqual({ geste: 'chauffes_auto', programme: true });
     expect(ch(r.apres, r.i)).toEqual([]);
-    expect(r.lignes).toEqual([[90, 3]]);
+    expect(r.lignes).toEqual([[95, 5]]);
   });
   test('DISCRIMINANT — l’inverse : une machine à une chauffe, remplacée par le squat : sa montée', () => {
     const r = remplacer(avecChauffes('hack', { geste: 'chauffes_ajoutees' }, [[90, 3]]), 'squat_barre');
@@ -131,7 +131,7 @@ describe('SEQ-7 — « Remplacer » : les chauffes du coach se recalculent, cell
     const r = remplacer(se, 'hack');
     expect(r.i).toBe(1);
     expect(ch(r.apres, 0).length).toBe(1);
-    expect(r.lignes).toEqual([[90, 3]]);
+    expect(r.lignes).toEqual([[95, 5]]);
   });
   test('la personne garde ses lignes : sa routine, « + Chauffe » en plus, ou « Annuler »', () => {
     const sienne = S.insererChauffes(seance('squat_barre', { reps_visees: 10 }), 0, [[null, 10], [null, 5], [null, 3]], id);

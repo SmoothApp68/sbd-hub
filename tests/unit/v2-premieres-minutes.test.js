@@ -81,6 +81,17 @@ describe('211 — l’écran lit : la ligne du premier pari et le point du « Po
     expect(feuille(PHRASE).querySelector('.pq-premier-pari').textContent).toBe(PHRASE);
     expect(feuille(null).querySelector('.pq-premier-pari')).toBeNull();
   });
+  test('26/12/2026 — chauffe retirée d’habitude : « La chauffe » dit pourquoi et porte le geste qui la rend', () => {
+    let clics = 0;
+    const f = (p) => window.THRendu.rendreFeuillePourquoi(document.createElement('div'), { nom: 'Curl', pourquoi: p, surRemettreLaChauffe: () => { clics++; } });
+    const s = f({ etat: 'x', chauffeJamais: { texte: 'Tu l’enlèves.', geste: 'Me la reproposer' } }).querySelector('[data-pq-section="chauffe"]');
+    expect(s.textContent).toMatch(/La chauffe.*Tu l’enlèves\..*Me la reproposer/);
+    s.querySelector('.pq-chauffe-remise').click();
+    expect(clics).toBe(1);
+    const g = f({ etat: 'x', chauffe: 'Une chauffe.', chauffeGeste: 'Tu en ajoutes une.' });
+    expect(g.querySelector('.pq-chauffe-geste').textContent).toBe('Tu en ajoutes une.');
+    expect(g.querySelector('.pq-chauffe-remise')).toBeNull();
+  });
   test('le point : tant que le « Pourquoi » n’a jamais été ouvert ; ensuite plus', () => {
     expect(rendre({ pourquoiNeuf: () => true }).querySelector('.lien-pourquoi').classList.contains('pourquoi-neuf')).toBe(true);
     expect(rendre({ pourquoiNeuf: () => false }).querySelector('.lien-pourquoi').classList.contains('pourquoi-neuf')).toBe(false);

@@ -97,6 +97,7 @@ function profilEcran(profil, options) {
     // 273 — « Jalons » et « Faits seulement » (le mode sobre de l'appareil : éteint ici).
     ouvrirJalons: () => {}, basculerModeSobre: () => {},
     // 26/11/2026 — « Garder l’écran allumé en séance » : la préférence de l’appareil (allumée ici) et sa bascule.
+    lireSilhouette: () => 'homme', DESSINS_DU_CORPS: { homme: 'Homme', femme: 'Femme' }, ouvrirDessinDuCorps: () => {},
     lireEcranAllume: () => true, basculerEcranAllume: () => {},
     // 16/12/2026 — « Tester l’alerte de repos » : la phrase du dernier test (aucune ici) et son geste.
     resultatTestAlerte: null, testerLAlerte: () => {},

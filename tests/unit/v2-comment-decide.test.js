@@ -90,9 +90,6 @@ test('« Juste un carnet » : la page dit que le coach se tait', () => {
   expect(Decide.page(e).intro).toMatch(/^Je pars de/);
 });
 
-test('le jour sans du débutant : une vraie séance, dite comme un autre exemple', () => {
-  const s = page('muscle', 'debutant').exemple.seances;
-  expect(s[3].titre).toBe('Un autre exemple, un jour sans');
-  expect(s[3].series.every((x) => !/× 1$/.test(x.texte))).toBe(true);
-  s.slice(0, 3).forEach((x) => expect(x.titre).toBeNull());
+test('le jour sans : le coach répond en séance, au débutant aussi (27/12/2026)', () => {
+  ['debutant', 'confirme'].forEach((n) => expect(page('muscle', n).exemple.seances[3].suite.replace(/\s/g, ' ')).toMatch(/au lieu de \d+\. On (finit|passe) à .* : vise \d+ à \d+ reps/));
 });

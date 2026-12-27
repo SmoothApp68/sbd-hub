@@ -2525,6 +2525,11 @@
     var f = fiche || {};
     return f.echelle === 'dips_torse' && f.equipement !== 'machine' && f.equipement !== 'poulie';
   }
+  // 26/12/2026 — hors d'une salle, rien ne dit que la personne a des barres parallèles (le catalogue note les dips « aucun » matériel). Des dips dits ou déjà faits le disent.
+  // `depart` : `departCalisthenieValide` ; `fiches` : celles des exercices déjà faits.
+  function sansBarresParalleles(materiel, depart, fiches) {
+    return !enSalle(materiel) && !(depart && depart.dips > 0) && !(fiches || []).some(demandeDesBarresParalleles);
+  }
   // La barre de traction que la personne a dite absente : ce qui la demande sort du matériel (rangé, jamais caché, hors le
   // générateur qui ne le propose pas). `true` ou inconnue : rien ne sort.
   function sansBarreDeTraction(profil) { return barreTractionDe(profil) === false; }
@@ -2905,15 +2910,6 @@
     return nom;
   }
 
-  // L'élastique au cran au-dessus (`sens` = +1, plus dur) ou en dessous (−1) ; `null` au bout de la liste.
-  function cranElastique(fiche, salle, nom, sens) {
-    var cv = chargesVirtuelles(fiche, listeDe(fiche, salle));
-    if (!Object.prototype.hasOwnProperty.call(cv, nom)) return null;
-    var cible = cv[nom] + sens;
-    var noms = Object.keys(cv);
-    for (var i = 0; i < noms.length; i++) if (cv[noms[i]] === cible) return noms[i];
-    return null;
-  }
   // Ce qui part en base pour une série notée par nom : `elastique` = le nom ; `charge_kg` = −kg déclaré d'une aide
   // (un grand élastique), sinon `NULL` — toujours `NULL` en résistance.
   function ecrireSerie(fiche, salle, nom, reps) {
@@ -3128,12 +3124,15 @@
   // F22 (24/12/2026) — `{ champ: phrase }`, vide quand elle peut partir. Le bouton reste actif et l'écran dit, sous chaque champ, ce qui
   // manque : éteint sans un mot, il laissait un nouvel inscrit devant un mur. Un pseudo dont on ne sait pas s'il est pris ne bloque
   // PAS : on ne retient personne sur une question sans réponse.
+  // UNE lecture d'une adresse complète : l'inscription et la liste d'attente.
+  function emailComplet(email) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || '').trim()); }
+
   function manquesInscription(etat) {
     var e = etat || {}, manques = {};
     var v = verdictPseudo(e.pseudo, e.pseudoPris, e);
     var email = String(e.email || '').trim();
     if (v.code !== 'libre' && v.code !== 'inconnu') manques.pseudo = v.message || 'Choisis un pseudo.';
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) manques.email = email ? 'Cette adresse n’est pas complète.' : 'Écris ton e-mail.';
+    if (!emailComplet(email)) manques.email = email ? 'Cette adresse n’est pas complète.' : 'Écris ton e-mail.';
     if (!mdpValide(e.mdp)) manques.mdp = AIDE_MDP;
     if (e.age18 !== true) manques.age18 = 'Coche la case : TrainBase est réservé aux 18 ans et plus.';   // 212 : obligatoire à l'inscription seulement
     return manques;
@@ -3257,7 +3256,7 @@
     alternatives: alternatives,
     verdictPseudo: verdictPseudo,
     mdpValide: mdpValide,
-    manquesInscription: manquesInscription,
+    manquesInscription: manquesInscription, emailComplet: emailComplet,
     // 108 — ma salle (MOTEUR §10 bis).
     SALLE_BARRE_MIN: SALLE_BARRE_MIN, SALLE_BARRE_MAX: SALLE_BARRE_MAX, SALLE_BARRES_MAX: SALLE_BARRES_MAX,
     SALLE_HALTERES_MIN: SALLE_HALTERES_MIN, SALLE_HALTERES_MAX: SALLE_HALTERES_MAX,
@@ -3267,7 +3266,7 @@
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
     lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
-    demandeDesBarresParalleles: demandeDesBarresParalleles, enSalle: enSalle,
+    demandeDesBarresParalleles: demandeDesBarresParalleles, sansBarresParalleles: sansBarresParalleles, enSalle: enSalle,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.
     ELASTIQUES_MAX: ELASTIQUES_MAX, peutAjouterElastique: peutAjouterElastique, ajouterElastique: ajouterElastique,
     retirerElastique: retirerElastique, deplacerElastique: deplacerElastique, poserParNom: poserParNom, PHRASE_GRANDS_ELASTIQUES: PHRASE_GRANDS_ELASTIQUES, PHRASE_MINI_BANDES: PHRASE_MINI_BANDES, PHRASE_PAR_NOM: PHRASE_PAR_NOM,
@@ -3284,7 +3283,7 @@
     // 132 (MOTEUR §10 ter) — les élastiques par leur nom (la référence `elastiques132.py`).
     listeDe: listeDe, parNom: parNom, chargesVirtuelles: chargesVirtuelles, rattacherElastique: rattacherElastique,
     elastiqueDeSerie: elastiqueDeSerie, chargePourLeMoteur: chargePourLeMoteur, salleElastique: salleElastique,
-    cranElastique: cranElastique, ecrireSerie: ecrireSerie, meilleurElastique: meilleurElastique,
+    ecrireSerie: ecrireSerie, meilleurElastique: meilleurElastique,
     seriesPourLeMoteur: seriesPourLeMoteur, seancesPourLeMoteur: seancesPourLeMoteur, elastiqueRetireDe: elastiqueRetireDe
   };
 

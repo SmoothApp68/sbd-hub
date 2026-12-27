@@ -4630,6 +4630,7 @@ const VOIX_INTERDITS = [
 const VOIX_EXCEPTIONS = [
   { fichier: 'donnees.js', chaine: 'palier_m', raison: '153 : le nom de la colonne `records.palier_m` (v2_109) dans la liste des colonnes lues ; ' +
     'jamais montré' },
+  { fichier: 'modele.js', chaine: 'Bravo.', raison: '27/12/2026 (`.claude/rules/bravo.md`) : la seule fonction qui l’écrit, `Modele.bravo` ; `v2-bravo` garde ses deux lecteurs' },
   { fichier: 'app.js', chaine: ' · palier ', raison: 'le journal de la garde de développement (« contrôle consigne »), ' +
     'jamais en production' },
 ];

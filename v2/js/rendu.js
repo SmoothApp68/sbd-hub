@@ -9483,7 +9483,7 @@
   //
   // Dans l'ordre de L1 : l'en-tête, quatre chiffres, la comparaison, les séries par muscle, les records (or),
   // ce que le coach avait visé (ambre), le jeu (le bloc 64B tel quel), la note, « Fermer » et « Voir la
-  // séance ». ⚠️ UN BLOC SANS MATIÈRE N'APPARAÎT PAS : pas de « 0 record », pas de bloc vide. Aucun « bravo ».
+  // séance ». ⚠️ UN BLOC SANS MATIÈRE N'APPARAÎT PAS : pas de « 0 record », pas de bloc vide. Un « bravo » à deux moments seulement (`faits.bravoDeLaSeance`).
   // Ce rendu ne calcule rien : `vue.recap` vient de `faits.recapDeLaSeance`.
   function rendreRecap(cible, vue) {
     if (!cible) return;
@@ -9620,6 +9620,7 @@
         rec.appendChild(l1);
         rec.appendChild(typesDeMedaille(x.types));
         var p = x.phrase || [];
+        if (x.bravo) rec.appendChild(el('div', 'l2 felicite', x.bravo));
         var texte = [p[0], p[1]].filter(Boolean).join(' ');
         if (texte) rec.appendChild(el('div', 'l2', texte));
         cible.appendChild(rec);
@@ -9632,7 +9633,8 @@
       r.mieux.forEach(function (x) {
         var li = el('div', 'recap-rec recap-mieux');
         li.appendChild(el('div', 'l1', x.nom + ' : ' + x.mesure));
-        li.appendChild(el('div', 'l2', x.phrase.filter(Boolean).join(' ')));
+        if (x.bravo) li.appendChild(el('div', 'l2 felicite', x.bravo));
+        if (x.phrase.some(Boolean)) li.appendChild(el('div', 'l2', x.phrase.filter(Boolean).join(' ')));
         cible.appendChild(li);
       });
     }

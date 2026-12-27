@@ -3207,6 +3207,7 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .recap-rec.recap-mieux{border-left-color:var(--trait)}
 .recap-rec .l1{font-weight:600}
 .recap-rec .l2{color:var(--texte-3);font-size:13px}
+.recap-rec .felicite{color:var(--texte)}   /* 27/12/2026 — la phrase félicitée, en clair ; le reste garde le gris */
 .recap-voix{color:var(--accent);font-weight:600;margin:4px 0 8px}
 .recap-cardio{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--trait);padding:8px 2px;font-size:14px}
 .recap-cardio .v{color:var(--texte-2);text-align:right}

@@ -9004,7 +9004,7 @@
     var o = options || {}, gestes = g && g.seance && Array.isArray(g.seance.gestes) ? g.seance.gestes : [];
     var q = gestes.filter(function (x) { return x && x.geste === 'calage_question' && x.slug === o.slug && nombre(x.vise) !== null; }).pop();
     if (!q) return null;
-    var entree = { equipement: o.equipement, salle: o.salle || null, reps: q.vise, prochain: null, series: (series || []).filter(function (x) { return Modele().estTravailHorsRecul(x) && !Modele().estHorsCalcul(x); })
+    var entree = { equipement: o.equipement, salle: o.salle || null, isolation: o.isolation === true, corps: nombre(corpsDuCalcul(o)), reps: q.vise, prochain: null, series: (series || []).filter(function (x) { return Modele().estTravailHorsRecul(x) && !Modele().estHorsCalcul(x); })
       .sort(function (a, b) { return (nombre(a.rang) || 0) - (nombre(b.rang) || 0); })
       .map(function (x) { return { charge: nombre(x.charge_kg), reps: nombre(x.reps), ressenti: x.ressenti || null, chauffe: false }; }) };
     var i = issueDuCalage(calagePremiereFois(entree), entree);
@@ -14581,6 +14581,34 @@
     if (o.equipement === EQUIPEMENT_LEST) return sautDuLest(o, charge, capacite, bande, bornee);
     return sautDeRecherche(o, charge, partDuSaut(capacite, cibleDuSaut(bande), bornee), bornee ? 1 : undefined);
   }
+  // 27/12/2026 (choix d'Aurélien, specs/deltas/2026-12-27-bloc-tenable.md) — PENDANT LA RECHERCHE AUSSI, UN GROS CRAN NE SE PREND QUE S'IL EST TENABLE : la même question qu'après elle
+  // (`grosCran`, `grosCranTenable`), sur ce que la série dit (reps faites + réserve). Une réponse sans bord (« 10 ou + », « 3 ou + », aucune) ne dit pas jusqu'où : le saut garde sa règle.
+  function cranTenableAuCalage(o, charge, vers, reps, fine, zone) {
+    if (!(nombre(charge) > 0) || !reponseBorneeEnHaut(fine)) return true;
+    var g = grosCran(charge, vers, zone, o.isolation === true, nombre(corpsDuCalcul(o)) || 0);
+    return g === null || grosCranTenable(g, zone, reps + nombre(fine));
+  }
+  function reponseBorneeEnHaut(fine) {
+    var P = Palier(), f = nombre(fine);
+    return f !== null && f !== P.resteFinDeSerie({ ressenti: 'reste_3_plus' }) && f < P.resteFinDeSerie({ ressenti: 'reste_10_plus' });
+  }
+  // Le cran juste au-dessus est hors de portée de cette série : la charge est la bonne, ce sont les reps qui montent. La même réponse en séance (`calagePremiereFois`), à la fin (`issueDuCalage`) et la fois d'après (`chargeARechercher`).
+  function blocHorsDePortee(o, charge, reps, fine, zone) {
+    var n = cranDuCalage(o.equipement, o.salle || null, charge);
+    return n !== null && !cranTenableAuCalage(o, charge, n, reps, fine, zone);
+  }
+  // La montée ramenée au dernier cran tenable ; aucun : la même charge, et des reps de plus (`vise`).
+  function monteeTenable(o, charge, m, reps, fine, zone) {
+    var c = m.charge, pris = m.crans;
+    while (c > charge + 1e-9 && !cranTenableAuCalage(o, charge, c, reps, fine, zone)) { c = cranDuCalageEnDessous(o.equipement, o.salle, c); pris--; if (c === null) c = charge; }
+    if (c >= m.charge - 1e-9) return m;
+    if (c > charge + 1e-9) return { charge: c, crans: pris, precedente: cranDuCalageEnDessous(o.equipement, o.salle, c), cible: c };
+    return { charge: charge, crans: 0, precedente: charge, loin: cranDuCalage(o.equipement, o.salle, charge), vise: visePourLeBloc(reps, fine, zone) };
+  }
+  // Les reps de plus à la même charge : ce qu'il restait, moins la réserve d'une charge trouvée, une au moins, jusqu'au plafond d'un gros cran (`cibleMaxDuGros`).
+  function visePourLeBloc(reps, fine, zone) {
+    return Math.max(reps, Math.min(cibleMaxDuGros(zone), reps + Math.max(1, Math.floor(nombre(fine)) - PRUDENCE.reserve.calageUnCran)));
+  }
   function unCranDuCalage(o, charge) {
     var n = cranDuCalage(o.equipement, o.salle, charge);
     return n === null ? { charge: charge, crans: 0, precedente: charge } : { charge: n, crans: 1, precedente: charge };
@@ -14827,6 +14855,8 @@
     if (nouvelle) entrees[entrees.length - 1].nouvelle = true;
     var r = chargeTrouvee(entrees, n);
     if (r.verdict !== VERDICTS_DE_CHARGE.trop_legere && r.verdict !== VERDICTS_DE_CHARGE.trop_lourde && r.verdict !== VERDICTS_DE_CHARGE.inconnue) return null;
+    // 27/12/2026 — le bloc suivant est hors de portée : rien à chercher, la consigne ordinaire fait monter les reps.
+    if (r.verdict === VERDICTS_DE_CHARGE.trop_legere && blocHorsDePortee(o, der.kg, der.reps, der.fine, z)) return null;
     // (Quand l'habitude a changé de zone sur des séances ratées, la recherche garde la main : la consigne ordinaire suivrait la mauvaise zone.)
     if (dejaTrouvee && r.verdict !== VERDICTS_DE_CHARGE.trop_legere && consigne.etat !== 'nouvelle_zone') return null;
     // Une charge déjà trouvée ne se remet pas en recherche sur UNE note d'effort : il faut que les reps le disent seules, ou que la séance d'avant le dise aussi (la règle des deux séances de `trop_lourde`).
@@ -14960,7 +14990,7 @@
           // D'où tout le monde repart après un raté (`retourDeLaRecherche`) ; sans charge calculable (changement de zone), au cran.
           md = nombre(dp.retour) !== null ? { charge: nombre(dp.retour), crans: 1, precedente: nombre(dp.charge) } : descenteDuCalage(o, nombre(dp.charge), Math.max(1, lec.crans));
         }
-        else md = sautApres(o, nombre(dp.charge), nombre(dp.reps), dp.fine, lec.bande, true);
+        else md = monteeTenable(o, nombre(dp.charge), sautApres(o, nombre(dp.charge), nombre(dp.reps), dp.fine, lec.bande, true), nombre(dp.reps), dp.fine, zoneDe(n));
         // Jamais la charge ratée il y a peu, ni plus lourd : au cran juste dessous.
         var hautDp = nombre(dp.echec);
         while (hautDp !== null && md.charge >= hautDp - 1e-9 && (dp.verdict === 'trop_lourde' || md.charge > nombre(dp.charge) + 1e-9)) {
@@ -15006,6 +15036,10 @@
       if (m.crans === 0) pq = 'plus_bas';
     }
     else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null && repsFaites === null ? 'sans_reponse' : 'tenue'; }
+    if (pq === 'facile' || pq === 'un_cran') {
+      m = monteeTenable(o, charge, m, repsFaites, resteFin, zoneDe(n));
+      if (m.loin !== undefined) pq = 'bloc_loin';
+    }
     // La charge a deux bords déjà mesurés : `lo` (la plus lourde qui a tenu le bas de la fourchette) et `hi` (la plus légère qui ne l'a pas tenu). Entre deux crans voisins il n'y a plus rien à chercher : on garde `lo`, sans osciller.
     var bas = lecture.bande.bas, lo = null, hi = null;
     // Ce que les séances d'avant ont déjà mesuré (recherche rouverte) : la charge ratée au-dessus reste un bord.
@@ -15029,7 +15063,7 @@
       if (lo !== null && lo >= charge - 1e-9) r.encadree = lo;
       else r.auPlancher = { charge: charge, reps: repsFaites, bande: lecture.bande };
     }
-    r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, ressenti: derniere.ressenti || null, crans: m.crans, depuis: charge, precedente: m.precedente, cible: m.cible === undefined ? null : m.cible, repsFaites: repsFaites, bande: lecture.bande, ratee: hi };
+    r.suivante = { charge: m.charge, reps: pq === 'bloc_loin' ? m.vise : reps, loin: pq === 'bloc_loin' ? m.loin : null, role: role, pourquoi: pq, ressenti: derniere.ressenti || null, crans: m.crans, depuis: charge, precedente: m.precedente, cible: m.cible === undefined ? null : m.cible, repsFaites: repsFaites, bande: lecture.bande, ratee: hi };
     return bornerLeCalage(o, r, borne);
   }
 
@@ -15067,6 +15101,7 @@
     } else if (nombre(der.reps) === 0) etat = 'pas_encore';
     else {
       var v = chargeTrouvee([{ reps: nombre(der.reps), reserve: der.ressenti ? Palier().reserveDeSerie({ ressenti: der.ressenti }) : null, nouvelle: true }], r.n).verdict;
+      if (v === VERDICTS_DE_CHARGE.trop_legere && blocHorsDePortee(entree, nombre(der.charge), nombre(der.reps), der.ressenti ? Palier().resteFinDeSerie({ ressenti: der.ressenti }) : null, zoneDe(r.n))) v = VERDICTS_DE_CHARGE.trouvee;
       etat = v === VERDICTS_DE_CHARGE.trouvee ? 'trouvee' : v === VERDICTS_DE_CHARGE.inconnue ? 'inconnue' : 'pas_encore';
     }
     return { etat: etat, charge: nombre(der.charge), reps: nombre(der.reps), ressenti: der.ressenti || null, bande: lecture.bande };
@@ -15108,6 +15143,7 @@
       case 'en_montant': return 'Je monte ' + pas + '.';
       // Les reps décident : l'effort noté ne se dit que quand il explique la montée ou la charge gardée, jamais une descente.
       case 'facile': case 'un_cran': return fait ? faitDuCalage(fait) + ' : je monte ' + pas + '.' : 'Je monte ' + pas + '.';
+      case 'bloc_loin': return faitDuCalage(fait) + '. À ' + enKg(s.loin) + ', la marche est trop haute : même charge' + (s.reps > s.repsFaites ? ', plus de reps.' : '.');
       case 'trop_lourd': return faitDuCalage(fait, true) + ' : je descends ' + pas + '.';
       case 'retour': return faitDuCalage(fait, true) + ' : je reviens à ' + enKg(s.charge) + ', qui tenait.';
       case 'plus_bas': return faitDuCalage(fait, true) + '. Je n’ai pas plus léger ici : je garde cette charge.';

@@ -99,7 +99,7 @@ function entrees(se, slug, faits, extra) {
   const m = Mo.marcheSuivante(INDEX, slug);
   return Object.assign({
     seance: { id: 'S1', debut: JOUR, edition: false, exercices: se.exercices, gestes: se.gestes || [] }, consignes: {}, reglage: 'normal', paris: [], suites: {}, catalogue: INDEX, intention: 'progresser', modes: {},
-    lestReponse: null, echelles: !m ? {} : { [slug]: { marche: m, nomCible: INDEX[m.cible[0]].nom, aide: false, cibleHabilete: false, cibleFaiteLe: null } }, marcheReponses: {}, essaisDeMarche: { manuelle: true, routine: 'Dos' },
+    lestReponse: null, echelles: !m ? {} : { [slug]: { marche: m, nomCible: INDEX[m.cible[0]].nom, aide: false, cibleHabilete: false, cibleFaiteLe: null } }, marcheReponses: {}, essaisDeMarche: { seances: { 'planche|gainage_coudes_en_avant': ['Dos', 'Haut'] }, retours: {} },
     tenues: { [slug]: Object.assign({ passees: faits, seuil: 30, repart: false, cote: false, dOffice: true }) }
   }, extra || {});
 }
@@ -173,9 +173,11 @@ describe('l’essai, à la place des séries restantes', () => {
     expect(sp(p.exercices[0].essaiMarche.repli.texte)).toBe('8 s, c’est court. Avance les coudes de moitié.');
     expect(erreurs(p, e)).toEqual([]);
   });
-  test('tenue partout, routine de la personne : la fin demande avant de changer la routine', () => {
+  test('tenue partout : la fin demande où la garder', () => {
     const { e, p } = planDe(tenir(tenir(tenir(essai(), 0, 14), 1, 12), 2, 11));
-    expect(sp(p.exercices[0].essaiMarche.fin.texte)).toBe('Gainage Coudes en Avant : 14 s, 12 s et 11 s aujourd’hui. Je le mets à la place de Gainage dans Dos ?');
+    const f = p.exercices[0].essaiMarche.fin;
+    expect([f.titre, f.note].concat(f.choix.map((c) => c.texte + (c.conseil ? ' *' : ''))).map(sp)).toEqual(['Gainage Coudes en Avant à la place de Gainage ?',
+      '14 s, 12 s et 11 s aujourd’hui. C’est le même exercice, en plus dur.', 'Juste aujourd’hui', 'Seulement dans « Dos »', 'Dans « Dos » et « Haut » *']);
     expect(erreurs(p, e)).toEqual([]);
   });
 });

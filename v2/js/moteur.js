@@ -603,7 +603,9 @@
       // (elle ne vote pas), donc aucune zone ; sans cette ligne elle sortait de la sous-histoire et la 1re séance d'après passait pour une reprise.
       // Rangée par les reps de ses séries faites, elle n'est QUE présence : `compte` reste faux (aucune référence, I60), et seule elle ne ferme
       // pas l'historique de la zone (`presenceSeule`).
-      var presenceSeule = false;
+      // 27/12/2026 — UN JOUR DE MAX (rien d'autre que des chauffes, des essais et des séries plus légères) non plus : elle a REÇU la zone sans rien y mesurer. Seule, elle fermait l'historique
+      // et le coach disait « trop lourd » d'une charge que la personne venait de dépasser. Une recherche ou une série à 0 rep, elles, ont mesuré quelque chose : elles comptent.
+      var presenceSeule = (((groupes || [])[i] || {}).series || []).every(function (x) { return !x || Modele().typeDe(x) === 'echauffement' || Modele().estTest(x) || Modele().estRecul(x); });
       if (!zs.length && vue.neutre === true) {
         zs = zonesDeLaSeanceDePlan({ retenues: parRole(vue.series, ROLES_RETENUS) }, (groupes || [])[i], null);
         presenceSeule = zs.indexOf(zonePlan) >= 0;
@@ -13655,16 +13657,24 @@
     if (r === null || r < 1 || r >= seuilDeTenueDeMarche(x.bas)) return null;
     return { reps: r };
   }
-  // La carte de fin : la marche tenue, une routine MANUELLE (jamais un programme du coach ni un exercice d'un bloc : I145,
-  // I146). Les lignes vides ne comptent pas (« Terminer » ne garde que les séries validées). `e` : `{ faites, bas, manuelle,
-  // enBloc }`. Rend `{ reps }` (les reps de chaque série de travail faite) ou `null`.
-  // 23/12/2026 — vers une version PLUS FACILE (`dessous`) : dans un programme du coach aussi, rien d'autre n'y corrige un exercice à 0 ; mais seulement si le
-  // changement est `durable` (jamais une rep, ou deux séances à 0 de suite) et dans une routine.
+  // 26/12/2026 — LA VERSION PEUT ENTRER DANS LA ROUTINE : au moins deux séries au seuil. Pas `marcheTenue`, qui les veut toutes et que lit le générateur : une
+  // troisième série un peu courte ne dit pas que la version est trop dure. Routine de la personne ou programme du coach, la même question.
+  function versionGardable(e) {
+    var x = e || {}, seuil = seuilDeTenueDeMarche(x.bas);
+    return repsDeTravailDeLaMarche(x.series).filter(function (r) { return r !== null && r >= seuil; }).length >= SERIES_TENUE_MARCHE;
+  }
+  // La question de fin : jamais sur un exercice d'un bloc du programme (I146). Vers une version PLUS FACILE (`dessous`, 23/12/2026) : seulement si le changement est
+  // `durable` (jamais une rep, ou deux séances à 0 de suite). `e` : `{ faites, bas, enBloc, dessous, durable }`. Rend `{ reps }` ou `null`.
   function finDeLaMarche(e) {
     var x = e || {};
-    if (x.dessous === true ? !(x.durable === true && x.routine) : (x.manuelle !== true || x.enBloc === true)) return null;
-    if (!marcheTenue({ series: x.faites, bas: x.bas })) return null;
-    return { reps: repsDeTravailDeLaMarche(x.faites) };
+    if (x.dessous === true ? x.durable !== true : x.enBloc === true) return null;
+    return versionGardable({ series: x.faites, bas: x.bas }) ? { reps: repsDeTravailDeLaMarche(x.faites) } : null;
+  }
+  // 26/12/2026 — LE RETOUR : la version plus dure gardée ne passe plus (1 ou 2 reps à la première série de travail). `null` sans série ; à 0, la règle du 23/12 parle seule.
+  var RETOUR_REPS_MAX = 2;
+  function premiereSerieTropCourte(series) {
+    var r = repsDeTravailDeLaMarche(series)[0];
+    return r === undefined || r === null ? null : r >= 1 && r <= RETOUR_REPS_MAX;
   }
   // Les textes (le prompt du 16/11/2026, mot pour mot).
   function phraseEssaiDeMarche(e) {
@@ -13686,13 +13696,22 @@
   }
   function remettreDepart(nom) { return 'Remettre ' + nom; }
   var CONTINUER_MARCHE = 'Continuer';
-  function phraseFinDeMarche(e) {
-    var x = e || {};
-    return x.nom + ' : ' + Modele().enumerer((x.reps || []).map(function (r) { return nombreFr(r); })) + ' aujourd\'hui. ' +
-           'Je la mets à la place de ' + x.nomDepart + ' dans ' + x.routine + '\u00a0?';
+  // LA QUESTION « OÙ GARDER CETTE VERSION ? » (26/12/2026, maquette validée par Aurélien) : une donnée, l'écran la dessine. `e` : `{ nom, nomDepart, fait (« 5, 5 et 4 reps »),
+  // genre: 'lest' | 'dur' | 'facile' | 'retour', seances: [noms, celle du jour d'abord] }`. Le conseil suit le genre : du lest certains jours, une version plus dure partout.
+  var JUSTE_AUJOURDHUI_MARCHE = 'Juste aujourd’hui', MARCHE_CONSEILLEE = 'conseillé';
+  function questionDeVersion(e) {
+    var x = e || {}, noms = (x.seances || []).map(function (n) { return '«\u00a0' + n + '\u00a0»'; }), seule = noms.length === 1;
+    var suite = x.genre === 'dur' ? ' C’est le même exercice, en plus dur.' : x.genre === 'lest' && !seule ? ' Un jour lourd, un jour avec plus de reps.' : '';
+    var conseil = x.genre === 'dur' || x.genre === 'retour' ? (seule ? 'ici' : 'partout') : x.genre === 'lest' && !seule ? 'ici' : null;
+    var choix = [['non', JUSTE_AUJOURDHUI_MARCHE], ['ici', (seule ? 'Oui, dans ' : 'Seulement dans ') + noms[0]]];
+    if (!seule) choix.push(['partout', noms.length === 2 && noms[0] !== noms[1] ? 'Dans ' + noms[0] + ' et ' + noms[1] : 'Dans les ' + nombreFr(noms.length) + ' séances qui l’ont']);
+    return { titre: x.nom + ' à la place de ' + x.nomDepart + '\u00a0?', note: x.fait + (x.genre === 'retour' ? ' à ta première série. La dernière fois aussi, c’était court.' : ' aujourd’hui.') + suite,
+             choix: choix.map(function (c) { return { cle: c[0], texte: c[1], conseil: c[0] === conseil ? MARCHE_CONSEILLEE : null }; }) };
   }
-  function ouiFinDeMarche(routine) { return 'Oui, dans ' + routine; }
-  var JUSTE_AUJOURDHUI_MARCHE = 'Juste aujourd\'hui';
+  function repsEnListe(reps) {
+    var l = (reps || []).map(function (r) { return nombreFr(r); });
+    return Modele().enumerer(l) + (reps.length === 1 && reps[0] === 1 ? ' rep' : ' reps');
+  }
 
   // LA CARTE « MARCHE SUIVANTE » (§9.17 bis ; hors lest, qui garde sa carte) : `{ titre, detail, oui, non, cible }`,
   // ou `null`. Une donnée, comme la carte du lest : l'écran la dessine avec le même composant. Pure — `e` :
@@ -19903,14 +19922,13 @@
     marcheTenue: marcheTenue, changementDurable: changementDurable, detailDessousAZero: detailDessousAZero, bornesDuBut: bornesDuBut,
     retourAUneRep: retourAUneRep, retourTitre: retourTitre, retourDetail: retourDetail, OUI_RETOUR: OUI_RETOUR,
     repliDeLaMarche: repliDeLaMarche,
-    finDeLaMarche: finDeLaMarche,
+    finDeLaMarche: finDeLaMarche, versionGardable: versionGardable, premiereSerieTropCourte: premiereSerieTropCourte,
     phraseEssaiDeMarche: phraseEssaiDeMarche,
     ANNULER_ESSAI_MARCHE: ANNULER_ESSAI_MARCHE,
     phraseRepliDeMarche: phraseRepliDeMarche,
     remettreDepart: remettreDepart,
     CONTINUER_MARCHE: CONTINUER_MARCHE,
-    phraseFinDeMarche: phraseFinDeMarche,
-    ouiFinDeMarche: ouiFinDeMarche,
+    questionDeVersion: questionDeVersion, repsEnListe: repsEnListe,
     JUSTE_AUJOURDHUI_MARCHE: JUSTE_AUJOURDHUI_MARCHE,
     phraseDeLaSuivante: phraseDeLaSuivante,
     rondsDeLaSuivante: rondsDeLaSuivante,

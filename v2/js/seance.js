@@ -1335,6 +1335,7 @@
       depart: ancien.exercise_slug, nomDepart: typeof o.nomDepart === 'string' && o.nomDepart ? o.nomDepart : null,
       origine: origine, bas: typeof o.bas === 'number' ? o.bas : null, repli: null } });
     if (o.secondes === true) exos[iM].essai_marche.secondes = true;   // une tenue de force : l'essai se lit en secondes (`THTenues`)
+    if (o.lest === true) exos[iM].essai_marche.lest = true;   // 26/12/2026 — le lest accepté sur sa carte : la question de fin seulement, ni « Annuler » ni repli
     // 23/12/2026 — vers une version PLUS FACILE (le départ est à 0 rep) ; `durable` : la fin de séance peut la proposer pour la routine.
     if (o.dessous === true) Object.assign(exos[iM].essai_marche, { dessous: true, durable: o.durable === true });
     return avecExercices(apres, exos);
@@ -1484,7 +1485,8 @@
       }
       // 23/12/2026 — « Essayer une rep » : l'essai n'est un écart avec la routine que si une rep est passée. Celui de « Ta priorité » jamais : sa carte propose la suite.
       if (exo.essai_rep === true && (essaiDePriorite || !(exo.series || []).some(function (q) { return partEnBase(q) && Number(q.reps) >= 1; }))) return;
-      if (!exo.essai_marche) { sortie.push(exo); return; }
+      // Un lest qui n'a pas deux séries au seuil n'a pas sa propre question : celle de la routine le dit, comme pour tout exercice remplacé.
+      if (!exo.essai_marche || (exo.essai_marche.lest === true && !racine.THMoteur.versionGardable({ series: (exo.series || []).filter(partEnBase), bas: exo.essai_marche.bas }))) { sortie.push(exo); return; }
       var dep = exo.essai_marche.depart;
       var present = exos.some(function (e) { return e && e !== exo && !e.essai_marche && e.exercise_slug === dep; });
       if (!present && exo.essai_marche.origine) sortie.push(exo.essai_marche.origine);
@@ -3146,7 +3148,7 @@
   var GESTES_CALAGE = ['calage_question', 'essai_de_plus', 'essai_refus', 'barre_gardee'];
   // 16/11/2026 (« Essayer la marche ») — `{ geste, slug: départ, vers: marche }` : « Essayer », « Annuler », « Remettre <départ> »,
   // « Continuer », et « Oui, dans <routine> » à la fin. Une mesure : `equilibres.js` ne les lit pas.
-  var GESTES_MARCHE = ['marche_essayee', 'marche_annulee', 'marche_remise', 'marche_continuee', 'marche_routine'];
+  var GESTES_MARCHE = ['marche_essayee', 'marche_annulee', 'marche_remise', 'marche_continuee', 'marche_routine', 'marche_gardee'];
   // 23/12/2026 (second lot de la reprise) — `reprise_series` (`{ slug }`) : le COACH a retiré des séries de cet exercice à la séance où il revient (`Plan.lignesARetirer`,
   // lignes marquées `reprise`). Écrit quand les lignes partent, jamais au rendu. `equilibres.js` le lit : une telle séance n'est pas jugée « écourtée ».
   // `reprise_figure` (`{ slug }` ou `{ slug, de }`) : la séance de REPRISE d'une figure (`Moteur.repriseDeLaFigure`). Sans `de` : la figure `slug` est gardée, sans ligne de

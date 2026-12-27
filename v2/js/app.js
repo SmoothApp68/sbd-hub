@@ -1428,8 +1428,12 @@
   // la variante, une réponse à cette carte (`marche_reponses[slug]` : la variante ajoutée, ou « Rester aux … ») vaut « pas de
   // lest » pour lui seul — la carte du lest ne revient pas, et les reps continuent. Le profil, lui, n'est pas touché.
   function lestReponseDeLExercice(slug) {
-    var g = lestReponseDe();
-    if (g !== null) return g;
+    var g = lestReponseDe(), leste = slug && g !== 'non' ? Modele.lesteDe(catalogueIndexe(), slug) : null;
+    if (g === 'non' || (g !== null && !leste)) return g;
+    // 26/12/2026 — « oui » n'est pas une réponse pour toujours : c'est le lest DE CET EXERCICE qui compte, dans le programme, dans la séance ou fait il y a peu.
+    // Sinon la carte revient : « Juste aujourd'hui », ou un « oui » donné sur les tractions, ne ferme pas les dips.
+    if (leste && ((seance && (seance.exercices || []).some(function (x) { return x && x.exercise_slug === leste; })) || dansLeProgramme(leste) ||
+        Moteur.marcheFaiteIlYAPeu(faits.datesDesExercices(corpus())[leste] || null, (seance && seance.debut) || new Date().toISOString()))) return 'oui';
     var r = slug ? marcheReponsesDe()[slug] : null;
     if (r && typeof r === 'object' && (r.r === 'oui' || r.r === 'non') && varianteDe(catalogueIndexe(), slug)) return 'non';
     return null;
@@ -9745,9 +9749,12 @@
     // la contiendrait déjà, et l'apport serait nul.
     var jeuDuRecap = jeuDeLaFeuille();
     // 16/11/2026 (« Essayer la marche ») — les cartes de fin lues sur le plan AVANT de terminer (le plan d'une séance terminée n'en a plus).
+    // Un refus ne se note que touché : « Juste aujourd'hui » jamais lu n'est pas une réponse, la question du retour revient à la séance suivante.
     var finsMarche = finsDeMarcheDuPlan();
     finsMarche.forEach(function (f) {
-      if (finsDeMarcheVoulues[cleDeFinDeMarche(f)] === true) seance = Seance.noterGeste(seance, { geste: 'marche_routine', slug: f.depart, vers: f.vers });
+      var rep = reponseDeFinDeMarche(f);
+      if (rep !== 'non') seance = Seance.noterGeste(seance, { geste: 'marche_routine', slug: f.depart, vers: f.vers });
+      else if (f.retour && finDeMarcheTouchee(f)) seance = Seance.noterGeste(seance, { geste: 'marche_gardee', slug: f.depart, vers: f.vers });
     });
     // 25/11/2026 (lot 3, changement 3) — la salle proposée s'écrit ICI, à « Terminer », et nulle part avant.
     seance = Seance.avecSalleDeFin(seance, salleFin.proposee, salleFin.effacee);
@@ -9772,8 +9779,8 @@
     // séance : la séance ne dépend pas de lui, et l'ordre de la file le dit.
     if (majRoutineVoulue) await reporterSurRoutine(verdict);
     majRoutineVoulue = false;
-    // 16/11/2026 — « Oui, dans <routine> » (la carte de fin d'une marche tenue) : APRÈS le report, sur la routine telle qu'il l'a laissée.
-    await appliquerFinDeMarche(routineDeLaSeance(), finsMarche);
+    // 26/12/2026 — « Où garder cette version ? » : APRÈS le report, sur les routines telles qu'il les a laissées.
+    await appliquerFinDeMarche(finsMarche);
     finsDeMarcheVoulues = {};
     var finie = seance;
     // La séance rejoint la liste TOUT DE SUITE, sans attendre le réseau : hors
@@ -12677,14 +12684,12 @@
   }
   // 26/12/2026 — le haut de la fourchette ouvre-t-il encore quelque chose pour cette personne : le lest, ou la marche `m` ? Les mêmes refus que les cartes
   // (`Moteur.carteMarcheDecidee`) : une réponse déjà donnée, la marche faite il y a peu,
-  // déjà dans la séance ou la routine, ou moins de deux séries à remplacer.
+  // déjà dans la séance ou le programme, ou moins de deux séries à remplacer.
   function ouvreEncorePlusDur(index, slug, m, instant) {
     if (index[slug] && Modele.lesteDe(index, slug) !== null && lestReponseDeLExercice(slug) === null) return true;
     if (!m) return false;
     var lignes = seance ? (seance.exercices || []).filter(function (x) { return x && x.exercise_slug === slug; }) : [], ici = seance ? (seance.exercices || []).map(function (x) { return x && x.exercise_slug; }) : [];
-    var r = routineDeLaSeance();
-    ici = ici.concat(((r && r.exercices) || []).map(function (l) { return l && l.exercise_slug; }));
-    if (m.cible.some(function (t) { return ici.indexOf(t) >= 0; })) return false;
+    if (m.cible.some(function (t) { return ici.indexOf(t) >= 0 || dansLeProgramme(t); })) return false;
     if (lignes.length && lignes.every(function (x) { return (x.series || []).filter(function (q) { return q && Modele.estTravail(q); }).length < Moteur.SERIES_ESSAI_MIN; })) return false;
     if (marcheReponsesDe()[slug] && faits.essaiAZero(corpus(), m.cible[0], index) === null) return false;
     return !Moteur.marcheFaiteIlYAPeu(faits.datesDesExercices(corpus())[m.cible[0]] || null, instant);
@@ -13574,7 +13579,7 @@
     // et la nature de sa cible, l'aide, et la date de la dernière séance de la cible (`faits.datesDesExercices`).
     var echelles = {};
     var datesFaites = null;
-    // 16/11/2026 (« Essayer la marche ») — la marche déjà dans la routine de la séance : pas de carte (un fait ; le plan décide).
+    // 16/11/2026 (« Essayer la marche ») — la marche déjà dans le programme (cette séance ou une autre, 26/12/2026) : pas de carte (un fait ; le plan décide).
     var routineE = routineDeLaSeance();
     var slugsRoutineE = ((routineE && routineE.exercices) || []).map(function (l) { return l && l.exercise_slug; });
     exos.forEach(function (x) {
@@ -13588,7 +13593,7 @@
                          cibleHabilete: c.nature ? c.nature === 'habilete' : c.habilete === true,
                          cibleFaiteLe: datesFaites[m.cible[0]] || null,
                          reponsePerimee: faits.essaiAZero(corpus(), m.cible[0], index) !== null,
-                         dansLaRoutine: (m.cible || []).some(function (t) { return slugsRoutineE.indexOf(t) >= 0; }) };
+                         dansLaRoutine: (m.cible || []).some(dansLeProgramme) };
     });
     // 149 (MOTEUR §9.17 ter) — LES FIGURES : pour chaque exercice d'une échelle de figures (marches en secondes, lues
     // au catalogue), la tenue max de chaque séance faite (`faits.tenuesDeLExercice`, la plus récente en dernier), le nom
@@ -13638,7 +13643,7 @@
       var r = reponsesDesCartes()[cleDuRetour(d.depart)];
       retours[slug] = { depart: d.depart, nom: Modele.nommer(index, d.depart), le: d.le, refuseLe: r && r.le ? r.le : null, dansLaRoutine: slugsRoutineE.indexOf(d.depart) >= 0 };
     });
-    var lestPlan = lestReponseDe();
+    var lestPlan = lestReponseDe() === 'non' ? 'non' : null;   // « oui » se lit par exercice (`lestReponseDeLExercice`)
     if (demoModeEscalier() === 'lest') {
       lestPlan = demoLest;
       // §9.17 — l'exercice de la démonstration : une copie de sa fiche, en `reps`,
@@ -15281,7 +15286,10 @@
     if (iExo >= 0 && oui && leste && !demoEscalier()) {
       var avantLest = seance.exercices, chauffesLest = Seance.chauffesPoseesParLeCoach(seance, iExo);
       heriterRoutine(iExo, leste);
-      seance = Seance.remplacerExercice(seance, iExo, leste, uuid);
+      // La même marque qu'une version essayée : la question de fin demande où garder le lest.
+      var zoneLest = Moteur.zoneParCle(x.consigne && x.consigne.zone);
+      // Sur une version déjà essayée, le lest la remplace simplement : deux essais ne s'empilent pas.
+      seance = exo.essai_marche ? Seance.remplacerExercice(seance, iExo, leste, uuid) : Seance.essayerMarche(seance, iExo, leste, uuid, { bas: zoneLest ? zoneLest.bas : null, nomDepart: Modele.nommer(catalogueIndexe(), x.slug), lest: true });
       await apresStructure();
       await poserLesChauffesDuRemplacant(chauffesLest, avantLest, leste);
       return;
@@ -15364,7 +15372,7 @@
   // « Remplacer », marqué `essai_marche`), RIEN au profil (la contrainte de `marche_reponses` n'accepte que oui/non : la carte
   // peut revenir par la règle des 28 jours), un geste `marche_essayee`. Puis, sur la marche, ce que le plan dit
   // (`x.essaiMarche`) : « Annuler » (le départ revient tel quel), le repli (« Remettre <départ> » / « Continuer »). La routine
-  // ne change qu'à la fin, marche tenue, sur « Oui, dans <routine> » (`appliquerFinDeMarche`).
+  // ne change qu'à la fin, sur la réponse à « où garder cette version ? » (`appliquerFinDeMarche`).
   async function essayerLaMarche(iExo, x, carte) {
     if (!seance || demoEscalier()) { if (seance) rendreSeance(); return; }
     var depart = x.slug;
@@ -15406,50 +15414,72 @@
       return apresGeste();
     }
   }
-  // La routine de la séance est manuelle : elle existe et n'est pas dans le dossier du programme construit par le coach.
-  function essaisDeMarcheDesEntrees() {
-    var rt = routineDeLaSeance();
-    if (!rt) return { manuelle: false, routine: null };
-    var dossierCoach = Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier);
-    var duCoach = !!dossierCoach && Routines.dossierPropre(rt.dossier) === dossierCoach;
-    return { manuelle: !duCoach, routine: rt.nom || '' };
+  // 26/12/2026 — LE PROGRAMME DE LA SÉANCE : les routines du dossier de sa routine (sans routine : le programme suivi), celle du jour d'abord.
+  function programmeDeLaSeance() {
+    var r = routineDeLaSeance();
+    return r ? [r].concat(routinesDuDossier(Routines.dossierPropre(r.dossier)).filter(function (x) { return x.id !== r.id; })) : routinesDuProgramme().routines;
   }
-  // Les cartes de fin du plan (une par marche tenue) : `[{ iExo, depart, vers, texte, oui, non }]`.
+  function routineAvec(r, slug) { return ((r && r.exercices) || []).some(function (l) { return l && l.exercise_slug === slug; }); }
+  function dansLeProgramme(slug) { return programmeDeLaSeance().some(function (r) { return routineAvec(r, slug); }); }
+  // Les routines où `vers` peut prendre la place de `depart` : celles qui ont l'un et pas l'autre. Vide si la routine du jour n'en est pas (ajouté, déjà changé).
+  function routinesAChanger(depart, vers) {
+    var r = routineDeLaSeance(), l = r ? programmeDeLaSeance().filter(function (x) { return routineAvec(x, depart) && !routineAvec(x, vers); }) : [];
+    return l.length && l[0].id === r.id ? l : [];
+  }
+  // LE RETOUR (specs/deltas/2026-12-26-garder-la-version-plus-dure.md) : `slug` a été gardé à la place d'une version plus facile (`faits.versionGardee`), et sa dernière
+  // séance était déjà trop courte. Un « Juste aujourd'hui » à cette question la fait taire autant qu'une marche déjà faite.
+  function retourDeVersionDe(slug, index) {
+    var g = faits.versionGardee(corpus(), slug, index), auj = seance && seance.debut;
+    if (!g || !index[g.depart] || Moteur.marcheFaiteIlYAPeu(g.refuseLe, auj)) return null;
+    var passees = faits.seancesDeLExercice(corpus(), slug).filter(function (s) { return s.seance.id !== seance.id && s.seance.debut > g.le && !jourAllege(Moteur.jourCivil(s.seance.debut)); })
+      .sort(function (a, b) { return String(a.seance.debut).localeCompare(String(b.seance.debut)); });
+    var d = passees[passees.length - 1], secondes = Modele.estUneTenueDeForce(index, slug);
+    if (!d || !Moteur.marcheFaiteIlYAPeu(d.seance.debut, auj) || (secondes ? Tenues.premiereTropCourte(d.series) : Moteur.premiereSerieTropCourte(d.series)) !== true) return null;
+    return { depart: g.depart, nom: Modele.nommer(index, g.depart), nomDepart: Modele.nommer(index, slug), secondes: secondes };
+  }
+  // Les faits de la question « où garder cette version ? » : les séances à changer, par paire, et les retours. Le plan décide.
+  function essaisDeMarcheDesEntrees() {
+    var index = catalogueIndexe(), out = { seances: {}, retours: {} };
+    var noter = function (depart, vers) { out.seances[depart + '|' + vers] = routinesAChanger(depart, vers).map(function (r) { return r.nom || ''; }); };
+    ((seance && seance.exercices) || []).forEach(function (x) {
+      if (!x || !x.exercise_slug) return;
+      if (x.essai_marche) { noter(x.essai_marche.depart, x.exercise_slug); return; }
+      var rt = enEdition() ? null : retourDeVersionDe(x.exercise_slug, index);
+      if (rt) { out.retours[x.exercise_slug] = rt; noter(x.exercise_slug, rt.depart); }
+    });
+    return out;
+  }
+  // Les questions de fin du plan : `[{ depart, vers, retour, titre, note, choix }]`, `depart` : l'exercice qui sort de la routine. `finsDeMarcheVoulues` : la réponse choisie.
   var finsDeMarcheVoulues = {};
   function finsDeMarcheDuPlan() {
     var p = planActuel();
-    return ((p && p.exercices) || []).filter(function (x) { return x && x.essaiMarche && x.essaiMarche.fin; }).map(function (x) {
-      return { iExo: x.iExo, depart: x.essaiMarche.depart, vers: x.slug, dessous: x.essaiMarche.dessous === true, texte: x.essaiMarche.fin.texte,
-               oui: x.essaiMarche.fin.oui, non: x.essaiMarche.fin.non };
-    });
+    return ((p && p.exercices) || []).map(function (x) {
+      var em = x && x.essaiMarche && x.essaiMarche.fin ? x.essaiMarche : null, rt = x && x.retourDeVersion;
+      return em ? Object.assign({ depart: em.depart, vers: x.slug, retour: false }, em.fin) : rt ? Object.assign({ depart: x.slug, vers: rt.depart, retour: true }, rt.fin) : null;
+    }).filter(Boolean).sort(function (a, b) { return Number(b.retour) - Number(a.retour); });   // ce qui ne passe plus d'abord
   }
-  // « Oui, dans <routine> » : la marche remplace le départ dans la routine (le geste de « Remplacer » de l'éditeur, la zone de
-  // la ligne remise à null — I79), par la file (`poserRoutineVoulue`) ; et seulement là `marche_reponses[départ] = oui`.
-  // La routine telle que le report de fin de séance l'a laissée (`poserRoutineVoulue` la tient à jour en mémoire).
+  // Une question à la fois : celles déjà répondues, puis la première qui attend. Les autres viennent dessous quand on répond, rien n'est perdu.
+  function finsDeMarcheMontrees() {
+    var toutes = finsDeMarcheDuPlan(), n = toutes.findIndex(function (f) { return !finDeMarcheTouchee(f); });
+    return n < 0 ? toutes : toutes.slice(0, n + 1);
+  }
+  function finDeMarcheTouchee(f) { return finsDeMarcheVoulues[cleDeFinDeMarche(f)] !== undefined; }
   // La clé porte la séance : un choix d'une séance abandonnée ne vaut jamais pour une autre.
   function cleDeFinDeMarche(f) { return (seance && seance.id) + '|' + f.vers + '|' + f.depart; }
-  async function appliquerFinDeMarche(routine, finsDuPlan) {
-    var fins = (finsDuPlan || []).filter(function (f) { return finsDeMarcheVoulues[cleDeFinDeMarche(f)] === true; });
-    if (!routine || !fins.length || demoEscalier()) return;
-    var voulues = (routine.exercices || []).slice();
-    var faites = [];
-    fins.forEach(function (f) {
-      var j = -1;
-      for (var k = 0; k < voulues.length && j < 0; k++) if (voulues[k] && voulues[k].exercise_slug === f.depart) j = k;
-      if (j < 0) return;
-      voulues[j] = Object.assign(Routines.exerciceRemplace(voulues[j], f.vers, mesuresDuRemplacement(f.depart, f.vers)),
-        { id: uuid(), note: null, zone: null });
-      faites.push(f);
-    });
-    if (!faites.length) return;
-    await poserRoutineVoulue(routine, voulues);
-    // Vers plus facile, rien au profil : « oui » y dirait « la marche au-dessus est ajoutée », et fermerait le lest puis le retour.
-    faites = faites.filter(function (f) { return f.dessous !== true; });
-    if (!faites.length) return;
-    var toutes = Object.assign({}, (profil && profil.marche_reponses && typeof profil.marche_reponses === 'object' &&
-      !Array.isArray(profil.marche_reponses)) ? profil.marche_reponses : {});
-    faites.forEach(function (f) { toutes[f.depart] = { r: 'oui', le: new Date().toISOString() }; });
-    await poserProfil({ marche_reponses: toutes });
+  function reponseDeFinDeMarche(f) { var v = finsDeMarcheVoulues[cleDeFinDeMarche(f)]; return v === 'ici' || v === 'partout' ? v : 'non'; }
+  // La réponse s'écrit dans les routines (le geste de « Remplacer » de l'éditeur, la zone de la ligne remise à null — I79), par la file, telles que le report de fin de
+  // séance les a laissées. Rien au profil : `marche_reponses` vaut pour tout le compte, et fermerait la carte dans les séances qui gardent la version d'avant.
+  async function appliquerFinDeMarche(finsDuPlan) {
+    if (demoEscalier()) return;
+    for (var i = 0; i < (finsDuPlan || []).length; i++) {
+      var f = finsDuPlan[i], rep = reponseDeFinDeMarche(f), cibles = rep === 'non' ? [] : routinesAChanger(f.depart, f.vers);
+      if (rep === 'ici') cibles = cibles.slice(0, 1);
+      for (var k = 0; k < cibles.length; k++) {
+        var voulues = (cibles[k].exercices || []).slice(), rang = voulues.map(function (l) { return l && l.exercise_slug; }).indexOf(f.depart);
+        voulues[rang] = Object.assign(Routines.exerciceRemplace(voulues[rang], f.vers, mesuresDuRemplacement(f.depart, f.vers)), { id: uuid(), note: null, zone: null });
+        await poserRoutineVoulue(cibles[k], voulues);
+      }
+    }
   }
 
   // MOTEUR §9.20 (51-3) — LA CARTE DE REPRISE, après une séance douloureuse.
@@ -19595,12 +19625,10 @@
       }),
       majRoutine: majRoutineVoulue,
       surMajRoutine: function (v) { majRoutineVoulue = v; rendreFeuille(); },
-      // 16/11/2026 (« Essayer la marche ») — la carte de fin d'une marche tenue : « Oui, dans <routine> » / « Juste aujourd'hui »
-      // (le défaut : rien n'est écrit). Le choix s'applique à « Terminer ».
-      finsMarche: finsDeMarcheDuPlan().map(function (f) {
+      // « Où garder cette version ? » (le défaut, « Juste aujourd'hui » : rien n'est écrit). Le choix s'applique à « Terminer ».
+      finsMarche: finsDeMarcheMontrees().map(function (f) {
         var cle = cleDeFinDeMarche(f);
-        return { texte: f.texte, oui: f.oui, non: f.non, choisi: finsDeMarcheVoulues[cle] === true,
-                 surChoix: function (v) { finsDeMarcheVoulues[cle] = v === true; rendreFeuille(); } };
+        return { titre: f.titre, note: f.note, choix: f.choix, choisi: reponseDeFinDeMarche(f), surChoix: function (v) { finsDeMarcheVoulues[cle] = v; rendreFeuille(); } };
       }),
       // Les trois champs déclarés n'écrivent que le brouillon : la ligne de
       // séance part entière au moment de terminer. Poser la file à chaque
@@ -24229,6 +24257,8 @@
       recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
       // 16/11/2026 (« Essayer la marche ») — une marche n'est acquise que TENUE (`faits.marchesTenues`).
       marches_tenues: faits.marchesTenues(corpus()),
+      // 26/12/2026 — les versions que la personne a choisies (`Generateur.genererCalisthenie`) : ce que chaque séance a, et ce qu'un « Oui » de fin de séance y a mis.
+      programme_actuel: programmeActuelEnSlugs(), versions_gardees: versionsGardees(),
       marches_faites: faits.faitsDesMarches(corpus()),   // 23/12/2026 : tout l'historique des marches, la lecture du chat (`Modele.ouEnEstPourFigure`)
       depart_calisthenie: p.depart_calisthenie || null,   // 195 : les quatre chiffres du questionnaire
       figure_visee: Profil.figureViseeDe(p),   // 14/12/2026 : la figure que la personne vise (colonne facultative), ou `null`
@@ -24240,6 +24270,13 @@
       cardioMots: cardioDuProgramme().mots,
       dureeMin: p.duree_seance_min || null   // T02 Q35 : lue par la phrase des 65 ans et plus, jamais par la construction
     };
+  }
+  function programmeActuelEnSlugs() { return routinesDuProgramme().routines.map(function (r) { return (r.exercices || []).map(function (l) { return l && l.exercise_slug; }); }); }
+  function versionsGardees() {
+    var index = catalogueIndexe();
+    return [].concat.apply([], programmeActuelEnSlugs()).filter(function (s, i, l) {
+      return s && l.indexOf(s) === i && faits.versionGardee(corpus(), s, index) !== null && faits.essaiAZero(corpus(), s, index) === null;
+    });
   }
   // 26/12/2026 — le cardio facultatif du but Forme se propose-t-il à cette personne ? Pas à qui a un sport principal, note déjà du cardio, ou tient « Juste un carnet ».
   // Lu pour un programme NEUF (l'aperçu) et pour « Ma semaine » : une séance proposée, l'aide pour un sport ou un changement de format n'en ajoutent pas.

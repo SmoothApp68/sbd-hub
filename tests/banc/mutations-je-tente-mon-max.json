@@ -1,5 +1,7 @@
 [
 {"nom": "max-au-dessus-du-but", "fichier": "v2/js/moteur.js", "ancien": "      charge = Math.min(charge, m);\n", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-je-tente-mon-max.test.js"]},
 {"nom": "max-essai-couvert", "fichier": "v2/js/seance.js", "ancien": "&& !(s.test_pose === true && racine.THModele.estTest(s))) travail.push(i)", "nouveau": ") travail.push(i)", "banc": "aucun", "unitaires": ["tests/unit/v2-je-tente-mon-max.test.js"]},
-{"nom": "max-series-perdues", "fichier": "v2/js/seance.js", "ancien": "exo.series = (exo.series || []).concat(exo.mises_de_cote || []);", "nouveau": "exo.series = (exo.series || []);", "banc": "aucun", "unitaires": ["tests/unit/v2-je-tente-mon-max.test.js"]}
+{"nom": "max-series-perdues", "fichier": "v2/js/seance.js", "ancien": "exo.series = (exo.series || []).concat(exo.mises_de_cote || []);", "nouveau": "exo.series = (exo.series || []);", "banc": "aucun", "unitaires": ["tests/unit/v2-je-tente-mon-max.test.js"]},
+{"nom": "max-ouvre-la-zone", "fichier": "v2/js/moteur.js", "ancien": "if (!x.presenceSeule) vraisMembres++;", "nouveau": "vraisMembres++;", "banc": "aucun", "unitaires": ["tests/unit/v2-jour-de-max-et-zone.test.js"]},
+{"nom": "zone-jamais-travaillee", "fichier": "v2/js/moteur.js", "ancien": "if (!x.presenceSeule) vraisMembres++;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-jour-de-max-et-zone.test.js"]}
 ]

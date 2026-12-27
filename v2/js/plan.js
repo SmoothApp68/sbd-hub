@@ -2580,8 +2580,8 @@
         p.charge_kg = f.charge === undefined ? null : f.charge;
         p.reps = f.reps === undefined ? null : f.reps;
       }
-      // Un essai posé par le coach (semaine de mesure, « Je tente mon max ») se fait pour SES reps, une seule : jamais celles d'une série de travail.
-      if (series[i] && series[i].test_pose === true && racine.THModele.estTest(series[i])) p.reps = nombre(series[i].reps_visees);
+      // Ce que le coach pose pour mesurer (semaine de mesure, « Je tente mon max »), un essai ou la série de mesure, se fait pour SES reps : jamais celles d'une série de travail.
+      if (series[i] && series[i].test_pose === true && (racine.THModele.estTest(series[i]) || racine.THModele.estSerieDeMesure(series[i]))) p.reps = nombre(series[i].reps_visees);
       // §9.17 — AU POIDS DU CORPS, LA LIGNE VAUT 0 ET LA SÉRIE N'A PAS DE CHARGE :
       // ce que le plan grise puis écrit à la validation n'est jamais un « 0 kg »
       // sur un exercice en `reps` (une planche à 0 kg, la même famille de défaut).
@@ -9103,11 +9103,12 @@
   function verifierChargeNouvelle(plan, entrees, erreurs) {
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       var k = x && x.consigne, m = k ? Moteur().monteeDe(k) : null;
+      var nom = 'I327 — exercice ' + i + ' (' + (x && x.slug) + ') : ';
+      if (k && k.haut && k.fondement && k.fondement.monte) erreurs.push(nom + 'une charge nouvelle sur toutes les séries, et une ligne haute');
       if (m === null || k.allegee || k.repli || k.alleger) return;
-      var nom = 'I327 — exercice ' + i + ' (' + x.slug + ') : ', z = Moteur().zoneParCle(k.zone);
-      if (k.haut) erreurs.push(nom + 'une charge nouvelle sur toutes les séries, et une ligne haute');
+      var z = Moteur().zoneParCle(k.zone);
       if (z && nombre(k.ligne.vise) < z.bas) erreurs.push(nom + 'une charge nouvelle visée à ' + k.ligne.vise + ' reps, sous le bas de la zone (' + z.bas + ')');
-      if (m.ratees !== 1 && (plan.reglage !== 'franc' || (entrees && protegeeDeEntrees(entrees)))) erreurs.push(nom + 'le retour attend ' + m.ratees + ' séries ratées, une suffit ici');
+      if (m.ratees !== 1 && entrees && ((entrees.reglage && entrees.reglage !== 'franc') || protegeeDeEntrees(entrees))) erreurs.push(nom + 'le retour attend ' + m.ratees + ' séries ratées, une suffit ici');
     });
   }
   function verifierPlancherDeBarre(plan, entrees, erreurs) {

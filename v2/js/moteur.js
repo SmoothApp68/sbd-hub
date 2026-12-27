@@ -8912,6 +8912,7 @@
     if (cle !== null) {
       for (var i = 0; i < memoContrat.length; i++) if (memoContrat[i].cle === cle) return memoContrat[i].valeur;
     }
+    groupes = groupesPourLaCharge(groupes);
     var seances = (groupes || []).map(function (g) {
       // 185 (v2_116) — UNE SÉRIE « NON, NE COMPTE PAS » N'ENTRE PAS DANS LE CONTRAT : ni le palier, ni le niveau, ni les crans voisins
       // (`chargesDe`), ni le fondement d'une consigne, ni le compteur ne la voient. La séance qui la porte garde sa date (une
@@ -15483,6 +15484,15 @@
     }
     return r;
   }
+  // 27/12/2026 — LA SÉRIE DE MESURE (`Modele.estSerieDeMesure`) SE LIT COMME UN TEST pour la charge de travail : elle mesure la force, elle ne dit pas la charge que la personne travaille. Ses records,
+  // son volume et `forceDuMoment` la lisent toujours. Sans série marquée : la liste telle quelle.
+  function groupesPourLaCharge(groupes) {
+    var T = Modele(), marquee = function (x) { return T.estSerieDeMesure(x); };
+    if (!(groupes || []).some(function (g) { return g && (g.series || []).some(marquee); })) return groupes;
+    return groupes.map(function (g) {
+      return g && (g.series || []).some(marquee) ? Object.assign({}, g, { series: g.series.map(function (x) { return marquee(x) ? Object.assign({}, x, { type_serie: 'test' }) : x; }) }) : g;
+    });
+  }
   // 228 — la grosse série d'un bloc Hypertrophie se suit sur UNE série : de chaque séance, le moteur ne garde que la plus lourde
   // série de travail (les reculs et les autres séries de travail sortent ; les chauffes restent). Pure, rend des copies.
   function groupesDeLaGrosseSerie(groupes) {
@@ -15574,6 +15584,7 @@
   function consigneDExerciceCalcul(groupes, etat, avant, options) {
     var o = options || {};
     if (o.edition) return null;
+    groupes = groupesPourLaCharge(groupes);
     if (o.grosseSerie === true) groupes = groupesDeLaGrosseSerie(groupes);
     if ((o.intention || 'progresser') === 'entretien') return null;
     if (o.mesure !== 'charge_reps' && o.mesure !== 'reps') return null;
@@ -17843,12 +17854,12 @@
   }
 
   // 27/12/2026 — « JE TENTE MON MAX » (specs/deltas/2026-12-27-je-tente-mon-max.md) : la MÊME montée, qui s'ouvre sur la barre vide au squat et au couché, et reprend au-dessus des chauffes déjà
-  // validées (`o.faite`, la plus lourde) : une étape déjà faite à 90 % ou plus ne se refait pas (convention).
+  // validées (`o.faite`, la plus lourde) : une étape déjà faite à 90 % ou plus ne se refait pas (convention). Deux étapes à la même charge (petit but) n'en font qu'une, la plus courte.
   var TENTE_ETAPE_FAITE = 0.9;
   function monteeDuMax(montee, o) {
     var faite = nombre(o.faite), classe = testClasse(o.famille), barre = barreDesChauffes();
     var vide = classe === 'squat' || classe === 'couche' ? [{ rang: 0, pct: null, charge: barre, reps: CHAUFFE_REPS_BARRE_VIDE }] : [];
-    return vide.concat(montee.filter(function (m) { return !vide.length || m.charge > barre + 1e-9; })).filter(function (m) { return faite === null || faite < TENTE_ETAPE_FAITE * m.charge - 1e-9; });
+    return vide.concat(montee.filter(function (m, i) { return (!vide.length || m.charge > barre + 1e-9) && !montee.slice(i + 1).some(function (q) { return memeCharge(q.charge, m.charge); }); })).filter(function (m) { return faite === null || faite < TENTE_ETAPE_FAITE * m.charge - 1e-9; });
   }
 
   // L'ESSAI SUIVANT. `essais` : les essais déjà faits, dans l'ordre — `{ charge, reps, reserve, douleur }` (`reserve` : notée, sinon `null`).

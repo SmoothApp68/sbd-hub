@@ -962,6 +962,7 @@
     var b = (indicesB || []).slice().sort(function (x, y) { return x - y; });
     if (!a.length || !b.length) return seance;
     if (a.some(function (i) { return b.indexOf(i) >= 0; })) return seance;
+    a.concat(b).forEach(function (i) { seance = quitterLaTentative(seance, i); });
 
     // Un numéro provisoire, unique : `normaliserGroupes` renumérotera derrière.
     var g = 0;
@@ -1193,6 +1194,7 @@
   // 23/12/2026 — et pas les chauffes que le COACH a posées (`chauffesPoseesParLeCoach`) : elles étaient calculées pour l'ancien mouvement (trois
   // à la barre, une à la machine). L'app pose celles du remplaçant (`chauffesDuRemplacant`). Celles de la personne ou de sa routine passent.
   function remplacerExercice(seance, iExo, slug, idSerie, zonePlan, repsVisees) {
+    seance = quitterLaTentative(seance, iExo);
     var ancien = (seance.exercices || [])[iExo];
     if (!ancien || !slug) return seance;
     var faites = (ancien.series || []).filter(function (s) { return partEnBase(s); });
@@ -1264,6 +1266,7 @@
   function essayerMarche(seance, iExo, slug, idSerie, info) {
     var ancien = (seance && seance.exercices || [])[iExo];
     if (!ancien || !slug || ancien.essai_marche) return seance;
+    seance = quitterLaTentative(seance, iExo); ancien = seance.exercices[iExo];
     var o = info || {};
     var origine = racine.THModele.copieProfonde(ancien);
     var avecFaites = (ancien.series || []).some(function (q) { return partEnBase(q); });
@@ -2860,6 +2863,7 @@
     var exos = (seance.exercices || []).slice();
     var exo = exos[iExo];
     if (!exo || exo.sans_coach === true) return seance;
+    seance = quitterLaTentative(seance, iExo); exos = seance.exercices.slice(); exo = exos[iExo];
     exos[iExo] = Object.assign({}, exo, { sans_coach: true,
       series: (exo.series || []).map(function (sr) { return Object.assign({}, sr, { sans_coach: true }); }) });
     return avecExercices(seance, exos);
@@ -3202,6 +3206,13 @@
     if (!change) return seance;
     exos[iExo] = exo;
     return avecExercices(seance, exos);
+  }
+  // LA SORTIE d'une tentative, une seule : les lignes du test pas faites partent, les séries prévues reviennent. « Revenir à mes séries prévues » et tout geste qui fait quitter l'exercice
+  // à son coach (changer d'exercice, essayer une marche, « Sans coach cette fois », grouper en superset) passent par elle. Sans tentative : la séance telle quelle.
+  function quitterLaTentative(seance, iExo) {
+    var exo = ((seance && seance.exercices) || [])[iExo];
+    if (!exo || !tentativeDeMax(seance, exo.exercise_slug)) return seance;
+    return remettreLesPrevues(retirerLignesDeTest(noterGeste(seance, { geste: 'max_annule', slug: exo.exercise_slug }), iExo), iExo);
   }
   function remettreLesPrevues(seance, iExo) {
     var exos = seance.exercices.slice(), exo = copie(exos[iExo]);
@@ -4453,7 +4464,7 @@
     delaiProchaineMinute: delaiProchaineMinute,
     lignes: lignes,
     ligneSession: ligneSession,
-    noterGeste: noterGeste, tentativeDeMax: tentativeDeMax, rangerLesPrevues: rangerLesPrevues, remettreLesPrevues: remettreLesPrevues, ajusterLEssaiPose: ajusterLEssaiPose, estDesEtirements: estDesEtirements, leCoachSeTait: leCoachSeTait, remettreLeCoach: remettreLeCoach,
+    noterGeste: noterGeste, tentativeDeMax: tentativeDeMax, rangerLesPrevues: rangerLesPrevues, quitterLaTentative: quitterLaTentative, ajusterLEssaiPose: ajusterLEssaiPose, estDesEtirements: estDesEtirements, leCoachSeTait: leCoachSeTait, remettreLeCoach: remettreLeCoach,
     choixDeLaTenueMax: choixDeLaTenueMax, choisirLaTenueMax: choisirLaTenueMax,
     repriseDeFigure: repriseDeFigure, figuresRemplaceesPourLaReprise: figuresRemplaceesPourLaReprise, poserLaRepriseDeFigure: poserLaRepriseDeFigure, reprendreSaFigure: reprendreSaFigure,
     gestesPropres: gestesPropres,

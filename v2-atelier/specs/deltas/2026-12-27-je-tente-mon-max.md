@@ -8,6 +8,8 @@ Maquette validée par Aurélien le 26/12/2026 : un jour ordinaire, la personne d
 
 - Une ligne « Je tente mon max » dans le « ⋯ » d'une des quatre barres (ou d'un frère à la barre). Le plan dit si elle existe (`x.tenteMax`) : pas de ligne en reprise longue, sans séance récente
   de la barre, en Modification, sous « Sans coach cette fois », en semaine de mesure ni dans un superset.
+- UNE sortie, `Seance.quitterLaTentative` : « Revenir à mes séries prévues », changer d'exercice, essayer une marche, « Sans coach cette fois » et grouper en superset la passent. Les lignes du test pas
+  faites partent, les séries prévues reviennent.
 - **La même mesure que la semaine de mesure** (`testDeLaBarre`, `Moteur.testMontee`, `testEssai`), partie de la charge que la personne vise et non du max estimé. Trois différences : la barre vide ouvre
   la montée au squat et au couché ; une étape qu'une chauffe déjà faite atteint à 90 % ne se refait pas (convention) ; aucun essai ne dépasse la charge visée.
 - Trois essais au plus. Fin : la charge visée est faite, un essai est raté, le premier ne laisse rien, ou « Je m'arrête là ». L'essai suivant se pose dès que la réserve est notée.
@@ -16,7 +18,9 @@ Maquette validée par Aurélien le 26/12/2026 : un jour ordinaire, la personne d
 - Les séries prévues et pas faites se rangent À CÔTÉ de l'exercice (`mises_de_cote`), telles quelles : ni « série suivante », ni compte ne les voit, « Revenir à mes séries prévues » les rend.
   La routine ne change pas.
 - Après le max : au plus une série de moins que prévu, en séries plus légères (`recul`), à la charge que `Moteur.reculSurLeMaxDuJour` lit sur l'essai réussi. Un jour de max ne change pas la charge de
-  travail de la fois d'après.
+  travail de la fois d'après. **Une série de mesure non plus**, semaine de mesure comprise : `groupesPourLaCharge` la lit comme un test pour la charge (elle reste dans les records, le volume et
+  `forceDuMoment`). Avant, une série de mesure posée 7,5 à 10 kg plus haut par le coach devenait la charge de travail de la séance suivante, plusieurs crans d'un coup, et faisait taire le coach chez
+  un débutant. Des coachs recalent toute la suite sur une telle série, mais par un pourcentage de la force mesurée ; l'app monte un cran à la fois sur les séries de travail (convention).
 - Aucun pari : c'est la charge de la personne. Rien ne se range dans le profil, aucune colonne : trois gestes de séance (`max_tente` avec `kg`, `max_arrete`, `max_annule`), lus par
   `Seance.tentativeDeMax` seule.
 

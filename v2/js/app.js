@@ -226,7 +226,7 @@
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     compteTitres = null; visiteInsolites = null;   // le compte des titres en cours s'arrête, celui du suivant repart de rien
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
-    maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
+    maxTestMemo = { cle: '', val: {} }; tentativesMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
     jourDesAnnonces = null; bilanAAnnoncer = null; bilansCherchesLe = null; memoireDeLaPlace = null;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
@@ -15472,7 +15472,7 @@
     var slug = seance.exercices[iExo].exercise_slug;
     if (cle === 'ajouter') return ajouterLesLignesDeTest(iExo, false);
     if (cle === 'arret') seance = Seance.retirerLignesDeTest(Seance.noterGeste(seance, { geste: 'max_arrete', slug: slug }), iExo);
-    else if (cle === 'revenir') seance = Seance.remettreLesPrevues(Seance.retirerLignesDeTest(Seance.noterGeste(seance, { geste: 'max_annule', slug: slug }), iExo), iExo);
+    else if (cle === 'revenir') seance = Seance.quitterLaTentative(seance, iExo);
     else if (cle === 'apres' && t.apres) {
       var ligne = Object.assign([t.apres.charge, t.apres.reps], { test: true, type: 'recul' });
       seance = Seance.insererChauffes(seance, iExo, Array(t.apres.n).fill(ligne), uuid, 'test');
@@ -17663,6 +17663,7 @@
   // `reps` : les reps à garder (un autre modèle de la même machine : la visée de la routine n'a pas changé).
   // X08 — `trace` : `{ rang, lignes }` quand le choix vient d'une liste montrée (rang du choix, nombre de lignes), rien depuis le catalogue.
   function remplacerDansLaSeance(iExo, slug, geste, trace, reps) {
+    seance = Seance.quitterLaTentative(seance, iExo);
     var avant = seance.exercices, chauffesDuCoach = Seance.chauffesPoseesParLeCoach(seance, iExo);
     var ancien = seance.exercices[iExo] && seance.exercices[iExo].exercise_slug;
     // 25/12/2026 — en décharge, la place d'un exercice déjà allégé reste comme la personne l'a laissée ; celle d'un exercice qui ne l'était pas (jamais fait : aucune consigne à alléger)

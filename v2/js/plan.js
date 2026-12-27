@@ -1828,7 +1828,8 @@
   // `entrees.tentative` : { slug: { max, reprise, seriesDuMax } }, lu par l'app comme pour la semaine de mesure (`faits.maxDuMomentAvantLeTest`).
   function barreATenter(e, seance, exos, i, slug, jourDeTest) {
     var G = racine.THGenerateur, famille = G && G.familleDeBarre ? G.familleDeBarre(slug, e.catalogue || {}) : null, t = (e.tentative || {})[slug];
-    if (!famille || !t || jourDeTest || seance.edition || (exos || []).findIndex(function (q) { return q && q.exercise_slug === slug; }) !== i) return null;
+    var groupe = exos && exos[i] ? exos[i].groupe_superset : null;   // jamais dans un superset : les longs repos d'un essai n'y ont pas de place
+    if (!famille || !t || jourDeTest || seance.edition || (groupe !== null && groupe !== undefined) || (exos || []).findIndex(function (q) { return q && q.exercise_slug === slug; }) !== i) return null;
     return Moteur().testBarreTestable({ max: t.max, reprise: t.reprise }).testable ? { slug: slug, famille: famille, classe: Moteur().testClasse(famille) } : null;
   }
   function tentativeDExercice(jourDeTest, e, seance, exos, i, x, materiel, intentionX, coachee) {
@@ -3188,7 +3189,7 @@
           coachee && Object.prototype.hasOwnProperty.call(moins, slug) ? moins[slug] : null,
           e.reculs && Object.prototype.hasOwnProperty.call(e.reculs, slug) ? e.reculs[slug] : null,
           // 251 (D2) — la porte du cran (ses gestes), sauf là où le coach se tait. (Un 21e argument : aucun objet d'options existant ne porte ces faits.)
-          coachee && c && !sansCoachX && intentionX !== 'entretien' && !seance.edition && !esc.allegee && !jourDeTest && !legereX
+          coachee && c && !sansCoachX && intentionX !== 'entretien' && !seance.edition && !esc.allegee && !jourDeTest && !Seance().tentativeDeMax(seance, slug) && !legereX
             ? { tente: cranTenteDe(seance.gestes, slug), formeAjustee: formeAjusteeAvant(seance, i), prise: priseDe(seance.gestes, slug) } : null,
           protegee, familleDeLExercice(e, slug), grosseDesEntrees(e, slug),
           coachee && !sansCoachX ? prisesDe(seance.gestes, slug) : null, rateSeTait(intentionProfil, esc.allegee, seance.edition, debutant),

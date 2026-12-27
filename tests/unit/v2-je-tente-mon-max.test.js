@@ -8,6 +8,7 @@ global.self = global;
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/profil.js');
+require('../../v2/js/periode.js');
 const M = require('../../v2/js/moteur.js');
 const S = require('../../v2/js/seance.js');
 const T = require('../../v2/js/plan.js');
@@ -91,10 +92,49 @@ describe('« Je tente mon max »', () => {
     let se = depart(SDT);
     const avant = se.exercices[0].series.map((q) => q.id);
     se = viser(se, 172.5);
-    se = S.remettreLesPrevues(S.retirerLignesDeTest(S.noterGeste(se, { geste: 'max_annule', slug: SDT }), 0), 0);
+    se = S.quitterLaTentative(se, 0);
     expect(se.exercices[0].series.map((q) => q.id)).toEqual(avant);
     expect(se.exercices[0].mises_de_cote).toBeUndefined();
     expect(lire(se).semaineDeTest).toBeNull();
+  });
+
+  const deuxExos = () => { let se = S.ajouterExercice(depart(SDT), SQ, id, { series: 3 }); return viser(se, 172.5); };
+  test.each([
+    ['changer d’exercice', (se) => S.remplacerExercice(se, 0, 'souleve_roumain', id), ['travail', 'travail', 'travail']],
+    ['essayer une marche', (se) => S.essayerMarche(se, 0, 'souleve_roumain', id), ['travail', 'travail', 'travail']],
+    ['sans coach cette fois', (se) => S.marquerSansCoach(se, 0), ['travail', 'travail', 'travail']],
+    ['grouper en superset', (se) => S.grouperBlocs(se, [0], [1]), ['travail', 'travail', 'travail']]
+  ])('%s : la tentative se quitte, les séries prévues reviennent', (nom, geste, attendu) => {
+    const se = geste(deuxExos());
+    expect(se.exercices[0].series.map((q) => q.type_serie)).toEqual(attendu);
+    expect(se.exercices[0].mises_de_cote).toBeUndefined();
+    expect(S.tentativeDeMax(se, SDT)).toBeNull();
+  });
+
+  test('changer d’exercice après un essai : l’essai reste au premier, le second reçoit les séries prévues', () => {
+    const se = S.remplacerExercice(faire(viser(depart(SDT), 172.5), 1, 2), 0, 'souleve_roumain', id);
+    expect(se.exercices[0].series.every((q) => q.validee_a)).toBe(true);
+    expect(se.exercices[1].series.map((q) => q.type_serie)).toEqual(['travail', 'travail', 'travail']);
+  });
+
+  test('jamais dans un superset', () => {
+    const se = S.grouperBlocs(S.ajouterExercice(depart(SDT), SQ, id, { series: 3 }), [0], [1]);
+    expect(T.planDeSeance(entrees(se, { catalogue: CAT })).exercices.map((x) => x.tenteMax)).toEqual([false, false]);
+  });
+
+  test.each([30, 40, 60, 100])('un but de %s kg : deux étapes de la montée n’ont jamais la même charge', (kg) => {
+    const m = lire(viser(depart(SDT), kg)).semaineDeTest.montee.map((q) => q.charge);
+    expect(new Set(m).size).toBe(m.length);
+  });
+
+  // Une série de mesure MESURE : la consigne de la fois d'après est celle d'avant, comme après un max.
+  test('la série de mesure ne change pas la charge de travail de la fois d’après', () => {
+    const jour = (d) => new Date(Date.UTC(2026, 9, 5 + d, 17)).toISOString();
+    const g = (n, l) => ({ seance: { id: 's' + n, debut: jour(n), routine_id: 'R', gestes: [] }, series: l.map((q, i) => ({ id: n + '-' + i, session_id: 's' + n, exercise_slug: DC, rang: i + 1, type_serie: 'travail', serie_de_mesure: q[2] === true, charge_kg: q[0], reps: q[1], ressenti: 'reste_2', rpe: null, validee_a: jour(n), hors_calcul: false })) });
+    const passe = [0, 4, 8, 12].map((d) => g(d, [[100, 8], [100, 8], [100, 8]]));
+    const lue = (gr) => { const c = M.consigneDExercice(gr, {}, jour(19), { slug: DC, mesure: 'charge_reps', equipement: 'barre', famille: DC, reglage: 'normal', intention: 'progresser', objectif: 'les_deux', cran: 2.5, pas: 2.5, zones: {} }).consigne; return [c.etat, c.ligne, c.haut]; };
+    expect(lue(passe.concat([g(15, [[107.5, 8, true]])]))).toEqual(lue(passe));
+    expect(lue(passe.concat([g(15, [[107.5, 8]])]))).not.toEqual(lue(passe));   // la même série sans la marque compte, elle
   });
 
   test('un exercice ajouté ce jour-là entre dans la routine avec ses séries à lui, pas avec les essais', () => {

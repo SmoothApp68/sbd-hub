@@ -144,7 +144,7 @@ describe('I252 — deux séances (témoin) : le test vérifie lui-même la preuv
   test('squat 100 × 6 sans marge, puis le test 102,5 × 4 sans marge : assez pour la zone (4 reps en Lourd, 3 à 5), 102,5 kg passe à toutes les séries', () => {
     const k = consigne('squat', 100, 4, [[100, 5, 6, 'reste_0'], [100, 5, 4, 'reste_0', 102.5]]);
     expect(etat(k)).toBe('progression 102.5×4');
-    expect(sp(M.pourquoiConsigne(k, 'franc').etat)).toMatch(/^Tu as fait 102,5 kg × 4 : assez pour ta zone, on passe à 102,5 kg × 4, à toutes tes séries\./);
+    expect(sp(M.pourquoiConsigne(k, 'franc').etat)).toMatch(/^Tu as fait 102,5 kg × 4, sans marge : assez pour ta zone, on passe à 102,5 kg × 4, à toutes tes séries\./);
   });
 });
 

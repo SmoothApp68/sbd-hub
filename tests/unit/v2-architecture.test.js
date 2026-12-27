@@ -2200,6 +2200,10 @@ const NOTIONS = [
     par: ['bornesDuBut', 'carteMarcheDecidee', 'phraseDeLaSuivante', 'rondsDeLaSuivante'],
     raison: 'MOTEUR §9.17 et §9.17 bis (21/10/2026) : la carte du lest, la carte « marche suivante », la phrase de la page ' +
       'et les invariants I49 et I50 lisent le même seuil, écrit une fois (`SEUIL_MARCHE`).' },
+  {
+    module: 'moteur.js', fonction: 'monteeDe', lecteurs: ['plan.js', 'pourquoi.js'],
+    raison: 'la charge nouvelle d’une consigne (charge d’avant, retour selon le rythme) : un fait de la consigne, lu par la courbe du « Pourquoi »'
+  },
   { notion: 'les reps au poids du corps d’une consigne (`fondement.auCorps` : bornes, niveau de la première série, petit max)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'corpsDe', lecteurs: ['app.js', 'comment-decide.js', 'plan.js', 'pourquoi.js'],
     raison: 'Delta du 23/12/2026 : UNE règle (`consigneDuCorps`) écrit ces faits ; le plan (cartes, question de réserve, invariants) et l’app (la marche d’en dessous, la page de l’exercice) les lisent.' },

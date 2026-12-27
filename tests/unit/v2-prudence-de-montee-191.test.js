@@ -66,7 +66,7 @@ const toutes = (liste) => liste.map((_, i) => 'H' + i);
 const SEANCES = [[60, [11, 10, 10]], [60, [11, 10, 10]], [60, [11, 10, 10]], [60, [11, 10, 10]], [60, 15]];
 const consigne = (o) => M.consigneDExercice(groupes(SEANCES), undefined, avantDe(SEANCES),
   Object.assign({}, OPTIONS, { seancesSousConsigne: toutes(SEANCES) }, o || {}));
-const haut = (c) => (c.consigne.haut ? c.consigne.haut.charge : null);
+const haut = (c) => { const l = M.ligneQuiEssaie(c.consigne); return l ? l.charge : null; };
 const prudence = (annee, anciennete) => P.prudenceDuProfil(profilNe(annee === null ? null : ans(annee), anciennete), AUJOURDHUI);
 
 describe('191 — le dépassement : 60 kg × 15 en Franc (deux crans : 65 kg, soit 8,3 %)', () => {
@@ -105,7 +105,7 @@ describe('191 — le dépassement : 60 kg × 15 en Franc (deux crans : 65 kg, so
     const l = SEANCES.slice(0, 4).concat([[60, 13]]);                        // +1 à +2 reps au-dessus du haut : un cran de toute façon
     const c = M.consigneDExercice(groupes(l), undefined, avantDe(l), Object.assign({}, OPTIONS, { seancesSousConsigne: toutes(l),
       prudence: prudence(60, 'moins_1_an'), debutant: true }));
-    expect(c.consigne.haut && M.ligneQuiEssaie(c.consigne).charge).toBe(62.5);
+    expect(haut(c)).toBe(62.5);
     expect(c.consigne.fondement.prudence).toBeUndefined();                    // rien n'a été ralenti : pas de phrase
   });
   test('année absente : le débutant garde son plafond à 10 % ET monte d\'un cran à la fois (décision 142 : aucun âge requis)', () => {

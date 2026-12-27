@@ -64,7 +64,7 @@ describe('la première fois sur une version plus dure', () => {
   });
   test('la vraie traction déjà faite avec un élastique noté sur la série : la première sans aide compte', () => {
     const passees = [seance('2026-12-01', [['tractions_elastique', [serie(8, -20)]]]), seance('2026-12-15', [['tractions', [serie(6, null, { elastique: 'vert' })]]])];
-    expect(Modele.premiereFoisQuiCompte(INDEX, 'tractions', passees, '2026-12-27T10:00:00.000Z')).toBe(true);
+    expect(dits(recap(passees, seance('2026-12-27', [['tractions', [serie(2)]]])))).toEqual([['Tractions', 'Bravo.']]);
   });
   test('la deuxième fois, plus rien', () => {
     expect(dits(recap(AVANT.concat([seance('2026-12-24', [['tractions', [serie(1)]]])]), seance('2026-12-27', [['tractions', [serie(3)]]])))).toEqual([]);

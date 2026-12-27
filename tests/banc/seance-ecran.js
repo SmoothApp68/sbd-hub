@@ -25933,17 +25933,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[S112] la ligne ajoutée est une chauffe, et la table n’en prévoyait aucune (situation « aucune »)',
       !!une112 && JSON.stringify(une112.types) === '["travail","travail","echauffement"]' &&
       !!une112.chauffes && une112.chauffes.situation === 'aucune' && une112.chauffes.reference === 60, nb112(une112));
-    // 20/11/2026 (MOTEUR §9.15 delta) — la même montée : une ligne à froid, 70 % au plus ; ses reps (vides) celles de la règle.
-    ok('[S112] DISCRIMINANT (§9.15.5) — UNE chauffe ajoutée se remplit : à froid, 70 % au plus de 60 kg → 40 kg × 3 (avant 94 : vide)',
-      !!r1 && r1.charge === '40' && r1.reps === '3', nb112(r1));
-    ok('[S112] et sa phrase : « Chauffe calée sur 60 kg : 40 kg × 3. »',
-      esp112(une112 && une112.chauffes.phrase) === 'Chauffe calée sur 60 kg : 40 kg × 3.', nb112(une112 && une112.chauffes));
+    // 20/11/2026 (MOTEUR §9.15 delta) — la même montée ; depuis le 27/12/2026, une seule ligne sur un muscle déjà travaillé vise 65 % ; ses reps (vides) celles de la règle.
+    ok('[S112] DISCRIMINANT (§9.15.5) — UNE chauffe ajoutée se remplit : muscle déjà travaillé, vers 65 % de 60 kg → 40 kg × 5 (avant 94 : vide)',
+      !!r1 && r1.charge === '40' && r1.reps === '5', nb112(r1));
+    ok('[S112] et sa phrase : « Chauffe calée sur 60 kg : 40 kg × 5. »',
+      esp112(une112 && une112.chauffes.phrase) === 'Chauffe calée sur 60 kg : 40 kg × 5.', nb112(une112 && une112.chauffes));
     await plusSerie(1);
     await typer112(1, 3, ECHAUFFEMENT);
     const deux112 = await plan112('extension-s112');
     const r2a = await rangee112(1, 2), r2b = await rangee112(1, 3);
-    ok('[S112] DISCRIMINANT (§9.15.5) — DEUX chauffes ajoutées : ~60 % (muscle déjà sollicité) puis ~88 % → 35 kg × 3 · 50 kg × 2',
-      !!r2a && !!r2b && r2a.charge === '35' && r2a.reps === '3' && r2b.charge === '50' && r2b.reps === '2',
+    ok('[S112] DISCRIMINANT (§9.15.5) — DEUX chauffes ajoutées : ~60 % (muscle déjà sollicité) puis la dernière, 5 points sous celle à froid → 35 kg × 3 · 40 kg × 3',
+      !!r2a && !!r2b && r2a.charge === '35' && r2a.reps === '3' && r2b.charge === '40' && r2b.reps === '3',
       nb112([r2a, r2b, deux112 && deux112.charges]));
     // Écran 5 (11/12/2026) : la phrase des chauffes est dans « Pourquoi ? » (section « La chauffe ») quand l'exercice en a un ; sinon dans la grille.
     const phrasesChauffe112 = await page.evaluate(() => {
@@ -25952,8 +25952,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return Array.from(document.querySelectorAll('.reaction-serie.chauffe')).map((e) => e.textContent)
         .concat(x && x.pourquoi && x.pourquoi.chauffesPhrase ? [x.pourquoi.chauffesPhrase] : []);
     });
-    ok('[S112] la phrase suit, à l’écran ou dans « Pourquoi ? » : « Chauffes calées sur 60 kg : 35 kg × 3 · 50 kg × 2. »',
-      phrasesChauffe112.map(esp112).indexOf('Chauffes calées sur 60 kg : 35 kg × 3 · 50 kg × 2.') >= 0, nb112(phrasesChauffe112));
+    ok('[S112] la phrase suit, à l’écran ou dans « Pourquoi ? » : « Chauffes calées sur 60 kg : 35 kg × 3 · 40 kg × 3. »',
+      phrasesChauffe112.map(esp112).indexOf('Chauffes calées sur 60 kg : 35 kg × 3 · 40 kg × 3.') >= 0, nb112(phrasesChauffe112));
 
     // ── (2) LA DÉGRESSIVE QUE LE COACH NE PEUT PAS REMPLIR ──────────────────────────────────────────────
     await valider112(2, 0, 5, 12);
@@ -32833,8 +32833,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       !!raison19 && raison19.pli === false && !!sectionChauffe && /^Pourquoi cette chauffe ?.*ton premier exercice de la séance sur ce muscle.*échauffe.*kg × \d/.test(sp237(sectionChauffe)), JSON.stringify([raison19, sectionChauffe]));
     ok('[RT237] 265 — la proposition est la ligne du coach, dépliée, ses charges en clair ; le Pourquoi dit la règle',
       !!resume1 && resume1.replie === false && /^Chauffe : \d/.test(resume1.texte) && /^Premier exercice de la séance sur ce muscle.*60 %/.test(sp237(s1.prop && s1.prop.pourquoi)), nb237([resume1, s1.prop && s1.prop.pourquoi]));
-    ok('[RT237] I126 — les charges montent, aucune n’atteint 100 kg, la dernière ≤ 90 kg',
-      s1.prop.lignes.every((l, i) => l[0] < 100 && (i === 0 || l[0] > s1.prop.lignes[i - 1][0])) && s1.prop.lignes[s1.prop.lignes.length - 1][0] <= 90, nb237(s1.prop.lignes));
+    ok('[RT237] I126 — les charges montent, aucune n’atteint 100 kg, la dernière ≤ 95 kg (102,5 kg de travail)',
+      s1.prop.lignes.every((l, i) => l[0] < 100 && (i === 0 || l[0] > s1.prop.lignes[i - 1][0])) && s1.prop.lignes[s1.prop.lignes.length - 1][0] <= 95, nb237(s1.prop.lignes));
     await ouvrirEtAjouter237();
     await attendreQue(() => lire237('rt237-squat').then((p) => p.prop === null && p.types.filter((t) => t === 'echauffement').length === s1.prop.lignes.length), 15000, 'ajouter1RT237');
     const s1b = await lire237('rt237-squat');
@@ -32942,7 +32942,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await attendreQue(() => lireD().then((p) => !!p.ref && p.ref.charge === 120), 15000, 'refSaisieRT237');
       const d0 = await lireD();
       ok('[RT237] I184/I187 — DISCRIMINANT — 120 kg tapés : la référence est la SAISIE (le plan disait 102,5), la demande existe malgré le silence, la carte non',
-        d0.ref.source === 'saisie' && d0.ref.plan === 102.5 && !!d0.demande && d0.demande.length >= 2 && d0.prop === false && d0.demande[d0.demande.length - 1][0] <= 108, nb237(d0));
+        d0.ref.source === 'saisie' && d0.ref.plan === 102.5 && !!d0.demande && d0.demande.length >= 2 && d0.prop === false && d0.demande[d0.demande.length - 1][0] <= 114, nb237(d0));
       await page.click('.ajout-chauffe');
       await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') >= 0), 15000, 'demandeRT237');
       const d1 = await lireD();

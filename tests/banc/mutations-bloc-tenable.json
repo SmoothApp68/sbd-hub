@@ -1,5 +1,6 @@
 [
 {"nom": "bt-toujours-tenable", "fichier": "v2/js/moteur.js", "ancien": "return g === null || grosCranTenable(g, zone, reps + nombre(fine));", "nouveau": "return true;", "banc": "aucun", "unitaires": ["tests/unit/v2-bloc-tenable.test.js"]},
 {"nom": "bt-essai-la-fois-d-apres", "fichier": "v2/js/moteur.js", "ancien": "nombre(derniereRetenue.reps) + fineN)) calageContinu = false;", "nouveau": "nombre(derniereRetenue.reps) + fineN)) calageContinu = true;", "banc": "aucun", "unitaires": ["tests/unit/v2-bloc-tenable.test.js"]},
-{"nom": "bt-pourquoi-rien-avant", "fichier": "v2/js/plan.js", "ancien": "x.pourquoi.etat = x.calage.libelles.pourquoi;", "nouveau": "x.pourquoi.etat = x.pourquoi.etat;", "banc": "aucun", "unitaires": ["tests/unit/v2-bloc-tenable.test.js"]}
+{"nom": "bt-pourquoi-rien-avant", "fichier": "v2/js/plan.js", "ancien": "x.pourquoi.etat = x.calage.libelles.pourquoi;", "nouveau": "x.pourquoi.etat = x.pourquoi.etat;", "banc": "aucun", "unitaires": ["tests/unit/v2-bloc-tenable.test.js"]},
+{"nom": "bt-recherche-rouverte", "fichier": "v2/js/moteur.js", "ancien": "if (r.verdict === VERDICTS_DE_CHARGE.trop_legere && blocHorsDePortee(", "nouveau": "if (false && blocHorsDePortee(", "banc": "aucun", "unitaires": ["tests/unit/v2-bloc-tenable.test.js"]}
 ]

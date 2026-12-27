@@ -14590,14 +14590,14 @@
   // (`grosCran`, `grosCranTenable`), sur ce que la série dit (reps faites + réserve). Une réponse sans bord (« 10 ou + », « 3 ou + », aucune) ne dit pas jusqu'où : le saut garde sa règle.
   function cranTenableAuCalage(o, charge, vers, reps, fine, zone) {
     if (!(nombre(charge) > 0) || !reponseBorneeEnHaut(fine)) return true;
-    var g = grosCran(charge, vers, zone, o.isolation === true, nombre(corpsDuCalcul(o)) || 0);
+    var g = grosCran(charge, vers, zone, o.isolation === true, o.equipement === EQUIPEMENT_LEST ? corpsDuCalcul(o) : 0);   // un lest sans corps connu (`null`) : aucun pourcentage, donc aucun gros cran
     return g === null || grosCranTenable(g, zone, reps + nombre(fine));
   }
   function reponseBorneeEnHaut(fine) {
     var P = Palier(), f = nombre(fine);
     return f !== null && f !== P.resteFinDeSerie({ ressenti: 'reste_3_plus' }) && f < P.resteFinDeSerie({ ressenti: 'reste_10_plus' });
   }
-  // Le cran juste au-dessus est hors de portée de cette série : la charge est la bonne, ce sont les reps qui montent. La même réponse en séance (`calagePremiereFois`) et à la fin (`issueDuCalage`).
+  // Le cran juste au-dessus est hors de portée de cette série : la charge est la bonne, ce sont les reps qui montent. La même réponse en séance (`calagePremiereFois`), à la fin (`issueDuCalage`) et la fois d'après (`chargeARechercher`).
   function blocHorsDePortee(o, charge, reps, fine, zone) {
     var n = cranDuCalage(o.equipement, o.salle || null, charge);
     return n !== null && !cranTenableAuCalage(o, charge, n, reps, fine, zone);
@@ -14860,6 +14860,8 @@
     if (nouvelle) entrees[entrees.length - 1].nouvelle = true;
     var r = chargeTrouvee(entrees, n);
     if (r.verdict !== VERDICTS_DE_CHARGE.trop_legere && r.verdict !== VERDICTS_DE_CHARGE.trop_lourde && r.verdict !== VERDICTS_DE_CHARGE.inconnue) return null;
+    // 27/12/2026 — le bloc suivant est hors de portée : rien à chercher, la consigne ordinaire fait monter les reps.
+    if (r.verdict === VERDICTS_DE_CHARGE.trop_legere && blocHorsDePortee(o, der.kg, der.reps, der.fine, z)) return null;
     // (Quand l'habitude a changé de zone sur des séances ratées, la recherche garde la main : la consigne ordinaire suivrait la mauvaise zone.)
     if (dejaTrouvee && r.verdict !== VERDICTS_DE_CHARGE.trop_legere && consigne.etat !== 'nouvelle_zone') return null;
     // Une charge déjà trouvée ne se remet pas en recherche sur UNE note d'effort : il faut que les reps le disent seules, ou que la séance d'avant le dise aussi (la règle des deux séances de `trop_lourde`).

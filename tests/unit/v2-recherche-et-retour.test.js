@@ -127,7 +127,7 @@ describe('gros cran — la tolérance de quelques reps ne vaut que le temps de s
 });
 
 describe('en séance', () => {
-  const H = [fois('60x8:1', 4), fois('60x8:1', 4)];
+  const H = [fois('60x7:1', 4), fois('60x7:1', 4)];   // 27/12/2026 : 7 reps, sous le haut de la zone (à 8, la charge nouvelle viendrait)
   test('⚠️ SOIR-5 — débutant, 5 reps à 0 en réserve : la phrase « à fond » parle, la réaction au raté se tait chez lui', () => {
     const r = seance(H, { debutant: true }, [[60, 5, '0']]);
     expect(r.x.message.type).toBe('a_fond_suite');

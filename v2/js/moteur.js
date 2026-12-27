@@ -2921,7 +2921,7 @@
   // `lue` : la séance plus légère qui a rendu la charge de travail ; la suite dit ainsi la séance qu'elle a lue (I167), quand `date` reste celle de la dernière séance tenue.
   function retourDuJourSans(base, ouvert, lue) {
     if (!base || ETATS_DU_RETOUR[base.etat] !== true || !base.ligne) return base;
-    var P = nombre(base.palier), niv = nombre(base.niveau), ch = nombre(base.ligne.charge), vi = nombre(base.ligne.vise);
+    var P = nombre(base.palier), niv = nombre(base.niveau), due = ligneDemandeeA(base, P), ch = nombre(due.charge), vi = nombre(due.vise);
     if (P === null || !(P > 0) || niv === null || !(niv >= 1) || ch === null || ch < P - 1e-9) return base;
     var vise = memeCharge(ch, P) && vi !== null && vi >= 1 ? Math.min(niv, vi) : niv;
     // Le fondement est RECONSTRUIT minimal (comme le plafond, O4) : la date, les reps et la séance d'avant, jamais l'effort visé, la capacité ni un test.
@@ -2967,8 +2967,9 @@
     var salleDeclaree = opt.salle ? avecRallonge(opt.salle, opt.rallonge) : null;
     if (salleDElastiques(salleDeclaree)) return base;
     var P = nombre(base.palier);
-    var charge0 = base.ligne ? nombre(base.ligne.charge) : P;
-    var vise0 = base.ligne ? nombre(base.ligne.vise) : (base.haut ? nombre(base.haut.vise) : null);
+    var montee0 = monteeDe(base), due = montee0 === null ? base.ligne : { charge: montee0.de, vise: montee0.niveau };   // un zéro se mesure à la charge tenue, jamais à celle qu'on essayait
+    var charge0 = due ? nombre(due.charge) : P;
+    var vise0 = due ? nombre(due.vise) : (base.haut ? nombre(base.haut.vise) : null);
     if (!estUneCharge(P) || !estUneCharge(charge0) || vise0 === null || !(vise0 >= 1)) return base;
     var vuesBase = neutres.map(vueDeSeance);
     var salle = salleEnVigueur(salleDeclaree, P);
@@ -2979,7 +2980,7 @@
     // 23/12/2026 — UNE PAUSE N'EFFACE PAS UNE CHARGE RATÉE (delta « retour de pause après un 0 rep ») : la reprise parle seule tant qu'elle ne demande pas PLUS que la baisse
     // du zéro ; au-dessus, c'est cette baisse qui parle, comme sans pause (24/12 : comparée à la charge ratée, une pause de 90 jours donnait plus lourd que 20 jours). Une seule des deux, jamais l'une sur l'autre.
     var reprise = base.etat === 'reprise_courte' || base.etat === 'reprise_longue';
-    var C = Math.min(dessous, charge0, P);
+    var C = Math.min(montee0 !== null && Ch > montee0.de + 1e-9 ? montee0.de : dessous, charge0, P);   // raté à la charge nouvelle : celle d'avant, comme pour une série trop courte
     // 23/12/2026 — un 0 rep qui n'est pas un jour sans ne donne jamais plus lourd qu'une seule rep au même endroit : la même charge du retour (`chargeDuRetourDe`), aux reps du bas de la zone.
     var ouvert = js.ouverts[instant(Z.debut)], zoneZ = zoneParCle(base.zone), passeesZ = liste.filter(function (se) { return instant(se && se.debut) !== null && instant(se.debut) < zt; });
     var parUneRep = false;
@@ -3228,6 +3229,16 @@
   function monteeDe(k) {
     var m = k && k.fondement && k.fondement.monte && k.ligne && !k.haut ? k.fondement.monte : null, vers = m === null ? null : nombre(k.ligne.charge);
     return m === null || vers === null || !(vers > m.de) ? null : { de: m.de, niveau: m.niveau, cause: m.cause, vers: vers, ratees: m.ratees, aFond: m.aFond };
+  }
+  // La ligne que `k` demande à qui prend `charge` : la sienne ; sous une charge nouvelle, celle d'avant (`de` × `niveau`) : les reps du bas de la zone ne valent que pour la charge qu'elles essaient.
+  function ligneDemandeeA(k, charge) {
+    var m = monteeDe(k);
+    return m !== null && charge !== null && !(charge >= m.vers - 1e-9) ? { charge: m.de, vise: m.niveau } : (k && k.ligne) || null;
+  }
+  // La charge nouvelle n'a pas été prise : la série s'est faite à la charge d'AVANT, et elle est sous la zone. C'est un raté à cette charge, pas « plus léger que prévu ».
+  function rateALaChargeDAvant(k, charge, reps, bas) {
+    var m = monteeDe(k), c = nombre(charge), q = nombre(reps);
+    return m !== null && c !== null && q !== null && memeCharge(c, m.de) && q < bas;
   }
   // La ligne qui essaie une charge nouvelle : la série d'essai d'un gros cran (`haut`), ou la ligne d'une montée sur toutes les séries ; `null` sinon.
   function ligneQuiEssaie(k) { return !k ? null : k.haut || (monteeDe(k) !== null ? k.ligne : null); }
@@ -3861,7 +3872,7 @@
           }
         }
       }
-      var visees = rk && rk.ligne ? nombre(rk.ligne.vise) : null;
+      var dueAuBord = rk ? ligneDemandeeA(rk, P) : null, visees = dueAuBord ? nombre(dueAuBord.vise) : null;
       var faites = A.map(function (s) { return nombre(s.reps); }).filter(function (r) { return r !== null; });
       var plusBas = faites.length ? Math.min.apply(null, faites) : null;
       // ⚠️ SUR LES REPS SAISIES, pas les comptées : « à fond » compte une rep de moins (§17.4), et ce n'est pas une barre ratée.
@@ -4973,6 +4984,14 @@
       // (§9.14 : le test qui suit, la proposition, ou rien — N16).
       var testRemis = estTest(lig, i) && memeCharge(charge, P);
       if (charge !== null && prevue !== null && charge < prevue && !memeCharge(charge, prevue) && !testRemis) {
+        // Restée à la charge d'avant, et sous la zone : la charge nouvelle n'est plus demandée aujourd'hui, la réaction au raté parle.
+        if (rateALaChargeDAvant(consigne, charge, reps, z.bas)) {
+          var gardee = monteeDe(consigne);
+          for (var j4 = i + 1; j4 < n; j4++) {
+            if (!plan[j4].figee && nombre(plan[j4].prise) === null && memeCharge(nombre(plan[j4].charge), gardee.vers)) plan[j4] = ligneDePlan(gardee.de, gardee.niveau, null, 'retour');
+          }
+          continue;
+        }
         if (!legerDit && !derniere) {
           message = { type: 'plus_leger', rang: i + 1, charge: charge, reps: reps, prevue: prevue,
                       suite: suiteDe(plan[i + 1]) };
@@ -5105,10 +5124,10 @@
       var sk = liste[k];
       var ck = nombre(sk.charge_kg), rk = nombre(sk.reps);
       var x = plan[k + 1];
-      var vk = rk === null ? null : rk - 1;
+      var vk = rk === null ? null : rk - 1, nouvelle = monteeDe(consigne);   // une charge nouvelle : sous le bas de la zone on revient à celle d'avant, la suite ne vise donc jamais dessous
       // 23/12/2026 (I322) — la charge est MANQUÉE (la fois d'après repartira plus bas) : cette phrase la garderait. Le coach ne dit pas les deux ; la réaction au raté parle (« On passe à X kg »).
       if (x && !x.figee && x.source !== 'coach' && x.source !== 'elan' && ck !== null && !chargeManqueeEnSeance(contexte, liste, ck) &&
-          memeCharge(nombre(x.charge), ck) && vk !== null && vk >= (contexte && (contexte.rateMuet === true || (contexte.rateMuet === RATE_DEBUTANT && !rateDeLoin(rk, z.bas, z.loin))) ? 1 : Math.max(1, nombre(z.bas) || 1)) &&
+          memeCharge(nombre(x.charge), ck) && vk !== null && vk >= (!(nouvelle !== null && memeCharge(ck, nouvelle.vers)) && contexte && (contexte.rateMuet === true || (contexte.rateMuet === RATE_DEBUTANT && !rateDeLoin(rk, z.bas, z.loin))) ? 1 : Math.max(1, nombre(z.bas) || 1)) &&
           nombre(x.vise) !== null && nombre(x.vise) > vk) {
         plan[k + 1] = Object.assign({}, x, { vise: vk, source: 'a_fond',
           sourceAvant: x.source === 'a_fond' ? x.sourceAvant : x.source });
@@ -5236,15 +5255,17 @@
     // Non énumérable (le contexte reste une donnée : aucune clé de plus pour qui le compare ou le sérialise) ; absent, la réaction se tait sur la proposition.
     var corps = corpsDuCalcul(null);   // la part du corps d'un lest (`partDuCran`) : un cran se juge tenable sur la charge réelle
     Object.defineProperty(r, 'corps', { enumerable: false, value: corps });
-    var vues = null, P = consigne ? nombre(consigne.palier) : null;
+    var vues = null, P = consigne ? nombre(consigne.palier) : null, montee = monteeDe(consigne);
+    var tenueAvant = function (Ch) { return montee !== null && Ch > montee.de + 1e-9 ? montee.de : null; };   // un 0 rep à la charge nouvelle : on revient à celle d'avant, en séance comme la fois d'après
     Object.defineProperty(r, 'descenteDe', { enumerable: false, value: function (Ch) {
       if (vues === null) vues = (seances || []).map(vueDeSeance);
-      return fabriqueDeDescente(vues, avant, equipement, salleDeclaree, P, corps)(Ch);
+      return tenueAvant(Ch) || fabriqueDeDescente(vues, avant, equipement, salleDeclaree, P, corps)(Ch);
     } });
     // « Une seule voix après un zéro » (19/11/2026) — `descenteDeLaSeance({ charge, visee, reussies })` : la descente de la réaction en séance (`descenteEnSeance`).
     Object.defineProperty(r, 'descenteDeLaSeance', { enumerable: false, value: function (c) {
       var Ch = nombre(c && c.charge);
       if (Ch === null || !(Ch > 0)) return null;
+      if (tenueAvant(Ch) !== null && !(c.reussies || []).some(function (q) { return nombre(q) >= Ch - 1e-9; })) return tenueAvant(Ch);
       if (vues === null) vues = (seances || []).map(vueDeSeance);
       var g = grilleDeDescente(vues, avant, equipement, salleDeclaree, P, Ch);
       return descenteEnSeance({ charge: Ch, visee: c.visee, reussies: c.reussies, voisine: g.voisine, plancher: g.plancher, corps: corps });
@@ -19078,6 +19099,7 @@
     var reg = rateReglage(c.reglage), obj = c.objectif || null;
     var reserve = nombre(c.reserve);
     var sortie = { niveau: 'serie', silence: false, role: role, faites: faites, visees: vise, reglage: reg };
+    if (revient && ecart <= 0) sortie.sansMarge = true;   // rien n'est manqué : c'est la marge qui manque
     if (ecart <= 0 && !revient) {
       if (c.apres === true) return Object.assign(sortie, { cas: 'R', fait: true });
       if (-ecart >= SEUIL_REACTION) return silence('N', 'depasse');
@@ -19351,7 +19373,7 @@
       return z0;
     }
     if (d.cas === 'K') return 'Noté. Cette série ne change rien' + DEUX_POINTS + chargeFois(d.charge.kg, d.visees, regle('rate.charge')) + '.';
-    var s = d.cas === 'M' ? 'Pile sur la cible, sans marge.' : rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
+    var s = d.cas === 'M' || (d.sansMarge === true && d.faites === d.visees) ? 'Pile sur la cible, sans marge.' : d.sansMarge === true ? rateReps(d.faites) + ' reps, sans marge.' : rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
     if (d.causes) return s + ' Qu’est-ce qui t’a arrêté\u00a0?';
     s += d.charge.action === 'baisse' ? (d.pourFinir === true ? ' On finit à ' : ' On passe à ') + enKg(d.charge.kg, regle('rate.charge')) : ' Même charge';
     if (d.cause === 'geste' && d.charge.action === 'baisse') s += ' pour garder le même geste';
@@ -19893,7 +19915,7 @@
     MODULE_CONSIGNE: MODULE_CONSIGNE,
     VERSION_CONSIGNE: VERSION_CONSIGNE,
     monteeDe: monteeDe,
-    ligneQuiEssaie: ligneQuiEssaie,
+    ligneQuiEssaie: ligneQuiEssaie, rateALaChargeDAvant: rateALaChargeDAvant,
     reportDeZone: reportDeZone,
     repsAuCranDuDessous: repsAuCranDuDessous,
     // §9.22 (53-2) — les programmes à cycles

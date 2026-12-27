@@ -50,8 +50,7 @@ describe('le débutant en Force monte d\'un cran par séance réussie', () => {
   });
   test('témoin — « 1 » en réserve : le test habituel, la ligne ne monte pas', () => {
     const c = consigne([S(60, 5, 'reste_1')], FORCE);
-    expect(M.ligneQuiEssaie(c)).not.toBeNull();
-    expect(c.ligne.charge).toBe(60);
+    expect(c.fondement.monte).toMatchObject({ de: 60, cause: 'haut' });   // 27/12/2026 : la même charge, à toutes les séries, avec le retour à 60 kg
   });
   test('témoin — réserve non notée : le test habituel', () => {
     const c = consigne([S(60, 5, null)], FORCE);
@@ -99,7 +98,7 @@ describe('le débutant en Force monte d\'un cran par séance réussie', () => {
   });
   test('témoin — débutant en Muscle : le test habituel, même avec « 2 »', () => {
     const c = consigne([S(60, 5, 'reste_2')], MUSCLE);
-    expect(c.ligne.charge).toBe(60);
+    expect(c.fondement.monte).toMatchObject({ de: 60, cause: 'haut' });
   });
   test('un échec à la charge montée : on répète la même charge (pas de recul)', () => {
     const rate = [[62.5, 4, 'reste_1'], [62.5, 3, 'reste_0'], [62.5, 3, 'reste_0']];

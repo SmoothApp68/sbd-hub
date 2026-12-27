@@ -4232,7 +4232,9 @@
       var s = series[l.iSerie] || {};
       var reps = nombre(s.reps), ch = nombre(s.charge_kg);
       var rang = travail.indexOf(l);
-      var role = (ch !== null && nombre(l.charge) !== null && Math.abs(ch - nombre(l.charge)) > 1e-9) ? 'autre_charge'
+      // Restée à la charge d'avant au lieu de la charge nouvelle, et sous la zone : c'est un raté à SA charge, pas une autre charge.
+      var resteAvant = l.type === 'travail' && M.rateALaChargeDAvant(k, ch, reps, zone.bas) && M.memeCharge(nombre(l.charge), montee.vers);
+      var role = !resteAvant && ch !== null && nombre(l.charge) !== null && Math.abs(ch - nombre(l.charge)) > 1e-9 ? 'autre_charge'
         : l.type === 'recul' ? 'recul'
         // 251 (D2 bis) — la grosse série d'un bloc se teste AVANT le test : portée en ligne de test (155 × 3 après 152,5 × 5) et ratée, elle recale les
         // reculs (cas G, « Ta grosse série dit ≈ X kg »), elle ne se tait plus (cas I, « pas encore »).
@@ -4241,7 +4243,7 @@
       // la précédente validée de l'exercice — au superset, c'est le tour. Pas de calcul local, pas de `repos_s` : une notion, une fonction.
       var precedente = n > 0 && faites[n - 1] ? series[faites[n - 1].iSerie] : null;
       var reposReel = precedente ? M.reposReel([precedente, s]) : null;
-      var ctx = Object.assign({}, cx, { niveau: 'serie', role: role, charge: ch, reps: reps, vise: nombre(l.vise), bas: zone.bas, haut: zone.haut,
+      var ctx = Object.assign({}, cx, { niveau: 'serie', role: role, charge: ch, reps: reps, vise: resteAvant ? montee.niveau : nombre(l.vise), bas: zone.bas, haut: zone.haut,
         // 251 (D2 bis) : la grosse série n'est jamais la dernière — ses reculs (hors couverture) suivent ; sans cela le cas J la taisait avant le G.
         rang: rang, derniere: rang === travail.length - 1 && role !== 'grosse',
         // Il ne reste que la ligne de test, qui garde sa charge (251, D2) : « On finit à 60 kg » et « Prendre 60 kg » ne changeraient aucune ligne.
@@ -10413,7 +10415,8 @@
             var vZ = lourdeZ ? nombre(lourdeZ.vise) : null;
             var plusLourde = restantesZ.some(function (l) { return nombre(l.charge) === null || nombre(l.charge) > D + 1e-9; });
             if (!plusLourde) erreurs.push('I158' + nom + 'Z1 sans ligne non validée plus lourde que ' + D + ' kg');
-            if (vZ !== null && vZ >= 1 && D > Cmin / M.unRMEpley(1, vZ) + 1e-6) {
+            var avantZ = M.monteeDe(x.consigne);   // raté à la charge nouvelle : on revient à celle d'avant, déjà tenue
+            if (vZ !== null && vZ >= 1 && !(avantZ !== null && D === avantZ.de) && D > Cmin / M.unRMEpley(1, vZ) + 1e-6) {
               var moinsLourdes = reussies.filter(function (v) { return v < Cmin - 1e-9; });
               var meilleure = moinsLourdes.length ? Math.max.apply(null, moinsLourdes) : null;
               if (meilleure === null || Math.abs(D - meilleure) > 1e-9) erreurs.push('I158' + nom + 'Z1 propose ' + D + ' kg × ' + vZ + ' : plus que ' + (Math.round(Cmin / M.unRMEpley(1, vZ) * 100) / 100) + ' kg (Epley inverse de ' + Cmin + ' kg) sans être une charge réussie du jour');

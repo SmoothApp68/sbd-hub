@@ -69,7 +69,7 @@ describe('« Les chutes » — le tableau de la règle, rejoué sur le moteur (c
     expect(gris(hors)).toMatch(/Une rep de plus : 81,3 kg × 13/);
     const haut = consigne(histoire(81.3, 12, [[12, 12, 12, 11]], 'volume'), 'volume', 'franc');
     expect(M.ligneQuiEssaie(haut.consigne)).not.toBeNull();
-    expect(haut.consigne.ligne.vise).toBe(12);
+    expect(haut.consigne.fondement.monte.de).toBe(81.3);   // 27/12/2026 : la charge nouvelle se fait à toutes les séries
   });
 
   test('D3 : 12, 12, 12, 9 au haut de zone, en Franc : tenue sans test ; en Normal : la progression garde 12, la même phrase', () => {
@@ -109,7 +109,8 @@ describe('« Les chutes » — la monotonie sur la grille (1 878 combinaisons)',
         reps.push(L);
         const k = consigne(histoire(100, c, [reps], zone), zone, rg).consigne;
         combinaisons++;
-        const v = k.ligne ? k.ligne.vise : null;
+        // 27/12/2026 : une charge nouvelle (au-dessus de 100 kg) vaut plus que n'importe quel nombre de reps à 100 kg.
+        const v = k.ligne ? k.ligne.vise + (k.ligne.charge > 100 ? 100 : 0) : null;
         vises.push(v);
         if (v !== null && reps.filter((x) => x >= c).length >= 3 && v < c) faute.trois.push([c, ns, rg, reps.join(',')]);
       }
@@ -133,8 +134,7 @@ describe('« Les chutes » — la tenue sans test ne se fait qu’une fois de su
     expect(une.consigne.haut).toBeNull();
     const deux = consigne(histoire(81.3, 12, [F9, F9], 'volume'), 'volume', 'franc');
     expect(M.ligneQuiEssaie(deux.consigne)).not.toBeNull();
-    expect(M.ligneQuiEssaie(deux.consigne)).not.toBeNull();
-    expect(deux.consigne.ligne.vise).toBe(12);
+    expect(deux.consigne.fondement.monte.de).toBe(81.3);
   });
   test('Franc : une séance pleine entre les deux ne change rien (la tenue reçue est celle de la veille de la dernière séance), le test revient sur la séance pleine', () => {
     const plein = consigne(histoire(81.3, 12, [F9, [12, 12, 12, 12]], 'volume'), 'volume', 'franc');
@@ -199,19 +199,19 @@ describe('« Les chutes » — #746 B : la cible baisse, la phrase le dit', () =
 // Lourd 3-5, une ligne 100 kg × 5 reçue, `6, 6, 6, 4` : la visée est 5 (le haut), jamais 6 ; la phrase se lit contre la ligne que l'écran a montrée.
 describe('D2 — le plancher des chutes est borné au haut de la zone', () => {
   const lourd = (reglage, faits, recu) => {
-    const g = [groupe('a', '04', 100, [4, 4, 4, 4]), groupe('b', '11', 100, recu || [5, 5, 5, 5])];
+    const g = [groupe('a', '04', 100, [4, 4, 4, 4]), groupe('b', '11', 100, recu || [4, 4, 4, 4])];   // 27/12/2026 : 4 partout, la ligne montrée est 100 kg × 5 (5 partout montrerait 102,5 kg)
     faits.forEach((f, i) => g.push(groupe('s' + i, String(15 + i * 3), f.charge || 100, f.reps || f)));
     return consigne(g, 'lourd', reglage);
   };
   ['normal', 'franc', 'prudent'].forEach((rg) => {
     test(`${rg} : 6, 6, 6, 4 après 100 kg × 5 → la visée est 5 (le haut du 3-5), la phrase garde la ligne que l’écran a montrée`, () => {
       const r = lourd(rg, [[6, 6, 6, 4]]);
-      expect(r.consigne.ligne.vise).toBe(5);
-      if (rg === 'normal') {   // 26/11/2026 : écart B, l'essai de dépassement est gardé en Normal ; la visée est bornée au haut
-        expect(M.ligneQuiEssaie(r.consigne)).not.toBeNull();
-        expect(gris(r)).toMatch(/On teste le cran au-dessus/);
+      if (rg === 'normal') {   // 26/11/2026 : écart B, l'essai de dépassement est gardé en Normal ; 27/12/2026 : il se fait à toutes les séries
+        expect(r.consigne.fondement.monte).toMatchObject({ de: 100 });
+        expect(r.consigne.ligne).toMatchObject({ charge: 102.5, vise: 3 });
         return;
       }
+      expect(r.consigne.ligne.vise).toBe(5);
       expect(r.consigne.fondement.cibleAvant).toBe(5);
       expect(gris(r)).toMatch(/Dernière série à 4 : tu restes à 100 kg × 5\.$/);
       expect(gris(r)).not.toMatch(/× 6\./);
@@ -219,11 +219,11 @@ describe('D2 — le plancher des chutes est borné au haut de la zone', () => {
     test(`${rg} : 6, 6, 6, 4 sans ligne montrée à cette charge (la séance d’avant était à 105 kg) → « Dernière série à 4 : ta cible passe à 100 kg × 5. »`, () => {
       const g = [groupe('a', '04', 100, [4, 4, 4, 4]), groupe('b', '11', 100, [5, 5, 5, 5]), groupe('c', '14', 105, [3, 3, 3]), groupe('d', '17', 100, [6, 6, 6, 4])];
       const r = consigne(g, 'lourd', rg);
-      expect(r.consigne.ligne.vise).toBe(5);
       if (rg === 'normal') {   // écart B : l'essai est gardé en Normal
         expect(M.ligneQuiEssaie(r.consigne)).not.toBeNull();
         return;
       }
+      expect(r.consigne.ligne.vise).toBe(5);
       expect(r.consigne.fondement.cibleAvant).toBeUndefined();
       expect(gris(r)).toMatch(/Dernière série à 4 : ta cible passe à 100 kg × 5\.$/);
     });
@@ -383,10 +383,10 @@ describe('I272 — le plancher et la phrase sont vérifiés sur chaque plan', ()
     expect(erreurs(p).join('\n')).toMatch(/dit « tu restes à » alors que la ligne \(8\) est sous la cible d’avant \(9\)/);
   });
   test('D2 : un plan réel `6, 6, 6, 4` en Lourd 3-5 : aucune erreur I272 ; ⚠️ DISCRIMINANT — une visée au-dessus du haut de la zone (6) est attrapée, et « ta cible, » devant la ligne montrée égale', () => {
-    const g = [groupe('a', '04', 100, [4, 4, 4, 4]), groupe('b', '11', 100, [5, 5, 5, 5]), groupe('c', '15', 100, [6, 6, 6, 4])];
+    const g = [groupe('a', '04', 100, [4, 4, 4, 4]), groupe('b', '11', 100, [4, 4, 4, 4]), groupe('c', '15', 100, [6, 6, 6, 4])];
     const entrees = { precedents: { x: { seance: g[2].seance, series: g[2].series } } };
     const pN = planDe(consigne(g, 'lourd', 'normal'));   // Normal : essai gardé (écart B), aucune erreur
-    expect(pN.exercices[0].consigne.ligne.vise).toBe(5);
+    expect(pN.exercices[0].consigne.ligne).toMatchObject({ charge: 102.5, vise: 3 });
     expect(erreurs(pN, entrees)).toEqual([]);
     const p = planDe(consigne(g, 'lourd', 'franc'));
     expect(p.exercices[0].consigne.ligne.vise).toBe(5);
@@ -477,7 +477,7 @@ describe('Écart B — « essai monotone » : une rep de plus ne retire jamais l
   const brute = (z, rg, cib, reps) => M.consigneDExercice(
     [groupe('a', '04', 100, reps.map(() => cib)), groupe('b', '11', 100, reps.map(() => cib)), groupe('c', '18', 100, reps)], undefined, AVANT,
     { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: rg, correction: z }).consigne;
-  const essai = (k) => !!(k && k.haut && k.haut.charge > 100);
+  const essai = (k) => { const e = k && M.ligneQuiEssaie(k); return !!(e && e.charge > 100); };
 
   test('Normal, Lourd, cible 4 : 5, 5, 4 donne l’essai ; 6, 5, 4 le donne aussi (la ligne vise 5, la phrase dit le fait)', () => {
     expect(essai(brute('lourd', 'normal', 4, [5, 5, 4]))).toBe(true);

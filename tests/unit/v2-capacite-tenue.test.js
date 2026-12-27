@@ -58,7 +58,7 @@ describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () 
   test('squat Lourd, visée 5 réserve 2 : 100 × 7 sans marge → test 102,5 ; 100 × 6 → garde', () => {
     expect(garde(consigne('squat', 100, 4, [[100, 5, 6, 'reste_0']]))).toBe(true);
     const k = consigne('squat', 100, 4, [[100, 5, 7, 'reste_0']]);
-    expect(etat(k)).toBe('test_propose 100×5 test 102.5×3');
+    expect(etat(k)).toBe('progression 102.5×3');
     expect(garde(k)).toBe(false);
     // Réserve unique : Lourd = 2 pour tous, le plancher de barre (1) n'y change rien : pas de marque `barre`.
     expect(k.fondement.capacite).toEqual({ charge: 100, reps: 7, reserve: 0, vise: 5, visee: 2 });
@@ -79,7 +79,7 @@ describe('I252 — les cas de TT-CAPACITE-BARRES (Franc, la fois suivante)', () 
     const k6 = consigne('souleve', 180, 4, [[180, 5, 6, 'reste_0']]);
     expect(garde(k6)).toBe(true);
     const k7 = consigne('souleve', 180, 4, [[180, 5, 7, 'reste_0']]);
-    expect(etat(k7)).toBe('test_propose 180×5 test 182.5×3');
+    expect(etat(k7)).toBe('progression 182.5×3');
     expect(k7.fondement.capacite).toMatchObject({ reps: 7, reserve: 0, vise: 5, visee: 2 });
   });
   test('couché Hypertrophie, visée 12 garde 1 : 80 × 13 sans marge → test 82,5 ; 80 × 12 sans marge → garde', () => {
@@ -133,18 +133,18 @@ describe('I252 — exclusions : la garde reste', () => {
 describe('I252 — la sortie 169 reste monotone (CONTRA-726 B1)', () => {
   test('squat Franc 100 × 6 sans marge, puis 100 × 5 sans marge (le test n’a pas été pris) → test 102,5, comme 5 puis 5', () => {
     const k = consigne('squat', 100, 4, [[100, 5, 6, 'reste_0'], [100, 5, 5, 'reste_0']]);
-    expect(etat(k)).toBe('test_propose 100×5 test 102.5×3');
+    expect(etat(k)).toBe('progression 102.5×3');
     expect(k.fondement.effortVise).toMatchObject({ effet: 'test', sortie: true, deja: true });
     const t = consigne('squat', 100, 4, [[100, 5, 5, 'reste_0'], [100, 5, 5, 'reste_0']]);
-    expect(etat(t)).toBe('test_propose 100×5 test 102.5×3');
+    expect(etat(t)).toBe('progression 102.5×3');
   });
 });
 
 describe('I252 — deux séances (témoin) : le test vérifie lui-même la preuve', () => {
-  test('squat 100 × 6 sans marge, puis le test 102,5 × 4 sans marge : « Dans ta zone : il tient » (4 reps en Lourd, 3 à 5), le test reste sur la dernière série', () => {
+  test('squat 100 × 6 sans marge, puis le test 102,5 × 4 sans marge : assez pour la zone (4 reps en Lourd, 3 à 5), 102,5 kg passe à toutes les séries', () => {
     const k = consigne('squat', 100, 4, [[100, 5, 6, 'reste_0'], [100, 5, 4, 'reste_0', 102.5]]);
-    expect(etat(k)).toBe('garde 100×5 test 102.5×4');
-    expect(sp(M.pourquoiConsigne(k, 'franc').etat)).toMatch(/Dans ta zone : il tient/);
+    expect(etat(k)).toBe('progression 102.5×4');
+    expect(sp(M.pourquoiConsigne(k, 'franc').etat)).toMatch(/^Tu as fait 102,5 kg × 4 : assez pour ta zone, on passe à 102,5 kg × 4, à toutes tes séries\./);
   });
 });
 

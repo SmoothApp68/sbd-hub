@@ -36,12 +36,12 @@ describe('un essai raté en Force', () => {
   });
   test('une rep en réserve à la dernière série : l’essai revient', () => {
     const r = consigne(suite('reste_1', 1));
-    expect([r.consigne.etat, r.consigne.haut.charge]).toEqual(['retest', 102.5]);
+    expect([r.consigne.fondement.monte.cause, M.ligneQuiEssaie(r.consigne).charge]).toEqual(['retest', 102.5]);
     expect(JSON.stringify(r)).toContain('Tu avais de la marge');
   });
   test('sans effort noté : après deux séances réussies en entier, pas une', () => {
     expect(consigne(suite(null, 1)).consigne.haut).toBeNull();
-    expect(consigne(suite(null, 2)).consigne.haut.charge).toBe(102.5);
+    expect(M.ligneQuiEssaie(consigne(suite(null, 2)).consigne).charge).toBe(102.5);
   });
   test('à fond à chaque fois : pas d’essai, et la phrase ne promet que la marge', () => {
     const r = consigne(suite('reste_0', 5));
@@ -51,7 +51,7 @@ describe('un essai raté en Force', () => {
   test('au second essai raté, il faut deux reps de réserve', () => {
     const deux = suite('reste_1', 1).concat([seance(4, [[100, 5], [100, 5, 'reste_1'], [102.5, 2, 'reste_0']])]);
     expect(consigne(deux.concat([seance(5, pleine('reste_1'))])).consigne.haut).toBeNull();
-    expect(consigne(deux.concat([seance(5, pleine('reste_2'))])).consigne.haut.charge).toBe(102.5);
+    expect(M.ligneQuiEssaie(consigne(deux.concat([seance(5, pleine('reste_2'))])).consigne).charge).toBe(102.5);
   });
   test('au but Muscle, les reps montent d’abord, comme avant', () => {
     const k = consigne(suite('reste_1', 1), 'muscle').consigne;

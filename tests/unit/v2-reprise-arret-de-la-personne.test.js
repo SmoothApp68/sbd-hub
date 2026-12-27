@@ -110,7 +110,7 @@ describe('la dose se lit sur l’arrêt de la personne, pas sur le calendrier de
       h = h.concat([groupe('n' + i, jour, faite(r.consigne))]);
       jour = plusJours(jour, 7);
     }
-    expect(vus).toEqual([['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100], ['test_propose', 100, 8, 100]]);
+    expect(vus).toEqual([['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100], ['progression', 102.5, 6, 100]]);
   });
 });
 

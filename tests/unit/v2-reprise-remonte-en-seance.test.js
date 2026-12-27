@@ -115,6 +115,6 @@ describe('la séance d’après', () => {
   });
   test('montée jusqu’à la charge d’avant : l’épisode est fini, la progression ordinaire reprend', () => {
     const k = calcul(CINQ.concat([groupe('n0', RETOUR, [[90, 8, 'reste_3_plus'], [100, 8, null], [100, 8, null]])]), '2026-12-04').consigne;
-    expect([k.palier, k.fondement.retrouve, k.ligne.charge]).toEqual([100, undefined, 100]);
+    expect([k.palier, k.fondement.retrouve, k.fondement.monte.de]).toEqual([100, undefined, 100]);   // 27/12/2026 : la charge nouvelle, à toutes les séries
   });
 });

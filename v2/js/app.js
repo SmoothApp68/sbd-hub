@@ -557,7 +557,8 @@
   // argument plutôt que lu par fermeture.
   function corpus() {
     return { seances: local.seances, series: local.series, exercices: local.exercices,
-             seriesDe: seriesDe, catalogue: catalogueIndexe, journal: local.records, pesees: local.pesees, mensurations: local.mensurations };
+             seriesDe: seriesDe, catalogue: catalogueIndexe, journal: local.records, pesees: local.pesees, mensurations: local.mensurations,
+             objectifs: local.objectifsDispo === true ? local.objectifs : null };
   }
 
   // ── §9.1.1 — LES CORRECTIONS DE ZONE ─────────────────────────────────────
@@ -10021,7 +10022,7 @@
 
   function rendreRecap() {
     if (!recap) return;
-    var r = faits.recapDeLaSeance(corpus(), recap.seance);
+    var r = faits.recapDeLaSeance(corpus(), recap.seance, { bravo: !coachSeTaitIci() });
     montrer('recap');
     Rendu.rendreRecap($('recap-corps'), {
       recap: r,
@@ -19649,10 +19650,10 @@
     if (!seance) return null;
     try {
       var c = corpus();
-      var cle = signatureDesSeries() + '|' + faits.cleDuJeu(c) + '|' + (local.predictions || []).length + '|' + (local.parisLegers || []).length + '|' + (seance.note || '');
+      var cle = signatureDesSeries() + '|' + faits.cleDuJeu(c) + '|' + (local.predictions || []).length + '|' + (local.parisLegers || []).length + '|' + (seance.note || '') + '|' + coachSeTaitIci() + '|' + (c.objectifs || []).map(function (o) { return [o.exercise_slug, o.charge_kg, o.reps, o.pose_le].join(' '); }).join();
       if (memoRecapFin.cle === cle) return memoRecapFin.recap;
       var apercu = Object.assign({}, seance, { fin: new Date().toISOString() });
-      var r = faits.recapDeLaSeance(c, apercu);
+      var r = faits.recapDeLaSeance(c, apercu, { bravo: !coachSeTaitIci() });
       memoRecapFin = { cle: cle, recap: r };
       return r;
     } catch (e) {

@@ -44,7 +44,7 @@
   'use strict';
 
   function creer() {
-    var Modele = racine.THModele, Semaine = racine.THSemaine, Bilan = racine.THBilan, Seance = racine.THSeance;
+    var Modele = racine.THModele, Semaine = racine.THSemaine, Bilan = racine.THBilan, Seance = racine.THSeance, Objectif = racine.THObjectif;
     var Periode = racine.THPeriode, Moteur = racine.THMoteur;
 
     // D4 (02/12/2026) — LA CLÉ DU CORPUS : la RÉFÉRENCE de `c.seances` et de `c.series` (un numéro par tableau,
@@ -1122,6 +1122,7 @@
           var complet = index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug;
           var ligne = { nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s, exo.exercise_slug), types: Modele.nomsDesTypes(lu.types) };
           if (avecPhrase) ligne.phrase = Modele.avecNoms(Modele.nomsDuZero(exo.exercise_slug), function () { return Modele.phraseDeRecord(r, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c), lu.types); });
+          if (options && options.bravo && options.bravo.cle === i + ':' + j) ligne.bravo = options.bravo.texte;
           // social 2 — « Partager en image » : la série médaillée et ses records bruts (l'écart, la courbe), jamais recalculés ailleurs.
           if (avecDetail) { ligne.slug = exo.exercise_slug; ligne.serie = s; ligne.records = r; ligne.typesBattus = lu.types; }
           out.push(ligne);
@@ -1131,7 +1132,7 @@
     }
     // CE QUI EST DIT SANS MÉDAILLE (`recordsBattus(...).mieux`) : une phrase par exercice, au récap seulement ; ni comptés, ni
     // journalisés, ni partagés.
-    function mieuxDuJour(c, seance) {
+    function mieuxDuJour(c, seance, bravo) {
       if (!seance) return [];
       var v = seanceDesRecords(seance), index = c.catalogue(), out = [];
       seance.exercices.forEach(function (exo, i) {
@@ -1140,10 +1141,32 @@
           if (!m.length) return;
           var complet = index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug;
           var phrase = Modele.avecNoms(Modele.nomsDuZero(exo.exercise_slug), function () { return Modele.phraseDeRecord(m, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c)); });
-          out.push({ nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s, exo.exercise_slug), phrase: phrase });
+          var ligne = { nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s, exo.exercise_slug), phrase: phrase };
+          if (bravo && bravo.cle === i + ':' + j) ligne.bravo = bravo.texte;
+          out.push(ligne);
         });
       });
       return out;
+    }
+    // LE « BRAVO » DU RÉCAP (`.claude/rules/bravo.md`) : `{ cle: 'exercice:série', texte }`, ou `null`. Une fois par séance au plus, l'objectif d'abord. Relu à chaque affichage : une
+    // série corrigée ou annulée l'emporte avec elle. Jamais dans le partage, le groupe, le film ni les bilans : ils ne lisent pas ce champ.
+    function bravoDeLaSeance(c, seance) {
+      var v = seanceDesRecords(seance), index = c.catalogue(), cles = Object.keys(v.positions), trouve = null;
+      (c.objectifs || []).forEach(function (o) {
+        var slug = o && o.exercise_slug;
+        var a = trouve || !slug ? null : Objectif.atteinte([{ id: seance.id, debut: seance.debut, series: v.series.filter(function (s) { return s.exercise_slug === slug; }) }], o);
+        if (!a || !a.serie.validee_a || Objectif.atteinte(historiqueDesRecords(c, seance, slug).filter(function (h) { return h.debut < seance.debut; }), o)) return;
+        var k = v.series.indexOf(a.serie);
+        trouve = { cle: cles.filter(function (p) { return v.positions[p] === k; })[0], texte: Modele.bravo('Ton objectif est atteint.') };
+      });
+      if (trouve) return trouve;
+      seance.exercices.forEach(function (exo, i) {
+        (exo.series || []).forEach(function (s, j) {
+          if (trouve || !s.validee_a || s.elastique || !recordsDeLaSerie(c, seance, i, j, v).records.some(function (r) { return r.type === 'marche'; })) return;
+          if (Modele.premiereFoisQuiCompte(index, exo.exercise_slug, toutesLesSeancesPourMarche(c), seance.debut)) trouve = { cle: i + ':' + j, texte: Modele.bravo() };
+        });
+      });
+      return trouve;
     }
 
     // L'ANCIEN RECORD D'UN EXERCICE (la fiche) : la dernière fois que la charge la plus lourde a été battue — celle d'avant (`ancien`), celle qui
@@ -1287,7 +1310,7 @@
       return sortie;
     }
 
-    function recapDeLaSeance(c, seance) {
+    function recapDeLaSeance(c, seance, options) {
       if (!seance) return null;
       var exercices = c.exercices || [];
       var faites = Seance.toutesLesSeries(seance).filter(function (p) { return Seance.partEnBase(p.serie); })
@@ -1307,6 +1330,14 @@
       var nomDe = function (slug) {
         return Modele.nomParle(index[slug] ? index[slug].nom : slug);
       };
+      // « Bravo » : sur la ligne de sa série, avec les records ou « Aussi aujourd'hui » ; `options.bravo` : les deux écrans où le coach parle (jamais le partage).
+      var bravo = options && options.bravo ? bravoDeLaSeance(c, seance) : null;
+      var records = recordsDuJour(c, seance, { avecPhrase: true, bravo: bravo }), dit = records.some(function (x) { return x.bravo; });
+      var mieux = mieuxDuJour(c, seance, dit ? null : bravo);
+      if (bravo && !dit && !mieux.some(function (x) { return x.bravo; })) {
+        var place = bravo.cle.split(':'), exoB = seance.exercices[place[0]];
+        mieux.push({ nom: nomDe(exoB.exercise_slug), mesure: Modele.formatMesure(exoB.series[place[1]], exoB.exercise_slug), phrase: [], bravo: bravo.texte });
+      }
       return {
         id: seance.id,
         // La première séance du compte : aucune autre séance n'existe (un import compte). Un fait, lu par la phrase des premiers gains.
@@ -1332,8 +1363,8 @@
         cardio: ordre.filter(function (slug) {
           return exosFaits.indexOf(slug) < 0 && parSlug[slug].some(function (x) { return Modele.compteAuVolume(x); });
         }).map(function (slug) { return { slug: slug, nom: nomDe(slug), fait: faitDeLExercice(parSlug[slug]) }; }),
-        records: recordsDuJour(c, seance, { avecPhrase: true }),
-        mieux: mieuxDuJour(c, seance),
+        records: records,
+        mieux: mieux,
         // 211 — la toute première séance : « Point de départ » (et pas de bloc des paris, qui n'a pas de matière).
         pointDeDepart: estLaPremiereSeance(c, seance) ? Bilan.PHRASE_POINT_DE_DEPART : null,
         note: seance.note || null

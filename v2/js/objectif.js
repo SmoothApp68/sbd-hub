@@ -410,6 +410,9 @@
     return d === null || d <= 0 || !(d < Number(o.charge_kg) - EPS) ? '' : ' Tu partais de ' + Modele().chargeFois(d, Number(o.reps)) + '.';
   }
 
+  // « Bravo » (`.claude/rules/bravo.md`) : le jour même seulement, la carte reste affichée des semaines ; jamais sur une série importée (sans validation), ni en « Juste un carnet ».
+  function feliciter(a, e) { return !e.carnet && !!a.serie.validee_a && joursEntre(a.debut, e.maintenant) === 0; }
+
   var PAS_ENCORE = 'Pas encore de date.';
   // 266 (07/11/2026, MOTEUR §9.25) — l'objectif sans date reste suivi : « je te dis dès que ça passe sous les 6 mois » (réglage d'Aurélien).
   // « 6 mois » est une DURÉE de 183 jours, nommée une fois dans `THPeriode.JOURS_DE` (lue tardivement : `jourPourParier()`).
@@ -438,7 +441,10 @@
     else jauge = (maintenant.charge - depart) / (charge - depart);
     jauge = Math.max(0, Math.min(1, jauge));
     var ligne = null, pari = null, rythme = null, veille = null, parier = null;
-    if (a) ligne = ligneAtteint(a.debut, e.maintenant) + phraseDuDepart(o);
+    if (a) {
+      ligne = ligneAtteint(a.debut, e.maintenant) + phraseDuDepart(o);
+      if (feliciter(a, e)) ligne = M.bravo(ligne);
+    }
     else if (!e.carnet) {
       if (o.projection === 'date' && o.echeance) { ligne = ligneDeDate(o, e.maintenant);
         pari = echeancePassee(o, e.maintenant) ? null : lignePose(o, e.maintenant);

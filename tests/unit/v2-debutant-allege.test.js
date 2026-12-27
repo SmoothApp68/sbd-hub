@@ -77,18 +77,18 @@ describe('à l’écran', () => {
   test('les autres exercices sur une ligne, l’ouvert sans « + Série » ni « + Chauffe » (dans son « ⋯ »)', () => {
     const touches = [];
     const c = dessiner(seance({ a: '111', b: '00', c: '100' }), { exoOuvert: 1, surOuvrirExo: (i) => touches.push(i), resumeDuJour: (i) => RESUMES[i] });
-    expect(Array.from(c.querySelectorAll('.exo-ligne')).map((b) => sp(b.textContent))).toEqual(['Exo A✓ 3 séries', 'Exo C1 sur 3']);
+    expect(Array.from(c.querySelectorAll('.exo-replie')).map((b) => sp(b.textContent))).toEqual(['Exo A✓ 3 séries', 'Exo C1 sur 3']);
     expect(c.querySelectorAll('.legende-exo')).toHaveLength(1);
     expect(sp(c.textContent)).not.toMatch(/\+ Série|\+ Chauffe|Replier/);
-    c.querySelectorAll('.exo-ligne')[1].click();
+    c.querySelectorAll('.exo-replie')[1].click();
     expect(touches).toEqual([2]);
   });
   test('pas commencé : ce qu’il y a à faire ; « Tout afficher » garde les exercices ouverts et leurs boutons', () => {
     const series = [10, 10, 10].map((reps) => ({ type_serie: 'travail', reps })), se = seance({ a: '0', b: '000' });
     const c = dessiner(se, { exoOuvert: 0, surOuvrirExo() {}, resumeDuJour: () => ({ fini: false, faites: 0, total: 3, series, charge: '20 kg' }) });
-    expect(sp(c.querySelector('.exo-ligne').textContent)).toBe('Exo B3 × 10 · 20 kg');
+    expect(sp(c.querySelector('.exo-replie').textContent)).toBe('Exo B3 × 10 · 20 kg');
     const tout = dessiner(se, {});
-    expect(tout.querySelectorAll('.exo-ligne')).toHaveLength(0);
+    expect(tout.querySelectorAll('.exo-replie')).toHaveLength(0);
     expect(tout.querySelectorAll('.legende-exo')).toHaveLength(2);
     expect(sp(tout.textContent)).toMatch(/\+ Série/);
   });

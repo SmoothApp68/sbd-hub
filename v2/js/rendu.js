@@ -4116,12 +4116,12 @@
     var n = el('div', 'prog-bloc' + (bloc.superset ? ' superset' : ''));
     if (bloc.superset) n.appendChild(el('div', 'prog-superset', titreDuSuperset(bloc)));
     bloc.exercices.forEach(function (x) {
-      var r = vue.resumeDuJour(x._iExo), b = el('button', 'prog-exo exo-ligne' + (r.fini ? ' fini' : ''));
+      var r = vue.resumeDuJour(x._iExo), b = el('button', 'prog-exo exo-replie' + (r.fini ? ' fini' : ''));
       b.type = 'button';
       b.setAttribute('data-iexo', String(x._iExo));
       b.setAttribute('aria-expanded', 'false');
       b.appendChild(el('span', 'prog-nom', x.nom));
-      b.appendChild(el('span', 'exo-ligne-fait num', r.fini ? '\u2713\u00a0' + r.total + '\u00a0s\u00e9rie' + (r.total > 1 ? 's' : '')
+      b.appendChild(el('span', 'exo-replie-fait num', r.fini ? '\u2713\u00a0' + r.total + '\u00a0s\u00e9rie' + (r.total > 1 ? 's' : '')
         : r.faites ? r.faites + '\u00a0sur\u00a0' + r.total
         : [resumeStructure(r.series, null), r.charge].filter(Boolean).join(' \u00b7 ')));
       b.addEventListener('click', function () { vue.surOuvrirExo(x._iExo); });
@@ -4864,7 +4864,8 @@
       var lib = constat ? null : (!vue.programme && vue.libelles ? vue.libelles(x.slug, x._iExo) : null);
       if (lib) {
         // 27/12/2026 — en mots simples, l'effort du jour se dit en phrase, après ce que le coach change (« Une rep de plus : 10 kg × 11. À la fin, tu pourrais encore en faire 2. »).
-        var gris = [lib.gris, typeof vue.effortEnMots === 'function' ? vue.effortEnMots(x.slug, x._iExo) : null].filter(Boolean).join(' ');
+        var effort = typeof vue.effortEnMots === 'function' ? vue.effortEnMots(x.slug, x._iExo) : null, dite = lib.gris || effort;
+        var avecLEffort = function (n) { if (lib.gris && effort) n.appendChild(doc.createTextNode(' ' + effort)); return n; };
         // §3.10 — TOUCHER LA CONSIGNE OUVRE LE CALCUL. Les lignes jaunes comme
         // la phrase grise, et le silence compris : « pourquoi rien ? » est la
         // question qu'on se pose le plus. Chaque ligne porte le geste plutôt
@@ -4933,10 +4934,11 @@
           entree.replaceChild(rangHeros, heros);
           rangHeros.appendChild(heros);
           rangHeros.appendChild(lp);
-          if (gris) entree.appendChild(el('div', 'consigne-dit', gris));
+          if (dite) entree.appendChild(avecLEffort(el('div', 'consigne-dit', dite)));
         }
-        if (surLeChiffre) { /* déjà posé sur la ligne du chiffre */ } else if (gris) {
-          var ligneGris = el('div', 'consigne-dit', gris);
+        if (surLeChiffre) { /* déjà posé sur la ligne du chiffre */ } else if (lib.gris) {
+          var ligneGris = el('div', 'consigne-dit', lib.gris);
+          avecLEffort(ligneGris);
           if (lp) { var rangGris = el('div', 'ligne-gris'); rangGris.appendChild(ligneGris); rangGris.appendChild(lp); entree.appendChild(rangGris); }
           else entree.appendChild(ligneGris);
         } else if (lp && derniereJaune && derniereJaune.classList.contains('consigne-grande')) {
@@ -4945,6 +4947,7 @@
           rangTitre.appendChild(derniereJaune);
           rangTitre.appendChild(lp);
         } else if (lp) { var dLien = el('div', 'pourquoi-ligne'); dLien.appendChild(lp); entree.appendChild(dLien); }
+        if (!surLeChiffre && !lib.gris && effort) entree.appendChild(el('div', 'consigne-dit', effort));
         poserEncadre();
         // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : une réponse facultative, ou « Je ne sais pas ».
         var hab = !vue.programme && typeof vue.habituelle === 'function' ? vue.habituelle(x._iExo) : null;

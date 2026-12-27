@@ -2,8 +2,8 @@
  {
   "nom": "cd4-rouvre-pour-tous-les-profils",
   "fichier": "v2/js/moteur.js",
-  "ancien": "if (!o || o.debutant !== true || o.mesure !== 'charge_reps'",
-  "nouveau": "if (!o || o.mesure !== 'charge_reps'",
+  "ancien": "if (o.debutant !== true && !vues[vues.length - 1].tropLegere) return null;",
+  "nouveau": "",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-charge-trouvee.test.js"]
  },

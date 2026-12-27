@@ -118,8 +118,9 @@ describe('le cardio qu\'on fait déjà à côté', () => {
 
 describe('laissé de côté', () => {
   const E = require('../../v2/js/equilibres.js') && global.THEquilibres, P = global.THProfil;
-  const laisse = (rep, jours) => bac({ Equilibres: E, Profil: P, profil: { rythme_progression: 'normal' }, reponsesDesCartes: () => (rep ? { cardio_facultatif: rep } : {}), Moteur: { jourCivil: () => jours }, Date, CARDIO_FACULTATIF: 'cardio_facultatif' },
-    ['cardioLaisse']).cardioLaisse();
+  const laisse = (rep, jour, construit) => bac({ Equilibres: E, Profil: P, profil: { rythme_progression: 'normal', objectif: 'forme', materiel: 'salle', programme_construit_le: construit }, Date, Object,
+    reponsesDesCartes: () => (rep ? { cardio_facultatif: rep } : {}), Moteur: { jourCivil: (d) => (construit && d.getTime() === new Date(construit).getTime() ? construit : jour) }, CARDIO_FACULTATIF: 'cardio_facultatif' },
+    ['contexteDesReponses', 'cardioLaisse']).cardioLaisse();
   test('⚠️ « Pas maintenant » fait taire le vélo le temps du silence des cartes, puis il revient', () => {
     const non = E.reponse({}, 'cardio_facultatif', 'non', '2026-12-27');
     expect(laisse(null, '2026-12-27')).toBe(false);
@@ -127,6 +128,14 @@ describe('laissé de côté', () => {
     expect(laisse(non, '2027-02-14')).toBe(true);
     expect(laisse(non, '2027-02-21')).toBe(false);
     expect(laisse(E.reponse({ cardio_facultatif: non }, 'cardio_facultatif', 'non', '2027-02-21'), '2027-05-01')).toBe(true);   // deux refus de suite : le double
+  });
+  // « Ce que le coach a retenu » : quatre refus de suite arrêtent une carte, le vélo comme les autres, et la page du Profil le dit.
+  test('⚠️ quatre « Pas maintenant » de suite : plus proposé, jusqu’à un programme refait', () => {
+    const pour = E.contexteDesRefus('forme', 'salle');
+    const refus = (n) => { let r = null; for (let i = 0; i < n; i++) r = E.reponse(r ? { cardio_facultatif: r } : {}, 'cardio_facultatif', 'non', '2026-12-27', { profilDesRefus: pour }); return r; };
+    expect(laisse(refus(3), '2028-01-01')).toBe(false);
+    expect(laisse(refus(4), '2028-01-01')).toBe(true);
+    expect(laisse(refus(4), '2028-01-01', '2027-06-01')).toBe(false);
   });
 });
 

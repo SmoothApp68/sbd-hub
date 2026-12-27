@@ -1092,7 +1092,7 @@
     if (haut.childNodes.length) cible.appendChild(haut);
     rendreRecordsExo(cible, vue);
     // ⚠️ L'AFFICHAGE LIT LA MESURE, PAS LE CODE D'ERREUR DU MOTEUR.
-    var sansPalier = phraseSansPalier(vue.mesure);
+    var sansPalier = vue.suivieEnTenue === true ? null : phraseSansPalier(vue.mesure);   // le gainage et ses versions : le coach les suit (`THTenues`)
     if (sansPalier) cible.appendChild(el('p', 'exo-note', sansPalier));
     var bas = el('div', 'carte-lignes');
     if (t && t.travail) bas.appendChild(rapporteAuPoids(t));
@@ -1225,6 +1225,13 @@
       etapes.appendChild(li);
     });
     if (n) cible.appendChild(etapes);
+    // 26/12/2026 — « Trop dur ? », « Bien fait ? » : sous les étapes, jamais dans la liste numérotée.
+    (n && c.aides || []).forEach(function (a) {
+      var p = el('p', 'etape-aide');
+      p.appendChild(el('b', null, a.titre + ' '));
+      p.appendChild(el('span', null, a.texte));
+      cible.appendChild(p);
+    });
     // X07 — UNE consigne de geste (la barre, le sol), sous les étapes, avec sa source dite en clair. Les mots arrivent faits.
     if (n && c.geste && c.geste.texte) {
       var g = el('div', 'etape-geste');
@@ -4759,7 +4766,7 @@
       // 204 — sauf « CHARGE × REPS » en séance : le grand chiffre « 100 kg × 7 » et l'en-tête KG · REPS se lisent seuls. Quand
       // l'en-tête se tait (mesures mélangées dans un superset), le libellé reste : il est alors la seule orientation.
       // Lot 4 (n° 5) — et « REPS SEULES » : la tête dit déjà « Poids du corps × 9 » et l'en-tête « REPS ».
-      if (g.libelle && ((g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits))) {
+      if (g.libelle && ((g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits)) && !(!vue.programme && vue.tenueDite && vue.tenueDite(x.slug, x._iExo))) {
         var siTuVeux = !vue.programme && typeof vue.motsDuCardio === 'function' ? vue.motsDuCardio(x._iExo) : null;
         entree.appendChild(el('div', 'type-mesure' + (siTuVeux ? ' facultatif' : ''), siTuVeux || g.libelle));
       }
@@ -5254,6 +5261,21 @@
       });
       n.appendChild(rang);
     }
+    // La réponse donnée : « Voir le geste » quand c'est lui qui lâche, et « Changer ma réponse » tant que rien n'est pris.
+    var liens = [], voir = rt.cause === 'geste' && typeof vue.surVoirLeGeste === 'function' ? vue.surVoirLeGeste(iExo) : null;
+    if (voir) liens.push(['geste', 'Voir le geste', voir]);
+    if (rt.changer) liens.push(['changer', rt.changer, function () { vue.surRate(iExo, iSerie, 'changer'); }]);
+    if (liens.length) {
+      var suite = el('div', 'rate-liens');
+      liens.forEach(function (l) {
+        var li = el('button', 'rate-lien', l[1]);
+        li.type = 'button';
+        li.setAttribute('data-cle', l[0]);
+        li.addEventListener('click', l[2]);
+        suite.appendChild(li);
+      });
+      n.appendChild(suite);
+    }
     return n;
   }
   // 251 (D2) — LA PORTE DU CRAN, sous la série : la phrase du plan, un geste d'un toucher (« Tenter 110 kg quand même », puis « Annuler »), sur sa propre
@@ -5599,6 +5621,7 @@
       raison.appendChild(el('summary', null, p.resume));
       raison.appendChild(el('div', 'pc-detail', p.detail));
     } else if (p.detail) n.appendChild(el('div', 'pc-detail', p.detail));
+    if (p.apres) n.appendChild(p.apres);
     var gestes = el('div', 'pc-gestes');
     // 23/12/2026 — la reco du coach sur la carte (`THReco`) : sa note, dite comme partout.
     if (p.reco) n.appendChild(noteDeReco(p.reco));
@@ -5765,9 +5788,36 @@
   // MOTEUR §9.17 bis (127) — la carte « marche suivante » : LE RENDU DE LA CARTE DU LEST (même composant, mêmes
   // classes, même place) ; `proposition-marche` ne fait que la nommer. Le titre, le détail et les deux libellés
   // viennent du plan.
+  // 26/12/2026 — la version plus dure se montre : son image, le repère qui change, et la fiche au toucher.
+  function voirLaMarche(carte, vue) {
+    var b = el('button', 'marche-voir'), image = vue.imageDeLaMarche(carte.cible);
+    b.type = 'button';
+    if (image) {
+      var cadre = el('span', 'marche-image'), i = el('img');
+      i.alt = '';
+      i.addEventListener('error', function () { cadre.hidden = true; });
+      i.src = image;
+      cadre.appendChild(i);
+      if (carte.repere) {
+        var t = el('span', 'marche-repere');
+        t.style.left = carte.repere.x + '%';
+        t.appendChild(el('b', null, carte.repere.texte));
+        cadre.classList.add('avec-repere');
+        cadre.appendChild(t);
+      }
+      b.appendChild(cadre);
+    }
+    b.appendChild(el('u', null, carte.voir));
+    b.addEventListener('click', function () { vue.surVoirLaMarche(carte.cible); });
+    return b;
+  }
   function propositionDeMarche(carte, iExo, vue) {
     return propositionDExercice({
       classe: 'proposition-lest proposition-marche', texte: carte.titre, detail: carte.detail,
+      apres: carte.voir ? voirLaMarche(carte, vue) : null,
+      // avec son image (une tenue de force), les deux gestes l'un sous l'autre ; sinon côte à côte
+      gestes: carte.voir ? [{ texte: carte.oui, classe: 'pl-oui', surClic: function () { vue.surMarche(iExo, 'oui'); } },
+                            { texte: carte.non, classe: 'pl-non', surClic: function () { vue.surMarche(iExo, 'non'); } }] : null,
       oui: carte.oui, non: carte.non, classeOui: 'pl-oui', classeNon: 'pl-non',
       surOui: function () { vue.surMarche(iExo, 'oui'); },
       surNon: function () { vue.surMarche(iExo, 'non'); }
@@ -5778,16 +5828,16 @@
   // tant qu'aucune série n'est faite ; puis, une fois, le repli « Remettre <départ> » / « Continuer ». Le texte vient du plan.
   function propositionDEssaiDeMarche(em, iExo, vue) {
     if (em.repli) {
+      // en reps, revenir est le conseil ; pour une tenue, la phrase conseille de continuer en moins dur : le geste conseillé est le plein, le premier.
+      var remettre = { texte: em.repli.remettre, classe: 'pme-remettre', secondaire: em.secondes === true, surClic: function () { vue.surEssaiMarche(iExo, 'remettre'); } };
+      var continuer = { texte: em.repli.continuer, classe: 'pme-continuer', secondaire: em.secondes !== true, surClic: function () { vue.surEssaiMarche(iExo, 'continuer'); } };
       return propositionDExercice({
         classe: 'proposition-marche-essai proposition-marche-repli', texte: em.repli.texte,
-        gestes: [
-          { texte: em.repli.remettre, classe: 'pme-remettre', surClic: function () { vue.surEssaiMarche(iExo, 'remettre'); } },
-          { texte: em.repli.continuer, classe: 'pme-continuer', secondaire: true, surClic: function () { vue.surEssaiMarche(iExo, 'continuer'); } }
-        ]
+        gestes: em.secondes ? [continuer, remettre] : [remettre, continuer]
       }, iExo);
     }
     return propositionDExercice({
-      classe: 'proposition-marche-essai', texte: em.texte,
+      classe: 'proposition-marche-essai' + (em.secondes ? ' en-ligne' : ''), texte: em.texte,
       gestes: em.annuler ? [{ texte: em.annuler, classe: 'pme-annuler', secondaire: true, surClic: function () { vue.surEssaiMarche(iExo, 'annuler'); } }] : []
     }, iExo);
   }
@@ -5935,7 +5985,7 @@
       go.setAttribute('aria-label', 'Démarrer le chrono de tenue' + (info.cible ? ', visée ' + info.cible + ' secondes' : ''));
       go.addEventListener('click', function () { vue.surTenueDemarrer(iExo, iSerie); });
       n.appendChild(go);
-      if (info.cible) n.appendChild(el('span', 'tenue-vise num', 'visée\u00a0' + mmss(info.cible)));
+      if (info.cible && !info.dite) n.appendChild(el('span', 'tenue-vise num', 'visée\u00a0' + mmss(info.cible)));
       return n;
     }
     var t = el('span', 'tenue-t num' + (info.cible && info.secondes >= info.cible ? ' atteinte' : ''), mmss(info.secondes));
@@ -6010,7 +6060,8 @@
       (s.debutTour && !(reaction && reaction.message) ? ' debut-tour' : '') +
       (proposee ? ' proposee' : '') + (ajoutee ? ' ajoutee' : ''));
     var fond = el('div', 'glisse-fond', 'Supprimer');
-    var rangee = el('div', 'serie' + classeGrille + (allumee ? ' faite' : '') + (!vue.programme && s.faite ? ' fait' : ''));
+    var rangee = el('div', 'serie' + classeGrille + (allumee ? ' faite' : '') + (!vue.programme && s.faite ? ' fait' : '') +
+      (!vue.programme && s.faite && typeof vue.sousCible === 'function' && vue.sousCible(iExo, iSerie) ? ' sous-cible' : ''));
     rangee.setAttribute('data-iexo', iExo);
     rangee.setAttribute('data-iserie', iSerie);
 
@@ -6762,10 +6813,17 @@
     var zone = groupe('pq-zone', 'Ma zone et mes séries', [[p.plan], [p.zone], [p.series, 'pq-series'], [p.superset, 'pq-superset'], [p.plancher, 'pq-plancher']]);
     if (zone) plis.appendChild(zone);
     // Les chauffes de la dernière fois, celles d'aujourd'hui et leur raison ; `p.chauffes` (MOTEUR §9.15.1) : la routine en prévoit plus que la table.
-    var chauffe = groupe('pq-sec-chauffe', 'La chauffe', [[p.chauffesPhrase, 'pq-chauffes-phrase'], [p.chauffe, 'pq-chauffe'], [p.chauffes],
+    var chauffe = groupe('pq-sec-chauffe', 'La chauffe', [[p.chauffesPhrase, 'pq-chauffes-phrase'], [p.chauffe, 'pq-chauffe'],
+      [p.chauffe || p.chauffesPhrase ? p.chauffeGeste : null, 'pq-chauffe-geste'], [p.chauffeJamais ? p.chauffeJamais.texte : null, 'pq-chauffe'], [p.chauffes],
       [faites.length && chauffes.length ? 'La dernière fois\u00a0: ' + chauffes.map(function (l) { return l.texte; }).join(' · ') + '.' : null]]);
     if (chauffe) {
       chauffe.setAttribute('data-pq-section', 'chauffe');
+      if (p.chauffeJamais) {   // 26/12/2026 — la personne n'en veut plus d'habitude : le geste qui lève ce silence
+        var remise = el('button', 'discret pq-chauffe-remise', p.chauffeJamais.geste);
+        remise.type = 'button';
+        remise.addEventListener('click', vue.surRemettreLaChauffe);
+        chauffe.appendChild(remise);
+      }
       plis.appendChild(chauffe);
     }
     if ((p.sources && p.sources.length) || p.reglage) {
@@ -7334,7 +7392,7 @@
     var liste = el('div', 'decide-liste');
     vue.exemple.seances.forEach(function (s, i) {
       var n = el('div', 'decide-seance'), haut = el('div', 'paris-haut'), series = el('div', 'decide-series');
-      haut.appendChild(el('span', 'decide-n', s.titre || 'Séance ' + (i + 1)));
+      haut.appendChild(el('span', 'decide-n', 'Séance ' + (i + 1)));
       haut.appendChild(el('b', 'decide-verbe', s.verbe));
       n.appendChild(haut);
       s.series.forEach(function (x) { series.appendChild(el('span', x.neuve ? 'decide-serie neuve' : 'decide-serie', x.texte)); });
@@ -8458,6 +8516,7 @@
     if (e.type === 'ajoute') return e.nom + ' — ajouté';
     if (e.type === 'retire') return e.nom + ' — retiré';
     if (e.type === 'ordre') return 'L’ordre des exercices a changé';
+    if (e.type === 'chauffe') return e.nom + ' — sans chauffe';
     if (e.type === 'groupement') return 'Le groupement en superset a changé';
     return e.nom || '';
   }
@@ -13339,24 +13398,34 @@
     });
   }
 
-  // 60-4 (ECRAN-PROFIL §4 bis, G10) — « Exercices écartés » : la liste, « Reprendre » sur chacun.  // 60-4 (ECRAN-PROFIL §4 bis, G10) — « Exercices écartés » : la liste, « Reprendre » sur chacun. Rien n'est caché
-  // ni perdu : un exercice repris revient dans les programmes et en tête du catalogue. `vue` : `{ titre, aide,
-  // exercices: [{ nom, surReprendre }], surFermer }`.
-  function rendreFeuilleEcartes(cible, vue) {
+  // 26/12/2026 — « CE QUE LE COACH A RETENU » : la page du Profil. `vue` : `{ aide, vide, pre, rubriques: [{ titre, lignes: [{ id, titre, sous, efface, bouton, surClic }] }] }`.
+  function rendreRetenu(cible, vue) {
+    // Le doigt (ou le lecteur d'écran) reste sur sa ligne à chaque redessin : le bouton de la même ligne reprend la place.
+    var tenue = doc.activeElement && cible.contains(doc.activeElement) ? doc.activeElement.parentNode.dataset.retenu : null, aReprendre = null;
     vider(cible);
-    teteFeuille(cible, vue.titre, null, vue.aide);
-    if (vue.pre) cible.appendChild(el('p', 'feuille-aide feuille-pre', vue.pre));   // « Pré-rempli d'après ta phrase. » (Parler au coach)
-    var liste = el('div', 'ecartes-liste');
-    (vue.exercices || []).forEach(function (x) {
-      var ligne = el('div', 'ecarte-ligne');
-      ligne.appendChild(el('span', 'ecarte-nom', x.nom));
-      var b = el('button', 'discret ecarte-reprendre', x.bouton || 'Reprendre');   // 16/11/2026 : « Effacer » pour « Ce que le coach a retenu »
-      b.type = 'button';
-      b.addEventListener('click', x.surReprendre);
-      ligne.appendChild(b);
-      liste.appendChild(ligne);
+    cible.appendChild(el('p', 'retenu-aide', vue.aide));
+    if (vue.pre) cible.appendChild(el('p', 'retenu-aide', vue.pre));
+    if (!vue.rubriques.length) cible.appendChild(el('p', 'vide', vue.vide));
+    vue.rubriques.forEach(function (r) {
+      cible.appendChild(el('h3', 'p-sect', r.titre));
+      var g = el('div', 'p-groupe');
+      r.lignes.forEach(function (l) {
+        var ligne = el('div', 'retenu-ligne' + (l.efface ? ' efface' : ''));
+        ligne.dataset.retenu = l.id;
+        var t = el('span', 'retenu-texte', l.titre);
+        t.appendChild(el('small', '', l.sous));
+        ligne.appendChild(t);
+        var b = el('button', 'retenu-geste', l.bouton);
+        b.type = 'button';
+        b.setAttribute('aria-label', l.bouton + '\u00a0: ' + l.titre);
+        b.addEventListener('click', l.surClic);
+        ligne.appendChild(b);
+        g.appendChild(ligne);
+        if (l.id === tenue) aReprendre = b;
+      });
+      cible.appendChild(g);
     });
-    cible.appendChild(liste);
+    if (aReprendre) aReprendre.focus();
     return cible;
   }
 
@@ -16203,7 +16272,7 @@
     rendreFeuilleSeancesQuiReviennent: rendreFeuilleSeancesQuiReviennent,
     rendreApercuProgramme: rendreApercuProgramme,
     rendreChoixFormat: rendreChoixFormat, rendreAvantApresFormat: rendreAvantApresFormat,
-    rendreFeuilleEcartes: rendreFeuilleEcartes,
+    rendreRetenu: rendreRetenu,
     rendreFeuilleSalle: rendreFeuilleSalle,
     rendreFeuilleElastique: rendreFeuilleElastique,
     rendreFeuilleAjoutElastiques: rendreFeuilleAjoutElastiques,

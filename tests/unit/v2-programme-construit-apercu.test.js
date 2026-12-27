@@ -385,7 +385,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'cardioAProposer', 'cardioLaisse', 'enleverLeCardio', 'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
   'creerLeProgramme', 'blocsQueLeProgrammeArrete', 'blocsEnCours', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
-  'reponsesDesCartes', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'proposerLaFigure', 'figuresSansJournal', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'phraseDesTractionsAPoser', 'proposerLaSuiteDuProgramme', 'proposerLesTractions', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
+  'reponsesDesCartes', 'contexteDesReponses', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'proposerLaFigure', 'figuresSansJournal', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'phraseDesTractionsAPoser', 'proposerLaSuiteDuProgramme', 'proposerLesTractions', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
 
 function bac(options) {
   const o = options || {};

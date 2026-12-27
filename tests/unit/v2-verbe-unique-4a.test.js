@@ -81,7 +81,7 @@ describe('verbeDeLaConsigne — la ligne décide, l’axe de la charge d’abord
     ['zero_rep', 'tenue_apres_zero'].forEach((e) => expect([e, fam(e)]).toEqual([e, 'zero']));
     ['test_propose', 'retest', 'retest_un_cran', 'etirement'].forEach((e) => expect([e, fam(e)]).toEqual([e, 'test']));
     ['garde', 'etend', 'rejoint', 'attend', 'tout_passe'].forEach((e) => expect([e, fam(e)]).toEqual([e, 'echelle']));
-    ['nouvelle_zone', 'depart_leste', 'depart_routine', 'carte_lest'].forEach((e) => expect([e, fam(e)]).toEqual([e, 'depart']));
+    ['nouvelle_zone', 'depart_routine', 'carte_lest'].forEach((e) => expect([e, fam(e)]).toEqual([e, 'depart']));
     expect(fam('salle_max')).toBe('salle');
     expect(fam('silence')).toBe('silence');
     // Aucun verbe de progression hors de la famille « progression » / « reprise » : nouvelle zone, départ, échelle, salle, silence.

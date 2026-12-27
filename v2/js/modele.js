@@ -216,6 +216,7 @@
     corps_lourd: ['tractions', 'releve_de_genoux_suspendu', 'rowing_inverse'],   // 60-6, S3
     appui_reduit: ['split_squat_bulgare_poids_du_corps', 'squat_une_jambe_banc', 'squat_decline_une_jambe', 'step_up_peterson', 'step_up_poliquin', 'step_down_excentrique', 'pistol_squat', 'pistol_squat_leste', 'squat_crevette'],
     appui_reduit_charge: ['split_squat_bulgare', 'split_squat_bulgare_barre', 'split_squat_bulgare_machine_smith', 'squat_bulgare_kettlebell', 'souleve_de_terre_une_jambe_haltere', 'souleve_terre_une_jambe_kettlebell'],
+    tete_en_bas: ['pompes_pike', 'pompes_pike_surelevees', 'pompes_equilibre_mur', 'pompes_equilibre_libre'],
     impact: ['burpee', 'burpee_dessus_barre', 'burpee_sans_pompe', 'burpee_saut_box', 'fente_sautee', 'pompes_claquees', 'saut_box', 'saut_longueur_sans_elan', 'saut_pieds_joints_lateral', 'saut_profondeur',
              'saut_vertical', 'sauts_groupes', 'sauts_haies', 'squat_saute', 'squat_saute_leste_haltere', 'tractions_sautees', 'corde_a_sauter', 'corde_sauter_double_tour', 'bonds_lateraux', 'jumping_jack'],
     technique: ['arrache_barre', 'arrache_force_barre', 'arrache_haltere', 'arrache_kettlebell', 'arrache_muscle_barre', 'arrache_suspension_barre', 'epaule_jete', 'epaule_jete_kettlebell', 'epaule_barre', 'epaule_haltere',
@@ -231,11 +232,12 @@
     corps_lourd: function (q) { return q.debutant === true && q.habiletes !== true; },
     appui_reduit: function (q) { return q.plus65 === true; },
     appui_reduit_charge: function (q) { return q.plus65 === true || q.debutant === true; },
-    descente: function (q) { return q.plus65 === true; }
+    descente: function (q) { return q.plus65 === true; },
+    tete_en_bas: function (q) { return q.plus65 === true; }   // convention prudente, sans source ; jamais dite à l'écran
   });
   function proprietesDe(slug, fiche) {
     var p = Object.keys(PROPRIETES).filter(function (k) { return PROPRIETES[k].indexOf(slug) >= 0; });
-    if (estUneNegative(slug)) p.push('descente');
+    if (estUneNegative(slug) || /^leg_curl_nordique/.test(slug)) p.push('descente');   // le nordique est presque toute une descente, sans être une « négative » (ses reps ne se bornent pas)
     if (fiche && fiche.habilete) p.push('habilete');
     return p;
   }
@@ -244,8 +246,16 @@
     if (connu === true || !qui) return null;
     return proprietesDe(slug, fiche).filter(function (k) { return PAS_D_OFFICE[k](qui); })[0] || null;
   }
+  // 26/12/2026 — en DESCENDANT d'un exercice que la personne fait (`depuis`) : une propriété qu'il a déjà ne compte plus contre la version plus facile (l'équilibre au mur a déjà la tête en
+  // bas, le pistol est déjà sur une jambe). Seulement pour descendre : la marche suivante et la création lisent `pasDOffice`.
+  function pasDOfficePourDescendre(slug, qui, fiche, connu, depuis, ficheDepuis) {
+    if (connu === true || !qui) return null;
+    var deja = proprietesDe(depuis, ficheDepuis);
+    return proprietesDe(slug, fiche).filter(function (k) { return PAS_D_OFFICE[k](qui) && deja.indexOf(k) < 0; })[0] || null;
+  }
   // Ce qui prend la place d'un exercice écarté, dans l'ordre : le même travail, plus stable ou plus réglable. Sans entrée : la suite de la liste du coach.
   var RELAIS = Object.freeze({
+    pompes_pike: ['developpe_epaules_elastique'],
     split_squat_bulgare: ['squat_goblet_haltere', 'fente_arriere_haltere'],
     split_squat_bulgare_poids_du_corps: ['fente_arriere'],
     traction_negative: ['traction_assistee', 'tractions_elastique'],
@@ -427,11 +437,10 @@
   // ══ LES CATÉGORIES D'ACTIVITÉ (17/12/2026, décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ») ══════════
   // UNE seule lecture, ici : la catégorie d'un exercice se déduit de sa `nature` et de sa `mesure` du catalogue (jamais d'une liste
   // de noms) ; ce qui est PRINCIPAL pour une personne se lit dans la fiche de spécialité (`categoriesPrincipales`), pour son objectif
-  // ET pour ses objectifs en entretien. Le bilan lit ces deux fonctions : une catégorie hors objectif a sa page (`faits.activitesHorsObjectif`)
-  // et ne prend pas de place au premier plan des médailles ; aucun cas à part pour le cardio.
+  // ET pour ses objectifs en entretien. Le bilan lit ces deux fonctions : une catégorie hors objectif
+  // ne prend pas de place au premier plan des médailles ; aucun cas à part pour le cardio.
   //   force (nature force) · sorties (cardio, mesure distance_temps : course, vélo, randonnée, natation…) · sports (cardio, mesure temps :
   //   escalade, tennis, boxe…) · figures (habileté : front lever, muscle-up…) · mobilité (yoga, étirements, pilates).
-  var CATEGORIES_D_ACTIVITE = Object.freeze(['force', 'sorties', 'sports', 'figures', 'mobilite']);
   function categorieDActivite(exo) {
     var n = exo && exo.nature;
     if (n === 'cardio') return exo.mesure === 'distance_temps' ? 'sorties' : 'sports';
@@ -2352,7 +2361,7 @@
   // exercice, avec son histoire, son palier et son compteur (§8.4) : « J'ai du
   // lest » le met à la place de l'exercice libre. `null` quand le catalogue n'en
   // a pas — la carte du lest ne promet alors pas ce qu'elle ne sait pas livrer.
-  // Avec `parentDe` et `baseDeVariante`, la seule lecture de `parent` de l'app (registre NOTIONS). Triée par
+  // Avec `baseDeVariante`, la seule lecture de `parent` de l'app (registre NOTIONS). Triée par
   // slug : la même version à chaque calcul.
   function lesteDe(index, slug) {
     if (!index || !slug) return null;
@@ -2363,14 +2372,6 @@
     return versions.length ? versions[0] : null;
   }
 
-  // L'INVERSE : l'exercice libre dont un exercice lesté est la version (`parent`),
-  // quand le catalogue le connaît. `null` pour tout autre exercice — un
-  // exercice dont `parent` existe mais dont la charge n'est pas ajoutée (une
-  // variante, pas un lest) n'a pas de départ lesté : `baseDeVariante`.
-  function parentDe(index, slug) {
-    var x = index && slug ? index[slug] : null;
-    return x && x.charge === 'ajoutee' && x.parent && index[x.parent] ? x.parent : null;
-  }
   // L'exercice dont celui-ci est une VARIANTE (le couché aux haltères pour le décliné) : `parent`, quand la charge n'est pas un lest. `null` sinon. Il dit un
   // ordre de grandeur (l'import, 26/12/2026), jamais une charge ni une consigne.
   function baseDeVariante(fiche) { return fiche && fiche.charge !== 'ajoutee' && fiche.parent || null; }
@@ -2458,7 +2459,7 @@
     poirier: { nom: 'Poirier', le: 'le poirier', a: 'Au poirier', liens: [] },
     // 15/12/2026 — LE GRAND ÉCART : une figure, DEUX échelles propres (v2_162), aucun lien, aucun « Viser » (le programme ne la construit pas).
     // La note vient de recherche/mobilite/R-ECHELLES-DE-MOBILITE-2.md (K) : aucun délai, une marche se tient ou non.
-    grand_ecart: { nom: 'Grand écart', le: 'le grand écart', a: 'Au grand écart', liens: [], propres: ['ecart_facial', 'ecart_lateral'], titres: { ecart_facial: 'Facial', ecart_lateral: 'Latéral' }, sansViser: true,
+    grand_ecart: { nom: 'Grand écart', le: 'le grand écart', a: 'Au grand écart', liens: [], propres: ['ecart_facial', 'ecart_lateral'], titres: { ecart_facial: 'Jambe devant', ecart_lateral: 'Jambes sur les côtés' }, sansViser: true,
                    note: 'Aucun délai : une marche se tient ou non. Tout le monde ne descend pas aussi bas, même avec du travail : ne pas arriver à une marche ne te retire rien.' }
   });
   // Les échelles PROPRES d'une figure (celle qu'elle se montre à elle-même) : la clé de la figure, sauf mention `propres`. Une échelle absente du catalogue est écartée.
@@ -2583,7 +2584,24 @@
   function estEchelleDeFigures(index, echelle) {
     if (typeof echelle !== 'string' || !echelle) return false;
     var m = marchesDe(index, echelle);
-    return m.length > 0 && m.every(function (x) { return x.mesure === 'temps'; });
+    return m.length > 0 && m.every(function (x) { return x.mesure === 'temps'; }) && !m.every(function (x) { return x.nature === 'force'; });
+  }
+  // 26/12/2026 (specs/deltas/2026-12-26-la-planche.md) — UNE ÉCHELLE DE TENUES DE FORCE (le gainage) : toutes ses marches en secondes ET de nature « force ». Ni tenue max
+  // ni part du max : `THTenues`. Une figure est une habileté, un étirement une mobilité : la nature du catalogue les sépare.
+  function estEchelleDeTenues(index, echelle) {
+    if (typeof echelle !== 'string' || !echelle) return false;
+    var m = marchesDe(index, echelle);
+    return m.length > 0 && m.every(function (x) { return x.mesure === 'temps' && x.nature === 'force'; });
+  }
+  function estUneTenueDeForce(index, slug) {
+    var E = echelleDe(index && slug ? index[slug] : null);
+    return E !== null && estEchelleDeTenues(index, E);
+  }
+  // Ce que le catalogue dit d'une tenue de force : `{ seuil, premierRang, cote }` (sur le côté : ce sont les hanches qui tombent, pas le dos qui se creuse), ou `null`.
+  function tenueDeForce(index, slug) {
+    if (!estUneTenueDeForce(index, slug)) return null;
+    var x = index[slug];
+    return { seuil: seuilDeLaMarche(x), premierRang: x.echelle_rang === 1, cote: x.mouvement === 'gainage_lateral' };
   }
   // L'exercice est une marche d'une échelle de figures.
   function estUneFigure(index, slug) {
@@ -2619,7 +2637,9 @@
   //
   // `REMPLACANTS_A_ZERO` — une liste RELUE, par mouvement : « on règle la charge » ne veut pas dire « plus facile » (un squat avec haltère est plus dur que le squat
   // sans charge). Donc rien qui s'ajoute au poids du corps : la charge remplace le corps (machine, poulie, haltère allongé ou assis) ou les bras aident.
+  // Une clé est un schéma, ou un `mouvement` quand le schéma est trop large (« pencher » réunit le hip thrust et le soulevé de terre).
   var REMPLACANTS_A_ZERO = {
+    hip_thrust: ['hip_thrust_poids_corps', 'pont_fessier'],
     pousser_horizontal: ['chest_press_machine', 'developpe_couche_haltere', 'pompes_contre_mur'],
     pousser_vertical: ['presse_epaules_assis_machine', 'developpe_militaire_assis_haltere', 'developpe_epaules_elastique'],
     tirer_vertical: ['traction_assistee', 'tractions_elastique', 'tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tirage_vertical_elastique'],
@@ -2633,7 +2653,7 @@
     var x = o || {}, tenus = x.tenus || {}, E = echelleDe(e), voie = voieDe(e);
     var possible = function (f) {
       return !!f && f.slug !== slug && f.charge !== 'ajoutee' && !(typeof x.hors === 'function' && x.hors(f.slug)) &&
-        !(typeof x.exclus === 'function' && x.exclus(f.slug)) && !pasDOffice(f.slug, x.qui, f, tenus[f.slug] > 0);
+        !(typeof x.exclus === 'function' && x.exclus(f.slug)) && !pasDOfficePourDescendre(f.slug, x.qui, f, tenus[f.slug] > 0, slug, e);
     };
     var tenu = function (f) { return tenus[f.slug] > 0 ? 0 : 1; };
     if (E !== null) {
@@ -2650,7 +2670,7 @@
       return possible(f) && tenu(f) === 0 && memeMesure(f, e) && !(E !== null && echelleDe(f) === E);
     }).sort(function (a, b) { return tenus[b.slug] - tenus[a.slug] || parSlug(a, b); });
     if (deja.length) return { slug: deja[0].slug, origine: 'tenu' };
-    var liste = REMPLACANTS_A_ZERO[e.schema_mouvement] || [], i = liste.indexOf(slug);
+    var liste = REMPLACANTS_A_ZERO[e.mouvement] || REMPLACANTS_A_ZERO[e.schema_mouvement] || [], i = liste.indexOf(slug);
     var choix = liste.slice(i < 0 ? 0 : i + 1).map(function (s) { return index[s]; }).filter(possible)[0] || null;
     return choix ? { slug: choix.slug, origine: choix.charge === 'aucune' ? 'facile' : 'reglable' } : null;
   }
@@ -2803,7 +2823,8 @@
           phrase = phraseDe({ type: m.type, nomCible: c.nom || c.slug,
                               nomVariante: m.variante && index[m.variante] ? (index[m.variante].nom || m.variante) : null, nomDepart: depart.nom || depart.slug, depart: depart.slug,
                               haut: typeof zh === 'number' ? zh : null, meilleur: F[depart.slug].meilleur || null,
-                              seuil: estEchelleDeFigures(index, E) ? seuilDeLaMarche(depart) : null });
+                              tenues: estEchelleDeTenues(index, E),
+                              seuil: estEchelleDeFigures(index, E) || estEchelleDeTenues(index, E) ? seuilDeLaMarche(depart) : null });
         }
       }
     }
@@ -2877,7 +2898,8 @@
         var habilete = m.type === 'habilete';
         var ronds = !habilete && typeof opt.rondsDe === 'function'
           ? opt.rondsDe(depart.slug, { haut: typeof haut === 'number' ? haut : null, aide: index[depart.slug].charge === 'assistance',
-                                       seuil: estEchelleDeFigures(index, it.echelle) ? seuilDeLaMarche(depart) : null }) : null;
+                                       tenues: estEchelleDeTenues(index, it.echelle),
+                                       seuil: estEchelleDeFigures(index, it.echelle) || estEchelleDeTenues(index, it.echelle) ? seuilDeLaMarche(depart) : null }) : null;
         var reps = ex[depart.slug] && ex[depart.slug].reps && ex[depart.slug].reps.length ? ex[depart.slug].reps : null;
         tenue = !!ronds && ronds.length > 0 && ronds.every(function (r) { return r === true; });
         suite = { phrase: v.phrase, ronds: ronds || null, serie: !habilete && !tenue && reps ? reps.join(', ') : null };
@@ -5180,7 +5202,7 @@
     specialiteDe: specialiteDe,
     suiteDeLAnnee: suiteDeLAnnee,
     REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, PROPRIETES: PROPRIETES, RELAIS: RELAIS, proprietesDe: proprietesDe, pasDOffice: pasDOffice, listePourElle: listePourElle, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS,
-    CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
+    categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,
     restPauseDe: restPauseDe,
@@ -5291,7 +5313,6 @@
     exceptionsOrphelines: exceptionsOrphelines,
     REGROUPEMENTS_RELUS: REGROUPEMENTS_RELUS,
     lesteDe: lesteDe,
-    parentDe: parentDe,
     baseDeVariante: baseDeVariante,
     // MOTEUR §9.17 bis (127) — l'échelle des variantes.
     echelleDe: echelleDe,
@@ -5301,7 +5322,7 @@
     marchesTriees: marchesTriees,
     estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, seuilDuLien: seuilDuLien, figureAViser: figureAViser, estDeLaFigure: estDeLaFigure, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
-    estEchelleDeFigures: estEchelleDeFigures,
+    estEchelleDeFigures: estEchelleDeFigures, estUneTenueDeForce: estUneTenueDeForce, tenueDeForce: tenueDeForce,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,
     marcheDEnDessous: marcheDEnDessous,
     versionPlusFacile: versionPlusFacile, REMPLACANTS_A_ZERO: REMPLACANTS_A_ZERO,

@@ -90,36 +90,6 @@ describe('fenetres — deux fenêtres glissantes, contiguës et de même longueu
   });
 });
 
-describe('decouper — les séries suivent LEUR SÉANCE', () => {
-  const ref = new Date(2026, 8, 11);
-  const f = Periode.fenetres(30, ref);
-  const seances = [
-    { id: 'a', debut: '2026-09-01T18:00:00Z' },   // dans la courante
-    { id: 'b', debut: '2026-07-20T18:00:00Z' },   // dans la précédente
-    { id: 'c', debut: '2026-01-05T18:00:00Z' }    // hors des deux
-  ];
-  const series = [
-    { id: 1, session_id: 'a' }, { id: 2, session_id: 'a' },
-    { id: 3, session_id: 'b' }, { id: 4, session_id: 'c' }
-  ];
-
-  test('une série est retenue par la DATE DE SA SÉANCE, jamais par sa propre created_at', () => {
-    // `sets.created_at` est la date de l'IMPORT, la même pour des milliers de
-    // lignes : s'en servir mettrait tout l'historique dans la même fenêtre.
-    const c = Periode.decouper(seances, series, f.courante);
-    expect(c.seances.map((s) => s.id)).toEqual(['a']);
-    expect(c.series.map((s) => s.id)).toEqual([1, 2]);
-    const p = Periode.decouper(seances, series, f.precedente);
-    expect(p.series.map((s) => s.id)).toEqual([3]);
-  });
-
-  test('une série orpheline n’entre dans aucune fenêtre', () => {
-    const orpheline = series.concat([{ id: 9, session_id: 'inconnue' }]);
-    expect(Periode.decouper(seances, orpheline, f.courante).series.map((s) => s.id))
-      .toEqual([1, 2]);
-  });
-});
-
 // ── 6 ──────────────────────────────────────────────────────────────────────
 describe('comparerZones — huit groupes, ordre géométrique fixe, échelle commune', () => {
   // Août contre juillet, les chiffres de la maquette. Les tailles DIFFÈRENT
@@ -321,10 +291,12 @@ describe('le radar ne perd pas de volume — somme des zones = somme des muscles
   ['squat', 'couche', 'couche', 'gainage'].forEach((x, i) => series.push(serie('d' + i, 'p1', x)));
   ['rowing', 'mollets'].forEach((x, i) => series.push(serie('e' + i, 'p2', x)));
 
+  // Les séries suivent la date de leur séance (`faits.fenetreDe`, v2-progression-un-fil).
+  const decouper = (se, sr, fen) => { const ids = se.filter((x) => Periode.dans(x.debut, fen)).map((x) => x.id); return { series: sr.filter((x) => ids.includes(x.session_id)) }; };
   const somme = (l, champ) => Math.round(l.reduce((t, z) => t + z[champ], 0) * 10) / 10;
 
   test('sur la période COURANTE, les huit sommets totalisent le volume des muscles', () => {
-    const d = Periode.decouper(seances, series, f.courante);
+    const d = decouper(seances, series, f.courante);
     const muscles = Semaine.volumeParMuscle(d.series, EXOS);
     const c = Periode.comparerZones(
       Semaine.volumeParZone(d.series, EXOS), [], Semaine.ZONES);
@@ -334,8 +306,8 @@ describe('le radar ne perd pas de volume — somme des zones = somme des muscles
   });
 
   test('sur la période PRÉCÉDENTE aussi, et les deux totaux diffèrent', () => {
-    const dc = Periode.decouper(seances, series, f.courante);
-    const dp = Periode.decouper(seances, series, f.precedente);
+    const dc = decouper(seances, series, f.courante);
+    const dp = decouper(seances, series, f.precedente);
     const c = Periode.comparerZones(
       Semaine.volumeParZone(dc.series, EXOS),
       Semaine.volumeParZone(dp.series, EXOS), Semaine.ZONES);

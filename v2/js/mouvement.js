@@ -390,6 +390,7 @@
     planche_bras_tendus: 'planche_bras_tendus.json',
     planche_levee_de_jambe: 'planche_levee_de_jambe.json',
     gainage_rkc: 'gainage_rkc.json',
+    gainage_coudes_en_avant: 'gainage_coudes_en_avant.json',
     planche_laterale_montee_de_hanches: 'planche_laterale_montee_de_hanches.json',
     planche_laterale_genoux: 'planche_laterale_genoux.json',
     crunch_leste: 'crunch_leste.json',

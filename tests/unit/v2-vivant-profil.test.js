@@ -14,7 +14,7 @@ const PROFIL = {
 
 // Les lignes du Profil AVANT 173 (liste relevée sur l'écran de main, dans l'ordre de l'écran), « Objectif » devenu « But d’entraînement » ; 190 : + « Ma salle ».
 const LIGNES_D_AVANT = [
-  'Matériel', 'Ma salle', 'Exercices écartés', 'Exporter mes données', 'Refaire mon programme', 'Zones raides',   // 190 : « Ma salle » toujours là
+  'Matériel', 'Ma salle', 'Exporter mes données', 'Refaire mon programme', 'Zones raides',   // 190 : « Ma salle » toujours là
   'But d’entraînement', 'Objectifs en entretien', 'Ma priorité', 'Entraînement régulier', 'Importer depuis Hevy ou Strong', 'Widget d’accueil',
   'Poids', 'Taille', 'Date de naissance', 'Sexe', 'Dessin du corps', 'Séances par semaine', 'Durée d’une séance', 'Mon temps',
   'Jalons', 'Faits seulement',   // 273

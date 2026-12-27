@@ -10258,9 +10258,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { consigne: d.plan.exercices[0].consigne, erreurs: window.THPlan.verifierPlan(d.plan, d.entrees).erreurs };
     });
 
+    // 27/12/2026 — cette personne revient après 46 jours : les séances plus récentes laissées par une autre section sont mises de côté, pour que « On repart en
+    // douceur ? » se pose toujours ici, seule ou après n'importe quelle voisine (sans elles, la nuit du 27 était rouge ; avec, la question se taisait).
+    const rendreLesRecentes = mettreDeCote(ilYa(45 * 86400000, tR).getTime(), Infinity);
+
     // ── (1) REPRISE LONGUE, MACHINE À GROS CRAN ──────────────────────────
     await aller('/saisie');
     await demarrerRoutine('CP ×3');
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-seance:not([hidden]) .reprise-depart') && !document.body.classList.contains('ecran-arrive')), 15000, 'repriseRP');
+    ok('[RP1] la question de la reprise se pose avant la séance ; « Non, comme d’habitude » la démarre', await page.evaluate(() => {
+      const b = Array.from(document.querySelectorAll('#feuille-seance .reponses button')).filter((x) => /^Non, comme/.test(x.textContent))[0]; if (b) b.click(); return !!b; }), '');
+    await attendreQue(async () => !!(await planR()).consigne, 8000, '[RP1] le plan de la reprise est calculé');
     await attendre(900);
     let r = await planR();
     ok('[RP1] prémisse : reprise longue, palier 32', !!r.consigne && r.consigne.etat === 'reprise_longue' &&
@@ -10324,6 +10332,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[RP3] la réserve affichée vaut au moins 2 à la séance de reprise', typeof reserveRP === 'number' && reserveRP >= 2, nbR(reserveRP));
     ok('[RP3] invariants du plan (I15, I204, I205, I206 compris)', r.erreurs.length === 0, nbR(r.erreurs.slice(0, 3)));
     await abandonner();
+    rendreLesRecentes();
     await aller('/saisie');
     ok('[RP] aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs.slice(0, 2)));
   }

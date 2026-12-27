@@ -50,13 +50,13 @@ describe('la règle : hors barre, à 9 reps et plus, une seule chauffe quand le 
   });
   test('DISCRIMINANT — pour tous : proposée à qui a écrit sa routine, en Forme, et demandée par « + Chauffe » (I185)', () => {
     expect(P(presse({ duCoach: false })).lignes).toEqual([[150, 5]]);
-    expect(P(presse({ duCoach: false, premier: false, forme: true, deja_sollicite: true })).lignes).toEqual([[150, 5]]);
+    expect(P(presse({ duCoach: false, premier: false, forme: true, deja_sollicite: true })).lignes).toEqual([[130, 5]]);   // le muscle a déjà travaillé : plus petite
     expect(P(presse({ demande: true })).lignes).toEqual([[150, 5]]);
   });
-  test('les lignes que la personne a posées sont gardées : 4 lignes, 4 marches, la dernière à 88 %', () => {
+  test('les lignes que la personne a posées sont gardées : 4 lignes, 4 marches, la dernière à 75 %, comme le coach', () => {
     const r = M.chauffesDe({ equipement: 'machine', reference: 200, cran: 5, reps: 10, routine: [null, null, null, null] });
     expect(r.lignes.map((l) => l.charge).filter((c) => c !== null).length).toBe(4);
-    expect(r.lignes[3].charge).toBe(175);
+    expect(r.lignes[3].charge).toBe(150);
   });
   test('la chauffe suit la charge du JOUR : 250 tapés au lieu de 200 → 185, sans marche de plus', () => {
     expect(lg({ reference: 250, referencePlan: 200, referenceSource: 'saisie' })).toEqual([[185, 5]]);

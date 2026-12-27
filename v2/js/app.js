@@ -17244,6 +17244,15 @@
         var x = planDeLExercice(i);
         return x && x.chauffesPosees ? x.chauffesPosees : null;
       },
+      // 27/12/2026 (maquette validée) — « Chauffe adaptée à 140 kg. », et ce que la chauffe pèse dans sa case (`Plan.partDeLaChauffe`).
+      chauffesAdaptees: function (i) {
+        var x = enEdition() ? null : planDeLExercice(i);
+        return x ? x.chauffesAdaptees || null : null;
+      },
+      partDeLaChauffe: function (i, k, tapee) {
+        var x = enEdition() ? null : planDeLExercice(i);
+        return x ? Plan.partDeLaChauffe(x, k, tapee) : null;
+      },
       // 02/12/2026 (Q4, I293) — « Retenter » posé : la phrase du plan et « Annuler » (le geste `gros_retente_annulee` ; la consigne revient aux reps).
       retente: function (i) {
         if (enEdition()) return null;

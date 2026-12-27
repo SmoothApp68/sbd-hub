@@ -124,12 +124,12 @@ describe('§9.15.1 — les chauffes de la routine, remplies d\'office', () => {
       { slug: 'squat_barre', chauffes: [5, 2], consigne: consigne(100, 5) }
     ];
     const p = T.planDeSeance(entreesDe(seanceDe(exos), exos));
-    // Le soulevé au sol : 80 · 110 · 130 (pas de barre vide ; 20/11/2026 : la dernière à 90 % au plus, 140 en est au-dessus).
+    // Le soulevé au sol : 80 · 120 · 140 (pas de barre vide ; 27/12/2026 : 90 % à 5 reps, aux 5 kg).
     expect(p.exercices[0].chauffes.situation).toBe('sol');
-    expect(charges(p.exercices[0])).toEqual([80, 110, 130]);
-    // Le squat après lui : les fessiers sont déjà sollicités → 60 · 90.
+    expect(charges(p.exercices[0])).toEqual([80, 120, 140]);
+    // Le squat après lui : les fessiers sont déjà sollicités → 60 · 85 (plus petite).
     expect(p.exercices[1].chauffes.situation).toBe('deja_barre');
-    expect(charges(p.exercices[1])).toEqual([60, 90]);
+    expect(charges(p.exercices[1])).toEqual([60, 85]);
   });
 
   test('le squat AVANT le soulevé reste premier : c\'est l\'ordre de la séance', () => {
@@ -399,7 +399,7 @@ describe('9.15.2 — les chauffes de la routine ne dépendent pas du seuil', () 
     const exos = [{ slug: 'curl_barre', chauffes: [10, 2], consigne: consigne(40, 10) }];
     const e = entreesDe(seanceDe(exos), exos);
     const p = T.planDeSeance(e);
-    expect(charges(p.exercices[0])).toEqual([20, 35]);
+    expect(charges(p.exercices[0])).toEqual([20, 30]);
     ok(p, e);
   });
 });
@@ -494,8 +494,8 @@ describe('§9.15.5 (94) — la chauffe que la table ne prévoit pas, remplie qua
     return { p, e, x: p.exercices[1] };
   };
 
-  // 20/11/2026 (MOTEUR §9.15 delta) — la même montée : une ligne à froid à 70 % au plus ; deux, 60 % (muscle déjà sollicité) puis 88 % ;
-  // trois, 60 %, 70 %, 88 % ; la dernière jamais au-dessus de 90 % (27,5 en est au-dessus : 25).
+  // 20/11/2026 (MOTEUR §9.15 delta) — la même montée : une ligne à froid à 70 % au plus ; deux, 60 % (muscle déjà sollicité) puis la dernière selon
+  // les reps, 5 points de moins qu'à froid (27/12/2026).
   test('une chauffe → à froid, 70 % au plus (30 kg, cran 2,5 : 20)', () => {
     const { p, e, x } = ecarte(apres([8], 30, 2.5));
     expect(x.chauffes.situation).toBe('aucune');
@@ -504,22 +504,22 @@ describe('§9.15.5 (94) — la chauffe que la table ne prévoit pas, remplie qua
     ok(p, e);
   });
 
-  test('deux chauffes → ~60 % puis ~88 % (17,5 · 25)', () => {
+  test('deux chauffes → ~60 % puis la dernière à 10 reps, ~70 % (17,5 · 20)', () => {
     const { p, e, x } = ecarte(apres([8, 4], 30, 2.5));
-    expect(charges(x)).toEqual([17.5, 25]);
+    expect(charges(x)).toEqual([17.5, 20]);
     ok(p, e);
   });
 
-  test('trois chauffes → ~60, ~70, ~88 % (17,5 · 20 · 25)', () => {
+  test('trois chauffes → ~60, ~70 %, et la troisième dite trop légère (17,5 · 20)', () => {
     const { p, e, x } = ecarte(apres([6, 3, 1], 30, 2.5));
-    expect(charges(x)).toEqual([17.5, 20, 25]);
+    expect(charges(x)).toEqual([17.5, 20, null]);
     ok(p, e);
   });
 
-  test('sans reps à la routine : celles de la règle (3 jusqu\u2019à 75 %, 2 jusqu\u2019à 85 %)', () => {
+  test('sans reps à la routine : celles de la règle (3 jusqu\u2019à 75 %)', () => {
     const { x } = ecarte(apres([null, null], 30, 2.5));
     const ch = x.lignes.filter((l) => l.type === 'echauffement');
-    expect(ch.map((l) => l.prerempli.reps)).toEqual([3, 2]);
+    expect(ch.map((l) => l.prerempli.reps)).toEqual([3, 3]);
   });
 
   test('trop léger pour une marche distincte : la ligne reste vide, et la phrase le dit', () => {

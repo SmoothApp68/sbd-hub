@@ -23,12 +23,12 @@ const montee = (e) => M.monteeDeChauffe(e).marches.map((q) => (q.charge === null
 const lignes = (r) => r.lignes.map((l) => [l.charge, l.reps]);
 const P = M.propositionDeChauffes;
 
-describe('règle 2 — un nombre FIXÉ par la personne : ses montées ne bougent pas', () => {
-  const routine = (ref, reps, extra) => M.chauffesDe(Object.assign({ equipement: 'barre', reference: ref, deja_sollicite: false, routine: reps }, extra || {}));
-  test('squat 135, couché 140, militaire 57,5 : 20 · 70 · 90 · 120 ; 20 · 70 · 100 · 120 ; 20 × 10 · 50 × 2', () => {
-    expect(lignes(routine(135, [10, 6, 3, 1]))).toEqual([[20, 10], [70, 6], [90, 3], [120, 1]]);
-    expect(lignes(routine(140, [10, 6, 3, 1]))).toEqual([[20, 10], [70, 6], [100, 3], [120, 1]]);
-    expect(lignes(routine(57.5, [10, 2]))).toEqual([[20, 10], [50, 2]]);
+describe('règle 2 — un nombre FIXÉ par la personne : la dernière chauffe suit les reps (27/12/2026)', () => {
+  const routine = (ref, reps, extra) => M.chauffesDe(Object.assign({ equipement: 'barre', reference: ref, deja_sollicite: false, routine: reps, reps: 4 }, extra || {}));
+  test('squat 135, couché 140, militaire 57,5 : 20 · 70 · 100 · 120 ; 20 · 70 · 100 · 125 ; 30 × 10 · 50 × 2', () => {
+    expect(lignes(routine(135, [10, 6, 3, 1]))).toEqual([[20, 10], [70, 6], [100, 3], [120, 1]]);
+    expect(lignes(routine(140, [10, 6, 3, 1]))).toEqual([[20, 10], [70, 6], [100, 3], [125, 1]]);
+    expect(lignes(routine(57.5, [10, 2]))).toEqual([[30, 10], [50, 2]]);   // deux lignes : la barre vide cède la place, le saut 20 → 50 était trop grand
   });
   test('la barre vide porte sa MARQUE (jamais reconnue à sa charge) ; jamais au sol', () => {
     expect(routine(135, [10, 6, 3, 1]).lignes[0].barre).toBe(true);
@@ -38,10 +38,10 @@ describe('règle 2 — un nombre FIXÉ par la personne : ses montées ne bougent
   test('DISCRIMINANT — une marche pour chaque ligne : 4 lignes au sol, 4 lignes sous 70 kg (avant : des lignes vides en silence)', () => {
     // avant : 180 au sol, 4 lignes → 90 · 130 · 160 · vide ; 57,5, 4 lignes → 20 · 50 · vide · vide
     expect(lignes(routine(180, [null, null, null, null], { sol: true })).map((l) => l[0])).toEqual([60, 90, 130, 160]);
-    expect(lignes(routine(57.5, [null, null, null, null])).map((l) => l[0])).toEqual([20, 30, 40, 50]);
+    expect(lignes(routine(57.5, [null, null, null, null])).map((l) => l[0])).toEqual([20, 30, 45, 50]);
   });
-  test('DISCRIMINANT — la dernière jamais au-dessus de 90 % (soulevé 155 au sol : 140 = 90,3 % → 130 ; avant : 140)', () => {
-    expect(lignes(routine(155, [5, 3, 1], { sol: true })).map((l) => l[0])).toEqual([80, 110, 130]);
+  test('DISCRIMINANT — la dernière de 5 kg en 5 kg, jamais à 10 kg près (soulevé 155 × 4 au sol : 140 ; avant : 130)', () => {
+    expect(lignes(routine(155, [5, 3, 1], { sol: true })).map((l) => l[0])).toEqual([80, 120, 140]);
   });
   test('DISCRIMINANT — préséance : le nombre fixé l’emporte sur « muscle déjà sollicité » (4 lignes restent 4 marches)', () => {
     // avant : deja_barre = 60 % · 88 %, les deux lignes suivantes vides
@@ -55,7 +55,7 @@ describe('règle 2 — un nombre FIXÉ par la personne : ses montées ne bougent
     r.lignes.forEach((l) => { if (l.charge === null) vuVide = true; else expect(vuVide).toBe(false); });
   });
   test('les reps de la routine sont la structure ; vides, celles de la règle (barre × 10, puis 6 · 3 · 2 · 1 selon la part)', () => {
-    expect(lignes(routine(135, [null, null, null, null]))).toEqual([[20, 10], [70, 6], [90, 3], [120, 1]]);
+    expect(lignes(routine(135, [null, null, null, null]))).toEqual([[20, 10], [70, 6], [100, 3], [120, 1]]);
     expect(lignes(routine(135, [12, 8, 4, 2])).map((l) => l[1])).toEqual([12, 8, 4, 2]);
   });
   test('DISCRIMINANT (CONTRA-725 D9) — « peu de temps » réduit un nombre fixé : les chauffes gardées en tête, aux reps de la règle, les vides après', () => {
@@ -70,41 +70,42 @@ describe('règle 2 — un nombre FIXÉ par la personne : ses montées ne bougent
     expect(sp(mil.phrase)).toBe('Chauffe calée sur 57,5 kg : 40 kg × 3. Tu as peu de temps : une seule.');
   });
   test('la phrase dit l’unité et les reps de chaque chauffe', () => {
-    expect(sp(routine(135, [10, 6, 3, 1]).phrase)).toBe('Chauffes calées sur 135 kg : 20 kg × 10 · 70 kg × 6 · 90 kg × 3 · 120 kg × 1.');
+    expect(sp(routine(135, [10, 6, 3, 1]).phrase)).toBe('Chauffes calées sur 135 kg : 20 kg × 10 · 70 kg × 6 · 100 kg × 3 · 120 kg × 1.');
   });
 });
 
 describe('règle 3 — le COACH choisit le nombre : la barre vide, une marche par 40 kg, la dernière selon la zone', () => {
   const coach = (ref, reps, extra) => montee(Object.assign({ equipement: 'barre', reference: ref, reps }, extra || {}));
-  test('DISCRIMINANT — squat 135 : Lourd 88 %, Mix 80 %, Hypertrophie 75 % (avant : la même montée en toute zone)', () => {
-    expect(coach(135, 4)).toEqual([[20, 10], [70, 6], [90, 3], [120, 1]]);
+  test('DISCRIMINANT — squat 135 : 4 reps 90 %, 7 reps 80 %, 10 reps 75 % (avant : la même montée en toute zone)', () => {
+    expect(coach(135, 4)).toEqual([[20, 10], [70, 6], [100, 3], [120, 1]]);
     expect(coach(135, 7)).toEqual([[20, 10], [70, 6], [90, 3], [110, 2]]);
     expect(coach(135, 10)).toEqual([[20, 10], [70, 6], [100, 3]]);
   });
   test('DISCRIMINANT (CONTRA-725 D1) — le coach redonne ses montées : les marches au pas de la routine (avant : 20 · 65 · 95 · 120, 125 au couché)', () => {
-    expect(coach(135, 4)).toEqual([[20, 10], [70, 6], [90, 3], [120, 1]]);
-    expect(coach(140, 4)).toEqual([[20, 10], [70, 6], [100, 3], [120, 1]]);
+    expect(coach(135, 4)).toEqual([[20, 10], [70, 6], [100, 3], [120, 1]]);
+    expect(coach(140, 4)).toEqual([[20, 10], [70, 6], [100, 3], [125, 1]]);
     const avecLignes = (ref, reps) => lignes(M.chauffesDe({ equipement: 'barre', reference: ref, deja_sollicite: false, routine: reps, coach: true, reps: 4 }));
-    expect(avecLignes(135, [10, 6, 3, 1])).toEqual([[20, 10], [70, 6], [90, 3], [120, 1]]);
-    expect(avecLignes(140, [10, 6, 3, 1])).toEqual([[20, 10], [70, 6], [100, 3], [120, 1]]);
+    expect(avecLignes(135, [10, 6, 3, 1])).toEqual([[20, 10], [70, 6], [100, 3], [120, 1]]);
+    expect(avecLignes(140, [10, 6, 3, 1])).toEqual([[20, 10], [70, 6], [100, 3], [125, 1]]);
     expect(avecLignes(57.5, [10, 2])).toEqual([[20, 10], [50, 2]]);
   });
-  test('DISCRIMINANT (CONTRA-TT6 correction 4) — seule la dernière descend de 5 kg sous 90 % : squat 110 Lourd → 95 (le nombre fixé : 90)', () => {
-    expect(coach(110, 4).slice(-1)[0][0]).toBe(95);
-    expect(coach(132.5, 4).slice(-1)[0][0]).toBe(115);
-    expect(lignes(M.chauffesDe({ equipement: 'barre', reference: 132.5, routine: [10, 6, 3, 1] })).slice(-1)[0][0]).toBe(110);
+  test('DISCRIMINANT (CONTRA-TT6 correction 4) — la dernière se pose aux 5 kg, pour le coach comme pour la routine : squat 110 × 4 → 100, 132,5 × 4 → 120', () => {
+    expect(coach(110, 4).slice(-1)[0][0]).toBe(100);
+    expect(coach(132.5, 4).slice(-1)[0][0]).toBe(120);
+    expect(lignes(M.chauffesDe({ equipement: 'barre', reference: 132.5, reps: 4, routine: [10, 6, 3, 1] })).slice(-1)[0][0]).toBe(120);
   });
-  test('un pas sous R ; 90 % au plus ; des marches qui montent', () => {
+  test('un pas sous R ; 95 % au plus ; des marches qui montent', () => {
     for (let r = 30; r <= 260; r += 2.5) {
       const m = coach(r, 5).filter(Boolean);
       if (!m.length) continue;
       const d = m[m.length - 1][0];
-      expect(d).toBeLessThanOrEqual(0.9 * r + 1e-9);
+      expect(d).toBeLessThanOrEqual(0.95 * r + 1e-9);
       m.forEach((q, i) => { if (i) expect(q[0]).toBeGreaterThan(m[i - 1][0]); expect(q[0]).toBeLessThan(r); });
     }
   });
   test('le nombre : ⌈(D − barre) / 40⌉ marches, six lignes au plus', () => {
-    expect(coach(57.5, 4)).toEqual([[20, 10], [50, 1]]);
+    expect(coach(57.5, 4)).toEqual([[20, 10], [35, 3], [50, 1]]);   // le saut 20 → 50 prend une marche à 5 reps et moins
+    expect(coach(57.5, 8)).toEqual([[20, 10], [45, 2]]);
     expect(coach(220, 3).length).toBe(6);
     expect(coach(500, 3).length).toBe(6);
   });
@@ -195,7 +196,7 @@ describe('le plan — + Chauffe, le lesté, le programme du coach', () => {
 
   test('DISCRIMINANT — « + Chauffe » après ses 4 chauffes faites : 125 × 1 au milieu du dernier saut (avant : « Trop proche »)', () => {
     let se = seanceDe('squat_barre', [10, 6, 3, 1]);
-    [[20, 10], [70, 6], [90, 3], [120, 1]].forEach((q, i) => { se = valider(se, i, q[0], q[1]); });
+    [[20, 10], [70, 6], [100, 3], [120, 1]].forEach((q, i) => { se = valider(se, i, q[0], q[1]); });
     se = plusUne(se);
     const r = plan(se, 'squat_barre', consigne(135, 4));
     expect(chauffes(r.x)).toEqual(['fait', 'fait', 'fait', 'fait', 125]);
@@ -210,7 +211,7 @@ describe('le plan — + Chauffe, le lesté, le programme du coach', () => {
   test('DISCRIMINANT — rien de fait : la ligne ajoutée ne bouge aucune autre (avant : une ligne vide, sans phrase)', () => {
     const se = plusUne(seanceDe('squat_barre', [10, 6, 3, 1]));
     const r = plan(se, 'squat_barre', consigne(135, 4));
-    expect(chauffes(r.x)).toEqual([20, 70, 90, 120, 125]);
+    expect(chauffes(r.x)).toEqual([20, 70, 100, 120, 125]);
     expect(r.erreurs).toEqual([]);
   });
   test('DISCRIMINANT (CONTRA-725, note) — une chauffe ajoutée sans chauffe d’avant dit « sous 135 kg », jamais « entre 20 et 135 kg »', () => {
@@ -220,7 +221,7 @@ describe('le plan — + Chauffe, le lesté, le programme du coach', () => {
   });
   test('le plafond : 90 % hors d’une visée de 3 à 5 reps, ou pour une population protégée', () => {
     const se = plusUne(seanceDe('squat_barre', [10, 6, 3, 1]));
-    expect(chauffes(plan(se, 'squat_barre', consigne(135, 8)).x)[4]).toBeNull();   // visée 8 : 90 %, 121,5 → 120, pas au-dessus de 120
+    expect(chauffes(plan(se, 'squat_barre', consigne(135, 8)).x)[4]).toBe(120);   // visée 8 : la dernière à 110, la chauffe ajoutée s'arrête à 90 %
     expect(chauffes(plan(se, 'squat_barre', consigne(135, 4), { debutant: true }).x)[4]).toBeNull();
     expect(M.plafondDeLaChauffeAjoutee({ reps: 4 })).toBe(0.95);
     expect(M.plafondDeLaChauffeAjoutee({ reps: 2 })).toBe(0.90);
@@ -280,7 +281,7 @@ describe('le plan — + Chauffe, le lesté, le programme du coach', () => {
     expect(r.x.proposition.mode).toBe('auto');
     expect(r.x.proposition.raison).toBe('programme');
     expect(r.x.proposition.annulable).toBe(true);
-    expect(r.x.proposition.lignes).toEqual([[20, 10], [70, 6], [90, 3], [120, 1]]);
+    expect(r.x.proposition.lignes).toEqual([[20, 10], [70, 6], [100, 3], [120, 1]]);
     expect(r.erreurs).toEqual([]);
     // Sans la marque : la carte d'avant.
     expect(plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 4)).x.proposition.mode).toBe('proposer');
@@ -312,7 +313,7 @@ describe('CONTRA-725 D5 — la personne fixe son nombre : la marque `chauffes_du
     expect(await marque(exo([travail()], undefined), exo([chauffe(), travail()], undefined))).toBeNull();
     expect(await marque(exo([travail()], false), exo([travail()], true))).toBe(true);
   });
-  test('DISCRIMINANT — le plan : des lignes que la personne a écrites sur un exercice du programme sont un nombre fixé (88 %), pas la zone', () => {
+  test('DISCRIMINANT — le plan : des lignes que la personne a écrites sur un exercice du programme sont un nombre fixé, avec la même dernière chauffe que le coach', () => {
     const SQ = { nom: 'Squat barre', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['quadriceps', 'fessiers'], muscles_secondaires: [], muscles_stabilisateurs: [] };
     const k = { etat: 'progression', zone: 'hypertrophie', palier: 135, niveau: 10, n: 3, ligne: { charge: 135, vise: 10 }, haut: null, fondement: {} };
     let n0 = 0; const id = () => 'd5-' + (++n0);
@@ -329,7 +330,7 @@ describe('CONTRA-725 D5 — la personne fixe son nombre : la marque `chauffes_du
     };
     const siennes = jouer();
     expect(siennes.x.chauffes.origine).toBe('routine');          // avant : 'coach'
-    expect(siennes.x.chauffes.derniere).toBe(120);               // 88 % de 135 (la zone aurait dit 100)
+    expect(siennes.x.chauffes.derniere).toBe(100);               // 75 % de 135 : les reps décident, pour la routine aussi (27/12/2026)
     expect(siennes.erreurs).toEqual([]);
     // Posées par le coach dans la séance (le geste `chauffes_auto` du programme) : la montée du coach.
     const posees = jouer([{ geste: 'chauffes_auto', slug: 'squat_barre', programme: true }]);
@@ -365,9 +366,9 @@ describe('les invariants I244 à I250 attrapent une montée forgée', () => {
   });
   test('I245 — une dernière loin de la part de la zone', () => {
     const { e, p } = base();
-    p.exercices[0].proposition.lignes[3][0] = 100;
+    p.exercices[0].proposition.lignes[3][0] = 105;
     p.exercices[0].surDemande = null;
-    expect(err(e, p)).toMatch(/^I245 — .*loin de 88 %/m);
+    expect(err(e, p)).toMatch(/^I245 — .*loin de 90 %/m);
   });
   test('DISCRIMINANT (CONTRA-725 D11) — I245 voit aussi une dernière trop HAUTE pour la zone (135 × 10 : 120 au lieu de 100 ; avant : rien)', () => {
     const k10 = { etat: 'progression', zone: 'hypertrophie', palier: 135, niveau: 10, n: 3, ligne: { charge: 135, vise: 10 }, haut: null, fondement: {} };
@@ -466,7 +467,7 @@ describe('Q40 — « C’est mon maximum » : les chauffes du programme du coach
   const base = (extra) => Object.assign({ equipement: 'barre', reference: 135, reps: 4, duCoach: true, premier: true, deja_sollicite: false, e1rm: 180, tempsMax: true }, extra || {});
   const lg = (r) => r.lignes.map((l) => l[0]);
   test('DISCRIMINANT — le 1er exercice du muscle à ≤ 8 reps garde sa montée complète (barre vide comprise)', () => {
-    expect(lg(P(base()))).toEqual([20, 70, 90, 120]);
+    expect(lg(P(base()))).toEqual([20, 70, 100, 120]);
   });
   test('DISCRIMINANT — le 1er exercice du muscle à ≥ 9 reps : UNE marche, sous 70 % (avant : la montée complète, 4 chauffes)', () => {
     const r = P(base({ reps: 10 }));
@@ -480,14 +481,14 @@ describe('Q40 — « C’est mon maximum » : les chauffes du programme du coach
     expect(lourd.lignes.length).toBe(2);
     expect(lourd.lignes.every((l) => l[0] > 20)).toBe(true);
     expect(P(base({ premier: false, deja_sollicite: true, reps: 10 })).mode).toBe('rien');
-    expect(P(base({ premier: false, deja_sollicite: true, reps: 10, tempsMax: false })).mode).not.toBe('rien');   // sans la déclaration : comme avant
+    expect(P(base({ premier: false, deja_sollicite: true, reps: 10, tempsMax: false })).lignes).toEqual([[90, 5]]);   // sans la déclaration : une chauffe courte
   });
   test('le poids du corps et le lest, hors du 1er exercice du muscle : rien', () => {
     expect(P({ corps: true, reps: 8, duCoach: true, premier: false, tempsMax: true }).mode).toBe('rien');
     expect(P({ corps: true, reps: 8, duCoach: true, premier: true, tempsMax: true }).mode).not.toBe('rien');
   });
   test('seul un programme du coach est resserré, et la demande (« + Chauffe ») garde sa montée', () => {
-    expect(P(base({ duCoach: false, premier: false, deja_sollicite: true, reps: 10 })).mode).toBe('rien');   // pas de raison de proposer : inchangé
-    expect(lg(P(base({ premier: false, deja_sollicite: true, reps: 10, demande: true }))).length).toBeGreaterThan(1);
+    expect(P(base({ duCoach: false, premier: false, deja_sollicite: true, reps: 10 })).lignes).toEqual([[90, 5]]);   // hors d'un programme du coach : une seule, vers 65 % (27/12/2026)
+    expect(lg(P(base({ premier: false, deja_sollicite: true, reps: 10, demande: true }))).length).toBe(1);   // muscle déjà travaillé à 6 reps et plus : une chauffe
   });
 });

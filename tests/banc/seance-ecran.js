@@ -32951,8 +32951,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         nb237(d1.fantomes) === nb237(d0.demande.map((l) => l[0])), nb237([d0.demande, d1]));
       const carteD = await page.evaluate(() => { const n = document.querySelector('.proposition-chauffes.chauffes-posees'); return n ? { texte: n.querySelector('.pc-texte').textContent.replace(/[\u00a0\u202f]/g, ' '),
         classe: n.querySelector('button').className, bouton: n.querySelector('button').textContent, h: n.querySelector('button').getBoundingClientRect().height } : null; });
-      ok('[RT237] I190 — la ligne « Montée posée sur ta 1re série : 120 kg. » et « Annuler », bouton SECONDAIRE (jamais le bouton plein), 44 px',
-        !!carteD && carteD.texte === 'Montée posée sur ta 1re série : 120 kg.' && carteD.bouton === 'Annuler' && /pc-refuser/.test(carteD.classe) && !/pc-ajouter/.test(carteD.classe) && carteD.h >= 44, nb237(carteD));
+      ok('[RT237] I190 — la ligne « Chauffe adaptée à 120 kg. » et « Annuler », bouton SECONDAIRE (jamais le bouton plein), 44 px',
+        !!carteD && carteD.texte === 'Chauffe adaptée à 120 kg.' && carteD.bouton === 'Annuler' && /pc-refuser/.test(carteD.classe) && !/pc-ajouter/.test(carteD.classe) && carteD.h >= 44, nb237(carteD));
       ok('[RT237] I187 — la demande ne touche pas la mémoire des « Non merci »', (await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'))) === memoireAvantD, memoireAvantD);
       await page.click('.proposition-chauffes.chauffes-posees button');
       await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') < 0), 15000, 'annulerDemandeRT237');

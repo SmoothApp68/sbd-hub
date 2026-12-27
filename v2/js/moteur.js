@@ -16469,24 +16469,23 @@
   // corps). UNE fonction, `monteeDeChauffe`, calcule toute montée : les lignes de la routine, les lignes posées par le coach (« Ajouter »,
   // l'ajout automatique, un programme du coach), la proposition, « + Chauffe » sans ligne et « peu de temps ». L'ancienne table
   // (`TABLE_CHAUFFES`, `MARCHES_REDUITES`, `CHAUFFES_AJOUTEES`, `paliersDeChauffe`, `chargesDuCoach`) s'y ramène et disparaît.
-  //   1. LA DERNIÈRE MARCHE D. Le nombre est FIXÉ par la personne (lignes de sa routine, `origine: 'routine'`) : 88 % de la référence R.
-  //      Le COACH choisit (`origine: 'coach'`) : selon la bande des reps visées de la 1re ligne de travail (`Modele.bandeDeReps`, la notion
-  //      unique) : 88 % à 5 reps ou moins, 80 % de 6 à 8, 75 % à 9 et plus ; bande inconnue : 88 %. Au plus proche du pas (l'égalité vers le
-  //      bas), puis un pas plus bas tant qu'elle dépasse 90 % de R ou n'est pas un pas sous R.
-  //   2. LE PAS. Nombre fixé : celui d'avant (la dizaine dès 100 kg à la barre, 5 kg en dessous, jamais sous le pas des disques ; le cran du
-  //      matériel ailleurs) : les montées des routines ne bougent pas. Le coach choisit : 5 kg à la barre (jamais sous le pas des disques),
-  //      le cran ailleurs. Salle déclarée (§10 bis) : ses charges, toujours sous R.
+  //   1. LA DERNIÈRE MARCHE D (27/12/2026, remplace 88, 80 et 75 % par bande) : les reps visées de la 1re ligne de travail la donnent, que le nombre soit fixé par la
+  //      personne (`origine: 'routine'`) ou choisi par le coach (`origine: 'coach'`) : 92 % à 1-3 reps, 90 % à 4-5, 85 % à 6, 80 % à 7-8, 75 % à 9 et plus ; reps
+  //      inconnues : 88 %. Muscle déjà travaillé : 5 points de moins. Au plus proche du pas (l'égalité vers le bas), puis un pas plus bas tant qu'elle dépasse 95 % de R
+  //      ou n'est pas un pas sous R.
+  //   2. LE PAS des marches : la dizaine dès 100 kg à la barre, 5 kg en dessous, jamais sous le pas des disques ; le cran du matériel ailleurs. La dernière : 5 kg à la
+  //      barre. Une barre qui ne tombe pas sur le pas des disques présents compte depuis son poids. Salle déclarée (§10 bis) : ses charges, toujours sous R.
   //   3. LA BARRE VIDE, une MARQUE (`barre: true`), jamais reconnue à sa charge ; son poids est celui de la barre de la salle
   //      (`barreDeLaSalle`, branchée par l'app, `brancherBarreDeLaSalle` ; 20 kg sans branchement). Barre libre (jamais au sol), premier
   //      exercice du muscle, R au moins un pas au-dessus d'elle, D au-dessus d'elle, jamais en « peu de temps ». Nombre fixé : seulement à
   //      4 lignes et plus (2 sous 70 kg), la barre vide tombant la première quand la routine en a moins.
-  //   4. LE NOMBRE k DE MARCHES CHARGÉES. Fixé : les lignes, moins la barre vide. Coach : ⌈(D − barre) / 40 kg⌉, au moins 1 (hors barre la
-  //      barre vaut 0) ; sans barre vide, une marche seule au-dessus de 70 % de R en devient deux (I248). HORS BARRE À 9 REPS ET PLUS, et toute
-  //      ISOLATION hors barre : une seule, à froid (23/12/2026, I323 ; `uneSeuleChauffe`). Muscle déjà sollicité : deux marches
-  //      sur une barre de 70 kg et plus, rien ailleurs. Six lignes au plus (barre vide comprise). PRÉSÉANCE : le nombre fixé l'emporte sur « déjà sollicité » ; seul « peu de temps »
+  //   4. LE NOMBRE k DE MARCHES CHARGÉES. Fixé : les lignes, moins la barre vide. Coach : ⌈(D − barre) / 40 kg⌉, D comptée à 88 % de R au plus, au moins 1 (hors barre la
+  //      barre vaut 0, et 3 marches au plus) ; à la barre à 5 reps et moins, une marche de plus quand D dépasse deux fois la barre ; sans barre vide, une marche seule au-dessus de 70 % de R en devient deux (I248). HORS BARRE À 9 REPS ET PLUS, et toute
+  //      ISOLATION hors barre : une seule, à froid (23/12/2026, I323 ; `uneSeuleChauffe`). Muscle déjà sollicité : une seule, vers 65 % × 5
+  //      (`secondDuMuscle`) ; deux marches sur une barre de 70 kg et plus à 5 reps et moins. Six lignes au plus (barre vide comprise). PRÉSÉANCE : le nombre fixé l'emporte sur « déjà sollicité » ; seul « peu de temps »
   //      le réduit (les lignes en trop, les premières, restent vides avec leur phrase).
   //   5. LES MARCHES. k = 1 : D après la barre vide ; sans elle, une marche à froid à 70 % de R au plus (arrondie vers le bas). k = 2 : 50 %
-  //      (60 % après un exercice du même muscle), D. k = 3 : 50 %, 70 %, D quand 70 % reste au moins 10 points sous D (D ≥ 80 % de R) ;
+  //      (60 % après un exercice du même muscle), D. k = 3 : 50 %, 75 %, D à la barre à 5 reps et moins ; ailleurs 50 %, 70 %, D quand 70 % reste au moins 10 points sous D (D ≥ 80 % de R) ;
   //      sinon 50 %, le milieu de 50 % et de D, D (CONTRA-TT6 §1, écart 1 : jamais deux marches égales).
   //      k ≥ 4 : régulières de 33 % à D. Au plus proche du pas (égalité vers le bas), jamais sous la barre, strictement au-dessus de la
   //      précédente ; une marche qui ne se distingue plus (D atteinte) devient « Trop léger pour une chauffe de plus. », rangée APRÈS les charges.
@@ -16496,14 +16495,22 @@
   //      `SEUIL_DIZAINE`), deux marches (50 %, D) ; en dessous et hors barre, une seule, 70 % au plus × 3 ; isolation : rien, sauf demandée.
   //   8. POIDS DU CORPS (`nature: 'corps'`) : une série du mouvement à ⌈visée / 3⌉ reps, entre 2 et 5 ; visée de 2 ou moins, ou inconnue : rien.
   //      LESTÉ (`nature: 'lest'`, R = le lest) : cette série au poids du corps (lest 0), puis, dès 20 kg de lest, la moitié du lest (au cran
-  //      de 2,5 kg, vers le bas) × 2.
+  //      de 2,5 kg, vers le bas) × 2, et au-delà de 40 kg à 5 reps et moins 80 % × 1 (jamais sur un muscle déjà travaillé).
   // Rend `{ marches: [{ charge, reps, barre?, trop_leger?, peu_de_temps? }], derniere, pas, barre, origine }` ; `charge` est `null` pour une
   // ligne laissée vide (sa phrase la dit). Avec `n` donné, exactement `n` marches. PURE.
-  var CHAUFFE_DERNIERE_FIXEE = 0.88;
-  var CHAUFFE_DERNIERE_PAR_BANDE = { lourdes: 0.88, moyennes: 0.80, hautes: 0.75, longues: 0.75 };
+  // 27/12/2026 (décision d'Aurélien, delta « chauffes, une règle ») — LES REPS DÉCIDENT DE LA DERNIÈRE CHAUFFE, pour le coach comme pour une routine : la part de R par
+  // reps visées au plus. Sans reps connues, 88 %. « Plus petite chauffe si même muscle » : 5 points de moins quand le muscle a déjà travaillé.
+  var CHAUFFE_DERNIERE_PAR_REPS = [[3, 0.92], [5, 0.90], [6, 0.85], [8, 0.80], [Infinity, 0.75]];
+  var CHAUFFE_DERNIERE_SANS_REPS = 0.88, CHAUFFE_DERNIERE_MAX = 0.95, CHAUFFE_DEJA_EN_MOINS = 0.05;
+  var CHAUFFE_LOURDE_REPS = 5;        // à ces reps et moins, un saut de plus de la moitié de la charge prend une marche de plus
+  function partDeLaDerniereChauffe(reps, deja) {
+    var v = nombre(reps);
+    var part = v === null ? CHAUFFE_DERNIERE_SANS_REPS : CHAUFFE_DERNIERE_PAR_REPS.filter(function (l) { return v <= l[0]; })[0][1];
+    return deja === true ? part - CHAUFFE_DEJA_EN_MOINS : part;
+  }
   var CHAUFFE_PLAFOND = 0.90;
   var CHAUFFE_KG_PAR_MARCHE = 40;
-  var CHAUFFE_LIGNES_MAX = 6;
+  var CHAUFFE_LIGNES_MAX = 6, CHAUFFE_HORS_BARRE_MAX = 3;
   // 23/12/2026 (décision d'Aurélien, remplace pour ce cas la marche par tranche de 40 kg) — hors barre, à ces bandes de reps, UNE chauffe au plus quand
   // le coach choisit. Enes 2025 (29 pratiquants entraînés, presse et couché guidé, 10 reps) : 0, 1 ou 2 chauffes, aucune différence nette ; haltères et
   // débutants : convention [K]. Le nombre de lignes que la personne fixe n'est jamais retiré, et « + Chauffe » en ajoute.
@@ -16522,17 +16529,21 @@
     if (c !== null && c > CHAUFFE_UNIQUE_MAX * R + 1e-9) c = g.dessous(c);
     return c !== null && c >= CHAUFFE_UNIQUE_MIN * R - 1e-9 ? c : null;
   }
-  // 26/12/2026 (décision d'Aurélien) — LE SECOND EXERCICE LOURD DU MÊME MUSCLE, hors barre, à 8 reps et moins, jamais une isolation : UNE chauffe courte.
+  // 26 et 27/12/2026 (décisions d'Aurélien) — UN AUTRE EXERCICE DU MÊME MUSCLE, jamais une isolation, jamais chez un débutant : UNE chauffe courte. À la barre dès 70 kg ;
+  // hors barre à 8 reps et moins ; sinon au deuxième exercice du muscle seulement (`rangDuMuscle` = 1), et pas dans un programme du coach, qui tient dans le temps déclaré.
   var CHAUFFE_SECOND_REPS = 5;
-  function secondLourd(e) {
-    return e.deja_sollicite === true && !estBarre(e.equipement) && e.isolation !== true && nombre(e.reps) !== null && !repsHautes(e.reps);
+  function secondDuMuscle(e) {
+    if (e.deja_sollicite !== true || e.isolation === true || e.debutant === true || nombre(e.reps) === null) return false;
+    if (estBarre(e.equipement) ? nombre(e.reference) >= SEUIL_BARRE_LOURDE : !repsHautes(e.reps)) return true;
+    return e.rangDuMuscle === 1 && e.duCoach !== true;
   }
   var CHAUFFE_PREMIERE = 0.50, CHAUFFE_PREMIERE_DEJA = 0.60, CHAUFFE_MILIEU = 0.70, CHAUFFE_MILIEU_ECART = 0.10, CHAUFFE_DEPART_LONGUE = 0.33;
+  var CHAUFFE_AVANT_DERNIERE = 0.75, CHAUFFE_TROP_PRES_DE_LA_BARRE = 12.5;
   var CHAUFFE_PAS_DU_COACH = 5;
   var CHAUFFE_PEU_DE_TEMPS_BARRE = 100;
   var CHAUFFE_REPS_BARRE_VIDE = 10;
   var CHAUFFE_CORPS_PART = 3, CHAUFFE_CORPS_MIN = 2, CHAUFFE_CORPS_MAX = 5;
-  var CHAUFFE_LEST_DES = 20, CHAUFFE_LEST_PART = 0.5, CHAUFFE_LEST_REPS = 2, CHAUFFE_LEST_CRAN = 2.5;
+  var CHAUFFE_LEST_DES = 20, CHAUFFE_LEST_PART = 0.5, CHAUFFE_LEST_REPS = 2, CHAUFFE_LEST_CRAN = 2.5, CHAUFFE_LEST_LOURD = 40, CHAUFFE_LEST_DERNIERE = 0.80;
   var TROP_LEGER = 'Trop léger pour une chauffe de plus.';
 
   // §9.15 delta (règle 7 du prompt) — la barre vide est celle de la salle de la personne, lue par l'app (`Profil.barreDe` →
@@ -16613,6 +16624,11 @@
     return c;
   }
 
+  // 27/12/2026 — une barre dont le poids ne tombe pas sur le pas des disques présents (15 kg, plus petit disque de 5) : les chauffes se comptent depuis la barre (15, 25, 35).
+  function resteDeLaBarre(e) {
+    var pas = pasDeLaBarre(plusPetitDisqueConnu()), b = nombre(e.barre) > 0 ? nombre(e.barre) : barreDesChauffes();
+    return auCentieme(b - Math.floor(b / pas + 1e-9) * pas);
+  }
   // La grille des charges possibles : les multiples du pas, ou les charges de la salle déclarée sous la référence.
   function grilleDeChauffe(e, R, pas) {
     var salle = e.salle ? salleEnVigueur(e.salle, R) : null;
@@ -16632,6 +16648,7 @@
       };
     }
     var dec = decalageDuCran(e.equipement, R, pas);
+    if (estBarre(e.equipement)) dec = resteDeLaBarre(e);
     return {
       salle: false, plancher: null,
       proche: function (v) { return auPasLePlusProche(v, pas, dec); },
@@ -16666,6 +16683,10 @@
       marches.push({ charge: nature === 'lest' ? 0 : null, reps: reps, corps: true });
       if (nature === 'lest' && R !== null && R >= CHAUFFE_LEST_DES - 1e-9 && e.peuDeTemps !== true) {
         marches.push({ charge: auCentieme(Math.floor(R * CHAUFFE_LEST_PART / CHAUFFE_LEST_CRAN + 1e-9) * CHAUFFE_LEST_CRAN), reps: CHAUFFE_LEST_REPS });
+        // 27/12/2026 — un gros lest pour peu de reps : une marche de plus, sauf quand le muscle a déjà travaillé.
+        if (R > CHAUFFE_LEST_LOURD + 1e-9 && e.deja_sollicite !== true && nombre(e.reps) !== null && nombre(e.reps) <= CHAUFFE_LOURDE_REPS) {
+          marches.push({ charge: auCentieme(Math.floor(R * CHAUFFE_LEST_DERNIERE / CHAUFFE_LEST_CRAN + 1e-9) * CHAUFFE_LEST_CRAN), reps: 1 });
+        }
       }
     }
     if (n !== null) {
@@ -16694,44 +16715,51 @@
     };
     if (R === null || !(R > 0)) return remplir();
     var barre = estBarre(e.equipement), libre = barre && !e.sol;
-    // CONTRA-725 D1 — les marches au pas de la routine (`pasDeChauffe`), dans les deux modes ; seule la DERNIÈRE, quand le coach choisit,
-    // descend sous le plafond de 5 kg en 5 kg (`CHAUFFE_PAS_DU_COACH`, CONTRA-TT6 correction 4 : 110 kg → 95, pas 90) au lieu d'un pas de 10.
+    // CONTRA-725 D1 — les marches au pas de la routine (`pasDeChauffe`), dans les deux modes ; seule la DERNIÈRE
+    // tombe de 5 kg en 5 kg (`CHAUFFE_PAS_DU_COACH`, CONTRA-TT6 correction 4 : 110 kg → 95, pas 90) au lieu d'un pas de 10.
     var pas = pasDeChauffe(e);
-    var pasD = fixee || !barre ? pas : Math.max(CHAUFFE_PAS_DU_COACH, pasDeLaBarre(plusPetitDisqueConnu()));
+    var pasD = !barre ? pas : Math.max(CHAUFFE_PAS_DU_COACH, pasDeLaBarre(plusPetitDisqueConnu()));
     var g = grilleDeChauffe(e, R, pas);
     var gD = pasD === pas ? g : grilleDeChauffe(e, R, pasD);
     var B = barre ? (nombre(e.barre) !== null && nombre(e.barre) > 0 ? nombre(e.barre) : barreDesChauffes()) : 0;
     if (g.salle) { if (g.plancher === null) return remplir(); if (barre) B = g.plancher; }
     sortie.pas = pas; sortie.barre = B;
-    var pD = fixee ? CHAUFFE_DERNIERE_FIXEE : (CHAUFFE_DERNIERE_PAR_BANDE[Modele().bandeDeReps(e.reps)] || CHAUFFE_DERNIERE_FIXEE);
-    var D = g.proche(R * pD);
+    var deja = e.deja_sollicite === true, reps = nombre(e.reps);
+    var lourde = barre && !deja && reps !== null && reps <= CHAUFFE_LOURDE_REPS;
+    var D = gD.proche(R * partDeLaDerniereChauffe(reps, deja));
     var marge = g.salle ? 0 : pasD;
-    while (D !== null && (D > CHAUFFE_PLAFOND * R + 1e-9 || D > R - marge + 1e-9)) D = gD.dessous(D);
+    while (D !== null && (D > CHAUFFE_DERNIERE_MAX * R + 1e-9 || D > R - marge + 1e-9)) D = gD.dessous(D);
     // Une dernière marche qui ne dépasse pas la barre n'en est pas une : la barre vide seule, si elle est due.
     if (D !== null && (!(D > 0) || (barre && D <= B + 1e-9))) D = null;
     sortie.derniere = D;
-    var peu = e.peuDeTemps === true, deja = e.deja_sollicite === true;
+    var peu = e.peuDeTemps === true;
     var bvPossible = libre && !deja && !peu && R >= B + pas - 1e-9;
     var kPeu = peu ? (e.isolation === true && e.demande !== true ? 0 : (libre && R >= CHAUFFE_PEU_DE_TEMPS_BARRE - 1e-9 ? 2 : 1)) : null;
     var bv, k, vides = 0;
-    // 26/12/2026 — le muscle a déjà travaillé et le coach choisit : sa chauffe est LA chauffe seule (celle de « + Chauffe »), au second exercice lourd ou parce que la
-    // personne en fait toujours une (`habitude`). Une barre de 70 kg et plus garde ses deux marches.
+    // 26 et 27/12/2026 — le muscle a déjà travaillé et le coach choisit : sa chauffe est LA chauffe seule (celle de « + Chauffe »), vers 65 %. Seule une barre de 70 kg
+    // et plus à 5 reps et moins garde deux marches (60 %, D). `habitude` : la personne en fait toujours une.
     var toujours = e.habitude === 'toujours';
-    var courte = !fixee && deja && (!barre || (toujours && R < SEUIL_BARRE_LOURDE));
+    var courte = !fixee && deja && (!barre || R < SEUIL_BARRE_LOURDE || (reps !== null && reps > CHAUFFE_LOURDE_REPS));
+    // La barre vide puis la dernière : un saut de plus de la moitié de la charge, à peu de reps. Une marche se pose entre les deux.
+    var grandSaut = lourde && D !== null && D > 2 * B + 1e-9;
     if (n !== null) {
       bv = bvPossible && (!fixee || n >= (R >= SEUIL_BARRE_LOURDE ? 4 : 2));
+      if (fixee && n === 2 && grandSaut) bv = false;
       k = Math.max(0, n - (bv ? 1 : 0));
       if (peu && k > kPeu) { vides = n - kPeu; k = kPeu; }
     } else if (courte) {
       // « J'ai peu de temps » et « C'est mon maximum » : rien de plus qu'un jour ordinaire, sauf demande ou habitude.
       bv = false;
-      k = toujours || (peu ? e.demande === true : secondLourd(e)) ? 1 : 0;
+      k = toujours || (e.forme === true && e.duCoach !== true) || (peu ? e.demande === true || (barre && R >= SEUIL_BARRE_LOURDE) : secondDuMuscle(e)) ? 1 : 0;
     } else if (peu) {
       bv = false; k = kPeu;
     } else {
       bv = bvPossible;
+      // Le nombre se compte sur 88 % de R au plus : une dernière chauffe plus proche n'en ajoute pas.
       if (deja) k = barre && R >= SEUIL_BARRE_LOURDE ? 2 : 0;
-      else k = D === null ? 0 : Math.max(1, Math.ceil((D - B) / CHAUFFE_KG_PAR_MARCHE - 1e-9));
+      else k = D === null ? 0 : Math.max(1, Math.ceil((Math.min(D, CHAUFFE_DERNIERE_SANS_REPS * R) - B) / CHAUFFE_KG_PAR_MARCHE - 1e-9));
+      if (bv && k === 1 && grandSaut) k = 2;
+      if (!barre) k = Math.min(k, CHAUFFE_HORS_BARRE_MAX);
       if (deja && D === null) k = 0;
       if (!bv && k === 1 && D !== null && D > CHAUFFE_FROID_MAX * R + 1e-9) k = 2;
       if (uneSeuleChauffe(e)) k = Math.min(k, 1);
@@ -16742,15 +16770,19 @@
     var lo = deja ? CHAUFFE_PREMIERE_DEJA : CHAUFFE_PREMIERE;
     var parts = [];
     if (k === 1) parts = [bv ? dR : null];
-    else if (k === 2) parts = [lo, dR];
+    else if (k === 2) parts = [bv && grandSaut && R * lo < B + CHAUFFE_TROP_PRES_DE_LA_BARRE ? (B + D) / 2 / R : lo, dR];
+    else if (k === 3 && lourde) parts = [lo, CHAUFFE_AVANT_DERNIERE, dR];
     else if (k === 3) parts = [lo, dR !== null && CHAUFFE_MILIEU <= dR - CHAUFFE_MILIEU_ECART + 1e-9 ? CHAUFFE_MILIEU : (dR === null ? null : (lo + dR) / 2), dR];
     else for (var i = 0; i < k; i++) parts.push(dR === null ? null : CHAUFFE_DEPART_LONGUE + (dR - CHAUFFE_DEPART_LONGUE) * i / (k - 1));
+    var unique = k === 1 && !bv ? chauffeUnique(e, R, g) : null;
+    // Muscle déjà travaillé, une seule chauffe (la sienne ou celle du coach) : vers 65 %, jamais plus lourde qu'à froid.
+    var seuleDeja = k === 1 && !bv && deja ? chargeDeLaChauffeAjoutee(e, null) : null;
+    if (seuleDeja !== null) seuleDeja = Math.min(seuleDeja, unique !== null ? unique : g.bas(CHAUFFE_FROID_MAX * R) || seuleDeja);
     if (courte && k === 1) {
-      var cs = chargeDeLaChauffeAjoutee(e, null);
-      if (cs !== null) sortie.marches.push({ charge: cs, reps: repsDeLaChauffeSeule(e) });
+      if (seuleDeja !== null) sortie.marches.push({ charge: seuleDeja, reps: repsDeLaChauffeSeule(e) });
       return remplir();
     }
-    var unique = k === 1 && !bv ? chauffeUnique(e, R, g) : null;
+    if (seuleDeja !== null) unique = seuleDeja;
     var prev = null, tropLegeres = 0;
     if (bv && (k > 0 || D === null || n === null)) { sortie.marches.push({ charge: B, reps: CHAUFFE_REPS_BARRE_VIDE, barre: true }); prev = B; }
     else if (bv) bv = false;
@@ -16768,7 +16800,7 @@
       if (nonDistincte) { tropLegeres++; return; }
       // CONTRA-725 D9 — « peu de temps » sur un nombre fixé : les chauffes gardées prennent les reps de la règle (70 × 6 · 120 × 1, 40 × 3),
       // pas celles des lignes du bas ; les lignes laissées vides viennent APRÈS (jamais deux lignes vides en tête de l'écran).
-      var repsC = unique !== null ? CHAUFFE_UNIQUE_REPS : repsDeChauffe(c, R, false);
+      var repsC = seuleDeja !== null ? repsDeLaChauffeSeule(e) : unique !== null ? CHAUFFE_UNIQUE_REPS : repsDeChauffe(c, R, false);
       sortie.marches.push(vides ? { charge: c, reps: repsC, peu: true } : { charge: c, reps: repsC });
       prev = c;
     });
@@ -16787,7 +16819,7 @@
   var CHAUFFE_SEULE_PART = 0.65;      // 15/12/2026 — la chauffe seule (« + Chauffe » sans chauffe d'avant) : 65 % de R
   var CHAUFFE_SEULE_REPS = 6;         // 15/12/2026 — ses reps : celles de la visée, au plus 6
   function repsDeLaChauffeSeule(e) {
-    var v = nombre(e.reps), max = secondLourd(e) ? CHAUFFE_SECOND_REPS : CHAUFFE_SEULE_REPS;
+    var v = nombre(e.reps), max = e.deja_sollicite === true ? CHAUFFE_SECOND_REPS : CHAUFFE_SEULE_REPS;
     return v !== null && v > 0 ? Math.min(max, v) : max;
   }
   function plafondDeLaChauffeAjoutee(e) {
@@ -16811,9 +16843,10 @@
     if (salle) c = seule ? grilleDeChauffe(e, R, 1).proche(vise) : grilleDeChauffe(e, R, 1).bas(vise);
     else {
       var fin = barre ? Math.max(R >= SEUIL_DIZAINE ? 5 : 2.5, pasDeLaBarre(plusPetitDisqueConnu())) : pasDeChauffe(e);
-      c = auCentieme((seule ? Math.round(vise / fin) : Math.floor(vise / fin + 1e-9)) * fin);
+      var decB = barre ? resteDeLaBarre(e) : 0;
+      c = auCentieme((seule ? Math.round((vise - decB) / fin) : Math.floor((vise - decB) / fin + 1e-9)) * fin + decB);
       // Au plus proche, mais jamais au-dessus de la charge de travail moins un pas.
-      if (seule && c > R - fin + 1e-9) c = auCentieme(Math.floor((R - fin) / fin + 1e-9) * fin);
+      if (seule && c > R - fin + 1e-9) c = auCentieme(Math.floor((R - fin - decB) / fin + 1e-9) * fin + decB);
     }
     if (c === null || c <= lo + 1e-9 || c >= R - 1e-9) return null;
     return c;
@@ -16826,7 +16859,6 @@
   // est `propositionDeChauffes`).
   // « Déjà sollicité » ne retire rien à une chauffe proposée en Forme (une raison qui ne tient pas au muscle), sauf dans un programme du coach. Une lecture pour la
   // proposition et pour les lignes posées (26/12/2026 : posées, elles perdaient la montée qu'on venait de proposer).
-  function dejaPourLaMontee(e) { return e.deja_sollicite === true && !(e.forme === true && e.duCoach !== true); }
   function chauffesDe(entree) {
     var e = entree || {};
     var situation = e.nature === 'corps' || e.nature === 'lest' ? e.nature : situationChauffe(e);
@@ -16836,7 +16868,7 @@
     var faites = Array.isArray(e.faites) ? e.faites : [];
     var base = [], ajouts = [];
     routine.forEach(function (r, i) { (plus[i] === true ? ajouts : base).push(i); });
-    var m = monteeDeChauffe(Object.assign({}, e, { origine: e.coach === true ? 'coach' : 'routine', n: base.length, deja_sollicite: e.coach === true ? dejaPourLaMontee(e) : e.deja_sollicite }));
+    var m = monteeDeChauffe(Object.assign({}, e, { origine: e.coach === true ? 'coach' : 'routine', n: base.length, deja_sollicite: e.deja_sollicite }));
     var lignes = routine.map(function () { return null; });
     base.forEach(function (idx, j) {
       var reps = routine[idx], mj = m.marches[j] || { charge: null, trop_leger: true };
@@ -16857,7 +16889,7 @@
     });
     var tropProches = 0;
     if (base.length && ref !== null && ref > 0 && m.nature === 'charge') {
-      tropProches = apresLesChauffesFaites(base.map(function (i) { return lignes[i]; }), base.map(function (i) { return faites[i] || null; }), ref, m.pas || pasDeChauffe(e));
+      tropProches = apresLesChauffesFaites(base.map(function (i) { return lignes[i]; }), base.map(function (i) { return faites[i] || null; }), ref, m.pas || pasDeChauffe(e), m.derniere);
     }
     // « + Chauffe » : chaque ligne ajoutée, dans l'ordre, au milieu du dernier saut (la chauffe d'avant : faite, sinon prévue).
     var ajoutees = [];
@@ -16930,7 +16962,7 @@
   // Fonction pure des lignes faites : dévalider une chauffe rend la rampe du nombre de lignes. Modifie `lignes` en place ; rend le
   // nombre de lignes laissées vides parce que trop proches.
   var TROP_PROCHE = 'Trop proche de ta charge de travail pour une chauffe de plus.';
-  function apresLesChauffesFaites(lignes, faites, ref, pas) {
+  function apresLesChauffesFaites(lignes, faites, ref, pas, derniereDuCalcul) {
     var borne = null, repsFaites = null, derniere = -1, i;
     for (i = 0; i < lignes.length; i++) {
       var f = faites[i];
@@ -16943,6 +16975,8 @@
     var cran = pas > 0 ? pas : 2.5;
     var plafond = Math.floor((CHAUFFE_PLAFOND * ref) / cran + 1e-9) * cran;
     while (plafond >= ref - 1e-9) plafond -= cran;
+    // 27/12/2026 — la dernière chauffe annoncée reste la même tant que les chauffes faites sont sous elle.
+    if (nombre(derniereDuCalcul) !== null && derniereDuCalcul > borne + 1e-9 && derniereDuCalcul < ref - 1e-9) plafond = derniereDuCalcul;
     var aPlacer = [];
     var bas = borne;
     // Seules les lignes APRÈS la dernière chauffe faite (celles qu'on ajoute, « + Chauffe » les pose à la suite) : une ligne restée
@@ -16959,7 +16993,7 @@
     aPlacer.forEach(function (idx, j) {
       var l = lignes[idx];
       var cible = bas + (plafond - bas) * (j + 1) / k;
-      var c = Math.floor(cible / cran + 1e-9) * cran;
+      var c = j === k - 1 ? plafond : Math.floor(cible / cran + 1e-9) * cran;
       if (c <= bas + 1e-9) c = Math.ceil((bas + 1e-9) / cran) * cran;
       if (c <= bas + 1e-9) c += cran;
       if (c > plafond + 1e-9 || c >= ref - 1e-9) {
@@ -16992,7 +17026,7 @@
   //   7. (253-X1, 06/11/2026) PAS SUR UNE ISOLATION DÉJÀ ÉCHAUFFÉE PAR LA SÉANCE — jamais le premier exercice.
   //   6. HABITUDE (26/12/2026) — 4 séances d'affilée où la personne en ajoute : posées d'elles-mêmes (avec « Annuler »), à toute place ; 4 où elle les
   //      enlève : plus jamais proposées, DIT une fois au geste (`phraseDuSilenceDesChauffes`, avec « Annuler »). `habitudeDesGestes`.
-  //   8. LE SECOND EXERCICE LOURD DU MÊME MUSCLE, hors barre (26/12/2026) — une chauffe courte (`secondLourd`).
+  //   8. UN AUTRE EXERCICE DU MÊME MUSCLE (26 et 27/12/2026) — une chauffe plus petite (`secondDuMuscle`).
   var CHAUFFE_SEUIL_MAX = 0.60;
   // 26/12/2026 (décision d'Aurélien : « 4-5 fois d'affilée ») — L'HABITUDE : 4 gestes clairs d'affilée dans le même sens, par exercice et par place.
   var HABITUDE_SUITE = 4;
@@ -17036,13 +17070,14 @@
   // 15/11/2026 (§9.41 bis, règle 11) — la ligne du plan quand des chauffes sont posées (« Annuler »), pour les trois sources : l'ajout automatique,
   // « Ajouter », « + Chauffe ». Une seule rédaction ; `reference` : `{ charge, source }` ou `null`. Les nombres se citent par `reference`.
   var PHRASE_CHAUFFES_AUTO = 'Chauffe ajoutée, comme d\u2019habitude.';
-  // `nombreDeChauffes` : les lignes de chauffe de l'exercice. Une seule n'est pas une montée (23/12/2026 : le cas courant hors barre à 9 reps et plus).
-  function phraseDesChauffesPosees(origine, reference, nombreDeChauffes) {
+  // La personne a tapé une autre charge que celle du plan à sa 1re série : ses chauffes ont suivi.
+  function chauffesAdaptees(r) { return !!r && r.source === 'saisie' && nombre(r.plan) !== null && Math.abs(r.plan - r.charge) > 1e-9; }
+  function phraseDesChauffesPosees(origine, reference) {
     if (origine === 'auto') return PHRASE_CHAUFFES_AUTO;
     var r = reference && nombre(reference.charge) !== null ? reference : null;
-    var quoi = nombreDeChauffes === 1 ? 'Chauffe posée' : 'Montée posée';
-    if (!r) return quoi + '.';
-    return quoi + ' sur ' + (r.source === 'saisie' ? 'ta 1re série' : 'ta charge de travail') + ' : ' + enKg(r.charge, regle('reference')) + '.';
+    // 27/12/2026 (maquette validée) — la même phrase d'où que vienne la charge, pour une chauffe ou plusieurs.
+    if (!r) return 'Chauffe posée.';
+    return (chauffesAdaptees(r) ? 'Chauffe adaptée à ' : 'Chauffe posée pour ') + enKg(r.charge, regle('reference')) + '.';
   }
 
   // 237-bis, 26/12/2026 — la phrase de la mise en silence, dite UNE fois au geste (le 4e refus d'affilée). Une seule source : l'écran l'affiche, le plan la
@@ -17095,9 +17130,9 @@
     else if (e.premier === true && !sousLeSeuil) raison = 'muscle';
     else if (e.forme === true) raison = 'forme';
     // 26/12/2026 — le second exercice lourd du même muscle, puis l'habitude de la personne : elle suffit, à toute place et à toute charge.
-    else if (nature === 'charge' && secondLourd(e) && !sousLeSeuil) raison = 'second';
+    else if (nature === 'charge' && secondDuMuscle(e) && !sousLeSeuil && e.peuDeTemps !== true) raison = 'second';
     else if (toujours) raison = 'habitude';
-    // 24/12/2026 — la demande dit SA raison, mais garde la montée que la proposition aurait eue (`dejaPourLaMontee`, I185).
+    // 24/12/2026 — la demande dit SA raison, mais garde la montée que la proposition aurait eue (I185).
     if (demande) raison = 'demande';
     if (!raison) return rien;
     // 7. (253-X1) UNE ISOLATION DONT LES MUSCLES ONT DÉJÀ ÉTÉ TRAVAILLÉS par un exercice précédent de la séance : rien.
@@ -17121,11 +17156,11 @@
     var lignes = [], situation, m = null;
     if (nature !== 'charge') {
       situation = nature;
-      m = monteeDeChauffe({ nature: nature, reference: ref, reps: e.reps, peuDeTemps: seule });
+      m = monteeDeChauffe({ nature: nature, reference: ref, reps: e.reps, peuDeTemps: seule, deja_sollicite: e.deja_sollicite === true || e.premier === false });
       lignes = m.marches.map(function (q) { return [q.charge, q.reps]; });
     } else {
       situation = 'paliers';
-      m = monteeDeChauffe(Object.assign({}, e, { origine: 'coach', n: null, peuDeTemps: seule, deja_sollicite: dejaPourLaMontee(e) }));
+      m = monteeDeChauffe(Object.assign({}, e, { origine: 'coach', n: null, peuDeTemps: seule }));
       lignes = m.marches.filter(function (q) { return q.charge !== null; }).map(function (q) { return [q.charge, q.reps]; });
       if (unique && lignes.length > 1) lignes = lignes.slice(0, 1);
     }
@@ -17142,7 +17177,7 @@
     var derniere = situation === 'paliers' && lignes.length ? lignes[lignes.length - 1][0] : null;
     return { mode: demande ? 'demande' : (auto ? 'auto' : 'proposer'), raison: raison, situation: situation, reference: ref, lignes: lignes, dites: dites,
              phrase: phrase, annulable: auto || demande, peuDeTemps: seule, programme: raison === 'programme', pas: nature === 'charge' ? m.pas : null,
-             pourquoiSur: { raison: raison, situation: situation, peuDeTemps: seule, tempsMax: tempsMax, auto: auto && raison !== 'programme', second: nature === 'charge' && secondLourd(Object.assign({}, e, { deja_sollicite: dejaPourLaMontee(e) })), corps: nature !== 'charge',
+             pourquoiSur: { raison: raison, situation: situation, peuDeTemps: seule, tempsMax: tempsMax, auto: auto && raison !== 'programme', second: nature === 'charge' && e.deja_sollicite === true, corps: nature !== 'charge',
                             nature: nature, max: nature === 'charge' && !(e1 === null || e1 <= 0), muscle: e.muscle || null, calee: calee,
                             visee: nombre(e.reps), derniere: derniere, reference: ref, nombre: lignes.length } };
   }
@@ -19572,7 +19607,7 @@
     SOULEVES_AU_SOL: SOULEVES_AU_SOL,
     monteeDeChauffe: monteeDeChauffe, brancherBarreDeLaSalle: brancherBarreDeLaSalle, barreDesChauffes: barreDesChauffes, chargeDeLaChauffeAjoutee: chargeDeLaChauffeAjoutee,
     plafondDeLaChauffeAjoutee: plafondDeLaChauffeAjoutee, repsDuMouvement: repsDuMouvement,
-    CHAUFFE_DERNIERE_FIXEE: CHAUFFE_DERNIERE_FIXEE, CHAUFFE_DERNIERE_PAR_BANDE: CHAUFFE_DERNIERE_PAR_BANDE, CHAUFFE_KG_PAR_MARCHE: CHAUFFE_KG_PAR_MARCHE,
+    CHAUFFE_DERNIERE_MAX: CHAUFFE_DERNIERE_MAX, partDeLaDerniereChauffe: partDeLaDerniereChauffe, CHAUFFE_KG_PAR_MARCHE: CHAUFFE_KG_PAR_MARCHE,
     CHAUFFE_FROID_MAX: CHAUFFE_FROID_MAX, CHAUFFE_PEU_DE_TEMPS_BARRE: CHAUFFE_PEU_DE_TEMPS_BARRE, CHAUFFE_PLAFOND_AJOUTEE: CHAUFFE_PLAFOND_AJOUTEE,
     CHAUFFE_LEST_DES: CHAUFFE_LEST_DES,
     REPOS_ENTRE_CHAUFFES: REPOS_ENTRE_CHAUFFES,
@@ -19806,7 +19841,7 @@
     chauffesDe: chauffesDe,
     propositionDeChauffes: propositionDeChauffes,
     referenceDesChauffes: referenceDesChauffes,
-    phraseDesChauffesPosees: phraseDesChauffesPosees,
+    phraseDesChauffesPosees: phraseDesChauffesPosees, chauffesAdaptees: chauffesAdaptees,
     pourquoiDesChauffes: pourquoiDesChauffes,
     chauffesEnSilence: chauffesEnSilence, phraseDuSilenceDesChauffes: phraseDuSilenceDesChauffes,
     seuilDeSilence: seuilDeSilence, phraseDuSilenceDeLaMobilite: phraseDuSilenceDeLaMobilite, MOBILITE_REFUS_SILENCE: MOBILITE_REFUS_SILENCE,

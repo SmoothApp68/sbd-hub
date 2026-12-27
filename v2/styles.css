@@ -4237,6 +4237,10 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .bloc-seance .ch-serie,.bloc-seance .rp-serie,.bloc-seance .eff-serie,.bloc-seance .no-serie,.bloc-seance .ok-serie,.bloc-seance .ajout-serie button{
   --trait:#2B3442;--trait-case:#2B3442}
 .bloc-seance .ch-serie.fantome,.bloc-seance .rp-serie.fantome,.en-tours .ch-serie.fantome,.en-tours .rp-serie.fantome{border-style:solid;border-color:#2B3442;background:var(--panneau-2)}
+/* 27/12/2026 (maquette validée) — une chauffe à faire remplit sa case selon sa part de la 1re série de travail. */
+.bloc-seance .ch-serie.part,.bloc-seance .ch-serie.fantome.part{background:linear-gradient(90deg,#3B4A62 var(--part),var(--panneau-2) var(--part))}
+.bloc-seance .ch-serie.fantome.part input::placeholder{color:#C3CBD7}
+.chauffes-adaptees{margin:0;padding:2px var(--e3) 8px;font-size:14px;color:var(--texte-2)}
 .bloc-seance .no-serie:not(.c):not(.d){background:var(--panneau-2);border-color:transparent}
 /* Le numéro d'une série faite redevient plein et lisible (27/11/2026) : la règle précédente (265) écrasait le fond jade et gardait
    le texte --sur-accent, soit 1,29:1. Un carré plein contre un carré vide : une forme, lisible en niveaux de gris (10,61:1). */

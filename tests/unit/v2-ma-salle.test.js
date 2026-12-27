@@ -406,8 +406,8 @@ describe('§10 bis — dans le plan : la grille, la dégressive à barre fixe, l
     const p = T.planDeSeance(e);
     const ch = p.exercices[0].lignes.filter((l) => l.type === 'echauffement').map((l) => l.fantome.charge);
     // Barre légère, premier sur ses muscles (§9.15.1) : « barre vide × 10 » — la barre la plus légère de la salle —,
-    // puis ~88 % de 30 (26,4) à la barre déclarée la plus proche, 25. Sans salle : 20 (la barre vide) et 25.
-    expect(ch).toEqual([10, 25]);
+    // puis 75 % de 30 (22,5, à 9 reps et plus) à la barre déclarée la plus proche, 20. Sans salle : 20 (la barre vide) et 25.
+    expect(ch).toEqual([10, 20]);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
 

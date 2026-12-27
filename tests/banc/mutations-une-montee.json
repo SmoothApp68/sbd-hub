@@ -2,8 +2,8 @@
  {
   "nom": "fixee-88",
   "fichier": "v2/js/moteur.js",
-  "ancien": "var CHAUFFE_DERNIERE_FIXEE = 0.88;",
-  "nouveau": "var CHAUFFE_DERNIERE_FIXEE = 0.85;",
+  "ancien": "var CHAUFFE_DERNIERE_SANS_REPS = 0.88,",
+  "nouveau": "var CHAUFFE_DERNIERE_SANS_REPS = 0.80,",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-chauffes-une-montee.test.js",
@@ -44,8 +44,8 @@
  {
   "nom": "coach-zone-hautes",
   "fichier": "v2/js/moteur.js",
-  "ancien": "var CHAUFFE_DERNIERE_PAR_BANDE = { lourdes: 0.88, moyennes: 0.80, hautes: 0.75, longues: 0.75 };",
-  "nouveau": "var CHAUFFE_DERNIERE_PAR_BANDE = { lourdes: 0.88, moyennes: 0.80, hautes: 0.88, longues: 0.75 };",
+  "ancien": "[8, 0.80], [Infinity, 0.75]]",
+  "nouveau": "[8, 0.80], [Infinity, 0.88]]",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-chauffes-une-montee.test.js",
@@ -325,6 +325,26 @@
    "tests/unit/v2-chauffes-plan.test.js",
    "tests/unit/v2-chauffes-proposees-237.test.js",
    "tests/unit/v2-chauffes-depuis-la-charge.test.js"
+  ]
+ },
+ {
+  "nom": "meme-muscle-comme-a-froid",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "CHAUFFE_DEJA_EN_MOINS = 0.05;",
+  "nouveau": "CHAUFFE_DEJA_EN_MOINS = 0;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-chauffes-une-regle.test.js"
+  ]
+ },
+ {
+  "nom": "chauffe-vide-qui-retient",
+  "fichier": "v2/js/plan.js",
+  "ancien": "&& !(chauffe && lignes && chauffeLaisseeVide(lignes[j], sr))",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-chauffes-une-regle.test.js"
   ]
  }
 ]

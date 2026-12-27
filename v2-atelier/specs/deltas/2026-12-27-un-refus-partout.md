@@ -13,7 +13,7 @@ Remplace « seule la place touchée change » (§7 quindecies.9, §5 bis) pour �
   Avant, dans l'aperçu fait de ses propres séances, l'exercice restait dans les autres, et la création ne l'écartait pas alors que l'écran venait de le promettre.
 - **Éditeur.** « Enregistrer » n'écrit toujours que la routine ouverte. Ensuite, si une autre routine du même dossier porte encore un exercice refusé, une feuille demande une fois « Changer aussi
   les autres séances ? » : « X est encore dans « B » et « C ». Je te conseille d’y mettre Y à la place : ce sont les mêmes muscles. », ou « Je te conseille ces changements : … » et une ligne par remplacement quand elles ne
-  reçoivent pas la même chose. Le pourquoi se vérifie (`Routines.memeMuscle` : un muscle principal en commun) ; sinon « c’est l’exercice le plus proche ». « Oui, changer aussi » :
+  reçoivent pas la même chose. Le pourquoi se vérifie (`Routines.memeMuscle` : un muscle principal en commun) ; sinon « c’est l’exercice le plus proche ». « Oui » porte le bouton jaune. « Oui, changer aussi » :
   ces routines sont écrites (même rang, mêmes séries, la charge et la note de l'ancien exercice en moins). « Non, seulement « A » », ou la feuille fermée : elles le gardent. L'exercice est écarté
   dans tous les cas. Rien en « Juste un carnet », ni après un enregistrement en échec. Les routines sans dossier comptent comme un même programme.
 - **Les noms** se disent sans le matériel (« Hack Squat »), en entier quand deux d'entre eux ne se distinguent que par lui.

@@ -1448,7 +1448,7 @@
     var menu = el('div', 'feuille-menu');
     if (vue.avant) entreeMenu(menu, vue.avant.libelle, { surClic: vue.avant.surClic });   // ce qui se fait avant un geste sans retour
     entreeMenu(menu, vue.libelle || 'Confirmer',
-      { classe: vue.danger ? 'danger' : '', surClic: vue.surConfirmer });
+      { classe: vue.danger ? 'danger' : vue.conseil ? 'principal' : '', surClic: vue.surConfirmer });
     // 84 — un libellé d'annulation au choix (« Pas maintenant ») ; défaut inchangé.
     entreeMenu(menu, vue.libelleAnnuler || 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);

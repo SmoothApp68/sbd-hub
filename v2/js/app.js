@@ -22093,6 +22093,7 @@
       aide: seul
         ? nom(parts[0].slug) + ' est encore dans ' + Modele.enumerer(parts[0].noms.map(entreGuillemets)) + '. Je te conseille d’y mettre ' + nom(parts[0].vers) + ' à la place\u00a0: ' + pourquoi
         : ['Je te conseille ces changements\u00a0: ' + pourquoi].concat(parts.map(function (p) { return Modele.enumerer(p.noms) + '\u00a0: ' + nom(p.vers) + ' à la place de ' + nom(p.slug) + '.'; })),
+      conseil: true,   // la réponse conseillée porte le bouton jaune
       libelle: 'Oui, changer aussi', libelleAnnuler: 'Non, seulement ' + entreGuillemets(ici.nom),
       surConfirmer: function () {
         fermerVoile();

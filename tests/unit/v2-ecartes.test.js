@@ -394,6 +394,7 @@ describe('« Changer aussi les autres séances ? »', () => {
     expect(b.j.feuille.aide[1]).toMatch(/^Corps entier B\u00a0: .+ à la place de Développé couché \(barre\)\.$/);
     expect(b.j.feuille.aide[2]).toMatch(/^Corps entier C\u00a0: .+ à la place de Développé couché \(barre\)\.$/);
     expect(b.j.feuille.libelleAnnuler).toBe('Non, seulement «\u00a0Corps entier A\u00a0»');
+    expect(b.j.feuille.conseil).toBe(true);                            // « Oui » est la réponse conseillée : le bouton jaune
     expect(b.j.ecrites).toEqual([]);                                   // rien n'est écrit avant la réponse
   });
   test('« Oui » écrit ces séances, avec ce que la question avait dit ; séries et place gardées, la note de l’ancien exercice non', async () => {

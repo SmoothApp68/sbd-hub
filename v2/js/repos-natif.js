@@ -28,7 +28,7 @@
     absente: 'Ton téléphone a retiré la carte de ton repos\u00a0: il ne s’affiche pas sur l’écran verrouillé.',
     service: 'Ton téléphone limite TrainBase en arrière-plan\u00a0: la fin du repos peut ne pas sonner écran éteint.',
     fermee: 'Ton téléphone a coupé la partie Android de TrainBase\u00a0: ton repos ne s’affiche pas sur l’écran verrouillé. Ferme TrainBase et rouvre-la.',
-    site: 'Chrome bloque les notifications de TrainBase\u00a0: ton repos ne s’affiche pas sur l’écran verrouillé. Autorise-les dans les réglages du téléphone, puis ferme TrainBase et rouvre-la.'
+    site: 'Chrome bloque les notifications de TrainBase\u00a0: ton repos ne s’affiche pas sur l’écran verrouillé. Autorise-les dans les réglages du téléphone, puis redémarre-le.'
   };
   var ETIQUETTE = 'repos', ETIQUETTE_MUETTE = 'repos-muet', ETIQUETTE_SERIE = 'serie';
 

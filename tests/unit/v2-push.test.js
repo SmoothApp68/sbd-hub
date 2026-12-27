@@ -183,6 +183,8 @@ describe('push.js (le navigateur est passé)', () => {
     expect(await Push.deuxFoisInstallee(nav(['webapp']), 0)).toBe(false);   // ouverte depuis Chrome : elle est la seule, et la bonne
     expect(await Push.deuxFoisInstallee({}, 7)).toBe(false);                 // iPhone, autre navigateur
     expect(await Push.deuxFoisInstallee({ getInstalledRelatedApps: async () => { throw new Error('non'); } }, 7)).toBe(false);
+    // On la reconnaît à l'appui long : le raccourci cité existe dans l'app du Play Store, mot pour mot.
+    expect(lire('android/app/src/main/res/values/strings.xml')).toContain(Push.MOTS.doubleSous.match(/« (.+?) »/)[1]);
     const m = JSON.parse(lire('v2/manifest.webmanifest'));                   // sans ces lignes, Chrome répond toujours « rien »
     expect(m.related_applications.map((a) => a.platform)).toEqual(['webapp', 'play']);
     expect(lire('android/app/build.gradle')).toContain("'" + m.related_applications[1].id + "'");

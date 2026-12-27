@@ -13,6 +13,10 @@ La cause exacte sur le téléphone concerné n'est pas prouvée : l'essai est l�
    pendant quatre secondes) : l'app dit « Rien ne s'est affiché » et l'interrupteur s'éteint. Sinon, elle dit « Envoyée », et où regarder.
 3. Deux TrainBase : dit seulement DANS l'app du Play Store (`deuxFoisInstallee`, lu par `related_applications` du manifeste). Dans Chrome ou sur iPhone, l'app
    installée est la seule, et la bonne. L'app ne désinstalle rien.
+   Joué sur un téléphone simulé (Android 16, Chrome 133) : les deux partagent les données de Chrome, et désinstaller celle de Chrome, hors ligne, a laissé
+   intacts le stockage, la base locale, le cache, l'abonnement et le compte, deux fois sur deux. La différence visible est l'appui long : seule celle du Play Store
+   propose « Démarrer ma séance ». Ne jamais conseiller « Supprimer les données du site » dans Chrome : ce sont ces données-là. Une autorisation restée
+   collée revient après un redémarrage, pas en fermant l'app.
 4. L'icône de la barre d'état est une silhouette blanche sur fond vide (`icons/badge-96.png`) : une image en couleurs y devient un carré blanc.
 
 **Ce que l'essai ne dit pas.** Il part de l'appareil : il prouve l'affichage, pas la réception depuis Google (un Chrome bridé par la batterie). S'il s'affiche

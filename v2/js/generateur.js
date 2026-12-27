@@ -1407,7 +1407,7 @@
   var ALLURE_FACILE = 'à une allure où tu peux parler';   // la dose par la parole, jamais un pouls calculé
   function mentionsDeLigne(l, entree) {
     var e = entree || {}, m = [];
-    if (l.facultatif) m.push(racine.THModele.majuscule(ALLURE_FACILE) + '. Facultatif\u00a0: touche-le pour l\u2019enlever.');
+    if (l.facultatif) m.push(racine.THModele.majuscule(ALLURE_FACILE) + '. Facultatif\u00a0: touche pour l\u2019enlever.');
     if (l.barre_fixe && barreFixeAVerifier(e.materiel, e.barre_traction)) m.push('demande une barre fixe');
     // 193-2 — la zone du jour que la routine portera (193-3), avec ses reps : « Lourd (3-5) ». Une place sans zone (Automatique) : rien.
     if (l.zone && racine.THMoteur && racine.THMoteur.libelleZoneDeBloc) {
@@ -1940,11 +1940,11 @@
         ? { phrase: 'Tu gardes ' + (n > 1 ? 'tes ' + n + ' séances' : 'ta séance') + '. ' + (n > 1 ? 'Elles datent' : 'Elle date') + ' d\u2019avant ton nouveau but.', bouton: 'Construire pour mon nouveau but' }
         : { phrase: 'Ton but a changé : je construis ' + seances(m.length) + ' pour lui, au lieu de repartir des tiennes.', bouton: 'Garder ' + siennes };
     }
-    var tournent = n > 1 ? 'Tes ' + n + ' séances tournent sur tes ' + choisi + ' jours : je les garde.' : 'Tu refais la même séance sur tes ' + choisi + ' jours : je la garde.';
+    var tournent = n > 1 ? 'Tu alternes ' + n + ' séances sur tes ' + choisi + ' jours : je les garde.' : 'Tu refais la même séance sur tes ' + choisi + ' jours : je la garde.';
     if (n < choisi && faites >= choisi) {
       return garder
         ? { phrase: tournent, bouton: 'Construire ' + seances(choisi) }
-        : { phrase: (n > 1 ? 'Tu fais ' + n + ' séances qui tournent' : 'Tu refais la même séance') + '. Je t\u2019en construis ' + m.length + ' différentes.', bouton: 'Garder ' + siennes };
+        : { phrase: (n > 1 ? 'Tu alternes ' + n + ' séances' : 'Tu refais la même séance') + '. Je t\u2019en construis ' + m.length + ' différentes.', bouton: 'Garder ' + siennes };
     }
     if (n < choisi) {
       return garder

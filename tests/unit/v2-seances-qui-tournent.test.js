@@ -20,9 +20,9 @@ describe('le rythme de ses séances', () => {
 describe('la phrase', () => {
   const dit = (n, montrees, garder, faites) => Generateur.nombreDeSeances(3, ['A', 'B', 'C', 'D'].slice(0, n), montrees, garder, false, faites);
   test('elles tournent : le programme neuf d’abord, sans dire qu’il en manque ; les siennes à un toucher', () => {
-    expect(dit(2, ['Jour A', 'Jour B', 'Jour C'], false, 3).phrase).toBe('Tu fais 2 séances qui tournent. Je t’en construis 3 différentes.');
+    expect(dit(2, ['Jour A', 'Jour B', 'Jour C'], false, 3).phrase).toBe('Tu alternes 2 séances. Je t’en construis 3 différentes.');
     expect(dit(1, ['Jour A', 'Jour B', 'Jour C'], false, 3).phrase).toBe('Tu refais la même séance. Je t’en construis 3 différentes.');
-    expect(dit(2, ['A', 'B'], true, 3)).toEqual({ phrase: 'Tes 2 séances tournent sur tes 3 jours : je les garde.', bouton: 'Construire 3 séances' });
+    expect(dit(2, ['A', 'B'], true, 3)).toEqual({ phrase: 'Tu alternes 2 séances sur tes 3 jours : je les garde.', bouton: 'Construire 3 séances' });
     expect(dit(2, ['Jour A', 'Jour B', 'Jour C'], false, 3).bouton).toBe('Garder mes 2 séances');
   });
   test('elles ne remplissent pas ses jours : la phrase d’avant', () => {
@@ -32,7 +32,7 @@ describe('la phrase', () => {
     expect(dit(1, ['Jour A', 'Jour B', 'Jour C'], false, 1).phrase).toBe('Tu as choisi 3 séances et je n’en lis qu’une qui revient chez toi : j’en construis 3.');
   });
   test('quatre séances sur trois jours tournent : « chaque semaine » serait faux', () => {
-    expect(dit(4, ['A', 'B', 'C', 'D'], false, 3)).toEqual({ phrase: 'Tes 4 séances tournent sur tes 3 jours : je les garde.', bouton: null });
+    expect(dit(4, ['A', 'B', 'C', 'D'], false, 3)).toEqual({ phrase: 'Tu alternes 4 séances sur tes 3 jours : je les garde.', bouton: null });
     expect(dit(4, ['A', 'B', 'C', 'D'], false, 4).phrase).toContain('reviennent chaque semaine');
   });
 });

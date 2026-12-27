@@ -383,8 +383,8 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'fichesDe', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
-  'cardioAProposer', 'enleverLeCardio', 'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
-  'creerLeProgramme', 'blocsQueLeProgrammeArrete', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
+  'cardioAProposer', 'cardioLaisse', 'enleverLeCardio', 'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
+  'creerLeProgramme', 'blocsQueLeProgrammeArrete', 'blocsEnCours', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
   'reponsesDesCartes', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'proposerLaFigure', 'figuresSansJournal', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'phraseDesTractionsAPoser', 'proposerLaSuiteDuProgramme', 'proposerLesTractions', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
 
 function bac(options) {
@@ -407,6 +407,7 @@ function bac(options) {
     priorites: null, zones_a_menager: null, exercices_ecartes: null, temps_reponse: null, duree_seance_min: null,
     intention: 'progresser' }, o.profil || {});
   const ctx = {
+    Equilibres: global.THEquilibres, CARDIO_FACULTATIF: 'cardio_facultatif', repondreALaCarte: async (cle, r) => { (journal.reponses || (journal.reponses = [])).push([cle, r]); },
     JournalSeances: require('../../v2/js/journal-seances.js'), Priorite: require('../../v2/js/priorite.js'), Routines, Modele, Moteur, Profil, Plan: require('../../v2/js/plan.js'), Construction, Generateur: o.generateur || GENERATEUR_D_AVANT, Donnees, Deraille,
     Seance: o.freres ? { freresProposes: () => o.freres.map((f) => Object.assign({ deja_dans_la_seance: false }, f)), foisChoisi: () => 0, phraseDeLHabitude: () => null } : { freresProposes: () => [], foisChoisi: () => 0, phraseDeLHabitude: () => null },
     Rendu: {
@@ -1546,6 +1547,18 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
       expect(panne.journal.arrets).toEqual([]);
       expect(await panne.appel('blocsQueLeProgrammeArrete({ sport: { cle: "course" } })')).toEqual([]);
       expect(await panne.appel('blocsQueLeProgrammeArrete({})')).toHaveLength(1);
+    });
+
+    test('⚠️ le vélo enlevé de toutes les séances puis « Créer » : la réponse se garde, le lien de « Ma semaine » se tait ; sans y toucher, rien ne s’écrit', async () => {
+      for (const enleve of [true, false]) {
+        const b = famille();
+        await b.appel('ouvrirApercuProgramme()');
+        b.ctx.construit.routines[0].exercices.push({ exercise_slug: 'velo_machine', facultatif: true, series: 1, duree_s: 600 });
+        if (enleve) b.appel('enleverLeCardio(0, construit.routines[0].exercices.length - 1)');
+        await b.vue().surCreer();
+        expect(b.journal.routines.length).toBe(4);
+        expect(b.journal.reponses).toEqual(enleve ? [['cardio_facultatif', 'non']] : undefined);
+      }
     });
 
     test('la feuille fermée pendant l’écriture : le programme est créé, l’ancien s’arrête et la phase neuve naît', async () => {

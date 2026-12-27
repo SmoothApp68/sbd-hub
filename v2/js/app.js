@@ -1354,8 +1354,9 @@
   // 27/12/2026 — UN PROGRAMME NEUF ARRÊTE LES BLOCS EN COURS : le coach ne suit plus que lui, et un bloc d'avant posait sa décharge et sa fin sur le nouveau. Un programme pour un sport
   // est une parenthèse : l'ancien revient après lui, avec son bloc.
   function blocsQueLeProgrammeArrete(c) {
-    return c.sport ? [] : (local.blocs || []).filter(function (b) { return !!b && !!b.dossier && Moteur.blocEnCours(local.blocs, b.dossier) === b; });
+    return c.sport ? [] : blocsEnCours();
   }
+  function blocsEnCours() { return (local.blocs || []).filter(function (b) { return !!b && !!b.dossier && Moteur.blocEnCours(local.blocs, b.dossier) === b; }); }
   // 23/12/2026 (revue des écrans, M31) — L'ARRÊT SE DEMANDE : un toucher arrêtait un programme de plusieurs semaines, sans question. La même
   // feuille que « Supprimer cette routine ? », pour les deux portes (la feuille du bloc en cours et la carte de fin de cycle). L'aide dit ce que
   // l'arrêt fait (`Moteur.lignesDArret`) : une phase (193-2) n'a pas de zone à rendre. `surRetour` : la feuille d'où l'on vient (absente : on ferme).
@@ -2632,7 +2633,8 @@
     repeindreLesEquilibres();
   }
 
-  function pasMaintenantEquilibre(carte) {
+  // `ou` : la carte qui dit la réponse, quand ce n'est pas celle des équilibres (`faitEquilibre.carte`).
+  function pasMaintenantEquilibre(carte, ou) {
     faitEquilibre = null;
     // 16/11/2026 — « Pas maintenant » se dit : « Noté. Je ne t'en reparle pas avant le <date absolue>. » + « Annuler » (les réponses
     // d'avant). La date : la fin du silence que la réponse ÉCRITE pose (`Equilibres.phraseDuSilence`, le silence doublé au 2ᵉ refus).
@@ -2640,7 +2642,7 @@
     var rep = Equilibres.reponse(reponsesDesCartes(), carte.cle, 'non', Moteur.jourCivil(new Date()));
     var ecriture = reponses.ecrire(function () { return repondreALaCarte(carte.cle, 'non'); });
     faitEquilibre = {
-      texte: Equilibres.phraseDuSilence(Profil.rythmeDe(profil || {}), rep), calme: true,
+      texte: Equilibres.phraseDuSilence(Profil.rythmeDe(profil || {}), rep), calme: true, carte: ou,
       surAnnuler: async function () {
         // « Annuler » attend l'écriture de la réponse (sinon il rendrait les réponses d'avant, puis « non » s'écrirait par-dessus).
         try { await ecriture; } catch (e) { return; }
@@ -2919,22 +2921,22 @@
   }
   function lienDuCardio() {
     var p = placeDuCardio();
-    return p && { libelle: 'Ajouter ' + p.quoi + ' à ' + p.choisie.rt.nom + '\u00a0\u203a', surClic: ouvrirLeCardio };
+    return p && { libelle: 'Ajouter ' + p.quoi + ' à «\u00a0' + p.choisie.rt.nom + '\u00a0»\u00a0\u203a', surClic: ouvrirLeCardio };
   }
   function ouvrirLeCardio() {
     var p = placeDuCardio();
     if (!p) return rendreParcours();
     var c = p.choisie, min = function (s) { return Math.round(s / 60); };
-    var place = p.minutes === null ? null : (p.places === 1 && p.toutes.length > 1 ? 'Une seule séance a la place' : 'Il y a la place') + ' dans tes ' + p.minutes + ' min.';
+    var place = p.minutes === null ? null : (p.places === 1 && p.toutes.length > 1 ? 'C’est la seule séance où ça tient' : 'Ça tient') + ' dans tes ' + p.minutes + ' min.';
     Rendu.rendreFeuilleDePriorite($('feuille-contenu'), {
       titre: Modele.majuscule(p.quoi) + ' en plus', aide: [place, Modele.majuscule(Generateur.ALLURE_FACILE) + '.'].filter(Boolean).join(' '), sansReste: true,
       seances: [{ nom: c.rt.nom, lignes: [{ nom: Modele.majuscule(p.ligne.appareil), fois: p.ligne.duree_s / 60 + ' min', sens: 'plus' },
         { nom: 'La séance', avant: String(min(c.avant)), fois: min(c.apres) + ' min', sens: 'egal' }] }],
       inchangees: p.toutes.filter(function (r) { return r !== c.rt; }).map(function (r) { return r.nom; }),
-      non: 'Pas maintenant', surNon: fermerVoile, oui: 'Ajouter à ma séance',
+      non: 'Pas maintenant', surNon: function () { fermerVoile(); pasMaintenantEquilibre({ cle: CARDIO_FACULTATIF }, 'forme'); }, oui: 'Ajouter à ma séance',
       surOui: function () {
         fermerVoile();
-        direLeGesteDesRoutines('Fait\u00a0: ' + p.quoi + ' à la fin de «\u00a0' + c.rt.nom + '\u00a0».', ecrireDesRoutines([{ rt: c.rt, voulues: c.voulues }]), null,
+        direLeGesteDesRoutines('Ajouté\u00a0: ' + p.quoi + ' à la fin de «\u00a0' + c.rt.nom + '\u00a0».', ecrireDesRoutines([{ rt: c.rt, voulues: c.voulues }]), null,
           { rendre: function () { return Promise.resolve(); } }, [c.rt.nom], 'forme');
       }
     });
@@ -23955,8 +23957,11 @@
   }
   // 26/12/2026 — le cardio facultatif du but Forme se propose-t-il à cette personne ? Pas à qui a un sport principal, note déjà du cardio, ou tient « Juste un carnet ».
   // Lu pour un programme NEUF (l'aperçu) et pour « Ma semaine » : une séance proposée, l'aide pour un sport ou un changement de format n'en ajoutent pas.
+  // Laissé de côté (« Pas maintenant », ou enlevé de toutes les séances à la création) : ni lien ni ligne avant la fin du silence des cartes.
+  var CARDIO_FACULTATIF = 'cardio_facultatif';
+  function cardioLaisse() { return Equilibres.enSilence({ cartes: reponsesDesCartes(), jour: Moteur.jourCivil(new Date()) }, Profil.rythmeDe(profil || {}), CARDIO_FACULTATIF); }
   function cardioAProposer() {
-    return !!Modele.specialiteDe(Profil.objectifPourConstruire(profil || {})).programme.cardio && !sportDeLaPersonne() && !Moteur.coachSeTait(profil && profil.intention) &&
+    return !cardioLaisse() && !!Modele.specialiteDe(Profil.objectifPourConstruire(profil || {})).programme.cardio && !sportDeLaPersonne() && !Moteur.coachSeTait(profil && profil.intention) &&
       faits.cardioACote(corpus(), new Date()) < Moteur.CARDIO_A_COTE_MIN;
   }
   function cardioDuProgramme() { return AutreSport.commeCardio(sportDeLaPersonne()) || cardioReguliers(); }
@@ -24993,6 +24998,7 @@
       var arretes = blocsQueLeProgrammeArrete(c);
       for (var i = 0; i < arretes.length; i++) await arreterLeBloc(arretes[i]);
       await creerLaPhaseDuProgramme(c);
+      if (c.sansCardio) await repondreALaCarte(CARDIO_FACULTATIF, 'non');
     }
     var ouverte = construit === c;
     if (!ouverte) { if (!vues.saisie.hidden) rendreSaisie(); return; }
@@ -27793,9 +27799,10 @@
     // (`refaireMonProgramme`, dont l'aperçu porte déjà « Garder mes séances » / « Construire N séances ») : un seul chemin, aucun second choix.
     var changement = null;   // { vers, vue } : la feuille « Tu passes de … à … » est ouverte
     var choisirLeBut = function (v) {
+      var enCours = blocsEnCours();
       var vue = Profil.changementDeBut(Profil.objectifDe(profil), v, {
         duCoach: routinesDuProgramme().coach === true, sansCoach: Moteur.coachSeTait(profil && profil.intention),
-        blocOuvert: (local.blocs || []).some(function (b) { return !!b && !!b.dossier && Moteur.blocEnCours(local.blocs, b.dossier) === b; }),
+        blocOuvert: enCours.length > 0, enPhase: enCours.length > 0 && enCours.every(function (b) { return Moteur.blocAPhases(b, routines); }),
         // Une séance ouverte : `refaireMonProgramme` ne s'ouvre pas, la feuille ne propose donc pas un bouton sans effet.
         sansRefaire: !!seance });
       if (!vue) { fermerVoile(); ecrireReponse(defObjet(cle, v)); return; }

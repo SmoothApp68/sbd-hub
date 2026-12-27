@@ -2020,7 +2020,7 @@
     carteDeLAccueil: carteDeLAccueil,
     verifierCarteDeLAccueil: verifierCarteDeLAccueil,
     finDuSilence: finDuSilence,
-    phraseDuSilence: phraseDuSilence,
+    phraseDuSilence: phraseDuSilence, enSilence: enSilence,
     reponseAuGesteDe: reponseAuGesteDe,
     gestesRetenus: gestesRetenus,
     verifierGestes: verifierGestes,

@@ -2067,7 +2067,7 @@
     });
   }
   // 23/12/2026 — CHANGER DE BUT NE PASSE PLUS EN SILENCE (décision d'Aurélien du 23/12 sur maquette ; « une décision ne s'efface jamais en silence »).
-  // `de`, `vers` : les clés du but (`null` = sans réponse). `o` : { duCoach (le programme en cours vient du coach), blocOuvert (un bloc est en cours), sansCoach (« Juste un carnet ») }.
+  // `de`, `vers` : les clés du but (`null` = sans réponse). `o` : { duCoach (le programme en cours vient du coach), blocOuvert (un bloc est en cours), enPhase (c'est une phase), sansCoach (« Juste un carnet ») }.
   // Rend `null` quand rien de ce que la personne voit ne change (même fiche, ou aucune ligne) : l'app écrit alors comme avant. Sinon la feuille :
   // `{ titre, lignes, options: [{ cle: 'refaire' | 'garder', libelle, sous }] }`. Chaque ligne se LIT sur l'écart des deux fiches de spécialité
   // (`Modele.specialiteDe`) : aucun nom de but n'est comparé ici, une fiche qui change change la feuille. Aucune reco : aucune source lue ne dit
@@ -2075,7 +2075,9 @@
   // (un programme du coach a été construit pour l'ancien but : « Refaire » d'abord ; des séances à soi : « Garder » d'abord).
   var CHANGER_DE_BUT = {
     // Ce que devient le bloc en cours dépend du choix : chaque bouton le dit pour lui.
-    blocGarde: 'Ton bloc en cours va à son terme. Le suivant suit ton nouveau but.', blocArrete: 'Ton bloc en cours s’arrête.',
+    // Le même mot que sur ses écrans : un programme de force a des phases.
+    blocGarde: function (phase) { return phase ? 'Ta phase en cours se termine comme prévu. La suivante suit ton nouveau but.' : 'Ton bloc en cours se termine comme prévu. Le suivant suit ton nouveau but.'; },
+    blocArrete: function (phase) { return (phase ? 'Ta phase' : 'Ton bloc') + ' en cours s’arrête.'; },
     charge: 'Sur tes barres principales, je monte la charge et je garde les reps.',
     reps: 'Je fais monter tes reps avant ta charge.',
     construit: 'Ton programme a été construit pour ton ancien but.',
@@ -2098,7 +2100,7 @@
     var nomDe = libelleDe(OBJECTIFS, de), nomVers = libelleDe(OBJECTIFS, vers);
     if (!nomVers) return null;
     var et = function (option, suite) { return bloc ? Object.assign({}, option, { sous: option.sous + ' ' + suite }) : option; };
-    var garder = et(x.sansCoach ? T.garderCarnet : T.garder, T.blocGarde), refaire = et(T.refaire, T.blocArrete);
+    var garder = et(x.sansCoach ? T.garderCarnet : T.garder, T.blocGarde(x.enPhase === true)), refaire = et(T.refaire, T.blocArrete(x.enPhase === true));
     return { titre: nomDe ? 'Tu passes de ' + nomDe + ' à ' + nomVers + '.' : 'Ton but devient ' + nomVers + '.',
              lignes: lignes, options: x.sansRefaire ? [garder] : x.duCoach ? [refaire, garder] : [garder, refaire] };
   }

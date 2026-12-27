@@ -33,10 +33,10 @@ test('ce qu’elle vient d’ajouter se lit dans CETTE carte, avec « Annuler »
   const c = document.createElement('div'), annuler = jest.fn();
   Rendu.rendreSemaineForme(c, { renforcement: { libelle: 'Renforcement', texte: '2 séances' },
     cardio: { libelle: 'Cardio', texte: '90 min', reste: '60 min encore', ajout: { libelle: 'Ajouter 10 min de vélo ›', surClic: () => {} } },
-    fait: { texte: 'Fait : 10 min de vélo.', surAnnuler: annuler }, pourquoi: '…', alerte: '…', surMasquer: () => {} });
+    fait: { texte: 'Ajouté : 10 min de vélo.', surAnnuler: annuler }, pourquoi: '…', alerte: '…', surMasquer: () => {} });
   const texte = c.querySelector('[data-forme-semaine]').textContent;
-  expect(texte.indexOf('Fait : 10 min de vélo.')).toBeGreaterThan(-1);
-  expect(texte.indexOf('Fait : 10 min de vélo.')).toBeLessThan(texte.indexOf('Ajouter 10 min de vélo'));
+  expect(texte.indexOf('Ajouté : 10 min de vélo.')).toBeGreaterThan(-1);
+  expect(texte.indexOf('Ajouté : 10 min de vélo.')).toBeLessThan(texte.indexOf('Ajouter 10 min de vélo'));
   [...c.querySelectorAll('button')].find((b) => b.textContent === 'Annuler').click();
   expect(annuler).toHaveBeenCalledTimes(1);
 });

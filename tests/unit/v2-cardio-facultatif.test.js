@@ -105,13 +105,28 @@ describe('le cardio qu\'on fait déjà à côté', () => {
     expect(lire([{ debut: jour(40), series: [velo(240)] }, { debut: jour(0), series: [velo(240)] }])).toBe(0);
   });
   test('⚠️ proposé au but Forme sous 60 min par semaine ; ni avec un sport principal, ni au carnet', () => {
-    const b = (o) => bac(Object.assign({ Modele: M, Moteur: Mo, Profil: { objectifPourConstruire: () => 'forme' }, profil: {}, sportDeLaPersonne: () => null, corpus: () => null, Date, faits: { cardioACote: () => 0 } }, o), ['cardioAProposer']).cardioAProposer();
+    const b = (o) => bac(Object.assign({ Modele: M, Moteur: Mo, Profil: { objectifPourConstruire: () => 'forme' }, profil: {}, sportDeLaPersonne: () => null, corpus: () => null, Date, faits: { cardioACote: () => 0 }, cardioLaisse: () => false }, o), ['cardioAProposer']).cardioAProposer();
     expect(b({})).toBe(true);
     expect(b({ faits: { cardioACote: () => 59 } })).toBe(true);
     expect(b({ faits: { cardioACote: () => 60 } })).toBe(false);
+    expect(b({ cardioLaisse: () => true })).toBe(false);
     expect(b({ sportDeLaPersonne: () => 'course' })).toBe(false);
     expect(b({ profil: { intention: 'entretien' } })).toBe(false);
     expect(b({ Profil: { objectifPourConstruire: () => 'muscle' } })).toBe(false);
+  });
+});
+
+describe('laissé de côté', () => {
+  const E = require('../../v2/js/equilibres.js') && global.THEquilibres, P = global.THProfil;
+  const laisse = (rep, jours) => bac({ Equilibres: E, Profil: P, profil: { rythme_progression: 'normal' }, reponsesDesCartes: () => (rep ? { cardio_facultatif: rep } : {}), Moteur: { jourCivil: () => jours }, Date, CARDIO_FACULTATIF: 'cardio_facultatif' },
+    ['cardioLaisse']).cardioLaisse();
+  test('⚠️ « Pas maintenant » fait taire le vélo le temps du silence des cartes, puis il revient', () => {
+    const non = E.reponse({}, 'cardio_facultatif', 'non', '2026-12-27');
+    expect(laisse(null, '2026-12-27')).toBe(false);
+    expect(laisse(non, '2026-12-27')).toBe(true);
+    expect(laisse(non, '2027-02-14')).toBe(true);
+    expect(laisse(non, '2027-02-21')).toBe(false);
+    expect(laisse(E.reponse({ cardio_facultatif: non }, 'cardio_facultatif', 'non', '2027-02-21'), '2027-05-01')).toBe(true);   // deux refus de suite : le double
   });
 });
 

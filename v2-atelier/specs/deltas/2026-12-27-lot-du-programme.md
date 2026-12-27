@@ -9,10 +9,10 @@ Maquettes validées par Aurélien le 26/12 : cardio au but Forme, fin de phase, 
 - **Cause** : le bloc de l'ancien dossier continuait. Sa décharge et sa carte de fin tombaient sur le nouveau programme.
 - Créer un programme arrête chaque bloc en cours, une fois toutes ses séances écrites. L'aperçu le dit avant : « Ta phase en cours s'arrête quand tu crées ce programme. » Un bloc déjà fini se range comme fini, sans phrase.
 - Un programme pour un sport est une parenthèse : il n'arrête rien. « Garder mes séances » non plus (I37 reste vrai).
-- À un changement de but, chaque bouton dit ce que devient le bloc : il va à son terme si on garde, il s'arrête si on refait.
+- À un changement de but, chaque bouton dit ce que devient le bloc : il se termine comme prévu si on garde, il s'arrête si on refait. Un programme de force dit « phase », comme sur ses autres écrans.
 
 ## 2. Des séances qui tournent (carnet importé)
-- A et B faites trois fois par semaine remplissent trois jours. L'aperçu ne dit plus qu'il en manque : « Tu fais 2 séances qui tournent. Je t'en construis 3 différentes. » Le programme neuf d'abord, les siennes à un toucher (choix d'Aurélien, 26/12).
+- A et B faites trois fois par semaine remplissent trois jours. L'aperçu ne dit plus qu'il en manque : « Tu alternes 2 séances. Je t'en construis 3 différentes. » Le programme neuf d'abord, les siennes à un toucher (choix d'Aurélien, 26/12).
 - La première séance proposée après l'import est celle qui suit d'habitude la dernière faite (`Routines.suiteHabituelle`), seulement si chaque séance du dossier a été faite au moins quatre fois.
 
 ## 3. Forme : les épaules, et un muscle à zéro
@@ -33,6 +33,7 @@ Maquettes validées par Aurélien le 26/12 : cardio au but Forme, fin de phase, 
 | Pour qui | ni sport principal, ni « Juste un carnet », ni 60 min de cardio par semaine notées à côté de la musculation sur quatre semaines, ni séances gardées qui portent déjà du cardio |
 | Programme déjà là | jamais changé seul : un lien dans « Ma semaine », qui nomme la séance et montre l'avant / après |
 
+- Laissé de côté (« Pas maintenant » dans la feuille, ou enlevé de toutes les séances avant « Créer ») : ni lien ni ligne pendant le silence des cartes (4, 8 ou 12 semaines selon le réglage, le double au second refus). `cartes_semaine.cardio_facultatif`.
 - Le cardio fait **dans** les séances de musculation ne compte pas dans les 60 min : sinon refaire son programme enlèverait le vélo qu'on fait déjà.
 - En séance : « Si tu veux : 10 min, à une allure où tu peux parler. » Seulement la ligne que le coach pose (appareil et durée, `Generateur.estLeCardioDuCoach`) ; 30 min de rameur mises par la personne gardent « Durée · Distance ».
 - Il ne compte pas dans « 0 sur 13 séries ». Une séance finie sans lui : aucun mot.

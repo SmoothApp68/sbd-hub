@@ -127,10 +127,10 @@ describe('règle 3 — le COACH choisit le nombre : la barre vide, une marche pa
 });
 
 describe('règle 5 — « peu de temps »', () => {
-  test('DISCRIMINANT — dès 100 kg à la barre : 50 % et la dernière ; en dessous et hors barre : une, 70 % au plus × 3 (avant : 80 × 5)', () => {
+  test('DISCRIMINANT — dès 100 kg à la barre : 50 % et la dernière ; en dessous et hors barre : une, la chauffe unique (75 % × 5 depuis le 26/12) (avant : 80 × 5)', () => {
     expect(montee({ equipement: 'barre', reference: 135, reps: 4, peuDeTemps: true })).toEqual([[70, 6], [120, 1]]);
     expect(montee({ equipement: 'barre', reference: 57.5, reps: 4, peuDeTemps: true })).toEqual([[40, 3]]);
-    expect(montee({ equipement: 'machine', reference: 100, cran: 5, reps: 10, peuDeTemps: true })).toEqual([[70, 3]]);
+    expect(montee({ equipement: 'machine', reference: 100, cran: 5, reps: 10, peuDeTemps: true })).toEqual([[75, 5]]);
   });
   test('rien en isolation (sauf zone à ménager) ni au poids du corps ; au lesté, le poids du corps seul', () => {
     expect(P({ equipement: 'machine', reference: 40, premier: true, peuDeTemps: true, isolation: true, cran: 5 }).mode).toBe('rien');
@@ -285,32 +285,10 @@ describe('le plan — + Chauffe, le lesté, le programme du coach', () => {
     // Sans la marque : la carte d'avant.
     expect(plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 4)).x.proposition.mode).toBe('proposer');
   });
-  test('DISCRIMINANT (CONTRA-725 D10) — deux « Annuler » d’affilée sur les chauffes du programme : le silence d’I128 (joué, pas injecté)', () => {
-    const duCoach = { chauffesDuCoach: { squat_barre: true } };
-    const JOUR = 24 * 3600 * 1000, t0 = Date.parse('2026-10-20T10:00:00Z');
-    // Une séance : le plan pose d'office (comme `poserLesChauffes` d'app.js : les lignes et le geste `chauffes_auto` marqué programme),
-    // puis « Annuler » : `chauffesPosees.origine === 'auto'` compte comme un « Non merci » (`Plan.refuserChauffes`).
-    const uneSeance = (memoire, idSeance, quand) => {
-      const refus = T.refusChauffesDe(memoire, idSeance, quand);
-      let se = seanceDe('squat_barre');
-      const r0 = plan(se, 'squat_barre', consigne(135, 4), Object.assign({ refusChauffes: refus }, duCoach));
-      if (!r0.x.proposition) return { memoire, proposee: false };
-      expect(r0.x.proposition.mode).toBe('auto');
-      se = S.insererChauffes(se, 0, r0.x.proposition.lignes, id);
-      se = S.noterGeste(se, { geste: 'chauffes_auto', slug: 'squat_barre', programme: true });
-      const r1 = plan(se, 'squat_barre', consigne(135, 4), Object.assign({ refusChauffes: refus }, duCoach));
-      expect(r1.x.chauffesPosees && r1.x.chauffesPosees.origine).toBe('auto');
-      return { memoire: T.refuserChauffes(memoire, 'squat_barre', idSeance, quand), proposee: true };
-    };
-    let m = {};
-    const a = uneSeance(m, 'A', t0); m = a.memoire;
-    const b = uneSeance(m, 'B', t0 + 3 * JOUR); m = b.memoire;
-    expect([a.proposee, b.proposee]).toEqual([true, true]);
-    expect(m.squat_barre.n).toBe(2);
-    // La 3e séance, une semaine plus tard : rien n'est posé ni proposé.
-    expect(uneSeance(m, 'C', t0 + 7 * JOUR).proposee).toBe(false);
-    // Quatre semaines après le 2e « Annuler » : elles reviennent.
-    expect(uneSeance(m, 'D', t0 + 3 * JOUR + 29 * JOUR).proposee).toBe(true);
+  test('DISCRIMINANT (CONTRA-725 D10) — quatre « Annuler » d’affilée sur les chauffes du programme : plus rien n’est posé (le compte des habitudes, 26/12/2026)', () => {
+    const marques = (n) => ({ chauffesDuCoach: { squat_barre: true }, marquesChauffes: { squat_barre: { premier: Array(n).fill('-'), deja: [] } } });
+    const mode = (n) => { const p = plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 4), marques(n)).x.proposition; return p && p.mode; };
+    expect([mode(0), mode(3), mode(4)]).toEqual(['auto', 'auto', null]);
   });
 });
 
@@ -472,7 +450,7 @@ describe('faits — des chauffes posées par un programme du coach ne disent pas
     ];
     const corpus = { seances, series: [].concat(series.a, series.b, series.c), seriesDe: (id) => series[id] || [], catalogue: () => ({}) };
     // avant : 3 (les lignes du programme comptaient comme « ajoutées » et lançaient l'ajout automatique)
-    expect(F.creer().chauffesAjoutees(corpus, ['sq'], '2026-10-20T10:00:00Z')).toEqual({ sq: 1 });
+    expect(F.creer().marquesDesChauffes(corpus, ['sq'], '2026-10-20T10:00:00Z')).toEqual({ sq: { premier: ['+'], deja: [] } });
   });
   test('le geste `chauffe_plus` garde sa série, `chauffes_auto` sa marque « programme »', () => {
     let se = S.creer({ id: 'S1', userId: 'u', idSerie: () => 'x' });

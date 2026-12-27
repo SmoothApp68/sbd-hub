@@ -127,7 +127,8 @@ const DECOR = { seances: 0, routine: [{ slug: 'developpe-couche', series: 3, rep
       if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, 'ma-salle.png') });
       await o.page.locator('#feuille-contenu button', { hasText: /^15.kg$/ }).last().click()   /* le premier « 15 kg » est un disque */;
       await o.page.locator('#feuille button, #feuille-contenu button', { hasText: /^(Valider|Enregistrer)$/ }).first().click();
-      await o.ecran('la barre de 15 kg', 'Essai 2 : 15 kg × 10');
+      // 20 kg × 5 à fond laissent 17,5 kg pour 9 à 10 reps : la descente de l'essai est celle de la fois d'après (specs/deltas/2026-12-27-la-recherche-continue-et-la-decharge.md), plus deux crans d'office.
+      await o.ecran('la barre de 15 kg', 'Essai 2 : 17,5 kg × 10');
       await o.fermer();
 
       o = await ouvrir(largeur);

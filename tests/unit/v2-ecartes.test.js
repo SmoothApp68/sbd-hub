@@ -129,7 +129,7 @@ function extraire(nom) {
   return m[0];
 }
 const FONCTIONS = ['ecartesALEcran', 'champsDesRefus', 'ouvrirFeuilleExoRoutine', 'propositionDeRecul', 'ouvrirReculsDansLEditeur', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
-  'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'horsDuMateriel', 'nomExoBrouillon', 'mesuresDuRemplacement'];
+  'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'sansBarresParalleles', 'horsDuMateriel', 'nomExoBrouillon', 'mesuresDuRemplacement'];
 
 const CATALOGUE = [
   { slug: 'dc-barre', nom: 'Développé couché (barre)', mesure: 'charge_reps', mouvement: 'developpe_couche', equipement: 'barre' },
@@ -382,7 +382,7 @@ describe('les gestes : le catalogue et « Machine prise » rangent les écartés
       faitsDesFreres: () => ({}), poserCran: () => {}, fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {}, construit: null, brouillon: null, vues: { routine: { hidden: true } }
     };
     vm.createContext(ctx);
-    ['ecartesALEcran', 'horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['ecartesALEcran', 'sansBarresParalleles', 'horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
     ctx.blocs = [{ exercices: [{ slug: 'dc-barre', nom: 'Développé couché (barre)', series: [] }] }];
     const v = vm.runInContext('vueMachinePrise(blocs, 0, 0)', ctx);
     expect(v.freres.map((f) => [f.nom, !!f.ecarte])).toEqual([

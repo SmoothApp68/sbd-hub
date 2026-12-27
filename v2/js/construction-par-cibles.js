@@ -190,7 +190,6 @@
     triceps: 'triceps', deltoide_lateral: 'deltoïdes latéraux', deltoide_posterieur: 'deltoïdes postérieurs', mollets: 'mollets', abdominaux: 'abdominaux' };
   function nomDuGroupe(g) { return NOMS_DES_GROUPES[g] || g; }
   var SINGULIERS = ['dos'];   // « Ton dos monte », jamais « tes dos montent »
-  function nombre1(x) { return racine.THModele.nombre ? String(racine.THModele.nombre(x, 1)) : String(x); }
 
   var CLASSE_DU_RAPPORT = { 'tp-horizontal': 'tirH', 'tp-vertical': 'tirV', 'chaine': 'post' };
   var MOTIFS_DU_RAPPORT = { 'tp-horizontal': ['rowing'], 'tp-vertical': ['tirage_vertical'], 'chaine': ['leg_curl', 'jambes_tendues', 'hip_thrust'] };
@@ -240,7 +239,7 @@
       var r = ordre[k], session = {};
       if (debutant && rts[r].exercices.length >= G.placesMaxDuDebutant(e.jours, r, e.objectif)) continue;   // 16/12 : le débutant garde des séances courtes
       liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
-      var slug = G.choisir(motifs[m], permis(r), liste(e.ecartes), semaine, e.faits || {}, e.materiel, racine.THProfil.quiPourLeCoach(e), session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e), G.tirageDeLaPersonne(cat, e));
+      var slug = G.choisir(motifs[m], permis(r), liste(e.ecartes), semaine, e.faits || {}, e.materiel, racine.THProfil.quiPourLeCoach(e), session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e), G.tirageDeLaPersonne(cat, e), G.departDeLaPersonne(cat, e));
       if (!slug || session[slug] || !cat[slug] || rangDe(rts[r], slug) !== passe) continue;
       if (passe === 2 && rts.some(function (rt) { return rangDe(rt, slug) < 2; })) continue;
       // I311 : jamais deux gestes du même mouvement dans une séance.

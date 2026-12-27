@@ -210,7 +210,7 @@
   // Tout ici est réservé aux MUTUELS (la base le garde : `social_mutuel`). Jamais de vainqueur, de couronne ni de
   // rouge. Le coach et les bilans n'en lisent rien.
   //
-  // « UNE SÉRIE COMPTÉE » : une série `travail`, charge > 0, reps > 0 — la règle de `Bilan.volumeKg`, celle des
+  // « UNE SÉRIE COMPTÉE » : une série `travail`, charge > 0, reps > 0 — la règle de `Bilan.volumeDetail`, celle des
   // fonctions de la base (v2_078, v2_079). Mes séries viennent de `faits.seriesComptees`, celles d'un ami de la base :
   // les mêmes lignes `{ session_id, debut, exercise_slug, charge_kg, reps }`, lues par les mêmes fonctions ci-dessous.
 

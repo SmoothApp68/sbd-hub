@@ -22,7 +22,7 @@ describe('la réaction au raté (niveau 1) : la garde de la ligne est 1 au moins
     const d = M.reactionAuRate(Object.assign({}, base, { reps: 9, vise: 10, reserve: 0 }));
     expect(d.cas).toBe('L');
     expect(d.garde).toBe(1);
-    expect(sp(M.phraseDeRate(d))).toMatch(/1 en réserve/);
+    expect(sp(M.phraseDeRate(d))).toMatch(/garde 1 rep sous le pied/);
   });
   test('pile sur la cible, à fond : cas M (« sans marge »)', () => {
     expect(M.reactionAuRate(Object.assign({}, base, { reps: 10, vise: 10, reserve: 0 })).cas).toBe('M');

@@ -98,12 +98,12 @@ describe('« tu fais N reps d’habitude »', () => {
     // Seules séances connues, elles restent lues : on ne peut rien dire d'autre.
     expect(consigne(facile, {}).consigne).toBeTruthy();
   });
-  test('⚠️ DISCRIMINANT — la même recherche, aux reps dans la zone visée ou dessous : elle parle, une seule mauvaise séance ne fait pas glisser la zone', () => {
+  test('⚠️ DISCRIMINANT — la même recherche parle dans la zone cherchée, même finie dessous : une seule mauvaise séance ne fait pas glisser la zone', () => {
     const mix = [{ geste: 'calage_question', slug: 'x', vise: 7 }];
     const suite = (geste) => consigne([seance(0, 20, [7, 7, 7], 'R', geste, [null, null, null]), seance(1, 20, [6, 5, 4, 2])], {}).consigne.zone;
     expect(suite(mix)).toBe('mix');
-    // 7 reps pour 10 visées : trop lourd, pas trop léger.
-    expect(suite([{ geste: 'calage_question', slug: 'x', vise: 10 }])).toBe('mix');
+    // 27/12/2026 — 7 reps pour 10 cherchées : trop lourd. La séance compte dans la zone cherchée, elle ne dit plus une habitude de 7 (specs/deltas/2026-12-27-une-recherche-parle-dans-sa-zone.md).
+    expect(suite([{ geste: 'calage_question', slug: 'x', vise: 10 }])).toBe('hypertrophie');
   });
   test('⚠️ DISCRIMINANT — des séances d’un autre format entre celles qui comptent : « 3 de tes 5 dernières séances »', () => {
     const f = [seance(0, 100, [10, 10]), seance(1, 130, [4, 4]), seance(2, 100, [10, 10]), seance(3, 130, [4, 4]), seance(4, 100, [10, 10])];

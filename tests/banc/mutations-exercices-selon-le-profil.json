@@ -12,8 +12,8 @@
  {
   "nom": "profil-deja-fait",
   "fichier": "v2/js/modele.js",
-  "ancien": "if (connu === true || !qui) return null;",
-  "nouveau": "if (!qui) return null;",
+  "ancien": "function pasDOffice(slug, qui, fiche, connu) {\n    if (connu === true || !qui) return null;",
+  "nouveau": "function pasDOffice(slug, qui, fiche, connu) {\n    if (!qui) return null;",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-exercices-selon-le-profil.test.js"
@@ -27,6 +27,36 @@
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-exercices-selon-le-profil.test.js"
+  ]
+ },
+ {
+  "nom": "depart-deja-fait",
+  "fichier": "v2/js/generateur.js",
+  "ancien": "if (faites.length) return faites",
+  "nouveau": "if (false) return faites",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-table-de-depart.test.js"
+  ]
+ },
+ {
+  "nom": "depart-place-incline",
+  "fichier": "v2/js/generateur.js",
+  "ancien": "if (motif === 'incline') versions = versions.slice().reverse();",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-table-de-depart.test.js"
+  ]
+ },
+ {
+  "nom": "depart-elastique-en-salle",
+  "fichier": "v2/js/generateur.js",
+  "ancien": "if (!salle) return slugs;",
+  "nouveau": "return slugs;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-table-de-depart.test.js"
   ]
  }
 ]

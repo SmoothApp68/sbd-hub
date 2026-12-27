@@ -213,7 +213,7 @@ describe('60-1 — le branchement dans app.js', () => {
 
   function bacFreres(profil) {
     const ctx = {
-      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Generateur, Seance, profil,
+      faits: { remplacementsDe: () => ({}), seancesParExercice: () => ({}) }, corpus: () => ({}), Profil, Modele, Generateur, Seance, profil,
       local: { exercices: [
         { slug: 'base', nom: 'Presse à cuisses', mouvement: 'presse', equipement: 'machine' },
         { slug: 'hack', nom: 'Aaa machine', mouvement: 'presse', equipement: 'machine' },
@@ -223,7 +223,7 @@ describe('60-1 — le branchement dans app.js', () => {
       construit: null, brouillon: null, vues: { routine: { hidden: true } }
     };
     vm.createContext(ctx);
-    ['ecartesALEcran', 'horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['ecartesALEcran', 'sansBarresParalleles', 'horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
     ctx.blocs = [{ exercices: [{ slug: 'base', nom: 'Presse à cuisses', series: [] }] }];
     return ctx;
   }

@@ -19,7 +19,7 @@ let k = 0; const id = () => 's' + (++k);
 function jouer(slug, faites, n, passe, opt) {
   const rang = passe.length, debut = jour(rang);
   const o = Object.assign({ slug, mesure: 'charge_reps', equipement: 'machine', reglage: 'normal', intention: 'progresser', edition: false, objectif: 'muscle', debutant: true,
-    anciennete: 'moins_1_an', seancesSousConsigne: [] }, opt || {});
+    anciennete: 'moins_1_an', seancesSousConsigne: passe.map((g) => g.seance.id) }, opt || {});
   let se = S.ajouterExercice(S.creer({ id: 'S' + rang, userId: 'u', idSerie: id }), slug, id, { series: n, reps_visees: 10 });
   faites.forEach(([c, r, e], i) => {
     se = S.modifierSerie(se, 0, i, { charge_kg: c, reps: r });

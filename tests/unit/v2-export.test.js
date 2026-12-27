@@ -76,7 +76,8 @@ describe('APP4-7 — rien ne manque', () => {
   const HORS_EXPORT = {
     exercise_alias: 'le catalogue, commun à tous', guildes: 'la guilde, pas la personne', guilde_defis: 'le défi de la guilde',
     groupes: 'le groupe, pas la personne', notifs_types: 'la liste des notifications, commune à tous',
-    push_config: 'le secret du serveur, aucune personne', notifs_erreurs: 'les pannes du serveur, aucune personne'
+    push_config: 'le secret du serveur, aucune personne', notifs_erreurs: 'les pannes du serveur, aucune personne',
+    liste_attente: 'des personnes sans compte : retrait à l’écran ou sur demande'
   };
   const sql = lire('v2-atelier/migrations-proposees/v2_181_mes_autres_donnees.sql');
   const rendues = Array.from(sql.matchAll(/^ {6}'([a-z_]+)', \(SELECT/gm)).map((m) => m[1]);

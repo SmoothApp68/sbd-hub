@@ -15,7 +15,7 @@ const { bac } = require('./aide-bac-app.js');
 const FONCTIONS = ['relireInsolites', 'garderInsolites', 'insolitesEnFile', 'envoyerInsolites', 'poserInsolites', 'marquerLus', 'gagnerLesInsolites', 'texteInsolite', 'insoliteDuRecap',
   'insoliteDuGroupe', 'ouvrirInsolites', 'insolitesPermis', 'collectionDesInsolites', 'motDeLaPorteInsolites', 'cartesARetourner', 'rendreInsolites', 'dessinerInsolites', 'retournerLaCarte', 'ouvrirLaCarte',
   'ouvrirFicheInsolite', 'rendreCompteur', 'nomsDesTitres', 'nomDuTitrePorte', 'motDeLaPorteTitres', 'compterLesTitres', 'poserLesTitres', 'rendreTitres', 'dessinerTitres',
-  'choisirLeTitre', 'publierJeu', 'horsDuMateriel'];
+  'choisirLeTitre', 'publierJeu', 'sansBarresParalleles', 'horsDuMateriel'];
 const FICHES = require('./fixtures/catalogue-insolites.json'), INDEX = {};   // le vrai catalogue, les colonnes que les règles lisent
 FICHES.forEach((f) => { INDEX[f.slug] = f; });
 const ETAT = { niveau: { niveau: 83, omega: null }, titre: 'polyvalent', succes: { ids: [], nombre: 3, points: 30 }, muscles: {} };

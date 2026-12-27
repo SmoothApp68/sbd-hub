@@ -123,11 +123,11 @@
     connaitreLaPile(x, kg, zone, jouer);
     jouer(egales(zone.haut - 1, 'reste_2'), SERIES);   // la séance d'avant l'exemple : le coach a déjà un repère
     var seances = [];
-    var ajouter = function (r, faites, enSeance, titre) {
+    var ajouter = function (r, faites, enSeance) {
       var charges = faites.map(function (f) { return { charge: f.charge }; });
       var apres = enSeance ? enSeance : laPlusLourde(demandees(r.apres));
       var k = r.exercice.constat;
-      seances.push({ titre: titre || null, verbe: verbeDe(laPlusLourde(charges), apres), series: faites.map(function (f) { return { texte: Modele().chargeFois(f.charge, f.reps, undefined, { nature: 'fait', objet: null }), neuve: f.charge > kg }; }),
+      seances.push({ verbe: verbeDe(laPlusLourde(charges), apres), series: faites.map(function (f) { return { texte: Modele().chargeFois(f.charge, f.reps, undefined, { nature: 'fait', objet: null }), neuve: f.charge > kg }; }),
                      fait: enSeance ? null : k ? k.verdict : null, suite: enSeance ? r.exercice.rate.phrase : k ? k.suite : null });
     };
     var premiere = egales(zone.haut, 'reste_2'), r = jouer(premiere, SERIES);
@@ -140,24 +140,10 @@
       r = jouer(f, SERIES);
       ajouter(r, f);
     });
-    // Un jour sans : la première série s'arrête loin sous la zone, rien en réserve. Le coach répond en séance ; s'il se tait, sa
-    // réponse est celle de la fois d'après, une fois la séance faite.
+    // Un jour sans : la première série s'arrête loin sous la zone, rien en réserve. Le coach répond en séance, au débutant aussi.
     var demandee = demandees(r.apres)[0].charge;
     var ratee = { charge: demandee, reps: Math.max(1, zone.bas - zone.loin), ressenti: 'reste_0' }, rl = jouer([ratee], SERIES, true).exercice.rate;
-    if (rl) ajouter({ exercice: { rate: rl } }, [ratee], { charge: rl.charge && typeof rl.charge.kg === 'number' ? rl.charge.kg : demandee, n: 1 });
-    else {
-      // Une autre partie, à charges égales : le jour sans arrive juste après une séance réussie. Quand le cran du dessous est loin
-      // (une pile de 5 en 5 kg), le coach garde la charge plus longtemps : le jour sans descend jusqu'à ce qu'il la baisse.
-      var sans = null, autre, jourSans;
-      for (var reps = ratee.reps; reps >= 1 && (sans === null || !(laPlusLourde(demandees(sans.apres)).charge < demandee)); reps--) {
-        autre = partie(p, x, zone.cle);
-        connaitreLaPile(x, kg, zone, autre);
-        autre(egales(zone.haut, 'reste_1'), SERIES);
-        jourSans = [0, 1, 2].map(function () { return { charge: demandee, reps: reps, ressenti: 'reste_0' }; });
-        sans = autre(jourSans, SERIES);
-      }
-      ajouter(sans, jourSans, null, 'Un autre exemple, un jour sans');   // une autre partie : elle ne suit pas les séances d'au-dessus
-    }
+    ajouter({ exercice: { rate: rl } }, [ratee], { charge: rl.charge && typeof rl.charge.kg === 'number' ? rl.charge.kg : demandee, n: 1 });
     return { titre: x.nom + ', de ' + zone.bas + ' à ' + zone.haut + ' reps', seances: seances,
              // Ce que les règles d'à côté disent, lu sur la partie jouée.
              premierPas: premier, reposCourt: gardeApresUnReposCourt(p, x, zone, kg) };

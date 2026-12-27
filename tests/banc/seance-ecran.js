@@ -2239,6 +2239,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     Array.from(document.querySelectorAll('main > section')).filter((s) => !s.hidden).map((s) => s.id));
   const texte = (sel) => page.evaluate((s) => (document.querySelector(s) || {}).textContent || '', sel);
   const compter = (sel) => page.evaluate((s) => document.querySelectorAll(s).length, sel);
+  // La page d'un exercice : la meilleure série et le jour de la dernière séance, et la première ligne de « Mes records » (la plus lourde).
+  const ficheExo = () => page.evaluate(() => {
+    const t = (sel) => (document.querySelector('#page-exercice ' + sel) || {}).textContent || null;
+    return { derniere: t('.exo-derniere .ligne-mene-val'), quand: t('.exo-derniere small'), record: t('.exo-rec b') };
+  });
 
   // Les lignes de série sont réparties dans plusieurs blocs : on les adresse par
   // leur index GLOBAL, pas par `nth-child`, qui compterait l'en-tête du bloc.
@@ -6119,6 +6124,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const apres7 = await placeDe261(0, 0);
     ok('cas 7 — corriger une valeur d’un tour fait : la ligne ne bouge pas, elle reste cochée', memeY261(avant7, apres7) && avant7.haut === apres7.haut && avant7.tour === apres7.tour &&
       (await tours261())[0].lignes[0].faite, JSON.stringify([avant7, apres7]));
+    // 26/12/2026 — vider les reps d'une série validée puis quitter la case : elle garde ses reps, à l'écran et en base (« 72,5 kg × » partait).
+    const reps7 = page.locator('.bloc-seance.superset .serie[data-iexo="0"][data-iserie="0"] [data-champ="reps"] input');
+    const avantVide = await reps7.inputValue();
+    await reps7.fill(''); await reps7.evaluate((e) => e.blur());
+    await jusqua(async () => (await reps7.inputValue()) === avantVide, 3000, 'les reps reviennent').catch(() => {});
+    ok('cas 7 — vider les reps d’une série faite ne l’enregistre pas sans reps : la case retrouve sa valeur', avantVide !== '' && (await reps7.inputValue()) === avantVide,
+      JSON.stringify([avantVide, await reps7.inputValue()]));
     await capturer261('cas7-correction');
     await finir261();
     // ── cas 8 : le triset ──
@@ -7366,11 +7378,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     (await url()) === '/exercice/presse-vicies/historique' &&
     (await compter('.exo-jour')) >= 2,
     (await url()) + ' · ' + (await compter('.exo-jour')) + ' jour(s)');
-  ok('[40] et il montre les séries de chaque jour, chauffe comprise',
-    (await compter('.exo-jour .serie')) >= 4 &&
-    (await compter('.exo-jour .serie.hors-travail')) >= 1,
-    (await compter('.exo-jour .serie')) + ' ligne(s), dont ' +
-    (await compter('.exo-jour .serie.hors-travail')) + ' hors travail');
+  // 26/12/2026 (écrans légers) : les séries de travail en une ligne ; la chauffe se lit dans la séance, que le toucher ouvre.
+  const series40 = await page.evaluate(() => Array.from(document.querySelectorAll('.exo-jour .exo-jour-series')).map((n) => n.textContent));
+  ok('[40] et il montre les séries de travail de chaque jour, sur une ligne, sans la chauffe',
+    series40.length >= 2 && series40.every((t) => /\d+\s*kg\s*×\s*\d/.test(t)) && !series40.some((t) => /(^|\D)60\s*kg/.test(t)), JSON.stringify(series40));
   ok('[40] la note de séance y est rendue',
     /Dur de se réveiller/.test(await texte('#page-exercice')),
     (await texte('#page-exercice')).replace(/\s+/g, ' ').slice(0, 80));
@@ -7403,12 +7414,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   ok('[40] un exercice jamais fait rend une page, sans erreur de script',
     (await visible())[0] === 'vue-exercice' && erreurs.length === avantVide &&
     /Soulevé de Terre/.test(pVide), pVide.slice(0, 90));
-  ok('[40] et il montre des tirets, pas des zéros',
-    (await page.evaluate(() =>
-      Array.from(document.querySelectorAll('.exo-li-v')).map((n) => n.textContent)))
-      .join('|') === '—|—|—',
-    JSON.stringify(await page.evaluate(() =>
-      Array.from(document.querySelectorAll('.exo-li-v')).map((n) => n.textContent))));
+  ok('[40] et il le dit en une phrase : ni ligne vide, ni zéro',
+    /Aucune série de travail enregistrée/.test(pVide) && !/0 kg|—/.test(pVide) &&
+      (await compter('#page-exercice .exo-derniere, #page-exercice .exo-rec')) === 0, pVide);
 
   // ── §7 quater.1 — LE BANDEAU DE SÉANCE, ET « REPRENDRE » ────────────────
   await aller('/saisie');
@@ -9525,7 +9533,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       if (!x || !x.pourquoi) return null;
       return { n: x.consigne.n,
         grille: x.lignes.filter((l) => l.role !== 'hors').map((l) => [l.rang, l.role, l.charge, l.vise]),
-        feuille: x.pourquoi.lignes.map((f) => [f.rang, f.role, f.charge, f.vise]) };
+        feuille: x.pourquoi.lignes.map((f) => [f.rang, f.role, f.charge, f.vise]),
+        // 26/12/2026 (écrans légers) : la feuille ne montre que les lignes qui ont leur propre raison ; les autres sont la grille, déjà à l'écran.
+        raisons: x.pourquoi.lignes.filter((f) => f.raison).map((f) => f.charge) };
     });
     const ouvrirFeuilleU = async () => {
       await page.evaluate(() => {
@@ -9540,9 +9550,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const f = await feuilleU();
       const p = await planFeuilleU();
       const rangs = (await grilleU()).length;
-      ok('[U6] ' + quand + ' — la feuille décrit les ' + rangs + ' lignes de la grille, pas les ' + (p && p.n) + ' de la consigne',
-        !!p && rangs === 4 && p.n === 3 && f.length === rangs && nb(p.feuille) === nb(p.grille) &&
-        f.every((t, k) => chargeDe(t) === String(p.grille[k][2]).replace('.', ',')),
+      ok('[U6] ' + quand + ' — le « Pourquoi » lit les ' + rangs + ' lignes de la grille, pas les ' + (p && p.n) + ' de la consigne, et montre celles que le coach a changées',
+        !!p && rangs === 4 && p.n === 3 && nb(p.feuille) === nb(p.grille) && f.length === p.raisons.length && f.length >= 1 &&
+        f.every((t, k) => chargeDe(t) === String(p.raisons[k]).replace('.', ',')),
         nb({ f, p }));
       await fermerFeuille();
       return f;
@@ -9550,7 +9560,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     const f1 = await feuilleCommeLaGrille('proposition affichée');
     ok('[U6] la ligne 2 est dite « proposée après » la série 1, à la charge proposée',
-      f1.length > 1 && /proposée par le coach · proposée après /.test(f1[1]) && !/\./.test(f1.join(' ')), nb(f1));
+      f1.length >= 1 && /proposée par le coach · proposée après /.test(f1[0]) && !/\./.test(f1.join(' ')), nb(f1));
     const phProp = await (await ligne(1)).$$eval('input', (l) => l.map((x) => x.placeholder));
     const cProp = Number(String(phProp[0]).replace(',', '.')), vProp = Number(String(phProp[1]).split('-')[0]);
     await saisirSerie(1, cProp, vProp);
@@ -9558,8 +9568,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await verifierApres('proposition acceptée');
     const f2 = await feuilleCommeLaGrille('après une proposition acceptée');
     ok('[U6] la ligne acceptée est décrite FIGÉE, telle que validée (faite à la charge proposée)',
-      f2.length > 1 && /proposée après /.test(f2[1]) && f2[1].indexOf('faite') >= 0 &&
-      f2[1].indexOf(String(cProp).replace('.', ',')) >= 0, nb({ f2, cProp }));
+      f2.length >= 1 && /proposée après /.test(f2[0]) && f2[0].indexOf('faite') >= 0 &&
+      f2[0].indexOf(String(cProp).replace('.', ',')) >= 0, nb({ f2, cProp }));
     await page.goto(BASE + '/saisie', { waitUntil: 'domcontentloaded' }).catch(() => {});
     await ecranPose();   // 143 — l'état (l'écran est posé), plus 2 600 ms fixes
     await verifierApres('rechargement');
@@ -9576,7 +9586,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await verifierApres('proposition refusée');
     const f4 = await feuilleCommeLaGrille('après une proposition refusée');
     ok('[U6] refusée, la ligne 2 dit ce qui a été fait (à ' + String(cT).replace('.', ',') + ')',
-      f4.length > 1 && f4[1].indexOf('faite') >= 0 && f4[1].indexOf(String(cT).replace('.', ',') + ' kg ×') >= 0,
+      f4.length >= 1 && f4[0].indexOf('faite') >= 0 && f4[0].indexOf(String(cT).replace('.', ',') + ' kg ×') >= 0,
       nb(f4));
     await abandonner();
     await aller('/saisie');
@@ -11257,8 +11267,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(700);
     ok('[U10] « Non merci » : la proposition disparaît, aucune série insérée',
       (await propositionU(3)) === null && (await compter('.ligne-serie')) === nAvant, String(await compter('.ligne-serie')));
-    const memoire1 = await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'));
-    ok('[U10] la mémoire du refus vit sur l’appareil (localStorage), un refus', /"militaire-u10":\{"n":1/.test(memoire1 || ''), memoire1);
+    const memoire1 = await page.evaluate(() => JSON.stringify(window.THPlan.dernier.entrees.seance.gestes) + (localStorage.getItem('th-v2-refus-chauffes') || ''));
+    ok('[U10] le refus est écrit dans la séance, avec la place du jour, rien sur l’appareil', /"geste":"chauffes_refusees","slug":"militaire-u10"|"slug":"militaire-u10"[^}]*"geste":"chauffes_refusees"/.test(memoire1), memoire1);
     await abandonner();
 
     // Une AUTRE séance : un seul refus, la proposition revient ; « Ajouter ».
@@ -11276,8 +11286,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[U10] et la proposition disparaît', (await propositionU(3)) === null, '');
     ok('[U10] 15/11/2026 — « Ajouter » expose « Annuler » (la ligne du plan, bouton secondaire)',
       await page.evaluate(() => { const b = document.querySelector('.proposition-chauffes.chauffes-posees[data-iexo="3"] button'); return !!b && b.textContent === 'Annuler' && /pc-refuser/.test(b.className); }), '');
-    const memoire2 = await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'));
-    ok('[U10] « Ajouter » remet le compte à zéro', !/militaire-u10/.test(memoire2 || ''), memoire2);
+    const memoire2 = await page.evaluate(() => JSON.stringify(window.THPlan.dernier.entrees.seance.gestes));
+    ok('[U10] « Ajouter » est écrit dans la séance, sans refus', /chauffes_ajoutees/.test(memoire2) && !/chauffes_refusees/.test(memoire2), memoire2);
     // PR 4 de la consolidation — « + Série » sur la machine, dont la
     // dégressive attend : la série de travail se place AVANT elle. Avant, elle
     // tombait derrière la dégressive.
@@ -13033,7 +13043,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         rang: k + 1, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null,
         source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserE('ecr-1', ilYa(21 * 86400000, tE).toISOString(), [[90, 12], [90, 12], [90, 12]]);
+    poserE('ecr-1', ilYa(21 * 86400000, tE).toISOString(), [[90, 12], [90, 12], [90, 9]]);   // 9 reps, dominées par 100 × 10 : la table dit plus que les records en vue
     poserE('ecr-2', ilYa(14 * 86400000, tE).toISOString(), [[95, 11], [95, 11], [95, 11]]);
     poserE('ecr-3', ilYa(7 * 86400000, tE).toISOString(), [[100, 10], [100, 10], [100, 10], [130, 1]]);
     // La plus récente de toutes : Progression la montre en tête.
@@ -13046,10 +13056,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const sp = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
     // « 105 kg × 8 », « 105× 8 » : la charge et les reps, quel que soit l'écran.
     const ck = (t) => { const m = /(\d+(?:,\d+)?)\D+?(\d+)\s*$/.exec(sp(t)); return m ? m[1] + '×' + m[2] : null; };
-    const fiche = () => page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .exo-li'))
-      .map((l) => [(l.querySelector('.exo-li-k') || {}).firstChild ? l.querySelector('.exo-li-k').firstChild.textContent : '',
-        (l.querySelector('.exo-li-v') || {}).textContent || '']));
-    const ligneFicheE = async (motif) => ((await fiche()).filter((l) => motif.test(l[0]))[0] || [null, null])[1];
     const tableE = () => page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .tr-ligne')).map((l) => ({
       reps: parseInt((l.querySelector('.tr-reps') || {}).textContent, 10),
       charge: (l.querySelector('.tr-charge') || {}).textContent, cible: l.classList.contains('cible'),
@@ -13058,8 +13064,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // ── A. SANS SÉANCE : la page, Progression, la carte de la séance.
     await aller('/exercice/ecrans-u5');
-    const derniereA = await ligneFicheE(/Dernière séance/);
-    const recordA = await ligneFicheE(/Charge la plus lourde|Record/);   // 19/12 : « Record » ne se redit pas quand « Charge la plus lourde » dit la même série
+    const derniereA = (await ficheExo()).derniere;
+    const recordA = (await ficheExo()).record;
     const tA = await tableE();
     const plusLourde = tA.filter((l) => !l.deduit).reduce((a, l) => {
       const c = parseFloat(String(l.charge).replace(',', '.'));
@@ -13644,22 +13650,16 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // ── F. LA PAGE D'EXERCICE, SUR UN EXERCICE EN REPS ET SUR UNE AIDE : la dernière
     // séance et le record, sans « 0 kg » ni signe moins.
     await aller('/exercice/pdc-u50');
-    const fichePdc = await page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .exo-li'))
-      .map((l) => [(l.querySelector('.exo-li-k') || {}).firstChild ? l.querySelector('.exo-li-k').firstChild.textContent : '',
-        (l.querySelector('.exo-li-v') || {}).textContent || '']));
-    const val = (fiche, motif) => ((fiche.filter((l) => motif.test(l[0]))[0]) || [null, null])[1];
+    const fichePdc = await ficheExo();
     ok('[P50] page d’exercice (reps) : « Dernière séance » et « Record » disent les reps, sans « kg »',
-      /^8\b/.test(sp(val(fichePdc, /Dernière séance/))) && /^8\b/.test(sp(val(fichePdc, /^Record/))) &&
-        !/kg/.test(sp(val(fichePdc, /Dernière séance/) + val(fichePdc, /^Record/))),
+      /^8\b/.test(sp(fichePdc.derniere)) && /^8\b/.test(sp(fichePdc.record)) && !/kg/.test(sp(fichePdc.derniere + fichePdc.record)),
       JSON.stringify(fichePdc));
     await aller('/exercice/aide-u50');
-    const ficheAide = await page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .exo-li'))
-      .map((l) => [(l.querySelector('.exo-li-k') || {}).firstChild ? l.querySelector('.exo-li-k').firstChild.textContent : '',
-        (l.querySelector('.exo-li-v') || {}).textContent || '']));
+    const ficheAide = await ficheExo();
     const tableAide = await page.evaluate(() => Array.from(document.querySelectorAll('#page-exercice .tr-charge'))
       .map((e) => e.textContent));
     ok('[P50] page d’exercice (aide) : « Dernière séance » et « Record » se lisent « Aide 25 kg × 10 »',
-      sp(val(ficheAide, /Dernière séance/)) === 'Aide 25 kg × 10' && sp(val(ficheAide, /^(Record|Charge la plus lourde)/)) === 'Aide 25 kg × 10',
+      sp(ficheAide.derniere) === 'Aide 25 kg × 10' && sp(ficheAide.record) === 'Aide 25 kg × 10',
       JSON.stringify(ficheAide));
     ok('[P50] la table par reps d’une aide dit « Aide … kg », jamais un signe moins',
       tableAide.length > 0 && tableAide.every((t) => /^Aide /.test(sp(t)) && !/[−-]/.test(t)), JSON.stringify(tableAide));
@@ -14530,14 +14530,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // ── H. LE FAIT DU FRÈRE EST CELUI DE SA PAGE D'EXERCICE.
     await aller('/exercice/frere-recent-u52');
-    const page1 = await page.evaluate(() => {
-      const li = Array.from(document.querySelectorAll('.exo-li'))
-        .filter((l) => /Dernière séance/.test(l.querySelector('.exo-li-k').textContent))[0];
-      return { quand: (li.querySelector('.exo-li-k em') || {}).textContent || '', valeur: li.querySelector('.exo-li-v').textContent };
-    });
-    // La page dit toujours l'année ; la phrase, seulement quand ce n'est pas celle en cours (« le 20 déc. 2026 », lu en janvier).
+    const page1 = await ficheExo();
     ok('[M52] DISCRIMINANT — le fait sous le frère est « Dernière séance » de sa page : même valeur, même jour',
-      faitFrere === 'Dernière fois : ' + sp(page1.valeur) + ', le ' + sp(page1.quand).replace(/^0/, '').replace(' ' + new Date().getFullYear(), ''),
+      faitFrere === 'Dernière fois : ' + sp(page1.derniere) + ', le ' + sp(page1.quand),
       JSON.stringify([faitFrere, page1]));
 
     ok('[M52] la routine n’a pas changé : aucune écriture', JSON.stringify(ROUTINES.filter((r) => r.id === 'r-u52')) === routineAvant &&
@@ -16207,19 +16202,23 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // 24/12/2026 — « Mes médailles » se pose après la première peinture : on attend l'état, pas une durée.
     await page.waitForSelector('#sommaire .bloc-medailles', { timeout: 15000 }).catch(() => {});
     const blocsDe = (hote) => page.evaluate((h) => Array.from(document.querySelectorAll(h + ' .bloc-som')).map((b) => ({
-      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null, neuf: b.classList.contains('neuf') })), hote);
-    const som = await blocsDe('#sommaire');
+      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null })), hote);
+    // 26/12/2026 (écrans légers) — Statistiques : les exercices, puis une ligne par sujet ; les médailles s'ouvrent au toucher.
+    const lignesSom = () => page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .som-records, #sommaire .bloc-medailles, #sommaire .som-volume, #sommaire .som-poids')).map((n) => {
+      const k = n.querySelector('.ligne-mene-nom, .pc-ouvre-nom'), p = k && k.querySelector('small');
+      return { quoi: k ? k.firstChild.textContent : null, sous: p ? p.textContent : null, valeur: (n.querySelector('.ligne-mene-val') || {}).textContent || null, ouvert: n.open === true }; }));
+    const som = await blocsDe('#sommaire'), lignes55 = await lignesSom();
     const MOIS_L = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);
     await capturer55('3-sommaire');
     ok('[P55] DISCRIMINANT — Statistiques : « Mes exercices » en tête, puis les records, les médailles, Volume, Poids ; aucun bilan',
-      som.length === 5 && /^Mes exercices/.test(som[0].quoi) && som[1].neuf && /Records$/.test(som[1].quoi) && som[2].quoi === 'Mes médailles' &&
-        /^\d+\s*médailles?/.test(som[2].ligne) && /^Volume par muscle/.test(som[3].quoi) && /^Poids de corps/.test(som[4].quoi), JSON.stringify(som));
+      som.length === 1 && /^Mes exercices/.test(som[0].quoi) &&
+        JSON.stringify(lignes55.map((l) => l.quoi)) === JSON.stringify(['Records', 'Mes médailles', 'Volume par muscle', 'Poids de corps']) &&
+        /^\d+$/.test(sp(lignes55[1].valeur)) && !lignes55[1].ouvert, JSON.stringify([som, lignes55]));
     ok('[P55] le bloc Records dit le dernier, « Médaillé U55 125 kg × 5 », daté d’aujourd’hui',
-      som[1] && sp(som[1].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
-        (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.') + 'Plus de reps · Force estimée · Meilleure série'),   // 23/12/2026 : les types, sous la ligne
-      JSON.stringify(som[1]));
+      lignes55[0] && sp(lignes55[0].sous) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()]),
+      JSON.stringify(lignes55[0]));
     // Bilans : l'année, le parcours, les blocs terminés et le défi n'existent que selon l'horloge et les données du banc ; ceux qui sont là gardent l'ordre.
     await aller('/progression/bilans');
     await page.waitForSelector('#bilans .bloc-som', { timeout: 15000 }).catch(() => {});
@@ -16322,18 +16321,14 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       String(jourP.getDate()).padStart(2, '0'), poids_kg: 96.8, source: 'manuel' });
     await aller('/exercice/record-u55');
     const exoP = await page.evaluate(() => {
-      const c = document.querySelector('#page-exercice .exo-records');
+      const c = document.querySelector('#page-exercice .exo-records'), rp = document.querySelector('#page-exercice .exo-rapport');
       if (!c) return null;
-      return { fiche: Array.from(c.querySelectorAll('.exo-fiche')[0].querySelectorAll('.exo-li')).map((l) => l.textContent),
+      return { fiche: Array.from(c.querySelectorAll('.exo-rec')).map((l) => l.textContent),
         tete: Array.from(c.querySelectorAll('.tableau-records th')).map((x) => x.textContent),
         lignes: Array.from(c.querySelectorAll('.tableau-records tr')).slice(1).map((tr) =>
           Array.from(tr.querySelectorAll('td')).map((td) => td.textContent)),
         plus: c.querySelectorAll('.plus-record').length,
-        rapport: Array.from(c.querySelectorAll('.exo-fiche')).slice(1).map((f) =>
-          Array.from(f.querySelectorAll('.exo-li')).map((l) => l.textContent)),
-        note: (c.querySelector('.exo-note') || {}).textContent || null,
-        record: Array.from(document.querySelectorAll('#page-exercice .exo-fiche .exo-li'))
-          .filter((l) => /^(Record de charge|Charge la plus lourde)/.test(l.textContent)).map((l) => l.textContent),
+        rapport: rp ? { valeur: rp.querySelector('summary .pc-gris').textContent, lignes: Array.from(rp.querySelectorAll('.exo-li')).map((l) => l.textContent) } : null,
         // 120 (D1) — la force estimée, HORS de « TES RECORDS ».
         force: Array.from(document.querySelectorAll('#page-exercice .exo-force .exo-li')).map((l) => l.textContent),
         forceDansRecords: !!c.querySelector('.exo-force') || /estim/i.test(c.textContent) };
@@ -16350,41 +16345,35 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return (j === 1 ? '1er' : j) + '\u00a0' + MOIS55[m] + (a === maintenant55.getFullYear() ? '' : '\u00a0' + a);
     };
     ok('[P55] DISCRIMINANT — en tête de la vue : la charge la plus lourde (125 kg × 5) ; la force estimée (≈ 146 kg, d’après 125 kg × 5) À PART, hors des records (120, D1)',
-      exoP && exoP.fiche.length === 1 && /^Charge la plus lourde/.test(exoP.fiche[0]) && /125\s*kg\s*×\s*5/.test(sp(exoP.fiche[0])) &&
+      exoP && exoP.fiche.length >= 1 && /^125\s*kg\s*×\s*5\s*le plus lourd/.test(sp(exoP.fiche[0])) &&
         // Q49 : la fiche dit d'abord « ce que tu fais d'ordinaire » (≈ 142 kg, le milieu des 3 dernières séances), puis « Ton meilleur jour » (≈ 146 kg).
         exoP.force.length === 2 && /^Force estimée/.test(exoP.force[0]) && /ordinaire/.test(exoP.force[0]) && /≈\s*142\s*kg/.test(sp(exoP.force[0])) &&
         /^Mon meilleur jour/.test(exoP.force[1]) && /d’après 125\s*kg\s*×\s*5/.test(sp(exoP.force[1])) &&
         /≈\s*146\s*kg/.test(sp(exoP.force[1])) && !exoP.forceDansRecords, JSON.stringify(exoP));
-    ok('[P55] le tableau à reps égales : 1, 3, 5 reps à 125 kg (8 et 10 reps jamais faits) ; rien il y a 6 mois ni 1 an, aucun écart',
-      exoP && exoP.tete.map((t) => t.replace(/^(Il y a (?:6 mois|1 an)).*$/, '$1')).join('|') === 'Au moins|Record|Le|Il y a 6 mois|Il y a 1 an' &&
-        exoP.tete[3] === 'Il y a 6 mois' + dateAvant55(6) && exoP.tete[4] === 'Il y a 1 an' + dateAvant55(12) &&   // mots PR 6 : la date de chaque colonne dessous (calculée depuis l'horloge de la page, jamais écrite en dur)
-        JSON.stringify(exoP.lignes.map((l) => [l[0], sp(l[1]), l[3], l[4]])) ===
-          JSON.stringify([['1 rep', '125 kg', '—', '—'], ['3 reps', '125 kg', '—', '—'], ['5 reps', '125 kg', '—', '—']]) &&
-        exoP.plus === 0, JSON.stringify(exoP));
-    ok('[P55] le « record de charge » des repères lit la même fonction : 125 kg × 5',
-      exoP && exoP.record.length === 1 && /125\s*kg\s*×\s*5/.test(sp(exoP.record[0])), JSON.stringify(exoP && exoP.record));
-    const rap = exoP && exoP.rapport[0];
-    const travailP = rap && /([\d,]+)\s*kg\s*×/.exec(sp(rap[0]));
+    ok('[P55] rien il y a 6 mois ni 1 an, et les records en vue disent tout : aucune ligne « Comparer » qui n’ouvrirait sur rien',
+      exoP && exoP.tete.length === 0 && exoP.lignes.length === 0 && exoP.plus === 0, JSON.stringify(exoP));
+    const rap = exoP && exoP.rapport;
+    const travailP = rap && rap.lignes.length && /([\d,]+)\s*kg\s*×/.exec(sp(rap.lignes[0]));
     const attenduRap = travailP ? (Math.round(Number(travailP[1].replace(',', '.')) / 96.8 * 100) / 100) : null;
     ok('[P55] DISCRIMINANT — le rapport au poids : la charge de travail ÷ la pesée d’il y a 3 jours (96,8 kg), au centième',
-      rap && rap.length === 3 && /^Ma charge de travail/.test(rap[0]) && /96,8\s*kg/.test(sp(rap[1])) &&
-        sp(rap[2]) === 'Rapport' + String(attenduRap).replace('.', ','), JSON.stringify([rap, attenduRap]));
+      rap && rap.lignes.length === 2 && /^Ma charge de travail/.test(rap.lignes[0]) && /96,8\s*kg/.test(sp(rap.lignes[1])) &&
+        sp(rap.valeur) === String(attenduRap).replace('.', ','), JSON.stringify([rap, attenduRap]));
     base.pesees.length = 0;
     base.pesees.push({ id: 'pz55b', date: '2026-01-02', poids_kg: 97.5, source: 'manuel' });
     // Au rechargement, les pesées se resynchronisent (`Sync.remplacer`).
     await aller('/exercice/record-u55');
     const noteP = await page.evaluate(() => {
-      const c = document.querySelector('#page-exercice .exo-records');
-      return c ? { note: (c.querySelector('.exo-note') || {}).textContent || null, fiches: c.querySelectorAll('.exo-fiche').length } : null;
+      const c = document.querySelector('#page-exercice .exo-rapport');
+      return c ? { note: (c.querySelector('.exo-note') || {}).textContent || null, valeur: c.querySelector('summary .pc-gris').textContent, fiches: c.querySelectorAll('.exo-fiche').length } : null;
     });
     ok('[P55] sans pesée de moins de 14 jours : « Pèse-toi pour voir ce rapport. »',
-      noteP && noteP.note === 'Pèse-toi pour voir ce rapport.' && noteP.fiches === 1, JSON.stringify(noteP));
+      noteP && noteP.note === 'Pèse-toi pour voir ce rapport.' && noteP.valeur === 'pas de pesée' && noteP.fiches === 0, JSON.stringify(noteP));
     base.pesees.length = 0;
 
     // ── I. UNE MACHINE : LE RECORD SE DIT « SUR 12 MOIS » (§9.23 H1, #371).
-    // 150 × 8 il y a 20 mois (hors fenêtre), 120 × 8 il y a 2 mois : le record
+    // 150 × 8 il y a 20 mois (hors fenêtre), 100 × 8 il y a 8 mois, 120 × 8 il y a 2 mois : le record
     // est 120 kg × 8, sur 12 mois — jamais présenté comme un recul.
-    [[600, 150], [60, 120]].forEach(([j, kg], i) => {
+    [[600, 150], [250, 100], [60, 120]].forEach(([j, kg], i) => {
       const id = 'pm55-' + i;
       const debut = ilYa(j * 86400000, tP).toISOString();
       base.sessions.push({ id, user_id: 'u-banc', titre: 'Fenêtre — ' + id, debut,
@@ -16397,28 +16386,27 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     await aller('/exercice/machine-u55');
     const mach = await page.evaluate(() => {
-      const li = Array.from(document.querySelectorAll('#page-exercice .exo-li'));
-      const de = (re) => li.filter((l) => re.test(l.textContent)).map((l) => l.textContent)[0] || null;
-      return { record: de(/^Record de charge/) || de(/^Charge la plus lourde/), lourde: de(/^Charge la plus lourde/),
+      // « sur 12 mois » se dit une fois, au titre « Mes records » : il vaut pour les records, le tableau et la table par reps dessous.
+      return { titre: Array.from(document.querySelectorAll('#page-exercice .exo-titre')).map((t) => t.textContent).filter((t) => /^Mes records/.test(t))[0] || null,
+        records: Array.from(document.querySelectorAll('#page-exercice .exo-rec')).map((l) => l.textContent),
         tete: Array.from(document.querySelectorAll('#page-exercice .tableau-records th')).map((x) => x.textContent),
         lignes: Array.from(document.querySelectorAll('#page-exercice .tableau-records tr')).slice(1).map((tr) =>
           Array.from(tr.querySelectorAll('td')).map((td) => td.textContent)),
         plus: document.querySelectorAll('#page-exercice .plus-record').length,
         // H3 — la table par nombre de répétitions (§7 quater.3).
-        titreReps: Array.from(document.querySelectorAll('#page-exercice .section-t'))
-          .filter((t) => /PAR NOMBRE DE RÉPÉTITIONS/.test(t.textContent)).map((t) => t.textContent)[0] || null,
         reps: Array.from(document.querySelectorAll('#page-exercice .tr-ligne')).map((l) => l.textContent) };
     });
     await capturer55('6-machine');
-    ok('[P55] DISCRIMINANT — une machine : le record de charge et la charge la plus lourde disent « sur 12 mois » (120 kg × 8, pas 150)',
-      mach.record && /sur 12 mois/.test(mach.record) && /120\s*kg\s*×\s*8/.test(sp(mach.record)) &&
-        mach.lourde && /sur 12 mois/.test(mach.lourde) && !/150/.test(mach.record + mach.lourde), JSON.stringify(mach));
+    ok('[P55] DISCRIMINANT — une machine : « Mes records » dit « sur 12 mois » (120 kg × 8, pas 150)',
+      mach.titre && /sur 12 mois/.test(mach.titre) && mach.records.length >= 1 && /^120\s*kg\s*×\s*8/.test(sp(mach.records[0])) &&
+        !/150/.test(mach.records.join(' ')), JSON.stringify(mach));
     ok('[P55] DISCRIMINANT — le tableau d’une machine : « Record sur 12 mois », et jamais de recul (le vieux 150 ne paraît dans aucune colonne)',
-      mach.tete[1] === 'Record sur 12 mois' && mach.lignes.length >= 1 && sp(mach.lignes[0][1]) === '120 kg' &&
-        mach.plus === 0 && !mach.lignes.some((l) => /150|[−-]\d/.test(l.join(' '))), JSON.stringify(mach));
-    ok('[P55] DISCRIMINANT — H3 : la table par nombre de répétitions de la machine porte « sur 12 mois » et ne montre plus 150 kg',
-      mach.titreReps && /sur 12 mois/.test(mach.titreReps) && mach.reps.length >= 1 &&
-        mach.reps.every((l) => !/150/.test(l)) && mach.reps.some((l) => /120/.test(l)), JSON.stringify([mach.titreReps, mach.reps]));
+      mach.tete[1] === 'Record sur 12 mois' && mach.lignes.length >= 1 && sp(mach.lignes[0][1]) === '120 kg' && /^100\b/.test(sp(mach.lignes[0][3])) &&
+        mach.tete[3] === 'Il y a 6 mois' + dateAvant55(6) && mach.tete[4] === 'Il y a 1 an' + dateAvant55(12) &&   // la date de chaque colonne dessous, calculée depuis l'horloge de la page
+        mach.plus >= 1 && !mach.lignes.some((l) => /150|[−-]\d/.test(l.join(' '))), JSON.stringify(mach));
+    ok('[P55] DISCRIMINANT — H3 : la table par nombre de répétitions de la machine ne montre plus 150 kg',
+      mach.reps.length >= 1 &&
+        mach.reps.every((l) => !/150/.test(l)) && mach.reps.some((l) => /120/.test(l)), JSON.stringify(mach.reps));
     await aller('/exercice/record-u55');
     const barreP = await page.evaluate(() => document.querySelector('#page-exercice').textContent);
     ok('[P55] à la barre, jamais « sur 12 mois »', !/sur 12 mois/.test(barreP), '');
@@ -18565,27 +18553,46 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Les lignes se lisent PAR LIBELLÉ, jamais par position (30/10/2026, 190 : « Ma salle » est toujours là et décale tout).
     const lh = (rows, lib) => (rows || []).filter((l) => l.lib === lib)[0] || {};
     // 108 — « Ma salle » (ECRAN-PROFIL 2.4 quinquies) ; 190 : toujours visible ; 213 : elle est dans « Moi », plus sous « Matériel ».
-    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Enchaîner des exercices et Mon sport principal (à renseigner), Exercices écartés (1), Refaire mon programme, Zones raides ; plus de ligne « À ménager »',
-      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Mon sport principal|Exercices écartés|Refaire mon programme|Zones raides' &&
-        lh(sh, 'Enchaîner des exercices').val === 'à renseigner' && lh(sh, 'Exercices écartés').val === '1' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
-    ok('[R60] H — les phrases de la spec (G10), au mot près',
-      !!sh && lh(sh, 'Exercices écartés').sous === 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.' &&
-        lh(sh, 'Refaire mon programme').sous === 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
-    // Exercices écartés : la liste, « Reprendre ».
-    await toucherH('Exercices écartés');
-    const liste = () => page.evaluate(() => ({ titre: ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''),
-      noms: Array.from(document.querySelectorAll('#feuille-contenu .ecarte-nom')).map((n) => n.textContent),
-      ouverte: !document.getElementById('feuille-seance').hidden }));
-    let li = await liste();
-    ok('[R60] H — « Exercices écartés » : la liste (le squat barre refusé plus haut), « Reprendre » sur chacun',
-      li.ouverte && li.titre === 'Exercices écartés' && /^Squat (\(Barre\)|barre)$/.test(li.noms.join('|')), JSON.stringify(li));
-    await page.click('#feuille-contenu .ecarte-reprendre');
-    await attendre(900);
-    li = await liste();
-    sh = await sectionH();
-    ok('[R60] H — « Reprendre » : l’exercice n’est plus écarté (NULL), la feuille se ferme, la ligne « Exercices écartés » s’efface',
-      !profilBase().exercices_ecartes && !li.ouverte && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Mon sport principal|Refaire mon programme|Zones raides',
-      JSON.stringify([profilBase().exercices_ecartes, li.ouverte, sh && sh.map((l) => l.lib)]));
+    ok('[R60] H — « CE QUE JE FAIS » : Matériel, Enchaîner des exercices et Mon sport principal (à renseigner), Refaire mon programme, Zones raides ; les exercices écartés sont dans Mon coach (26/12) ; plus de ligne « À ménager »',
+      !!sh && sh.map((l) => l.lib).join('|') === 'Matériel|Enchaîner des exercices|Mon sport principal|Refaire mon programme|Zones raides' &&
+        lh(sh, 'Enchaîner des exercices').val === 'à renseigner' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
+    ok('[R60] H — la phrase de la spec (G10), au mot près',
+      !!sh && lh(sh, 'Refaire mon programme').sous === 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
+    // « Ce que le coach a retenu » (26/12/2026) : l'exercice écarté, « Effacer », « Annuler », puis la page rouverte à neuf.
+    const retenu = () => page.evaluate(() => ({ chemin: location.pathname, titres: Array.from(document.querySelectorAll('#profil-corps .p-sect')).map((n) => n.textContent),
+      lignes: Array.from(document.querySelectorAll('#profil-corps .retenu-ligne')).map((l) => [l.querySelector('.retenu-texte').firstChild.textContent, l.querySelector('small').textContent, l.querySelector('button').textContent]),
+      hauteur: Math.min.apply(null, Array.from(document.querySelectorAll('#profil-corps .retenu-geste')).map((b) => b.getBoundingClientRect().height)),
+      texte: document.getElementById('profil-corps').textContent }));
+    const toucherRetenu = async (mot, slug) => {
+      await page.evaluate((x) => document.querySelector('[data-retenu="' + x + '"] button').click(), 'ecarte|' + slug);
+      await attendreQue(() => page.evaluate((a) => { const b = document.querySelector('[data-retenu="' + a[0] + '"] button'); return !!b && b.textContent !== a[1]; }, ['ecarte|' + slug, mot]), 8000, 'retenu' + mot).catch(() => {});
+    };
+    const ecartesH = (profilBase().exercices_ecartes || []).slice();
+    await aller('/profil/retenu');
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#profil-corps .retenu-ligne')), 8000, 'pageRetenue').catch(() => {});
+    let li = await retenu();
+    ok('[R60] H — « Ce que le coach a retenu » : le squat barre refusé plus haut, « Plus proposé », « Effacer » (44 px)',
+      ecartesH.length === 1 && li.chemin === '/profil/retenu' && li.titres.indexOf('EXERCICES ÉCARTÉS') >= 0 && li.hauteur >= 44 &&
+        li.lignes.filter((l) => /^Squat (\(Barre\)|barre)$/.test(l[0]) && l[1] === 'Plus proposé' && l[2] === 'Effacer').length === 1, JSON.stringify([ecartesH, li]));
+    await toucherRetenu('Effacer', ecartesH[0]);
+    await attendreQue(() => !profilBase().exercices_ecartes, 8000, 'ecarteEfface').catch(() => {});
+    li = await retenu();
+    ok('[R60] H — DISCRIMINANT — « Effacer » : l’exercice n’est plus écarté (NULL), la ligne reste avec « Annuler »',
+      !profilBase().exercices_ecartes && li.lignes.some((l) => l[1] === 'Effacé, plus pris en compte' && l[2] === 'Annuler'), JSON.stringify([profilBase().exercices_ecartes, li]));
+    await toucherRetenu('Annuler', ecartesH[0]);
+    await attendreQue(() => !!profilBase().exercices_ecartes, 8000, 'ecarteRemis').catch(() => {});
+    ok('[R60] H — « Annuler » : il est de nouveau écarté', JSON.stringify(profilBase().exercices_ecartes) === JSON.stringify(ecartesH), JSON.stringify(profilBase().exercices_ecartes));
+    await page.waitForFunction(() => !document.body.classList.contains('ecran-arrive'));
+    await page.dblclick('[data-retenu="ecarte|' + ecartesH[0] + '"] button');
+    await attendreQue(() => !profilBase().exercices_ecartes, 8000, 'ecarteEfface2').catch(() => {});
+    await page.waitForFunction(() => !document.body.classList.contains('ecran-arrive'));
+    ok('[R60] H — DISCRIMINANT — un double toucher sur « Effacer » efface, il n’annule pas aussitôt (R195-1)',
+      !profilBase().exercices_ecartes && (await retenu()).lignes.some((l) => l[2] === 'Annuler'), JSON.stringify([profilBase().exercices_ecartes, await retenu()]));
+    await aller('/profil');
+    await aller('/profil/retenu');
+    li = await retenu();
+    ok('[R60] H — page rouverte : la ligne effacée est partie', li.titres.indexOf('EXERCICES ÉCARTÉS') < 0, JSON.stringify(li));
+    await aller('/profil');
     // Refaire mon programme : « Retour » ramène au Profil sans rien écrire.
     const avantRefaire = JSON.stringify([profilBase().seances_par_semaine, ROUTINES.length]);
     await toucherH('Refaire mon programme');
@@ -20026,6 +20033,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('#feuille-contenu .principal');
     await terminerQuandMeme();
     await attendreQue(async () => (base.sessions.filter((x) => x.id === enCoursU64)[0] || {}).statut === 'terminee', 15000);
+    // La base dit « terminée » avant que le récap s'ouvre (les insolites, les objectifs, le brouillon retiré) : d'ici là, `jeu-fin` est encore celui de la feuille de fin.
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#recap-corps #jeu-fin')), 15000, 'jeu: le récap ouvert');
     const recapJ = await page.evaluate(() => {
       const c = document.getElementById('recap-corps');
       const bloc = document.getElementById('jeu-fin');
@@ -20117,6 +20126,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await validerLaFin();
     await terminerQuandMeme();
     await attendreQue(async () => (base.sessions.filter((x) => x.id === enCours2)[0] || {}).statut === 'terminee', 15000);
+    await attendreQue(async () => (await compter('#recap-corps .recap-fermer')) === 1, 15000, 'jeu éteint: le récap ouvert');
     ok('[jeu] éteint : le récap (71) n’a pas de bloc « Le jeu » (et garde ses boutons)',
       (await compter('#jeu-fin')) === 0 && (await compter('#recap-corps .recap-fermer')) === 1 &&
       JSON.stringify(await visible()) === '["vue-recap"]', JSON.stringify(await visible()));
@@ -26010,8 +26020,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { c, p, fermer: async () => { await p.close(); await c.close(); } };
     };
     const carteO = () => page.evaluate(() => {
-      const n = document.querySelector('#page-exercice .exo-objectif');
-      if (!n) return null;
+      // Sans objectif, une ligne « Poser un objectif » ; posé, la carte.
+      const n = document.querySelector('#page-exercice .exo-objectif'), poser = document.querySelector('#page-exercice .ligne-mene.objectif-changer');
+      if (!n) return poser ? { titre: null, bouton: poser.querySelector('.ligne-mene-nom').textContent } : null;
       const t = (s) => (n.querySelector(s) || {}).textContent || null;
       const d = n.querySelector('.objectif-date');
       const jauge = n.querySelector('.objectif-jauge');
@@ -27650,8 +27661,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/exercice/' + TR);
     await jusqua(async () => /Tractions U132/.test(await texte('#page-exercice')), 6000);
     const page132 = sp132(await texte('#page-exercice'));
-    ok('[132] D — la page des tractions : « Mon meilleur : Noir × 12 », aucun record en kg (ni la table par reps)',
-      /Mon meilleur\s*Noir × 12/.test(page132) && !/Aide 35/.test(page132) && !/Record de charge/.test(page132), page132.slice(0, 500));
+    ok('[132] D — la page des tractions : « Noir × 12 », « mon meilleur » dessous, aucun record en kg (ni la table par reps)',
+      /Noir × 12\s*mon meilleur/.test(page132) && !/Aide 35/.test(page132) && !/Record de charge/.test(page132), page132.slice(0, 500));
 
     // E. L'ÉLASTIQUE RETIRÉ : le Vert quitte Ma salle. Le face pull n'a plus que des séances au Vert : elles sont neutres ;
     // la consigne le dit, sans rien proposer ; « préc. » garde le nom ; la case dit « choisir ».
@@ -28166,9 +28177,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     page = await cMi.newPage();
     page.on('pageerror', (e) => erreurs.push('[minuit] ' + String(e).slice(0, 140)));
     const semaineVue = () => page.evaluate(() => {
-      const q = document.querySelector('#vue-volume .bonhomme .bh-liste li[data-muscle="quadriceps"] b'), s = document.querySelector('#vue-volume .bh-sous');
+      const z = Array.from(document.querySelectorAll('#releve-zones .zone-tete')).filter((n) => /^Quadriceps/.test(n.textContent))[0], q = z && z.querySelector('.zone-valeur');
       const d = document.querySelector('#barre-progression .barre-date');
-      return { quadriceps: q && q.textContent, sous: s && s.textContent, barre: d && d.firstChild.textContent };
+      return { quadriceps: q && q.textContent, vide: !!document.querySelector('#releve-zones .semaine-vide'), barre: d && d.firstChild.textContent };
     });
     const passerMinuit = async () => {
       await page.evaluate(Horloge.scriptNavigateur(20 * 60000));
@@ -28215,7 +28226,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(async () => (await semaineVue()).barre !== dimanche.barre, 6000);
     const lundi = await semaineVue();
     ok('[MI] DISCRIMINANT — rouverte le lundi sans être rechargée, l’app montre la semaine neuve, à zéro (jamais celle d’hier sous le nom de cette semaine)',
-      lundi.barre !== dimanche.barre && lundi.quadriceps === '0', nbMi([dimanche, lundi]));
+      lundi.barre !== dimanche.barre && !lundi.quadriceps && lundi.vide, nbMi([dimanche, lundi]));
     await cSem.close();
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.
@@ -30140,10 +30151,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.bloc-seance .ligne-serie').length >= 3), 8000);
     await ouvrirPourquoi160();
 
-    // A. LE BOUTON : en bas de la feuille, « 20 messages au coach par jour » dessous.
-    ok('[DC160] le bouton « Demander au coach » est en bas de la feuille « Pourquoi », « 20 messages au coach par jour » dessous',
+    // A. LE BOUTON : en bas de la feuille.
+    ok('[DC160] le bouton « Demander au coach » est en bas de la feuille « Pourquoi », sans ligne dessous (le compte se lit dans la conversation)',
       sp160(await texte160('.assistant-demander')) === 'Demander au coach' &&
-        sp160(await texte160('.assistant-reste')) === '20 messages au coach par jour' &&
+        !(await page.evaluate(() => !!document.querySelector('#feuille-contenu .assistant-reste'))) &&
         await page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-demander').disabled),
       JSON.stringify([await texte160('.assistant-demander'), await texte160('.assistant-reste')]));
 
@@ -31708,9 +31719,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const lireBonhomme = () => page.evaluate(() => {
         const c = document.querySelector('#vue-volume .bonhomme');
         const r = (n) => { const b = n.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; };
-        const lignes = Array.from(c.querySelectorAll('.bh-liste li')).map((li) => [li.getAttribute('data-muscle'), li.querySelector('b').textContent]);
+        const lignes = Array.from(document.querySelectorAll('#releve-zones .zone-tete')).map((z) => [z.querySelector('.zone-nom').textContent, z.querySelector('.zone-valeur').textContent]);
         return { lignes, svgs: c.querySelectorAll('svg.bh').length, carte: r(c), larg: window.innerWidth, defil: document.documentElement.scrollWidth,
-          boutons: Array.from(c.querySelectorAll('.bh-choix')).map((b) => Math.round(b.getBoundingClientRect().height)),
+          choix: c.querySelectorAll('button').length, liste: c.querySelectorAll('.bh-liste').length,
           dessinCache: c.querySelector('.bh-vues').getAttribute('aria-hidden'), sexe: c.getAttribute('data-bonhomme') };
       });
       const b0 = await lireBonhomme();
@@ -31722,23 +31733,25 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
           const absent = await page.evaluate(() => !document.querySelector('#parcours .bonhomme') && document.querySelectorAll('.bonhomme').length === 0);
           await aller('/progression/volume'); await attendreQue(() => page.evaluate(() => !!document.querySelector('#vue-volume .bonhomme')), 15000, 'bonhomme220'); return absent; })(), '');
       {
-        const sousAvant = await page.evaluate(() => document.querySelector('#vue-volume .bh-sous').textContent);
+        const barreAvant = await page.evaluate(() => document.querySelector('#barre-progression .barre-date').firstChild.textContent);
         await page.evaluate(() => document.querySelector('#barre-progression .barre-fl').click());
         await page.waitForTimeout(300);
-        const apres = await page.evaluate(() => ({ sous: document.querySelector('#vue-volume .bh-sous').textContent, n: document.querySelectorAll('.bonhomme').length,
+        const apres = await page.evaluate(() => ({ sous: document.querySelectorAll('#vue-volume .bh-sous').length, n: document.querySelectorAll('.bonhomme').length,
           barre: document.querySelector('#barre-progression .barre-date').firstChild.textContent }));
-        ok('[BH220] la navigation par semaine déplace le bonhomme (sous-titre = semaine de la barre, une seule carte)',
-          apres.sous !== sousAvant && apres.n === 1 && apres.sous === 'Séries de travail, ' + apres.barre, nb188([sousAvant, apres]));
+        ok('[BH220] la navigation par semaine garde une seule carte, et la semaine ne se dit qu’en haut',
+          apres.barre !== barreAvant && apres.n === 1 && apres.sous === 0, nb188([barreAvant, apres]));
         await aller('/progression/volume');
         await attendreQue(() => page.evaluate(() => !!document.querySelector('#vue-volume .bonhomme')), 15000, 'bonhomme220b');
       }
       const lig = Object.fromEntries(b0.lignes);
       const nLig = (m) => Number(String(lig[m]).replace(',', '.'));
-      ok('[BH218] la carte lit les sept jours (le faux serveur en porte déjà d’autres) : 18 muscles, du plus chargé au moins chargé, ma séance d’hier y est',
-        b0.lignes.length === 18 && nLig('pectoraux') >= 4 && nLig('quadriceps') >= 3 && nLig('deltoide_lateral') >= 2
-        && b0.lignes.every((x, i, a) => i === 0 || Number(String(a[i - 1][1]).replace(',', '.')) >= Number(String(x[1]).replace(',', '.'))), nb188(b0.lignes));
-      ok('[BH218] deux dessins, cachés aux lecteurs d’écran, Homme par défaut, boutons de 44 px',
-        b0.svgs === 2 && b0.dessinCache === 'true' && b0.sexe === 'homme' && b0.boutons.every((h) => h >= 44), nb188(b0));
+      ok('[BH218] la carte lit les sept jours (le faux serveur en porte déjà d’autres) : les huit groupes sous le dessin, une seule liste, ma séance d’hier y est',
+        b0.lignes.filter((x) => x[0] !== 'Hors zone').length === 8 && b0.liste === 0 && nLig('Pectoraux') >= 4 && nLig('Quadriceps') >= 3 && nLig('Épaules') >= 2, nb188(b0));
+      ok('[BH218] deux dessins, cachés aux lecteurs d’écran, Homme par défaut, et plus aucun choix sur la carte (il est aux Réglages)',
+        b0.svgs === 2 && b0.dessinCache === 'true' && b0.sexe === 'homme' && b0.choix === 0, nb188(b0));
+      // Le quadriceps seul se lit dans son groupe ouvert (« Quadriceps » compte aussi les adducteurs).
+      await page.evaluate(() => Array.from(document.querySelectorAll('#releve-zones .zone-tete')).filter((z) => /^Quadriceps/.test(z.textContent))[0].click());
+      const quadriceps218 = await page.evaluate(() => { const m = Array.from(document.querySelectorAll('#releve-zones .muscle-ligne')).filter((x) => x.querySelector('.muscle-nom').textContent === 'Quadriceps')[0]; return m ? m.querySelector('.muscle-valeur').textContent : null; });
       for (const [l, h] of [[380, 760], [360, 760]]) {
         await page.setViewportSize({ width: l, height: h });
         await aller('/progression/volume');   // une carte neuve : aucune bulle restée ouverte d'une largeur à l'autre
@@ -31759,16 +31772,26 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         });
         if (pos) await page.mouse.click(pos.x, pos.y);
         const bulle = await page.evaluate(() => { const b = document.querySelector('#vue-volume .bonhomme [data-cote="avant"] .bh-bulle'); const r = b.getBoundingClientRect(); const f = document.querySelector('#vue-volume .bonhomme [data-cote="avant"]').getBoundingClientRect(); return { cache: b.hidden, t: b.textContent, l: Math.round(r.left), r: Math.round(r.right), top: Math.round(r.top), fl: Math.round(f.left), fr: Math.round(f.right), w: window.innerWidth }; });
-        ok('[BH218] à ' + l + ' px : « Quadriceps : N séries sur la semaine » (le N de la liste), la bulle reste dans le cadre du dessin et dans l’écran',
-          pos && !bulle.cache && bulle.t === 'Quadriceps : ' + lig.quadriceps + ' séries sur la semaine' && bulle.l >= 0 && bulle.r <= bulle.w && bulle.l >= bulle.fl - 1 && bulle.r <= bulle.fr + 1 && bulle.top >= 0, nb188(bulle));
+        ok('[BH218] à ' + l + ' px : « Quadriceps : N séries sur la semaine » (le N du relevé), la bulle reste dans le cadre du dessin et dans l’écran',
+          pos && !bulle.cache && bulle.t === 'Quadriceps : ' + quadriceps218 + ' séries sur la semaine' && bulle.l >= 0 && bulle.r <= bulle.w && bulle.l >= bulle.fl - 1 && bulle.r <= bulle.fr + 1 && bulle.top >= 0, nb188(bulle));
       }
-      await page.evaluate(() => document.querySelector('#vue-volume .bonhomme [data-sexe="femme"]').click());
-      await page.waitForTimeout(100);
+      // Le dessin se choisit aux Réglages, « Dessin du corps ».
+      await aller('/profil/reglages');
+      const ligneDessin = () => page.evaluate(() => { const n = Array.from(document.querySelectorAll('#reglages-corps .p-ligne')).filter((x) => /^Dessin du corps/.test(x.textContent))[0]; return n ? n.textContent : null; });
+      await attendreQue(async () => !!(await ligneDessin()), 15000, 'ligneDessin218');
+      const dessinAvant = await ligneDessin();
+      await page.evaluate(() => Array.from(document.querySelectorAll('#reglages-corps .p-ligne')).filter((x) => /^Dessin du corps/.test(x.textContent))[0].click());
+      await feuilleOuverte();
+      await page.locator('#feuille-contenu button', { hasText: 'Femme' }).first().click();
+      await feuilleFermee();
+      const dessinApres = await ligneDessin();
+      await aller('/progression/volume');
+      await attendreQue(() => page.evaluate(() => !!document.querySelector('#vue-volume .bonhomme')), 15000, 'bonhomme218f');
       const stock = await page.evaluate(() => { try { return localStorage.getItem('th-silhouette'); } catch (e) { return 'erreur'; } });
       const b1 = await lireBonhomme();
       ok('[BH218] « Femme » : le dessin change, les chiffres non, le choix est gardé sur l’appareil (pas en base)',
-        b1.sexe === 'femme' && stock === 'femme' && JSON.stringify(b1.lignes) === JSON.stringify(b0.lignes)
-        && !base.journal.some((j) => /silhouette/i.test(JSON.stringify(j))), nb188([b1.sexe, stock]));
+        /Homme/.test(dessinAvant) && /Femme/.test(dessinApres) && b1.sexe === 'femme' && stock === 'femme' && JSON.stringify(b1.lignes) === JSON.stringify(b0.lignes)
+        && !base.journal.some((j) => /silhouette/i.test(JSON.stringify(j))), nb188([b1.sexe, stock, dessinAvant, dessinApres]));
       await page.setViewportSize({ width: 380, height: 760 });
       await aller('/progression/volume');
       await attendreQue(() => page.evaluate(() => !!document.querySelector('#vue-volume .bonhomme')), 15000, 'bonhomme218b');
@@ -31889,20 +31912,18 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendreQue(() => page.evaluate(() => !!document.querySelector('#parcours .section-t')), 15000, 'parcoursGR').catch(() => {});
     ok('[GR] après « Garder », au rechargement : plus de carte pour cet exercice (I209)', !(await lireGR()).carte, '');
 
-    // « Ce que le coach a retenu » : la ligne du Profil, la feuille, « Effacer » — la carte peut revenir.
-    await aller('/profil');
+    // « Ce que le coach a retenu » : la ligne de Mon coach, la page, « Effacer » — la carte peut revenir.
+    await aller('/profil/coach');
     await attendreQue(() => page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne .p-lib'))
       .some((l) => l.firstChild && l.firstChild.textContent === 'Ce que le coach a retenu')), 15000, 'retenuGR').catch(() => {});
     await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
       .filter((l) => l.querySelector('.p-lib').firstChild.textContent === 'Ce que le coach a retenu')[0].click());
-    await attendreQue(() => page.evaluate(() => ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || '') === 'Ce que le coach a retenu'), 8000, 'feuilleGR').catch(() => {});
-    const fGR = await page.evaluate(() => ({ titre: ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''),
-      noms: Array.from(document.querySelectorAll('#feuille-contenu .ecarte-nom')).map((n) => n.textContent),
-      boutons: Array.from(document.querySelectorAll('#feuille-contenu .ecarte-reprendre')).map((n) => n.textContent) }));
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#profil-corps .retenu-ligne')), 8000, 'pageGR').catch(() => {});
+    const fGR = await page.evaluate(() => ({ chemin: location.pathname, lignes: Array.from(document.querySelectorAll('#profil-corps .retenu-ligne'))
+      .map((l) => [l.querySelector('.retenu-texte').firstChild.textContent, l.querySelector('small').textContent, l.querySelector('button').textContent].join(' · ')) }));
     ok('[GR] « Ce que le coach a retenu » : la réponse, lisible, avec « Effacer »',
-      fGR.titre === 'Ce que le coach a retenu' && fGR.noms.map(spGR).join('|') === 'Incliné GR (Haltères) : je le garde dans tes routines.' &&
-      fGR.boutons.join('|') === 'Effacer', nbGR(fGR));
-    await page.click('#feuille-contenu .ecarte-reprendre');
+      fGR.chemin === '/profil/retenu' && fGR.lignes.map(spGR).join('|') === 'Incliné GR (Haltères) · Gardé dans mes routines · Effacer', nbGR(fGR));
+    await page.click('#profil-corps .retenu-geste');
     await attendreQue(() => !(base.profiles[0].cartes_semaine || {}).geste_routine, 8000, 'effaceGR').catch(() => {});
     ok('[GR] « Effacer » retire la réponse (la carte peut revenir)', !(base.profiles[0].cartes_semaine || {}).geste_routine,
       nbGR(base.profiles[0].cartes_semaine));
@@ -32300,7 +32321,39 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[RT236] avant tout, le coach se tait : aucune réaction, aucune phrase', avant236.rate === null && avant236.phrases === 0, nb236(avant236));
     await saisirSerie(0, 20, 5);
     await attendreQue(() => lire236().then((p) => !!p.rate), 15000, 'rateRT236');
+    // 27/12/2026 — 5 reps, loin sous la zone, sans effort noté : le coach demande d'abord. Rien d'autre à toucher que les réponses ; la ligne est faite, en gris clair.
+    const question236 = await lire236();
+    const ligneRatee236 = await page.evaluate(() => { const l = document.querySelector('.serie.fait'), c = getComputedStyle(l.querySelector('.ok-serie'));
+      return { classe: l.className, coche: c.backgroundColor, numero: getComputedStyle(l.querySelector('.no-serie')).backgroundColor, debord: document.documentElement.scrollWidth > window.innerWidth }; });
+    ok('[RT236] raté de loin : « Qu’est-ce qui t’a arrêté ? », trois réponses sous la première série (pas de repos avant elle)',
+      /^5 au lieu de 13\. Qu’est-ce qui t’a arrêté \?$/.test(sp236(question236.rate.phrase)) && nb236(question236.rate.boutons) === nb236(['force', 'geste', 'coupe']), nb236(question236));
+    ok('[RT236] la série sous la cible est faite, en gris clair (jamais verte), sans débord',
+      / sous-cible/.test(ligneRatee236.classe) && ligneRatee236.coche === 'rgb(201, 208, 218)' && ligneRatee236.numero === ligneRatee236.coche && !ligneRatee236.debord, nb236(ligneRatee236));
+    await page.click('.rate-reaction button[data-cle="coupe"]');
+    await attendreQue(() => lire236().then((p) => !!p.rate && p.rate.cas === 'K'), 15000, 'coupeRT236');
+    const coupe236 = await lire236();
+    ok('[RT236] « On m’a interrompu » : rien ne change, la charge et la cible restent', /^Noté\. Cette série ne change rien : 20 kg × 13\.$/.test(sp236(coupe236.rate.phrase)) &&
+      coupe236.charges.every((c) => c === 20) && coupe236.rate.boutons.length === 0, nb236(coupe236));
+    // Touché deux fois : les boutons suivants se posent à la même place, le second toucher ne répond pas à la question et ne prend pas la charge.
+    const deuxTouchers236 = async (cle) => {
+      const bouton = page.locator('.rate-reaction button[data-cle="' + cle + '"]');
+      await bouton.click({ trial: true });   // attend que l'écran prenne de nouveau les touchers
+      const b = await bouton.boundingBox(), x = b.x + Math.min(40, b.width / 2), y = b.y + b.height / 2;
+      await page.mouse.dblclick(x, y);
+      await page.waitForTimeout(150);
+      await page.mouse.click(x, y);          // le même geste, plus lent : les nouveaux boutons sont là
+    };
+    await deuxTouchers236('changer');
+    await attendreQue(() => lire236().then((p) => !!p.rate && p.rate.boutons.indexOf('force') >= 0), 15000, 'changerRT236');
+    await page.waitForTimeout(600);
+    const change236 = await lire236();
+    ok('[RT236] « Changer ma réponse » touché deux fois : la question revient, sans réponse donnée à la place de la personne',
+      nb236(change236.rate.boutons) === nb236(['force', 'geste', 'coupe']) && change236.rate.pris.length === 0, nb236(change236));
+    await deuxTouchers236('force');
+    await attendreQue(() => lire236().then((p) => !!p.rate && p.rate.boutons.indexOf('prendre') >= 0), 15000, 'forceRT236');
+    await page.waitForTimeout(600);
     const apres236 = await lire236();
+    ok('[RT236] « Je n’avais plus de force » touché deux fois : la charge est proposée, pas prise', apres236.rate.pris.length === 0 && apres236.rate.boutons.indexOf('prendre') >= 0, nb236(apres236));
     const dom236 = await page.evaluate(() => {
       const n = document.querySelector('.rate-reaction:not(.rate-porte)');
       if (!n) return null;
@@ -32313,7 +32366,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // 23/12/2026 (un jour sans) : 20 kg est tenu depuis six séances, un premier raté de loin ne change pas la charge de travail : « On finit à », jamais « On passe à ».
     ok('[RT236] DISCRIMINANT — 5 au lieu de 13, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
       !!apres236.rate && apres236.rate.charge && apres236.rate.charge.action === 'baisse' && apres236.rate.charge.kg < 20 &&
-      /^5 au lieu de 13\. On finit à [\d,]+ kg, vise 1 en réserve, entre 9 et 11\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
+      /^5 au lieu de 13\. On finit à [\d,]+ kg : vise 9 à 11 reps, garde 1 rep sous le pied\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
     ok('[RT236] l’écran dit la phrase du plan, UNE fois, annoncée poliment (role status, aria-live polite)',
       !!dom236 && dom236.nb === 1 && dom236.role === 'status' && dom236.live === 'polite' && sp236(dom236.texte) === sp236(apres236.rate.phrase), nb236(dom236));
     ok('[RT236] les gestes tiennent au doigt (44 px), « Prendre X kg » en fait partie',
@@ -32588,13 +32641,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
   }
 
-  console.log('\n══ chauffes-237. LES CHAUFFES PROPOSÉES : PROPOSER, AJOUTER ×2, AJOUT AUTOMATIQUE, ANNULER ; NON MERCI ×2, SILENCE (237, MOTEUR §9.41, I125 à I128) ══');
+  console.log('\n══ chauffes-237. LES CHAUFFES PROPOSÉES : PROPOSER, AJOUTER, L’HABITUDE (4 FOIS), ANNULER ; NON MERCI, 4 FOIS, SILENCE (237, MOTEUR §9.41, I125 à I128) ══');
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : un squat à la barre (3 muscles : un polyarticulaire), six séances d'historique à 100 kg × 5 sans chauffe
-  // (max estimé ~117 : 100 kg est au-dessus de 60 %), une routine « 3 × 5 ». Séance 1 : une proposition (« Chauffe · N séries ›») ; « Ajouter » ;
-  // on termine. Séance 2 : la proposition revient ; « Ajouter » ; on termine. Séance 3 : les chauffes sont DÉJÀ LÀ (ajout automatique, I128) et
-  // « Annuler » est exposé ; « Annuler » les retire. Puis un second exercice : « Non merci » deux séances de suite → silence. Sans la règle
-  // (ou sans la mémoire du refus), la séance 3 ne se pose pas d'elle-même et la 3e séance du refus propose encore.
+  // (max estimé ~117 : 100 kg est au-dessus de 60 %), une routine « 3 × 5 ». 26/12/2026 (delta « chauffes et habitudes ») : ses 3 dernières séances disent déjà
+  // « Ajouter » sur le squat, « Non merci » sur la presse. Séance 1 : encore une proposition (3 ne suffisent pas) ; « Ajouter » : la 4e. Séance 2 : les chauffes sont
+  // DÉJÀ LÀ, avec « Annuler ». La presse : le 4e « Non merci » dit le silence, « Annuler » le retire, un nouveau l'écrit ; la séance d'après ne propose plus.
   {
     const erreursAvant = erreurs.length;
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
@@ -32626,7 +32678,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         const id = slug + '-h' + w;
         const debut = ilYa((7 * w + 1) * 86400000, t237).toISOString();
         base.sessions.push({ id, user_id: 'u-banc', titre: 'RT237 — ' + id, debut, fin: finDe(debut, t237).toISOString(),
-          statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-' + slug, source: 'app', created_at: debut, gestes: [] });
+          statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: 'r-' + slug, source: 'app', created_at: debut,
+          gestes: w <= 3 ? [{ geste: slug === 'rt237-squat' ? 'chauffes_ajoutees' : 'chauffes_refusees', slug, place: 'premier' }] : [] });
         for (let r = 1; r <= 3; r++) base.sets.push(ligne237(slug, id + '-s' + r, r, debut));
       }
       const sets = [1, 2, 3].map((i) => ({ id: 'pr-' + slug + '-' + i, rang: i, type_serie: 'travail', reps_visees: 5, charge_cible_kg: null,
@@ -32661,7 +32714,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const s1 = await lire237('rt237-squat');
     if (process.env.BANC_CAPTURES_265) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_265, 'chauffes-proposees.png') });
     const resume1 = await page.evaluate(() => { const n = document.querySelector('.proposition-chauffes'); return n ? { replie: !!n.closest('details'), texte: n.querySelector('.pc-texte').textContent.replace(/\s+/g, ' ').trim() } : null; });
-    ok('[RT237] DISCRIMINANT — séance 1 : le coach PROPOSE (premier exercice du muscle, 100 kg au-dessus de 60 % du max), sans rien écrire',
+    ok('[RT237] DISCRIMINANT — séance 1 : le coach PROPOSE, trois ajouts d’affilée ne suffisent pas (premier exercice du muscle, 100 kg au-dessus de 60 % du max), sans rien écrire',
       !!s1.prop && s1.prop.mode === 'proposer' && s1.prop.raison === 'muscle' && s1.prop.lignes.length >= 2 && s1.types.every((t) => t === 'travail'), nb237(s1));
     // 21/11/2026 (3+1, décision 3) : « Pourquoi cette chauffe ? » rejoint le « Pourquoi ? » de l'exercice : plus de pli sur la carte, une section « La chauffe » à la feuille.
     const raison19 = await page.evaluate(() => { const n = document.querySelector('.proposition-chauffes:not(.chauffes-auto)'); return n ? { pli: !!n.querySelector('details.pc-raison') } : null; });
@@ -32684,27 +32737,15 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await saisirSerie(0, s1.prop.lignes[0][0], s1.prop.lignes[0][1]);
     await saisirSerie(s1.prop.lignes.length, 100, 5);
     await terminer();
-    // ── SÉANCE 2 : la proposition revient (une seule séance d'ajout), « Ajouter ».
-    await aller('/saisie');
-    await demarrerRoutine('Squat RT237');
-    await planPret237('rt237-squat');
-    const s2 = await lire237('rt237-squat');
-    ok('[RT237] séance 2 : UNE séance d’ajout ne suffit pas — la proposition revient, rien n’est ajouté d’elle-même',
-      !!s2.prop && s2.prop.mode === 'proposer' && s2.auto === null && s2.types.every((t) => t === 'travail'), nb237(s2));
-    await ouvrirEtAjouter237();
-    await attendreQue(() => lire237('rt237-squat').then((p) => p.types.indexOf('echauffement') >= 0), 15000, 'ajouter2RT237');
-    const nCh = s2.prop.lignes.length;
-    await saisirSerie(0, s2.prop.lignes[0][0], s2.prop.lignes[0][1]);
-    await saisirSerie(nCh, 100, 5);
-    await terminer();
-    // ── SÉANCE 3 : l'ajout automatique, « Annuler ».
+    const nCh = s1.prop.lignes.length;
+    // ── SÉANCE 2 : la 4e fois d'affilée est faite, l'ajout automatique, « Annuler ».
     await aller('/saisie');
     await demarrerRoutine('Squat RT237');
     await planPret237('rt237-squat');
     await attendreQue(() => lire237('rt237-squat').then((p) => p.types.indexOf('echauffement') >= 0), 15000, 'autoRT237');
     const s3 = await lire237('rt237-squat');
     const carte3 = await page.evaluate(() => { const n = document.querySelector('.proposition-chauffes.chauffes-auto'); return n ? { texte: n.querySelector('.pc-texte').textContent, bouton: n.querySelector('button').textContent, h: Math.round(n.querySelector('button').getBoundingClientRect().height) } : null; });
-    ok('[RT237] DISCRIMINANT — séance 3 : deux séances d’ajout → les chauffes sont DÉJÀ posées, remplies, et « Annuler » est exposé (I128)',
+    ok('[RT237] DISCRIMINANT — séance 2 : ajoutées 4 fois d’affilée → les chauffes sont DÉJÀ posées, remplies, et « Annuler » est exposé (I128)',
       s3.types.filter((t) => t === 'echauffement').length === nCh && s3.auto === 'Annuler' && !!carte3 && carte3.bouton === 'Annuler' && carte3.h >= 44, nb237([s3, carte3]));
     ok('[RT237] …et le plan ne propose plus rien par-dessus', s3.prop === null, nb237(s3.prop));
     await page.click('.proposition-chauffes.chauffes-auto button');
@@ -32713,43 +32754,40 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[RT237] « Annuler » : les chauffes non faites partent, « Annuler » disparaît, aucune série de travail touchée', s3b.types.length === 3 && s3b.types.every((t) => t === 'travail'), nb237(s3b));
     ok('[RT237] la garde de l’app (I125 à I128, I26) n’a rien vu', gardeBanc.violations === violationsAvant, nb237(gardeBanc.liste.slice(-2)));
     await abandonner();
-    // ── « NON MERCI » ×2 : le silence.
+    // ── LE 4e « NON MERCI » D'AFFILÉE : le silence.
+    const gestesPresse237 = () => page.evaluate(() => window.THPlan.dernier.entrees.seance.gestes.filter((g) => g.slug === 'rt237-presse').map((g) => g.geste));
     await aller('/saisie');
     await demarrerRoutine('Presse RT237');
     await planPret237('rt237-presse');
-    ok('[RT237] 2e exercice, séance A : la proposition est là', !!(await lire237('rt237-presse')).prop, '');
+    ok('[RT237] 2e exercice : trois « Non merci » d’affilée ne font pas taire, la proposition est là', !!(await lire237('rt237-presse')).prop, '');
     await page.click('.proposition-chauffes .pc-refuser');
-    await attendreQue(() => lire237('rt237-presse').then((p) => p.prop === null), 15000, 'refus1RT237');
-    await abandonner();
-    await aller('/saisie');
-    await demarrerRoutine('Presse RT237');
-    await planPret237('rt237-presse');
-    ok('[RT237] séance B : UN « Non merci » ne fait pas taire — la proposition revient', !!(await lire237('rt237-presse')).prop, '');
-    await page.click('.proposition-chauffes .pc-refuser');
-    await attendreQue(() => lire237('rt237-presse').then((p) => p.prop === null), 15000, 'refus2RT237');
-    const memoireDeux237 = await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'));
-    ok('[RT237] la mémoire du refus (sur l’appareil) porte deux refus et leur date', /"rt237-presse":\{"n":2,"seance":"[^"]+","quand":\d+/.test(memoireDeux237 || ''), memoireDeux237);
-    // 237-bis — LE SILENCE ANNONCÉ : le 2e « Non merci » dit la mise en silence (une fois), avec « Annuler » qui retire ce refus.
+    await attendreQue(() => lire237('rt237-presse').then((p) => p.prop === null), 15000, 'refus4RT237');
+    ok('[RT237] le refus est écrit dans la séance (rien sur l’appareil)', nb237(await gestesPresse237()) === '["chauffes_refusees","chauffes_silence"]' &&
+      !/rt237-presse/.test((await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'))) || ''), nb237(await gestesPresse237()));
+    // 237-bis — LE SILENCE ANNONCÉ : le 4e « Non merci » dit la mise en silence (une fois), avec « Annuler » qui retire ce refus.
     const carteSilence237 = () => page.evaluate(() => { const n = document.querySelector('.proposition-chauffes.chauffes-silence'); return n ? { texte: n.querySelector('.pc-texte').textContent, bouton: n.querySelector('button').textContent } : null; });
     await attendreQue(() => carteSilence237().then((c) => !!c), 15000, 'silenceDitRT237');
     const dit237 = await carteSilence237();
-    ok('[RT237] 237-bis — DISCRIMINANT — le 2e « Non merci » DIT le silence : « D’accord, je ne te les propose plus sur … pendant 4 semaines. » et « Annuler »',
-      !!dit237 && /^D’accord, je ne te les propose plus sur .+ pendant 4 semaines\.$/.test(dit237.texte) && dit237.bouton === 'Annuler', nb237(dit237));
+    ok('[RT237] 237-bis — DISCRIMINANT — le 4e « Non merci » DIT le silence : « D’accord, je ne te propose plus de chauffe sur … « + Chauffe » reste là. » et « Annuler »',
+      !!dit237 && /^D’accord, je ne te propose plus de chauffe sur .+\. « \+ Chauffe » reste là\.$/.test(dit237.texte) && dit237.bouton === 'Annuler', nb237(dit237));
     await page.click('.proposition-chauffes.chauffes-silence .pc-annuler-silence');
     await attendreQue(() => lire237('rt237-presse').then((p) => !!p.prop), 15000, 'annulerSilenceRT237');
-    const memoireAnnulee237 = await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'));
-    ok('[RT237] 237-bis — « Annuler » retire ce dernier refus : la phrase part, la proposition revient, la mémoire repasse à un refus',
-      (await carteSilence237()) === null && /"rt237-presse":\{"n":1,/.test(memoireAnnulee237 || ''), memoireAnnulee237);
+    ok('[RT237] 237-bis — « Annuler » retire ce dernier refus : la phrase part, la proposition revient', (await carteSilence237()) === null, nb237(await gestesPresse237()));
     await page.click('.proposition-chauffes .pc-refuser');
-    await attendreQue(() => carteSilence237().then((c) => !!c), 15000, 'refus2bisRT237');
-    const memoire237 = await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'));
-    ok('[RT237] 237-bis — après « Annuler » puis un nouveau « Non merci » : de nouveau deux refus et le silence dit', /"rt237-presse":\{"n":2,"seance":"[^"]+","quand":\d+/.test(memoire237 || ''), memoire237);
-    await abandonner();
+    await attendreQue(() => carteSilence237().then((c) => !!c), 15000, 'refus4bisRT237');
+    ok('[RT237] 237-bis — après « Annuler » puis un nouveau « Non merci » : le silence est redit', nb237((await gestesPresse237()).slice(-2)) === '["chauffes_refusees","chauffes_silence"]', nb237(await gestesPresse237()));
+    await saisirSerie(0, 100, 5);
+    await terminer();
+    await aller('/profil/retenu');
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#profil-corps .retenu-ligne')), 15000, 'retenuRT237').catch(() => {});
+    const retenu237 = await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .retenu-texte')).map((n) => n.firstChild.textContent + ' · ' + n.querySelector('small').textContent));
+    ok('[RT237] 26/12 — « Ce que le coach a retenu » : la presse, « Jamais de chauffe » ; le squat, ajouté puis enlevé, n’a pas de ligne « Jamais »',
+      retenu237.filter((l) => /^Presse RT237/.test(l) && / · Jamais de chauffe$/.test(l)).length === 1 && !retenu237.some((l) => /^Squat RT237.*Jamais/.test(l)), nb237(retenu237));
     await aller('/saisie');
     await demarrerRoutine('Presse RT237');
     await planPret237('rt237-presse');
     const silence = await lire237('rt237-presse');
-    ok('[RT237] DISCRIMINANT — séance C : deux « Non merci » depuis moins de 4 semaines → SILENCE (I128), aucune carte à l’écran',
+    ok('[RT237] DISCRIMINANT — séance d’après : quatre « Non merci » d’affilée → SILENCE (I128), aucune carte à l’écran',
       silence.prop === null && (await compter('.proposition-chauffes')) === 0, nb237([silence, await compter('.proposition-chauffes')]));
     ok('[RT237] …sur cet exercice seulement : le squat propose encore', await (async () => {
       await abandonner(); await aller('/saisie'); await demarrerRoutine('Squat RT237'); await planPret237('rt237-squat');
@@ -32780,7 +32818,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendreQue(() => lire237('rt237-hack').then((p) => p.types.indexOf('echauffement') < 0), 15000, 'annulerRemplacantRT237');
     await abandonner();
     await page.evaluate(() => { const m = JSON.parse(localStorage.getItem('th-v2-refus-chauffes') || '{}'); delete m['rt237-hack']; localStorage.setItem('th-v2-refus-chauffes', JSON.stringify(m)); });
-    // ── 15/11/2026 (MOTEUR §9.41 bis, I184 à I190) — « + CHAUFFE » DEPUIS LA CHARGE TAPÉE, sur l'exercice en SILENCE (deux « Non merci ») : la demande
+    // ── 15/11/2026 (MOTEUR §9.41 bis, I184 à I190) — « + CHAUFFE » DEPUIS LA CHARGE TAPÉE, sur l'exercice en SILENCE (quatre « Non merci ») : la demande
     // calcule quand même, pose toute la montée sur 120 kg (le plan disait 100), ne touche pas la mémoire des refus, et « Annuler » est secondaire.
     {
       await aller('/saisie');
@@ -32814,6 +32852,43 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') < 0), 15000, 'annulerDemandeRT237');
       ok('[RT237] I187 — « Annuler » retire la montée et ne note aucun refus', (await page.evaluate(() => localStorage.getItem('th-v2-refus-chauffes'))) === memoireAvantD && (await compter('.chauffes-posees')) === 0, '');
       await abandonner();
+    }
+    // ── 26/12/2026 — LA CHAUFFE ÉCRITE DANS LA ROUTINE : enlevée aujourd'hui et 2 fois sur les 3 d'avant, elle entre dans la question de FIN de séance (aucune carte),
+    // et « Reporter » n'enlève qu'elle. Sans la règle, la fin ne demande rien.
+    {
+      ROUTINES.push({ id: 'r-rt237-ch', nom: 'Chauffe RT237', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
+        routine_exercises: [{ id: 're-rt237-ch', routine_id: 'r-rt237-ch', exercise_slug: 'rt237-hack', rang: 0, zone: null, repos_cible_s: 120, groupe_superset: null, note: null,
+          routine_sets: ['echauffement', 'travail', 'travail'].map((t, i) => ({ id: 'pr-ch-' + i, rang: i + 1, type_serie: t, reps_visees: 10, charge_cible_kg: null, duree_cible_s: null, distance_cible_m: null })) }] });
+      for (let w = 1; w <= 3; w++) {
+        const h = base.sessions.filter((q) => q.id === 'rt237-hack-h' + w)[0];
+        h.routine_id = 'r-rt237-ch';
+        h.gestes = w === 2 ? [] : [{ geste: 'chauffe_retiree', slug: 'rt237-hack', de: 'routine', place: 'premier' }];
+      }
+      await page.reload();
+      await aller('/saisie');
+      await demarrerRoutine('Chauffe RT237');
+      await planPret237('rt237-hack');
+      ok('[RT237] routine — la chauffe écrite est là', (await lire237('rt237-hack')).types.join() === 'echauffement,travail,travail', nb237(await lire237('rt237-hack')));
+      await toucher(0, '.no-serie');
+      await page.click('#feuille-contenu .feuille-menu button.danger');
+      await attendreQue(() => lire237('rt237-hack').then((p) => p.types.indexOf('echauffement') < 0), 15000, 'chauffeRetireeRT237');
+      ok('[RT237] routine — supprimée : aucune chauffe reproposée aujourd’hui', (await lire237('rt237-hack')).prop === null, nb237(await lire237('rt237-hack')));
+      await saisirSerie(0, 100, 10);
+      await saisirSerie(1, 100, 10);
+      await page.click('#bandeau-seance .bandeau-fin');
+      await feuilleOuverte('.principal');
+      const q237 = await page.evaluate(() => ({ ecarts: Array.from(document.querySelectorAll('.question-routine .ecarts li')).map((n) => n.textContent),
+        choisi: (document.querySelector('.choix-routine button.sel') || {}).textContent }));
+      if (process.env.BANC_CAPTURES_265) { await page.evaluate(() => { const n = document.querySelector('.question-routine'); if (n) n.scrollIntoView({ block: 'center' }); }); await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_265, 'chauffe-de-routine.png') }); }
+      ok('[RT237] routine — DISCRIMINANT — la question de fin dit « sans chauffe », « Garder la routine » choisi d’avance',
+        nb237(q237) === nb237({ ecarts: ['Hack Squat RT237 (Machine) — sans chauffe'], choisi: 'Garder la routine' }), nb237(q237));
+      await page.evaluate(() => { Array.from(document.querySelectorAll('.choix-routine button')).filter((n) => /Reporter/.test(n.textContent))[0].click(); });
+      await validerLaFin();
+      await terminerQuandMeme();
+      await seanceSortie();
+      const types237 = () => ROUTINES.filter((r) => r.id === 'r-rt237-ch')[0].routine_exercises[0].routine_sets.map((q) => q.type_serie).join();
+      await attendreQue(async () => types237() === 'travail,travail', 15000, 'reporterChauffeRT237').catch(() => {});
+      ok('[RT237] routine — « Reporter » enlève la chauffe de la routine, ses séries restent', types237() === 'travail,travail', types237());
     }
     ok('[RT237] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
       base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,
@@ -33288,9 +33363,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const recordProgression = async () => {
       await aller('/exercice/' + S);
       return lireStable(() => page.evaluate(() => {
-        const l = Array.from(document.querySelectorAll('#page-exercice .exo-records .exo-li'))
-          .filter((x) => /^Charge la plus lourde/.test((x.querySelector('.exo-li-k') || {}).textContent || ''))[0];
-        return l ? l.querySelector('.exo-li-v').textContent.replace(/[\u00a0\u202f]/g, ' ').trim() : null;
+        const l = document.querySelector('#page-exercice .exo-rec b');
+        return l ? l.textContent.replace(/[\u00a0\u202f]/g, ' ').trim() : null;
       }), 'recordProgression249');
     };
     const texteJeu = async () => {
@@ -33652,9 +33726,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const lireVolume = async () => {
       await aller('/progression/volume');
       const bh = await lireStable(() => page.evaluate(() => {
-        const li = Array.from(document.querySelectorAll('#vue-volume .bonhomme .bh-liste li'))
-          .filter((x) => /^Pectoraux/.test((x.querySelector('.n') || {}).textContent || ''))[0];
-        return li ? Number(li.querySelector('b').textContent.replace(/[  \s]/g, '').replace(',', '.')) : null; }), 'bonhommeFV249');
+        const li = Array.from(document.querySelectorAll('#releve-zones .zone-tete')).filter((x) => /^Pectoraux/.test(x.textContent))[0];
+        return li ? Number(li.querySelector('.zone-valeur').textContent.replace(/[  \s]/g, '').replace(',', '.')) : null; }), 'bonhommeFV249');
       // BILANS-V2 §3 : la story du mois ne dit plus ses séries de travail (l'écran « muscle » est retiré) : ce lecteur-là n'existe plus.
       await aller('/');
       const carte = await lireStable(() => page.evaluate(() => Array.from(document.querySelectorAll('button.seance'))
@@ -33684,9 +33757,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       .reduce((mx, r) => (!mx || Number(r.valeur) > Number(mx.valeur) ? r : mx), null);
     await aller('/exercice/' + H);
     const pageH = await lireStable(() => page.evaluate(() => {
-      const l = Array.from(document.querySelectorAll('#page-exercice .exo-records .exo-li'))
-        .filter((x) => /^Charge la plus lourde/.test((x.querySelector('.exo-li-k') || {}).textContent || ''))[0];
-      return l ? l.querySelector('.exo-li-v').textContent.replace(/[  ]/g, ' ').trim() : null; }), 'pageFH249');
+      const l = document.querySelector('#page-exercice .exo-rec b');
+      return l ? l.textContent.replace(/[  ]/g, ' ').trim() : null; }), 'pageFH249');
     const recDe = (ecrans) => ((ecrans || []).filter((e) => e.cle === 'records')[0] || {}).texte || '';
     const moisH = recDe(await ouvrirBilan(MOIS));
     // La charge que chaque lecteur écrit à côté du nom de l'exercice (« 40 kg × 5 », « 2 × 40 kg »).

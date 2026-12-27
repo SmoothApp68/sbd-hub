@@ -1,0 +1,5 @@
+[
+{"nom": "interrompue-juge-la-charge", "fichier": "v2/js/moteur.js", "ancien": "  function estInterrompue(s) { return !!s && s.cause === 'coupe'; }", "nouveau": "  function estInterrompue(s) { return false; }", "banc": "aucun", "unitaires": ["tests/unit/v2-ce-qui-t-a-arrete.test.js"]},
+{"nom": "geste-qui-lache-garde-la-charge", "fichier": "v2/js/moteur.js", "ancien": "zoneLue.echec || c.cause === 'geste' || ", "nouveau": "zoneLue.echec || ", "banc": "aucun", "unitaires": ["tests/unit/v2-ce-qui-t-a-arrete.test.js"]},
+{"nom": "debutant-petit-rate-parle", "fichier": "v2/js/moteur.js", "ancien": "    if (c.debutant && !loinDuBas) return silence(null, 'calage');\n", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-ce-qui-t-a-arrete.test.js", "tests/unit/v2-rate-plancher-reserve.test.js"]}
+]

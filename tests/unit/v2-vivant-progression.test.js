@@ -12,8 +12,8 @@ function sommaire(extra) {
   const cible = document.createElement('div');
   const vue = Object.assign({
     mois: { titre: 'Septembre', kg: 13000, series: 40, records: 14, surChoix: () => {} },
-    records: { dernier: { texte: 'Couché 130 kg × 4', nom: 'Couché', mesure: '130 kg × 4', date: '22 sept.' }, surChoix: () => {} },
-    volume: { quand: '19-25 oct.', zones: [{ libelle: 'Pectoraux', series: 12 }, { libelle: 'Dos', series: 6 }, { libelle: 'Jambes', series: 0 }], surChoix: () => {} },
+    records: { dernier: { texte: 'Couché 130 kg × 4', date: '22 sept.' }, surChoix: () => {} },
+    volume: { dit: '18 séries cette semaine', surChoix: () => {} },
     poids: { resume: { poids: 96.8, date: new Date(2026, 9, 20), variation: { valeur: -0.4, depuis: new Date(2026, 9, 13) }, nb: 5 }, surChoix: () => {} },
     exercices: { quand: '3 exercices', lignes: [{ slug: 'dc', nom: 'Couché', mesure: '100 kg × 5', jour: new Date(2026, 9, 20) }] }
   }, extra || {});
@@ -23,12 +23,12 @@ function sommaire(extra) {
 }
 
 describe('la Progression « Vivant » (173)', () => {
-  test('le volume par muscle : mêmes nombres, barres proportionnelles au plus grand', () => {
-    const c = sommaire();
-    const zones = [...c.querySelectorAll('.bloc-zone')];
-    expect(zones.map((z) => z.querySelector('b').textContent)).toEqual(['12', '6', '0']);
-    expect(zones.map((z) => z.textContent.replace(/\s+/g, ' ').trim())).toEqual(['Pectoraux 12', 'Dos 6', 'Jambes 0']);
-    expect(zones.map((z) => z.querySelector('.bz-barre').style.width)).toEqual(['100%', '50%', '0%']);
+  test('le volume par muscle : une ligne qui mène à son écran', () => {
+    let va = 0;
+    const l = sommaire({ volume: { dit: '18 séries cette semaine', surChoix: () => { va++; } } }).querySelector('.som-volume');
+    expect(l.querySelector('small').textContent).toBe('18 séries cette semaine');
+    l.click();
+    expect(va).toBe(1);
   });
 
   test('le mois garde sa phrase, le chiffre en héros', () => {
@@ -38,11 +38,20 @@ describe('la Progression « Vivant » (173)', () => {
     expect(l.querySelector('.bh-premier .bh-n').textContent).toBe('13 t');
   });
 
-  test('le dernier record garde son texte, la charge × reps en gras', () => {
-    const c = sommaire();
-    const l = c.querySelector('.bloc-dernier');
-    expect(l.textContent).toBe('Le dernier : Couché 130 kg × 4, le 22 sept.');
-    expect(l.querySelector('b.rec-mesure').textContent).toBe('130 kg × 4');
+  test('le dernier record sur une ligne ; sans record, la ligne le dit et ne mène nulle part', () => {
+    const l = sommaire().querySelector('.som-records');
+    expect(l.querySelector('small').textContent).toBe('Le dernier : Couché 130 kg × 4, le 22 sept.');
+    expect(l.disabled).toBe(false);
+    const vide = sommaire({ records: { dernier: null, surChoix: null } }).querySelector('.som-records');
+    expect(vide.querySelector('small').textContent).toBe('Aucun record pour l’instant.');
+    expect(vide.disabled).toBe(true);
+  });
+
+  test('le poids : la valeur, l’écart et sa date ; une seule pesée dit sa date ; aucune le dit', () => {
+    const ligne = (resume) => sommaire({ poids: { resume, surChoix: () => {} } }).querySelector('.som-poids').textContent.replace(/\u00a0/g, ' ');
+    expect(ligne({ poids: 96.8, date: new Date(2026, 9, 20), variation: { valeur: -0.4, depuis: new Date(2026, 9, 13) }, nb: 5 })).toBe('Poids de corps−0,4 kg depuis le 13 oct.96,8 kg');
+    expect(ligne({ poids: 96.8, date: new Date(2026, 9, 20), variation: null, nb: 1 })).toMatch(/^Poids de corpsle 20 oct\.( 2026)?96,8 kg$/);
+    expect(ligne(null)).toBe('Poids de corpsAucune pesée enregistrée.');
   });
 
   test('« Peser » et « Tous mes exercices » appellent leur porte ; sans porte, rien ne s\'ajoute', () => {
@@ -51,11 +60,11 @@ describe('la Progression « Vivant » (173)', () => {
       poids: { resume: { poids: 96.8, date: new Date(2026, 9, 20), variation: null, nb: 1 }, surChoix: () => {}, surPeser: () => { peser++; } },
       exercices: { quand: '1 exercice', lignes: [], surTous: () => { tous++; } }
     });
-    c.querySelector('.bloc-peser').click();
+    c.querySelector('.som-peser').click();
     c.querySelector('.bloc-tous').click();
     expect([peser, tous]).toEqual([1, 1]);
     const sans = sommaire();
-    expect(sans.querySelector('.bloc-peser')).toBeNull();
+    expect(sans.querySelector('.som-peser')).toBeNull();
     expect(sans.querySelector('.bloc-tous')).toBeNull();
   });
 });

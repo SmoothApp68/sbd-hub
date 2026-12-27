@@ -1152,6 +1152,63 @@
     });
     return pose;
   }
+  // 26/12/2026 — UN JOUR QUI NE DIT RIEN D'UNE HABITUDE, lu sur les gestes de la séance entière : écourté (« J'ai peu de temps », « Je manque de temps ») ou de reprise
+  // (le coach a retiré des séries), même si le geste vient après. LA seule lecture (la marque, le plan du jour, la routine).
+  function jourHorsHabitude(gestes) {
+    return (Array.isArray(gestes) ? gestes : []).some(function (g) { return !!g && (g.geste === 'raccourci' || g.geste === 'reprise_series'); });
+  }
+  // 26/12/2026 — CE QU'UNE SÉANCE DIT DES CHAUFFES D'UN EXERCICE, une seule marque : le dernier geste clair (`null` : rien). `sens` : '+' ajoutée, '-' refusée ou
+  // enlevée, '=' posée d'office et laissée, 'acquis' posée d'office avant le 26/12/2026 (l'habitude d'alors, gardée), '0' « Me la reproposer ». Annuler sa propre demande, ou son refus, efface ce geste-là. `routine` : c'était une ligne de sa
+  // routine (l'habitude des routines, `Equilibres`). LA seule lecture (le plan pour aujourd'hui, `faits` pour les séances d'avant).
+  function marqueDesChauffes(gestes, slug) {
+    var pile = [], jourNeutre = jourHorsHabitude(gestes);
+    var retirer = function (sens) { if (pile.length && pile[pile.length - 1].sens === sens) pile.pop(); };
+    (Array.isArray(gestes) ? gestes : []).forEach(function (g) {
+      if (!g || g.slug !== slug || GESTES_CHAUFFES.indexOf(g.geste) < 0) return;
+      // Avant le 26/12/2026, la place ne s'écrivait pas : « Ajouter » n'existait qu'au premier exercice du muscle ; les autres gestes ne disent pas la leur.
+      var place = g.place || (g.geste === 'chauffes_ajoutees' ? 'premier' : null);
+      var poser = function (sens, routine) { pile.push({ sens: sens, place: place, neutre: jourNeutre || g.neutre === true || place === null, routine: routine === true, ancien: !g.place }); };
+      if (g.geste === 'chauffes_ajoutees' || g.geste === 'chauffe_plus') poser('+');
+      else if (g.geste === 'chauffes_auto') {
+        if (g.place || g.programme === true) poser('=');
+        else pile.push({ sens: 'acquis', place: 'premier', neutre: false, routine: false });
+      }
+      else if (g.geste === 'chauffes_refusees') poser('-');
+      else if (g.geste === 'chauffes_remises') poser('0');
+      else if (g.geste === 'chauffes_annulees') {
+        if (g.du_coach === true) poser('-');
+        else if (pile.length && pile[pile.length - 1].sens === 'acquis') pile[pile.length - 1].sens = '0';
+        else retirer('+');
+      }
+      else if (g.geste === 'chauffe_retiree') { if (g.de === 'personne') retirer('+'); else poser('-', g.de === 'routine'); }
+      else if (g.geste === 'chauffes_silence_annule') retirer('-');
+    });
+    return pile.length ? pile[pile.length - 1] : null;
+  }
+  // 26/12/2026 — CE QU'UNE SÉANCE DIT DE LA MOBILITÉ, `{ sens, refusee, neutre }` ou `null`. `refusee` : « Non merci » aujourd'hui, elle ne se repropose pas dans cette
+  // séance. `sens` : '-' refusée ; '0' ajoutée, avant ou après la séance (un oui fait repartir le compte, même si l'autre bloc est refusé). « Annuler » retire le dernier refus.
+  function marqueDeLaMobilite(gestes) {
+    var refus = [], oui = false, cle = racine.THMoteur.MOBILITE_REFUS_CLE;
+    (Array.isArray(gestes) ? gestes : []).forEach(function (g) {
+      if (!g) return;
+      if (g.geste === 'mobilite_refusee') refus.push(g);
+      else if (g.geste === 'mobilite_ajoutee') oui = true;
+      else if (g.geste === 'chauffes_silence_annule' && g.slug === cle) refus.pop();
+    });
+    if (!refus.length && !oui) return null;
+    return { sens: oui ? '0' : '-', refusee: refus.length > 0, neutre: !oui && (jourHorsHabitude(gestes) || refus[refus.length - 1].neutre === true) };
+  }
+  // La dernière ligne de chauffe pas faite vient d'être supprimée (`avant` : la séance d'avant, `serie` : la ligne) : le geste qui le dit, ou `null` (il en reste une, ou
+  // ce n'était pas une chauffe). La place s'y ajoute à l'écriture.
+  function gesteDeLaChauffeRetiree(avant, apres, iExo, serie) {
+    var exo = ((apres && apres.exercices) || [])[iExo];
+    if (!exo || !serie || typeDe(serie) !== 'echauffement' || serie.test_pose === true || partEnBase(serie)) return null;
+    if ((exo.series || []).some(function (s) { return s && typeDe(s) === 'echauffement'; })) return null;
+    var slug = exo.exercise_slug, pose = gesteDesChauffes(avant.gestes, slug);
+    var plus = (avant.gestes || []).some(function (g) { return g && g.geste === 'chauffe_plus' && g.slug === slug && g.serie === serie.id; });
+    var de = plus || (pose && pose.geste === 'chauffes_ajoutees') ? 'personne' : pose ? 'coach' : exo.routine_exercise_id ? 'routine' : 'personne';
+    return { geste: 'chauffe_retiree', slug: slug, de: de };
+  }
   // 23/12/2026 — les chauffes du coach qui restent à faire sur cet exercice, et dont le nombre est toujours le sien : `{ geste, programme }`, ou `null`. Une ligne ajoutée par « + Chauffe » rend le nombre à la personne : rien n'est recalculé.
   function chauffesPoseesParLeCoach(seance, iExo) {
     var exo = ((seance && seance.exercices) || [])[iExo];
@@ -2052,6 +2109,13 @@
     var depart = !o.series && seance.routine_depart && seance.routine_depart.id === routine.id ? lignesDuDepart(seance, lignes) : null;
     var reference = depart || lignes;
 
+    // 26/12/2026 — `chauffesEnlevees` (`Equilibres.chauffesEnleveesDeLaRoutine`) : les chauffes de la routine enlevées d'habitude, un écart ; « Reporter » les enlève.
+    var sansChauffe = function (ligne) {
+      if (!ligne || (o.chauffesEnlevees || []).indexOf(ligne.exercise_slug) < 0) return null;
+      var restent = (ligne.series || []).filter(function (x) { return typeDe(x) !== 'echauffement'; });
+      return restent.length && restent.length < ligne.series.length ? restent : null;
+    };
+
     var changees = [];
     // 99 (MOTEUR §9.24) — un exercice ajouté pour la semaine qui déraille est pour cette semaine seulement : la
     // question de fin ne propose jamais de l'écrire dans la routine.
@@ -2084,7 +2148,7 @@
         // où l'entier était repris de la routine ou compté sur la séance.
         series: o.series
           ? (garder ? (ligne.series || []) : deSeance)
-          : ligne ? (ligne.series || []) : (exo.series || []).map(function (x) {
+          : ligne ? (sansChauffe(ligne) || ligne.series || []) : (exo.series || []).map(function (x) {
             return { type_serie: (x && x.type_serie) || 'travail', reps: null };
           }),
         // 24/12/2026 — celui qui tient la place d'une ligne pour ce jour-là la laisse telle quelle : son repos et sa note du jour ne sont pas ceux de la ligne.
@@ -2128,6 +2192,7 @@
       if (v.note !== noteAvant) {
         ecarts.push({ type: 'note', exercise_slug: v.exercise_slug, apres: v.note });
       }
+      if (sansChauffe(ligne) && !sansChauffe(v)) ecarts.push({ type: 'chauffe', exercise_slug: v.exercise_slug });
     });
 
     // ── Les écarts de STRUCTURE (§6.2) ───────────────────────────────────
@@ -3033,7 +3098,9 @@
   //   (« Annuler ») ; `plan.js` (`cranTenteDe`) les lit, `equilibres.js` non.
   //   253 (X2) — la veille d'une activité dure : `veille_legere` (« <barre> plus léger aujourd'hui », `{ slug }`) et `veille_legere_annulee` (« Changer ») ;
   //   une séance terminée qui garde un `veille_legere` non annulé est NEUTRE pour la suite (`Plan.veilleLegereDesGestes`), comme une séance ajustée à la forme.
-  var GESTES_DU_COACH = ['rate_prise', 'rate_ignoree', 'forme_ajustee', 'forme_gardee', 'paris_cran', 'paris_retente', 'cran_tente', 'cran_tente_annule',
+  //   27/12/2026 — `rate_cause` (`{ slug, rang, serie, reps, cause? }`) : la réponse à « Qu'est-ce qui t'a arrêté ? » sous une série ratée de loin ; sans `cause`, la réponse est retirée
+  //   (« Changer ma réponse »). `Moteur.avecLesCauses` est sa seule lecture.
+  var GESTES_DU_COACH = ['rate_prise', 'rate_ignoree', 'rate_cause', 'forme_ajustee', 'forme_gardee', 'paris_cran', 'paris_retente', 'cran_tente', 'cran_tente_annule',
                          'veille_legere', 'veille_legere_annulee',
                          'cran_zero_tente', 'cran_zero_tente_annule',
                          'gros_retente', 'gros_retente_annulee'];
@@ -3045,9 +3112,17 @@
   // (« Annuler ») — `{ slug }` ; le fait que `faits.chauffesAjoutees` relit. 237-bis : `chauffes_silence` (le 2e « Non merci » met l'exercice en silence,
   // dit une fois) et `chauffes_silence_annule` (« Annuler » retire ce refus).
   // 20/11/2026 (MOTEUR §9.15.5 delta) — `chauffe_plus` (`{ slug, serie }`) : « + Chauffe » sur un exercice qui a déjà ses chauffes ; la série
-  // nommée est hors de la montée, chargée au milieu du dernier saut (I247). `chauffes_auto` peut porter `programme: true` (un programme du
+  // nommée est hors de la montée, chargée au milieu du dernier saut (I247).
+  // 26/12/2026 (les habitudes) — `chauffes_refusees` (« Non merci »), `chauffe_retiree` (la dernière ligne pas faite, supprimée ; `de` : 'coach' posée par lui, 'routine'
+  // écrite dans la routine, 'personne' ajoutée par elle) et `chauffes_remises` (« Me la reproposer »). Tous portent `place` ('premier' ou 'deja' : le muscle a déjà
+  // travaillé), écrite CE JOUR-LÀ, et `neutre: true` un jour qui ne dit rien d'une habitude. `chauffes_annulees` porte `du_coach` quand il les avait posées d'office.
+  // `chauffes_auto` peut porter `programme: true` (un programme du
   // coach, I250 : le fait « la personne les ajoute » ne le compte pas).
-  var GESTES_CHAUFFES = ['chauffes_ajoutees', 'chauffes_auto', 'chauffes_annulees', 'chauffes_silence', 'chauffes_silence_annule', 'chauffe_plus'];
+  var GESTES_CHAUFFES = ['chauffes_ajoutees', 'chauffes_auto', 'chauffes_annulees', 'chauffes_silence', 'chauffes_silence_annule', 'chauffe_plus', 'chauffes_refusees', 'chauffe_retiree', 'chauffes_remises'];
+  var PLACES_DE_CHAUFFE = ['premier', 'deja'];
+  // 26/12/2026 — la mobilité : « Non merci » (`neutre: true` un jour qui ne dit rien d'une habitude) et « Ajouter ». Sans exercice. `marqueDeLaMobilite`, leur seule lecture.
+  var GESTES_MOBILITE = ['mobilite_refusee', 'mobilite_ajoutee'];
+  var ORIGINES_DE_CHAUFFE = ['coach', 'routine', 'personne'];
   // 250 (L9, « Lire mes notes ») — les RÉPONSES de la personne aux propositions du coach sur ses notes : `note_prise` (✓), `note_refusee` (✕),
   // `note_annulee` (« Annuler »), `{ geste, slug, genre }`, `genre` ∈ `effort` · `type_serie` · `reglage` (sinon le geste ne s'écrit
   // pas). AUCUN TEXTE DE NOTE dans un geste. Écrits par `Seance.noterGeste` depuis `app.js`, jamais ailleurs ; `equilibres.js` ne les lit pas
@@ -3104,7 +3179,7 @@
   function estDesEtirements(seance) {
     return !!seance && Array.isArray(seance.gestes) && seance.gestes.some(function (g) { return !!g && g.geste === GESTE_ETIREMENTS; });
   }
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_MOBILITE, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3119,6 +3194,7 @@
       return o;
     }
     if (g.geste === GESTE_PROPOSEE || g.geste === GESTE_ETIREMENTS) return o;
+    if (GESTES_MOBILITE.indexOf(g.geste) >= 0) { if (g.neutre === true) o.neutre = true; return o; }
     if (g.geste === A_LA_PLACE) {
       if (!slug(g.routine)) return null;
       o.routine = g.routine;
@@ -3137,6 +3213,12 @@
         typeof g.lignes === 'number' && g.lignes > g.rang && isFinite(g.lignes)) { o.rang = Math.floor(g.rang); o.lignes = Math.floor(g.lignes); }
     if (g.geste === 'chauffe_plus' || g.geste === 'essai_de_plus') { if (typeof g.serie !== 'string' || !g.serie) return null; o.serie = g.serie; }
     if (g.geste === 'chauffes_auto' && g.programme === true) o.programme = true;
+    if (GESTES_CHAUFFES.indexOf(g.geste) >= 0) {
+      if (PLACES_DE_CHAUFFE.indexOf(g.place) >= 0) o.place = g.place;
+      if (g.neutre === true) o.neutre = true;
+      if (g.geste === 'chauffes_annulees' && g.du_coach === true) o.du_coach = true;
+      if (g.geste === 'chauffe_retiree') { if (ORIGINES_DE_CHAUFFE.indexOf(g.de) < 0) return null; o.de = g.de; }
+    }
     if (GESTES_NOTES.indexOf(g.geste) >= 0) {
       if (GENRES_NOTES.indexOf(g.genre) < 0) return null;
       o.genre = g.genre;
@@ -3150,6 +3232,12 @@
       // 19/11/2026 — « Prendre X kg » sous une réaction au zéro : le cas (`Z1`) suit le geste (la décision reste appliquée si le zéro est corrigé).
       if (g.geste === 'rate_prise' && g.cas === 'Z1') o.cas = g.cas;
       if (g.geste === 'rate_prise' && typeof g.serie === 'string' && g.serie) o.serie = g.serie;   // 23/12/2026 — la série sous laquelle il est posé (son rang bouge)
+      if (g.geste === 'rate_cause') {
+        if (typeof g.serie !== 'string' || !g.serie) return null;
+        o.serie = g.serie;
+        if (racine.THMoteur.CAUSES_DU_RATE.indexOf(g.cause) >= 0) o.cause = g.cause;
+        if (typeof g.reps === 'number' && isFinite(g.reps)) o.reps = g.reps;
+      }
       if (g.geste === 'rate_ignoree') {
         if (typeof g.cas === 'string' && g.cas) o.cas = g.cas;
         if (Array.isArray(g.boutons)) o.boutons = g.boutons.filter(function (b) { return typeof b === 'string' && b; });
@@ -3961,6 +4049,14 @@
     return manquent;
   }
 
+  // UNE SÉRIE VALIDÉE NE PERD JAMAIS UNE CASE OBLIGATOIRE (26/12/2026). La validation l'exige, la correction aussi : une case vidée puis
+  // quittée n'est pas une valeur, la série garde la sienne ; pour la retirer, on la décoche. Rend les cases remplies dans `avant` et vides
+  // dans `apres` (une case déjà vide, un import, n'y est pas).
+  function casesPerdues(g, avant, apres) {
+    var deja = casesManquantes(g, avant, null);
+    return casesManquantes(g, apres, null).filter(function (nom) { return deja.indexOf(nom) < 0; });
+  }
+
   function fantome(seance, iExo, iSerie, prec, plan) {
     var exo = seance.exercices[iExo];
     var ligne = correspondant(exo.series, iSerie, prec);
@@ -4351,7 +4447,7 @@
     freresProposes: freresProposes, CHOISI_AU_MOINS: CHOISI_AU_MOINS, foisChoisi: foisChoisi, phraseDeLHabitude: phraseDeLHabitude,
     exercicesProposes: exercicesProposes,
     COUSINS_PROPOSES: COUSINS_PROPOSES,
-    remplacerExercice: remplacerExercice, gesteDesChauffes: gesteDesChauffes, chauffesPoseesParLeCoach: chauffesPoseesParLeCoach,
+    remplacerExercice: remplacerExercice, gesteDesChauffes: gesteDesChauffes, marqueDesChauffes: marqueDesChauffes, jourHorsHabitude: jourHorsHabitude, marqueDeLaMobilite: marqueDeLaMobilite, gesteDeLaChauffeRetiree: gesteDeLaChauffeRetiree, chauffesPoseesParLeCoach: chauffesPoseesParLeCoach,
     insererExercice: insererExercice, essaiRemis: essaiRemis,
     essayerMarche: essayerMarche, finirEnPlusFacile: finirEnPlusFacile,
     annulerEssaiMarche: annulerEssaiMarche,
@@ -4422,6 +4518,7 @@
     derniereSaisie: derniereSaisie,
     fantome: fantome,
     casesManquantes: casesManquantes,
+    casesPerdues: casesPerdues,
     grisValide: grisValide,
     donneeFacultativeVide: donneeFacultativeVide,
     planDe: planDe,

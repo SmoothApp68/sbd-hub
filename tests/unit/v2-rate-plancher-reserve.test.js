@@ -164,7 +164,8 @@ describe('I216 — verifierPlan voit un « garde N » sous la réserve affichée
     expect(T.verifierPlan(p, e).erreurs.join('\n')).not.toMatch(/I216/);
   });
   test('le pari d’une ligne recalée au-dessus du garde dit', () => {
-    const { e, p } = jouer([[100, 5]], PROGRESSION, { plus65: true });
+    const { e, p } = jouer([[100, 7, 'reste_1']], PROGRESSION, { plus65: true, reglage: 'franc' });   // un petit raté : la charge reste, la ligne d'après prend les reps de la réaction
+    expect(p.exercices[0].rate.charge.action).toBe('garde');
     p.exercices[0].paris[1].fondement.reserve_visee = 3;
     expect(T.verifierPlan(p, e).erreurs.join('\n')).toMatch(/I216.*un pari de réserve 3/);
   });

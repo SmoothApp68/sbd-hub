@@ -32213,7 +32213,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       avant193.mode === 'max_du_jour' && exAvant && avant193.charge === exAvant.charge && avant193.max > avant193.grosse,   // 14/12/2026 : à marge 2, la charge du max du jour tombe aussi à 90 % de la grosse série (117,5) : le mode et le max (160 > 130) discriminent
 
       nb193([avant193, exAvant && exAvant.charge]));
-    ok('[RM193] la phrase sous le recul dit le pourcentage du max du jour', /^Recul : [\d,]+ kg, \d+ % de ton max aujourd’hui\.$/.test(sp193(avant193.phrase)), nb193(avant193.phrase));
+    ok('[RM193] la phrase sous le recul dit le pourcentage du max du jour', /^Série plus légère : [\d,]+ kg, \d+ % de ton max aujourd’hui\.$/.test(sp193(avant193.phrase)), nb193(avant193.phrase));
     const placeholders193 = () => page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie')).map((l) => {
       const i = l.querySelector('input'); return i ? (i.value || i.placeholder || '') : null; }));
     const phAvant = await placeholders193();

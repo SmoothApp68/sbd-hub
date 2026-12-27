@@ -16666,7 +16666,7 @@
   function etatOuvert() { return ouvertEnSeance && seance && ouvertEnSeance.seance === seance.id ? ouvertEnSeance.etat : null; }
   function ouvrirDansLaSeance(iExo) {
     var exo = seance && seance.exercices[iExo];
-    ouvertEnSeance = exo ? { seance: seance.id, etat: { iExo: iExo, slug: exo.exercise_slug, fini: Seance.exerciceFini(seance, iExo) } } : null;
+    ouvertEnSeance = exo ? { seance: seance.id, etat: { iExo: iExo, slug: exo.exercise_slug, fini: Seance.toutEstFaitIci(seance, iExo) } } : null;
   }
   // Le rang de l'exercice ouvert, relu à chaque rendu ; `avance` : le suivant vient de s'ouvrir parce que celui d'avant est fini.
   function exerciceOuvertDuRendu() {
@@ -16698,7 +16698,7 @@
   function suivreLExerciceOuvert() {
     var e = etatOuvert();
     if (!e || e.fini || ecranCourant !== 'seance' || champDuJournalActif() || !$('feuille-seance').hidden || !unExerciceALaFois()) return;
-    if (Seance.exerciceFini(seance, e.iExo) && !questionEnAttenteSur(e.iExo)) rendreSeance();
+    if (Seance.toutEstFaitIci(seance, e.iExo) && !questionEnAttenteSur(e.iExo)) rendreSeance();
   }
   // Ce que dit la ligne d'un exercice replié : le compte de ses séries, et ce qu'il y a à faire (ce qui est tapé, sinon le gris du coach).
   function resumeDuJour(iExo) {

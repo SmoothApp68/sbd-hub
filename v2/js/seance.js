@@ -4378,7 +4378,7 @@
     return exos.map(function (e, k) { return e.groupe_superset === g ? k : -1; }).filter(function (k) { return k >= 0; });
   }
   // Toutes ses séries sont cochées (une chauffe laissée de côté ne retient personne) ; un exercice sans série n'est pas fini.
-  function exerciceFini(seance, i) {
+  function toutEstFaitIci(seance, i) {
     var series = [].concat.apply([], exercicesEnsemble(seance, i).map(function (k) { return seance.exercices[k].series || []; }))
       .filter(function (s) { return typeDe(s) !== 'echauffement'; });
     return series.length > 0 && series.every(partEnBase);
@@ -4388,7 +4388,7 @@
   // Un exercice déjà fini, ouvert pour le relire, ne se referme pas. `null` : tout est coché, tout est replié. Pure : rien du coach ne se décide ici.
   function exerciceOuvert(seance, avant, ordre, attend) {
     var exos = (seance && seance.exercices) || [], i = -1;
-    var ouvrir = function (k) { return { iExo: k, slug: exos[k].exercise_slug, fini: exerciceFini(seance, k) }; };
+    var ouvrir = function (k) { return { iExo: k, slug: exos[k].exercise_slug, fini: toutEstFaitIci(seance, k) }; };
     if (avant) {
       if (exos[avant.iExo] && exos[avant.iExo].exercise_slug === avant.slug) i = avant.iExo;
       else {
@@ -4397,10 +4397,10 @@
       }
     }
     if (i >= 0) {
-      if (avant.fini || !exerciceFini(seance, i)) return ouvrir(i);
+      if (avant.fini || !toutEstFaitIci(seance, i)) return ouvrir(i);
       if (exercicesEnsemble(seance, i).some(function (k) { return attend && attend(k); })) return Object.assign(ouvrir(i), { fini: false });
       var rangs = exos.map(function (e, k) { return k; }), dernier = exercicesEnsemble(seance, i).pop();
-      var suivant = rangs.slice(dernier + 1).concat(rangs.slice(0, dernier)).filter(function (k) { return !exerciceFini(seance, k); })[0];
+      var suivant = rangs.slice(dernier + 1).concat(rangs.slice(0, dernier)).filter(function (k) { return !toutEstFaitIci(seance, k); })[0];
       return suivant === undefined ? null : Object.assign(ouvrir(suivant), { avance: true });
     }
     var p = prochaineSerie(seance, ordre);
@@ -4487,7 +4487,7 @@
     secondesRestantes: secondesRestantes,
     reposAReprendre: reposAReprendre,
     derniereValidee: derniereValidee,
-    serieOuReprendre: serieOuReprendre, prochaineSerie: prochaineSerie, exerciceOuvert: exerciceOuvert, exerciceFini: exerciceFini, exercicesEnsemble: exercicesEnsemble, videDeSaisie: videDeSaisie,
+    serieOuReprendre: serieOuReprendre, prochaineSerie: prochaineSerie, exerciceOuvert: exerciceOuvert, toutEstFaitIci: toutEstFaitIci, exercicesEnsemble: exercicesEnsemble, videDeSaisie: videDeSaisie,
     EN_COURS: EN_COURS, TERMINEE: TERMINEE, get REPOS_MAX() { return bornesDeRepos().mesureMax; },
     get REPOS_CIBLE_MIN() { return bornesDeRepos().cibleMin; }, get REPOS_CIBLE_MAX() { return bornesDeRepos().cibleMax; },
     SALLE_MAX: SALLE_MAX,

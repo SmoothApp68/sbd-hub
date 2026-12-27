@@ -19332,13 +19332,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       (e.routine_sets || []).slice().sort((x, y) => x.rang - y.rang).map((l) => [l.reps_visees, l.charge_cible_kg])]);
     const avantE = JSON.stringify(formeDe(routineB.id));
     await aller('/saisie');
-    await attendre(1200);
+    await jusqua(() => page.evaluate(() => /Remplacer B U603/.test(document.body.innerText)), 15000);   // la synchronisation a apporté les deux autres
     await aller('/routine/' + ID_R);
-    for (let n = 0; n < 60 && JSON.stringify(await nomsEditeur()).indexOf('Remp A U603') < 0; n++) await attendre(250);
+    await jusqua(async () => JSON.stringify(await nomsEditeur()).indexOf('Remp A U603') >= 0, 15000);
     await menuExo(0);
     await entreeE('Je n’en veux pas');
     await page.click('#btn-enregistrer-routine');
-    await attendre(2400);
+    await jusqua(async () => (await feuilleE()).titre === 'Changer aussi les autres séances ?', 8000);
     f = await feuilleE();
     const aideE = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-aide')).map((n) => n.textContent.replace(/[\u00a0\u202f]/g, ' ')));
     ok('[RP60] E — « Enregistrer » demande si l’autre séance du dossier change aussi, sans nommer celle d’un autre dossier',
@@ -19349,7 +19349,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify(formeDe(routineB.id)) === avantE && formeR()[0][0] === 'remp-frere-u603' &&
         JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-a-u603"]', JSON.stringify([formeDe(routineB.id), formeR()[0][0], base.profiles[0].exercices_ecartes]));
     await entreeE('Oui, changer aussi');
-    await attendre(1800);
+    await jusqua(() => formeDe(routineB.id)[0][0] !== 'remp-a-u603', 8000);
     ok('[RP60] E — « Oui » : l’autre séance reçoit le même remplaçant, ses séries gardées, sa charge retirée ; l’autre dossier reste tel quel',
       JSON.stringify(formeDe(routineB.id)) === JSON.stringify([['remp-frere-u603', [[10, null], [10, null]]]]) && JSON.stringify(formeDe(routineC.id)) === avantE,
       JSON.stringify([formeDe(routineB.id), formeDe(routineC.id)]));

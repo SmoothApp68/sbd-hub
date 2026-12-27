@@ -254,9 +254,12 @@ describe('relecture à froid — ce qui n’avait pas tenu', () => {
   });
   test('⚠️ débutant en Force : 4 faites quand l’écran demandait 4 (sans marge la fois d’avant) n’est pas un raté', () => {
     const v = [['65x5:2', '65x5:1', '65x5:1'], ['67.5x4:1', '67.5x4:1', '67.5x4:0'], ['67.5x4:2', '67.5x4:1', '67.5x4:0'], ['67.5x4:2', '67.5x4:1', '67.5x4:1']];
-    const c = consigne(v, FORCE);
+    // 27/12/2026 — l'écran ne demande plus 4 qu'au débutant de 65 ans et plus (la garde « à fond » reste) ; avant 65 ans il redemande 5, et 4 deux fois est un vrai recul (17/12).
+    const c = consigne(v, Object.assign({}, FORCE, { plus65: true }));
     expect(c.fondement.recul).toBeFalsy();
     expect(c.ligne.charge).toBe(67.5);
+    expect(consigne(v.slice(0, 2), FORCE).ligne).toMatchObject({ charge: 67.5, vise: 5 });
+    expect(consigne(v, FORCE).fondement.recul).toMatchObject({ depuis: 67.5, vers: 65, cause: 'deux_rates' });
   });
   test('⚠️ « 3 ou + » sur une charge connue : le saut suit l’estimation, jamais 0 rep (100 kg × 5)', () => {
     const r = M.calagePremiereFois({ prudence: FORCE.prudence, debutant: true, equipement: 'barre', reps: 5, series: [], depart: { verdict: 'trop_legere', charge: 100, reps: 5, reserve: 3, fine: 3, tenue: 100, echec: null, zone: 'lourd', vise: 4 } });

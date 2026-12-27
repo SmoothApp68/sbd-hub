@@ -3975,6 +3975,10 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .coach-lien{background:none;border:0;color:var(--texte-2);font-size:13px;font-weight:600;padding:0 2px;min-height:44px;margin:-10px 0}
 .coach-fait{font-size:15px;line-height:1.4;margin-top:4px}
 .coach-detail .pc-note{margin:6px 0 0}
+/* La question de la reprise au départ d'une séance : une réponse par ligne, en grand ; « Ne pas démarrer » en texte. */
+.reprise-depart .reponses{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.reponses button{width:100%;min-height:48px;margin:0;font-size:16px;text-align:center}
+.reponses .refus-feuille{border:0;background:none;color:var(--texte-2);font-weight:600;min-height:44px}
 .coach-accueil .eq-actions{gap:6px;margin-top:8px}
 .coach-accueil .eq-actions .discret{font-size:13px;padding:6px 9px}
 /* Une réponse et « Plus tard » : deux textes. Plusieurs réponses de même poids (`au-choix`) gardent leur contour. */
@@ -4298,13 +4302,15 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .ligne-gris .consigne-dit{margin-top:0;flex:0 1 auto;min-width:0}
 .ligne-gris .consigne.consigne-grande{margin-top:0;flex:0 1 auto;min-width:0}
 .ligne-gris .lien-pourquoi{flex:0 0 auto;position:relative;z-index:1;padding-inline:0;margin-inline:0}  /* 21/11/2026 : au-dessus de la zone de touche de la puce « Si ça passe », sans déborder sous le bouton du repos (sondé en 11 × 11, 380 et 360 px) */
-.ligne-gris.ligne-titre{margin-top:6px}
+.ligne-gris.ligne-titre{margin-top:6px;flex-wrap:nowrap}
+.ligne-gris.ligne-titre>:first-child{flex:0 1 auto;min-width:0;font-size:clamp(22px,6.8vw,28px)}
+.ligne-gris.ligne-titre .lien-pourquoi{margin-left:auto}
 .consigne.si-ca-passe.sp-ouvre{position:relative;cursor:pointer}
 .consigne.si-ca-passe.sp-ouvre::after{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}
 .habituelle{margin:8px 0 4px;padding:8px 10px;border-left:3px solid var(--texte-2);border-radius:0 8px 8px 0;background:var(--panneau-2)}
 .habituelle-q{font-size:15px;font-weight:600;line-height:1.35;color:var(--texte)}
 .habituelle .habituelle-pour{margin-top:2px;font-size:13px}
-.habituelle-refus{margin-top:6px;font-size:13px;color:var(--manque)}
+.habituelle-refus{margin:6px 0;font-size:13px;color:var(--manque)}
 .habituelle-refus[hidden]{display:none}
 .habituelle .habituelle-saisie{margin:8px 0 6px}
 

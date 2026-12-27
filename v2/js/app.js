@@ -229,7 +229,7 @@
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     compteTitres = null; visiteInsolites = null;   // le compte des titres en cours s'arrête, celui du suivant repart de rien
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
-    maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
+    maxTestMemo = { cle: '', val: {} }; tentativesMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
     jourDesAnnonces = null; bilanAAnnoncer = null; bilansCherchesLe = null; memoireDeLaPlace = null;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
@@ -3171,8 +3171,10 @@
   // qui vient. La phrase ne dit ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis).
   // 23/12/2026 (delta « la reprise dès quatre semaines ») — les MOTS viennent du moteur (`Moteur.invitationDeReprise` : la suite dite est celle de CETTE coupure), la reco de
   // `THReco` ; la carte ne se pose qu'à qui le coach dosera au moins une charge (`chargesADoser`). Rend `{ mots, coupure }`, ou `null`.
-  function repriseDuJour() {
-    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu || etatRoutines.code !== 'ok') return null;
+  // 27/12/2026 — `auDepart` : au moment de démarrer, on lit ce que le téléphone sait (`apresLaReprise` a déjà attendu le serveur ; à la salle, il n'y a parfois pas de réseau).
+  function lectureDeLaReprise() { return niveauSeancesCompletes && niveauProfilLu && etatRoutines.code === 'ok'; }
+  function repriseDuJour(auDepart) {
+    if (seance || !profil || !(auDepart === true || lectureDeLaReprise())) return null;
     var coupure = Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date());
     if (!Profil.repriseAProposer(profil, coupure)) return null;
     var doses = chargesADoser(coupure);
@@ -3211,8 +3213,8 @@
   }
   // 23/12/2026 (second lot de la reprise) — LA CARTE DES FIGURES, après celle des charges (`Profil.figuresAProposer`) : les figures du programme que la personne a déjà
   // tenues (`faits.figuresAReprendre`), les mots du moteur (`Moteur.invitationDeFigures`). La réponse garde les figures que la carte nommait.
-  function figuresDuJour() {
-    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu || etatRoutines.code !== 'ok') return null;
+  function figuresDuJour(auDepart) {
+    if (seance || !profil || !(auDepart === true || lectureDeLaReprise())) return null;
     var coupure = Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date());
     if (!coupure) return null;
     var slugs = [];
@@ -3306,18 +3308,18 @@
   // 26/12/2026 — ce que chaque carte de la place a à dire (sa vue et ses gestes), ou `null`. L'ORDRE N'EST PAS ICI : `THAccueil.CARTES` le tient, et lui seul.
   function cartesDeLAccueil() {
     return {
-      reprise: function () {
-        var reprise = repriseDuJour();
+      reprise: function (auDepart) {
+        var reprise = repriseDuJour(auDepart);
         return reprise && {
-          accueil: accueilDeLaReprise(reprise),
+          accueil: accueilDeLaReprise(reprise), auDepart: reprise.mots.auDepart,
           surProposition: function () { repondreALaReprise(reprise, true); },
           surPlusTard: function () { repondreALaReprise(reprise, false); }
         };
       },
-      figures: function () {
-        var figuresJ = figuresDuJour();
+      figures: function (auDepart) {
+        var figuresJ = figuresDuJour(auDepart);
         return figuresJ && {
-          accueil: accueilDesFigures(figuresJ),
+          accueil: accueilDesFigures(figuresJ), auDepart: figuresJ.mots.auDepart,
           surProposition: function (carte, p) { repondreAuxFigures(figuresJ, String(p.type).slice('figure:'.length)); },
           surPlusTard: function () { repondreAuxFigures(figuresJ, null); }
         };
@@ -8440,6 +8442,7 @@
   async function apresGeste(options) {
     var o = options || {};
     if (remplacementFait && !remplacementFait.dit && !remplacementTient(remplacementFait)) fermerLeRemplacement();
+    suivreLeMax();
     await sauverSeance();
     if (o.structure !== false) await poserSeries();
     if (o.rendre !== false) rendreSeance();
@@ -8525,7 +8528,7 @@
   // ne change jamais (ECRAN-SAISIE §6.3).
   // 84 — commencer passe d'abord par la question de l'autre appareil.
   function demarrerSeance(routine, raccourci, gestes) {
-    return avantDeCommencer(function () { return creerSeance(routine, raccourci, gestes); });
+    return avantDeCommencer(function () { return apresLaReprise(function () { return creerSeance(routine, raccourci, gestes); }); });
   }
   // 24/12/2026 — « SÉANCE LIBRE » (delta 2026-12-24-seance-libre.md) : toutes ses portes ouvrent CETTE page. Elle demande ce que la personne veut du coach avant de
   // démarrer. « Juste un carnet » : le coach se tait déjà, la page ne demanderait rien, le catalogue s'ouvre.
@@ -8869,9 +8872,11 @@
   }
   // Une séance sans routine, et le catalogue tout de suite : il n'y a rien d'autre à y faire. Une question posée au départ (une autre séance ouverte) passe avant.
   function demarrerSeanceLibre(gestes) {
-    return avantDeCommencer(async function () {
-      await creerSeance(null, null, gestes);
-      if (seance && !seance.exercices.length && !voileOuvert) ouvrirCatalogue();
+    return avantDeCommencer(function () {
+      return apresLaReprise(async function () {
+        await creerSeance(null, null, gestes);
+        if (seance && !seance.exercices.length && !voileOuvert) ouvrirCatalogue();
+      });
     });
   }
   // « Remettre le coach » : il revient sur les exercices pas encore commencés, avec les mêmes gestes qu'au départ d'une séance (la semaine allégée, une série de plus…),
@@ -9385,6 +9390,28 @@
     var partir = function () { return demanderLaMain() || seanceEnCoursBloque() ? undefined : commencer(); };
     if (demanderLaMain()) return Promise.resolve();   // avant de lire le serveur : la réponse ne dépend pas de lui
     return unSeulDepart(function () { return demanderPuisCommencer(partir); });
+  }
+  // 27/12/2026 (delta « la question de la reprise avant la séance ») — « ON REPART EN DOUCEUR ? » RESTÉE SANS RÉPONSE. Posée sur le seul accueil, elle se manquait : la séance
+  // démarrait aux charges d'avant l'arrêt, comme après un « Non » que personne n'avait dit. Elle décide des charges de CETTE séance, donc elle se pose avant elle : la MÊME question
+  // (`cartesDeLAccueil`, ses mots de départ : `auDepart`), dans une feuille, les charges puis les figures. Répondre démarre ; fermer ne démarre rien. Tout se relit après la réponse (`avantDeCommencer`).
+  // « Démarrer » touché dès l'ouverture : la lecture du serveur a `DELAI_AVANT_COMMENCER` pour finir, et seulement s'il y a peut-être une question.
+  async function apresLaReprise(creer) {
+    var cartes = cartesDeLAccueil(), question = function () { return cartes.reprise(true) || cartes.figures(true); };
+    var vue = question(), fin = Date.now() + DELAI_AVANT_COMMENCER;
+    if (vue && !horsLigne() && !lectureDeLaReprise()) {
+      while (!lectureDeLaReprise() && Date.now() < fin) await new Promise(function (f) { setTimeout(f, 50); });
+      vue = question();
+    }
+    if (!vue) return creer();
+    var puis = function (repondre) {
+      return function (carte, p) {
+        fermerVoile();
+        repondre(carte, p);
+        return avantDeCommencer(function () { return apresLaReprise(creer); });
+      };
+    };
+    Rendu.rendreRepriseAuDepart($('feuille-contenu'), { accueil: vue.accueil, mots: vue.auDepart, surProposition: puis(vue.surProposition), surPlusTard: puis(vue.surPlusTard), surPasDemarrer: fermerVoile });
+    ouvrirVoile($('feuille-seance'));
   }
   async function demanderPuisCommencer(commencer) {
     if (!sessionActive || horsLigne()) return commencer();
@@ -10502,7 +10529,7 @@
   function questionDuRepos(iExo, iSerie) {
     var x = planDeLExercice(iExo);
     // 187 — le calage pose la même question après chaque série (sauf la dernière), sans pari : le plan dit sur quelle série.
-    var duCalage = !!(x && x.calage && x.calage.question === iSerie);
+    var duCalage = !!(x && ((x.calage && x.calage.question === iSerie) || (x.semaineDeTest && x.semaineDeTest.question === iSerie)));   // un essai de max la pose aussi
     if (!x || (!duCalage && (!x.questionReserve || x.serieReserve !== iSerie))) return null;
     var s = seance && seance.exercices[iExo] && seance.exercices[iExo].series[iSerie];
     if (!s || !Seance.partEnBase(s)) return null;
@@ -10527,7 +10554,7 @@
     return {
       question: k.libelles.question, pour: k.libelles.pour, passer: k.libelles.passer,
       // 23/12/2026 (Q64) — les 4 premières semaines dans l'app seulement : le coach ne peut pas savoir que la personne reprend.
-      reprise: Moteur.sansHistorique(faits.debutsDesSeances(corpus()), new Date()) ? Moteur.PHRASE_LONGUE_PAUSE : null,
+      reprise: !k.demandeFacile && Moteur.sansHistorique(faits.debutsDesSeances(corpus()), new Date()) ? Moteur.PHRASE_LONGUE_PAUSE : null,
       enLigne: k.saisieEnLigne === true,
       texte: habituelleTapee && habituelleTapee.seanceId === seance.id && habituelleTapee.slug === x.slug ? habituelleTapee.texte : '',
       surTexte: function (texte) { habituelleTapee = { seanceId: seance.id, slug: x.slug, texte: texte }; },
@@ -10544,7 +10571,8 @@
         // « Je ne sais pas » : 2 approches de 5 en montant, des CHAUFFES (mécanisme du chantier 49) — aucune série de travail
         // prise, aucune retirée. Si l'exercice a déjà ses chauffes, on n'en ajoute pas.
         var deja = seance.exercices[iExo].series.some(function (sr) { return Seance.typeDe(sr) === 'echauffement'; });
-        if (!deja) seance = Seance.insererChauffes(seance, iExo, [[null, 5], [null, 5]], uuid);
+        // Un débutant garde ses trois séries telles quelles : il cherche sa charge avec elles, sans série d'approche en plus.
+        if (!deja && !k.demandeFacile) seance = Seance.insererChauffes(seance, iExo, [[null, 5], [null, 5]], uuid);
         await apresGeste({ structure: true });
       }
     };
@@ -11654,7 +11682,7 @@
       return !(aTaper && nom === 'reps');
     });
     if (manquantes.length) {
-      Rendu.demanderCases($('blocs-seance'), iExo, iSerie, manquantes);
+      Rendu.demanderCases($('blocs-seance'), iExo, iSerie, manquantes, !!ligneDuPlan && ligneDuPlan.reponseCalage === true && manquantes.indexOf('charge_kg') >= 0);
       return;
     }
     if (aTaper && (serie.reps === null || serie.reps === undefined)) {
@@ -13694,6 +13722,7 @@
       reculs: reculsDeLaSeance(exos),
       // 193-4 (MOTEUR §9.32) — la semaine de mesure (`profiles.cartes_semaine.test`) et le max estimé d'avant, par exercice : le plan décide.
       semaineDeTest: semaineDeTestDesEntrees(exos),
+      tentative: tentativesDesEntrees(exos, seance.debut),   // « Je tente mon max » : les barres qu'elle peut tenter (le plan décide)
       // 188-2 (I76) — les chutes de reps de chaque exercice de la séance (les 3 dernières séances, un fait de `faits.js`) : le plan
       // décide de la ligne du repos, il ne relit pas l'historique.
       chutesDeReps: chutesDeRepsDeLaSeance(exos),
@@ -14162,6 +14191,11 @@
       return { jaune: [lc.titre], gris: [lc.consigne, lc.pourquoi].filter(Boolean).join(' '), compteur: null, frere: null,
                plus: null, moins: null, alleger: null, tempo: null, approchee: null };
     }
+    // 27/12/2026 — « Je tente mon max » : la tête dit la charge visée, l'essai, puis le résultat ; la consigne du jour se tait.
+    if (x && x.semaineDeTest && x.semaineDeTest.tente) {
+      var lm = x.semaineDeTest.mots;
+      return { jaune: [lm.titre], gris: lm.detail, sansPourquoi: true, compteur: null, frere: null, plus: null, moins: null, alleger: null, tempo: null, approchee: null };
+    }
     // 21/11/2026 (« Simplifier », pilote 3+1) — la tête lit le plan : la phrase grise est sa forme COURTE quand le moteur en a écrit une (`entete.court`) ; le troisième élément est UN seul
     // (`x.tete.tiers` : le compteur, sinon « Pendant ce temps ») ; la phrase du « ≈ » ne reste dans la tête que s'il n'y a pas de feuille pour la dire (`x.tete.approchee`).
     var tete = x && x.tete ? x.tete : null;
@@ -14188,7 +14222,7 @@
     var tn = tenirDe(slug);
     if (tn) return { etat: tn.pourquoi };
     var x = planDuSlug(slug);
-    if (!x || !x.consigne || !x.pourquoi) return null;
+    if (!x || !x.consigne || !x.pourquoi || (x.semaineDeTest && x.semaineDeTest.tente)) return null;
     return x.pourquoi;
   }
   // 26/12/2026 — CE QUE LA FEUILLE MONTRE (`pourquoi.js`). La consigne et les paragraphes viennent du plan ; les séances de la courbe et la suite viennent du calcul rejoué (`Moteur.lectureDuPourquoi`),
@@ -14324,7 +14358,7 @@
   function constatPour(slug, iExo) {
     if (!seance || occurrenceLibre(iExo) || !blocFini(slug)) return null;
     var x = planDuSlug(slug);
-    if (!x || !x.constat) return null;
+    if (!x || !x.constat || (x.semaineDeTest && x.semaineDeTest.tente)) return null;
     // 193-1 — « Tes reculs tiennent 6-6-6. » : une ligne de plus sous le constat, du plan.
     var plus = {};
     if (x.reculs && x.reculs.constat) plus.reculs = x.reculs.constat;
@@ -15574,6 +15608,67 @@
     return { debut: T.debut, fin: T.fin, modes: T.modes || {}, mesures: T.mesures || {}, refus: T.refus || {}, arrets: T.arrets || {},
              maxEstimes: maxTestMemo.val, seriesDuMax: maxTestMemo.series, reprises: maxTestMemo.reprises };
   }
+  // 27/12/2026 — « Je tente mon max » : la force du moment et la reprise de chaque barre de la séance, AVANT ce jour (les mêmes faits que la semaine de mesure).
+  var tentativesMemo = { cle: '', val: {} };
+  function tentativesDesEntrees(exos, debut) {
+    var jour = Moteur.jourCivil(debut), slugs = (exos || []).map(function (x) { return x && x.exercise_slug; }).filter(Boolean);
+    if (!jour) return {};
+    var p65 = plus65AuJour(jour), cle = [jour, slugs.join(','), (local.series || []).length, (local.seances || []).length, p65].join('|');
+    if (tentativesMemo.cle === cle) return tentativesMemo.val;
+    var maxs = faits.maxDuMomentAvantLeTest(corpus(), slugs, jour), series = faits.seriesDuMaxDuMoment(corpus(), slugs, jour), reprises = faits.reprisesAvantLeTest(corpus(), slugs, jour, p65), val = {};
+    slugs.forEach(function (s) { val[s] = { max: maxs[s], reprise: reprises[s], serie: series[s] || null }; });
+    tentativesMemo = { cle: cle, val: val };
+    return val;
+  }
+  // La feuille « Tu vises combien ? » : la case est vide au départ, le coach rappelle deux faits. À qui un essai est moins sûr (`Moteur.testModeParDefaut`), une série de mesure d'abord.
+  function rendreFeuilleTenteMax(cible, index) {
+    var iExo = feuille.cibleExo, slug = seance.exercices[iExo].exercise_slug, t = tentativesDesEntrees(seance.exercices, seance.debut)[slug] || {};
+    var f = { debutant: Profil.estDebutant(profil), plus65: Profil.plus65DuProfil(profil, new Date()) === true, objectif: Profil.objectifDe(profil), repsDuMax: null };
+    var prudent = Moteur.testModeParDefaut(f) === Moteur.TEST_MODE_SERIE;
+    Rendu.rendreFeuilleTenteMax(cible, {
+      nom: Modele.nommer(index, slug), lourde: faits.serieLaPlusLourde(corpus(), [slug], seance.debut), derniere: t.serie, kg: feuille.kg || null, max: t.max,
+      mesure: prudent && !feuille.viser ? { raison: Moteur.testPhraseDuDefaut(f).texte } : null,
+      surMesure: function () { return tenterLeMax(iExo, null); },
+      surViser: function () { feuille.viser = true; rendreFeuille(); },
+      surVoir: function (kg) {
+        if (t.max !== null && kg > t.max && feuille.kg !== kg) { feuille.kg = kg; return rendreFeuille(); }
+        return tenterLeMax(iExo, kg);
+      },
+      surChanger: function () { feuille.kg = null; rendreFeuille(); }
+    });
+  }
+  async function tenterLeMax(iExo, kg) {
+    if (!seance || enEdition() || reponseEnCours) return;
+    fermerVoile();
+    var slug = seance.exercices[iExo].exercise_slug;
+    seance = Seance.rangerLesPrevues(Seance.noterGeste(seance, Object.assign({ geste: 'max_tente', slug: slug }, kg === null ? {} : { kg: kg })), iExo);
+    return ajouterLesLignesDeTest(iExo, false);
+  }
+  // L'essai suivant se pose dès que la réserve de l'essai d'avant est notée ; une réponse corrigée ajuste l'essai posé, ou le retire.
+  function suivreLeMax() {
+    if (!seance || enEdition()) return;
+    seance.exercices.forEach(function (ex, i) {
+      if (!Seance.tentativeDeMax(seance, ex.exercise_slug)) return;
+      var x = planDeLExercice(i), t = x && x.semaineDeTest;
+      if (!t || !t.tente || !t.essais.length) return;
+      seance = Seance.ajusterLEssaiPose(seance, i, t.prochain ? t.prochain.charge : null);
+      if (t.ajout && t.essais[t.essais.length - 1].reserve !== null) {
+        seance = Seance.insererChauffes(seance, i, t.ajout.lignes.map(function (q) { return Object.assign([q.charge, q.reps], { test: true, type: q.type }); }), uuid, 'test');
+      }
+    });
+  }
+  // Les gestes d'une tentative : l'essai suivant, « Je m'arrête là », « Revenir à mes séries prévues », les séries plus légères d'après.
+  async function repondreTentative(iExo, cle, t) {
+    var slug = seance.exercices[iExo].exercise_slug;
+    if (cle === 'ajouter') return ajouterLesLignesDeTest(iExo, false);
+    if (cle === 'arret') seance = Seance.retirerLignesDeTest(Seance.noterGeste(seance, { geste: 'max_arrete', slug: slug }), iExo);
+    else if (cle === 'revenir') seance = Seance.quitterLaTentative(seance, iExo);
+    else if (cle === 'apres' && t.apres) {
+      var ligne = Object.assign([t.apres.charge, t.apres.reps], { test: true, type: 'recul' });
+      seance = Seance.insererChauffes(seance, iExo, Array(t.apres.n).fill(ligne), uuid, 'test');
+    } else return;
+    await apresGeste();
+  }
   // 19/11/2026 (MOTEUR §9.32) — les barres qu'une semaine commençant ce `jour` laisse tester : le MÊME fait (`faits.reprisesAvantLeTest`, `maxDuMomentAvantLeTest`)
   // et la MÊME règle (`Moteur.testBarreTestable`) que le plan. `{ slug: { testable, raison } }`.
   var barresTestablesMemo = { cle: '', val: {} };
@@ -15675,7 +15770,7 @@
       var lignes = t.ajout.lignes.map(function (q) {
         return Object.assign([q.charge, q.reps], { test: true, type: q.type, mesure: q.mesure === true });   // I253 : la marque de la série de mesure
       });
-      seance = Seance.insererChauffes(seance, iExo, lignes, uuid, t.ajout.suite ? 'test' : undefined);
+      seance = Seance.insererChauffes(seance, iExo, lignes, uuid, t.ajout.suite ? 'test' : t.tente ? 'fin' : undefined);
     }
     await apresGeste({ structure: false });
   }
@@ -15685,6 +15780,7 @@
     if (!seance || enEdition() || reponseEnCours) return;
     var x = planDeLExercice(iExo);
     var t = x && x.semaineDeTest;
+    if (t && t.tente) return repondreTentative(iExo, cle, t);
     var T = testDesCartes();
     if (!t || !t.testee || !T) return;
     reponseEnCours = true;
@@ -16833,6 +16929,7 @@
       // 154 (MOTEUR §9.26) — l'effort visé : « garde-en N » dans l'en-tête, les puces sous la dernière série.
       reserveVisee: function (iExo) {
         var x = planDeLExercice(iExo);
+        if (x && x.semaineDeTest && x.semaineDeTest.tente) return null;
         return x && x.reserveAffichee !== undefined ? x.reserveAffichee : null;
       },
       // 200-3 — UNE PUCE D'INTENTION par exercice : « 6-8 reps · réserve 1 » (la fourchette de la zone, la réserve visée) ; `null` quand
@@ -16842,6 +16939,7 @@
         var z = c ? Moteur.fourchetteDeReps(c.consigne) : null;
         if (!z) return null;
         var x = planDeLExercice(iExo), g = x && x.reserveAffichee !== undefined ? x.reserveAffichee : null;
+        if (x && x.semaineDeTest && x.semaineDeTest.tente) return { rien: true };
         var reps = z.bas + '-' + z.haut + '\u00a0reps';
         // 20/11/2026 — un mot par notion : « réserve N » en en-tête, « N en réserve » dans les phrases ; la réserve 0 se dit « jusqu'au bout ».
         return { texte: reps + (g !== null ? ' \u00b7 ' + (g === 0 ? 'jusqu\u2019au bout' : 'r\u00e9serve\u00a0' + g) : ''), aria: z.bas + ' \u00e0 ' + z.haut + ' reps' + (g !== null ? ', ' + (g === 0 ? 'jusqu\u2019au bout' : g + ' en r\u00e9serve') : '') };
@@ -17627,11 +17725,18 @@
       };
     };
 
+    // 27/12/2026 — « Je tente mon max » : le plan dit si cette barre peut l'être aujourd'hui (`x.tenteMax`).
+    var tenteDe = function (iExo) {
+      var x = enEdition() ? null : planDeLExercice(iExo);
+      return x && x.tenteMax ? function () { feuille = { quoi: 'tente-max', cibleExo: iExo }; rendreFeuille(); } : null;
+    };
+
     if (quoiFeuille === 'exercice') {
       return Rendu.rendreFeuilleExercice(cible, {
         nom: Modele.nommer(index, seance.exercices[cibleExo].exercise_slug),
         surMachinePrise: machinePrise(cibleExo),
         sansCoach: sansCoachDe(cibleExo),
+        surTenteMax: tenteDe(cibleExo),
         surRemplacer: function () { demanderRemplacement(cibleExo); },
         surMonter: voisinDeLExercice(blocs, cibleExo, -1) ? function () { fermerVoile(); deplacerExerciceDUnCran(cibleExo, -1); } : null,
         surDescendre: voisinDeLExercice(blocs, cibleExo, 1) ? function () { fermerVoile(); deplacerExerciceDUnCran(cibleExo, 1); } : null,
@@ -17658,6 +17763,7 @@
       peutGrouper: blocs.length > 1,
       surMachinePrise: bloc.superset ? null : machinePrise(indicesDe(bloc)[0]),
       sansCoach: bloc.superset ? null : sansCoachDe(indicesDe(bloc)[0]),
+      surTenteMax: bloc.superset ? null : tenteDe(indicesDe(bloc)[0]),
       surRemplacer: function () { demanderRemplacement(indicesDe(bloc)[0]); },
       note: bloc.superset ? '' : (seance.exercices[indicesDe(bloc)[0]].note || ''),
       surNote: bloc.superset ? null : function () { var iN = indicesDe(bloc)[0]; fermerVoile(); ouvrirFeuille('note', iN, null); },
@@ -17773,6 +17879,7 @@
   // `reps` : les reps à garder (un autre modèle de la même machine : la visée de la routine n'a pas changé).
   // X08 — `trace` : `{ rang, lignes }` quand le choix vient d'une liste montrée (rang du choix, nombre de lignes), rien depuis le catalogue.
   function remplacerDansLaSeance(iExo, slug, geste, trace, reps) {
+    seance = Seance.quitterLaTentative(seance, iExo);
     var avant = seance.exercices, chauffesDuCoach = Seance.chauffesPoseesParLeCoach(seance, iExo);
     var ancien = seance.exercices[iExo] && seance.exercices[iExo].exercise_slug;
     // 25/12/2026 — en décharge, la place d'un exercice déjà allégé reste comme la personne l'a laissée ; celle d'un exercice qui ne l'était pas (jamais fait : aucune consigne à alléger)
@@ -18635,6 +18742,7 @@
       });
     }
     if (feuille.quoi === 'imprevu') return rendreFeuilleImprevuApp(cible, index);
+    if (feuille.quoi === 'tente-max') return rendreFeuilleTenteMax(cible, index);
     if (feuille.quoi === 'temps-restant') return rendreFeuilleTempsRestantApp(cible);
     if (feuille.quoi === 'securite') return rendreFeuilleSecuriteApp(cible);
     if (feuille.quoi === 'non-validees') return rendreFeuilleNonValidees(cible);
@@ -25601,7 +25709,7 @@
   async function refaireSeance(ligne, blocs) {
     if (seanceEnCoursBloque()) return;
     // 84 — commencer passe d'abord par la question de l'autre appareil.
-    return avantDeCommencer(function () { return creerRefaite(ligne, blocs); });
+    return avantDeCommencer(function () { return apresLaReprise(function () { return creerRefaite(ligne, blocs); }); });
   }
   async function creerRefaite(ligne, blocs) {
     seance = Seance.refaire({

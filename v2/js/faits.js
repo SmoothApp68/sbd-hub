@@ -3304,11 +3304,13 @@
     }
     // 23/12/2026 (T02 Q42 C) — LA CHARGE LA PLUS LOURDE déjà faite sur un mouvement avant l'instant `avant` : le record de la médaille
     // (`Modele.recordsDeLExercice(...).lourde`) de chacun de ses `slugs`, le plus haut ; `null` : jamais fait.
-    function chargeLaPlusLourde(c, slugs, avant) {
-      var index = c.catalogue() || {}, max = null;
+    function chargeLaPlusLourde(c, slugs, avant) { return serieLaPlusLourde(c, slugs, avant).charge; }
+    // … et la série qui la porte (`{ charge, reps }`, nuls sans historique) : « Je tente mon max » la rappelle.
+    function serieLaPlusLourde(c, slugs, avant) {
+      var index = c.catalogue() || {}, max = { charge: null, reps: null };
       (slugs || []).forEach(function (slug) {
-        var v = Modele.recordsDeLExercice(seancesDuSlug(c, slug), avant, Modele.optionsDeRecord(index[slug] || null)).lourde.charge;
-        if (v !== null && (max === null || v > max)) max = v;
+        var v = Modele.recordsDeLExercice(seancesDuSlug(c, slug), avant, Modele.optionsDeRecord(index[slug] || null)).lourde;
+        if (v.charge !== null && (max.charge === null || v.charge > max.charge)) max = { charge: v.charge, reps: v.reps };
       });
       return max;
     }
@@ -3592,6 +3594,7 @@
       minutesDeMobiliteParZone: minutesDeMobiliteParZone,
       maxEstimesAvantLeTest: maxEstimesAvantLeTest,
       chargeLaPlusLourde: chargeLaPlusLourde,
+      serieLaPlusLourde: serieLaPlusLourde,
       reprisesAvantLeTest: reprisesAvantLeTest,
       maxDuMomentAvantLeTest: maxDuMomentAvantLeTest,
       seriesDuMaxDuMoment: seriesDuMaxDuMoment,

@@ -180,9 +180,10 @@ describe('le plan lit la recherche rouverte', () => {
     const x = plan(rouvert('trop_lourde', 70, 4, 0, 0));
     expect(x.lignes.find((q) => q.calage).prerempli.charge_kg).toBeLessThan(70);
   });
-  test('sans recherche rouverte, la première fois part du plus petit cran, comme avant', () => {
+  test('sans recherche rouverte, la première fois demande une charge facile (27/12/2026), sans rien proposer', () => {
     const x = plan({ etat: 'silence', raison: 'premiere_fois', fondement: {} });
-    expect(x.lignes.find((q) => q.calage).prerempli.charge_kg).toBeLessThanOrEqual(20);
+    expect(x.calage.demandeFacile).toBe(true);
+    expect(x.lignes.some((q) => q.calage)).toBe(false);
   });
   test('le plan passe ses invariants', () => {
     const se = seance(), c = rouvert('trop_legere', 60, 10, 3, 3);

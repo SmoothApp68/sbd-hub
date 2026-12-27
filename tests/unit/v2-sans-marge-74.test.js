@@ -166,9 +166,17 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
   };
   // 23/12/2026 — AU POIDS DU CORPS, la première série décide et les bornes sont celles du but : la consigne de ces cas est tenue par
   // `v2-poids-du-corps-bornes.test.js`, plus par cette table (le fichier de référence ne se retouche pas).
+  // 27/12/2026 — LA GARDE « À FOND » NE DURE QU'UNE SÉANCE (`gardeAFond`) : la charge avait déjà été faite à fond la fois d'avant, la rep de plus revient. Ces cas seulement.
+  const UNE_SEANCE_2712 = {
+    'franc|developpe_couche_haltere#11': { etat: 'progression', zone: 'hypertrophie', palier: 88, niveau: 10, ligne: { charge: 88, vise: 11 }, haut: null },
+    'franc|developpe_couche_haltere#12': { etat: 'attend', zone: 'hypertrophie', palier: 92, niveau: 8, ligne: { charge: 88, vise: 10 }, haut: { charge: 92, vise: 9, k: 2 } },
+    'franc|developpe_couche_barre#34': { etat: 'garde', zone: 'lourd', palier: 122.5, niveau: 5, ligne: { charge: 122.5, vise: 5 }, haut: { charge: 125, vise: 4, k: 1 } },
+    'franc|tirage_poitrine_bras_tendus_poulie#10': { etat: 'progression', zone: 'series_longues', palier: 36, niveau: 10, ligne: { charge: 36, vise: 11 }, haut: null },
+    'franc|developpe_militaire_barre#10': { etat: 'progression', zone: 'hypertrophie', palier: 52.5, niveau: 10, ligne: { charge: 52.5, vise: 11 }, haut: null }
+  };
   const auCorps = (r) => !!r && r.palier === 0;
   test('0 écart avec `aujourdhui_74` (état, zone, palier, niveau, ligne, haut)', () => {
-    const attendu = (c) => TENABLE_C6[c.cle + '#' + c.jusqua] || RESERVE_14_12[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
+    const attendu = (c) => UNE_SEANCE_2712[c.cle + '#' + c.jusqua] || TENABLE_C6[c.cle + '#' + c.jusqua] || RESERVE_14_12[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
     const ecarts = D.cas
       .map((c) => ({ c, r: consigneDuCas(c) }))
       .filter(({ c, r }) => !auCorps(r) && JSON.stringify(r) !== JSON.stringify(attendu(c)))
@@ -196,11 +204,11 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
 });
 
 describe('74 — les exemples du MOTEUR §17.4', () => {
-  test('couché 01/09/2026, test 125 × 3 à RPE 10 : le test est gardé à 125 × 3 (plus d’étirement à 122,5)', () => {
+  test('couché 01/09/2026, test 125 × 3 à RPE 10 : plus d’étirement à 122,5 ; déjà 125 à fond la fois d’avant, une rep de plus (27/12/2026)', () => {
     const c = cas('franc|developpe_couche_barre', 34);
     expect(D.exercices[c.cle].seances[34].debut.slice(0, 10)).toBe('2025-07-01');
     const r = consigneDuCas(c);
-    expect([r.etat, r.haut]).toEqual(['garde', { charge: 125, vise: 3, k: 1 }]);
+    expect([r.etat, r.haut]).toEqual(['garde', { charge: 125, vise: 4, k: 1 }]);
     expect(c.aujourdhui_main.etat).toBe('etirement');
   });
 

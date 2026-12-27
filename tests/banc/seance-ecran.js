@@ -34065,6 +34065,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // ── 4. La séance du jour : le soulevé est le premier de la routine.
     await aller('/saisie');
     await demarrerRoutine('Semaine ST');
+    // 27/12/2026 — le soulevé revient après 100 jours : la question de la reprise se pose au départ de la séance. « Non » : la séance telle que cette section la joue.
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-seance:not([hidden]) .reprise-depart') && !document.body.classList.contains('ecran-arrive')), 15000, 'repriseST');
+    ok('[ST] la question de la reprise se pose avant la séance ; « Non, comme d’habitude » la démarre', await page.evaluate(() => {
+      const b = Array.from(document.querySelectorAll('#feuille-seance .reponses button')).filter((x) => /^Non, comme/.test(x.textContent))[0]; if (b) b.click(); return !!b; }), '');
     await planPret();
     await attendreQue(() => lireSt().then((p) => p && p.exos[SQ] && p.exos[SQ].t), 15000, 'testSQ');
     const p1 = await lireSt();

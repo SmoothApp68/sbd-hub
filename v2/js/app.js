@@ -24994,11 +24994,12 @@
     // Avant tout retour : la feuille fermée pendant l'écriture, ou une panne au milieu, laisse des séances servies ; un nouvel essai réécrit le journal entier.
     if (creees) noterLeJournalDuProgramme(c.routines.map(function (rt) { return { id: (c.aCreer[rt.nom] || {}).idNeuf, lignes: rt.exercices }; }));
     // Toutes ses séances écrites, feuille fermée ou non : le programme commence. Jamais dans le compte d'un autre.
-    if (!c.erreur && userId() === c.compte && c.routines.every(function (rt, i) { return c.faites[i]; })) {
+    var chezLui = function () { return userId() === c.compte; };   // relu avant CHAQUE écriture : le compte peut changer entre deux
+    if (!c.erreur && chezLui() && c.routines.every(function (rt, i) { return c.faites[i]; })) {
       var arretes = blocsQueLeProgrammeArrete(c);
-      for (var i = 0; i < arretes.length; i++) await arreterLeBloc(arretes[i]);
-      await creerLaPhaseDuProgramme(c);
-      if (c.sansCardio) await repondreALaCarte(CARDIO_FACULTATIF, 'non');
+      for (var i = 0; i < arretes.length && chezLui(); i++) await arreterLeBloc(arretes[i]);
+      if (chezLui()) await creerLaPhaseDuProgramme(c);
+      if (chezLui() && c.sansCardio) await repondreALaCarte(CARDIO_FACULTATIF, 'non');
     }
     var ouverte = construit === c;
     if (!ouverte) { if (!vues.saisie.hidden) rendreSaisie(); return; }

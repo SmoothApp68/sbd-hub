@@ -1535,6 +1535,18 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
       }
     });
 
+    test('⚠️ le compte change pendant l’arrêt du premier bloc : ni le second, ni la phase neuve, ni la réponse du vélo ne partent chez l’autre', async () => {
+      const b = famille({ blocs: [bloc('x', 'A', '2026-10-20'), bloc('z', 'B', '2026-10-27')] });
+      const arreter = b.ctx.arreterLeBloc;
+      b.ctx.arreterLeBloc = async (x) => { await arreter(x); b.ctx.sessionActive = { user: { id: 'u2' } }; };
+      await b.appel('ouvrirApercuProgramme()');
+      b.ctx.construit.sansCardio = true;
+      await b.vue().surCreer();
+      expect(b.journal.arrets).toEqual(['x']);
+      expect(b.journal.blocs).toEqual([]);
+      expect(b.journal.reponses).toBeUndefined();
+    });
+
     test('un bloc déjà fini se referme sans phrase ; une panne pendant les routines n’arrête rien ; un programme pour un sport non plus', async () => {
       const fini = famille({ blocs: [bloc('x', 'A', '2026-08-01')] });
       await fini.appel('ouvrirApercuProgramme()');

@@ -56,6 +56,11 @@ describe('une scène par mouvement, sur son matériel', () => {
     const barre = (mouvement) => Modele.placeDuGeste({ mouvement }).barre;
     expect(['developpe_epaules', 'push_press', 'jete', 'thruster'].map(barre)).toEqual(['epaules', 'epaules', 'epaules', 'epaules']); expect(barre('arrache')).toBe('tete');
   });
+  test('un disque aux pompes ou au crunch se pose là où est le corps ; sur une machine, sur le tapis', () => {
+    const w = filmDe({ avant: [['gainage_disque', 5, 12]], depuis: [['gainage_disque', 10, 12]] }), m = w.mouvements[0];
+    const place = (equipement, corps) => Film.faitsDuWinterArc(Object.assign({}, w, { mouvements: [Object.assign({}, m, { equipement, place: { barre: 'sol', corps } })] })).mouvements[0].place;
+    expect([place('disque', 'mains'), place('disque', 'buste'), place('disque', 'dips'), place('machine', 'mains')]).toEqual(['mains', 'buste', 'tapis', 'tapis']);
+  });
   test('chaque place du catalogue a son dessin dans le film', () => {
     const scene = require('fs').readFileSync(require('path').join(__dirname, '../../v2/annee/hiver.js'), 'utf8'), places = scene.match(/var PLACES = \{(.*)\};/)[1];
     ['sol', 'tete', 'epaules', 'banc', 'debout', 'traction', 'dips', 'tapis', 'buste', 'mains'].forEach((x) => expect(places).toMatch(new RegExp('\\b' + x + ': \\{')));

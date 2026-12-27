@@ -185,7 +185,7 @@
   // LE FILM DU WINTER ARC (/annee/hiver.js) : `w` = `faits.filmDeWinterArc`. Le matériel de chaque mouvement se lit dans le catalogue (`Modele.placeDuGeste`),
   // jamais sur un exercice nommé. Les disques et la pile se composent dans le film (`depart.js`).
   // un disque tenu, un matériel sans dessin, une pile trop haute pour se lire : ses kilos, en disques
-  function enDisques(m, d, a) { return { genre: 'corps', place: m.equipement === 'disque' && m.place && m.place.corps === 'buste' ? 'buste' : 'tapis', lest: true, de: d, a: a, barre: 0, disques: m.disques }; }
+  function enDisques(m, d, a) { return { genre: 'corps', place: m.equipement === 'disque' && m.place && ['buste', 'mains'].indexOf(m.place.corps) >= 0 ? m.place.corps : 'tapis', lest: true, de: d, a: a, barre: 0, disques: m.disques }; }
   function matiereDuWinterArc(m) {
     var s = m.salle || {}, kind = s.kind, a = m.arrivee.charge, d = m.depart ? m.depart.charge : a, place = m.place || {};
     if (a === null || kind === 'lest') return Object.assign({ genre: 'corps', place: place.corps }, a === null ? {} : { lest: true, de: d, a: a, barre: 0, disques: m.disques });

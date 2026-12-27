@@ -6451,7 +6451,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(700);
   ok('[D5] la déviation est annoncée, donc la question est posée',
-    /s’écarte/.test(await texte('#feuille-contenu')),
+    /Tu as fait autrement que/.test(await texte('#feuille-contenu')),
     (await texte('#feuille-contenu')).replace(/\s+/g, ' ').slice(0, 80));
   await page.evaluate(() => {
     const b = Array.from(document.querySelectorAll('#feuille-contenu .choix-routine button'))
@@ -14457,7 +14457,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const finM = sp(await texte('#feuille-contenu'));
     ok('[M52] DISCRIMINANT — la fin de séance s’ouvre', /Terminer/.test(finM), finM.slice(0, 120));
     ok('[M52] DISCRIMINANT — après « Plus tard » et un frère de « Machine prise », la fin de séance ne dit aucun écart avec la routine',
-      !/s’écarte|ajouté|retiré|ordre des exercices/.test(finM), finM.slice(0, 200));
+      !/fait autrement|ajouté|retiré|ordre des exercices/.test(finM), finM.slice(0, 200));
     await fermerFeuille();
     await abandonner();
 

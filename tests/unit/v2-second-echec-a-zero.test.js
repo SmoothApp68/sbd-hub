@@ -56,6 +56,12 @@ describe('Une série à 0 rep après un échec propose plus léger', () => {
   test('5 sur 5, puis 3 sur 5, puis 0 : deux échecs de suite', () => {
     expect(cas(plan([[100, 5], [100, 3], [100, 0]]))).toEqual(['Z1']);
   });
+  test('1 rep à une charge plus lourde n’est pas une réussite : 105 × 1, puis 0 à 100', () => {
+    const r = plan([[105, 1], [100, 0]]);
+    expect(cas(r)).toEqual(['Z1']);
+    expect(r.x.rate.charge.kg).toBeLessThan(100);
+    expect(r.erreurs).toEqual([]);
+  });
   test('ce qui n’est pas un échec : une série arrêtée avec de la réserve, une série plus légère qui a tenu', () => {
     expect(cas(plan([[100, 3, { ressenti: 'reste_2' }], [100, 0]]))).toEqual(['Z2']);
     const r = plan([[95, 5], [100, 0]]);

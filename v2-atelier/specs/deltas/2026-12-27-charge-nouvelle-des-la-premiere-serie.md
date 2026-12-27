@@ -16,6 +16,7 @@ Exemple : 3 séries de 9 à 12 reps à 80 kg.
 - **Débutant, 65 ans et plus, Forme** : le retour se fait toujours à la première série sous la zone, même en « Me pousser ».
 - **0 rep à la charge nouvelle** : la charge d'avant, à ses reps, jamais un cran encore plus bas.
 - **Si la personne reste à la charge d'avant** : dans la zone, la phrase d'un jour plus léger ; sous la zone, le raté se juge à cette charge-là.
+- **Ce qui allège part de la charge d'avant** (semaine légère, jour plus léger, « Alléger ») : `ligneDAvant`, jamais la charge nouvelle ni ses reps d'essai.
 - **À fond au bas de la zone** : la suite ne vise jamais moins que le bas, puisque c'est là que l'on reviendrait.
 - **Un essai déjà tenu** (fait avant ce changement, ou posé par la personne) se refait à toutes les séries, aux reps tenues.
 - **Force, essai raté** (delta 2026-12-27-essai-rate-en-force) : inchangé, on reste à 5 reps ; quand l'essai revient, il est sur toutes les séries.
@@ -28,6 +29,8 @@ Un gros cran (haltères 28 → 32 kg, isolation), un saut au-delà du plafond, u
 
 `fondement.monte = { de, niveau, cause, ratees, aFond }`, posé par `Moteur.consignePour` ; la charge nouvelle n'est écrite qu'une fois, sur la ligne. `cause` : `haut`, `tenue` (un essai passé), `encore` (la première série a tenu, pas les suivantes), `retest`, `un_cran`.
 Le seuil du retour est écrit dans la consigne (`seuilDuRetour`) : la phrase du « Pourquoi » et la réaction en séance lisent le même. I327 (`Plan.verifierChargeNouvelle`).
+
+La série de mesure (semaine de test, « Je tente mon max ») se pré-remplit avec les reps que la phrase demande (`preremplir`, plan.js).
 
 ## Pourquoi
 

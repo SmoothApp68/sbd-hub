@@ -9450,7 +9450,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       nb(ph1) === nb(['125 kg × 8, 3 de plus que prévu : ton test à 140 kg arrive dès la série 2, avec de la marge.']),
       nb(ph1));
 
-    await saisirSerie(1, 130, 4);
+    await saisirSerie(1, 140, 4);
     await attendre(1200);
     await verifierApres('140 × 4 en série 2');
     const ph2 = await phrasesU();
@@ -11262,8 +11262,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Un exercice ajouté hors routine, à la barre, sans chauffe : la proposition.
     await ajouterExoSeance('Militaire U10');
     const prop1 = await propositionU(3);
-    ok('[U10] DISCRIMINANT — ajouté sans chauffe : le coach PROPOSE la montée (80 kg : 20 × 10 · 40 × 6 · 70 × 1, 20/11/2026)',
-      esp(prop1) === 'Chauffe : 20 kg × 10 · 40 kg × 6 · 70 kg × 1.', esp(prop1));
+    ok('[U10] DISCRIMINANT — ajouté sans chauffe : le coach PROPOSE la montée vers la charge du jour (20 × 10 · 40 × 6 · 70 × 2)',
+      esp(prop1) === 'Chauffe : 20 kg × 10 · 40 kg × 6 · 70 kg × 2.', esp(prop1));
     const deplie265 = await page.evaluate(() => {
       const n = document.querySelector('.proposition-chauffes[data-iexo="3"]');
       const b = n ? n.querySelector('.pc-ajouter') : null;
@@ -12480,7 +12480,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
           const k = c && c.consigne && (c.consigne.ligne || c.consigne.haut), m = c && window.THMoteur.monteeDe(c.consigne);
           return m ? [m.de, m.niveau] : k ? [k.charge, k.vise] : null;
         })(),
-        essai: d ? window.THMoteur.monteeDe(d.entrees.consignes['couche-u14'].consigne) !== null : null,
+        essai: d && d.entrees.consignes['couche-u14'] ? window.THMoteur.monteeDe(d.entrees.consignes['couche-u14'].consigne) !== null : null,
         roles: x ? x.lignes.map((li) => li.role) : null
       };
     });
@@ -12849,7 +12849,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       /chauffes : \(sans phrase\)/.test(etape1) && !/Chauffes? calées?/.test(etape1),
       (mil.split('\n').filter((l) => /chauffes/.test(l))[0] || '') + ' | ' + (etape1.split('\n').filter((l) => /chauffes/.test(l))[0] || ''));
     ok('[RJ] 49-U18 bis — le couché : 92 kg tenu, une rep de plus',
-      /en-tête \(gris\) : « [^«»]*92.kg × 11, 11\. Une rep de plus : 92.kg × 12\. »/.test(cou),
+      /en-tête \(gris\) : « [^«»]*92.kg.×.11, 11\. Une rep de plus : 92.kg.×.12\. »/.test(cou),
       (cou.split('\n').filter((l) => /gris/.test(l))[0] || ''));
     ok('[RJ] 49-U18 — aucune phrase ne dit « null » (l’en-tête du couché disait « le cran au-dessus × null »)',
       !/null/.test(t1), (t1.split('\n').filter((l) => /null/.test(l))[0] || ''));
@@ -32696,8 +32696,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendreQue(() => lire251(0).then((p) => p.porte && p.porte.tente === true), 15000, 'tenterPT251');
     const tente251 = await lire251(0);
     const domT251 = await domPorte251();
-    ok('[PT251] « Tenter 120 kg quand même » : la ligne de test revient à 120 kg × 3, avec « Annuler »',
-      tente251.roles[2] === 'test' && tente251.charges[2] === 120 && tente251.vises[2] === 3 && !!domT251 && sp251(domT251.texte) === 'Le test à 120 kg revient.' &&
+    ok('[PT251] « Tenter 120 kg quand même » : la ligne de test revient à 120 kg, une rep de plus que la dernière fois (× 4), avec « Annuler »',
+      tente251.roles[2] === 'test' && tente251.charges[2] === 120 && tente251.vises[2] === 4 && !!domT251 && sp251(domT251.texte) === 'Le test à 120 kg revient.' &&
       !!domT251.bouton && sp251(domT251.bouton.texte) === 'Annuler', nb251([tente251, domT251]));
     // ── 3. « Annuler ».
     await page.click('.rate-porte button[data-cle="annuler"]');
@@ -32730,7 +32730,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendreQue(() => lire251(1).then((p) => p.charges.length > 0), 15000, 'temoinPT251');
     const temoin251 = await lire251(1);
     ok('[PT251] TÉMOIN — le 2e exercice à 107,5 × 4 (dans la zone) : sa ligne de test reste à 120 kg, aucune porte',
-      temoin251.porte === null && temoin251.roles[2] === 'test' && temoin251.charges[2] === 110, nb251(temoin251));
+      temoin251.porte === null && temoin251.roles[2] === 'test' && temoin251.charges[2] === 120, nb251(temoin251));
     ok('[PT251] la garde de l’app n’a rien vu (Franc, témoin)', gardeBanc.violations === violationsAvant, nb251(gardeBanc.liste.slice(-2)));
     await abandonner();
     ok('[PT251] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
@@ -32942,7 +32942,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await attendreQue(() => lireD().then((p) => !!p.ref && p.ref.charge === 120), 15000, 'refSaisieRT237');
       const d0 = await lireD();
       ok('[RT237] I184/I187 — DISCRIMINANT — 120 kg tapés : la référence est la SAISIE (le plan disait 102,5), la demande existe malgré le silence, la carte non',
-        d0.ref.source === 'saisie' && d0.ref.plan === 100 && !!d0.demande && d0.demande.length >= 2 && d0.prop === false && d0.demande[d0.demande.length - 1][0] <= 108, nb237(d0));
+        d0.ref.source === 'saisie' && d0.ref.plan === 102.5 && !!d0.demande && d0.demande.length >= 2 && d0.prop === false && d0.demande[d0.demande.length - 1][0] <= 108, nb237(d0));
       await page.click('.ajout-chauffe');
       await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') >= 0), 15000, 'demandeRT237');
       const d1 = await lireD();

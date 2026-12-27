@@ -540,7 +540,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
   function contexte() {
     let n = 0;
     const ctx = {
-      Seance: S, Moteur: M, Equilibres: require('../../v2/js/equilibres.js'), Generateur: { exemptsDesPriorites: () => [] }, Profil: { prioritesDe: () => [] }, Modele, Rendu: { rendreCarteRaccourci: (_n, v) => { ctx.vue = v; } },
+      Seance: S, Moteur: M, Equilibres: require('../../v2/js/equilibres.js'), Generateur: { exemptsDesPriorites: () => [], exercicesDEquilibre: () => [] }, Profil: { prioritesDe: () => [], plus65DuProfil: () => null }, Modele, Rendu: { rendreCarteRaccourci: (_n, v) => { ctx.vue = v; } },
       profil: null, $: () => ({}), fermerVoile: () => {}, catalogueIndexe: () => CATALOGUE,
       routinesHeritees: {}, routinesFigees: {}, reculsHerites: {}, reculsFiges: {}, seance: null, chrono: null, uuid: () => 'id-' + (++n), sessionActive: null,
       sauverSeance: async () => {}, poserSeance: async () => {}, ouvrirLaSeance: () => {},
@@ -555,7 +555,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
     ctx.parSerieDeLaPersonne = () => null; ctx.semaineDeLaCoupe = () => null; ctx.optionsDeLaCoupe = () => ({}); ctx.phraseDeLaSemaineCoupee = () => null;
     vm.createContext(ctx);
     ctx.chauffesPrevuesDeLaRoutine = () => []; ctx.seriesGardeesAuRetour = () => [];
-    ['structureDeLaRoutine', 'structureDuJour', 'montrerCarteRaccourci'].forEach((nom) => vm.runInContext(extraire(APP, nom), ctx));
+    ['structureDeLaRoutine', 'structureDuJour', 'gardesQuandLeTempsManque', 'montrerCarteRaccourci'].forEach((nom) => vm.runInContext(extraire(APP, nom), ctx));
     return ctx;
   }
 
@@ -589,7 +589,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
 
   test('un exercice prioritaire n’est jamais raccourci, même quand il vient de la semaine (188-2)', () => {
     const c = contexte();
-    c.Generateur = { exemptsDesPriorites: (slugs) => slugs.filter((x) => x === 'oiseau') };
+    c.Generateur = Object.assign({}, c.Generateur, { exemptsDesPriorites: (slugs) => slugs.filter((x) => x === 'oiseau') });
     c.routine = ROUTINE;
     vm.runInContext('montrerCarteRaccourci(routine, 45)', c);
     c.vue.surRaccourcir();

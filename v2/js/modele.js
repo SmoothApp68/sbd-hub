@@ -351,7 +351,9 @@
       repsDuCorps: repsDuCorps(4, 15, 30),
       reco: { seances: SEANCES_CONSEILLEES.forme },
       seanceSeule: seanceSeule({ libre: ['tout'], programme: ['tout'] }),
-      programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false, formats: 'forme' },
+      // 26/12/2026 (maquette validée par Aurélien) — `cardio` : ce qu'un programme neuf ajoute en fin de séance, là où il reste la place. Facultatif.
+      programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false, formats: 'forme',
+        cardio: Object.freeze({ minutes: 10 }) },
       blocs: { menu: 'force', premier: 'mix', suivant: 'mix', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: true, protegee: true }, chauffes: { douces: true }, semaineDeForme: true, testParDefaut: 'serie',
       // 17/12/2026 (Aurélien) — pour Forme, le cardio et la mobilité SONT le programme : aucune page « hors objectif » pour eux.

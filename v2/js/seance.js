@@ -2571,8 +2571,8 @@
   // PREMIÈRE, dans l'ordre de la séance, sur une série de travail validée — un champ en plus du catalogue (D+,
   // étages, dans l'ordre de `THModele.champsDeSerie`), sinon la distance d'un `distance_temps` dont la durée est
   // remplie. Une donnée obligatoire bloque déjà la série et n'arrive jamais ici. Rend `{ iExo, iSerie, slug, nom }`
-  // (`nom` : le champ, `CHAMPS_MESURE`), ou `null`. `exercices` : le catalogue.
-  function donneeFacultativeVide(seance, exercices) {
+  // (`nom` : le champ, `CHAMPS_MESURE`), ou `null`. `exercices` : le catalogue. `enMinutes` (26/12/2026) : comme `faits.ceQuiManque`, la distance n'est pas réclamée.
+  function donneeFacultativeVide(seance, exercices, enMinutes) {
     var M = racine.THModele;
     var cat = M.indexerExercices(exercices || []);
     var vide = function (v) { return v === null || v === undefined || v === ''; };
@@ -2584,7 +2584,7 @@
       var noms = M.champsDeSerie(exo);
       var g = M.gabaritDe(exo);
       var candidats = noms.slice(g.champs.length);
-      if (g.mesure === 'distance_temps' && !vide(p.serie.duree_s)) candidats.push('distance_km');
+      if (!enMinutes && g.mesure === 'distance_temps' && !vide(p.serie.duree_s)) candidats.push('distance_km');
       for (var j = 0; j < candidats.length; j++) {
         var c = M.champDeMesure(candidats[j]);
         if (c && !c.sansRelance && vide(p.serie[c.cle])) {

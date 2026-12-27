@@ -193,7 +193,14 @@ describe('volumeParMuscle — 1 en primaire, 0,5 en secondaire', () => {
 
   test('les libellés sont lisibles, pas des slugs', () => {
     const v = Semaine.volumeParMuscle([serie({ exercise_slug: 'dc' })], CATALOGUE);
-    expect(v.map(x => x.libelle)).toContain('Deltoïde antérieur');
+    expect(v.map(x => x.libelle)).toContain('Avant de l’épaule');
+  });
+
+  test('le muscle dans une phrase : l’article, « ton » ou « tes », et l’épaule par sa place', () => {
+    expect(['deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur', 'grand_dorsal', 'mollets', 'abdominaux'].map(Semaine.muscleAvecArticle))
+      .toEqual(['l’avant de l’épaule', 'le côté de l’épaule', 'l’arrière de l’épaule', 'le grand dorsal', 'les mollets', 'les abdominaux']);
+    expect(['deltoide_lateral', 'grand_dorsal', 'mollets'].map(Semaine.tonMuscle)).toEqual(['le côté de l’épaule', 'ton grand dorsal', 'tes mollets']);
+    expect(Object.keys(Semaine.LIBELLES_MUSCLE).filter((m) => /deltoïde/i.test(Semaine.libelleMuscle(m)))).toEqual([]);
   });
 });
 

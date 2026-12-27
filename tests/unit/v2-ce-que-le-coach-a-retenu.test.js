@@ -68,7 +68,7 @@ describe('les lignes : seulement ce qui agit encore, rubrique par rubrique', () 
     expect(R.lignes(entree(Object.assign({}, PLEINE, { carnet: true }))).map((l) => l.quoi.type)).toEqual(['paire', 'ecarte']);
   });
   test('chaque carte que le coach peut arrêter a un nom', () => {
-    const cles = ['tp-horizontal', 'tp-vertical', 'chaine', 'zero:mollets', 'priorites', 'jours', 'temps', 'frequence', 'ordre', 'geste|tapis|fin', 'geste|tapis|fin|curl'];
+    const cles = ['cardio_facultatif', 'tp-horizontal', 'tp-vertical', 'chaine', 'zero:mollets', 'priorites', 'jours', 'temps', 'frequence', 'ordre', 'geste|tapis|fin', 'geste|tapis|fin|curl'];
     expect(R.lignes(entree({ cartesArretees: cles })).length).toBe(cles.length);
   });
 });

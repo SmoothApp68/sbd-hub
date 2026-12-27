@@ -18658,9 +18658,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // la 193-2 (un programme sans phase : les phases du dossier sont retirées) : la carte reste celle des programmes d'avant, jouée en entier.
     // (Au banc séquentiel, les blocs d'autres sections restent sur le serveur : on ne lit que ceux de « Mon programme ».)
     const phasesR60 = base.blocs.filter((b) => /^Mon programme/.test(b.dossier));
-    ok('[R60] I — 193-2 : le dossier du nouveau programme a sa phase (2 phases au total, une par dossier), de 5 semaines, en cours',
+    ok('[R60] I — 193-2 : le dossier du nouveau programme a sa phase, de 5 semaines, en cours ; celle de l’ancien programme est arrêtée (27/12/2026)',
       base.blocs.filter((b) => b.dossier === nouveauDossier).length === 1 && phasesR60.length === 2 &&
-        phasesR60.every((b) => b.statut === 'en_cours' && b.semaines === 5 && b.decharge === true),
+        phasesR60.every((b) => b.statut === (b.dossier === nouveauDossier ? 'en_cours' : 'arrete') && b.semaines === 5 && b.decharge === true),
       JSON.stringify(base.blocs.map((b) => [b.dossier, b.semaines, b.statut])));
     const t0I = Date.now();
     profilBase().programme_construit_le = new Date(t0I - 25 * JOUR).toISOString();
@@ -31868,7 +31868,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[GR] la carte du coach : « Le coach te dit », le fait, puis la proposition chiffrée (le report sur le développé)',
       !!g1.carte && g1.carte.coach && g1.carte.tete === 'Le coach te dit' &&
       spGR(g1.carte.phrases[0]) === 'Tu as retiré Incliné GR (Haltères) 3 fois sur tes 4 dernières séances « Haut GR ».' &&
-      spGR(g1.carte.phrases[1]) === 'Je peux l’enlever et mettre ses 3 séries de pectoraux sur Développé GR (Barre), que tu fais déjà : 6 séries au lieu de 3.',
+      spGR(g1.carte.phrases[1]) === 'Je peux l’enlever et mettre ses 3 séries pour les pectoraux sur Développé GR (Barre), que tu fais déjà : 6 séries au lieu de 3.',
       nbGR(g1.carte && g1.carte.phrases));
     ok('[GR] trois boutons : « D’accord » · « Garder … » · « Pas maintenant », chacun de 44 px',
       !!g1.carte && g1.carte.boutons.map((b) => spGR(b.t)).join('|') === 'D’accord|Garder Incliné GR (Haltères)|Pas maintenant' &&
@@ -32057,7 +32057,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const v1 = await lire1882();
     const cj = v1.cartes.filter((c) => c.cle === 'jours')[0];
     ok('[EQ1882] la carte des jours : le fait (4 jours au programme, 2 le plus souvent), « Refaire mon programme sur 2 jours » et « Garder 4 jours »',
-      !!cj && /Ton programme a 4 jours\./.test(sp1882(cj.texte)) && /La plupart de tes \d+ dernières semaines d’entraînement en ont eu 2(,5)?\./.test(sp1882(cj.texte)) &&
+      !!cj && /Ton programme a 4 jours\./.test(sp1882(cj.texte)) && /Sur tes \d+ dernières semaines d’entraînement, c’était plutôt 2\./.test(sp1882(cj.texte)) &&
         cj.boutons.some((b) => b.prop === 'refaire_jours' && /^Refaire mon programme sur 2 jours$/.test(sp1882(b.t))) &&
         cj.boutons.some((b) => /^Garder 4 jours$/.test(sp1882(b.t))) && cj.boutons.every((b) => b.h >= 44),
       nb1882(v1.cartes.map((c) => [c.cle, sp1882(c.texte).slice(0, 140), c.boutons.map((b) => b.t)])));

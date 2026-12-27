@@ -65,6 +65,7 @@ describe('dans la séance', () => {
       plus65: false, catalogue: { x: { nom: 'X', equipement: 'barre', mesure: 'charge_reps', pas: 2.5, muscles_primaires: ['pectoraux'], muscles_secondaires: [], muscles_stabilisateurs: [] } } };
     const p = T.planDeSeance(e);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
+    enSeance.plan = p; enSeance.entrees = e;
     enSeance.phrase = p.exercices[0].rate ? dit(p.exercices[0].rate.phrase) : null;
     const r = p.exercices[0].rate;   // une proposition (« Prendre 80 kg »), jamais écrite d'office
     return r && r.charge && r.charge.kg ? r.charge.kg : p.exercices[0].lignes.filter((l) => !l.validee)[0].charge;
@@ -83,6 +84,17 @@ describe('dans la séance', () => {
   test('à fond au bas de la zone, en « Normal » : la suite ne vise jamais moins que le bas, là où l’on reviendrait', () => {
     enSeance([[82.5, 9, 'reste_0']], 'normal');
     expect(enSeance.phrase).toBe('Pile sur la cible, sans marge. Même charge : vise 9 reps, garde 1 rep sous le pied.');
+  });
+  test('I327 voit une charge nouvelle mal posée', () => {
+    enSeance([], 'normal');
+    const { plan, entrees } = enSeance, k = plan.exercices[0].consigne, vu = (change) => {
+      const p = Object.assign({}, plan, { exercices: [Object.assign({}, plan.exercices[0], { consigne: Object.assign({}, k, change) })] });
+      return T.verifierPlan(p, entrees).erreurs.filter((x) => /^I327/.test(x)).length;
+    };
+    expect(vu({})).toBe(0);
+    expect(vu({ haut: { charge: 85, vise: 9, k: 1 } })).toBe(1);
+    expect(vu({ ligne: { charge: 82.5, vise: 7 } })).toBe(1);
+    expect(vu({ fondement: Object.assign({}, k.fondement, { monte: Object.assign({}, k.fondement.monte, { ratees: 2 }) }) })).toBe(1);
   });
   test('0 rep à la charge nouvelle : la charge d’avant, jamais un cran encore plus bas', () => {
     ['prudent', 'normal', 'franc'].forEach((r) => expect([r, enSeance([[82.5, 0]], r)]).toEqual([r, 80]));

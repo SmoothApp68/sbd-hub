@@ -8443,6 +8443,7 @@
     verifierMontee(plan, entrees, erreurs);
     verifierCapacite(plan, entrees, erreurs);
     verifierPlancherDeBarre(plan, entrees, erreurs);
+    verifierChargeNouvelle(plan, entrees, erreurs);
     verifierBord(plan, erreurs);
     verifierChargeQuiRedescend(plan, erreurs);
     verifierZeroRep(plan, entrees, erreurs);
@@ -9097,6 +9098,18 @@
   // plan et celle recalculée depuis les entrées) ne sont jamais sous `Moteur.plancherDeBarre` (`null` admis : ligne de test d'une protégée, après un zéro rep,
   // règle hors jeu). (La clause « Au max » est retirée avec l'objet, 20/11/2026.) Exemptée et nommée : la semaine de mesure (`x.semaineDeTest`, ses essais et
   // sa série au max, §9.32).
+  // I327 (27/12/2026, specs/deltas/2026-12-27-charge-nouvelle-des-la-premiere-serie.md) — LA CHARGE NOUVELLE : sur toutes les séries (jamais avec une ligne haute), plus lourde que celle où l'on revient, jamais sous
+  // le bas de la zone ; le retour attend une seconde série ratée seulement en « Me pousser », et jamais pour une population protégée.
+  function verifierChargeNouvelle(plan, entrees, erreurs) {
+    ((plan && plan.exercices) || []).forEach(function (x, i) {
+      var k = x && x.consigne, m = k ? Moteur().monteeDe(k) : null;
+      if (m === null || k.allegee || k.repli || k.alleger) return;
+      var nom = 'I327 — exercice ' + i + ' (' + x.slug + ') : ', z = Moteur().zoneParCle(k.zone);
+      if (k.haut) erreurs.push(nom + 'une charge nouvelle sur toutes les séries, et une ligne haute');
+      if (z && nombre(k.ligne.vise) < z.bas) erreurs.push(nom + 'une charge nouvelle visée à ' + k.ligne.vise + ' reps, sous le bas de la zone (' + z.bas + ')');
+      if (m.ratees !== 1 && (plan.reglage !== 'franc' || (entrees && protegeeDeEntrees(entrees)))) erreurs.push(nom + 'le retour attend ' + m.ratees + ' séries ratées, une suffit ici');
+    });
+  }
   function verifierPlancherDeBarre(plan, entrees, erreurs) {
     var M = Moteur();
     ((plan && plan.exercices) || []).forEach(function (x, i) {

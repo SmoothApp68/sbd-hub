@@ -116,8 +116,8 @@ describe('les séances d’après', () => {
   });
   test('⚠️ un échauffement à vide noté en séries de travail ne devient pas la charge : le pratiquant avancé garde la sienne', () => {
     const avance = { debutant: false, anciennete: '3_a_5_ans' };
-    [[[0, 15, null], [0, 15, null], [100, 8, '2']], [[0, 15, null], [0, 12, null], [60, 10, null], [100, 8, '2']], [[100, 8, '2'], [50, 10, null], [0, 15, null], [0, 15, null]]].forEach((s) => {
-      const r = apres(PRESSE, [[[100, 8, '2'], [100, 8, '2']], s, s], avance);
+    [[[0, 15, null], [0, 15, null], [100, 7, '2']], [[0, 15, null], [0, 12, null], [60, 10, null], [100, 7, '2']], [[100, 7, '2'], [50, 10, null], [0, 15, null], [0, 15, null]]].forEach((s) => {
+      const r = apres(PRESSE, [[[100, 7, '2'], [100, 7, '2']], s, s], avance);
       expect([r.d.consigne.palier, r.d.consigne.ligne.charge, r.gris[0]]).toEqual([100, 100, 100]);
       expect(sain(JSON.stringify([r.x.entete, r.x.donc]))).not.toMatch(/Sans disque/);
       expect(r.erreurs).toEqual([]);

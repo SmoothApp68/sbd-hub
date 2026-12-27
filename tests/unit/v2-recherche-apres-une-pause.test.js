@@ -44,14 +44,14 @@ test('⚠️ DISCRIMINANT — une consigne qui n’a que sa ligne haute : le « 
   const s = (i, liste) => { const d = new Date(DEPART + i * 7 * 86400000).toISOString();
     return { seance: { id: 'H' + i, debut: d, routine_id: 'R', gestes: [] }, series: liste.map(([kg, reps, r], k) => ({ id: i + 'h' + k, session_id: 'H' + i, exercise_slug: 'x', rang: k + 1, type_serie: 'travail',
       charge_kg: kg, reps, ressenti: r || null, validee_a: d })) }; };
-  const c = M.consigneDExercice([s(0, [[110, 8], [110, 8], [110, 7, 'reste_0']]), s(1, [[110, 8], [112.5, 7, 'reste_0'], [115, 5, 'reste_0']])], {}, new Date(DEPART + 14 * 86400000).toISOString(),
-    { slug: 'x', mesure: 'charge_reps', equipement: 'machine', reglage: 'normal', intention: 'progresser', edition: false, objectif: 'muscle', debutant: false, anciennete: '1_3_ans', seancesSousConsigne: ['H0', 'H1'],
-      zonePlan: 'mix', zonesDeRoutine: { R: 'mix' }, zonesRecues: { H0: ['mix'], H1: ['mix'] } }).consigne;
+  // 27/12/2026 : la ligne haute ne reste que pour un gros cran (haltères, 20 → 24 kg).
+  const c = M.consigneDExercice([s(0, [[20, 12], [20, 12], [20, 12]]), s(1, [[20, 12], [24, 10], [24, 10]])], {}, new Date(DEPART + 14 * 86400000).toISOString(),
+    { slug: 'x', mesure: 'charge_reps', equipement: 'haltere', reglage: 'normal', intention: 'progresser', edition: false }).consigne;
   expect(c.ligne).toBe(null);
-  expect(c.haut).toMatchObject({ charge: 112.5, vise: 7 });
+  expect(c.haut).toMatchObject({ charge: 24, vise: 10 });
   const dit = M.pourquoiConsigne(c, 'normal', new Date(DEPART + 14 * 86400000).toISOString());
   const net = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
-  expect(net(dit.etat)).toMatch(/112,5 kg est maintenant ta charge de travail : ta première série passe de 110 kg à 112,5 kg/);
+  expect(net(dit.etat)).toMatch(/24 kg est maintenant ta charge de travail : ta première série passe de 20 kg à 24 kg/);
   // la même consigne, dans un état dont la phrase dit la charge demandée : c'est la ligne haute qu'elle lit
-  expect(net(M.pourquoiConsigne(Object.assign({}, c, { etat: 'progression' }), 'normal', new Date(DEPART + 14 * 86400000).toISOString()).etat)).toMatch(/112,5 kg × 7/);
+  expect(net(M.pourquoiConsigne(Object.assign({}, c, { etat: 'progression' }), 'normal', new Date(DEPART + 14 * 86400000).toISOString()).etat)).toMatch(/24 kg × 10/);
 });

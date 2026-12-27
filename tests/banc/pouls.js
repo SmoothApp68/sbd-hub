@@ -197,15 +197,15 @@ async function reposDirect(ctx, base) {
       const l = page.locator('#vue-seance .bloc-seance').nth(bloc).locator('.ligne-serie').nth(k), c = l.locator('input');
       await c.nth(0).fill(String(kg)); await c.nth((await c.count()) - 1).fill('8'); await l.locator('.ok-serie').click();
     };
-    await valider(0, 0, 80);
+    await valider(0, 0, 80);   // 80 × 8 partout les fois d'avant : la charge nouvelle, 82,5 × 6, est prévue à toutes les séries (27/12/2026)
     verifier(await attendre(page, '#repos', 'Passer'), 'app Android : la barre de repos s’affiche après la série', errs.join(' | '));
     const n = await page.evaluate(() => window.__notifs);
-    verifier(n.length === 1 && n[0].tag === 'repos' && /^Ensuite : développé couché, série 2 sur \d, 80\s*kg\s*×\s*8$/.test(n[0].body), 'app Android : le repos est confié à l’écran verrouillé, avec la série suivante et sa charge', JSON.stringify(n));
+    verifier(n.length === 1 && n[0].tag === 'repos' && /^Ensuite : développé couché, série 2 sur \d, 82,5\s*kg\s*×\s*6$/.test(n[0].body), 'app Android : le repos est confié à l’écran verrouillé, avec la série suivante et sa charge', JSON.stringify(n));
     // L'écran s'éteint : la série à faire part, une fois ; au retour elle se retire.
     const cacher = (v) => page.evaluate((x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); return new Promise((f) => setTimeout(f, 200)); }, v);
     await cacher('hidden'); await cacher('hidden');
     const s = await page.evaluate(() => window.__notifs.filter((x) => x.tag === 'serie'));
-    verifier(s.length === 1 && /^Développé couché · série 2 sur \d$/i.test(s[0].t) && /^80\s*kg\s*×\s*8$/.test(s[0].body), 'écran verrouillé : la série à faire et sa charge', JSON.stringify(s));
+    verifier(s.length === 1 && /^Développé couché · série 2 sur \d$/i.test(s[0].t) && /^82,5\s*kg\s*×\s*6$/.test(s[0].body), 'écran verrouillé : la série à faire et sa charge', JSON.stringify(s));
     await cacher('visible');
     verifier(await page.evaluate(() => window.__retirees.indexOf('serie') >= 0), 'au retour dans l’app, la carte se retire');
     await battre(Array.from({ length: 30 }, (_, i) => 139 - i));

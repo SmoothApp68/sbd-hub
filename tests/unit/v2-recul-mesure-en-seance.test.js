@@ -41,9 +41,9 @@ describe('les reculs suivent la mesure d\'un recul déjà fait', () => {
     expect(r.x.lignes.filter((l) => l.type === 'recul' && !l.validee).map((l) => l.prerempli.charge_kg)).toEqual([120, 120]);   // ce que la ligne affiche en gris
     expect(r.x.reculs.mesure).toMatchObject({ charge: 130, reps: 4, marge: 0 });
     expect(r.x.reculs.mesure.borne).toBe(true);
-    expect(sp(r.x.reculs.phrase)).toBe('Recul : 120 kg, d’après ton dernier recul.');
-    expect(sp(r.x.reculs.pourquoi)).toContain('Ton dernier recul, 130 kg × 4 sans marge, dit que ta capacité du moment est d’environ 146 kg.');
-    expect(sp(r.x.reculs.pourquoi)).toContain('Je ne baisse pas de plus de 7,5 % d’un recul à l’autre : 120 kg.');
+    expect(sp(r.x.reculs.phrase)).toBe('Série plus légère : 120 kg, d’après la précédente.');
+    expect(sp(r.x.reculs.pourquoi)).toContain('Ta dernière série plus légère, 130 kg × 4 sans marge, dit que ta capacité du moment est d’environ 146 kg.');
+    expect(sp(r.x.reculs.pourquoi)).toContain('Je ne baisse pas de plus de 7,5 % d’une série à l’autre : 120 kg.');
     expect(r.x.lignes.filter((l) => l.type === 'recul' && l.validee).map((l) => l.recul.charge)).toEqual([127.5, 127.5]);   // une ligne faite garde la charge de base (grosse non notée = 1 en réserve supposé, #939)
     propre(r);
   });

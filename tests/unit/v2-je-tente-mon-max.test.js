@@ -237,6 +237,12 @@ describe('« Je tente mon max »', () => {
     expect(t.montee.every((m) => m.charge < t.serie.charge)).toBe(true);   // la montée mène à la série, jamais au-dessus
   });
 
+  test('la case de la série de mesure dit les reps que la phrase demande, jamais celles du jour (3) : cocher sans taper les écrit', () => {
+    const se = viser(depart(SDT), null), x = lire(se), j = se.exercices[0].series.findIndex(Modele.estSerieDeMesure);
+    expect(x.semaineDeTest.serie.vise).not.toBe(3);
+    expect([se.exercices[0].series[j].charge_kg, x.lignes[j].prerempli.reps]).toEqual([x.semaineDeTest.serie.charge, x.semaineDeTest.serie.vise]);
+  });
+
   test('le geste survit à une relecture, sa charge comprise', () => {
     const se = viser(depart(SDT), 172.5);
     expect(S.tentativeDeMax({ gestes: JSON.parse(JSON.stringify(se.gestes)) }, SDT)).toEqual({ kg: 172.5, arretee: false });

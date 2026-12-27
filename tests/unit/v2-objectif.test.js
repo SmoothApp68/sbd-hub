@@ -63,7 +63,7 @@ describe('§9.22 — la zone PROPOSÉE du premier bloc suit l’objectif', () =>
       };
       vm.createContext(ctx);
       vm.runInContext(extraire('semainesDuPremierBloc'), ctx);
-      vm.runInContext(extraire('ouvrirProgramme'), ctx);
+      vm.runInContext(extraire('blocDApres') + extraire('ouvrirProgramme'), ctx);
       return { ctx, ouvrir: (dossier, depuis) => { vm.runInContext('ouvrirProgramme(d, depuis)', Object.assign(ctx, { d: dossier, depuis: depuis || null })); return ctx.programmeEnCours; } };
     }
 

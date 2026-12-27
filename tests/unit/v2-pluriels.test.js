@@ -73,25 +73,26 @@ describe('les phrases corrigées, à n = 1 et n = 2', () => {
     expect(dit(2)).toContain('D\'après tes 2 dernières séances, ce serait');
   });
 
-  test('moteur — le test qui tient : « a fait 1 rep, le bas de ta zone » / « 3 reps »', () => {
-    const { c, r } = consigneDe('N3');
-    const dit = (n) => {
-      const k = JSON.parse(JSON.stringify(r));
-      k.fondement.test.reps = n;
-      return esp(Moteur.pourquoiConsigne(k, c.reglage).etat);
-    };
-    expect(dit(1)).toMatch(/^Ton test à 130 kg a fait 1 rep, /);
-    expect(dit(3)).toMatch(/^Ton test à 130 kg a fait 3 reps, /);
-  });
-
-  test('moteur — « Ton test à 130 kg a fait 1 rep » / « 3 reps »', () => {
-    const { c, r } = consigneDe('N7');
-    const dit = (n) => {
-      const k = JSON.parse(JSON.stringify(r));
-      k.fondement.test.reps = n;
-      return esp(Moteur.pourquoiConsigne(k, c.reglage).etat);
-    };
-    expect(dit(1)).toMatch(/a fait 1 rep\b(?!s)/);
-    expect(dit(3)).toMatch(/a fait 3 reps\b/);
+  // 27/12/2026 : la série d'essai ne reste que pour un gros cran (haltères, 20 → 24 kg).
+  const essaiAux24 = (reps) => {
+    const jour = (i) => new Date(Date.UTC(2026, 9, 1 + 7 * i, 18)).toISOString();
+    const g = (i, faites) => ({ seance: { id: 'H' + i, debut: jour(i) }, series: faites.map(([kg, r], k) => ({ id: i + '-' + k, rang: k + 1, charge_kg: kg, reps: r, rpe: null, ressenti: null,
+      type_serie: 'travail', exercise_slug: 'x' })) });
+    const plein = [[20, 12], [20, 12], [20, 12]];
+    return Moteur.consigneDExercice([g(0, plein), g(1, plein), g(2, [[20, 12], [20, 12], [24, reps]])], {}, jour(3),
+      { slug: 'x', mesure: 'charge_reps', equipement: 'haltere', reglage: 'normal', intention: 'progresser', edition: false }).consigne;
+  };
+  test('moteur — le test qui tient, le test qui ne tient pas : « a fait 1 rep » / « 3 reps »', () => {
+    [[8, 'garde'], [3, 'etirement']].forEach(([faites, etat]) => {
+      const r = essaiAux24(faites);
+      expect(r.etat).toBe(etat);
+      const dit = (n) => {
+        const k = JSON.parse(JSON.stringify(r));
+        k.fondement.test.reps = n;
+        return esp(Moteur.pourquoiConsigne(k, 'normal').etat);
+      };
+      expect(dit(1)).toMatch(/^Ton test à 24 kg a fait 1 rep\b(?!s)/);
+      expect(dit(3)).toMatch(/^Ton test à 24 kg a fait 3 reps\b/);
+    });
   });
 });

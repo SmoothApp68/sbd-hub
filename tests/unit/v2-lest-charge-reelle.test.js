@@ -48,13 +48,13 @@ describe('« Les reps d’abord » (C6) avec un lest', () => {
     const lestSeul = consigne(quatre(10, [8, 8, 8]), { corps: 0 }).consigne;
     expect(lestSeul.fondement.cranGros).toMatchObject({ intenable: true, pct: 25 });
     const k = consigne(quatre(10, [8, 8, 8]), { corps: 80 }).consigne;
-    expect(k.etat).toBe('test_propose');
-    expect(k.haut).toMatchObject({ charge: 12.5, vise: 6, k: 1 });
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
+    expect(k.ligne).toMatchObject({ charge: 12.5, vise: 6 });
     expect(k.fondement).not.toHaveProperty('cranGros');
   });
   test('sans pesée récente : aucun pourcentage, donc aucun gros cran', () => {
     const r = consigne(quatre(10, [8, 8, 8]), { corps: null });
-    expect(r.consigne.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(r.consigne)).not.toBeNull();
     expect(r.consigne.fondement).not.toHaveProperty('cranGros');
     expect(esp(r.libelles.gris) + pourquoi(r.consigne)).not.toMatch(/%/);
   });
@@ -86,7 +86,7 @@ describe('le plafond d’un saut de plusieurs crans (+10 %) avec un lest', () =>
   });
   test('sans corps connu, le plafond reste sur le lest seul (le plus prudent) : un cran', () => {
     const k = consigne(h(), { corps: null }).consigne;
-    expect(k.haut.charge).toBe(12.5);
+    expect(M.ligneQuiEssaie(k).charge).toBe(12.5);
     expect(k.fondement).not.toHaveProperty('crans');
     expect(k.fondement).not.toHaveProperty('corps');
   });

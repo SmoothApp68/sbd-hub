@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "sans-marche-d-avant",
+    "fichier": "v2/js/modele.js",
+    "ancien": "return haut !== null && haut < x.echelle_rang;",
+    "nouveau": "return haut === null || haut < x.echelle_rang;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-bravo.test.js"
+    ]
+  },
+  {
+    "nom": "une-negative",
+    "fichier": "v2/js/modele.js",
+    "ancien": "if (E === null || x.charge !== 'aucune' || estUneNegative(slug) || (x.nature !== 'habilete' && slug !== E)) return false;",
+    "nouveau": "if (E === null || x.charge !== 'aucune' || (x.nature !== 'habilete' && slug !== E)) return false;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-bravo.test.js"
+    ]
+  },
+  {
+    "nom": "carte-felicite-des-semaines",
+    "fichier": "v2/js/objectif.js",
+    "ancien": "&& joursEntre(a.serie.validee_a, e.maintenant) === 0; }",
+    "nouveau": "; }",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-bravo.test.js"
+    ]
+  },
+  {
+    "nom": "deja-atteint-avant",
+    "fichier": "v2/js/faits.js",
+    "ancien": "if (!a || !a.serie.validee_a || Objectif.atteinte(",
+    "nouveau": "if (!a || !a.serie.validee_a || false && Objectif.atteinte(",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-bravo.test.js"
+    ]
+  },
+  {
+    "nom": "premiere-fois-malgre-l-objectif",
+    "fichier": "v2/js/faits.js",
+    "ancien": "if (trouve) return trouve;\n      seance.exercices",
+    "nouveau": "trouve = null;\n      seance.exercices",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-bravo.test.js"
+    ]
+  },
+  {
+    "nom": "une-prise-changee",
+    "fichier": "v2/js/modele.js",
+    "ancien": "if (E === null || x.charge !== 'aucune' || estUneNegative(slug) || (x.nature !== 'habilete' && slug !== E)) return false;",
+    "nouveau": "if (E === null || x.charge !== 'aucune' || estUneNegative(slug)) return false;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-bravo.test.js"
+    ]
+  }
+]

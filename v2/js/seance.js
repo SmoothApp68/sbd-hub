@@ -358,6 +358,8 @@
               note: commune === null ? texteOuNul(ligne.note) : null,
               validee_a: ligne.validee_a || null,
               repos_s: ligne.repos_s === undefined ? null : ligne.repos_s,
+              // 132 — le nom de l'élastique : « Modifier » ne le perd pas (27/12/2026).
+              elastique: ligne.elastique === undefined ? null : ligne.elastique,
               // 185 (v2_116) — « Non, ne compte pas » relu de la base : rouvrir une séance ne le perd pas.
               hors_calcul: ligne.hors_calcul === true,
               // 21/11/2026 (I253) — la marque de la série de mesure relue de la base : « Modifier » ne la perd pas. (`refaire` passe par `vider` :
@@ -390,6 +392,8 @@
       routine_id: session.routine_id || null,
       salle: session.salle || null,
       note: session.note || null,
+      // Toute colonne écrite par `ligneSession` se recopie ici : une correction renvoie la ligne entière, une absente l'effacerait en base.
+      legende: session.legende || null,
       statut: session.statut || TERMINEE,
       gestes: gestesPropres(session.gestes),
       prevu: Array.isArray(session.prevu) ? session.prevu : null,
@@ -1500,7 +1504,7 @@
   // Un vrai « Remplacer » d'un exercice de la routine n'y est pas : la question de fin le propose. Les gestes se lisent dans l'ordre où ils ont été notés.
   // (La fiche de la routine suit les mêmes gestes dans l'autre sens, `routineEtSeance` : elle montre toute suite, du jour ou non.)
   // 24/12/2026 (relecture, NEC-1) — UN RETOUR FERME LA SUITE. La machine se libère, la personne reprend son exercice (« Machine prise » ou « Remplacer », de B vers A) : la
-  // table écrivait « A tient la place de A », et A, trouvé dans la séance, n'était plus comparé à rien : la fin disait « A, retiré », et « Reporter sur la routine »
+  // table écrivait « A tient la place de A », et A, trouvé dans la séance, n'était plus comparé à rien : la fin disait « A, retiré », et « Modifier ma routine »
   // l'effaçait. Chaque suite de gestes garde donc son point de départ (`racines`) : revenir à lui, par un geste ou par l'autre, rend l'exercice à lui-même
   // (`places[A] === A` : il tient sa propre place, sa ligne garde son repos et sa note). Un geste qui REPART d'un exercice revenu repart de zéro.
   function placesTenuesPourLeJour(seance) {
@@ -4371,6 +4375,42 @@
     return plat.slice(rang + 1).filter(aFaire)[0] || plat.filter(aFaire)[0] || null;
   }
 
+  // 27/12/2026 — « UN EXERCICE À LA FOIS » : lequel est ouvert. Un superset se fait d'un bloc : ses exercices comptent ensemble.
+  function exercicesEnsemble(seance, i) {
+    var exos = (seance && seance.exercices) || [], g = exos[i] && exos[i].groupe_superset;
+    if (g === null || g === undefined) return exos[i] ? [i] : [];
+    return exos.map(function (e, k) { return e.groupe_superset === g ? k : -1; }).filter(function (k) { return k >= 0; });
+  }
+  // Toutes ses séries sont cochées (une chauffe laissée de côté ne retient personne) ; un exercice sans série n'est pas fini.
+  function toutEstFaitIci(seance, i) {
+    var series = [].concat.apply([], exercicesEnsemble(seance, i).map(function (k) { return seance.exercices[k].series || []; }))
+      .filter(function (s) { return typeDe(s) !== 'echauffement'; });
+    return series.length > 0 && series.every(partEnBase);
+  }
+  // `avant` : ce que cette fonction a rendu la fois d'avant, `{ iExo, slug, fini, avance }` (`avance` : il vient de s'ouvrir tout seul), ou `null` (l'app choisit : la série qui attend). L'exercice ouvert le reste
+  // jusqu'à ce qu'il se FINISSE sous les yeux de la personne (`attend(iExo)` : une question à son sujet attend sa réponse) ; le suivant pas fini s'ouvre alors.
+  // Un exercice déjà fini, ouvert pour le relire, ne se referme pas. `null` : tout est coché, tout est replié. Pure : rien du coach ne se décide ici.
+  function exerciceOuvert(seance, avant, ordre, attend) {
+    var exos = (seance && seance.exercices) || [], i = -1;
+    var ouvrir = function (k) { return { iExo: k, slug: exos[k].exercise_slug, fini: toutEstFaitIci(seance, k) }; };
+    if (avant) {
+      if (exos[avant.iExo] && exos[avant.iExo].exercise_slug === avant.slug) i = avant.iExo;
+      else {
+        i = exos.map(function (e) { return e.exercise_slug; }).indexOf(avant.slug);   // déplacé
+        if (i < 0 && exos[avant.iExo]) i = avant.iExo;   // remplacé ou retiré : sa place
+      }
+    }
+    if (i >= 0) {
+      if (avant.fini || !toutEstFaitIci(seance, i)) return ouvrir(i);
+      if (exercicesEnsemble(seance, i).some(function (k) { return attend && attend(k); })) return Object.assign(ouvrir(i), { fini: false });
+      var rangs = exos.map(function (e, k) { return k; }), dernier = exercicesEnsemble(seance, i).pop();
+      var suivant = rangs.slice(dernier + 1).concat(rangs.slice(0, dernier)).filter(function (k) { return !toutEstFaitIci(seance, k); })[0];
+      return suivant === undefined ? null : Object.assign(ouvrir(suivant), { avance: true });
+    }
+    var p = prochaineSerie(seance, ordre);
+    return p ? ouvrir(p.iExo) : null;
+  }
+
   function reposAReprendre(seance, cibleDe, maintenant) {
     if (!seance || seance.statut !== EN_COURS || typeof cibleDe !== 'function') return null;
     var derniere = derniereValidee(seance);
@@ -4451,7 +4491,7 @@
     secondesRestantes: secondesRestantes,
     reposAReprendre: reposAReprendre,
     derniereValidee: derniereValidee,
-    serieOuReprendre: serieOuReprendre, prochaineSerie: prochaineSerie, videDeSaisie: videDeSaisie,
+    serieOuReprendre: serieOuReprendre, prochaineSerie: prochaineSerie, exerciceOuvert: exerciceOuvert, toutEstFaitIci: toutEstFaitIci, exercicesEnsemble: exercicesEnsemble, videDeSaisie: videDeSaisie,
     EN_COURS: EN_COURS, TERMINEE: TERMINEE, get REPOS_MAX() { return bornesDeRepos().mesureMax; },
     get REPOS_CIBLE_MIN() { return bornesDeRepos().cibleMin; }, get REPOS_CIBLE_MAX() { return bornesDeRepos().cibleMax; },
     SALLE_MAX: SALLE_MAX,

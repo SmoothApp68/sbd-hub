@@ -60,6 +60,12 @@ const seul = (slug) => ({ routine: [{ slug, series: 3, reps: 10, repos: 120 }] }
       }),
       ecran: async (nom, titre, dit) => {
         await calme(page);
+        // 27/12/2026 — « Un exercice à la fois » (un débutant) : fini, l'exercice est replié ; sa ligne garde ce qui est trouvé, un toucher le rouvre.
+        const replie = page.locator('#vue-seance .exo-replie.fini').first();
+        if (await replie.count()) {
+          verifier(sain(await replie.locator('.exo-replie-trouve').textContent()) === titre, '[' + largeur + '] ' + nom + ' : replié, la ligne dit « ' + titre + ' »', await replie.textContent());
+          await replie.click(); await calme(page);
+        }
         const e = await o.lire();
         verifier(sain(e.titre) === titre, '[' + largeur + '] ' + nom + ' : « ' + titre + ' »', sain(e.titre));
         if (dit) verifier(sain(e.dit) === dit, '[' + largeur + '] ' + nom + ' : « ' + dit + ' »', sain(e.dit));

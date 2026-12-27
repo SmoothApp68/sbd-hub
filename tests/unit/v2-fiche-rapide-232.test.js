@@ -199,6 +199,18 @@ describe('232 — la fiche d’un exercice : le même résultat, plus vite', () 
           expect(b.consigne.etat).toBe('silence');
           expect(b.consigne.raison).toBe('premiere_fois');
           expect(['trop_legere', 'trop_lourde', 'inconnue']).toContain(b.consigne.fondement.rouvert.verdict);
+        } else if (b && b.consigne && NOUVEAU.THMoteur.monteeDe(b.consigne) !== null) {
+          // 27/12/2026 — la charge nouvelle se pose sur TOUTES les séries (specs/deltas/2026-12-27-charge-nouvelle-des-la-premiere-serie.md) : règle VOULUE, hors du périmètre de 232.
+          // Le moteur d'avant y posait une série d'essai : même zone, même charge de travail, même niveau, même charge essayée.
+          expect(b.consigne.etat).toBe('progression');
+          expect(a.consigne.haut).not.toBeNull();
+          ['zone', 'palier', 'niveau', 'n'].forEach((k) => expect([k, b.consigne[k]]).toEqual([k, a.consigne[k]]));
+          expect(b.consigne.ligne.charge).toBe(a.consigne.haut.charge);
+        } else if (b && b.consigne && b.consigne.fondement && b.consigne.fondement.recul && b.consigne.fondement.recul.cause === 'montee') {
+          // Même règle : la première série n'a pas tenu la charge nouvelle, on repart de celle d'avant.
+          ['zone', 'palier', 'n'].forEach((k) => expect([k, b.consigne[k]]).toEqual([k, a.consigne[k]]));
+          expect(b.consigne.ligne.charge).toBe(b.consigne.fondement.recul.vers);
+          expect(b.consigne.ligne.charge).toBeLessThan(b.consigne.palier);
         } else {
           // 17/12/2026 (I273) — une séance ratée de peu, plus ANCIENNE que la dernière, est relue elle aussi : l'habitude de reps (la médiane des reps au palier) la compte pour ce
           // qu'elle a tenu. Seule cette clé peut différer, et elle ne se lit que d'une consigne dont le reste est celui d'avant.

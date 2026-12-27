@@ -164,7 +164,7 @@ const profil = (objectif, plus) => Object.assign({ objectif, anciennete: '3_a_5_
     verifier(/Une séance pour tout le corps/.test(e.texte) && !/Tu veux travailler quoi/.test(e.texte), 'en Forme, aucune question de zone', e.texte);
     await o.toucher('Voir la séance');
     await o.commencer();
-    verifier(await o.page.locator('#vue-seance .bloc-seance').count() >= 4, 'la séance démarre');
+    verifier(await o.page.locator('#vue-seance .legende-exo, #vue-seance .exo-replie').count() >= 4, 'la séance démarre (un exercice ouvert, les autres sur une ligne)');
     await o.fermer();
 
     o = await ouvrir('Trois séances du coach', 360, { seances: 3, proposees: true, profil: profil('muscle'), routine: [{ slug: 'squat_barre', series: 3, reps: 8, repos: 180 }] });

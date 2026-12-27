@@ -24,7 +24,7 @@ describe('193-1 — le type « recul » : la lecture', () => {
     expect(Modele.estRecul(recul())).toBe(true);
     expect(Modele.estTravail(recul())).toBe(true);
     expect(Modele.typeLu(recul())).toBe('recul');
-    expect(Modele.motDEchec(recul())).toBe('recul');
+    expect(Modele.motDEchec(recul())).toBe('plus légère');
   });
   test('« Non, ne compte pas » l’emporte : un recul hors calcul n’est ni travail ni recul', () => {
     expect(Modele.estRecul(recul({ hors_calcul: true }))).toBe(false);

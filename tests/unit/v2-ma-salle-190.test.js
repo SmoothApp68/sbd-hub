@@ -51,12 +51,12 @@ describe('190 — le pas de la barre', () => {
 
   test('rien de branché : le défaut, inchangé', () => {
     avec(null);
-    expect(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne.haut.charge).toBe(42.5);
+    expect(M.ligneQuiEssaie(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne).charge).toBe(42.5);
   });
 
   test.each([[0.5, 41], [1.25, 42.5], [2.5, 45], [null, 42.5]])('LA CONSIGNE : disque %p → la montée est de 2 × disque (40 → %p)', (d, vise) => {
     avec(d);
-    expect(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne.haut.charge).toBe(vise);
+    expect(M.ligneQuiEssaie(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne).charge).toBe(vise);
   });
 
   const VOLUME = [[40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]]];
@@ -66,12 +66,12 @@ describe('190 — le pas de la barre', () => {
     'LE DÉPASSEMENT (186) : disque %p → la proposition haute suit le cran (%p, puis %p)', (d, a, b) => {
       avec(d);
       const f = { reglage: 'franc' };
-      expect(consigne(VOLUME60.concat([[60, [14, 14, 14]]]), f).consigne.haut.charge).toBe(a);
-      expect(consigne(VOLUME60.concat([[60, [15, 15, 15]]]), f).consigne.haut.charge).toBe(b);
+      expect(M.ligneQuiEssaie(consigne(VOLUME60.concat([[60, [14, 14, 14]]]), f).consigne).charge).toBe(a);
+      expect(M.ligneQuiEssaie(consigne(VOLUME60.concat([[60, [15, 15, 15]]]), f).consigne).charge).toBe(b);
     });
 
   const calage = (ressenti) => M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, series: [{ charge: 20, reps: 8, ressenti }] }).suivante.charge;   // non-débutant : le débutant ne monte que d'un cran (décision 142)
-  test.each([[0.5, 21, 25], [1.25, 22.5, 25], [2.5, 25, 30], [null, 22.5, 25]])(
+  test.each([[0.5, 21, 25], [1.25, 22.5, 25], [2.5, 20, 30], [null, 22.5, 25]])(   // 27/12/2026 : 20 → 25 kg (+25 %) après 8 reps, 2 en réserve : hors de portée, même charge et plus de reps (`v2-bloc-tenable`)
     'LE CALAGE (187) : disque %p → +1 cran (%p) ou +2 crans (%p)', (d, un, deux) => {
       avec(d);
       expect(calage('reste_2')).toBe(un);

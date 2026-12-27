@@ -9,7 +9,7 @@
   var TELEPHONES = [{ cle: 'android', libelle: 'Android' }, { cle: 'iphone', libelle: 'iPhone' }];
   var FREQUENCES = [{ cle: '1', libelle: '1' }, { cle: '2', libelle: '2' }, { cle: '3', libelle: '3' }, { cle: '4_et_plus', libelle: '4 et plus' }];
   var OUTILS = [{ cle: 'aucun', libelle: 'Nulle part' }, { cle: 'papier', libelle: 'Papier ou notes' }, { cle: 'hevy_strong', libelle: 'Hevy ou Strong' }, { cle: 'autre', libelle: 'Autre appli' }];
-  var USAGE = 'Ton e-mail et tes réponses servent seulement à choisir les testeurs et à t’inviter. Effacés à l’ouverture à tous, au plus tard dans 12 mois.';
+  var USAGE = 'Ton e-mail et tes réponses servent seulement à choisir les testeurs, à t’inviter et à te prévenir à l’ouverture à tous. Effacés après ce message, au plus tard dans 12 mois.';
 
   function libelleEmail(telephone) { return telephone === 'android' ? 'Ton adresse Gmail, celle du Play Store' : 'Ton e-mail'; }
 
@@ -101,7 +101,7 @@
       vider(); erreurs = {};
       cible.appendChild(bouton('la-lien la-retour', '‹ Retour', gestes.retour));
       entete('Liste d’attente');
-      cible.appendChild(el('p', 'la-intro', 'On choisit les testeurs d’après tes réponses. On t’écrit si on t’invite.'));
+      cible.appendChild(el('p', 'la-intro', 'On choisit les testeurs d’après tes réponses. On t’écrit si on t’invite, et à l’ouverture à tous.'));
       var email = champEmail();
       cible.appendChild(question('telephone', 'Ton téléphone', TELEPHONES, email.redire));
       cible.appendChild(email.bloc);
@@ -143,7 +143,7 @@
       carte.appendChild(el('b', 'la-adresse', envoyee));
       carte.appendChild(bouton('la-lien la-corriger', 'La corriger', corriger));
       cible.appendChild(carte);
-      cible.appendChild(el('p', 'la-intro', 'Pas d’e-mail maintenant : tu recevras un message seulement si on t’invite.'));
+      cible.appendChild(el('p', 'la-intro', 'Pas d’e-mail maintenant : tu recevras un message si on t’invite, et un à l’ouverture à tous.'));
       cible.appendChild(bouton('principal', 'Retour', gestes.retour));
       var dit = el('div', 'entree-err la-dit'); dit.setAttribute('role', 'status');
       var oter = bouton('la-lien la-retirer', 'Me retirer de la liste', function () {

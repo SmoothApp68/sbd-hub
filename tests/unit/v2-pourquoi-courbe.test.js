@@ -66,7 +66,7 @@ describe('2 — les mots', () => {
   test('des reps à gagner : la question, où tu en es, à combien le poids suivant ; puis « si tu fais tes reps »', () => {
     const { f, lecture } = jouer(MONTE());
     expect(n(f.question)).toBe('Pourquoi 60 kg × 11 ?');
-    expect(n(f.raison)).toBe('Tu es à 10 reps. À ' + lecture.seuil.reps + (lecture.seuil.partout ? ' partout' : '') + ', j’essaie ' + (lecture.seuil.approchee ? '≈ ' : '') + n(Mo.charge(lecture.seuil.vers)) + ' à la dernière série.');
+    expect(n(f.raison)).toBe('Tu es à 10 reps. À ' + lecture.seuil.reps + (lecture.seuil.partout ? ' partout' : '') + ', j’essaie ' + (lecture.seuil.approchee ? '≈ ' : '') + n(Mo.charge(lecture.seuil.vers)) + '.');
     expect(n(f.suite)).toBe('Si tu fais tes reps : 12 la prochaine fois.');
     expect(f.courbe.points.map((p) => [p.quoi, n(p.repsDites)])).toEqual([['passe', '× 9'], ['passe', '× 10'], ['passe', '× 10'], ['jour', '× 11'], ['ensuite', '× 12']]);
     expect(f.courbe.points[0].jour).toBe('27\u00a0nov.');

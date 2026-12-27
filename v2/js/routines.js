@@ -832,7 +832,7 @@
   // 224 (MOTEUR §9.27, amendé) — LA PLACE D'UN EXERCICE AJOUTÉ PAR UNE CARTE : UNE FONCTION, lue par la carte (« après Tirage vertical »)
   // ET par l'écriture (`ajoutDExercice`) — le texte dit la place réelle parce que les deux lisent celle-ci.
   //   1. juste après le dernier exercice de la même famille (un muscle principal en commun) ;
-  //   2. sinon avant les finitions de fin de séance ;
+  //   2. sinon, un gros mouvement après le dernier gros mouvement, avant les petits (27/12/2026) ; tout autre, avant les finitions de fin de séance ;
   //   3. jamais après une finition : une famille trouvée au-delà des finitions finales est ramenée avant elles.
   // Une FINITION : ce qui ne porte pas de volume (le cardio, le tapis : `Semaine.porteDuVolume`), un exercice au temps (une durée
   // cible), le gainage (le seul principal est les abdominaux — le rôle « T » du générateur). Seule la SUITE de finitions qui ferme
@@ -848,16 +848,21 @@
     if (prim.length === 1 && prim[0] === 'abdominaux') return true;
     return (ex.series || []).some(function (s) { return !!s && !!(s.duree_s || s.duree_cible_s); });
   }
+  function estGrosMouvement(slug, fiche) {
+    return !!fiche && racine.THMoteur.estPolyarticulaire({ slug: slug, prim: fiche.muscles_primaires, sec: fiche.muscles_secondaires, stab: fiche.muscles_stabilisateurs });
+  }
   function placeDAjout(routine, slug, cat) {
     var exercices = (routine && routine.exercices) || [];
     var n = exercices.length, fin = n;
     while (fin > 0 && estFinition(exercices[fin - 1], cat)) fin--;
     if (fin > 0) fin = blocDe(exercices, fin - 1).fin + 1;   // une finition liée à un exercice de travail travaille avec lui : l'ajout ne coupe jamais leur superset
-    var f = cat && cat[slug], prim = (f && f.muscles_primaires) || [], dernier = -1;
+    var f = cat && cat[slug], prim = (f && f.muscles_primaires) || [], dernier = -1, dernierGros = -1;
     for (var i = 0; i < fin; i++) {
       var g = cat && cat[exercices[i].exercise_slug];
       if (g && (g.muscles_primaires || []).some(function (m) { return prim.indexOf(m) >= 0; })) dernier = i;
+      if (estGrosMouvement(exercices[i].exercise_slug, g)) dernierGros = i;
     }
+    if (dernier < 0 && estGrosMouvement(slug, f)) dernier = dernierGros;
     var index = fin;
     if (dernier >= 0) index = blocDe(exercices, dernier).fin + 1;
     if (index > fin) index = fin;
@@ -2093,6 +2098,8 @@
     var l = b || [];
     return (a || []).some(function (m) { return l.indexOf(m) >= 0; });
   }
+  // Deux exercices qui travaillent un même muscle principal : le « pourquoi » d'un remplaçant conseillé (delta « un refus vaut partout »).
+  function memeMuscle(index, a, b) { return !!index[a] && !!index[b] && aEnCommun(index[a].muscles_primaires, index[b].muscles_primaires); }
   function nombre(faits, s) { var n = faits && faits[s]; return n > 0 ? n : 0; }
 
   // « Va avec le contexte » : 0 un frère (le même mouvement que l'exercice remplacé), 1 un muscle principal en commun
@@ -2478,7 +2485,7 @@
     ORIGINE_DEFAUT: ORIGINE_DEFAUT,
     ORIGINE_SUPERSET: ORIGINE_SUPERSET,
     ORIGINE_RACCOURCI: ORIGINE_RACCOURCI,
-    dossierPropre: dossierPropre,
+    dossierPropre: dossierPropre, memeMuscle: memeMuscle,
     dossierValide: dossierValide,
     planRenommageDossier: planRenommageDossier,
     phraseRenommage: phraseRenommage,

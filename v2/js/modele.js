@@ -465,7 +465,7 @@
   function motDEchec(serie) {
     if (estHorsCalcul(serie)) return 'hors calcul';   // 185 — la série « Non, ne compte pas » se dit, à part
     if (estTest(serie)) return 'test';                // 186 — la série de test se dit aussi
-    if (estRecul(serie)) return lireNombre(serie.reps) === 0 ? 'recul · manquée' : 'recul';   // 193-1 — la série de recul se dit aussi ; R1 (20/11/2026) : un recul à 0 rep, « manquée »
+    if (estRecul(serie)) return lireNombre(serie.reps) === 0 ? 'plus légère · manquée' : 'plus légère';   // 193-1 — la série de recul se dit aussi ; R1 (20/11/2026) : un recul à 0 rep, « manquée »
     return estAEchec(serie) ? 'à l’échec' : (estManquee(serie) ? 'manquée' : null);
   }
   // ⚠️ 185 (v2_116, décision d'Aurélien du 29/10/2026) — « NON, NE COMPTE PAS » : UNE LECTURE, ICI. Une série `hors_calcul` reste
@@ -1878,11 +1878,11 @@
   }
   // 245 — UNE SEULE NOTION : la charge d'un exercice aux haltères (`equipement = haltere`) est la PAIRE, les deux ensemble —
   // sauf quand on n'en tient qu'un (`unSeulHaltere`) : l'haltère tenu. (Le matériel EFFECTIF `haltere_seul` du moteur n'est plus `haltere` : faux aussi.)
-  // Où le geste met la charge, pour la DESSINER (le film du Winter Arc) : une barre au sol, au-dessus de la tête, au banc ou sur les épaules (`debout`) ; un corps à la
-  // barre de traction, aux barres parallèles, les mains à plat (`mains` : les pompes) ou sur un tapis. Une famille inconnue : le sol, le tapis. Aucune décision du coach ne la lit.
+  // Où le geste met la charge, pour la DESSINER (le film du Winter Arc) : une barre au sol, du sol au-dessus de la tête (`tete`), des épaules au-dessus de la tête (`epaules`), au banc ou sur le dos (`debout`) ; un corps à la
+  // barre de traction, aux barres parallèles, les mains à plat (`mains` : les pompes), le buste qui se redresse (`buste` : un crunch) ou sur un tapis. Une famille inconnue : le sol, le tapis. Aucune décision du coach ne la lit.
   var PLACES_DU_GESTE = { developpe_couche: 'banc', developpe_incline: 'banc', developpe_decline: 'banc', barre_au_front: 'banc', jm_press: 'banc', pull_over: 'banc', squat: 'debout', good_morning: 'debout',
-    fentes: 'debout', mollets_debout: 'debout', developpe_epaules: 'tete', push_press: 'tete', jete: 'tete', arrache: 'tete', thruster: 'tete' };
-  var PLACES_DU_CORPS = { tirage_vertical: 'traction', muscle_up: 'traction', dips_torse: 'dips', dips_triceps: 'dips', developpe_couche: 'mains', pompes_pike: 'mains' };
+    fentes: 'debout', mollets_debout: 'debout', developpe_epaules: 'epaules', push_press: 'epaules', jete: 'epaules', thruster: 'epaules', arrache: 'tete' };
+  var PLACES_DU_CORPS = { tirage_vertical: 'traction', muscle_up: 'traction', dips_torse: 'dips', dips_triceps: 'dips', developpe_couche: 'mains', pompes_pike: 'mains', crunch: 'buste', sit_up: 'buste' };
   function placeDuGeste(exo) { var m = exo && exo.mouvement; return { barre: PLACES_DU_GESTE[m] || 'sol', corps: PLACES_DU_CORPS[m] || 'tapis' }; }
   function chargeEstLaPaire(exo, reglage) { return !!exo && exo.equipement === 'haltere' && !unSeulHaltere(exo, reglage); }
   // 14/12/2026 (décision d'Aurélien, maquette « poulie à deux câbles » v5, MOTEUR §10.1 delta) — À LA POULIE, la charge notée est le TOTAL des deux piles quand l'exercice
@@ -2305,6 +2305,10 @@
   function regroupementDe(index, slug) {
     var r = regroupementsDuCatalogue(index);
     return Object.prototype.hasOwnProperty.call(r.de, slug) ? r.de[slug] : teteDuNom(nommer(index, slug));
+  }
+  // Le même geste sur le même matériel : un autre modèle de la machine, une variante à la même barre.
+  function memePoste(index, a, b) {
+    return !!index[a] && !!index[b] && index[a].equipement === index[b].equipement && regroupementDe(index, a) === regroupementDe(index, b);
   }
   function membresDuRegroupement(index, nom) {
     return (regroupementsDuCatalogue(index).membres[nom] || []).slice();
@@ -4972,6 +4976,26 @@
     return [gras.join(' '), gris];
   }
 
+  // « BRAVO », DEUX MOMENTS ET PAS UN DE PLUS (Aurélien, 27/12/2026, `.claude/rules/bravo.md`) : l'objectif choisi est atteint ; la première fois sur une version plus dure au poids
+  // du corps. Le fait d'abord, le mot après. LA SEULE fonction qui l'écrit ; tout le reste dit un fait.
+  function bravo(fait) { return fait + ' Bravo.'; }
+  // Cette première fois (`slug`, une ligne `marche` de `recordsBattus`) se félicite quand la personne y est MONTÉE : une version plus facile de la même échelle déjà faite une autre séance
+  // (`passees`, avant `debut`), aucune aussi dure. Sans rien avant, on ne sait pas si ça résistait. Et seulement le mouvement qui donne son nom à l'échelle (la vraie traction, la vraie pompe)
+  // ou une figure : jamais une prise ou des pieds changés, une charge ajoutée, une aide, ni une descente seule (on peut toujours descendre).
+  function premiereFoisQuiCompte(index, slug, passees, debut) {
+    var x = index[slug], E = echelleDe(x), t0 = instantRecord(debut), haut = null;
+    if (E === null || x.charge !== 'aucune' || estUneNegative(slug) || (x.nature !== 'habilete' && slug !== E)) return false;
+    (passees || []).forEach(function (h) {
+      var t = instantRecord(h && h.debut);
+      if (t === null || t >= t0) return;
+      (h.series || []).forEach(function (s) {
+        var y = s && index[s.exercise_slug];
+        if (y && travailPasse(s) && !notee(s) && echelleDe(y) === E) haut = Math.max(haut === null ? y.echelle_rang : haut, y.echelle_rang);
+      });
+    });
+    return haut !== null && haut < x.echelle_rang;
+  }
+
   // L'ANCIEN RECORD (la fiche d'un exercice) : « Ancien record : 165 kg, battu par 170 kg le 12 oct. » — le fait, jamais un bravo. `ao` :
   // `faits.ancienRecordDeLExercice`.
   function phraseDeLAncienRecord(ao, reference) {
@@ -5310,7 +5334,7 @@
     // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — choisir un exercice par son regroupement, puis sa variante.
     teteDuNom: teteDuNom,
     materielDuNom: materielDuNom,
-    regroupementDe: regroupementDe,
+    regroupementDe: regroupementDe, memePoste: memePoste,
     membresDuRegroupement: membresDuRegroupement,
     membresRanges: membresRanges,
     echelleDuRegroupement: echelleDuRegroupement,
@@ -5376,7 +5400,7 @@
     SPORTS: SPORTS,
     allureDeSerie: allureDeSerie,
     distancesMaxParSport: distancesMaxParSport,
-    phraseDeRecord: phraseDeRecord,
+    phraseDeRecord: phraseDeRecord, bravo: bravo, premiereFoisQuiCompte: premiereFoisQuiCompte,
     phraseDeLAncienRecord: phraseDeLAncienRecord,
     phraseDuMeilleur: phraseDuMeilleur,
     optionsDeRecord: optionsDeRecord,

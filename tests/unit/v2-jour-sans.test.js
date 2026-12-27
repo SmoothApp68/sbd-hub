@@ -193,7 +193,7 @@ describe('R2b — les mots (aucune promesse, des dates absolues, « je »)', () 
   test('la séance légère : le Pourquoi dit le zéro, ce qui était tenu et la baisse — sans promesse de retour', () => {
     const t = plan([...h, zero()]);
     expect(sp(t.x.entete.gris)).toBe('140 kg × 0 : pas encore. Je baisse à 132,5 kg pour cette séance.');
-    expect(sp(t.x.pourquoi.etat)).toBe('Le 16 nov., ta grosse série à 140 kg est restée à 0 rep, et tes reculs aussi. Le 12 nov., tu tenais 140 kg × 3. Je baisse à 132,5 kg pour cette séance.');
+    expect(sp(t.x.pourquoi.etat)).toBe('Le 16 nov., ta grosse série à 140 kg est restée à 0 rep, et les plus légères aussi. Le 12 nov., tu tenais 140 kg × 3. Je baisse à 132,5 kg pour cette séance.');
     expect(sp(t.x.pourquoi.etat)).not.toMatch(/Si elle passe|je reviens/i);
     expect(t.erreurs).toEqual([]);
     expect(t.phrases).toEqual([]);

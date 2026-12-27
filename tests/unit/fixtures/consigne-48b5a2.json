@@ -297,18 +297,14 @@
    }
   ],
   "attendu": {
-   "etat": "test_propose",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
-   ],
-   "haut": [
     127.5,
-    3,
-    1
-   ]
+    3
+   ],
+   "haut": null
   }
  },
  {
@@ -457,18 +453,14 @@
    }
   ],
   "attendu": {
-   "etat": "garde",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
-   ],
-   "haut": [
     130,
-    4,
-    1
-   ]
+    3
+   ],
+   "haut": null
   }
  },
  {
@@ -617,18 +609,14 @@
    }
   ],
   "attendu": {
-   "etat": "etend",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
-   ],
-   "haut": [
     130,
-    4,
-    2
-   ]
+    4
+   ],
+   "haut": null
   }
  },
  {
@@ -797,15 +785,14 @@
    }
   ],
   "attendu": {
-   "etat": "rejoint",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
-   "ligne": null,
-   "haut": [
+   "ligne": [
     130,
-    4,
-    3
-   ]
+    5
+   ],
+   "haut": null
   }
  },
  {
@@ -975,18 +962,14 @@
    }
   ],
   "attendu": {
-   "etat": "attend",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
-   ],
-   "haut": [
     130,
-    4,
-    2
-   ]
+    4
+   ],
+   "haut": null
   }
  },
  {
@@ -1131,18 +1114,14 @@
    }
   ],
   "attendu": {
-   "etat": "retest_un_cran",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
-   ],
-   "haut": [
     127.5,
-    3,
-    1
-   ]
+    3
+   ],
+   "haut": null
   }
  },
  {
@@ -1705,18 +1684,14 @@
    }
   ],
   "attendu": {
-   "etat": "etend",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
+    130,
     5
    ],
-   "haut": [
-    130,
-    4,
-    2
-   ]
+   "haut": null
   }
  },
  {
@@ -2675,18 +2650,14 @@
   ],
   "tue": [],
   "attendu": {
-   "etat": "test_propose",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
-   ],
-   "haut": [
     127.5,
-    3,
-    1
-   ]
+    3
+   ],
+   "haut": null
   }
  },
  {
@@ -2835,18 +2806,14 @@
    }
   ],
   "attendu": {
-   "etat": "garde",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
-   ],
-   "haut": [
     130,
-    5,
-    1
-   ]
+    4
+   ],
+   "haut": null
   }
  },
  {
@@ -2995,18 +2962,14 @@
    }
   ],
   "attendu": {
-   "etat": "etend",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
+    130,
     5
    ],
-   "haut": [
-    130,
-    5,
-    2
-   ]
+   "haut": null
   }
  },
  {
@@ -3176,18 +3139,14 @@
    }
   ],
   "attendu": {
-   "etat": "attend",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
+    130,
     5
    ],
-   "haut": [
-    130,
-    5,
-    2
-   ]
+   "haut": null
   }
  },
  {
@@ -3332,18 +3291,14 @@
    }
   ],
   "attendu": {
-   "etat": "test_propose",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
-   ],
-   "haut": [
     127.5,
-    3,
-    1
-   ]
+    3
+   ],
+   "haut": null
   }
  },
  {
@@ -3476,18 +3431,14 @@
   ],
   "tue": [],
   "attendu": {
-   "etat": "test_propose",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
+    130,
+    3
    ],
-   "haut": [
-    130.0,
-    3,
-    1
-   ]
+   "haut": null
   }
  },
  {
@@ -3628,7 +3579,7 @@
       5
      ],
      "haut": [
-      130.0,
+      130,
       3,
       1
      ]
@@ -3636,18 +3587,14 @@
    }
   ],
   "attendu": {
-   "etat": "test_propose",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
-   ],
-   "haut": [
     127.5,
-    3,
-    1
-   ]
+    3
+   ],
+   "haut": null
   }
  },
  {
@@ -3740,7 +3687,7 @@
       12
      ],
      "haut": [
-      35.0,
+      35,
       10,
       1
      ]
@@ -3916,7 +3863,7 @@
     5
    ],
    "haut": [
-    55.0,
+    55,
     3,
     1
    ]
@@ -4060,7 +4007,7 @@
       5
      ],
      "haut": [
-      130.0,
+      130,
       3,
       1
      ]
@@ -4068,18 +4015,14 @@
    }
   ],
   "attendu": {
-   "etat": "test_propose",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
-   ],
-   "haut": [
     127.5,
-    3,
-    1
-   ]
+    3
+   ],
+   "haut": null
   }
  },
  {
@@ -4228,18 +4171,14 @@
    }
   ],
   "attendu": {
-   "etat": "test_propose",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
-    5
+    130,
+    3
    ],
-   "haut": [
-    130.0,
-    3,
-    1
-   ]
+   "haut": null
   }
  },
  {
@@ -4388,15 +4327,14 @@
    }
   ],
   "attendu": {
-   "etat": "tout_passe",
+   "etat": "progression",
    "zone": "hypertrophie",
    "n": 3,
-   "ligne": null,
-   "haut": [
+   "ligne": [
     92.5,
-    12,
-    3
-   ]
+    12
+   ],
+   "haut": null
   }
  },
  {
@@ -4542,18 +4480,14 @@
    }
   ],
   "attendu": {
-   "etat": "etend",
+   "etat": "progression",
    "zone": "lourd",
    "n": 3,
    "ligne": [
-    125,
+    130,
     5
    ],
-   "haut": [
-    130,
-    5,
-    2
-   ]
+   "haut": null
   }
  }
 ]

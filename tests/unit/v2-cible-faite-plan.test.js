@@ -15,7 +15,7 @@ const T = require('../../v2/js/plan.js');
 const esp = (s) => String(s).replace(/[  ]/g, ' ');
 const AVANT = '2026-09-26T10:00:00+00:00';
 const APRES = '2026-09-26T12:00:00+00:00';
-const OPTS = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'normal', edition: false };
+const OPTS = { mesure: 'charge_reps', equipement: 'barre', intention: 'progresser', reglage: 'prudent', edition: false };
 const serie = (id, kg, reps) => ({ id, type_serie: 'travail', charge_kg: kg, reps, rpe: null, ressenti: null,
   validee_a: '2026-09-26T10:30:00Z', source: 'app' });
 const set = (sid, kg, reps, rang) => ({ id: sid + '-' + rang, session_id: sid, exercise_slug: 'terre',
@@ -25,16 +25,14 @@ const HISTOIRE = [['a', '05', 120], ['b', '12', 122.5], ['c', '19', 125]].map(([
   seance: { id: sid, debut: jour(d) }, series: [1, 2, 3].map((r) => set(sid, kg, 5, r)) }));
 const ETAT = P.etatsExercices(P.seanceExercices([].concat(...HISTOIRE.map((g) =>
   g.series.map((s) => Object.assign({ slug: 'terre' }, s))))));
-const CONS0 = M.consigneDExercice(HISTOIRE, ETAT.terre, AVANT, OPTS);
-// La consigne SANS test proposé : les trois séries sont la ligne (la ligne haute a son propre cas, test non fait, dans v2-cible-faite).
-const CONS = JSON.parse(JSON.stringify(CONS0));
-CONS.consigne.haut = null;
+// 27/12/2026 — au haut de la zone, la charge nouvelle se fait à toutes les séries. « Me ménager » attend une seconde séance au haut : sa ligne est 125 kg × 5 ; Normal passe à 127,5 kg.
+const CONS = M.consigneDExercice(HISTOIRE, ETAT.terre, AVANT, OPTS), CONS0 = M.consigneDExercice(HISTOIRE, ETAT.terre, AVANT, Object.assign({}, OPTS, { reglage: 'normal' }));
 
 function planDe(reps, cons) {
   const series = reps.map((r, i) => serie('t' + (i + 1), 125, r));
   const suite = M.suiteDExercice(HISTOIRE, { seance: { debut: AVANT }, series: series }, ETAT.terre, APRES, OPTS);
   const entrees = { seance: { id: 'S', debut: AVANT, edition: false, exercices: [{ exercise_slug: 'terre', series }] },
-    consignes: { terre: cons || CONS }, reglage: 'normal', paris: [],
+    consignes: { terre: cons || CONS }, reglage: 'prudent', paris: [],
     suites: suite ? { terre: { consigne: suite.apres.consigne, cranSuivant: suite.cranSuivant } } : {} };
   return { entrees, plan: T.planDeSeance(entrees) };
 }
@@ -45,7 +43,8 @@ describe('I163 — le plan vrai passe, le plan faux est vu', () => {
     expect(CONS.consigne.ligne.charge).toBe(125);
     expect(CONS.consigne.ligne.vise).toBe(5);
     expect(CONS.consigne.n).toBe(3);
-    expect(CONS0.consigne.haut).toBeTruthy();
+    expect(CONS.consigne.haut).toBeNull();
+    expect(M.monteeDe(CONS0.consigne)).toMatchObject({ de: 125, vers: 127.5 });
   });
   test('5, 5, 5 : « Cible faite », I163 ne dit rien ; falsifié en « Pas encore » : I163 le voit', () => {
     const { entrees, plan } = planDe([5, 5, 5]);
@@ -79,12 +78,12 @@ describe('I163 — le plan vrai passe, le plan faux est vu', () => {
   });
 });
 
-describe('I163 — un test proposé et laissé de côté se nomme, sans que le plan viole aucun invariant (I26 compris)', () => {
-  test('5, 5, 5 sur une consigne avec test à 127,5 kg : « Aujourd\'hui … Le test à 127,5 kg n\'a pas été fait. »', () => {
+describe('I163 — une charge nouvelle laissée de côté : la séance se dit telle quelle, sans « Pas encore », sans que le plan viole aucun invariant (I26 compris)', () => {
+  test('5, 5, 5 à 125 kg alors que la consigne disait 127,5 kg : « Aujourd\'hui : 125 kg × 5, 5, 5. »', () => {
     const { entrees, plan } = planDe([5, 5, 5], CONS0);
     const k = plan.exercices[0].constat;
-    expect(esp(k.verdict)).toBe('Aujourd\'hui : 125 kg × 5, 5, 5. Le test à 127,5 kg n\'a pas été fait.');
-    expect(k.cible.etat).toBe('test_non_fait');
+    expect(esp(k.verdict)).toBe('Aujourd\'hui : 125 kg × 5, 5, 5.');
+    expect(k.cible.etat).toBe('neutre');
     expect(T.verifierPlan(plan, entrees).erreurs).toEqual([]);
   });
 });
@@ -96,7 +95,7 @@ describe('PR 4b — « Cible faite … sans marge » : I162 lit le verdict contr
     const series = [5, 5, 5].map((r, i) => Object.assign(serie('t' + (i + 1), 125, r), rpes[i] ? { rpe: rpes[i] } : {}));
     const suite = M.suiteDExercice(HISTOIRE, { seance: { debut: AVANT }, series: series }, ETAT.terre, APRES, OPTS);
     const entrees = { seance: { id: 'S', debut: AVANT, edition: false, exercices: [{ exercise_slug: 'terre', series }] },
-      consignes: { terre: CONS }, reglage: 'normal', paris: [],
+      consignes: { terre: CONS }, reglage: 'prudent', paris: [],
       suites: suite ? { terre: { consigne: suite.apres.consigne, cranSuivant: suite.cranSuivant } } : {} };
     return { entrees, plan: T.planDeSeance(entrees) };
   };

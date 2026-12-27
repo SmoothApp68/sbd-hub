@@ -65,17 +65,17 @@ describe('la fonction', () => {
 describe('la consigne', () => {
   test('1. Normal Lourd 140 × 4 « 3 ou + » : le test 142,5 (main : progression)', () => {
     const k = consigne(histoire(140, 4, { ressenti: 'reste_3_plus' }), { correction: 'lourd' });
-    expect(k.etat).toBe('test_propose');
-    expect(k.haut.charge).toBe(142.5);
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
+    expect(M.ligneQuiEssaie(k).charge).toBe(142.5);
     expect(k.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 2 });
   });
   test('2. Normal Lourd : R 2 rien ; RPE 7 test ; RPE 7,5 rien (borne de la grille)', () => {
     expect(consigne(histoire(140, 4, { ressenti: 'reste_2' }), { correction: 'lourd' }).etat).toBe('progression');
-    expect(consigne(histoire(140, 4, { rpe: 7 }), { correction: 'lourd' }).etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(consigne(histoire(140, 4, { rpe: 7 }), { correction: 'lourd' }))).not.toBeNull();
     expect(consigne(histoire(140, 4, { rpe: 7.5 }), { correction: 'lourd' }).etat).toBe('progression');
   });
   test('Normal Mix 100 × 6 « 3 ou + » : test 102,5', () => {
-    expect(consigne(histoire(100, 6, { ressenti: 'reste_3_plus' }), { correction: 'mix' }).haut.charge).toBe(102.5);
+    expect(M.ligneQuiEssaie(consigne(histoire(100, 6, { ressenti: 'reste_3_plus' }), { correction: 'mix' })).charge).toBe(102.5);
   });
   test('3. Prudent Hypertrophie et Lourd, « 3 ou + » une seule séance : aucune montée (la règle exclue)', () => {
     expect(consigne(histoire(100, 8, { ressenti: 'reste_3_plus' }), { reglage: 'prudent', correction: 'hypertrophie' }).etat).toBe('progression');
@@ -84,7 +84,7 @@ describe('la consigne', () => {
   test('8. la phrase : « 3 en réserve ou plus, au-dessus des 2 visées » ; à 2, jamais « ou plus »', () => {
     const k = consigneDe(histoire(140, 4, { ressenti: 'reste_3_plus' }), { correction: 'lourd' });
     const p = sp(JSON.stringify(M.pourquoiConsigne(k.consigne, 'normal', AVANT)));
-    expect(p).toMatch(/laissait 3 en réserve ou plus, au-dessus des 2 visées\s*:\s*on teste/);
+    expect(p).toMatch(/laissait 3 en réserve ou plus, au-dessus des 2 visées\s*:\s*on (?:teste|passe à)/);
     const k2 = consigneDe(histoire(100, 8, { ressenti: 'reste_2' }), { reglage: 'franc', correction: 'hypertrophie' });
     expect(sp(JSON.stringify(M.pourquoiConsigne(k2.consigne, 'franc', AVANT)))).not.toMatch(/ou plus/);
   });
@@ -109,7 +109,7 @@ describe('les invariants relisent la même fonction', () => {
       return consigne(h, { reglage: 'franc', correction: 'hypertrophie' }); };
     [undefined, 3, 2].forEach((dem) => {
       const c = k(dem);
-      expect(c.etat).toBe('test_propose');
+      expect(M.ligneQuiEssaie(c)).not.toBeNull();
       expect(c.fondement.effortVise).toMatchObject({ effet: 'test', reserve: 3, visee: 1, preuveFacile: true });
       expect(c.fondement.effortVise.demandee).toBeUndefined();
     });
@@ -129,7 +129,7 @@ describe('la phrase d’après la réponse', () => {
     const k = consigneDe(histoire(100, 10, { ressenti: 'reste_3_plus' }), { reglage: 'franc', correction: 'hypertrophie', famille: 'souleve_de_terre_barre' });
     const ev = k.consigne.fondement.effortVise;
     expect(ev).toMatchObject({ effet: 'test', reserve: 3, visee: 2 });
-    expect(apres(ev, k.consigne.haut))
+    expect(apres(ev, M.ligneQuiEssaie(k.consigne)))
       .toBe('100 kg × 10, il t’en restait 3 ou plus. Au-dessus de ce que je visais : la prochaine fois, on essaie 105 kg.');
   });
 });

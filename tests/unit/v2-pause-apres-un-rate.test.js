@@ -99,9 +99,9 @@ describe('la reprise après un raté, séance après séance (DCO-1, DCO-2)', ()
     }
     return dit;
   };
-  test('DISCRIMINANT — 100 × 8 tenu deux fois, un raté à 0, 1, 2 ou 3 reps, 30 jours, « Oui » : 90 × 8, puis 100 × 8 (avant : 100 × 1, puis 82,5)', () => {
+  test('DISCRIMINANT — 100 × 8 tenu deux fois, un raté à 0, 1, 2 ou 3 reps, 30 jours, « Oui » : 90 × 8, puis 100 × 8, puis la charge nouvelle (avant : 100 × 1, puis 82,5)', () => {
     [[0, 0, 0], [1, 1, 1], [2, 1, 1], [3, 2, 2]].forEach((reps) =>
-      expect([reps[0], vies(TENU.concat([[100, reps]]), 30, 3)]).toEqual([reps[0], [[90, 8], [100, 8], [100, 8]]]));
+      expect([reps[0], vies(TENU.concat([[100, reps]]), 30, 3)]).toEqual([reps[0], [[90, 8], [100, 8], [102.5, 6]]]));
   });
   test('DISCRIMINANT — « ta charge d’avant, sans rep de plus » : le niveau est celui d’avant le raté, la ligne n’en demande pas plus (I162)', () => {
     const g = TENU.concat([[100, [1, 1, 1]]]).map(([kg, reps], i) => groupe('n' + i, plus('2026-07-01', 4 * i), kg, reps)).concat([groupe('nr', plus('2026-07-01', 38), 90, [8, 8, 8])]);

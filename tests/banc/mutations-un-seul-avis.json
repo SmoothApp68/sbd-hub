@@ -2,8 +2,8 @@
   {
     "nom": "ua-toujours-pour-finir",
     "fichier": "v2/js/moteur.js",
-    "ancien": "      if (verdict.manquee !== null) {\n        kgBaisse",
-    "nouveau": "      if (verdict.manquee !== null && c.role === 'jamais') {\n        kgBaisse",
+    "ancien": "      } else if (verdict.manquee !== null) {\n        kgBaisse",
+    "nouveau": "      } else if (verdict.manquee !== null && c.role === 'jamais') {\n        kgBaisse",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-un-seul-avis.test.js"

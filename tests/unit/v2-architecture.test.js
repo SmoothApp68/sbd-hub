@@ -776,7 +776,7 @@ const NOTIONS = [
       '17/12/2026 : `faits.corpsDeLAnnee` arrondit la moyenne d’un mois de poids et un écart de mesure au dixième.' },
   // « UN SEUL FORMATEUR » (MOTEUR §9.51 quater, 15/11/2026, I201) — un nombre, un volume, un jour, une durée s'écrivent par UNE fonction.
   { notion: 'une charge, un poids, un écart en kilos : « 127,25 kg » (la virgule, au plus 2 décimales, l’espace insécable, le vrai signe moins)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-charge.js', 'faits.js', 'importhevy.js', 'parler.js', 'partage-image.js', 'poids.js', 'priorite.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-charge.js', 'faits.js', 'importhevy.js', 'parler.js', 'partage-image.js', 'plan.js', 'poids.js', 'priorite.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
     motif: /\.\s*kgTexte\s*\(/g,
     par: ['chargeTexte', 'chargeDuJournal', 'chargeDeLaMedaille', 'libelleDeForce', 'kg'],
     interditAilleurs: {

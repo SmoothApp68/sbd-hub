@@ -14863,7 +14863,8 @@
     switch (s.pourquoi) {
       // `vide` : la machine qui pèse déjà sans disque (26/12/2026 : sans son cas, la première proposition lisait « Sans ta réponse », avant toute question).
       case 'vide': case 'plancher': return (s.pourquoi === 'vide' ? 'Sans disque, pour commencer.' : c.equipement === 'barre' ? 'La barre vide, pour commencer.' : 'La charge la plus légère, pour commencer.') +
-        (c.mode === 'debutant' ? ' Tu connais déjà une charge facile ? Tape-la, je pars de là.' : '');
+        // Hors barre et hors machine qui pèse à vide, la question vient d'être posée (« Prends une charge qui te semble facile. », `demandeFacile`) : on ne la repose pas.
+        (c.mode === 'debutant' && (s.pourquoi === 'vide' || c.equipement === 'barre') ? ' Tu connais déjà une charge facile ? Tape-la, je pars de là.' : '');
       case 'premier_lest': return 'Le plus petit lest, pour commencer. Tu connais déjà le tien ? Tape-le, je pars de là.';
       case 'habituelle': return 'Je pars de là, et je m’ajuste à ce que tu fais.';
       case 'habituelle_bas': return 'Tu as dit ' + enKg(s.declaree) + ' : je pars d’un cran en dessous, et je corrige dès la première série.';

@@ -92,7 +92,7 @@ describe('lot 5 n° 6 — où se tape la réponse (écart 3) : la ligne 1 seulem
     expect(x.lignes.map((l) => !!l.reponseCalage)).toEqual([true, false, false]);
     expect(x.lignes.some((l) => l.calage)).toBe(false);
     expect(x.calage.libelles.question).toBe('Ta charge habituelle ?');
-    expect(x.calage.libelles.passer).toBe('Je ne sais pas');
+    expect(x.calage.libelles.passer.replace(/\u00a0/g, ' ')).toBe('Je ne sais pas : 20 kg');   // 27/12/2026 : le secours dit sa charge
     expect(verif(se)).toEqual([]);
   });
   test('ligne 1 = chauffe : la carte garde son champ (pas de réponse en ligne), rien n’est marqué', () => {

@@ -10472,7 +10472,7 @@
     return {
       question: k.libelles.question, pour: k.libelles.pour, passer: k.libelles.passer,
       // 23/12/2026 (Q64) — les 4 premières semaines dans l'app seulement : le coach ne peut pas savoir que la personne reprend.
-      reprise: Moteur.sansHistorique(faits.debutsDesSeances(corpus()), new Date()) ? Moteur.PHRASE_LONGUE_PAUSE : null,
+      reprise: !k.demandeFacile && Moteur.sansHistorique(faits.debutsDesSeances(corpus()), new Date()) ? Moteur.PHRASE_LONGUE_PAUSE : null,
       enLigne: k.saisieEnLigne === true,
       texte: habituelleTapee && habituelleTapee.seanceId === seance.id && habituelleTapee.slug === x.slug ? habituelleTapee.texte : '',
       surTexte: function (texte) { habituelleTapee = { seanceId: seance.id, slug: x.slug, texte: texte }; },
@@ -10489,7 +10489,8 @@
         // « Je ne sais pas » : 2 approches de 5 en montant, des CHAUFFES (mécanisme du chantier 49) — aucune série de travail
         // prise, aucune retirée. Si l'exercice a déjà ses chauffes, on n'en ajoute pas.
         var deja = seance.exercices[iExo].series.some(function (sr) { return Seance.typeDe(sr) === 'echauffement'; });
-        if (!deja) seance = Seance.insererChauffes(seance, iExo, [[null, 5], [null, 5]], uuid);
+        // Un débutant garde ses trois séries telles quelles : il cherche sa charge avec elles, sans série d'approche en plus.
+        if (!deja && !k.demandeFacile) seance = Seance.insererChauffes(seance, iExo, [[null, 5], [null, 5]], uuid);
         await apresGeste({ structure: true });
       }
     };
@@ -11598,7 +11599,7 @@
       return !(aTaper && nom === 'reps');
     });
     if (manquantes.length) {
-      Rendu.demanderCases($('blocs-seance'), iExo, iSerie, manquantes);
+      Rendu.demanderCases($('blocs-seance'), iExo, iSerie, manquantes, !!ligneDuPlan && ligneDuPlan.reponseCalage === true && manquantes.indexOf('charge_kg') >= 0);
       return;
     }
     if (aTaper && (serie.reps === null || serie.reps === undefined)) {

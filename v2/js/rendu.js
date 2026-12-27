@@ -4990,6 +4990,9 @@
     if (hab.reprise) b.appendChild(el('div', 'consigne-dit habituelle-pour habituelle-reprise', hab.reprise));   // 23/12/2026 (Q64)
     // 26/11/2026 (lot 5 n° 6) — quand la ligne 1 est une série de travail (`hab.enLigne`, dit par le plan), la réponse se tape DANS sa case de charge (cernée d'ambre) et se valide par sa ✓ :
     // la carte ne porte plus ni case, ni « kg », ni « Partir de là ». Sinon (la ligne 1 est une chauffe) elle garde son champ et son bouton.
+    var refus = el('div', 'habituelle-refus');
+    refus.setAttribute('role', 'status');
+    refus.hidden = true;
     if (!hab.enLigne) {
       var champ = el('input', 'habituelle-champ');
       champ.type = 'text';
@@ -5002,9 +5005,6 @@
       var ok = el('button', 'principal habituelle-ok', 'Partir de là');
       ok.type = 'button';
       // REN1-7 — « Partir de là » qui ne prend rien le dit, sous la case ; ce qui est tapé survit à un redessin (`hab.texte`).
-      var refus = el('div', 'habituelle-refus');
-      refus.setAttribute('role', 'status');
-      refus.hidden = true;
       champ.value = hab.texte || '';
       champ.addEventListener('input', function () { refus.hidden = true; if (hab.surTexte) hab.surTexte(champ.value); });
       ok.addEventListener('click', function () {
@@ -5017,8 +5017,8 @@
       });
       ligne.appendChild(ok);
       b.appendChild(ligne);
-      b.appendChild(refus);
     }
+    b.appendChild(refus);
     var passer = el('button', 'discret habituelle-passer', hab.passer);
     passer.type = 'button';
     passer.addEventListener('click', function () { hab.surPasser(); });
@@ -5931,10 +5931,13 @@
   // s'ouvre sur la première. `noms` : les cases manquantes, dans l'ordre de la
   // ligne (`THSeance.casesManquantes`). Une case perd son rouge à la première
   // frappe (`beforeinput` : le pavé de durée annule l'`input`).
-  function demanderCases(racine, iExo, iSerie, noms) {
+  // `reponse` (27/12/2026) : la case de charge vide est la réponse à la question du calage (`reponseCalage`) ; la carte le dit, le rouge seul ne disait pas quoi taper.
+  function demanderCases(racine, iExo, iSerie, noms, reponse) {
     if (!racine || !noms || !noms.length) return false;
     var r = racine.querySelector('.serie[data-iexo="' + iExo + '"][data-iserie="' + iSerie + '"]');
     if (!r) return false;
+    var bloc = reponse === true ? r.closest('.bloc-seance') : null, refus = bloc ? bloc.querySelector('[data-iexo="' + iExo + '"] .habituelle-refus') : null;
+    if (refus) { refus.textContent = 'Tape ta charge d’abord.'; refus.hidden = false; }
     var premier = null;
     var rouge = false;
     noms.forEach(function (nom) {
@@ -5954,6 +5957,7 @@
       void champ.offsetWidth;
       champ.classList.add('case-vide');
       var retirer = function () {
+        if (refus) refus.hidden = true;
         champ.classList.remove('case-vide');
         input.removeEventListener('beforeinput', retirer);
         input.removeEventListener('input', retirer);

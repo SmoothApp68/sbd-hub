@@ -42,8 +42,8 @@ describe('260-a — cibles de toucher à 44 px', () => {
     const r = Number((rendu.match(/'courbe-cible', \{ cx: p\.x, cy: p\.y, r: (\d+)/) || [])[1]);
     expect(r).toBeGreaterThanOrEqual(25);
   });
-  test('les liens de séance de l\'Historique et les sous-onglets', () => {
-    expect(regle('.exo-jour-s')).toMatch(/padding:14px 0;margin:-14px 0/);
+  test('les séances de l\'Historique et les sous-onglets', () => {
+    expect(regle('.exo-jour')).toMatch(/min-height:(4[4-9]|5\d)px/);
     expect(regle('.sous-onglet')).toMatch(/min-height:44px/);
   });
 });

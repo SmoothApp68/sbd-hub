@@ -526,6 +526,8 @@ Le stocker imposerait de le demander, ce qui viole la règle §1.1, et il change
 
 *Exception étroite, 03/10/2026 (§9.17)* : la **version lestée** d'un exercice au poids du corps (`parent` = l'exercice libre, `charge = ajoutee`) **démarre sa première ligne** de la dernière séance de l'exercice libre — 2,5 kg, au bas de la zone — au lieu de « Première fois ici ». Elle n'en hérite **ni le palier, ni le compteur, ni le modèle**.
 
+> **Remplacé le 26/12/2026** : le premier lest se cherche dans la séance (`deltas/2026-12-26-le-premier-lest-se-cherche.md`). `depart_leste` n'existe plus.
+
 Le squat avec pause n'est pas un squat allégé : c'est un exercice dont le max est structurellement plus bas. Dans l'historique, 10 séances entre février et mai 2026, max **100 kg**, contre **145 kg** au squat barre. Les traiter comme un seul exercice ferait lire une chute de 45 kg.
 
 Le champ `parent` du catalogue sert à l'affichage et au regroupement musculaire, **jamais** au calcul du palier ni du modèle.
@@ -1493,6 +1495,8 @@ Pas de chauffe ni de dégressive au poids du corps. Pas de repli ni de changemen
 
 **Le lest.** La version lestée est un autre exercice (`tractions_leste`…) ; « J'ai du lest » l'ajoute à la place de l'exercice libre, et elle **démarre** à **2,5 kg, au bas de la zone** (§8.4, exception étroite) ; ensuite, la mécanique d'une charge, **le saut valant 2,5 kg** (les coachs : le plus petit disque, puis retour au bas de la fourchette). La colonne s'appelle « Lest (kg) ».
 
+> **Remplacé le 26/12/2026** : le premier lest se cherche dans la séance (`deltas/2026-12-26-le-premier-lest-se-cherche.md`). `depart_leste` n'existe plus.
+
 **L'aide.** Tapée **en positif** dans la colonne « **Aide (kg)** », rangée **en négatif** en base (la convention, 125 séries sur 129 ; comme Hevy, c'est le type d'exercice qui porte le sens), par **une seule fonction** à côté de `lireNombre` ; affichée « Aide 22,5 kg » ; **moins d'aide, c'est monter** (−25 → −22,5). Sur une aide : **ni chauffes, ni dégressive, ni repli, ni seconde charge, ni double saut** (ces règles en pourcentage n'ont pas de sens sur une aide). *Précisé le 04/10/2026 (50-1 bis)* : **l'éditeur de routine** dit « Aide (kg) » pour un exercice assisté, comme la séance (même grille, même en-tête) ; la **cible d'une aide y reste positive** (`charge_cible_kg` est borné de 0 à 1000, le brouillon garde ce qui est tapé) et la conversion en négatif se fait **à la validation d'une série**, par la même fonction unique — jamais à la frappe dans l'éditeur. La **jauge de la table par reps** d'une aide se lit à l'envers : moins d'aide, barre plus longue.
 
 *Précisé le 05/11/2026 (245, A12, I131).* Sur une aide, la règle des 75 % du §4.1 ne classe aucune série : seules les étiquettes font une chauffe ; aucun poids du corps n'est lu.
@@ -1503,6 +1507,8 @@ Pas de chauffe ni de dégressive au poids du corps. Pas de repli ni de changemen
 **Invariants.** **I28** au poids du corps, jamais une ligne haute avec une charge, **ni une dégressive** (mesure en reps, avec ou sans consigne — précisé le 16/10/2026, audit du 16/10, E6) ; **I29** la carte du lest au plus une fois, et jamais sans deux séances au haut ; **I30** sur une aide, ni chauffes, ni dégressive, ni repli, ni seconde charge, ni double saut ; **I31** un exercice en Entretenir : aucune ligne du coach, aucun pari, aucun message, ni chauffe ni dégressive du coach.
 
 **Référence** : `coach49.py` (`consigne_pdc`, `carte_lest`, `depart_leste`, `aide_saisie`, `aide_affichee`) ; cas `cas_pdc49.json`.
+
+> **Remplacé le 26/12/2026** : le premier lest se cherche dans la séance (`deltas/2026-12-26-le-premier-lest-se-cherche.md`). `depart_leste` n'existe plus.
 
 
 **La première fois, les reps de la routine — 28/10/2026, décision d'Aurélien (180) (A-F-09).** Sans historique, un exercice au poids du corps part des reps visées de la routine (« Poids du corps × 12 », état `depart_routine`), jamais de « Première fois ici » sans chiffre ; une charge posée n'est pas du poids du corps. **Le compteur compte l'état `etirement_reps`** (palier 0, sans zone) : un progrès en reps le remet à zéro, sinon il monte, et l'escalier (§14) s'applique (A-F-02, §14.10).

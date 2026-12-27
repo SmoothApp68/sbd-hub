@@ -74,12 +74,11 @@ const GARDEES = [
   { fn: 'habitudeDe', module: 'moteur.js' },
   { fn: 'zoneRetenue', module: 'moteur.js' },
   { fn: 'zoneEnVigueur', module: 'moteur.js' },
-  // moteur.js — le mode d'un exercice, la carte du lest, le départ lesté (§9.17, 50-1)
+  // moteur.js — le mode d'un exercice, la carte du lest (§9.17, 50-1)
   { fn: 'modeEnVigueur', module: 'moteur.js' },
   { fn: 'intentionDe', module: 'moteur.js' },
   { fn: 'carteLestTitre', module: 'moteur.js' },
   { fn: 'carteLestDetail', module: 'moteur.js' },
-  { fn: 'consigneDepartLeste', module: 'moteur.js' },
   { fn: 'niveauValide', module: 'moteur.js' },
   { fn: 'chargeVoisine', module: 'moteur.js' },
   { fn: 'pasDeSalle', module: 'moteur.js' },
@@ -885,14 +884,9 @@ const NOTIONS = [
     module: 'modele.js', fonction: 'lesteDe', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['optionsDeConsigne', 'entreesDuPlan'] },
     interditAilleurs: { motif: /\.\s*parent\b|\[\s*(['"`])parent\1\s*\]/,
-                        raison: '`parent` lu ailleurs que dans `lesteDe`, `parentDe` et `baseDeVariante` : une seconde définition du lesté' },
+                        raison: '`parent` lu ailleurs que dans `lesteDe` et `baseDeVariante` : une seconde définition du lesté' },
     raison: '« J’ai du lest » met la version lestée à la place de l’exercice libre : la carte ne ' +
       'promet que ce que le catalogue sait livrer, et une seule lecture de la colonne le dit.' },
-  { notion: 'l’exercice libre d’une version lestée (le départ à 2,5 kg, MOTEUR §8.4)', pr: '50-U1',
-    module: 'modele.js', fonction: 'parentDe', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['optionsDeConsigne'] },
-    raison: 'la première fois qu’un exercice lesté se fait, il part de la zone de l’exercice libre ; ' +
-      'l’app donne au moteur cet exercice, par la même lecture du catalogue que la carte.' },
   { notion: 'l’exercice dont un autre est la variante (`parent` au catalogue, hors lest)', pr: 'correctif 26/12/2026',
     module: 'modele.js', fonction: 'baseDeVariante', lecteurs: ['importhevy.js'],
     parAilleurs: { 'importhevy.js': ['constatDesHalteres'] },
@@ -1271,7 +1265,7 @@ const NOTIONS = [
       'éparses (`estimable1RM`, `UN_RM_REPS_*`, `POINTS_REPS_MAX`) disaient trois max.' },
   { notion: 'le chiffre de force affiché (la force de la fiche : « ≈ 93 kg », « au moins 150 kg », « Max mesuré » ; le mot, l’arrondi, la série d’où il vient)', pr: 'correctif 15/11/2026',
     module: 'modele.js', fonction: 'libelleDeForce', lecteurs: ['rendu.js', 'app.js', 'courbe.js'],
-    parAilleurs: { 'rendu.js': ['rendreTeteRecords', 'rendreCourbeExo'], 'courbe.js': ['trajet', 'picAncien'] },
+    parAilleurs: { 'rendu.js': ['commentCalcule', 'rendreCourbeExo'], 'courbe.js': ['trajet', 'picAncien'] },
     interditAilleurs: {
       motif: /(['"`])(?:Force estimée|Max mesuré|au moins) ?\1|Force estimée par séance/,
       raison: 'le chiffre de force se dit par `Modele.libelleDeForce` (I180, §9.51 bis) : ses mots (« Force estimée », « Max mesuré », « au moins », ' +
@@ -2530,6 +2524,13 @@ const NOTIONS = [
     parAilleurs: { 'routines.js': ['horsMateriel'], 'app.js': ['horsDuMateriel'] },
     raison: 'Les frères, les cousins, la recherche et ses mentions rangent après ce que ta salle n’a pas : la règle du matériel ' +
       '(60-1) et celle de la barre de traction passent par la même fonction, jamais par deux tests écrits côte à côte.' },
+  { notion: 'pas de barres parallèles hors d’une salle (dips ni dits ni déjà faits)', pr: 'correctif 26/12/2026',
+    module: 'profil.js', fonction: 'sansBarresParalleles', lecteurs: ['app.js', 'generateur.js'],
+    parAilleurs: { 'app.js': ['sansBarresParalleles'], 'generateur.js': ['faisableEnCalisthenie'] },
+    raison: 'le catalogue note les dips « aucun » matériel : le programme de calisthénie et « Remplacer » les rangent par la même règle.' },
+  { notion: 'la version de départ au poids du corps, pour cette personne', pr: 'correctif 26/12/2026',
+    module: 'generateur.js', fonction: 'departDeLaPersonne', lecteurs: ['construction-par-cibles.js'],
+    raison: 'une table (`VERSIONS_DE_DEPART`), lue par le programme, l’ajout par cibles et « Je n’en veux pas » ; jamais une liste de versions ailleurs.' },
   // 194-1 (MOTEUR §9.31) — la mobilité en fin de séance : une table zone -> exercices, dans le moteur ; trois lectures de faits.
   { notion: 'les zones raides déclarées (`profiles.zones_raides`, v2_124 ; NULL = pas répondu, [] = aucune)', pr: '194-U1',
     module: 'moteur.js', fonction: 'zonesRaidesConnues', lecteurs: ['app.js', 'plan.js'],

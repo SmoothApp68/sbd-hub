@@ -690,13 +690,13 @@ l'écran (les valeurs restent en base, aucune n'est lue). Les quatre phrases qui
   le coach part d'une marche prudente et ajuste en deux séances. L'écran écrit `profiles.depart_calisthenie` (`{ tractions, pompes, dips, pistol, le }`,
   jsonb, par la file) seulement si un chiffre est donné et qu'il diffère de la base ; tout effacé : l'ancienne valeur reste. Une ligne « Où tu en es »
   au récapitulatif, qui renvoie à l'écran.
-- **La table de départ** (`Generateur.departDeCalisthenie`, pure) : tractions 0 → négatives + rowing inversé ; 1-4 → tractions (3 × 3-5) + négatives ;
+- **La table de départ** — REMPLACÉE le 26/12/2026 par `deltas/2026-12-26-table-de-depart-au-poids-du-corps.md` (table validée par Aurélien). Avant : tractions 0 → négatives + rowing inversé ; 1-4 → tractions (3 × 3-5) + négatives ;
   5-11 → tractions ; 12 et plus → tractions lestées. Pompes 0-4 → inclinées ; 5-14 → genoux ; 15-29 → pompes ; 30 et plus → déclinées (l'archer, une
   habileté, se propose ensuite par l'échelle). Dips 0 → négatifs ; 1-14 → dips ; 15 et plus → lestés. Pistol non → squat bulgare ; oui → pistol.
   Inconnu : tractions négatives + rowing inversé, pompes aux genoux, dips négatifs, squat bulgare.
 
 
-**Delta du 02/12/2026 — le seuil des pompes (Q45, corrigé par le contradicteur).** Pompes 0-4 → inclinées ; **5-7 → genoux ; 8-29 → pompes** ; 30 et plus → déclinées. Avant : 5-14 genoux, si bien que 14 pompes d'affilée donnaient les genoux alors que les tractions et les dips partaient dès 1 rep. Le seuil de 8 (un maximum de 8 tient 3 × 5) est une **convention**, écrite comme telle. La règle unique « la marche que tu tiens en 3 × 5 » est écartée : elle faisait reculer des départs (5 tractions ne menaient plus aux tractions) ; **tractions et dips ne changent pas**, le moteur règle déjà les reps. Code : `POMPES_SEUIL_GENOUX` dans `generateur.js`. Aucun invariant.
+**Delta du 02/12/2026 — le seuil des pompes (Q45, corrigé par le contradicteur).** Pompes 0-4 → inclinées ; **5-7 → genoux ; 8-29 → pompes** ; 30 et plus → déclinées. Avant : 5-14 genoux, si bien que 14 pompes d'affilée donnaient les genoux alors que les tractions et les dips partaient dès 1 rep. Le seuil de 8 (un maximum de 8 tient 3 × 5) est une **convention**, écrite comme telle. La règle unique « la marche que tu tiens en 3 × 5 » est écartée : elle faisait reculer des départs (5 tractions ne menaient plus aux tractions) ; **tractions et dips ne changent pas**, le moteur règle déjà les reps. Depuis le 26/12/2026, 5 à 7 pompes donnent les pompes mains surélevées (`deltas/2026-12-26-table-de-depart-au-poids-du-corps.md`) ; le seuil de 8 reste. Aucun invariant.
 
 **Ma salle — 05/11/2026 (245).** « Ajuster Ma salle » n'écrit plus les haltères (`ma_salle.halteres`, lu par personne depuis 163 ; rien n'est effacé en base). La note devient : « Aux haltères, tu notes le poids des deux ensemble. »
 

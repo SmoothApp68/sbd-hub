@@ -242,6 +242,7 @@
     dips_negatif: 'Entre deux barres, tu pars du haut et tu descends lentement.',
     developpe_militaire_haltere: 'Debout, tu pousses deux haltères au-dessus de ta tête.',
     fente_arriere: 'Tu recules un pied, tu plies les jambes et tu reviens.',
+    developpe_epaules_elastique: 'Debout sur l’élastique, tu pousses tes mains au-dessus de ta tête.',
     tractions_elastique: 'Un élastique te porte en partie : tu montes le menton au-dessus de la barre.',
     dips_torse_assiste: 'Une machine te porte en partie : entre deux barres, tu descends et tu remontes.',
     dips_torse_elastique: 'Entre deux barres, un élastique sous les genoux t’aide à remonter.',

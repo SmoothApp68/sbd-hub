@@ -10,27 +10,27 @@ require('../../v2/js/ma-priorite.js');
 require('../../v2/js/reco.js');
 const Q = require('../../v2/js/questionnaire.js');
 
-describe('195-2 — la table de départ (maquette du 31/10)', () => {
+describe('195-2 — la table de départ (maquette du 31/10, table du 26/12/2026)', () => {
   const d = (o) => G.departDeCalisthenie(o);
   test.each([
-    [0, ['traction_negative', 'rowing_inverse']], [1, ['tractions', 'traction_negative']], [4, ['tractions', 'traction_negative']],
-    [5, ['tractions']], [11, ['tractions']], [12, ['tractions_leste']], [30, ['tractions_leste']], [null, ['traction_negative', 'rowing_inverse']]
+    [0, ['traction_assistee', 'rowing_inverse']], [1, ['tractions', 'traction_assistee']], [4, ['tractions', 'traction_assistee']],
+    [5, ['tractions']], [11, ['tractions']], [12, ['tractions_leste']], [30, ['tractions_leste']], [null, ['traction_assistee', 'rowing_inverse']]
   ])('tractions %s', (n, att) => expect(d({ tractions: n }).tractions).toEqual(att));
   test.each([
-    [0, ['pompes_inclinees']], [4, ['pompes_inclinees']], [5, ['pompes_genoux']], [7, ['pompes_genoux']],
-    [8, ['pompes']], [14, ['pompes']], [15, ['pompes']], [29, ['pompes']], [30, ['pompes_declinees']], [null, ['pompes_genoux']]
+    [0, ['pompes_inclinees']], [4, ['pompes_inclinees']], [5, ['pompes_inclinees']], [7, ['pompes_inclinees']],
+    [8, ['pompes']], [14, ['pompes']], [15, ['pompes']], [29, ['pompes']], [30, ['pompes_declinees']], [null, ['pompes']]
   ])('pompes %s', (n, att) => expect(d({ pompes: n }).pompes).toEqual(att));
-  test('Q45 : 14 pompes partent des pompes (avant : genoux), 7 restent aux genoux ; tractions et dips inchang\u00e9s', () => {
+  test('Q45 : 14 pompes partent des pompes (avant : genoux), 7 restent plus bas, mains surélevées ; tractions et dips inchang\u00e9s', () => {
     expect(d({ pompes: 14 }).pompes).toEqual(['pompes']);
-    expect(d({ pompes: 7 }).pompes).toEqual(['pompes_genoux']);
+    expect(d({ pompes: 7 }).pompes).toEqual(['pompes_inclinees']);
     // t\u00e9moin : 5 tractions partent toujours des tractions, 1 dip des dips
     expect(d({ tractions: 5 }).tractions).toEqual(['tractions']);
-    expect(d({ tractions: 4 }).tractions).toEqual(['tractions', 'traction_negative']);
+    expect(d({ tractions: 4 }).tractions).toEqual(['tractions', 'traction_assistee']);
     expect(d({ dips: 1 }).dips).toEqual(['dips_torse']);
   });
   test.each([
-    [0, ['dips_negatif']], [1, ['dips_torse']], [7, ['dips_torse']], [8, ['dips_torse']], [14, ['dips_torse']],
-    [15, ['dips_torse_lestes']], [null, ['dips_negatif']]
+    [0, ['dips_torse_assiste']], [1, ['dips_torse']], [7, ['dips_torse']], [8, ['dips_torse']], [14, ['dips_torse']],
+    [15, ['dips_torse_lestes']], [null, ['dips_torse_assiste']]
   ])('dips %s', (n, att) => expect(d({ dips: n }).dips).toEqual(att));
   test('pistol : oui -> pistol, non ou inconnu -> squat bulgare (jamais une habileté deviné)', () => {
     expect(d({ pistol: true }).jambes).toEqual(['pistol_squat']);
@@ -38,7 +38,7 @@ describe('195-2 — la table de départ (maquette du 31/10)', () => {
     expect(d({}).jambes).toEqual(['split_squat_bulgare_poids_du_corps']);
   });
   test('rien de dit : quatre marches prudentes', () => {
-    expect(d(null)).toEqual({ tractions: ['traction_negative', 'rowing_inverse'], pompes: ['pompes_genoux'], dips: ['dips_negatif'],
+    expect(G.departDeCalisthenie(null, { debutant: true })).toEqual({ tractions: ['traction_assistee', 'rowing_inverse'], pompes: ['pompes_inclinees'], dips: ['dips_torse_assiste'],
       jambes: ['split_squat_bulgare_poids_du_corps'] });
   });
 });

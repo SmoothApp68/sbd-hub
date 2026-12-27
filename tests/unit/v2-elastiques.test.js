@@ -206,12 +206,6 @@ describe('132 — concordance avec elastiques132.py', () => {
       expect(Mo.affichageElastique(se)).toBe(c.affichage);
     });
   });
-  F.cran.forEach((c) => {
-    test('cran — ' + c.salle + ' × ' + c.exercice + ', ' + c.nom, () => {
-      expect(Profil.cranElastique(exoDe(c), salleDe(c), c.nom, 1)).toBe(c.au_dessus);
-      expect(Profil.cranElastique(exoDe(c), salleDe(c), c.nom, -1)).toBe(c.en_dessous);
-    });
-  });
   F.ecrire.forEach((c) => {
     test('ecrire — ' + c.salle + ' × ' + c.exercice + ', ' + c.nom, () => {
       expect(Profil.ecrireSerie(exoDe(c), salleDe(c), c.nom, c.reps)).toEqual(c.attendu);

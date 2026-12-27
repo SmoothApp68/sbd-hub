@@ -714,7 +714,7 @@
       return x.l.module === Moteur.MODULE_CONSIGNE && x.l.valeur_observee !== null && x.l.valeur_observee !== undefined &&
         x.seance && debutDe[x.seance];
     }).map(function (x) {
-      return { date: debutDe[x.seance], seance: x.seance, exercice: x.l.exercise_slug, emise: x.l.emise_a || null,
+      return { date: debutDe[x.seance], seance: x.seance, exercice: x.l.exercise_slug,
                predite: Number(x.l.valeur_predite), observee: Number(x.l.valeur_observee),
                charge: x.l.fondement && x.l.fondement.charge !== undefined && x.l.fondement.charge !== null ? Number(x.l.fondement.charge) : null,
                // MOTEUR §9.46 : le pari de Décharge se lit (`parisRatesALaSuite`) mais ne se compte pas (`Bilan.compteLe`).

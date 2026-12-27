@@ -71,6 +71,23 @@
       return dit(encore, derniere ? 'Tu reviens après une pause : je reprends où tu en étais, sans rep de plus.' : ancienne + '. Je reprends où tu en étais.');
     }
 
+    // Une charge nouvelle sur toutes les séries : ce qui la fait monter, puis ce qui se passe si elle ne tient pas.
+    var m = Mo().monteeDe(k);
+    if (m !== null) {
+      var seule = (nombre(k.n) || 1) === 1, bien = f.effortVise && f.effortVise.effet === 'test' && nombre(f.effortVise.reserve) >= 3;
+      var retour = seule ? '' : (m.ratees > 1 ? ' Si deux séries passent sous ' + z.bas + ' reps' : ' Si une série passe sous ' + z.bas + ' reps' + (m.aFond ? ' ou va à fond' : '')) + ', on finit à ' + kg(m.de) + '.';
+      var jeMonte = ' je monte' + (seule ? '.' : ' à toutes tes séries.');
+      if (m.cause === 'encore') return dit(encore, 'Ta première série est passée, pas les suivantes : on refait ce poids.' + retour);
+      if (t !== null && essai !== null && nombre(t.charge) !== null) {
+        if (m.cause === 'un_cran') return dit(normale, kg(t.charge) + ', c’était un peu trop lourd (' + reps(essai) + '). J’essaie juste en dessous.' + retour);
+        if (m.cause === 'retest') return dit(normale, maj(le(t.date)) + ', ' + reps(essai) + ' à ' + kg(t.charge) + '. Depuis, tu es à ' + reps(k.niveau) + ' à ' + kg(P) + ' : on réessaie.' + retour);
+        if (m.cause === 'tenue') return dit(normale, reps(essai) + ' à ' + kg(t.charge) + ' ' + (memeJour(t.date, lu.derniere) ? 'la dernière fois' : le(t.date)) + ' : c’est bon,' + jeMonte + retour);
+      }
+      if (f.effortVise && f.effortVise.sortie === true) return dit(normale, 'Deux séances de suite, ' + reps(f.effortVise.reps) + ' à ' + kg(f.effortVise.charge) + ', même si ça force :' + jeMonte + retour);
+      if (bien) return dit(normale, 'À ' + kg(P) + ', il t’en restait encore 3 ou plus :' + jeMonte + retour);
+      return faites.length ? dit(normale, (memes ? reps(haut) + (faites.length > 1 ? ' partout' : '') : liste(faites) + ' reps') + ' à ' + kg(P) + ' :' + jeMonte + retour) : null;
+    }
+
     // Une charge plus lourde, essayée ou gagnée.
     if (k.etat === 'test_propose' && H !== null) {
       var filet = (nombre(k.n) || 1) > 1 && L !== null ? ' Si ça ne passe pas, les autres sont déjà faites.' : '';

@@ -3999,7 +3999,7 @@
       gardeLigne: nombre(x.gardeDeLigne),   // 14/12/2026 : la garde de base de la réaction est celle de la ligne (la table `PRUDENCE.reserve`), plus un chiffre propre
       entretien: plan.intention === 'entretien' || x.intention === 'entretien' || x.mode === 'entretien',
       decharge: !!plan.allegee || !!(x.consigne && x.consigne.allegee),
-      semaineDeTest: !!plan.semaineDeTest || !!x.semaineDeTest, debutant: plan.debutant === true, calage: !!x.calage,
+      semaineDeTest: !!plan.semaineDeTest || !!x.semaineDeTest, protegee: plan.protegee === true, debutant: plan.debutant === true, calage: !!x.calage,
       figure: !!x.figure,
       lest: !!(cat && cat.charge === 'ajoutee'), aide: !!(cat && cat.charge === 'assistance'),
       peuDeTemps: gs.concat(Array.isArray(seance.gestes) ? seance.gestes : []).some(function (g) { return g && g.geste === 'raccourci'; }),
@@ -4206,7 +4206,7 @@
     var auCorps = M.corpsDe(k);
     var toutAZero = faites.every(function (l) { return nombre(series[l.iSerie].reps) === 0; });
     if (auCorps !== null && (auCorps.petitMax || (faites.length > 1 && !toutAZero) || !(nombre(series[faites[0].iSerie].reps) < auCorps.bas))) return;
-    var cx = contexteDuRate(plan, x, exo, e, seance, gs);
+    var cx = contexteDuRate(plan, x, exo, e, seance, gs), montee = M.monteeDe(k);
     var chauffeValidee = (x.lignes || []).some(function (l) { return l.type === 'echauffement' && l.validee; });
     var superset = exo.groupe_superset !== null && exo.groupe_superset !== undefined;
     var reposCible = exo.repos_cible_s !== null && exo.repos_cible_s !== undefined ? nombre(exo.repos_cible_s) : null;
@@ -4246,6 +4246,7 @@
         rang: rang, derniere: rang === travail.length - 1 && role !== 'grosse',
         // Il ne reste que la ligne de test, qui garde sa charge (251, D2) : « On finit à 60 kg » et « Prendre 60 kg » ne changeraient aucune ligne.
         resteQueLeTest: rang < travail.length - 1 && travail.slice(rang + 1).every(function (t) { return t.role === 'test'; }), reserve: P.reserveDeSerie(s), reposReel: reposReel, reposCible: reposCible,
+        monte: montee !== null && l.type === 'travail' && M.memeCharge(ch, montee.vers) ? montee : null,   // une charge nouvelle : celle d'avant, où l'on revient (`Moteur.retourDeLaMontee`)
         loin: zone.loin, cause: s.cause || null, causeDemandee: demandee || x.serieReserve === l.iSerie,   // une question par série, une cause demandée par exercice
         sousZoneAvant: sousAvant, ignorees: ignorees, apres: apres, chauffeValidee: chauffeValidee,
         // 20/12/2026 — le raté d'AVANT : la série validée juste avant, à la même charge, au même rôle, à 0 en réserve et sous sa visée ; `superset` : le repos y est « le tour », jamais fiable.
@@ -7874,6 +7875,7 @@
     if (f.depasse !== undefined && f.depasse !== null) fait.depasse = { valeur: f.depasse };
     if (f.palierPrecedent !== undefined && f.palierPrecedent !== null) fait.reste = { charge: f.palierPrecedent };
     if (f.serieAFond) fait.a_fond = { charge: f.serieAFond.charge, reps: [f.serieAFond.reps] };
+    if (f.monte) fait['monte.de'] = { valeur: f.monte.de };   // la charge d'avant une montée, où l'on revient
     if (f.parSeance) fait['par_seance.reserve'] = { valeur: f.parSeance.reserve };   // Q22 et Q64 : la réserve gardée qui fait monter d'un cran
     // 23/12/2026 — la reprise en marches : la charge de la séance d'épisode que la consigne a lue, et la réserve notée qui garde la marche.
     var marcheFaite = f.retrouve && f.retrouve.faite !== undefined ? f.retrouve : f.retour && f.retour.faite !== undefined ? f.retour : null;

@@ -11659,12 +11659,12 @@
   // MUSCLE → Mix ⇄ Hypertrophie (6-8 puis 9-12, jamais Lourd par défaut) ; FORME → Mix. Lourd reste au menu (`zonesDeBloc`) ; un bloc Lourd
   // en cours va à son terme et passe à Mix. Un bloc Hypertrophie proposé en Muscle porte la GROSSE SÉRIE cochée (`grosse: true`, décochable) : la
   // série lourde que gardait §19.2. `objectif` : `profil.objectif` brut (comme `zoneDuPremierBloc`), absent = « sans réponse ».
-  function blocSuivant(bloc, phases, objectif) {
+  function blocSuivant(bloc, phases, objectif, routines) {
     if (!bloc || ZONES_DE_BLOC.indexOf(bloc.zone) < 0) return null;
     // 193-2 — une PHASE (voir `blocAPhases`) recommence la même : mêmes semaines, mêmes barres, la dernière allégée — et aucune zone
-    // posée, jamais d'alternance Mix ↔ Lourd : les zones sont celles des routines.
+    // posée, jamais d'alternance Mix ↔ Lourd : les zones sont celles des routines. Ses barres sont celles d'aujourd'hui (`barresDeLaPhase`).
     if (phases) return { zone: bloc.zone, semaines: nombre(bloc.semaines) || SEMAINES_PHASE, decharge: true,
-                         exercices: (bloc.exercices || []).slice(), sansZones: true };
+                         exercices: barresDeLaPhase(bloc, routines), sansZones: true };
     var zone, regle = Modele().specialiteDe(objectif).blocs.suivant;
     if (regle === 'alterner') zone = bloc.zone === 'mix' ? ZONE_HYPERTROPHIE : 'mix';
     else if (ZONES_DE_BLOC.indexOf(regle) >= 0) zone = regle;   // une zone écrite dans la fiche : toujours la même (Forme : Mix ; sans objectif : Hypertrophie, 24/12/2026)
@@ -11994,19 +11994,32 @@
   // ── Ce que le programme dit — par le formateur unique ──
   // `bornes` : « Mix (6-8) » — la feuille et la phrase du bloc suivant.
   // 193-2 — UNE PHASE : le programme construit pour Force et Les deux (5 semaines, la dernière allégée, MOTEUR §9.22 pour la décharge)
-  // sans zone de bloc. Aucune colonne : un bloc est une phase quand CHAQUE exercice qu'il nomme a, dans une routine de son dossier, une
+  // sans zone de bloc. Aucune colonne : un bloc est une phase quand CHAQUE exercice qu'il nomme et qui est encore au dossier y a une
   // ligne à zone du jour (`routine_exercises.zone`, 193-3). La zone du bloc n'est alors qu'un placeholder exigé par la base. Si la
   // personne repasse une de ces lignes en Automatique, le bloc redevient un bloc classique : c'est cohérent. Pure.
   // `routines` : `[{ dossier, exercices: [{ exercise_slug, zone }] }]`.
   var SEMAINES_PHASE = 5;
+  // 27/12/2026 — une barre qui n'est plus dans le dossier (remplacée, retirée) ne compte plus : avant, en changer une seule défaisait la phase des autres.
+  function lignesDuDossier(bloc, routines) {
+    return [].concat.apply([], (Array.isArray(routines) ? routines : []).filter(function (r) { return r && r.dossier === bloc.dossier && Array.isArray(r.exercices); })
+      .map(function (r) { return r.exercices.filter(Boolean); }));
+  }
+  function nommeesEncoreLa(bloc, lignes) {
+    return (Array.isArray(bloc.exercices) ? bloc.exercices : []).filter(function (slug) { return lignes.some(function (x) { return x.exercise_slug === slug; }); });
+  }
   function blocAPhases(bloc, routines) {
-    if (!bloc || !Array.isArray(bloc.exercices) || !bloc.exercices.length) return false;
-    var rs = (Array.isArray(routines) ? routines : []).filter(function (r) { return r && r.dossier === bloc.dossier; });
-    return bloc.exercices.every(function (slug) {
-      return rs.some(function (r) {
-        return (Array.isArray(r.exercices) ? r.exercices : []).some(function (x) { return !!x && x.exercise_slug === slug && !!zoneParCle(x.zone); });
-      });
+    if (!bloc) return false;
+    var lignes = lignesDuDossier(bloc, routines), restent = nommeesEncoreLa(bloc, lignes);
+    return restent.length > 0 && restent.every(function (slug) {
+      return lignes.some(function (x) { return x.exercise_slug === slug && !!zoneParCle(x.zone); });
     });
+  }
+  // Les barres de la phase qui vient : celles du bloc encore au dossier, puis celles mises à leur place (elles gardent la zone de la ligne). Sans routines lues : celles du bloc.
+  function barresDeLaPhase(bloc, routines) {
+    var lignes = lignesDuDossier(bloc, routines);
+    if (!lignes.length) return (bloc.exercices || []).slice();
+    return nommeesEncoreLa(bloc, lignes).concat(lignes.filter(function (x) { return x.zone === bloc.zone; }).map(function (x) { return x.exercise_slug; }))
+      .filter(function (s, i, l) { return l.indexOf(s) === i; });
   }
 
   function libelleZoneDeBloc(zone, bornes) {

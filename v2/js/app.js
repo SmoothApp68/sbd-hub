@@ -783,6 +783,8 @@
     if ((piste && piste.slug === barre) || essaisDePlace().some(function (x) { return x.barre === barre && !x.compte.dort; }) || essaiDuCoachSur(barre, essaisDuCoach(), '')) return false;
     return poserLesMuscles(Routines.enService(routines), reponsesDesCartes(), { retirer: [], ajouter: [barre] }, choisies.concat(barre)).servis.indexOf(barre) >= 0;
   }
+  // LE BLOC QUI VIENT, une fois pour toutes : la carte de fin, « Commencer », « Ajuster » et la semaine de mesure proposent le même.
+  function blocDApres(b) { return Moteur.blocSuivant(b, Moteur.blocAPhases(b, routines), profil && profil.objectif, routines); }
   // La suite des blocs d'un programme, du plus récent au plus ancien (`precedent`). `manque` : un maillon n'est plus sur cet appareil, on ne sait pas combien il y en a eu.
   function blocsQuiSeSuivent(b) {
     var suite = [], vus = {}, cur = b;
@@ -949,7 +951,7 @@
       else if (plates.length && peutDevenirMaPriorite(plates[0].slug)) fin.priorite = { slug: plates[0].slug, ligne: fin.lignes.map(function (l) { return l.slug; }).indexOf(plates[0].slug) };
     }
     // 25/12/2026 — l'effort du bloc suivant se choisit sur la carte, avant « Commencer ».
-    var suivant = fin && fin.commencer ? Moteur.blocSuivant(b, phases, profil && profil.objectif) : null;
+    var suivant = fin && fin.commencer ? blocDApres(b) : null;
     var effort = suivant ? questionDEffort({ bloc: suivant, choix: effortDuBlocSuivant(b), phases: !!phases }) : null;
     if (effort) fin.effort = effort;
     // 23/12/2026 (Q29) — « Changer des petits exercices » : le lien n'existe que s'il y a quelque chose à changer.
@@ -1151,7 +1153,7 @@
   // exercices prioritaires du questionnaire qui s'y trouvent (60-2b) ; décochables.
   function ouvrirProgramme(dossier, depuis, enCours) {
     // 223 — la même notion que `commencerBlocSuivant` : une phase se lit avec ses routines.
-    var suivant = depuis ? Moteur.blocSuivant(depuis, Moteur.blocAPhases(depuis, routines), profil && profil.objectif) : null;
+    var suivant = depuis ? blocDApres(depuis) : null;
     var precedent = suivant ? suivant.exercices : (enCours && enCours.exercices) || [];
     var choix = Moteur.exercicesCandidatsDuBloc(exercicesDuDossier(dossier), catalogueIndexe(), Profil.prioritesDe(profil), precedent);
     var slugs = choix.candidats.slice();
@@ -1320,7 +1322,7 @@
   // Les trois gestes de la fin du bloc, et l'arrêt en plein bloc.
   async function commencerBlocSuivant(dossier) {
     var b = Moteur.blocEnCours(local.blocs, dossier);
-    var s = b ? Moteur.blocSuivant(b, Moteur.blocAPhases(b, routines), profil && profil.objectif) : null;
+    var s = b ? blocDApres(b) : null;
     if (!s) return;
     await creerBloc({ dossier: dossier, zone: s.zone, grosse: s.grosse === true, semaines: s.semaines, decharge: s.decharge, debut: jourDuJour(),
                       exercices: s.exercices, precedent: b, telQuel: true, sansZones: s.sansZones === true, effort: effortDuBlocSuivant(b) });
@@ -15736,7 +15738,7 @@
     if (test.debut <= aujourdhui) await poserLesParisDeTest(test);
     if (b) {
       // la phase suivante recule d'une semaine : allégée → test → phase suivante
-      var s = Moteur.blocSuivant(b, Moteur.blocAPhases(b, routines), profil && profil.objectif);
+      var s = blocDApres(b);
       if (s) {
         await creerBloc({ dossier: dossier, zone: s.zone, semaines: s.semaines, decharge: s.decharge, debut: Moteur.ajouterJours(jour, 7),
                           exercices: s.exercices, precedent: b, telQuel: true, sansZones: s.sansZones === true, effort: effortDuBlocSuivant(b) });
@@ -25052,53 +25054,70 @@
     rendreApercuDuProgramme();
   }
 
-  // « Je n'en veux pas » : SEULE la place touchée change (`Generateur.neVeuxPas`). Le refus reste dans l'aperçu (`c.refus`) et rejoint
-  // `exercices_ecartes` quand le programme se crée (`creerLeProgramme`) : quitter l'aperçu n'écarte rien.
+  // « Je n'en veux pas » parle de l'EXERCICE : chaque séance qui le porte change (27/12/2026) ; « Remplacer » parle de la place. Le refus reste dans l'aperçu (`c.refus`) et
+  // rejoint `exercices_ecartes` quand le programme se crée (`creerLeProgramme`) : quitter l'aperçu n'écarte rien.
   var PLUS_PROPOSE_APRES_CREATION = 'Une fois ton programme créé, je ne te le proposerai plus.';
   function ecarterDansLeProgramme(i, k) {
     var c = construit, rt = c && c.routines[i], vieux = rt && rt.exercices[k];
     if (!vieux) return;
-    var index = catalogueIndexe();
+    var index = catalogueIndexe(), slug = vieux.exercise_slug, gestes = [], marques = {}, avant = Infinity;
     // Les écartés VIVANTS du profil d'abord (un autre appareil a pu en ajouter depuis l'ouverture de l'aperçu) : le remplaçant ne les reprend pas.
     Profil.ecartesDe(profil).forEach(function (sl) { if (c.entree.ecartes.indexOf(sl) < 0) c.entree.ecartes.push(sl); });
-    var res = Generateur.neVeuxPas(index, c.routines, c.entree, i, k);
-    var retiree = res.routines[i].exercices.length < rt.exercices.length;
-    c.entree.ecartes = res.ecartes;
-    c.refus = (c.refus || []).concat([vieux.exercise_slug]);
-    var ancien = Modele.nommer(index, vieux.exercise_slug);
-    // Le remplaçant RÉEL, lu avant la fusion des voisins (un remplaçant déjà dans la séance y absorbe ses séries).
-    var neuve = !retiree && res.routines[i].exercices[k];
-    // 193-2 — les places liées changent avec elle : chacune de leurs séances marque le remplaçant.
-    var seancesLiees = Generateur.lieesDe(c.routines, i, k).map(function (p) { return p[0]; });
-    var marque = function (j) {
-      var o = {};
-      if (neuve && j >= 0) o[j + ':' + neuve.exercise_slug] = true;
-      if (neuve && !c.historique) seancesLiees.forEach(function (r) { o[r + ':' + neuve.exercise_slug] = true; });
-      return o;
+    c.refus = (c.refus || []).concat([slug]);
+    // Toutes ses places, celle du geste d'abord. Une séance déjà écrite (création coupée) ne se retouche pas ; une place qui ne bouge pas arrête la suite.
+    var places = function () {
+      return [].concat.apply([], c.routines.map(function (x, r) { return c.faites[r] ? [] : x.exercices.map(function (l, n) { return l.exercise_slug === slug ? [r, n] : null; }).filter(Boolean); }));
     };
+    for (var ou = [i, k], reste = places(); ou && reste.length < avant; ou = reste[0]) {
+      avant = reste.length;
+      gestes.push(ecarterUnePlace(c, ou[0], ou[1], marques));
+      reste = places();
+    }
+    if (!c.routines.length) { fermerVoile(); return; }
+    c.neuf = marques;
+    c.explication = null;   // elle comptait les séries d'avant
+    c.annonce = phraseDuRefus(Modele.nommer(index, slug), gestes, index) + ' ' + PLUS_PROPOSE_APRES_CREATION +
+      gestes.map(function (g) { return g.paireDefaite && !c.historique ? ' ' + Modele.nommer(index, g.paireDefaite) + ' ne s\u2019enchaîne plus avec un autre exercice.' : ''; }).join('');
+    c.erreur = '';
+    rendreApercuDuProgramme();
+  }
+  // Une place, et celles qui lui sont liées (`Generateur.neVeuxPas`). `marques` : les lignes neuves de l'aperçu. Rend { vers (`null` : la place sort), seances (leurs noms), paireDefaite }.
+  function ecarterUnePlace(c, i, k, marques) {
+    var rt = c.routines[i], vieux = rt.exercices[k], res = Generateur.neVeuxPas(catalogueIndexe(), c.routines, c.entree, i, k);
+    c.entree.ecartes = res.ecartes;
+    // Le remplaçant RÉEL, lu avant la fusion des voisins (un remplaçant déjà dans la séance y absorbe ses séries).
+    var neuve = res.routines[i].exercices.length < rt.exercices.length ? null : res.routines[i].exercices[k];
+    // 193-2 — les places liées changent avec elle : chacune de leurs séances marque le remplaçant.
+    var rangs = c.historique ? [i] : Generateur.lieesDe(c.routines, i, k).map(function (p) { return p[0]; }).filter(function (r, n, l) { return l.indexOf(r) === n; });
+    var noms = rangs.map(function (r) { return c.routines[r].nom; });
     if (c.historique) {
       // 66D — avec un historique, le geste devient une RETOUCHE, réappliquée à chaque assemblage (un « Retirer »
       // recalcule tout : elle y survit), et l'exercice rejoint les écartés que le complément n'ajoute jamais.
       c.historique.retouches.push({ routine: rt.nom, de: vieux.exercise_slug, ligne: neuve ? ligneDeRetouche(neuve) : null });
       assemblerLeProgramme();
-      c.neuf = marque(c.routines.map(function (x) { return x.nom; }).indexOf(rt.nom));
-    } else {
-      c.routines = Construction.fondreLesVoisins(res.routines);
-      c.neuf = marque(i);
-      // Une séance vidée par les refus n'a plus rien à écrire : elle sort du programme (et de `faites`, qui la suit).
-      // 193-2 — les places liées s'en vont avec elle : toute séance vidée sort, de la dernière à la première.
-      for (var v = c.routines.length - 1; v >= 0; v--) {
-        if (!c.routines[v].exercices.length) { c.routines.splice(v, 1); c.faites.splice(v, 1); c.neuf = {}; }
-      }
+      rangs = [c.routines.map(function (x) { return x.nom; }).indexOf(rt.nom)];
+    } else c.routines = Construction.fondreLesVoisins(res.routines);
+    if (neuve) rangs.forEach(function (r) { if (r >= 0) marques[r + ':' + neuve.exercise_slug] = true; });
+    // Une séance vidée par les refus n'a plus rien à écrire : elle sort du programme (et de `faites`, qui la suit), et les rangs marqués ne valent plus.
+    // 193-2 — les places liées s'en vont avec elle : toute séance vidée sort, de la dernière à la première.
+    for (var v = c.routines.length - 1; !c.historique && v >= 0; v--) {
+      if (!c.routines[v].exercices.length) { c.routines.splice(v, 1); c.faites.splice(v, 1); Object.keys(marques).forEach(function (m) { delete marques[m]; }); }
     }
-    if (!c.routines.length) { fermerVoile(); return; }
-    c.explication = null;   // elle comptait les séries d'avant
-    c.annonce = neuve
-      ? ancien + ' est remplacé par ' + Modele.nommer(index, neuve.exercise_slug) + '. ' + PLUS_PROPOSE_APRES_CREATION +
-        (res.paireDefaite && !c.historique ? ' ' + Modele.nommer(index, res.paireDefaite) + ' ne s\u2019enchaîne plus avec un autre exercice.' : '')
-      : ancien + ' sort de ton programme. ' + PLUS_PROPOSE_APRES_CREATION;
-    c.erreur = '';
-    rendreApercuDuProgramme();
+    return { vers: neuve ? neuve.exercise_slug : null, seances: noms, paireDefaite: res.paireDefaite };
+  }
+  // « X est remplacé par Y. » ; dans plusieurs séances, elles sont nommées, chacune avec ce qu'elle reçoit.
+  function phraseDuRefus(ancien, gestes, index) {
+    var parts = [], total = 0;
+    gestes.forEach(function (g) {
+      var p = parts.filter(function (x) { return x.vers === g.vers; })[0];
+      if (!p) parts.push(p = { vers: g.vers, seances: [] });
+      g.seances.forEach(function (n) { if (p.seances.indexOf(n) < 0) { p.seances.push(n); total++; } });
+    });
+    var remplace = parts.filter(function (p) { return p.vers; }), sort = parts.filter(function (p) { return !p.vers; })[0];
+    var noms = function (p) { return Modele.enumerer(p.seances.map(function (n) { return '«\u00a0' + n + '\u00a0»'; })); };
+    if (!remplace.length) return ancien + ' sort de ton programme.';
+    return ancien + ' est remplacé ' + Modele.enumerer(remplace.map(function (p) { return 'par ' + Modele.nommer(index, p.vers) + (total > 1 ? ' dans ' + noms(p) : ''); })) +
+      (sort ? ', et sort de ' + noms(sort) : '') + '.';
   }
 
   // « Remplacer » : la feuille de l'éditeur (les frères, puis le catalogue) ; le choix prend la place, rien ne s'écarte.

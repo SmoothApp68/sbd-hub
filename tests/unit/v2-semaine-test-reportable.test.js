@@ -25,6 +25,7 @@ function monter(aujourdhui, dejaPose) {
     var idUtilisateur = function () { return 'u'; };
     var effortDuBlocSuivant = function () { return 'garder'; };
     var uuid = function () { return 'x'; };
+    ${extraire('blocDApres')}
     ${extraire('lancerLaSemaineDeTest')}
     return lancerLaSemaineDeTest;
   `)(aujourdhui, ajouterJours, journal, dejaPose || null);

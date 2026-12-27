@@ -383,7 +383,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'fichesDe', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
-  'cardioAProposer', 'cardioLaisse', 'enleverLeCardio', 'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
+  'cardioAProposer', 'cardioLaisse', 'enleverLeCardio', 'ecarterDansLeProgramme', 'ecarterUnePlace', 'phraseDuRefus', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
   'creerLeProgramme', 'blocsQueLeProgrammeArrete', 'blocsEnCours', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
   'reponsesDesCartes', 'contexteDesReponses', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'proposerLaFigure', 'figuresSansJournal', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'phraseDesTractionsAPoser', 'proposerLaSuiteDuProgramme', 'proposerLesTractions', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
 
@@ -1289,6 +1289,19 @@ const HISTORIQUE = () => ({
 const { auJour } = require('./aide-horloge.js');
 describe('66D — « Construis-le-moi » avec un historique : le choix, l’aperçu, Retirer / Remettre', () => {
   auJour('2026-10-20T18:00:00');
+  test('27/12/2026 — « Je n’en veux pas » d’un exercice fait dans les deux séances : il sort des deux, et n’y revient pas quand l’aperçu se recalcule', async () => {
+    const o = HISTORIQUE();
+    o.deduit[1].exercices.push({ exercise_slug: 'curl_biceps_haltere', series: 2, reps: 12, chauffes: 0 });
+    const b = bac(o), qui = () => b.ctx.construit.routines.map((r) => r.exercices.filter((x) => x.exercise_slug === 'curl_biceps_haltere').length);
+    await b.appel('ouvrirApercuProgramme()');
+    expect(qui()).toEqual([1, 1]);
+    b.appel('ecarterDansLeProgramme(0, ' + b.ctx.construit.routines[0].exercices.map((x) => x.exercise_slug).indexOf('curl_biceps_haltere') + ')');
+    expect(qui()).toEqual([0, 0]);
+    expect(b.ctx.construit.annonce).toContain('«\u00a0Haut\u00a0» et «\u00a0Bas\u00a0»');
+    expect(Object.keys(b.ctx.construit.neuf).map((k) => k.slice(0, 2))).toEqual(['0:', '1:']);
+    b.appel('assemblerLeProgramme()');
+    expect(qui()).toEqual([0, 0]);
+  });
   test('mots PR 6 : la voix dit les DATES de la fenêtre quand le fait les donne', async () => {
     const o = HISTORIQUE(); o.fenetre = { debut: '2026-07-19', fin: '2026-10-10' };
     const b = bac(o);
@@ -1627,6 +1640,56 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(b.ctx.construit.routines.length).toBe(4);
     // les DEUX places sont marquées « neuf » (une par séance concernée)
     expect(Object.keys(b.ctx.construit.neuf).length).toBe(2);
+  });
+
+  // 27/12/2026 — le même exercice dans deux séances SANS lien : il restait dans l'autre, et la création ne l'écartait pas alors que l'aperçu l'avait promis.
+  describe('« Je n’en veux pas » vaut dans toutes les séances', () => {
+    const cinq = async () => {
+      const b = famille({ profil: { objectif: 'muscle', seances_par_semaine: 5, anciennete_muscu: '1_a_3_ans', duree_seance_min: 60 } });
+      await b.appel('ouvrirApercuProgramme()');
+      return b;
+    };
+    const placesDe = (b, slug) => [].concat.apply([], b.ctx.construit.routines.map((rt, i) => rt.exercices.map((x, k) => (x.exercise_slug === slug ? [i, k] : null)).filter(Boolean)));
+    const enDouble = (b) => {
+      const tous = [].concat.apply([], b.ctx.construit.routines.map((rt) => rt.exercices.filter((x) => !x.lien).map((x) => x.exercise_slug)));
+      return tous.filter((s, i) => tous.indexOf(s) !== i)[0];
+    };
+    test('les deux places changent, la phrase nomme les séances, et l’exercice est écarté à la création', async () => {
+      const b = await cinq(), slug = enDouble(b), places = placesDe(b, slug);
+      expect(places.length).toBe(2);
+      const noms = places.map((p) => b.ctx.construit.routines[p[0]].nom), series = places.map((p) => Modele.seriesDeLaLigne(b.ctx.construit.routines[p[0]].exercices[p[1]]));
+      b.appel('ecarterDansLeProgramme(' + places[1] + ')');
+      expect(placesDe(b, slug)).toEqual([]);
+      places.forEach((p, n) => expect(Modele.seriesDeLaLigne(b.ctx.construit.routines[p[0]].exercices[p[1]])).toBe(series[n]));
+      expect(Object.keys(b.ctx.construit.neuf).length).toBe(2);
+      const dit = b.ctx.construit.annonce;
+      noms.forEach((n) => expect(dit).toContain('«\u00a0' + n + '\u00a0»'));
+      expect(dit).toMatch(/ est remplacé par .*\. Une fois ton programme créé, je ne te le proposerai plus\.$/);
+      expect(b.ctx.construit.refus).toEqual([slug]);
+      await b.vue().surCreer();
+      expect(b.ctx.profil.exercices_ecartes).toEqual([slug]);
+      expect([].concat.apply([], b.journal.exercices).map((l) => l.exercise_slug)).not.toContain(slug);
+    });
+    test('une seule séance le porte : la phrase d’avant, sans nom de séance', async () => {
+      const b = await cinq(), tous = [].concat.apply([], b.ctx.construit.routines.map((rt) => rt.exercices.map((x) => x.exercise_slug)));
+      const seul = tous.filter((s) => tous.indexOf(s) === tous.lastIndexOf(s))[0], p = placesDe(b, seul)[0];
+      b.appel('ecarterDansLeProgramme(' + p + ')');
+      expect(b.ctx.construit.annonce).toMatch(/^[^«]+ est remplacé par [^«]+\. Une fois ton programme créé/);
+      expect(placesDe(b, seul)).toEqual([]);
+    });
+    test('« Remplacer » parle de la place : l’autre séance garde l’exercice', async () => {
+      const b = await cinq(), slug = enDouble(b), p = placesDe(b, slug);
+      await b.appel('poserDansLeProgramme(' + p[0] + ",'belt_squat_machine')");
+      expect(placesDe(b, slug).length).toBe(1);
+      expect(b.ctx.construit.refus || []).toEqual([]);
+    });
+    test('ce que dit la phrase quand les séances ne reçoivent pas la même chose', async () => {
+      const b = await cinq(), dit = (g) => b.appel('phraseDuRefus("Presse", ' + JSON.stringify(g) + ', {})');
+      const nom = (s) => Modele.nommer({}, s);
+      expect(dit([{ vers: 'crunch', seances: ['A'] }, { vers: 'planche', seances: ['B'] }])).toBe('Presse est remplacé par ' + nom('crunch') + ' dans «\u00a0A\u00a0» et par ' + nom('planche') + ' dans «\u00a0B\u00a0».');
+      expect(dit([{ vers: 'crunch', seances: ['A'] }, { vers: null, seances: ['B'] }])).toBe('Presse est remplacé par ' + nom('crunch') + ' dans «\u00a0A\u00a0», et sort de «\u00a0B\u00a0».');
+      expect(dit([{ vers: null, seances: ['A', 'B'] }])).toBe('Presse sort de ton programme.');
+    });
   });
 });
 

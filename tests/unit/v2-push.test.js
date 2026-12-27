@@ -98,6 +98,7 @@ describe('le pont : hôtes permis (jamais l’adresse que l’appareil dit)', ()
       if (u.includes('/rpc/push_abonnement_retirer')) { retires.push(JSON.parse(opts.body).p_endpoint); return { ok: true, status: 204 }; }
       postes.push(u.split('/').pop());
       expect(opts.signal).toBeInstanceOf(AbortSignal);
+      expect(opts.headers.Urgency).toBe('high');   // « normal » attend la fin de la veille du téléphone, et se perd au bout d'une heure
       if (u.endsWith('muet')) throw new Error('délai');
       return u.endsWith('panne') ? { ok: false, status: 500 } : u.endsWith('perime') ? { ok: false, status: 410 } : { ok: true, status: 201 };
     });

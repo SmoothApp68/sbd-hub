@@ -10,8 +10,8 @@ var Film = (function () {
 
   // ── LE TEMPS ── l'entrée, un temps par mouvement, l'aube. Chaque mouvement porte ses heures : les coups des pièces brûlantes, les reps, le moment où tout saute.
   var ENTREE = 3.7, SORTIE = .7, PAS_SORTIE = .13, CHOCS = [], CHAPITRES = [{ cle: 'depart', nom: 'Le départ', de: 0, photo: 1.6 }], ici = ENTREE;
-  // au sol, la barre monte jusqu'à `haut` ; sur un support, elle descend de `profond` et remonte
-  var PLACES = { sol: { y: 1.55, haut: 9.5 }, tete: { y: 1.55, haut: 20.5 }, banc: { y: 14.5, profond: 7.6 }, debout: { y: 14.5, profond: 6.8 }, traction: { y: 16 }, dips: { y: 11 }, tapis: { y: .2 }, mains: { y: .2 } };
+  // au sol, la barre monte jusqu'à `haut` ; sur un support, elle descend de `profond` et remonte (`epaules` : elle part des épaules et monte, `profond` est négatif)
+  var PLACES = { sol: { y: 1.55, haut: 9.5 }, tete: { y: 1.55, haut: 20.5 }, banc: { y: 14.5, profond: 7.6 }, debout: { y: 14.5, profond: 6.8 }, epaules: { y: 14.5, profond: -6.4 }, traction: { y: 16 }, dips: { y: 11 }, tapis: { y: .2 }, buste: { y: .2 }, mains: { y: .2 } };
   M.forEach(function (m, k) {
     var de = ici, p = PLACES[m.place] || PLACES.sol, fin;
     m.x = -ECART * k; m.z = 0; m.p = p; m.reps = Math.max(1, m.reps || 1); m.coups = []; m.heures = [];
@@ -51,6 +51,8 @@ var Film = (function () {
         var H = m.p.haut; P(d, [19.2, 4.6, 12.4, 7.6, 4.2, -.4, 32]);
         if (m.gain === 'charge') { P(m.leve - .25, [18.6, 4.2, 12.9, 7.5, 4.1, -.4, 32]); P(m.leve + 1.15, [22, 4 + H * .22, 21, 3.6, H + 1.3, -1, 46]); P(m.lache + .05, [21.6, 4.1 + H * .22, 21, 3.6, H + 1.4, -1, 46]); P(m.choc + .18, [20.5, 5.2, 17.5, 5.2, 4.2, -.4, 40]); }
         else { P(m.leve, [21, 5.5, 18.5, 5, lerp(3, H, .62) + 2, -.4, 44]); P(m.lache, [20.4, 5.7, 18, 5, lerp(3, H, .62) + 2.4, -.4, 44]); }
+      } else if (m.genre === 'barre' && m.p.profond < 0) {   // du support jusqu'au-dessus de la tête : la barre reste sous les mots tout du long
+        P(d, [20.4, 11, 17, 5.2, y - .5, 1, 42]); if (m.gain === 'charge') P(m.leve - .1, [18.8, 13.6, 13.6, 6.8, y + 1.6, 0, 36]); P(m.saute + (m.gain === 'charge' ? .5 : -.9), [22.5, 9.4, 22, 4.4, y + 5.2, 1.4, 45]); P(m.lache, [22.5, 9.4, 22, 4.4, y + 5.4, 1.4, 45]);
       } else if (m.genre === 'barre') { P(d, [20.4, 11, 17, 5.2, y - .5, 1, 42]); if (m.gain === 'charge') { P(m.leve, [18.8, 13.6, 13.6, 6.8, y + 1.6, 0, 36]); } P(m.saute - .9, [19.4, 10.6, 15.4, 5.4, y - .7, 1.4, 42]); P(m.saute + .2, [19.8, 10.2, 16.6, 5.4, y - .4, 1.4, 43]); }
       else if (m.genre === 'halteres') {
         var hh = hautDe(m);
@@ -59,8 +61,8 @@ var Film = (function () {
         else { P(d, [10.6 * q, 9.5 * q, 33 * q, 0, 8.6, 0, 40]); P(m.lache, [9.8 * q, 9.7 * q, 33 * q, 0, 9, 0, 40]); }
       } else if (m.genre === 'machine') {   // toute la pile soulevée tient sous les mots, jusqu'à la goupille
         var pq = plaque(m), ds = Math.max(23, (13.4 - (pq.y1 - 1)) / .37) / 22.4; P(d, [10.6 * ds, 9, 21 * ds, 0, 12.6, 0, 42]); P(m.leve, [9.2 * ds, 8.6, 19.8 * ds, 0, 12.6, 0, 42]); P(m.lache, [9.8 * ds, 8.2, 20 * ds, 0, 12.9, 0, 42]); P(m.choc + .3, [10 * ds, 8.2, 20.2 * ds, 0, 12.9, 0, 42]);
-      } else if (m.place === 'mains') { P(d, [2.6, 25.5, 22.4, -.1, 3.8, -4.6, 42]); P(m.lache, [1.6, 26, 21, -.1, 3.6, -4.6, 42]); P(m.a - .35, [1.4, 26, 20.8, -.1, 3.6, -4.6, 42]); }
-      else if (m.place === 'tapis') { P(d, [9, 11.5, 22, 0, 5.4, 0, 42]); P(m.lache, [7.4, 13, 20, 0, 4.8, 0, 42]); }
+      } else if (m.place === 'mains') { P(d, [2.6, 23.5, 17.4, -.1, 2.4, -3.4, 42]); P(m.lache, [1.6, 24, 16, -.1, 2.2, -3.4, 42]); P(m.a - .35, [1.4, 24, 15.8, -.1, 2.2, -3.4, 42]); }
+      else if (m.place === 'tapis' || m.place === 'buste') { P(d, [9, 11.5, 22, 0, 5.4, 0, 42]); P(m.lache, [7.4, 13, 20, 0, 4.8, 0, 42]); }
       else { var pr = m.place === 'traction' && !m.lest ? .72 : 1; P(d, [6.5 * pr, y - 9 * pr, 25 * pr, 0, y - .8 * pr, 0, 43]); P(m.saute - .8, [5.2 * pr, y - 8.5 * pr, 22 * pr, 0, y - 1.2 * pr, 0, 43]); P(m.choc + .3, [5.6 * pr, y - 8.5 * pr, 23.5 * pr, 0, y - .9 * pr, 0, 43]); }
     });
     CAM.push([AUBE + .3].concat(CAM[CAM.length - 1].slice(1)));
@@ -219,51 +221,60 @@ var Film = (function () {
     };
   }
 
-  // LES POMPES (26/12/2026, Aurélien : « on capte pas que c'est des pompes, c'est juste une planche par terre ») : deux mains et deux pointes de pied, enfoncées dans la neige du
-  // tapis. La neige saute à la dernière rep ; les mains restent, en givre. `MAIN` : où la main se pose (de chaque côté, vers l'avant) et sa taille.
-  var MAIN = [2.7, 3.2, 1.75];
+  // LES POMPES (26 et 27/12/2026, Aurélien : « garde juste les traces de main ») : deux mains dans la neige, rien d'autre. Chaque rep les creuse un peu plus ; à la dernière, la
+  // neige saute et on voit le sol. `MAIN` : où la main se pose (de chaque côté, vers l'avant) et sa taille.
+  var MAIN = [2.7, 0, 1.75], CREUX = { bord: 1.35, debut: 1, fin: .8, sol: .7 };
   function contourDeMain(c) {   // vue de dessus, les doigts vers l'avant, le pouce vers l'autre main
     var P = [[-.3, -.62], [-.44, -.34]], F = [[-.46, -.08, .92, .5, .11], [-.32, .42, .2, .62, .095], [-.09, .5, .05, .72, .1], [.14, .47, -.1, .64, .095], [.35, .34, -.3, .46, .085]];
     F.forEach(function (f) { var u = [-Math.sin(f[2]), Math.cos(f[2])], v = [Math.cos(f[2]), Math.sin(f[2])], w = f[4]; P.push([f[0] - v[0] * w, f[1] - v[1] * w]);
       for (var i = 0; i <= 6; i++) { var a = Math.PI * (1 - i / 6), x = Math.cos(a) * w, y = f[3] + Math.sin(a) * w; P.push([f[0] + v[0] * x + u[0] * y, f[1] + v[1] * x + u[1] * y]); } P.push([f[0] + v[0] * w, f[1] + v[1] * w]); });
     return P.concat([[.45, -.1], [.38, -.5], [.2, -.7], [-.12, -.72]]).map(function (p) { return new THREE.Vector2(c * (MAIN[0] + p[0] * MAIN[2]), -(MAIN[1] + p[1] * MAIN[2])); });
   }
-  function empreintes(p, T) {
-    var s = new THREE.Shape(), i, n = 90, a, x, y, k; for (i = 0; i <= n; i++) { a = i / n * 6.2832; x = Math.cos(a); y = Math.sin(a); k = (.965 + .05 * N.br(x * .8 + 2, y * .8 + 2)) / Math.pow(Math.pow(Math.abs(x), 9) + Math.pow(Math.abs(y), 9), 1 / 9); s[i ? 'lineTo' : 'moveTo'](x * k * T[0] / 2, -T[2] + y * k * T[1] / 2); }
-    [1, -1].forEach(function (c) { s.holes.push(new THREE.Path(contourDeMain(c))); var q = new THREE.Path(); q.absellipse(c * 1.05, 9, .55, .8, 0, 2 * Math.PI); s.holes.push(q); });
-    var g = new THREE.ExtrudeGeometry(s, { depth: .42, bevelEnabled: true, bevelThickness: .12, bevelSize: .1, bevelOffset: -.1, bevelSegments: 3, curveSegments: 14 }).rotateX(-Math.PI / 2); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));
-    return poser(p, g, N.matNeige(), 0, .7, 0);
+  function blanche(g) { g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; }
+  // la neige autour des mains : plate au milieu, percée des deux mains, elle rejoint le sol en pente douce
+  function neigeDesMains(p) {
+    var n = 120, m = 14, i, j, s = new THREE.Shape(), P = [], I = [], tour = function (i) { var a = i / n * 6.2832; return [Math.cos(a), Math.sin(a), 1 + .22 * (N.br(Math.cos(a) * .3 + .5, Math.sin(a) * .3 + .5) - .5)]; };
+    for (i = 0; i <= n; i++) { var q = tour(i); s[i ? 'lineTo' : 'moveTo'](q[0] * 5.6 * q[2], q[1] * 3.6 * q[2]); }
+    [1, -1].forEach(function (c) { s.holes.push(new THREE.Path(contourDeMain(c))); poser(p, blanche(new THREE.ExtrudeGeometry(new THREE.Shape(contourDeMain(c)), { depth: CREUX.bord, bevelEnabled: false }).rotateX(-Math.PI / 2)), [new THREE.MeshBasicMaterial({ visible: false }), bords()], 0, 0, 0); });
+    poser(p, blanche(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2)), N.matNeige(), 0, CREUX.bord, 0);
+    for (j = 0; j <= m; j++) for (i = 0; i <= n; i++) { var u = j / m, k = tour(i), e = 1 + 1.1 * u; P.push(k[0] * 5.6 * k[2] * e, CREUX.bord - 2.1 * doux(u), -k[1] * 3.6 * k[2] * e); if (i < n && j < m) { var a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, b, b + 1, a + 1); } }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); poser(p, blanche(g), N.matNeige(), 0, 0, 0);
   }
-  function givreDesMains(p) { var G2 = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xe6eefa, roughness: .8 }); [1, -1].forEach(function (c) { poser(G2, new THREE.ShapeGeometry(new THREE.Shape(contourDeMain(c))).rotateX(-Math.PI / 2), m, 0, .67, 0).castShadow = false; }); p.add(G2); return G2; }
+  function bords() { return new THREE.MeshStandardMaterial({ color: 0xb9c8de, roughness: .9, side: THREE.BackSide }); }
+  function lesMains(p, mat, y) { var G2 = new THREE.Group(); [1, -1].forEach(function (c) { poser(G2, blanche(new THREE.ShapeGeometry(new THREE.Shape(contourDeMain(c))).rotateX(-Math.PI / 2)), mat, 0, 0, 0); }); G2.position.y = y; p.add(G2); return G2; }
 
   // le poids du corps : la barre de traction, les barres parallèles, ou le tapis sous la neige ; le lest pend au milieu
   function leCorps(m, k) {
-    var g = groupe(m), Y = m.p.y, caps = [], glacons = [], lest = null, nu = new THREE.MeshStandardMaterial({ color: 0x8f959e, metalness: 1, roughness: .33 }), prises = [], vap, mb = acier(.95, 0x23262b, .4), gommes = null, marques = null, i;
-    var mains = m.place === 'mains', T0 = mains ? [8.4, 17.6, -2.4] : [12, 7, 0];   // le tapis : largeur, profondeur, centre
+    var g = groupe(m), Y = m.p.y, caps = [], glacons = [], lest = null, nu = new THREE.MeshStandardMaterial({ color: 0x8f959e, metalness: 1, roughness: .33 }), prises = [], vap, mb = acier(.95, 0x23262b, .4), gommes = null, neuve = null, i;
+    var mains = m.place === 'mains', buste = m.place === 'buste', T0 = mains ? [8.4, 4.6] : buste ? [7.4, 13.5] : [12, 7];   // ce que la neige couvre : largeur, profondeur ; un buste se redresse dans la longueur du tapis
     if (mains) {
-      gommes = N.givrer(new THREE.MeshStandardMaterial({ color: 0x17181b, metalness: .1, roughness: .8 }), { gel: 1 }); bloc(g, T0[0], .3, T0[1], 0, .5, T0[2], gommes); prises = [[-MAIN[0], .8, MAIN[1]], [MAIN[0], .8, MAIN[1]]];
-      caps.push(empreintes(g, T0)); marques = givreDesMains(g);
-    } else if (m.place === 'tapis') {
-      gommes = N.givrer(new THREE.MeshStandardMaterial({ color: 0x17181b, metalness: .1, roughness: .8 }), { gel: 1 }); bloc(g, 12, .3, 7, 0, .5, 0, gommes); prises = [[-2.4, .7, 1], [2.4, .7, 1]];
-      for (i = 0; i < 5; i++) caps.push(neigeSur(g, -5.9, 5.9, .6, -2.8 + i * 1.4, .85, .75, i * .7));
+      gommes = N.givrer(new THREE.MeshStandardMaterial({ color: 0x17181b, metalness: .1, roughness: .8 }), { gel: 0 }); prises = [[-MAIN[0], CREUX.bord, MAIN[1]], [MAIN[0], CREUX.bord, MAIN[1]]];
+      neigeDesMains(g); lesMains(g, gommes, CREUX.sol); neuve = lesMains(g, N.matNeige(), CREUX.debut);
+    } else if (buste || m.place === 'tapis') {
+      gommes = N.givrer(new THREE.MeshStandardMaterial({ color: 0x17181b, metalness: .1, roughness: .8 }), { gel: 1 }); bloc(g, T0[0], .3, T0[1], 0, .5, 0, gommes); prises = [[-2.4, .7, 1], [2.4, .7, 1]];
+      for (i = 0; i < T0[1] / 1.4; i++) caps.push(neigeSur(g, .1 - T0[0] / 2, T0[0] / 2 - .1, .6, .7 - T0[1] / 2 + i * 1.4, .85, .75, i * .7));
     } else {
-      var zs = m.place === 'dips' ? [-2.6, 2.6] : [0]; zs.forEach(function (z, q) {
-        [-6.6, 6.6].forEach(function (x) { poser(g, new THREE.CylinderGeometry(.42, .42, Y + 1.5, 20), fer, x, Y / 2, z); caps.push(neigeSur(g, x - .4, x + .4, Y + 2.2, z, .42, .7, x + q)); });
+      var haut = Y + 1.5, zs = m.place === 'dips' ? [-2.6, 2.6] : [0]; zs.forEach(function (z, q) {
+        [-6.6, 6.6].forEach(function (x) { poser(g, new THREE.CylinderGeometry(.42, .42, haut, 20), fer, x, haut / 2 - .75, z); caps.push(neigeSur(g, x - .4, x + .4, haut - .75, z, .42, .7, x + q)); });
         var tube = function (a, b, mt) { var o = poser(g, new THREE.CylinderGeometry(.17, .17, b - a, 24).rotateZ(Math.PI / 2), mt, (a + b) / 2, Y, z); return o; }, pr = m.place === 'dips' ? [[-1, 1]] : [[-3.4, -1.7], [1.7, 3.4]], x0 = -6.6; pr.concat([[6.6, 6.6]]).forEach(function (p) { if (p[0] > x0) { tube(x0, p[0], mb); caps.push(neigeSur(g, x0 + .3, p[0] - .1, Y + .12, z, .2, .42, x0 + q)); } if (p[1] > p[0]) { tube(p[0], p[1], nu); prises.push([(p[0] + p[1]) / 2, Y, z]); } x0 = p[1]; });
         var gl = new THREE.MeshPhysicalMaterial({ color: 0xcfe4ff, roughness: .12, transparent: true, opacity: .62, envMapIntensity: 3 }); for (var x = -6.1; x < 6.2; x += .24 + .5 * h()) { if (pr.some(function (p) { return x > p[0] - .2 && x < p[1] + .2; })) continue; var l = .35 + 1.7 * h() * h(), o = new THREE.Mesh(new THREE.ConeGeometry(.045 + .05 * l, l, 8).rotateX(Math.PI), gl); o.position.set(x, Y - .13 - l / 2, z); g.add(o); glacons.push(o); }
       });
     }
-    // le lest : des disques à la chaîne, ou posés à plat au milieu du tapis
+    // le lest : des disques à la chaîne, ou à plat sur le tapis ; pour un buste, là où on les tient, contre la poitrine
     var yl = gommes ? .95 : Y - 5.2;
     if (m.lest) { lest = new THREE.Group(); var x1 = 0; if (gommes) lest.rotation.x = -Math.PI / 2; else poser(lest, new THREE.CylinderGeometry(.09, .09, 5, 8), acier(.4, 0x8a8f98, .35), 0, -2.4, 0); lest.p = []; m.froids.concat(m.gain === 'charge' ? m.chauds : []).forEach(function (q, j) { var ch = j >= m.froids.length, T = Objets.TAILLE[q], mt = N.givrer(N.cloner(Objets.fonteMoulee(q, ch)), { gel: ch ? 0 : 1, chaud: ch ? 1 : 0, rayon: T[0] }), o = poser(lest, Objets.corpsDe(q), mt, 0, gommes ? 0 : -5.2, x1 + T[1] / 2); o.rotation.x = Math.PI / 2; o.zf = o.position.z; o.m = mt; o.ch = ch; o.j = j - m.froids.length; lest.p.push(o); x1 += T[1] + .02; }); lest.position.set(0, gommes ? yl : Y, 0); g.add(lest); }
-    var ou = function () { if (gommes) return [(h() - .5) * T0[0], .8, T0[2] + (h() - .5) * T0[1]]; var z = prises[h() * prises.length | 0][2]; return [(h() - .5) * 13, Y + .2 - h() * .8, z]; }; eclater(m, ou, 2000, m.saute, gommes ? 13 : 7, gommes ? 30 : 24); bouffees(m, ou, 80, m.saute, .06, 6);
+    var ou = function () { if (gommes) return [(h() - .5) * T0[0], .8, (h() - .5) * T0[1]]; var z = prises[h() * prises.length | 0][2]; return [(h() - .5) * 13, Y + .2 - h() * .8, z]; }; eclater(m, ou, 2000, m.saute, gommes ? 13 : 7, gommes ? 30 : 24); bouffees(m, ou, 80, m.saute, .06, 6);
     m.heures.slice(0, -1).slice(-14).forEach(function (q) { eclater(m, function () { var p = prises[h() * prises.length | 0]; return [p[0] + (h() - .5) * 1.8, p[1] - .1, p[2] + (h() - .5) * .5]; }, gommes ? 130 : 90, q, gommes ? 7 : 2, 26, 2); });
     if (lest && m.gain === 'charge') { etincelles(m, function () { return gommes ? [(h() - .5) * 3, yl + .5, (h() - .5) * 3] : [0, yl, lest.p[lest.p.length - 1].zf]; }, m.coups[0]); vap = vapeur(m, function () { return [(h() - .5) * 1.6, yl - .4 + 1.4 * h(), 1]; }); }
     return function (t, A) {
       var b = saute(m, t), q = geste(m, t), c0 = m.coups[0], cou = 0; m.heures.forEach(function (x) { if (t > x) cou += .09 * Math.exp(-7 * (t - x)) * Math.sin(38 * (t - x)); }); g.position.y = gommes ? 0 : cou + tremble(m, t) - .1 * q; g.rotation.z = gommes ? 0 : .004 * Math.sin(t * 5) * q;
       // sous le tapis, chaque rep chasse un peu de neige
-      var faites = m.heures.filter(function (x) { return t >= x; }).length / m.heures.length; caps.forEach(function (c, i) { c.visible = b < .3; if (gommes) c.scale.y = 1 - .75 * faites; }); glacons.forEach(function (c) { c.visible = b < .3; }); gelDe([gommes || mb], marques ? .12 : lerp(1, .15, Math.max(b, gommes ? faites * .9 : 0)));
-      if (marques) marques.visible = b > .3; if (!lest) return null; if (!gommes) lest.rotation.z = .1 * Math.sin(t * 3.1) * Math.exp(-.2 * Math.max(0, t - m.saute)); lest.p.forEach(function (o) { if (!o.ch) { o.m.gel.uGel.value = lerp(1, .12, b); o.m.gel.uChaud.value = rougir(t); return; } var H = m.coups[Math.min(o.j, m.coups.length - 1)]; o.visible = t > H - 1; o.position.z = o.zf + 22 * (1 - Math.pow(part(t, H - 1, H), 2.1)); o.m.gel.uChaud.value = braise(m, t, A); }); if (m.gain !== 'charge') return null;
+      var faites = m.heures.filter(function (x) { return t >= x; }).length / m.heures.length; caps.forEach(function (c, i) { c.visible = b < .3; if (gommes) c.scale.y = 1 - .75 * faites; }); glacons.forEach(function (c) { c.visible = b < .3; }); if (neuve) { gommes.gel.uChaud.value = .7 * rougir(t); neuve.position.y = lerp(lerp(CREUX.debut, CREUX.fin, faites), .4, b); return null; }
+      gelDe([gommes || mb], lerp(1, .15, Math.max(b, gommes ? faites * .9 : 0)));
+      if (!lest) return null;
+      // un buste : le disque quitte le tapis, tenu contre la poitrine, et chaque rep le redresse
+      if (buste) { var tenu = doux(part(t, m.leve - .55, m.leve - .1)) * (1 - doux(part(t, m.a - 1, m.a))); lest.position.set(0, yl + 1.7 * tenu + 2.5 * q, 1.6 * q - 1.4); lest.rotation.x = .85 * q - Math.PI / 2; }
+      if (!gommes) lest.rotation.z = .1 * Math.sin(t * 3.1) * Math.exp(-.2 * Math.max(0, t - m.saute)); lest.p.forEach(function (o) { if (!o.ch) { o.m.gel.uGel.value = lerp(1, .12, b); o.m.gel.uChaud.value = rougir(t); return; } var H = m.coups[Math.min(o.j, m.coups.length - 1)]; o.visible = t > H - 1; o.position.z = o.zf + 22 * (1 - Math.pow(part(t, H - 1, H), 2.1)); o.m.gel.uChaud.value = braise(m, t, A); }); if (m.gain !== 'charge') return null;
       vap.material.uniforms.f.value = .13 * part(t, c0, c0 + .6) * (1 - part(t, m.leve + .8, m.leve + 2)) * (1 - A); return { on: t > c0 - 1, x: m.x + 1.5, y: yl + .2 + (gommes ? 2 : 0), z: m.z + 4 + 22 * (1 - Math.pow(part(t, c0 - 1, c0), 2.1)), x2: m.x - 1.5, f: Math.pow(braise(m, t, A), 2) * .8, a: c0 };
     };
   }

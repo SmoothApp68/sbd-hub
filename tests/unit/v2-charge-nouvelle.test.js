@@ -39,6 +39,19 @@ describe('quand la charge monte, elle est sur toutes les séries, au bas de la z
   });
 });
 
+describe('ce qui allège part de la charge d’avant, jamais des reps de l’essai', () => {
+  const k = () => calcul(MONTEE, 'normal').consigne;   // 80 × 12 fait, 82,5 × 9 demandé
+  test('la semaine légère : 80 × 10 (deux reps de moins que 12), jamais 80 × 7 ; à la barre principale, −10 % sur 80 et ses reps', () => {
+    expect(M.consigneAllegee(k(), 4).ligne).toEqual({ charge: 80, vise: 10 });
+    expect(M.consigneAllegee(k(), 4, true, null, true, 2.5).ligne).toEqual({ charge: 70, vise: 12 });
+  });
+  test('« alléger » un exercice bloqué : une série de moins à 80 × 12', () => {
+    const c = k(), p = M.propositionAlleger(c, { cran: 77.5, cinq: 75 }, 3);
+    expect(p).toMatchObject({ mode: 'serie', series: 2, vise: 12 });
+    expect(M.consigneAlleger(c, p).ligne).toEqual({ charge: 80, vise: 12 });
+  });
+});
+
 describe('quand on revient : selon le rythme', () => {
   const retour = (reglage, autres) => { const m = M.monteeDe(calcul(MONTEE, reglage, autres).consigne); return [m.ratees, m.aFond]; };
   test('« Me ménager » : une série sous la zone ou à fond ; « Normal » : une série sous la zone ; « Me pousser » : la deuxième', () => {

@@ -3230,10 +3230,12 @@
     var m = k && k.fondement && k.fondement.monte && k.ligne && !k.haut ? k.fondement.monte : null, vers = m === null ? null : nombre(k.ligne.charge);
     return m === null || vers === null || !(vers > m.de) ? null : { de: m.de, niveau: m.niveau, cause: m.cause, vers: vers, ratees: m.ratees, aFond: m.aFond };
   }
+  // La ligne de la charge d'ordinaire : celle de `k`, ou celle d'AVANT quand `k` essaie une charge nouvelle (125 × 5, pas 127,5 × 3). Ce qui allège part d'elle.
+  function ligneDAvant(k) { var m = monteeDe(k); return m !== null ? { charge: m.de, vise: m.niveau } : (k && k.ligne) || null; }
   // La ligne que `k` demande à qui prend `charge` : la sienne ; sous une charge nouvelle, celle d'avant (`de` × `niveau`) : les reps du bas de la zone ne valent que pour la charge qu'elles essaient.
   function ligneDemandeeA(k, charge) {
     var m = monteeDe(k);
-    return m !== null && charge !== null && !(charge >= m.vers - 1e-9) ? { charge: m.de, vise: m.niveau } : (k && k.ligne) || null;
+    return m !== null && charge !== null && !(charge >= m.vers - 1e-9) ? ligneDAvant(k) : (k && k.ligne) || null;
   }
   // La charge nouvelle n'a pas été prise : la série s'est faite à la charge d'AVANT, et elle est sous la zone. C'est un raté à cette charge, pas « plus léger que prévu ».
   function rateALaChargeDAvant(k, charge, reps, bas) {
@@ -10238,7 +10240,7 @@
   function consigneAllegee(consigne, seriesRoutine, decharge, rang, barre, pas) {
     var c = consigne || null;
     if (!c || c.etat === 'silence') return c;
-    var src = c.ligne || c.haut;
+    var src = ligneDAvant(c) || c.haut;
     if (!src) return c;
     // « Les mots disent vrai » PR 1 — HORS ROUTINE (aucun compte de séries de routine, ou 0 : un exercice ajouté avant ses séries), la routine est
     // INCONNUE (`null`) : aucune phrase ne la cite. PR 3 (D3) : sa base est le nombre de séries que la consigne normale demande (`c.n`) ; sans lui, 1 série et aucune base (`null`).
@@ -13064,14 +13066,14 @@
     var z = c ? zoneParCle(c.zone) : null;
     var N = nombre(nRoutine), P = c ? nombre(c.palier) : null;
     if (!c || c.etat === 'silence' || !c.ligne || z === null || P === null || N === null || N < 1) return null;
-    var e = env || {};
-    if (P <= 0) return N >= 3 ? { mode: 'serie', routine: N, series: N - 1, charge: null, vise: nombre(c.ligne.vise) } : null;
+    var e = env || {}, avant = ligneDAvant(c);
+    if (P <= 0) return N >= 3 ? { mode: 'serie', routine: N, series: N - 1, charge: null, vise: nombre(avant.vise) } : null;
     if (allegerForce(c.zone)) {
       var cinq = nombre(e.cinq);
       return cinq === null || cinq >= P - 1e-9 ? null
-        : Object.assign({ mode: 'force', routine: N, series: N, charge: cinq, vise: nombre(c.ligne.vise) }, e.corps === true ? { corps: true } : {});
+        : Object.assign({ mode: 'force', routine: N, series: N, charge: cinq, vise: nombre(avant.vise) }, e.corps === true ? { corps: true } : {});
     }
-    if (N >= 3) return { mode: 'serie', routine: N, series: N - 1, charge: null, vise: nombre(c.ligne.vise) };
+    if (N >= 3) return { mode: 'serie', routine: N, series: N - 1, charge: null, vise: nombre(avant.vise) };
     var cran = nombre(e.cran);
     return cran === null || cran >= P - 1e-9 ? null : { mode: 'cran', routine: N, series: N, charge: cran, vise: z.bas };
   }
@@ -13080,7 +13082,7 @@
   function consigneAlleger(consigne, prop) {
     var c = consigne || null;
     if (!c || !prop || c.etat === 'silence' || !c.ligne) return c;
-    var ligne = prop.charge === null ? c.ligne : { charge: prop.charge, vise: prop.vise };
+    var ligne = prop.charge === null ? ligneDAvant(c) : { charge: prop.charge, vise: prop.vise };
     var sortie = Object.assign({}, c, {
       ligne: ligne, haut: null,
       // I61 : « approchée » ne reste au fondement que si la ligne gardée l'est (la ligne haute, souvent la seule approchée, part).

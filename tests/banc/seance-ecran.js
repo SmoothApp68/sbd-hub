@@ -7072,7 +7072,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // 68A — l'en-tête dit l'objectif du jour (deux tests sur les trois séries).
   // 26/12/2026 (écrans légers) — « Si ça passe » dit ce qu'on tente : la phrase grise qui l'explique est au « Pourquoi ? ».
   ok('[G] l’en-tête dit la consigne en jaune — l’objectif du jour —, sans répéter son calcul',
-    sansInsecables(entete) === sansInsecables(enteteAttendu(consigneDC, 3)),
+    sansInsecables(entete.slice(0, enteteAttendu(consigneDC, 3).length)) === sansInsecables(enteteAttendu(consigneDC, 3)) &&
+      entete.slice(enteteAttendu(consigneDC, 3).length).every((t) => /^Ton essai est passé/.test(t)),   // 27/12/2026 : la charge nouvelle dit sa raison
     JSON.stringify(entete).replace(/\u00a0/g, '·'));
 
   // ① LE DÉFAUT DU DEVICE : taper une chauffe qui DÉVIE (25 au lieu de 20).
@@ -7736,7 +7737,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // rechargement), avec le profil qui fait l'aller-retour serveur — le mémo de
   // `app.js` se re-cle sur l'intention, et l'en-tête ET le fantôme le lisent.
   // Le soulevé de terre : quatre séances, la dernière une seconde avant
-  // maintenant (§7 unvicies, même raison), 125 × 4 · 125 × 5 · 130 × 3.
+  // maintenant (§7 unvicies, même raison), 125 × 4 · 125 × 5 · 140 × 3 (27/12/2026 : au-delà du plafond d'un saut, l'échelle d'avant ; un cran ordinaire va à toutes les séries).
   {
     const JOUR = 86400000, tMaintenant = Date.now(), repereH = base.journal.length;
     const poserTerre = (id, ilYA, lignes) => {
@@ -7753,7 +7754,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     poserTerre('terre-a', 21 * JOUR, [[120, 5], [120, 5], [120, 5]]);
     poserTerre('terre-b', 14 * JOUR, [[122.5, 5], [122.5, 5], [122.5, 5]]);
     poserTerre('terre-c', 7 * JOUR, [[125, 5], [125, 5], [125, 5]]);
-    poserTerre('terre-d', 1000, [[125, 4], [125, 5], [130, 3]]);
+    poserTerre('terre-d', 1000, [[125, 4], [125, 5], [140, 3]]);
     await aller('/');
     await aller('/saisie');
     if (JSON.stringify(await visible()) === '["vue-seance"]') await terminer();
@@ -7775,10 +7776,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { c, plan: SeanceM.planDe([{}, {}, {}], c && c.consigne) };
     };
     const { c: cTerre, plan: planTerre } = attenduTerre();
-    const PLAN = ['125\u00d75', '125\u00d75', '130\u00d74'];
-    const ROUTINE_8 = ['125\u00d78', '125\u00d78', '130\u00d78'];
-    const DERNIERE = ['125\u00d74', '125\u00d75', '130\u00d73'];
-    ok('[H] prémisse : sur cet historique, le moteur dit 125 kg vise 5, puis 130 kg vise 4',
+    const PLAN = ['125\u00d75', '125\u00d75', '140\u00d74'];
+    const ROUTINE_8 = ['125\u00d78', '125\u00d78', '140\u00d78'];
+    const DERNIERE = ['125\u00d74', '125\u00d75', '140\u00d73'];
+    ok('[H] prémisse : sur cet historique, le moteur dit 125 kg vise 5, puis 140 kg vise 4',
       !!cTerre && JSON.stringify(planTerre.map((x) => x.charge_kg + '\u00d7' + x.reps)) === JSON.stringify(PLAN),
       JSON.stringify(cTerre && { etat: cTerre.consigne.etat, ligne: cTerre.consigne.ligne, haut: cTerre.consigne.haut }));
 
@@ -9400,7 +9401,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     poserHip('hip-z', 25, [[127.5, 3], [127.5, 3], [127.5, 3]]);
     poserHip('hip-a', 21, [[120, 5], [120, 5], [120, 5]]);
     poserHip('hip-b', 14, [[122.5, 5], [122.5, 5], [122.5, 5]]);
-    poserHip('hip-c', 7, [[125, 5], [125, 5], [125, 5], [130, 4]]);
+    poserHip('hip-c', 7, [[125, 5], [125, 5], [125, 5], [140, 4]]);   // 27/12/2026 : au-delà du plafond d'un saut, l'essai ne va encore que sur les dernières séries
     ROUTINES.push({ id: 'r-hip', nom: 'Hip ×3', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-hip-e', routine_id: 'r-hip', exercise_slug: 'hip-thrust', rang: 0,
@@ -9432,34 +9433,34 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const entete0 = await enTeteU();
     // 68A — l'objectif du jour : 2 tests, plus les 3 de la consigne brute.
     ok('[U] DISCRIMINANT — l’en-tête décrit les 3 séries de la grille, pas les 4 de la dernière séance',
-      nb(entete0) === nb(['Aujourd\'hui : 125 kg × 5.', 'Si ça passe, 130 kg × 4 sur 2 séries, celles que tu veux.']),
+      nb(entete0) === nb(['Aujourd\'hui : 125 kg × 5.', 'Si ça passe, 140 kg × 4 sur 2 séries, celles que tu veux.']),
       nb(entete0));
-    ok('[U] la grille : la ligne, puis deux tests à 130',
-      nb(await grilleU()) === nb(['125×5', '130×4', '130×4']), nb(await grilleU()));
+    ok('[U] la grille : la ligne, puis deux tests à 140',
+      nb(await grilleU()) === nb(['125×5', '140×4', '140×4']), nb(await grilleU()));
 
     await saisirSerie(0, 125, 8);
     await attendre(900);
     await verifierApres('125 × 8');
     const g1 = await grilleU();
     const ph1 = await phrasesU();
-    ok('[U] DISCRIMINANT — 125 × 8 : AUCUNE proposition à 127,5, la série 2 reste le test à 130',
-      g1[1] === '130×4' && g1.every((x) => x.charAt(0) !== '*') && !/127,5/.test(g1.join(' ') + ph1.join(' ')),
+    ok('[U] DISCRIMINANT — 125 × 8 : AUCUNE proposition à 127,5, la série 2 reste le test à 140',
+      g1[1] === '140×4' && g1.every((x) => x.charAt(0) !== '*') && !/127,5/.test(g1.join(' ') + ph1.join(' ')),
       nb({ g1, ph1 }));
     ok('[U] et la phrase est celle de la décision du 26/09 : le test arrive, avec de la marge',
-      nb(ph1) === nb(['125 kg × 8, 3 de plus que prévu : ton test à 130 kg arrive dès la série 2, avec de la marge.']),
+      nb(ph1) === nb(['125 kg × 8, 3 de plus que prévu : ton test à 140 kg arrive dès la série 2, avec de la marge.']),
       nb(ph1));
 
     await saisirSerie(1, 130, 4);
     await attendre(1200);
-    await verifierApres('130 × 4 en série 2');
+    await verifierApres('140 × 4 en série 2');
     const ph2 = await phrasesU();
-    ok('[U] 130 × 4 en série 2 : PAS de « ton test a avancé » à tort',
+    ok('[U] 140 × 4 en série 2 : PAS de « ton test a avancé » à tort',
       !ph2.some((x) => /ton test a avancé/.test(x)), nb(ph2));
     const sidU = idSeanceU();
     const parisU = base.predictions.filter((l) => l.exercise_slug === 'hip-thrust' && l.fondement &&
       l.fondement.seance === sidU).sort((a, b) => a.fondement.rang - b.fondement.rang);
     ok('[U] et le pari de la série 2 est celui du TEST à 130, pas d’une proposition',
-      parisU.length === 2 && parisU[1].fondement.role === 'haut' && parisU[1].fondement.charge === 130 &&
+      parisU.length === 2 && parisU[1].fondement.role === 'haut' && parisU[1].fondement.charge === 140 &&
       !parisU[1].fondement.revision && parisU[1].valeur_observee === 4,
       nb(parisU.map((l) => l.fondement.rang + ':' + l.fondement.role + ':' + l.fondement.charge + '→' + l.valeur_observee)));
 
@@ -9467,7 +9468,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Une séance ANTÉRIEURE plus récente arrive en base pendant la séance (une
     // séance corrigée ailleurs, un import) ; une synchronisation la ramène.
     // La consigne de la séance ne change pas : elle servira à la suivante.
-    poserHip('hip-d', 0.1, [[130, 5], [130, 5], [130, 5], [135, 3]]);
+    poserHip('hip-d', 0.1, [[140, 5], [140, 5], [140, 5], [155, 3]]);
     await onglet('racine');
     // Lot 3 (changement 6) — « Rafraîchir » a quitté l'en-tête : plus de bouton, le geste « tirer vers le bas » le remplace. Un petit
     // tirage ne fait rien ; un vrai tirage appelle la lecture (« Synchronisation… » sur l'état), avec son retour visible.
@@ -9501,8 +9502,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(900);
     ok('[U] D7 — une synchronisation en pleine séance ne change pas la consigne : même en-tête',
       nb(await enTeteU()) === nb(entete0), nb(await enTeteU()));
-    ok('[U] …et la série 3 garde le test à 130 (la séance arrivée derrière le dirait à 135)',
-      (await grilleU())[2] === '130×4', nb(await grilleU()));
+    ok('[U] …et la série 3 garde le test à 140 (la séance arrivée derrière le dirait à 155)',
+      (await grilleU())[2] === '140×4', nb(await grilleU()));
     await verifierApres('synchronisation');
     await abandonner();
 
@@ -10170,7 +10171,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     poserFS('fs-b', 63, [[117.5, 5], [117.5, 5], [117.5, 5]]);
     poserFS('fs-c', 56, [[120, 5], [120, 5], [120, 5]]);
     poserFS('fs-d', 49, [[122.5, 5], [122.5, 5], [122.5, 5]]);
-    poserFS('fs-e', 14, [[125, 5], [125, 5], [130, 3]]);
+    poserFS('fs-e', 14, [[125, 5], [125, 5], [140, 3]]);
     ROUTINES.push({ id: 'r-fs', nom: 'FS ×3', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-fs-e', routine_id: 'r-fs', exercise_slug: 'front-squat', rang: 0,
@@ -10188,13 +10189,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const basZone = nr(g[1].reps);
     await invariantsC('série 1 à ' + d1 + ' × ' + (w1 + 3) + ', avant le test');
     ok('[C5] DISCRIMINANT — la proposition est 130, la charge du test prévu, dès la série 2 (avant : 127,5)',
-      g[1].proposee && d2 === 130 && d2 === nr(g[2].charge), nbC(g));
+      g[1].proposee && d2 === 140 && d2 === nr(g[2].charge), nbC(g));
     await saisirSerie(1, d2, basZone);
     await attendre(900);
-    await invariantsC('130 accepté et tenu en série 2');
+    await invariantsC('140 accepté et tenu en série 2');
     g = await grilleC();
     const d3 = nr(g[2].charge), w3 = nr(g[2].reps);
-    ok('[C5] une seule montée : deux charges seulement, 125 puis 130', new Set([d1, d2, d3]).size === 2 && d3 === 130,
+    ok('[C5] une seule montée : deux charges seulement, 125 puis 140', new Set([d1, d2, d3]).size === 2 && d3 === 140,
       nbC({ d1, d2, d3, g }));
     await saisirSerie(2, d3, w3);
     await attendre(1500);
@@ -10202,7 +10203,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const k3 = await constatC();
     ok('[C5] le constat ne dit pas « Pas de palier »', !!k3.verdict && !/Pas de palier/.test(k3.verdict), nbC(k3));
     ok('[C5] DISCRIMINANT — le constat annonce une suite chiffrée (avant : aucune, la suite muette de #327)',
-      /^La prochaine fois/.test((k3.suite || '').replace(/[\u00a0\u202f]/g, ' ')) && /130/.test(k3.suite || ''), nbC(k3));
+      /^La prochaine fois/.test((k3.suite || '').replace(/[\u00a0\u202f]/g, ' ')) && /140/.test(k3.suite || ''), nbC(k3));
     ok('[C5] plus aucune suite sous la montée dans cette section', suitesSous.length === 0, nbC(suitesSous));
     await abandonner();
     await aller('/saisie');
@@ -10670,7 +10671,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[SP] DISCRIMINANT — après la pyramide, la consigne n’est plus un silence : palier 110 (avant : « Pas de palier »)',
       !!cons && cons.etat !== 'silence' && cons.palier === 110, JSON.stringify(cons));
     ok('[SP] l’en-tête chiffre 110, la plus lourde charge TENUE dans la zone — ni 115 (la plus lourde de la séance), ni rien',
-      ent.length > 0 && ent[0] === '110 kg × 4' && !ent.some((t) => /Pas de palier|115/.test(t)), JSON.stringify(ent));
+      ent.length > 0 && ent[0] === '110 kg × 5' && !ent.some((t) => /Pas de palier|115/.test(t)), JSON.stringify(ent));
     // La séance du jour : encore une pyramide, trois charges, aucune répétée.
     await saisirSerie(0, 105, 5);
     await attendre(700);
@@ -10696,7 +10697,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await page.waitForFunction((av) => { const e = document.querySelector('.legende-exo .constat-suite'); return !!e && e.textContent !== av; }, k.suite, { timeout: 5000 }).catch(() => {});
       const kT = await constatSP();
       ok('[SP] DISCRIMINANT (B4) — retyper la 3e série en « test » recalcule l’annonce (la clé du mémo porte le type ; avant : la même phrase, périmée)',
-        !!kT.suite && esp(kT.suite) !== avantTest && /^La prochaine fois : 110 kg × 5\./.test(esp(kT.suite)), esp(JSON.stringify({ avantTest, apres: kT.suite })));
+        !!kT.suite && esp(kT.suite) !== avantTest && /^La prochaine fois : (?:tu restes à )?110 kg × 5\./.test(esp(kT.suite)), esp(JSON.stringify({ avantTest, apres: kT.suite })));
       // Retyper une série VALIDÉE change une ligne figée : I4 (« figée avant, plus maintenant ») le voit, c'est attendu et c'est le geste lui-même, hors
       // périmètre de la PR 5a. Aucun autre invariant (I164 compris) ne doit parler : on lit ce que la garde dirait, et on ne retient que ce qui n'est pas I4.
       const dits = await page.evaluate(() => { const P = window.THPlan, d = P && P.dernier; return d && d.plan ? P.verifierPlan(d.plan, d.entrees).erreurs : null; });
@@ -11174,12 +11175,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(900);
     let f = await fantomesU();
     const pb = await planU('bench-u10');
-    ok('[U10] la référence des chauffes est la ligne de la consigne : 125', pb && pb.reference === 125, JSON.stringify(pb));
+    ok('[U10] la référence des chauffes est la ligne de la consigne : 127,5 (la charge du jour, dès la première série)', pb && pb.reference === 127.5, JSON.stringify(pb));
     ok('[U10] DISCRIMINANT — les chauffes de la routine, remplies d’office : 20 · 60 · 90 · 110 (avant : vides)',
       JSON.stringify(f.slice(0, 4)) === JSON.stringify(['20', '60', '90', '110']), JSON.stringify(f.slice(0, 7)));
     // Écran 5 (11/12/2026) : la phrase des chauffes quitte la grille pour la section « La chauffe » de « Pourquoi ? ».
     ok('[U10] la phrase des chauffes, dans « Pourquoi ? » (plus au-dessus de la première)',
-      pb && esp(pb.phrase) === 'Chauffes calées sur 125 kg : 20 kg × 10 · 60 kg × 6 · 90 kg × 3 · 110 kg × 1.' &&
+      pb && esp(pb.phrase) === 'Chauffes calées sur 127,5 kg : 20 kg × 10 · 60 kg × 6 · 90 kg × 3 · 110 kg × 1.' &&
       (await phrasesU('chauffe')).length === 0,
       esp(JSON.stringify(pb && pb.phrase)) + ' · grille : ' + esp(JSON.stringify(await phrasesU('chauffe'))));
     ok('[U10] aucun pari sur une chauffe ni une dégressive', pb && pb.paris.every((t) => t === 'travail'), JSON.stringify(pb && pb.paris));
@@ -12476,14 +12477,15 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         // La consigne NORMALE du jour (entrée du plan) : la ligne, sinon la haute.
         normale: (() => {
           const c = d && d.entrees.consignes['couche-u14'];
-          const k = c && c.consigne && (c.consigne.ligne || c.consigne.haut);
-          return k ? [k.charge, k.vise] : null;
+          const k = c && c.consigne && (c.consigne.ligne || c.consigne.haut), m = c && window.THMoteur.monteeDe(c.consigne);
+          return m ? [m.de, m.niveau] : k ? [k.charge, k.vise] : null;
         })(),
+        essai: d ? window.THMoteur.monteeDe(d.entrees.consignes['couche-u14'].consigne) !== null : null,
         roles: x ? x.lignes.map((li) => li.role) : null
       };
     });
     const violationsAvant = gardeBanc.violations;
-    // L'allégée attendue, lue sur la consigne NORMALE : même charge, 2 reps de
+    // L'allégée attendue, lue sur la consigne NORMALE (27/12/2026 : sous une charge nouvelle, sur la charge d'AVANT, 125 × 5) : même charge, 2 reps de
     // moins, sur 2 séries de 4 (le décor laissé par d'autres sections peut
     // changer la charge du jour ; la règle, elle, ne bouge pas).
     const kgFr = (v) => String(v).replace('.', ',');
@@ -12601,16 +12603,16 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[U14] B — la carte s’ouvre, une seule, en tête de la séance (le déclencheur, puis par compteur)',
       esp(b.carte) === 'Allongé U14 (Barre), Fléchi U14 (Barre) et Tirée U14 : aucun n\'a progressé depuis 4 séances.' &&
       (await compter('.carte-escalier')) === 1, JSON.stringify(b));
-    ok('[U14] B — avant la réponse, la séance est normale (un test est prévu sur la dernière série)',
-      JSON.stringify(b.roles) === JSON.stringify(['ligne', 'ligne', 'ligne', 'test']), JSON.stringify(b.roles));
+    ok('[U14] B — avant la réponse, la séance est normale (une charge nouvelle, à toutes les séries)',
+      b.essai === true && JSON.stringify(b.roles) === JSON.stringify(['ligne', 'ligne', 'ligne', 'ligne']), JSON.stringify([b.essai, b.roles]));
     await page.click('#escalier-seance .ce-alleger');
     await attendre(1500);
     const c = await lireEscalier();
     const aujourdhui = new Date();
     ok('[U14] B — « Décharge 7 jours » : le bandeau remplace la carte',
       c.carte === null && esp(c.bandeau) === esp(bandeauAttendu(aujourdhui)), JSON.stringify(c));
-    ok('[U14] B — la séance même passe en allégée : la charge normale, 2 reps de moins, sur 2 séries, aucun test',
-      deuxLignes(c) && c.jaune[0] === jauneAttendu(c), JSON.stringify(c));
+    ok('[U14] B — la séance même passe en allégée : DISCRIMINANT : la charge d’avant (125 × 3, jamais l’essai), 2 reps de moins, sur 2 séries',
+      deuxLignes(c) && c.normale[0] === 125 && c.normale[1] === 5 && c.jaune[0] === jauneAttendu(c), JSON.stringify(c));
     ok('[U14] B — à l’acceptation, les 2 séries en trop (non validées) sont retirées : 2 lignes à l’écran',
       JSON.stringify(c.roles) === JSON.stringify(['ligne', 'ligne']) && (await compter('.ligne-serie')) === 2,
       JSON.stringify(c.roles));
@@ -12652,7 +12654,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   //   · un militaire en Mix (corrigé APRÈS sa dernière séance), au rythme de
   //     4 jours, repris 14 jours après → la reprise courte ;
   //   · un couché aux haltères dont la dernière séance commence par une
-  //     montée (88, 92, 92), routine de 4 séries → « rejoint » ;
+  //     montée (88, 92, 92), routine de 4 séries → 92 est sa charge, une rep de plus (27/12/2026) ;
   //   · un tirage visage à la poulie : 24,8 kg × 20 trois fois, un 27 essayé,
   //     et un vieux 25 (l'hypothèse à vérifier sur les vraies données) ;
   //   · un curl à la barre EZ avec sa dégressive.
@@ -12794,7 +12796,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       nEtapes === nValidees + 1, JSON.stringify({ nEtapes, nValidees }));
     ok('[RJ] chaque exercice y est, avec sa consigne, ses lignes et ses phrases',
       ['Rejeu Un', 'Rejeu Deux', 'Rejeu Trois', 'Rejeu Quatre'].every((n) => t1.indexOf('▸ ' + n) >= 0) &&
-      /consigne rejoint/.test(t1) &&
+      /consigne progression/.test(t1) &&
       /en-tête \(jaune\)/.test(t1) && /pré-rempli/.test(t1) && /invariants : /.test(t1), '');
     const controles = t1.split('\n').filter((l) => /contrôle /.test(l));
     const ecarts = controles.filter((l) => /✗/.test(l));
@@ -12824,10 +12826,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         !/un peu en dessous/.test(mil),
       (mil.split('\n').filter((l) => /gris|consigne/.test(l)).join(' | ')));
     ok('[RJ] 49-U18 — le couché n’a plus de ligne à 88 : sa 1re ligne prend la charge du coach',
-      /#1 · travail · ligne · rang 1 · plan 92 × 11/.test(cou) && !/88 × 10/.test(cou) && !/travail · hors plan/.test(cou),
+      /#1 · travail · ligne · rang 1 · plan 92 × 12/.test(cou) && !/88 × 10/.test(cou) && !/travail · hors plan/.test(cou),
       cou.split('\n').filter((l) => /#\d/.test(l)).join(' | '));
-    ok('[RJ] 49-U18 — le tirage visage teste à 27 (le 25 d’il y a 17 mois ne compte plus)',
-      /haut 27 × /.test(vis) && /plan 27 × /.test(vis), vis.split('\n')[0]);
+    ok('[RJ] 49-U18 — le tirage visage monte à 27 (le 25 d’il y a 17 mois ne compte plus)',
+      /ligne 27 × /.test(vis) && /plan 27 × /.test(vis), vis.split('\n')[0]);
     // 94 (§9.15.3 révisé, 14/10/2026) — la dégressive posée à la barre se
     // remplit : le curl EZ descend au cran, et la phrase dit quoi enlever.
     ok('[RJ] 94 — la dégressive du curl EZ se remplit, et dit quoi enlever',
@@ -12846,8 +12848,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       /chauffes : « Chauffes calées sur 55.kg.: 20.kg × \d+ · 45.kg × \d+\. »/.test(mil) &&
       /chauffes : \(sans phrase\)/.test(etape1) && !/Chauffes? calées?/.test(etape1),
       (mil.split('\n').filter((l) => /chauffes/.test(l))[0] || '') + ' | ' + (etape1.split('\n').filter((l) => /chauffes/.test(l))[0] || ''));
-    ok('[RJ] 49-U18 bis — le couché : « Ta première série à 88 kg passe à 92 kg. » (une montée)',
-      /en-tête \(gris\) : « Ta première série à 88.kg passe à 92.kg\. »/.test(cou),
+    ok('[RJ] 49-U18 bis — le couché : 92 kg tenu, une rep de plus',
+      /en-tête \(gris\) : « [^«»]*92.kg × 11, 11\. Une rep de plus : 92.kg × 12\. »/.test(cou),
       (cou.split('\n').filter((l) => /gris/.test(l))[0] || ''));
     ok('[RJ] 49-U18 — aucune phrase ne dit « null » (l’en-tête du couché disait « le cran au-dessus × null »)',
       !/null/.test(t1), (t1.split('\n').filter((l) => /null/.test(l))[0] || ''));
@@ -14741,8 +14743,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await demarrerRoutine('Report U53');
     await attendre(1500);
     const a0 = await planR();
-    ok('[R53] prémisse : Lourd déduit, 100 kg × 5 et le test au-dessus ; le compteur n’est pas à zéro',
-      a0 && a0.zone === 'lourd' && a0.etat === 'test_propose' && a0.charge === 100 && a0.vise === 5 && a0.compteur >= 1,
+    ok('[R53] prémisse : Lourd déduit, 100 kg × 5 faits : 102,5 × 3 à toutes les séries ; le compteur n’est pas à zéro',
+      a0 && a0.zone === 'lourd' && a0.etat === 'progression' && a0.charge === 102.5 && a0.vise === 3 && a0.haut === null && a0.compteur >= 1,
       JSON.stringify(a0));
 
     // ── B. L'ÉTIQUETTE : Lourd → Mix.
@@ -23098,13 +23100,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
     await demarrerRoutine('Rowing C68 ×3');
     await attendre(900);
-    ok('[C68] prémisse : la consigne du rowing du 10/10 — 79 × 12, puis le test à 81,3 × 10 sur 2 séries',
-      nb68(await consigne68()) === nb68({ etat: 'etend', zone: 'hypertrophie', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 10, k: 2 } }),
+    ok('[C68] prémisse : la consigne du rowing du 10/10 — l’essai à 81,3 × 10 est passé, il va à toutes les séries (27/12/2026)',
+      nb68(await consigne68()) === nb68({ etat: 'progression', zone: 'hypertrophie', ligne: { charge: 81.3, vise: 10 }, haut: null }),
       nb68(await consigne68()));
     await invariants68('ouverture');
-    // ECRAN-SAISIE §3.12 — l'objectif du jour, sans « une fois ».
-    ok('[C68] l’en-tête : « Aujourd’hui : 79 kg × 12. » puis « Si ça passe, 81,3 kg × 10 sur 2 séries, celles que tu veux. »',
-      nb68(await entete68()) === nb68(['Aujourd\'hui : 79 kg × 12.', 'Si ça passe, 81,3 kg × 10 sur 2 séries, celles que tu veux.']),
+    ok('[C68] l’en-tête dit une seule charge : « 81,3 kg × 10 »',
+      nb68(await entete68()) === nb68(['81,3 kg × 10']),
       nb68(await entete68()));
 
     // ── 1. PLUS LÉGER QUE PRÉVU : 73 × 12 sur la ligne à 79 ──────────────
@@ -23112,7 +23113,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(700);
     await invariants68('73 × 12 (plus léger)');
     const g1 = await grille68();
-    ok('[C68] DISCRIMINANT — après 73 × 12, les fantômes gardent le plan : le test à 81,3 × 10 (avant : 73 × 12 recopié)',
+    ok('[C68] DISCRIMINANT — après 73 × 12, les fantômes gardent le plan : 81,3 × 10 (avant : 73 × 12 recopié)',
       nb68(g1.slice(1)) === nb68(['81,3×10', '81,3×10']), nb68(g1));
     ok('[C68] la phrase « plus léger que prévu », sur la série 2',
       nb68(await phrases68()) === nb68(['plus_leger | 73 kg × 12, plus léger que prévu. La suite reste à 81,3 kg × 10 ; tape 73 kg si tu restes à 73 kg aujourd\'hui.']),
@@ -23176,11 +23177,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   console.log('\n══ a-fond. « À FOND » PENDANT LA SÉANCE : LA SUIVANTE VISE UNE REP DE MOINS ; LA PROPOSITION PRISE À FOND REVIENT (68B, MOTEUR §9.14 ter) ══');
   //
   // Sur la grille de l'app réelle, l'effort noté au doigt APRÈS la validation
-  // (la feuille « effort », « il en restait 0 »). Le rowing du 10/10 (C68) :
-  // 79 × 12, puis le test à 81,3 en dernière série, sur quatre séries.
+  // (la feuille « effort », « il en restait 0 »). Une machine
+  // à gros cran : 79 × 12, puis le test à 88 en dernière série (+11 % : au-delà du plafond d'un saut, on l'essaie encore sur une série), sur quatre séries.
   // ⚠️ CONFIGURATION DISCRIMINANTE : 79 × 12 validée SANS effort ne change rien ;
   // c'est l'effort « à fond » posé ensuite qui passe la série 2 à 11. Et la
-  // proposition prise (81,3 × 12) tient sans effort ; à fond, la suite revient
+  // proposition prise (88 × 12) tient sans effort ; à fond, la suite revient
   // à 79 — et le pari de la série est observé sur ses reps FAITES (12, pas 11).
   {
     const erreursAvant = erreurs.length;
@@ -23205,7 +23206,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     poserB('c68b-a', 28, [[79, 12], [79, 12], [79, 12], [79, 12]]);
     poserB('c68b-b', 21, [[79, 12], [79, 12], [79, 12], [79, 12]]);
     poserB('c68b-c', 14, [[79, 12], [79, 12], [79, 12], [79, 12]]);
-    poserB('c68b-d', 7, [[79, 12], [79, 12], [79, 12], [81.3, 10]]);
+    poserB('c68b-d', 7, [[79, 12], [79, 12], [79, 12], [88, 10]]);
     ROUTINES.push({ id: 'r-c68b', nom: 'Rowing C68B ×4', note: null, archivee_a: null,
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
       routine_exercises: [{ id: 'r-c68b-e', routine_id: 'r-c68b', exercise_slug: 'rowing-c68b', rang: 0,
@@ -23244,8 +23245,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
     await demarrerRoutine('Rowing C68B ×4');
     await enBase(async () => !!(await consigneB()), 10000, 'consigne du rowing calculée');   // 192 — le plan arrivé, plus 900 ms fixes
-    ok('[C68B] prémisse : la consigne — 79 × 12 sur trois séries, puis le test à 81,3',
-      nbB(await consigneB()) === nbB({ etat: 'etend', ligne: { charge: 79, vise: 12 }, haut: { charge: 81.3, vise: 10, k: 2 } }),
+    ok('[C68B] prémisse : la consigne — 79 × 12 sur trois séries, puis le test à 88',
+      nbB(await consigneB()) === nbB({ etat: 'etend', ligne: { charge: 79, vise: 12 }, haut: { charge: 88, vise: 10, k: 2 } }),
       nbB(await consigneB()));
 
     // ── 1. 79 × 12 VALIDÉE, PUIS « À FOND » NOTÉ SUR CETTE SÉRIE ──────────
@@ -23257,7 +23258,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await invariantsB('« à fond » noté sur 79 × 12');
     const g1 = await grilleB();
     ok('[C68B] DISCRIMINANT — « à fond » noté : la série 2, à la même charge, vise 11 ; les autres ne bougent pas',
-      nbB(g1.slice(1)) === nbB(['79×11', '81,3×10', '81,3×10']), nbB(g1));
+      nbB(g1.slice(1)) === nbB(['79×11', '88×10', '88×10']), nbB(g1));
     ok('[C68B] la phrase « 79 kg × 12, sans marge : la suite vise 11. »',
       nbB(await phrasesB()) === nbB(['a_fond_suite | 79 kg × 12, sans marge : la suite vise 11.']), nbB(await phrasesB()));
     // 183 — LA SÉRIE QUE « À FOND » A RÉÉCRITE, VALIDÉE : le pari porte la révision 2 ; la garde de l'app ne doit pas crier
@@ -23276,20 +23277,20 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await demarrerRoutine('Rowing C68B ×4');
     await saisirSerie(0, 79, 15);
     await calmeApres(await departGeste());   // 192 — plus 800 ms fixes
-    ok('[C68B] prémisse : 79 × 15, le coach propose 81,3 sur la série 2', (await phrasesB()).some((x) => /^propose \|/.test(x)),
+    ok('[C68B] prémisse : 79 × 15, le coach propose 88 sur la série 2', (await phrasesB()).some((x) => /^propose \|/.test(x)),
       nbB(await phrasesB()));
-    await saisirSerie(1, 81.3, 12);
+    await saisirSerie(1, 88, 12);
     await calmeApres(await departGeste());   // 192 — plus 800 ms fixes
     const tenue = await grilleB();
-    ok('[C68B] témoin : 81,3 × 12 sans effort — la montée tient, la suite reste à 81,3',
-      /^81,3×/.test(tenue[2]), nbB(tenue));
+    ok('[C68B] témoin : 88 × 12 sans effort — la montée tient, la suite reste à 88',
+      /^88×/.test(tenue[2]), nbB(tenue));
     await aFond(1);
     await invariantsB('« à fond » noté sur la proposition prise');
     const g2 = await grilleB();
     ok('[C68B] DISCRIMINANT — prise à fond : la suite revient à 79 × 12',
       nbB(g2.slice(2)) === nbB(['79×12', '79×12']), nbB(g2));
-    ok('[C68B] la phrase « 81,3 kg × 12 à fond : la suite revient à 79 kg × 12. », sans « pas encore »',
-      nbB((await phrasesB()).filter((x) => !/^mieux \|/.test(x))) === nbB(['pas_encore | 81,3 kg × 12 à fond : la suite revient à 79 kg × 12.']), nbB(await phrasesB()));   // les lignes grises « mieux » (une rep de plus, sans médaille) sont d'une autre voix : la phrase de la suite se lit seule
+    ok('[C68B] la phrase « 88 kg × 12 à fond : la suite revient à 79 kg × 12. », sans « pas encore »',
+      nbB((await phrasesB()).filter((x) => !/^mieux \|/.test(x))) === nbB(['pas_encore | 88 kg × 12 à fond : la suite revient à 79 kg × 12.']), nbB(await phrasesB()));   // les lignes grises « mieux » (une rep de plus, sans médaille) sont d'une autre voix : la phrase de la suite se lit seule
     await abandonner();
 
     // ── 3. « À FOND » NOTÉ AVANT DE VALIDER : L'OBSERVATION, SUR LES REPS FAITES ─
@@ -23299,14 +23300,14 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await saisirSerie(0, 79, 15);
     await calmeApres(await departGeste());   // 192 — plus 800 ms fixes
     const champsB = [0, 1, 2, 3].map((k) => page.locator('.ligne-serie').nth(1).locator('input').nth(k));  // 158 — localisateurs
-    await champsB[0].fill('81.3');
+    await champsB[0].fill('88');
     await champsB[1].fill('12');
     await calmeApres(await departGeste());   // 192 — plus 450 ms fixes
     await aFond(1);
     await toucher(1, '.ok-serie');
     await calmeApres(await departGeste());   // 192 — la série écrite (serieMontee) puis le calme, plus 1 800 ms fixes
     await fileVide(null, 10000, 'file vide après la validation');   // 192 — le pari lu en base suit la file
-    await invariantsB('81,3 × 12 à fond, validée');
+    await invariantsB('88 × 12 à fond, validée');
     const idSeanceB = base.sessions.filter((x) => x.statut === 'en_cours').map((x) => x.id)[0];
     const pariB = base.predictions.filter((q) => q.exercise_slug === 'rowing-c68b' && q.fondement &&
       q.fondement.seance === idSeanceB && q.fondement.role === 'coach')[0] || null;
@@ -24671,6 +24672,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const x = d && d.plan.exercices.filter((e) => e.slug === sl)[0];
       return x ? { etat: x.consigne.etat, niveau: x.consigne.niveau, ligne: x.consigne.ligne, haut: x.consigne.haut } : null;
     }, slug);
+    const gris74 = (slug) => page.evaluate((sl) => {
+      const x = window.THPlan.dernier.plan.exercices.filter((e) => e.slug === sl)[0];
+      return String(x && x.entete && x.entete.gris);
+    }, slug);
     const invariants74 = async (quoi) => {
       const v = await page.evaluate(() => {
         const d = window.THPlan && window.THPlan.dernier;
@@ -24688,17 +24693,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // ── 1. LE TEST 125 × 3 À RPE 10 : GARDÉ À 125 × 3.
     decor74('couche-s74', [122.5, 5], [[122.5, 5], [122.5, 5], [125, 3, 10]]);
     await ouvrir74('Couché S74 ×3');
-    const kC = await consigne74('couche-s74');
+    const kC = { k: await consigne74('couche-s74'), gris: await gris74('couche-s74') };
     await invariants74('test 125 × 3 à RPE 10');
-    ok('[S74] DISCRIMINANT — après un test 125 × 3 à RPE 10, le test est gardé à 125 × 3 (pas 126, pas 4 reps, pas plus bas)',
-      nb74(kC) === nb74({ etat: 'garde', niveau: 5, ligne: { charge: 122.5, vise: 5 }, haut: { charge: 125, vise: 3, k: 1 } }),
+    ok('[S74] DISCRIMINANT — après un test 125 × 3 à RPE 10, la charge est gardée : 125 × 3 à toutes les séries (pas 126, pas 4 reps, pas plus bas), et la phrase dit « sans marge »',
+      nb74(kC.k) === nb74({ etat: 'progression', niveau: 5, ligne: { charge: 125, vise: 3 }, haut: null }) && /sans marge/.test(kC.gris),
       nb74(kC));
     await abandonner();
     decor74('couche-s74', [122.5, 5], [[122.5, 5], [122.5, 5], [125, 3]]);
     await ouvrir74('Couché S74 ×3');
-    const kCt = await consigne74('couche-s74');
-    ok('[S74] témoin : le même test sans effort noté — gardé à 125 kg, et il vise 4',
-      nb74(kCt && kCt.haut) === nb74({ charge: 125, vise: 4, k: 1 }), nb74(kCt));
+    const kCt = { k: await consigne74('couche-s74'), gris: await gris74('couche-s74') };
+    ok('[S74] témoin : le même test sans effort noté — la même charge, sans « sans marge »',
+      nb74(kCt.k) === nb74({ etat: 'progression', niveau: 5, ligne: { charge: 125, vise: 3 }, haut: null }) && !/sans marge/.test(kCt.gris), nb74(kCt));
     await abandonner();
 
     // ── 2. LA LIGNE 80 × 10, 10, 10 À FOND : 80 × 10 VISÉ.
@@ -28750,13 +28755,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.bloc-seance .ligne-serie').length >= 3), 8000);
     await jusqua(async () => (await entete154()).jaune.some((t) => /42,5/.test(sp154(t))), 6000);
     const e1 = await entete154();
-    ok('[EV154] DISCRIMINANT — la séance suivante pose le test à 42,5 kg, SOUS le haut de la zone ; la tête ne le répète pas (26/12/2026), la feuille dit pourquoi',
-      e1.jaune.some((t) => /42,5/.test(sp154(t))) && e1.dit === null, JSON.stringify(e1));
+    ok('[EV154] DISCRIMINANT — la séance suivante demande 42,5 kg à toutes les séries, SOUS le haut de la zone ; la tête le dit une fois, la feuille dit pourquoi',
+      e1.jaune.length === 1 && /42,5/.test(sp154(e1.jaune[0])) && /^On essaie 42,5 kg/.test(sp154(e1.dit)), JSON.stringify(e1));
     await page.evaluate(() => { const c = document.querySelector('.legende-exo .lien-pourquoi'); if (c) c.click(); });
     await feuilleOuverte();
     const feuille154 = sp154(await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu')).map((x) => x.textContent).join(' | ')));
     ok('[EV154] la raison de l’essai (« À 40 kg, il t’en restait encore 3 ou plus ») est à la feuille « Pourquoi ? »',
-      /À 40 kg, il t’en restait encore 3 ou plus : j’essaie ≈ 42,5 kg/.test(feuille154), feuille154.slice(0, 400));
+      /À 40 kg, il t’en restait encore 3 ou plus : je monte à toutes tes séries\. Si une série passe sous 9 reps, on finit à 40 kg\./.test(feuille154), feuille154.slice(0, 400));
     await page.evaluate(() => { const b = document.querySelector('#btn-fermer-feuille'); if (b) b.click(); });
     await feuilleFermee();
     await abandonner();
@@ -28875,12 +28880,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       b.protegee === false && b.garde !== null && spPL(b.garde) === 'réserve 1' && b.affichee === 1 && b.table === 1 && b.phrase === null && b.erreurs.length === 0, JSON.stringify(b));
     await abandonner();
 
-    // C. 70 ans, le test est posé : la ligne de test n'a ni chiffre ni question.
+    // C. 70 ans, une charge nouvelle (27/12/2026 : à toutes les séries, plus d'essai sur la dernière) : le plancher y vaut comme ailleurs, aucune ligne de test.
     base.profiles[0].date_naissance = '1955-03-10';
     await demarrerPL('Plancher PL4A C', 'pl4a-c');
     const c = await lirePL('pl4a-c');
-    ok('[PL4A] DISCRIMINANT — la ligne de test d’un 65+ : aucune réserve affichée, aucun effort visé, aucune question de réserve, aucun « garde-en »',
-      c.test === true && c.protegee === true && c.affichee === null && c.effort === null && !c.question && c.garde === null && c.erreurs.length === 0, JSON.stringify(c));
+    ok('[PL4A] DISCRIMINANT — la charge nouvelle d’un 65+ : « réserve 2 » (le plancher), aucune ligne de test, invariants verts',
+      c.test === false && c.protegee === true && c.affichee === 2 && c.garde !== null && spPL(c.garde) === 'réserve 2' && c.erreurs.length === 0, JSON.stringify(c));
     await abandonner();
 
     // LA REMISE EN ÉTAT.
@@ -32608,11 +32613,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
   console.log('\n══ porte-251. LA PORTE DU CRAN : UN CRAN DE TEST SE MÉRITE DANS LA SÉANCE ; « TENTER… » LE REND, « ANNULER » LE REPREND (251, MOTEUR §9.39, I134 à I139) ══');
   //
-  // ⚠️ CONFIGURATION DISCRIMINANTE : un couché à la barre, six séances à 107,5 × 5 × 3 (le cran de test est 110 × 3, en 3e ligne), une routine
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un couché à la barre, six séances à 107,5 × 5 × 3 (le cran de test est 120 × 3, en 3e ligne), une routine
   // « 3 × 5 » en zone Lourd (3-5), objectif Muscle (le niveau 1 propose sa baisse dès la 1re série). La 1re série est validée à 107,5 × 2 (SOUS la
-  // zone) : la 3e ligne redescend à 107,5, la phrase de la porte et son bouton sortent, l'en-tête ne promet plus « Si ça passe ». « Tenter 110 kg quand
+  // zone) : la 3e ligne redescend à 107,5, la phrase de la porte et son bouton sortent, l'en-tête ne promet plus « Si ça passe ». « Tenter 120 kg quand
   // même » rend la ligne de test ; « Annuler » la reprend. En Franc, la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 97,5 kg »). TÉMOIN : un 2e
-  // exercice fait à 107,5 × 4 (dans la zone) garde sa ligne de test à 110. Sans la règle, la 3e ligne reste à 110 et aucune phrase ne sort.
+  // exercice fait à 107,5 × 4 (dans la zone) garde sa ligne de test à 110. Sans la règle, la 3e ligne reste à 120 et aucune phrase ne sort.
   {
     const erreursAvant = erreurs.length;
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
@@ -32633,7 +32638,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       cartes_semaine: null, priorites: null, objectif: 'muscle', ma_salle: { plus_petit_disque: 1.25 } });
     base.profiles[0] = profil251('normal');
     const ligne251 = (slug, id, rang, debut) => ({ id, session_id: id.replace(/-\d-s\d+$/, ''), user_id: 'u-banc', exercise_slug: slug,
-      charge_kg: 107.5, reps: 5, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
+      charge_kg: /^pt251-1-\d-s\d+$/.test(id) && rang % 3 === 0 ? 120 : 107.5, reps: /^pt251-1-\d-s\d+$/.test(id) && rang % 3 === 0 ? 3 : 5,   // 27/12/2026 : l'essai à 120 (+12 %) ne va que sur une série ; un cran ordinaire va à toutes duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null,
       type_serie: 'travail', rang, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null,
       note: null, source: 'app', created_at: debut, modifie_a: null, douleur: false, occurrence: null, hors_calcul: false });
     for (let w = 1; w <= 6; w++) {
@@ -32672,8 +32677,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await demarrerRoutine('Couché PT251');
     await planPret251();
     const avant251 = await lire251(0);
-    ok('[PT251] préalable — le cran est réel : 3e ligne de rôle test à 110 kg, l’en-tête promet « Si ça passe », aucune porte',
-      avant251.haut === 110 && avant251.roles[2] === 'test' && avant251.charges[2] === 110 && /Si ça passe/.test(avant251.jaune) && avant251.porte === null, nb251(avant251));
+    ok('[PT251] préalable — le cran est réel : 3e ligne de rôle test à 120 kg, l’en-tête promet « Si ça passe », aucune porte',
+      avant251.haut === 120 && avant251.roles[2] === 'test' && avant251.charges[2] === 120 && /Si ça passe/.test(avant251.jaune) && avant251.porte === null, nb251(avant251));
     // ── 1. la 1re série à 107,5 × 2 : sous la zone.
     await saisirSerie(0, 107.5, 2);
     await attendreQue(() => lire251(0).then((p) => !!p.porte), 15000, 'portePT251');
@@ -32682,17 +32687,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[PT251] DISCRIMINANT — 107,5 × 2 sous la zone 3-5 : la 3e ligne redescend à 107,5 (rôle ligne), plus aucune ligne de test',
       ferme251.charges[2] === 107.5 && ferme251.roles[2] === 'ligne' && ferme251.roles.indexOf('test') < 0, nb251(ferme251));
     ok('[PT251] la phrase de la porte et son bouton sont à l’écran, sous la 1re série, le bouton tient au doigt (44 px)',
-      !!dom251 && sp251(dom251.texte) === 'Pas de test à 110 kg aujourd’hui : ta série est sous ta zone.' && !!dom251.bouton &&
-      sp251(dom251.bouton.texte) === 'Tenter 110 kg quand même' && dom251.bouton.h >= 44 && dom251.etat === 'fermee', nb251(dom251));
+      !!dom251 && sp251(dom251.texte) === 'Pas de test à 120 kg aujourd’hui : ta série est sous ta zone.' && !!dom251.bouton &&
+      sp251(dom251.bouton.texte) === 'Tenter 120 kg quand même' && dom251.bouton.h >= 44 && dom251.etat === 'fermee', nb251(dom251));
     ok('[PT251] l’en-tête ne promet plus « Si ça passe »', !/Si ça passe/.test(ferme251.jaune), nb251(ferme251.jaune));
     ok('[PT251] la 3e ligne montre 107,5 à l’écran', String((await placeholders251())[2]).replace(/\s/g, '').replace(',', '.') === '107.5', nb251(await placeholders251()));
-    // ── 2. « Tenter 110 kg quand même ».
+    // ── 2. « Tenter 120 kg quand même ».
     await page.click('.rate-porte button[data-cle="tenter"]');
     await attendreQue(() => lire251(0).then((p) => p.porte && p.porte.tente === true), 15000, 'tenterPT251');
     const tente251 = await lire251(0);
     const domT251 = await domPorte251();
-    ok('[PT251] « Tenter 110 kg quand même » : la ligne de test revient à 110 kg × 3, avec « Annuler »',
-      tente251.roles[2] === 'test' && tente251.charges[2] === 110 && tente251.vises[2] === 3 && !!domT251 && sp251(domT251.texte) === 'Le test à 110 kg revient.' &&
+    ok('[PT251] « Tenter 120 kg quand même » : la ligne de test revient à 120 kg × 3, avec « Annuler »',
+      tente251.roles[2] === 'test' && tente251.charges[2] === 120 && tente251.vises[2] === 3 && !!domT251 && sp251(domT251.texte) === 'Le test à 120 kg revient.' &&
       !!domT251.bouton && sp251(domT251.bouton.texte) === 'Annuler', nb251([tente251, domT251]));
     // ── 3. « Annuler ».
     await page.click('.rate-porte button[data-cle="annuler"]');
@@ -32724,7 +32729,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await saisirSerie(3, 107.5, 4);
     await attendreQue(() => lire251(1).then((p) => p.charges.length > 0), 15000, 'temoinPT251');
     const temoin251 = await lire251(1);
-    ok('[PT251] TÉMOIN — le 2e exercice à 107,5 × 4 (dans la zone) : sa ligne de test reste à 110 kg, aucune porte',
+    ok('[PT251] TÉMOIN — le 2e exercice à 107,5 × 4 (dans la zone) : sa ligne de test reste à 120 kg, aucune porte',
       temoin251.porte === null && temoin251.roles[2] === 'test' && temoin251.charges[2] === 110, nb251(temoin251));
     ok('[PT251] la garde de l’app n’a rien vu (Franc, témoin)', gardeBanc.violations === violationsAvant, nb251(gardeBanc.liste.slice(-2)));
     await abandonner();
@@ -32936,7 +32941,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       });
       await attendreQue(() => lireD().then((p) => !!p.ref && p.ref.charge === 120), 15000, 'refSaisieRT237');
       const d0 = await lireD();
-      ok('[RT237] I184/I187 — DISCRIMINANT — 120 kg tapés : la référence est la SAISIE (le plan disait 100), la demande existe malgré le silence, la carte non',
+      ok('[RT237] I184/I187 — DISCRIMINANT — 120 kg tapés : la référence est la SAISIE (le plan disait 102,5), la demande existe malgré le silence, la carte non',
         d0.ref.source === 'saisie' && d0.ref.plan === 100 && !!d0.demande && d0.demande.length >= 2 && d0.prop === false && d0.demande[d0.demande.length - 1][0] <= 108, nb237(d0));
       await page.click('.ajout-chauffe');
       await attendreQue(() => lireD().then((p) => p.types.indexOf('echauffement') >= 0), 15000, 'demandeRT237');

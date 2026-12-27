@@ -129,7 +129,7 @@ function extraire(nom) {
   return m[0];
 }
 const FONCTIONS = ['ecartesALEcran', 'champsDesRefus', 'ouvrirFeuilleExoRoutine', 'propositionDeRecul', 'ouvrirReculsDansLEditeur', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
-  'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'sansBarresParalleles', 'horsDuMateriel', 'nomExoBrouillon', 'mesuresDuRemplacement'];
+  'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'remplacantDuRefus', 'nomsEnPhrase', 'annoncerDansLEditeur', 'faitsDesFreres', 'sansBarresParalleles', 'horsDuMateriel', 'nomExoBrouillon', 'mesuresDuRemplacement'];
 
 const CATALOGUE = [
   { slug: 'dc-barre', nom: 'Développé couché (barre)', mesure: 'charge_reps', mouvement: 'developpe_couche', equipement: 'barre' },
@@ -152,7 +152,7 @@ function bac(options) {
   const ctx = {
     // 18/12/2026 — « Séries plus légères » : aucune proposition dans ces bancs (leurs tests : v2-reculs-proposes).
     Moteur: { propositionDeReculs: () => null }, Plan: { cleDePlancherDe: () => null }, pastillesDe: () => ({ menager: false, choisie: 2 }), poserReserveGrosse: async () => {},
-    faits: { remplacementsDe: () => ({}) }, corpus: () => ({}),
+    faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), entreeDuProgramme: () => ({ objectif: 'muscle', materiel: o.materiel || null, faits: {} }), catalogueIndexe: () => Modele.indexerExercices(CATALOGUE),
     Routines, Seance, Modele, Generateur, Profil, profil,
     local: { exercices: CATALOGUE },
     derniereSeanceDe: (slug) => (slug === 'dc-machine' && !o.jamaisFait ? { charge_kg: 70, reps: 8, date: '2026-09-30T10:00:00Z' } : null),
@@ -219,8 +219,27 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
     b.appel('neVeutPasDansLEditeur(1)');
     expect(b.journal.profil).toEqual([]);
     expect(b.ctx.brouillon.refus).toEqual(['dc-barre']);
-    expect(b.noeud.textContent).toBe('Développé couché (barre) est remplacé par Développé couché (machine). Une fois ta routine enregistrée, je ne te le proposerai plus.');
+    expect(b.noeud.textContent).toBe('Développé couché (machine) remplace Développé couché (barre). Une fois ta routine enregistrée, je ne te proposerai plus Développé couché (barre).');
     expect(b.noeud.hidden).toBe(false);
+  });
+
+  // La presse refusée donnait une autre presse : c'est la machine que la personne ne veut pas, pas son nom.
+  test('jamais un autre modèle de la machine refusée, même déjà fait ; au but Force, la barre refusée garde l’ordre de « Remplacer »', () => {
+    const cat = [['presse', 'Presse à Cuisses (Machine)', 'squat', 'machine'], ['presse-h', 'Presse à Cuisses Horizontale (Machine)', 'squat', 'machine'], ['hack', 'Hack Squat (Machine)', 'squat', 'machine'],
+      ['squat', 'Squat (Barre)', 'squat', 'barre'], ['front', 'Front Squat (Barre)', 'squat', 'barre'], ['goblet', 'Goblet Squat (Haltères)', 'squat', 'haltere']]
+      .map(([slug, nom, mouvement, equipement]) => ({ slug, nom, mouvement, equipement, mesure: 'charge_reps' }));
+    const choix = (slug, freres, coach, objectif) => {
+      const ctx = { Modele, Object, profil: { objectif }, catalogueIndexe: () => Modele.indexerExercices(cat), ecartesALEcran: () => [], entreeDuProgramme: () => ({}),
+        freresDe: () => freres.map(([sl, fait]) => ({ slug: sl, fait: !!fait })), Generateur: { remplacantDuCoach: () => coach } };
+      vm.createContext(ctx); vm.runInContext(extraire('remplacantDuRefus'), ctx);
+      return vm.runInContext('remplacantDuRefus([], ' + JSON.stringify(slug) + ')', ctx);
+    };
+    expect(Modele.memePoste(Modele.indexerExercices(cat), 'presse', 'presse-h')).toBe(true);
+    expect(choix('presse', [['presse-h', true], ['hack', true]], 'goblet', 'muscle')).toBe('hack');      // déjà fait, sur un autre poste
+    expect(choix('presse', [['presse-h', true], ['hack']], 'goblet', 'muscle')).toBe('goblet');          // rien d'autre de fait : le choix de l'aperçu
+    expect(choix('presse', [['presse-h', true], ['hack']], null, 'muscle')).toBe('hack');                // le coach n'a rien : le premier frère d'un autre poste
+    expect(choix('squat', [['front'], ['goblet']], 'goblet', 'force')).toBe('front');                    // Force : une barre pour une barre (20/12/2026)
+    expect(choix('squat', [['front'], ['goblet']], 'goblet', 'muscle')).toBe('goblet');
   });
 
   test('un frère ÉCARTÉ n’est pas pris : on passe au suivant ; il reste dans la feuille, en dernier, avec sa mention', () => {
@@ -308,7 +327,7 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
 // ═══ L'ENREGISTREMENT ═══════════════════════════════════════════════════════
 describe('« Enregistrer » écrit les refus, et lui seul', () => {
   function bacEnregistrer(brouillon, options) {
-    const o = options || {}, ecrits = [];
+    const o = options || {}, ecrits = [], questions = [];
     const noeuds = {}, noeud = (id) => (noeuds[id] = noeuds[id] || { id, value: 'Push', textContent: '', disabled: false });
     const ctx = {
       Profil, profil: { id: 'u1', exercices_ecartes: o.ecartes || null }, brouillon, routines: [], attente: [], enregistrementEnCours: false, uuid: () => 'n1',
@@ -316,11 +335,11 @@ describe('« Enregistrer » écrit les refus, et lui seul', () => {
       Routines: { nomPropre: (x) => x, dossierPropre: (x) => x || null, valider: () => ({ valide: true }), identifier: () => {},
                   enregistrer: async () => (o.panne ? { ok: false, erreur: 'reseau' } : { ok: true, routine: { id: 'r1' } }), messageErreur: () => 'Pas de réseau.' },
       messageVerdict: () => '', sauverBrouillon: async () => {}, oublierBrouillon: async () => {}, adopterLaRoutineEcrite: async () => {}, chargerRoutines: async () => {}, allerA: () => {}, rendreSaisie: () => {},
-      poserProfil: async (c) => { ecrits.push(JSON.parse(JSON.stringify(c))); }
+      poserProfil: async (c) => { ecrits.push(JSON.parse(JSON.stringify(c))); }, proposerLeRefusAilleurs: (refuses, id) => { questions.push([Array.from(refuses), id]); }
     };
     vm.createContext(ctx);
     ['champsDesRefus', 'enregistrerBrouillon'].forEach((n) => vm.runInContext(extraire(n), ctx));
-    return { ecrits, enregistrer: () => vm.runInContext('enregistrerBrouillon()', ctx) };
+    return { ecrits, questions, enregistrer: () => vm.runInContext('enregistrerBrouillon()', ctx) };
   }
   const brouillon = (slugs, refus) => ({ id: 'r1', nom: 'Push', refus, exercices: slugs.map((s) => ({ exercise_slug: s })) });
 
@@ -340,6 +359,78 @@ describe('« Enregistrer » écrit les refus, et lui seul', () => {
       await b.enregistrer();
       expect(b.ecrits).toEqual([]);
     }
+  });
+  test('la question pour les autres séances vient après l’écriture, avec les seuls exercices sortis de la routine ; un échec n’en pose aucune', async () => {
+    const b = bacEnregistrer(brouillon(['dc-barre', 'curl'], ['dc-barre', 'dc-machine'])), panne = bacEnregistrer(brouillon(['dc-machine'], ['dc-barre']), { panne: true });
+    await b.enregistrer(); await panne.enregistrer();
+    expect(b.questions).toEqual([[['dc-machine'], 'r1']]);
+    expect(panne.questions).toEqual([]);
+  });
+});
+
+// 27/12/2026 (delta 2026-12-27-un-refus-partout) — un refus dit une fois : l'éditeur n'écrit que la routine ouverte, la question propose les autres.
+describe('« Changer aussi les autres séances ? »', () => {
+  const rt = (id, nom, slugs, dossier) => ({ id, nom, dossier: dossier === undefined ? 'Mon programme' : dossier, archivee_a: null, exercices: slugs.map((s, i) => exo(id + i, s, [ligne('travail', 8, 60)], { note: 'n' })) });
+  const PROGRAMME = () => [rt('a', 'Corps entier A', ['dc-machine', 'curl']), rt('b', 'Corps entier B', ['squat-barre', 'dc-barre']), rt('c', 'Corps entier C', ['dc-barre', 'dc-machine']), rt('d', 'Ancienne', ['dc-barre'], 'Autre dossier')];
+  const PECS = CATALOGUE.map((e) => (/^dc-/.test(e.slug) ? Object.assign({}, e, { muscles_primaires: ['pectoraux'] }) : e));
+  function bacAilleurs(o) {
+    const j = { feuille: null, voile: 0, ecrites: [], rendus: 0 };
+    let n = 0;
+    const ctx = { routines: (o && o.routines) || PROGRAMME(), profil: { objectif: 'muscle', materiel: null, exercices_ecartes: ['dc-barre'], intention: (o && o.intention) || 'progresser' }, construit: null, brouillon: null,
+      vues: { routine: { hidden: true }, saisie: { hidden: false } }, local: { exercices: CATALOGUE }, Modele, Profil, Routines, Seance, Generateur, Moteur: { coachSeTait: (i) => i === 'suivre' }, FichesMachines: {},
+      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), derniereSeanceDe: () => null, entreeDuProgramme: () => ({ objectif: 'muscle', materiel: null, faits: {} }), catalogueIndexe: () => Modele.indexerExercices((o && o.catalogue) || PECS),
+      Rendu: { rendreFeuilleConfirmer: (c, v) => { j.feuille = v; } }, $: (id) => id, ouvrirVoile: () => { j.voile++; }, fermerVoile: () => {}, rendreSaisie: () => { j.rendus++; }, routineDeLaSeance: () => null, uuid: () => 'u' + (++n),
+      ecrireDesRoutines: (l) => { j.ecrites.push(l); return { ecriture: Promise.resolve() }; }, texteErreur: String, console, Object, Date };
+    vm.createContext(ctx);
+    ['ecartesALEcran', 'freresDe', 'faitsDesFreres', 'sansBarresParalleles', 'horsDuMateriel', 'mesuresDuRemplacement', 'remplacantDuRefus', 'routinesQuiPortent', 'remplacantsDans', 'remplacerDansLesRoutines', 'nomsEnPhrase', 'entreGuillemets', 'proposerLeRefusAilleurs'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    vm.runInContext(/^ {2}var slugsDeLaRoutine = .*$/m.exec(APP)[0], ctx);
+    return { j, ctx, demander: (refuses, id) => vm.runInContext('proposerLeRefusAilleurs(' + JSON.stringify(refuses) + ',' + JSON.stringify(id) + ')', ctx) };
+  }
+  test('elle nomme les séances du même dossier et ce que chacune recevrait, jamais un exercice déjà dedans ; l’autre dossier ne compte pas', () => {
+    const b = bacAilleurs(); b.demander(['dc-barre'], 'a');
+    expect(b.j.feuille.titre).toBe('Changer aussi les autres séances ?');
+    expect(b.j.feuille.aide.length).toBe(3);                          // la machine est déjà dans C : les deux séances ne reçoivent pas la même chose
+    expect(b.j.feuille.aide[0]).toBe('Je te conseille ces changements\u00a0: ce sont les mêmes muscles.');
+    expect(b.j.feuille.aide[1]).toMatch(/^Corps entier B\u00a0: .+ à la place de Développé couché \(barre\)\.$/);
+    expect(b.j.feuille.aide[2]).toMatch(/^Corps entier C\u00a0: .+ à la place de Développé couché \(barre\)\.$/);
+    expect(b.j.feuille.libelleAnnuler).toBe('Non, seulement «\u00a0Corps entier A\u00a0»');
+    expect(b.j.feuille.conseil).toBe(true);                            // « Oui » est la réponse conseillée : le bouton jaune
+    expect(b.j.ecrites).toEqual([]);                                   // rien n'est écrit avant la réponse
+  });
+  test('« Oui » écrit ces séances, avec ce que la question avait dit ; séries et place gardées, la note de l’ancien exercice non', async () => {
+    const b = bacAilleurs(); b.demander(['dc-barre'], 'a'); b.j.feuille.surConfirmer();
+    await new Promise((r) => setTimeout(r, 0));
+    const [liste] = b.j.ecrites;
+    expect(liste.map((x) => x.rt.id)).toEqual(['b', 'c']);
+    liste.forEach((x) => {
+      const k = x.rt.exercices.findIndex((e) => e.exercise_slug === 'dc-barre'), neuve = x.voulues[k];
+      expect(x.voulues.map((e) => e.exercise_slug)).not.toContain('dc-barre');
+      expect(new Set(x.voulues.map((e) => e.exercise_slug)).size).toBe(2);
+      expect([neuve.series.length, neuve.note, neuve.series[0].charge_kg]).toEqual([1, null, null]);
+      expect(b.j.feuille.aide.join()).toContain(x.rt.nom + '\u00a0: ' + Modele.nommer(Modele.indexerExercices(CATALOGUE), neuve.exercise_slug));
+    });
+    expect(b.j.rendus).toBe(1);
+  });
+  test('la même chose partout : une seule phrase, qui dit pourquoi la question', () => {
+    const b = bacAilleurs({ routines: PROGRAMME().slice(0, 2) }); b.demander(['dc-barre'], 'a');
+    expect(b.j.feuille.aide).toMatch(/^Développé couché \(barre\) est encore dans «\u00a0Corps entier B\u00a0»\. Je te conseille d’y mettre Développé couché \(.+\) à la place\u00a0: ce sont les mêmes muscles\.$/);
+  });
+  test('le pourquoi du conseil est vrai : sans muscle principal en commun, « le plus proche », jamais « les mêmes muscles »', () => {
+    const autres = PECS.map((e) => (e.slug === 'dc-barre' ? Object.assign({}, e, { muscles_primaires: ['ailleurs'] }) : e));
+    const seule = bacAilleurs({ routines: PROGRAMME().slice(0, 2), catalogue: autres }); seule.demander(['dc-barre'], 'a');
+    expect(seule.j.feuille.aide).toMatch(/à la place\u00a0: c’est l’exercice le plus proche\.$/);
+    const deux = bacAilleurs({ catalogue: autres }); deux.demander(['dc-barre'], 'a');
+    expect(deux.j.feuille.aide[0]).toBe('Je te conseille ces changements\u00a0: ce sont les exercices les plus proches.');
+  });
+  test('« Oui » écrit les séances du moment, pas celles lues à l’ouverture de la feuille (une synchronisation est passée)', () => {
+    const b = bacAilleurs(); b.demander(['dc-barre'], 'a');
+    const neuves = PROGRAMME(); b.ctx.routines = neuves; b.j.feuille.surConfirmer();
+    expect(b.j.ecrites[0].map((x) => neuves.indexOf(x.rt))).toEqual([1, 2]);
+  });
+  test('« Non » n’écrit rien', () => { const b = bacAilleurs(); b.demander(['dc-barre'], 'a'); b.j.feuille.surAnnuler(); expect(b.j.ecrites).toEqual([]); });
+  test('aucune question : exercice nulle part ailleurs, rien de refusé, « Juste un carnet »', () => {
+    [[bacAilleurs(), ['curl']], [bacAilleurs(), []], [bacAilleurs({ intention: 'suivre' }), ['dc-barre']], [bacAilleurs({ routines: PROGRAMME().slice(0, 1).concat(PROGRAMME().slice(3)) }), ['dc-barre']]]
+      .forEach(([b, refuses]) => { b.demander(refuses, 'a'); expect(b.j.feuille).toBeNull(); });
   });
 });
 

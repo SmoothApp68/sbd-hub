@@ -2306,6 +2306,10 @@
     var r = regroupementsDuCatalogue(index);
     return Object.prototype.hasOwnProperty.call(r.de, slug) ? r.de[slug] : teteDuNom(nommer(index, slug));
   }
+  // Le même geste sur le même matériel : un autre modèle de la machine, une variante à la même barre.
+  function memePoste(index, a, b) {
+    return !!index[a] && !!index[b] && index[a].equipement === index[b].equipement && regroupementDe(index, a) === regroupementDe(index, b);
+  }
   function membresDuRegroupement(index, nom) {
     return (regroupementsDuCatalogue(index).membres[nom] || []).slice();
   }
@@ -5330,7 +5334,7 @@
     // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — choisir un exercice par son regroupement, puis sa variante.
     teteDuNom: teteDuNom,
     materielDuNom: materielDuNom,
-    regroupementDe: regroupementDe,
+    regroupementDe: regroupementDe, memePoste: memePoste,
     membresDuRegroupement: membresDuRegroupement,
     membresRanges: membresRanges,
     echelleDuRegroupement: echelleDuRegroupement,

@@ -74,6 +74,30 @@
     } catch (e) { return null; }
   }
 
+  // L'ESSAI (27/12/2026) : une vraie notification, posée par cet appareil, sur le chemin des autres (service worker, navigateur, app). Elle ne passe pas
+  // par le serveur : rien ne part à personne d'autre. Le navigateur ne dit jamais « affichée » ; mais quand le téléphone la jette, il retire l'autorisation
+  // ou l'abonnement dans la foulée : c'est ce qu'on relit. Rend 'bloquee' (jetée, sûr) · 'partie' (rien ne le dit) · 'echec'.
+  var ESSAI = { tag: 'essai', pas: 500, fois: 8 };
+  async function essayer(env, attendre) {
+    try {
+      var reg = await env.serviceWorker.getRegistration();
+      if (!reg) return 'echec';
+      if (env.Notification.permission !== 'granted') return 'bloquee';
+      await reg.showNotification('TrainBase', { body: MOTS.essaiCorps, tag: ESSAI.tag, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/badge-96.png', data: { url: '/profil/reglages' } });
+      for (var i = 0; i < ESSAI.fois; i++) {
+        await attendre(ESSAI.pas);
+        if (env.Notification.permission !== 'granted' || !(await reg.pushManager.getSubscription())) return 'bloquee';
+      }
+      return 'partie';
+    } catch (e) { return env.Notification && env.Notification.permission !== 'granted' ? 'bloquee' : 'echec'; }
+  }
+  // DEUX TRAINBASE SUR LE TÉLÉPHONE : Chrome donne les notifications à celle qu'il a installée lui-même, jamais à celle du Play Store. Ne se demande que DANS
+  // l'app du Play Store (`enveloppe`) : ailleurs, celle de Chrome est la seule, et la bonne. `related_applications` (manifeste) rend la question possible.
+  async function deuxFoisInstallee(navigateur, enveloppe) {
+    if (!enveloppe || !navigateur || !navigateur.getInstalledRelatedApps) return false;
+    try { return (await navigateur.getInstalledRelatedApps()).some(function (a) { return a.platform === 'webapp'; }); } catch (e) { return false; }
+  }
+
   // Le fuseau de l'appareil, pour les heures calmes (« 22 h » ici, pas à Paris si on voyage).
   function fuseauDeLAppareil(Intl_) {
     try { return Intl_.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'; } catch (e) { return 'Europe/Paris'; }
@@ -84,9 +108,17 @@
     titre: 'NOTIFICATIONS',
     interrupteur: 'Notifications sur cet appareil',
     non_supporte: 'Ce navigateur ne sait pas en envoyer. Sur iPhone, ajoute d’abord TrainBase à l’écran d’accueil.',
-    refuse: 'Bloquées. Autorise-les pour TrainBase dans les réglages du téléphone, puis ferme l’app et rouvre-la.',
+    refuse: 'Bloquées. Autorise-les pour TrainBase dans les réglages du téléphone, puis redémarre-le.',
     inactif: 'Éteintes sur cet appareil. Elles préviennent d’une réaction, d’un commentaire, d’une demande de suivi.',
     actif: 'Allumées sur cet appareil.',
+    essai: 'Essayer',
+    essaiSous: 'Envoie une notification à cet appareil.',
+    essaiCorps: 'Les notifications arrivent bien ici.',
+    essaiEnCours: 'Envoi…',
+    essaiPartie: 'Partie. Si rien n’apparaît en haut de l’écran, ouvre les réglages du téléphone, Applications, TrainBase, Notifications.',
+    essaiBloquee: 'Rien n’a pu s’afficher : le téléphone bloque les notifications de TrainBase.',
+    double: 'Deux TrainBase sur ce téléphone',
+    doubleSous: 'Celle installée depuis Chrome prend les notifications de celle-ci. Garde celle du Play Store, désinstalle l’autre, puis redémarre ton téléphone.',
     hors_ligne: 'Il faut du réseau pour changer ce réglage.',
     echec: 'Ça n’a pas pu se faire. Réessaie avec du réseau.',
     calmeDe: 'Calme à partir de',
@@ -96,7 +128,7 @@
     montrerAide: 'Les membres de ta guilde qui l’ont allumé sont prévenus quand tu commences une séance. Éteint d’office.'
   };
 
-  var api = { cleEnOctets: cleEnOctets, gere: gere, etat: etat, abonner: abonner,
+  var api = { ESSAI: ESSAI, essayer: essayer, deuxFoisInstallee: deuxFoisInstallee, cleEnOctets: cleEnOctets, gere: gere, etat: etat, abonner: abonner,
     abonnementActuel: abonnementActuel, desabonner: desabonner, lireAbonnement: lireAbonnement, fuseauDeLAppareil: fuseauDeLAppareil, MOTS: MOTS };
   racine.THPush = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

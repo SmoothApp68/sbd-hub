@@ -29444,7 +29444,7 @@
   // ══ Notifications web du social (23/12/2026, migration v2_174, `push.js`, le pont `functions/api/push.js`) ═════════════════════
   // La base décide (types, défauts, phrases : `notifs_types`), le navigateur s'abonne, l'écran lit. VIDE (`THConfig.PUSH_VAPID_PUBLIQUE`) :
   // fermées, aucune ligne. L'autorisation du téléphone se demande SUR LE TOUCHER de l'interrupteur, jamais à l'ouverture.
-  function notifsNeuves() { return { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false }; }
+  function notifsNeuves() { return { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false, essai: '', double: false }; }
   var etatNotifs = notifsNeuves();
   function notifsOuvertes() { return !!(Push && racine.THConfig && racine.THConfig.PUSH_VAPID_PUBLIQUE); }
   function envPush() { return { Notification: racine.Notification, serviceWorker: racine.navigator.serviceWorker, PushManager: racine.PushManager }; }
@@ -29454,6 +29454,7 @@
     if (!notifsOuvertes() || etatNotifs.occupe || etatNotifs.charge || (etatNotifs.tente && entree !== true) || !userId()) return;
     etatNotifs.occupe = true; etatNotifs.tente = true;
     try {
+      etatNotifs.double = await Push.deuxFoisInstallee(racine.navigator, enveloppeAndroid());
       var sub = await Push.abonnementActuel(envPush());
       etatNotifs.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));
       // Lus même quand cet appareil est éteint : « Montrer quand je m'entraîne » vaut pour le compte, et doit pouvoir s'éteindre d'ici.
@@ -29487,6 +29488,19 @@
       etatNotifs.message = e && e.message === 'autorisation_refusee' ? Push.MOTS.refuse : Push.MOTS.echec;
     }
     etatNotifs.occupe = false;
+    repeindreLesNotifs();
+  }
+  function enveloppeAndroid() { return ReposNatif.enveloppe((racine.location && racine.location.search) || '', stockageSur('sessionStorage')); }
+  // « Essayer » (27/12/2026) : « Allumées » ne se dit plus quand le téléphone vient de jeter l'essai.
+  async function essayerLesNotifications() {
+    if (etatNotifs.occupe) return;
+    var g = generation, ici = etatNotifs;
+    ici.occupe = true; ici.message = ''; ici.essai = Push.MOTS.essaiEnCours; repeindreLesNotifs();
+    var r = await Push.essayer(envPush(), function (ms) { return new Promise(function (f) { racine.setTimeout(f, ms); }); });
+    if (!generationValide(g)) return;
+    ici.occupe = false; ici.essai = r === 'partie' ? Push.MOTS.essaiPartie : '';
+    if (r === 'echec') ici.message = Push.MOTS.echec;
+    if (r === 'bloquee') { ici.abonne = false; ici.message = Push.MOTS.essaiBloquee; }
     repeindreLesNotifs();
   }
   // « ME PRÉVENIR » (27/12/2026) : la carte du film propose d'allumer les notifications là où elles ne le sont pas, si la base connaît ce type.
@@ -29566,9 +29580,11 @@
     var M = Push.MOTS, e = Push.etat(envPush(), true, etatNotifs.abonne), r = etatNotifs.reglages;
     var lignes = [], quoi = reposNatif.pourquoi();
     if (quoi) lignes.push({ libelle: 'Repos sur l’écran verrouillé', sansValeur: true, sous: ReposNatif.POURQUOI[quoi], surChoix: reposNatif.reglable() ? reposNatif.regler : null });
+    if (etatNotifs.double) lignes.push({ libelle: M.double, sansValeur: true, sous: M.doubleSous });
     if (e === 'non_supporte') lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: M.non_supporte });
     else lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: etatNotifs.message || M[e],
       interrupteur: { actif: e === 'actif', surBascule: basculerLesNotifications } });
+    if (e === 'actif') lignes.push({ libelle: M.essai, sansValeur: true, sous: etatNotifs.essai || M.essaiSous, surChoix: essayerLesNotifications });
     if (e === 'actif' && r) {
       (r.types || []).forEach(function (t) {
         lignes.push({ libelle: t.libelle, sansValeur: true,

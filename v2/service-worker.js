@@ -727,7 +727,7 @@ if (typeof self !== 'undefined' && typeof caches !== 'undefined' &&
   self.addEventListener('push', (event) => {
     const n = lireLaNotification(event.data ? event.data.text() : '');
     event.waitUntil(self.registration.showNotification(n.titre, {
-      body: n.corps, tag: n.tag, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: n.url }
+      body: n.corps, tag: n.tag, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/badge-96.png', data: { url: n.url }
     }));
   });
   // Une fenêtre ouverte change d'écran ELLE-MÊME (`app.js`, `ouvrirDepuisUneNotification`) : la recharger couperait la montre et le repos en

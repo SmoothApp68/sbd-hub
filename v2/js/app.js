@@ -18104,7 +18104,7 @@
       if (c === null && l && l.prerempli) c = Modele.lireNombre(l.prerempli.charge_kg);
       if (c === null || !(c > 0)) return;
       var type = Modele.typeLu(s);
-      var lib = type === 'chauffe' ? 'chauffe' : type === 'recul' ? 'recul' : '';
+      var lib = type === 'chauffe' ? 'chauffe' : type === 'recul' ? 'plus légère' : '';
       var cle = c + '|' + lib;
       if (vus[cle]) return;
       vus[cle] = true;
@@ -24526,12 +24526,12 @@
     });
   }
 
-  // 193-2 — « 1 × 4 · 2 reculs × 8 » : la grosse série, puis ses reculs (la même forme que la routine écrite, `resumeStructure`).
+  // 193-2 — « 1 × 4 · 2 × 8 plus légères » : la grosse série, puis ses reculs (la même forme que la routine écrite, `resumeStructure`).
   function seriesFois(l) {
     // 26/12/2026 — « 10 min », jamais « 1 × 600 s ».
     var minutes = l.reps === null && l.duree_s >= 120 && l.duree_s % 60 === 0 ? l.duree_s / 60 + '\u00a0min' : null;
     if (minutes && l.series === 1) return minutes;
-    return l.series + '\u00a0\u00d7\u00a0' + (minutes || (l.reps === null && l.duree_s > 0 ? l.duree_s + '\u00a0s' : l.reps)) + (l.reculs > 0 ? ' \u00b7 ' + l.reculs + (l.reculs > 1 ? ' reculs' : ' recul') + (l.reps_recul > 0 ? ' \u00d7 ' + l.reps_recul : '') : '');
+    return l.series + '\u00a0\u00d7\u00a0' + (minutes || (l.reps === null && l.duree_s > 0 ? l.duree_s + '\u00a0s' : l.reps)) + (l.reculs > 0 ? ' \u00b7 ' + l.reculs + (l.reps_recul > 0 ? ' \u00d7 ' + l.reps_recul : '') + (l.reculs > 1 ? ' plus légères' : ' plus légère') : '');
   }
 
   function rendreApercuDuProgramme() {

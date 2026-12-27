@@ -50,7 +50,7 @@ describe('193-1 — le plan des reculs', () => {
     });
     expect(x.reculs.grosse).toBe(150);
     expect(x.reculs.depart).toBe(true);
-    expect(x.reculs.phrase.replace(/[\u00a0\u202f]/g, ' ')).toBe('Recul : 137,5 kg, 7,5 % sous ta grosse série.');
+    expect(x.reculs.phrase.replace(/[\u00a0\u202f]/g, ' ')).toBe('Série plus légère : 137,5 kg, 7,5 % sous ta grosse série.');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     expect(T.verifierPhrases(p)).toEqual([]);
   });
@@ -126,7 +126,7 @@ describe('193-1 — le plan des reculs', () => {
     const p = T.planDeSeance(e);
     const x = p.exercices[0];
     expect(x.reculs.charge).toBeNull();
-    expect(x.reculs.phrase).toBe('Pas de grosse série pour caler tes reculs.');
+    expect(x.reculs.phrase).toBe('Pas de grosse série pour caler tes séries plus légères.');
     x.lignes.forEach((l) => { expect(l.fantome).toBeUndefined(); expect(l.recul.charge).toBeNull(); });
     expect(x.paris.every((q) => !q)).toBe(true);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
@@ -154,7 +154,7 @@ describe('193-1 — le plan des reculs', () => {
     const p = T.planDeSeance(e);
     expect(paris.map((q) => q.fondement.role)).toEqual(['ligne', 'recul', 'recul']);
     expect(T.verifierPlan(p, e, avant).erreurs).toEqual([]);
-    expect(p.exercices[0].reculs.constat).toBe('Tes reculs tiennent 6-6.');
+    expect(p.exercices[0].reculs.constat).toBe('Tes séries plus légères tiennent 6-6.');
     expect(T.verifierPhrases(p)).toEqual([]);
   });
 

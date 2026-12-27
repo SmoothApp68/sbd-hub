@@ -1647,7 +1647,7 @@
       }
       // 14/12/2026 — décharge d'une barre principale : la grosse série est allégée de 10 % (son max d'aujourd'hui est celui de la ligne allégée, pas le tien) ; le recul la suit.
       if (pourquoi && allegeeR && allegeeR.avant && nombre(allegeeR.avant.charge) !== null && ligneGrosse !== null && grosse !== null && nombre(allegeeR.avant.charge) > grosse + 1e-9) {
-        pourquoi += ' Cette semaine, la barre est plus légère : les reculs suivent la grosse série allégée.';
+        pourquoi += ' Cette semaine, la barre est plus légère : les séries plus légères suivent la grosse série allégée.';
       }
     }
     plafond = plusBas(plafond, surMesure !== null ? surMesure : d, aujourdhui);

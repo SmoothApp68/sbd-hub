@@ -6290,8 +6290,8 @@
     var motLigne = s.motEchec;
     // 256 (D14) — UNE LIGNE DE RECUL S'ANNONCE DÈS LE PLAN : avant la validation la série est encore `travail` en base (le type s'écrit à
     // « ✓ », `typerSelonLePlan`) ; le plan, lui, sait déjà que c'est un recul (`vue.reculDuPlan`, lu sur `lignes[i].type`).
-    if (!vue.programme && !s.faite && typeof vue.reculDuPlan === 'function' && !/^recul/.test(motLigne || '') && vue.reculDuPlan(iExo, iSerie)) {
-      motLigne = motLigne ? 'recul \u00b7 ' + motLigne : 'recul';
+    if (!vue.programme && !s.faite && typeof vue.reculDuPlan === 'function' && !/^plus légère/.test(motLigne || '') && vue.reculDuPlan(iExo, iSerie)) {
+      motLigne = motLigne ? 'plus légère \u00b7 ' + motLigne : 'plus légère';
     }
     // 19/12/2026 — une ligne de recul dont la charge est ESTIMÉE (le plan : `lignes[i].estimee`) le dit à droite ; le signe et le mot sont ceux du moteur.
     var estime = !vue.programme && !s.faite && typeof vue.reculEstime === 'function' ? vue.reculEstime(iExo, iSerie) : null;
@@ -6689,12 +6689,12 @@
   var LIBELLE_TYPE = [
     ['travail', 'Série de travail'],
     ['echauffement', 'Échauffement'],
-    ['degressive', 'Dégressive'],
+    ['degressive', 'Dégressive', 'Juste après, plus léger, sans repos.'],
     ['echec', 'À l’échec', 'Tes reps comptent, sans marge. À 0 rep : une tentative manquée.'],
     // 186 (v2_117) — la série de test : un max, un single. Un record possible ; elle ne décide pas de la charge de travail.
     ['test', 'Série de test', 'Un max tenté : un record possible, mais elle ne décide pas de ta charge de travail.'],
     // 193-1 (v2_120) — la série de recul : plus légère que la grosse série, qui décide de la charge ; elle compte dans le volume.
-    ['recul', 'Série de recul', 'Plus légère que ta grosse série, avec un repos normal. Ta charge se décide sur la grosse série.']
+    ['recul', 'Série plus légère', 'Après ta grosse série, avec un repos normal. Ta charge se décide sur la grosse série.']
   ];
 
   // Les mots sous les deux bouts de l'échelle (les réponses elles-mêmes : `reponsesDEffort`).
@@ -8602,7 +8602,7 @@
       var t = (x && x.type_serie) || 'travail';
       if (t === 'echauffement') { ch++; return; }
       if (t === 'degressive') { deg++; return; }
-      if (t === 'recul') { rec++; return; }   // 193-1 — « 1 × 4 · 3 reculs » : la grosse série, puis ses reculs
+      if (t === 'recul') { rec++; return; }   // 193-1 — « 1 × 4 · 3 plus légères » : la grosse série, puis ses reculs
       var r = x.reps !== undefined ? x.reps : x.reps_visees;
       travail.push(r === undefined || r === null || r === '' ? null : Number(r));
       var d = x.duree_s !== undefined ? x.duree_s : x.duree_cible_s;
@@ -8618,7 +8618,7 @@
       else if (memes(travail)) parts.push(nb + ' \u00d7 ' + travail[0]);
       else parts.push(travail.every(function (r) { return r !== null; }) ? travail.join(', ') + ' reps' : pluriel(nb, 'série'));
     }
-    if (rec) parts.push(pluriel(rec, 'recul'));
+    if (rec) parts.push(rec + (rec > 1 ? ' plus légères' : ' plus légère'));
     if (deg) parts.push(pluriel(deg, 'dégressive'));
     if (repos !== null && repos !== undefined) {
       var o = texteOrigine(origine);

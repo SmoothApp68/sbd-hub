@@ -270,13 +270,13 @@ describe('256 D14 — « recul » s’annonce dès le plan, avant la validation'
     return Array.from(cible.querySelectorAll('.ligne-serie')).map((l) => { const e = l.querySelector('.etq-ligne'); return e ? e.textContent : null; });
   };
   test('les deux lignes de recul du plan portent « recul » avant d’être validées ; la grosse série n’en porte pas', () => {
-    expect(rendre([1, 2])).toEqual([null, 'recul', 'recul']);
+    expect(rendre([1, 2])).toEqual([null, 'plus légère', 'plus légère']);
   });
   test('sans recul au plan, aucune étiquette', () => {
     expect(rendre([])).toEqual([null, null, null]);
   });
   test('une ligne déjà validée n’est pas ré-étiquetée par le plan (son type en base parle)', () => {
-    expect(rendre([1, 2], 1)).toEqual([null, null, 'recul']);   // la ligne 1 est validée (type en base : travail) : le plan ne la ré-étiquette pas
+    expect(rendre([1, 2], 1)).toEqual([null, null, 'plus légère']);   // la ligne 1 est validée (type en base : travail) : le plan ne la ré-étiquette pas
   });
 });
 

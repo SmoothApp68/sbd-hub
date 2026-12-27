@@ -249,21 +249,21 @@ describe('68B — les phrases sur les reps faites : « sans marge », jamais « 
   // phrases 68B ne sont pas touchées : leur déclencheur ne se produit plus
   // ici. Elles restent jouées là où un plafond ramène le calcul prudent (X1,
   // X6, X10 plus haut ; le cas réel, `v2-sans-marge-74.test.js`).
-  test('74 — un test fait à fond au bas de la zone est TENU : gardé à sa charge et à ses reps, plus de recul (X8, N7)', () => {
+  test('74 — un test fait à fond au bas de la zone est TENU : la charge passe à toutes les séries, à ses reps, plus de recul (X8, N7)', () => {
     ['X8', 'N7'].forEach((id) => {
       const c = de(id);
       c.seances[4].series[2] = { charge_kg: 130, reps: 3, rpe: 10, role: 'exploration' };
       const k = pour(c.seances, c.avant);
-      expect(k.etat).toBe('garde');
+      expect(k.etat).toBe('progression');
       expect(k.fondement.test).toEqual({ charge: 130, reps: 3, niveau: 3, date: '2026-09-13T18:00:00+00:00' });
-      expect(k.haut).toEqual({ charge: 130, vise: 3, k: 1 });
-      expect(esp(M.libellesConsigne(k, c.avant).gris))
-        .toBe('Ton test à 130 kg, le 13 sept., est au bas de ta zone : on le garde.');
+      expect([k.ligne, k.haut]).toEqual([{ charge: 130, vise: 3 }, null]);
+      expect(M.monteeDe(k)).toMatchObject({ de: 125, cause: 'tenue' });
+      expect(esp(M.libellesConsigne(k, c.avant).gris)).toMatch(/Ton essai est passé : 130 kg × 3 à toutes tes séries\.$/);
     });
     const x8 = de('X8');
     x8.seances[4].series[2] = { charge_kg: 130, reps: 3, rpe: 10, role: 'exploration' };
     expect(esp(M.pourquoiConsigne(pour(x8.seances, x8.avant), 'normal', x8.avant).etat)).toBe(
-      'Ton test : 130 kg × 3, sans marge. Le bas de ta zone : il tient. On le garde ; à 4 reps avec de la marge, il gagnera une série.');
+      'Tu as fait 130 kg × 3, sans marge : assez pour ta zone, on passe à 130 kg × 3, à toutes tes séries. Si une série passe sous 3 reps, on revient à 125 kg.');
     // Témoin : 130 × 2 faits, sans effort noté — pas encore dans la zone.
     const t = de('X8');
     expect(esp(M.libellesConsigne(pour(t.seances, t.avant), t.avant).gris)).toBe('Le 13 sept. : 130 kg × 2, pas encore dans ta zone.');
@@ -278,18 +278,18 @@ describe('68B — les phrases sur les reps faites : « sans marge », jamais « 
     expect(esp(M.pourquoiConsigne(k, 'normal', c.avant).etat)).toMatch(/^Ton test : 32 kg × 10, sans marge\. Dans ta zone : il tient\. /);
   });
 
-  test('74 — le constat : un test fait à fond au bas de la zone se dit tenu, et se garde', () => {
+  test('74 — le constat : un test fait à fond au bas de la zone se dit tenu, et la charge reste', () => {
     const c = de('N7');
     const avant = pour(c.seances, '2026-09-20T09:00:00+00:00');
-    expect(avant.etat).toBe('retest_un_cran');
+    expect([avant.etat, M.monteeDe(avant).cause, avant.ligne.charge]).toEqual(['progression', 'un_cran', 127.5]);
     const jour = { debut: '2026-09-20T10:00:00+00:00', fin: '2026-09-20T11:00:00+00:00', palier: 125, series: [
       { charge_kg: 125, reps: 5, role: 'palier' }, { charge_kg: 125, reps: 5, role: 'palier' },
       { charge_kg: 127.5, reps: 3, rpe: 10, role: 'exploration' }] };
     const apres = pour(c.seances.concat([jour]), '2026-09-27T10:00:00+00:00');
-    expect([apres.etat, apres.haut]).toEqual(['garde', { charge: 127.5, vise: 3, k: 1 }]);
+    expect([apres.etat, apres.ligne, apres.haut]).toEqual(['progression', { charge: 127.5, vise: 3 }, null]);
     const k = M.constatDuJour(avant, apres, 'normal', null, {}, '2026-09-20T10:00:00+00:00');
     expect(esp(k.verdict)).toBe('127,5 kg : 3 aujourd\'hui, au bas de ta zone.');
-    expect(esp(k.suite)).toBe('La prochaine fois : 125 kg × 5, puis 127,5 kg × 3 sur une série.');
+    expect(esp(k.suite)).toBe('La prochaine fois : 127,5 kg × 3.');
   });
 
   test('⚠️ DISCRIMINANT (74) — le constat : la rep de plus faite à fond est GAGNÉE, et la suite ne monte pas sur elle', () => {
@@ -312,7 +312,7 @@ describe('68B — les phrases sur les reps faites : « sans marge », jamais « 
       .toBe('Le 20 sept. : 125 kg × 5, 5, 5, une série sans marge. Tu restes à 125 kg × 5.');
     // Témoin : sans effort noté, le même constat, et le test du cran au-dessus.
     const sans = pour(c.seances.concat([jour(null)]), '2026-09-27T10:00:00+00:00');
-    expect([sans.etat, sans.haut]).toEqual(['test_propose', { charge: 127.5, vise: 3, k: 1 }]);
+    expect([sans.etat, sans.ligne]).toEqual(['progression', { charge: 127.5, vise: 3 }]);
     expect(esp(M.constatDuJour(avant, sans, 'normal', null, {}, '2026-09-20T10:00:00+00:00').verdict))
       .toBe('125 kg : 4, 4, 4 le 13 sept., puis 5, 5, 5 aujourd\'hui, le haut de ta zone.');
   });

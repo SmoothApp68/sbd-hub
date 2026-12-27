@@ -18,7 +18,7 @@ const D = 'reste_3_plus', Z = 'reste_0';
 test('⚠️ DISCRIMINANT — deux séances de suite à fond : un seul cran, même avec une série « 3 et + » ou 15 reps au départ', () => {
   [['machine', 105], ['barre', 102.5]].forEach(([materiel, attendu]) => {
     [() => [serie(12), serie(12), serie(12, Z)], () => [serie(12, D), serie(12, D), serie(12, Z)], () => [serie(15), serie(13), serie(12, Z)]].forEach((s) => {
-      expect([materiel, consigne(passe().concat([s(), s()]), materiel, 'franc').haut.charge]).toEqual([materiel, attendu]);
+      expect([materiel, M.ligneQuiEssaie(consigne(passe().concat([s(), s()]), materiel, 'franc')).charge]).toEqual([materiel, attendu]);
     });
   });
 });

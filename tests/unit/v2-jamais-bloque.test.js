@@ -220,12 +220,13 @@ describe('169 — « garde-en N » et les puces : jamais au poids du corps, jama
 });
 
 describe('169 — la visée affichée sur la série de test est V − 1', () => {
-  const planAvec = (reps) => {
+  // 27/12/2026 : la série d'essai ne reste que pour un gros cran ; à la barre, 20 → 22,5 kg (+12,5 %).
+  const planAvec = (reps, kg = 40) => {
     let k = 0;
     const id = () => 't-s' + (++k);
     let se = S.creer({ id: 'S', userId: 'u', idSerie: id });
     se = S.ajouterExercice(se, 'dc', id, { series: 3 });
-    const c = M.consigneDExercice(histoire(40, [{ reps }].concat(sains(40, 11, 4))), undefined, AVANT, OPTIONS);
+    const c = M.consigneDExercice(histoire(kg, [{ reps }].concat(sains(kg, 11, 4))), undefined, AVANT, OPTIONS);
     const e = { seance: { id: 'S', debut: AVANT, edition: false, exercices: se.exercices }, consignes: { dc: c }, paris: [], suites: {} };
     return { e, x: T.planDeSeance(e).exercices[0] };
   };
@@ -233,7 +234,7 @@ describe('169 — la visée affichée sur la série de test est V − 1', () => 
     expect(planAvec([11, 11, 11]).x.reserveVisee).toBe(1);
   });
   test('avec une ligne de test (au haut de la zone) en hypertrophie : la visée reste V (1, trouver sa charge ne descend pas à 0), et I56 le voit', () => {
-    const { e, x } = planAvec([12, 12, 12]);
+    const { e, x } = planAvec([12, 12, 12], 20);
     expect(x.lignes.some((l) => l.role === 'test')).toBe(true);
     expect(x.reserveVisee).toBe(M.reserveVisee({ zone: 'hypertrophie', role: 'test', reglage: 'normal' }));
     expect(x.reserveVisee).toBe(1);

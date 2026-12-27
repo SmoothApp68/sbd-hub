@@ -47,13 +47,13 @@ describe('Moteur.grisCourt — le fait daté d’avant la décharge', () => {
     expect(r.consigne.ligne.vise).toBe(avant.ligne.vise - 1);
     expect(r.consigne.ligne.charge).toBe(avant.ligne.charge);
   });
-  test('séries toutes égales : exactement la maquette « Avant ta décharge, le 24 nov. : 81,3 kg × 12. Tu restes là. »', () => {
+  test('séries toutes au haut de la zone : la charge monte, la phrase de la montée est inchangée par la décharge', () => {
     const gs = [g('a', j(11, 10), U(4, 11)), g('b', j(11, 17), U(4, 11)), g('c', j(11, 24), U(4, 12)), DEC];
     const r = calcul(gs, { periodesAllegees: DECHARGE });
-    // 4 × 12 au haut de la zone : on teste plus lourd (hors périmètre) ; la fixture « garde » se cherche avec un 10 → 11 de cible
+    // 4 × 12 au haut de la zone : la charge nouvelle à toutes les séries (27/12/2026) ; avant, une série d'essai.
     const k = M.grisCourt(r.consigne, AV, r.nonLues);
-    if (r.consigne.etat === 'progression') expect(esp(k)).toBe('Avant ta décharge, le 24 nov. : 81,3 kg × 12. Tu restes là.');
-    else expect(k).toBeNull();   // une autre branche (test) : inchangée
+    expect(M.monteeDe(r.consigne)).toMatchObject({ de: 81.3 });
+    expect(esp(k)).toBe('Un cran de plus : 86,3 kg × 9.');
   });
   test('un verbe qui garde, avec « vers tes 13-20 », garde sa phrase entière après le fait daté', () => {
     const gs = [g('a', j(11, 3), U(4, 11)), g('b', j(11, 10), U(4, 11)), g('c', j(11, 24), [[81.3, 11], [81.3, 11], [81.3, 11], [81.3, 10]]), DEC];

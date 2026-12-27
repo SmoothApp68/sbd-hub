@@ -304,7 +304,9 @@ describe('la charge trouvée est celle d’où l’on repart', () => {
         if (!r.c || !r.c.issue || r.c.issue.etat !== 'trouvee') return;
         vues++;
         const kg = depart([r.groupe], opt, vise);
-        if (kg !== r.c.issue.charge || r.c.prochaineFois !== kg) fautes.push([profil.debutant, equipement, vise, faites, r.c.issue.charge, r.c.prochaineFois, kg]);
+        // 27/12/2026 : trouvée au haut de sa zone, la charge monte dès la séance d'après (`monteeDe`), et l'écran l'a annoncé.
+        const m = M.monteeDe(M.consigneDExercice([r.groupe], {}, jour(1), options(opt)).consigne);
+        if ((m === null ? kg : m.de) !== r.c.issue.charge || r.c.prochaineFois !== kg) fautes.push([profil.debutant, equipement, vise, faites, r.c.issue.charge, r.c.prochaineFois, kg]);
       });
     })));
     expect(vues).toBeGreaterThan(60);

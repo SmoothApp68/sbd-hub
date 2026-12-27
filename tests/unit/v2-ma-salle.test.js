@@ -235,11 +235,11 @@ describe('§10 bis — le curl EZ à 30 kg, la plus lourde de la salle (le cas r
     expect(c.consigne.fondement.salle).toEqual({ materiel: 'barre_ez', max: 35 });
     const sans = M.consigneDExercice(hist, undefined, avant, O).consigne;
     expect([c.consigne.etat, c.consigne.zone, c.consigne.ligne]).toEqual([sans.etat, sans.zone, sans.ligne]);
-    // Au haut de la zone en vigueur (20), le test vise la barre de 35 kg.
+    // Au haut de la zone en vigueur (20), la charge nouvelle est la barre de 35 kg.
     const au20 = [{ seance: { id: 'U', debut: avant }, series: [20, 20, 20].map((r) => brute(30, r)) }].concat(hist);
     const t = M.consigneDExercice(au20, undefined, new Date(Date.parse(avant) + 4 * 864e5).toISOString(),
       Object.assign({ salle: avec35 }, O)).consigne;
-    expect([t.etat, t.haut && M.ligneQuiEssaie(t).charge]).toEqual(['test_propose', 35]);
+    expect([t.etat, M.monteeDe(t).de, t.ligne.charge]).toEqual(['progression', 30, 35]);
     // Une zone choisie par la personne fait tester plus tôt (§9.1.1).
     const choisie = M.consigneDExercice(hist, undefined, avant, Object.assign({ salle: avec35, correction: 'volume' }, O)).consigne;
     expect([choisie.etat, choisie.haut && M.ligneQuiEssaie(choisie).charge]).toEqual(['test_propose', 35]);
@@ -296,7 +296,7 @@ describe('§10 bis — les haltères, arrondis aux charges déclarées', () => {
     { seance: { id: 'S1', debut: jour('09-28') }, series: [brute(48, 12), brute(48, 12), brute(48, 12)] }];
   const salleLourde = () => salleForgee({ ma_salle: { halteres: { max: 40, pas: 2.5 } } }, 'developpe_couche_haltere', INDEX);
   test('DISCRIMINANT — le test au pas déclaré (65), pas au pas de l’historique (64)', () => {
-    expect(M.consigneDExercice(histoLourd([12, 12, 12]), undefined, AVANT, DH)M.ligneQuiEssaie(.consigne).charge).toBe(64);
+    expect(M.ligneQuiEssaie(M.consigneDExercice(histoLourd([12, 12, 12]), undefined, AVANT, DH).consigne).charge).toBe(64);
     const c = M.consigneDExercice(histoLourd([12, 12, 12]), undefined, AVANT, Object.assign({ salle: salleLourde() }, DH)).consigne;
     expect(M.ligneQuiEssaie(c)).not.toBeNull();
     expect(M.ligneQuiEssaie(c).charge).toBe(65);

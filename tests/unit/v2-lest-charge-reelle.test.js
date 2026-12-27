@@ -49,7 +49,7 @@ describe('« Les reps d’abord » (C6) avec un lest', () => {
     expect(lestSeul.fondement.cranGros).toMatchObject({ intenable: true, pct: 25 });
     const k = consigne(quatre(10, [8, 8, 8]), { corps: 80 }).consigne;
     expect(M.ligneQuiEssaie(k)).not.toBeNull();
-    expect(k.haut).toMatchObject({ charge: 12.5, vise: 6, k: 1 });
+    expect(k.ligne).toMatchObject({ charge: 12.5, vise: 6 });
     expect(k.fondement).not.toHaveProperty('cranGros');
   });
   test('sans pesée récente : aucun pourcentage, donc aucun gros cran', () => {

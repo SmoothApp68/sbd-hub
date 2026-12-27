@@ -66,8 +66,8 @@ describe('190 — le pas de la barre', () => {
     'LE DÉPASSEMENT (186) : disque %p → la proposition haute suit le cran (%p, puis %p)', (d, a, b) => {
       avec(d);
       const f = { reglage: 'franc' };
-      expect(consigne(VOLUME60.concat([[60, [14, 14, 14]]]), f)M.ligneQuiEssaie(.consigne).charge).toBe(a);
-      expect(consigne(VOLUME60.concat([[60, [15, 15, 15]]]), f)M.ligneQuiEssaie(.consigne).charge).toBe(b);
+      expect(M.ligneQuiEssaie(consigne(VOLUME60.concat([[60, [14, 14, 14]]]), f).consigne).charge).toBe(a);
+      expect(M.ligneQuiEssaie(consigne(VOLUME60.concat([[60, [15, 15, 15]]]), f).consigne).charge).toBe(b);
     });
 
   const calage = (ressenti) => M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, series: [{ charge: 20, reps: 8, ressenti }] }).suivante.charge;   // non-débutant : le débutant ne monte que d'un cran (décision 142)

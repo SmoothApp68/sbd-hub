@@ -149,7 +149,7 @@ describe('PR 3 — l’équivalence avec l’ancien `fantomeDe`', () => {
         [null, 0, 1].forEach((geste) => {
           if (geste !== null) {
             const j = 2 + geste;
-            se = S.valider(S.modifierSerie(se, 0, j, { charge_kg: (k.palier || 40) + 2.5, reps: 6 }), 0, j, new Date('2026-10-01T15:30:00Z'));
+            se = S.valider(S.modifierSerie(se, 0, j, { charge_kg: (k.palier || 40) + 1, reps: 6 }), 0, j, new Date('2026-10-01T15:30:00Z'));
           }
           const x = plan(se, slug, k, { precedents: { [slug]: prec } }).exercices[0];
           x.lignes.forEach((l, i) => {

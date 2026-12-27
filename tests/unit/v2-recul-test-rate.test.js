@@ -26,7 +26,7 @@ describe('193-1 — le test raté à une seule grosse série', () => {
     expect(c.palier).toBe(150);
     expect(M.ligneQuiEssaie(c)).not.toBeNull();
     expect(M.ligneQuiEssaie(c).charge).toBe(152.5);
-    expect(c.haut.k).toBe(1);
+    expect(c.ligne.vise).toBe(3);
   });
   test('150 × 4, puis 152,5 × 2 (+ reculs) : le palier reste 150, la séance n’a pas de palier', () => {
     const c = suivante([base, [b(152.5, 2)].concat(reculs())]);

@@ -240,8 +240,8 @@ describe('PR 4a — le plan : l’affichage, le pari, la phrase', () => {
     expect(sim.verifier().erreurs).toEqual([]);
   });
   test('T-R3 la ligne de test d’une population protégée : aucune réserve affichée, aucun effort visé, aucune question, aucun pari de réserve', () => {
-    // 40 kg × 12 (Volume) : le haut est touché, la séance porte une ligne de test.
-    const test = M.consigneDExercice(histoire(40, 12, { reps: 12 }), undefined, AVANT, Object.assign({}, OPTIONS, { reglage: 'normal', protegee: true }));
+    // 20 kg × 12 (Volume) : le haut est touché ; le cran suivant est gros (+12 %), la séance porte une ligne de test.
+    const test = M.consigneDExercice(histoire(20, 12, { reps: 12 }), undefined, AVANT, Object.assign({}, OPTIONS, { reglage: 'normal', protegee: true }));
     expect(M.ligneQuiEssaie(test.consigne)).not.toBeNull();
     const reserve = { lancement: '2026-01-01', passes: {} };
     const prot = simulateur(test, { reglage: 'normal', plus65: true, reserve });

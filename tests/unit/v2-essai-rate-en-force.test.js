@@ -37,7 +37,7 @@ describe('un essai raté en Force', () => {
   test('une rep en réserve à la dernière série : l’essai revient', () => {
     const r = consigne(suite('reste_1', 1));
     expect([r.consigne.fondement.monte.cause, M.ligneQuiEssaie(r.consigne).charge]).toEqual(['retest', 102.5]);
-    expect(JSON.stringify(r)).toContain('Tu avais de la marge');
+    expect(r.libelles.gris.replace(/[\u00a0\u202f]/g, ' ')).toMatch(/On retente 102,5 kg × 3/);
   });
   test('sans effort noté : après deux séances réussies en entier, pas une', () => {
     expect(consigne(suite(null, 1)).consigne.haut).toBeNull();

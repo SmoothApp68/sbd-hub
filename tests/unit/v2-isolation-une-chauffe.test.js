@@ -105,9 +105,9 @@ describe('au plan', () => {
 });
 
 describe('une seule chauffe se dit au singulier', () => {
-  test('DISCRIMINANT — « Chauffe calée sur 200 kg : 140 kg × 3. » ; deux : « Chauffes calées sur … »', () => {
+  test('DISCRIMINANT — « Chauffe calée sur 200 kg : 150 kg × 3. » ; deux : « Chauffes calées sur … »', () => {
     const presse = { equipement: 'machine', reference: 200, cran: 5, reps: 10, coach: true };
-    expect(sp(M.chauffesDe(Object.assign({ routine: [3] }, presse)).phrase)).toBe('Chauffe calée sur 200 kg : 140 kg × 3.');
+    expect(sp(M.chauffesDe(Object.assign({ routine: [3] }, presse)).phrase)).toBe('Chauffe calée sur 200 kg : 150 kg × 3.');
     expect(sp(M.chauffesDe(Object.assign({}, presse, { reps: 8, routine: [6, 2] })).phrase)).toMatch(/^Chauffes calées sur 200 kg : /);
   });
   test('DISCRIMINANT — « Chauffe posée sur … » pour une, « Montée posée sur … » pour plusieurs ; sans charge connue aussi', () => {

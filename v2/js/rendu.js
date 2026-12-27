@@ -6763,10 +6763,17 @@
     var zone = groupe('pq-zone', 'Ma zone et mes séries', [[p.plan], [p.zone], [p.series, 'pq-series'], [p.superset, 'pq-superset'], [p.plancher, 'pq-plancher']]);
     if (zone) plis.appendChild(zone);
     // Les chauffes de la dernière fois, celles d'aujourd'hui et leur raison ; `p.chauffes` (MOTEUR §9.15.1) : la routine en prévoit plus que la table.
-    var chauffe = groupe('pq-sec-chauffe', 'La chauffe', [[p.chauffesPhrase, 'pq-chauffes-phrase'], [p.chauffe, 'pq-chauffe'], [p.chauffes],
+    var chauffe = groupe('pq-sec-chauffe', 'La chauffe', [[p.chauffesPhrase, 'pq-chauffes-phrase'], [p.chauffe, 'pq-chauffe'],
+      [p.chauffe || p.chauffesPhrase ? p.chauffeGeste : null, 'pq-chauffe-geste'], [p.chauffeJamais ? p.chauffeJamais.texte : null, 'pq-chauffe'], [p.chauffes],
       [faites.length && chauffes.length ? 'La dernière fois\u00a0: ' + chauffes.map(function (l) { return l.texte; }).join(' · ') + '.' : null]]);
     if (chauffe) {
       chauffe.setAttribute('data-pq-section', 'chauffe');
+      if (p.chauffeJamais) {   // 26/12/2026 — la personne n'en veut plus d'habitude : le geste qui lève ce silence
+        var remise = el('button', 'discret pq-chauffe-remise', p.chauffeJamais.geste);
+        remise.type = 'button';
+        remise.addEventListener('click', vue.surRemettreLaChauffe);
+        chauffe.appendChild(remise);
+      }
       plis.appendChild(chauffe);
     }
     if ((p.sources && p.sources.length) || p.reglage) {
@@ -8459,6 +8466,7 @@
     if (e.type === 'ajoute') return e.nom + ' — ajouté';
     if (e.type === 'retire') return e.nom + ' — retiré';
     if (e.type === 'ordre') return 'L’ordre des exercices a changé';
+    if (e.type === 'chauffe') return e.nom + ' — sans chauffe';
     if (e.type === 'groupement') return 'Le groupement en superset a changé';
     return e.nom || '';
   }

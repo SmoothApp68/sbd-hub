@@ -55,6 +55,7 @@ function jouer(se, e, cle) {
     function ajusterRepos() {} function demarrerChrono() {}
     async function apresGeste() {}
     async function essayerLaMarche(i, x, carte) { essais.push(carte); seance = Seance.essayerMarche(seance, i, carte.cible, uuid, { bas: carte.bas, nomDepart: carte.nomDepart, dessous: carte.aZero === true }); }
+    ${corps('  function placeDesChauffes(')}
     ${corps('  function ajouterUneChauffe(')}
     ${corps('  async function repondreRate(')}
     return repondreRate(0, 0, ${JSON.stringify(cle)}).then(function () { return seance; });`);

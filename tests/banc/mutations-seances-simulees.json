@@ -42,8 +42,8 @@
   {
     "nom": "demande-en-forme",
     "fichier": "v2/js/moteur.js",
-    "ancien": "var dejaLu = enForme ?",
-    "nouveau": "var dejaLu = raison === 'forme' ?",
+    "ancien": "return e.deja_sollicite === true && !(e.forme === true && e.duCoach !== true);",
+    "nouveau": "return e.deja_sollicite === true;",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-seances-simulees-coherentes.test.js"

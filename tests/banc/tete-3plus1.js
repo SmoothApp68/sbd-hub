@@ -37,8 +37,8 @@ const CAPTURES = process.env.CAPTURES || null;
 if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
 
 // La hauteur au-dessus de la 1re série (px), relevée sur l'état d'AVANT (`origin/main` f5cefc6e), et le gain minimal que la règle doit donner (marge sur le gain mesuré).
-const AVANT_PX = { a: 283, b: 396, c: 404, d: 189, e: 283, g: 404 };
-const GAIN_MIN = { a: 30, b: 80, c: 60, d: 10, e: 30, g: 60 };
+const AVANT_PX = { a: 283, b: 396, h: 396, c: 404, d: 189, e: 283, g: 404 };
+const GAIN_MIN = { a: 30, b: 80, h: 80, c: 60, d: 10, e: 30, g: 60 };
 
 let ko = 0;
 const verifier = (c, m, d) => { console.log((c ? '   ✅ ' : '   ❌ ') + m + (c || d === undefined ? '' : '  → ' + d)); if (!c) ko++; };
@@ -119,7 +119,11 @@ function historiqueF() {
 }
 const SCENARIOS = {
   a: { nom: 'chauffes proposées', exo: 0, routine: routine(HAUT_A), h: historique(10, HAUT_A.map((d) => d.slug), progStandard) },
+  // 27/12/2026 (la charge nouvelle dès la première série) : la puce « Si ça passe » ne reste qu'à un GROS cran, ici 22,5 → 25 kg (+11 %) ; un cran ordinaire (h) est sur toutes les séries.
   b: { nom: 'test au cran au-dessus', exo: 0, routine: routine(HAUT_A), h: historique(10, HAUT_A.map((d) => d.slug), (slug, k, n) => {
+    if (slug === 'developpe-couche') return k >= n - 2 ? r3(22.5, 11, 'reste_3_plus') : r3(20, 10, 'reste_2');
+    return progStandard(slug, k, n); }) },
+  h: { nom: 'charge nouvelle sur toutes les séries', exo: 0, routine: routine(HAUT_A), h: historique(10, HAUT_A.map((d) => d.slug), (slug, k, n) => {
     if (slug === 'developpe-couche') return k >= n - 2 ? r3(90, 11, 'reste_3_plus') : r3(87.5, 10, 'reste_2');
     return progStandard(slug, k, n); }) },
   c: { nom: 'première fois (calage)', exo: 3, routine: routine(HAUT_A), h: historique(10, HAUT_A.map((d) => d.slug), progStandard) },
@@ -316,7 +320,7 @@ async function jouer(code, sc, port) {
   const port = await Verrou.ecouter(serveur, 0);
   const gains = {};
   try {
-    for (const code of ['a', 'b', 'c', 'g', 'd', 'e', 'f']) {
+    for (const code of ['a', 'b', 'h', 'c', 'g', 'd', 'e', 'f']) {
       const sc = SCENARIOS[code];
       console.log('\n══ (' + code + ') ' + sc.nom + (AVANT ? ' — AVANT' : ''));
       const nav0 = [];
@@ -371,16 +375,21 @@ async function jouer(code, sc, port) {
           const m3 = await page.evaluate(MESURER);
           verifier(m3.every((x) => !x.lien || !x.lien.neuf), 'un « Pourquoi ? » ouvert : le point ambre s’éteint');
         }
+        if (code === 'h') {
+          verifier(e.gris.length === 1 && /^On essaie 92,5\s*kg × 9\.$/.test(e.gris[0]), 'la charge nouvelle se dit une fois, en gris', JSON.stringify(e.gris));
+          verifier(!e.puce && !e.puceTexte, 'aucune puce « Si ça passe » : la charge est sur toutes les séries', e.puceTexte);
+          verifier(e.approchee.length === 1 && /^≈ 92,5\s*kg : vise la barre au-dessus/.test(e.approchee[0]), 'sans puce, la phrase du « ≈ » est dans la tête (I270)', JSON.stringify(e.approchee));
+        }
         if (code === 'b') {
-          verifier(/Si ça passe, ≈ 92,5 kg × 9, à la série que tu veux\./.test(e.puceTexte || ''), 'la puce « Si ça passe, ≈ 92,5 kg × 9 » reste, avec son « ≈ » (I61)', e.puceTexte);
-          verifier(e.gris.length === 0, '« On essaie 92,5 kg. » ne répète plus la puce (26/12/2026) : il est au « Pourquoi ? »', JSON.stringify(e.gris));
-          verifier(e.approchee.length === 0, 'la phrase « ≈ 92,5 kg : vise la barre au-dessus… » ne vit plus sous la puce');
+          verifier(/Si ça passe, ≈ 25 kg × 7, à la série que tu veux\./.test(e.puceTexte || ''), 'la puce « Si ça passe, ≈ 25 kg × 7 » reste, avec son « ≈ » (I61)', e.puceTexte);
+          verifier(e.gris.length === 0, '« On essaie 25 kg. » ne répète plus la puce (26/12/2026) : il est au « Pourquoi ? »', JSON.stringify(e.gris));
+          verifier(e.approchee.length === 0, 'la phrase « ≈ 25 kg : vise la barre au-dessus… » ne vit plus sous la puce');
           verifier(e.puce, 'la puce se touche (la feuille s’ouvre dessus)');
           await page.locator('#vue-seance .bloc-seance').first().locator('.si-ca-passe').first().click();
           await calme(page);
           const f = await feuilleOuverte(page);
-          verifier(!!f && f.sections.some((s) => /^approchee : ≈ 92,5 kg : vise la barre au-dessus, ou des petits disques si ta barre se charge\. Note ce que tu as mis\./.test(s)), 'la feuille dit comment charger le « ≈ », mot pour mot', JSON.stringify(f && f.sections));
-          verifier(!!f && /92,5 kg à la fin ?/.test(f.texte) && /à 90 kg/.test(f.texte), 'la feuille dit pourquoi : ce qui a été fait à 90 kg', f && f.texte.slice(0, 200));
+          verifier(!!f && f.sections.some((s) => /^approchee : ≈ 25 kg : vise la barre au-dessus, ou des petits disques si ta barre se charge\. Note ce que tu as mis\./.test(s)), 'la feuille dit comment charger le « ≈ », mot pour mot', JSON.stringify(f && f.sections));
+          verifier(!!f && /25 kg à la fin ?/.test(f.texte) && /à 22,5 kg/.test(f.texte), 'la feuille dit pourquoi : ce qui a été fait à 22,5 kg', f && f.texte.slice(0, 200));
           if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'apres-b-pourquoi.png') });
           await fermerFeuille(page);
         }

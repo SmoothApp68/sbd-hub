@@ -13,6 +13,9 @@ const URL_PAR_DEFAUT = 'https://swwygywahfdenyzotrce.supabase.co';
 const CLE_PAR_DEFAUT = 'sb_publishable_JDEEN5nMLQjvfWOX0UfBNw_R38Olz-T';
 const TTL_S = 3600;
 const TTL_PAR_TYPE = { film: 86400 }; // un téléphone éteint à 10 h le 1er janvier : la phrase reste vraie toute la journée
+// Chaque envoi s'affiche tout de suite, donc « high » : en « normal », Android peut le retenir tant que le téléphone est en veille, et au bout
+// de TTL_S il est jeté sans avoir été vu (delta 2026-12-27-notification-telephone-en-veille).
+const URGENCE = 'high';
 const ATTENTE_MS = 10000; // par appareil
 
 const enc = new TextEncoder();
@@ -63,7 +66,7 @@ async function rpc(base, cle, nom, corps) {
 }
 
 // Services d'envoi connus, et rien d'autre (l'adresse vient de l'appareil : sans cette liste, le pont irait où on lui dit).
-// MÊME expression que `push_hote_permis` dans la base ; tests/unit/v2-push-pont.test.js compare les deux.
+// MÊME expression que `push_hote_permis` dans la base ; tests/unit/v2-push.test.js compare les deux.
 export const HOTES_PERMIS = '^https://(fcm\\.googleapis\\.com|updates\\.push\\.services\\.mozilla\\.com|web\\.push\\.apple\\.com|[a-z0-9-]+\\.notify\\.windows\\.com|[a-z0-9-]+\\.push\\.apple\\.com)/[^\\s]*$';
 export const hotePermis = (endpoint) => typeof endpoint === 'string' && endpoint.length <= 600 && new RegExp(HOTES_PERMIS).test(endpoint);
 
@@ -90,7 +93,7 @@ async function envoyerTout(envois, env, base, cle, secret) {
   const unEnvoi = async (contenu, a, ttl) => {
     try {
       const r = await fetch(a.endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(ATTENTE_MS), headers: {
-        'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl), Urgency: 'normal',
+        'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl), Urgency: URGENCE,
         Authorization: await autorisationVapid(a.endpoint, env.PUSH_VAPID_PRIVEE, env.PUSH_VAPID_PUBLIQUE, Date.now())
       }, body: await chiffrer(contenu, a.p256dh, a.auth) });
       if (r.status === 404 || r.status === 410) { compte.retires++; await rpc(base, cle, 'push_abonnement_retirer', { p_secret: secret, p_endpoint: a.endpoint }).catch(() => {}); }

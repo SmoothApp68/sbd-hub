@@ -1,6 +1,6 @@
 [
-{"nom": "seance-ratee-neutre", "fichier": "v2/js/moteur.js", "ancien": "if (C === null && suivies && suivies[i]) C = chargeDemandeeEtFaite(se, avant);", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-seance-ratee-jamais-ignoree.test.js"]},
-{"nom": "importee-jugee-comme-suivie", "fichier": "v2/js/moteur.js", "ancien": "if (C === null && suivies && suivies[i])", "nouveau": "if (C === null)", "banc": "aucun", "unitaires": ["tests/unit/v2-seance-ratee-jamais-ignoree.test.js"]},
+{"nom": "seance-ratee-neutre", "fichier": "v2/js/moteur.js", "ancien": "if (C === null) C = demandee;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-seance-ratee-jamais-ignoree.test.js"]},
+{"nom": "importee-jugee-comme-suivie", "fichier": "v2/js/moteur.js", "ancien": "var demandee = suivies && suivies[i] ? chargeDemandeeEtFaite(se, avant) : null", "nouveau": "var demandee = chargeDemandeeEtFaite(se, avant)", "banc": "aucun", "unitaires": ["tests/unit/v2-seance-ratee-jamais-ignoree.test.js"]},
 {"nom": "charge-jamais-demandee-retenue", "fichier": "v2/js/moteur.js", "ancien": "&& demandeDeLaConsigne(recue, kg) !== null) C = kg;", "nouveau": ") C = kg;", "banc": "aucun", "unitaires": ["tests/unit/v2-seance-ratee-jamais-ignoree.test.js"]},
 {"nom": "memoire-du-contrat-sans-les-suivies", "fichier": "v2/js/moteur.js", "ancien": "suiviesDuContrat(groupes, o), plus65DuCalcul(o)", "nouveau": "plus65DuCalcul(o)", "banc": "aucun", "unitaires": ["tests/unit/v2-seance-ratee-jamais-ignoree.test.js"]},
 {"nom": "memoire-des-jugements-sans-les-suivies", "fichier": "v2/js/moteur.js", "ancien": "|| null, !!(suivies && suivies[i])], function", "nouveau": "|| null], function", "banc": "aucun", "unitaires": ["tests/unit/v2-seance-ratee-jamais-ignoree.test.js"]},

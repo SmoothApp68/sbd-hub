@@ -109,7 +109,7 @@ describe('une correction ne vaut que pour une série validée', () => {
   const serie = (o) => Object.assign({ id: 'x1', type_serie: 'travail', charge_kg: 80, reps: 8, validee_a: '2026-12-23T10:00:00Z' }, o);
   const seance = (o) => ({ id: 's', statut: 'en_cours', exercices: [{ exercise_slug: 'e', series: [serie(o)] }] });
   test('⚠️ SWK-1 — décochée après avoir tapé 180 : 180 reste dans la case, plus rien ne revient à « Terminer »', async () => {
-    const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, enEdition: () => false },
+    const b = bac({ casesPerduesPar: () => [], seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, enEdition: () => false },
       ['validerSerie', 'retirerLaCorrection', 'reglerLesCorrections']);
     await b.jouer('validerSerie(0, 0)');
     expect(b.base.seance.exercices[0].series[0]).toMatchObject({ charge_kg: 180, validee_a: null });
@@ -119,7 +119,7 @@ describe('une correction ne vaut que pour une série validée', () => {
   });
   test('⚠️ REN1-4, PER-1 — la correction tapée part avec le brouillon et revient RETENUE : la question se repose, 180 ne s’écrit pas seul', async () => {
     let disque = null;
-    const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 90 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
+    const b = bac({ casesPerduesPar: () => [], seance: seance(), correctionsRetenues: { x1: { charge_kg: 90 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
       Cache: { ecrireBrouillon: async (c, v) => { disque = v; } } }, ['sauverSeance', 'adopterLaLecture', 'retirerLaCorrection', 'reglerLaCorrection', 'reglerLesCorrections', 'questionsDesCorrections']);
     b.base.questionsDeSaisie = { seance: null, liste: {} };
     await b.jouer('sauverSeance()');
@@ -137,7 +137,7 @@ describe('une correction ne vaut que pour une série validée', () => {
   });
   test('⚠️ C47-1 — la question posée voyage avec la correction : relue sans historique, elle attend toujours, rien ne s’écrit', async () => {
     let disque = null;
-    const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
+    const b = bac({ casesPerduesPar: () => [], seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
       CHAMP_DE_LA_QUESTION: { hausse: 'charge_kg' }, semerSeance: () => {}, questionsDeSaisie: { seance: null, liste: {} },
       questionDeCorrection: () => ({ genre: 'hausse', texte: '180 kg ?', boutons: [] }), Cache: { ecrireBrouillon: async (c, v) => { disque = JSON.parse(JSON.stringify(v)); } } },
     ['sauverSeance', 'adopterLaLecture', 'retirerLaCorrection', 'reglerLaCorrection', 'reglerLesCorrections', 'questionsDesCorrections',

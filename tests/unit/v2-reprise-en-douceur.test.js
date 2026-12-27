@@ -379,7 +379,7 @@ describe('l’écran', () => {
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
     vm.createContext(ctx);
-    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'cartesDeLAccueil', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
+    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'lectureDeLaReprise', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'cartesDeLAccueil', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
     ctx.rendreCoachDeLAccueil();
     return { noeud, ecrits, ctx };
   }
@@ -539,6 +539,7 @@ describe('à l’ouverture de l’app : la carte du coach de l’accueil se repe
     expect(await ouvrir({ cartes_semaine: {} }, 'profilAEnvoyer = false; generation = 2;')).toEqual({ vus: [], lu: false });
   });
   test('et `repriseDuJour` attend bien ce fait (sinon le test du dessus ne garde rien)', () => {
-    expect(extraire('repriseDuJour')).toMatch(/!niveauProfilLu\b[^;]*\) return null;/);
+    expect(extraire('lectureDeLaReprise')).toMatch(/&& niveauProfilLu\b/);
+    expect(extraire('repriseDuJour')).toMatch(/!\(auDepart === true \|\| lectureDeLaReprise\(\)\)\) return null;/);
   });
 });

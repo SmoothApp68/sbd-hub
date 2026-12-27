@@ -66,7 +66,7 @@ function entrees(se, extra) {
     consignes: { tractions_elastique: consigneAide() }, reglage: null, paris: [], suites: {},
     catalogue: catalogue(), intention: 'progresser', modes: {}, lestReponse: null,
     echelles: { tractions_elastique: echelleDe('tractions_elastique') }, marcheReponses: {},
-    essaisDeMarche: { manuelle: true, routine: 'Dos' }
+    essaisDeMarche: { seances: { 'tractions_elastique|tractions': ['Dos'] }, retours: {} }
   }, extra || {});
 }
 const plan = (e) => T.planDeSeance(e);
@@ -229,20 +229,27 @@ describe('la marche essayée dans le plan', () => {
     expect(erreurs(z.p, z.e)).toEqual([]);
     expect(ex(valider(essai(), 0, 0, 5)).x.essaiMarche.repli).toBeNull();
   });
-  test('la carte de fin : marche tenue (10 et 10), routine manuelle → « Tractions : 10 et 10 aujourd’hui. … ? »', () => {
+  test('la question de fin : tenue (10 et 10), dans une séance', () => {
     const se = valider(valider(essai(2), 0, 0, 10), 0, 1, 10);
     const { e, p, x } = ex(se);
-    expect(x.essaiMarche.fin.texte).toBe('Tractions : 10 et 10 aujourd\'hui. Je la mets à la place de Tractions (Élastique) dans Dos ?');
-    expect(x.essaiMarche.fin.oui).toBe('Oui, dans Dos');
-    expect(x.essaiMarche.fin.non).toBe('Juste aujourd\'hui');
+    const f = x.essaiMarche.fin;
+    expect([f.titre, f.note].concat(f.choix.map((c) => [c.cle, c.texte, c.conseil].join('|'))).map((t) => t.replace(/\u00a0/g, ' '))).toEqual(['Tractions à la place de Tractions (Élastique) ?',
+      '10 et 10 reps aujourd’hui. C’est le même exercice, en plus dur.', 'non|Juste aujourd’hui|', 'ici|Oui, dans « Dos »|conseillé']);
     expect(erreurs(p, e)).toEqual([]);
   });
   test('non tenue (10 puis 4, seuil 5) : aucune carte de fin', () => {
     expect(ex(valider(valider(essai(2), 0, 0, 10), 0, 1, 4)).x.essaiMarche.fin).toBeNull();
   });
-  test('routine du programme du coach, ou exercice d’un bloc : aucune carte de fin', () => {
+  test('deux séries au seuil suffisent : une troisième plus courte n’efface pas la question', () => {
+    const se = valider(valider(valider(essai(3), 0, 0, 5), 0, 1, 5), 0, 2, 4);
+    const { e, p, x } = ex(se);
+    expect(x.essaiMarche.fin.reps).toEqual([5, 5, 4]);
+    expect(erreurs(p, e)).toEqual([]);
+    expect(M.marcheTenue({ series: x.essaiMarche.fin.reps.map((r) => ({ reps: r, type_serie: 'travail' })), bas: 8 })).toBe(false);   // le générateur, lui, veut toutes les séries
+  });
+  test('la routine du jour n’a pas le départ, ou exercice d’un bloc : aucune question', () => {
     const se = valider(valider(essai(2), 0, 0, 10), 0, 1, 10);
-    expect(ex(se, { essaisDeMarche: { manuelle: false, routine: 'Mon programme' } }).x.essaiMarche.fin).toBeNull();
+    expect(ex(se, { essaisDeMarche: { seances: {}, retours: {} } }).x.essaiMarche.fin).toBeNull();
     const bloc = { id: 'b', debut: '2026-10-19', semaines: 4, statut: 'en_cours', exercices: ['tractions_elastique'], zone: 'force' };
     const avecBloc = ex(se, { programme: { blocs: [bloc], lignes: [] } });
     expect(avecBloc.x.essaiMarche.enBloc).toBe(true);

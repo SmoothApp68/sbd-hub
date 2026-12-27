@@ -117,9 +117,9 @@ describe('niveau 1 — réglage × objectif', () => {
     const seconde = r(Object.assign({ reglage: 'franc', sousZoneAvant: 1 }, sous));
     expect(seconde.charge.action).toBe('baisse');
   });
-  test('Me pousser sur une isolation : la dégressive', () => {
-    const d = r(Object.assign({ reglage: 'franc', isolation: true, peutDegressive: true, sousZoneAvant: 0 }, sous));
-    expect(d.leviers).toEqual(['repos', 'degressive']);
+  test('plus de « Dégressive » sous une série ratée (27/12/2026) : elle reste dans le menu du type de série', () => {
+    const d = r(Object.assign({ reglage: 'franc', isolation: true, sousZoneAvant: 0 }, sous));
+    expect(d.leviers).toEqual(['repos']);
   });
   test('Normal : le repos, la même charge et la fourchette ; la baisse dès sous la zone', () => {
     expect(r({ reps: 9, reposReel: 40 }).leviers).toEqual(['repos']);
@@ -127,24 +127,13 @@ describe('niveau 1 — réglage × objectif', () => {
     expect(r(sous).leviers).toEqual(['prendre']);
   });
   test('Prudent : la baisse dès sous la zone, la garde de base (1, le réglage ne la change plus), jamais de rest-pause', () => {
-    const d = r(Object.assign({ reglage: 'prudent', isolation: true, peutDegressive: true }, sous));
+    const d = r(Object.assign({ reglage: 'prudent', isolation: true }, sous));
     expect(d.charge.action).toBe('baisse');
     expect(d.garde).toBe(1);
     expect(d.leviers).not.toContain('rest_pause');
-    expect(d.leviers).not.toContain('degressive');
-    const e = r({ reglage: 'prudent', reps: 9, isolation: true, peutDegressive: true });
+    const e = r({ reglage: 'prudent', reps: 9, isolation: true });
     expect(e.garde).toBe(1);
     expect(e.leviers).not.toContain('rest_pause');
-    expect(e.leviers).not.toContain('degressive');
-  });
-  test('⚠️ DISCRIMINANT — Prudent en Force, 8 au lieu de 10 (la charge tient) : jamais de poussée ; Normal offre seulement la dégressive (I268)', () => {
-    const en = (reglage) => r({ reglage, objectif: 'force', reps: 8, rang: 0, barre: false, materiel: 'machine', isolation: true, peutDegressive: true });
-    expect(en('normal').charge.action).toBe('garde');
-    expect(en('normal').leviers).not.toContain('rest_pause');
-    expect(en('normal').leviers).toContain('degressive');
-    expect(en('prudent').charge.action).toBe('garde');
-    expect(en('prudent').leviers).not.toContain('rest_pause');
-    expect(en('prudent').leviers).not.toContain('degressive');
   });
   test('Force protège la charge : la grosse série (rang 0) ne baisse pas, la charge est gardée, sans rest-pause (I268)', () => {
     const d = r(Object.assign({ objectif: 'force', rang: 0 }, sous));
@@ -187,8 +176,7 @@ describe('niveau 1 — les contextes', () => {
       const d = r({ reglage: 'franc', reps: 6, vise: 10, bas: 8, sousZoneAvant: 0, [cle]: true });
       expect(d.rappelMal).toBeUndefined();
       expect(d.leviers).not.toContain('rest_pause');
-      expect(d.leviers).not.toContain('degressive');
-    });
+      });
   });
   test('« J’ai peu de temps » : pas de levier repos', () => {
     expect(r({ reps: 9, reposReel: 40, peuDeTemps: true }).leviers).not.toContain('repos');
@@ -300,16 +288,16 @@ describe('les mots, la pureté', () => {
       expect(t).toMatch(/^\S/);
       expect(t).not.toMatch(/bravo|super|génial|!|null|undefined|NaN/i);
     });
-    expect(textes[0]).toBe('9 au lieu de 10. Même charge, vise 1 en réserve, entre 8 et 10.');
-    expect(textes[1]).toMatch(/^6 au lieu de 10\. On passe à \d+(,\d+)? kg, vise 1 en réserve, entre 9 et 11\.$/);
-    expect(M.phraseDeRate(r({ reps: 8, bas: 9 })).replace(/\s/g, ' ')).toMatch(/^8 au lieu de 10\. On finit à \d+(,\d+)? kg, vise 1 en réserve, entre 9 et 11\.$/);
+    expect(textes[0].replace(/\s/g, ' ')).toBe('9 au lieu de 10. Même charge : vise 8 à 10 reps, garde 1 rep sous le pied.');
+    expect(textes[1].replace(/\s/g, ' ')).toMatch(/^6 au lieu de 10\. On passe à \d+(,\d+)? kg : vise 9 à 11 reps, garde 1 rep sous le pied\.$/);
+    expect(M.phraseDeRate(r({ reps: 8, bas: 9 })).replace(/\s/g, ' ')).toMatch(/^8 au lieu de 10\. On finit à \d+(,\d+)? kg : vise 9 à 11 reps, garde 1 rep sous le pied\.$/);
   });
-  test('les boutons : « +1 min », « Prendre X kg », « Dégressive » ; plus de « Rest-pause »', () => {
+  test('les boutons : « Repos : +1 min », « Prendre X kg », « Une série légère d’abord » ; plus de « Rest-pause »', () => {
     const d = r({ reps: 6, vise: 10, bas: 8, charge: 100 });
-    expect(M.boutonDeRate('repos')).toBe('+1 min');
+    expect(M.boutonDeRate('repos')).toBe('Repos : +1 min');
     expect(M.boutonDeRate('prendre', d)).toBe('Prendre ' + Modele.charge(d.charge.kg));
     expect(M.boutonDeRate('rest_pause')).not.toBe('Rest-pause');
-    expect(M.boutonDeRate('degressive')).toBe('Dégressive');
+    expect(M.boutonDeRate('approche')).toBe('Une série légère d’abord');
   });
   test('pure : l’entrée n’est pas modifiée, la même entrée donne la même sortie', () => {
     const c = base({ reps: 6 });

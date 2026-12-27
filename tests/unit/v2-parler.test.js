@@ -181,11 +181,11 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
   const corps = (nom) => { const i = app.indexOf('function ' + nom + '('); return app.slice(i, app.indexOf('\n  }\n', i)); };
   test('chaque feuille accepte `pre`, et le pré-rempli est signalé par la phrase fixe', () => {
     ['ouvrirPrioritesProfil(pre)', 'ouvrirRythmeProfil(cle, pre)', 'ouvrirChoixProfil(cle, pre)', 'ouvrirReponseProfil(cle, pre)', 'ouvrirRaidesProfil(pre, apres)',
-      'ouvrirEcartesProfil(pre)', 'ouvrirFeuilleObjectif(slug, apres)'].forEach((s) => expect(app).toContain('function ' + s));
-    ['ouvrirPrioritesProfil', 'ouvrirRythmeProfil', 'ouvrirChoixProfil', 'ouvrirRaidesProfil', 'ouvrirEcartesProfil']
+      'ouvrirRetenu(aEcarter)', 'ouvrirFeuilleObjectif(slug, apres)'].forEach((s) => expect(app).toContain('function ' + s));
+    ['ouvrirPrioritesProfil', 'ouvrirRythmeProfil', 'ouvrirChoixProfil', 'ouvrirRaidesProfil', 'rendreRetenuEcran']
       .forEach((n) => expect(corps(n)).toMatch(/Parler\.PHRASE_PRE/));
     expect(corps('ouvrirReponseProfil')).toMatch(/Parler\.PHRASE_PRE/);
-    expect(src('rendu.js').match(/feuille-pre/g).length).toBeGreaterThanOrEqual(3);
+    expect(src('rendu.js').match(/feuille-pre/g).length).toBeGreaterThanOrEqual(2);
   });
   test('DISCRIMINANT — avec `pre`, le choix ne s’écrit pas : seul « Valider » écrit', () => {
     const r = corps('ouvrirRythmeProfil');
@@ -216,7 +216,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
   test('la puce du chat n’appelle que ces feuilles, et le programme par le questionnaire (`jours` existant)', () => {
     const f = corps('ouvrirFeuilleDuChat');
     ['ouvrirPrioritesProfil(pre)', "ouvrirRythmeProfil('duree_seance_min', pre)", "ouvrirRythmeProfil('seances_par_semaine', pre)",
-      "ouvrirReponseProfil('objectif', pre)", "ouvrirChoixProfil('materiel', pre)", 'ouvrirRaidesProfil(pre)', 'ouvrirEcartesProfil(pre)',
+      "ouvrirReponseProfil('objectif', pre)", "ouvrirChoixProfil('materiel', pre)", 'ouvrirRaidesProfil(pre)', 'ouvrirRetenu(pre.slug)',
       'ouvrirFeuilleObjectif(pre.slug)', 'ouvrirQuestionnaire({ refaire: true, jours: pre && pre.jours, pre: true })'].forEach((s) => expect(f).toContain(s));
   });
   test('l’écran : une conversation en mémoire, vidée avec le compte, rien écrit hors l’accord', () => {

@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // Chantier « première séance sûre », PR 3 (B5-03, MOTEUR §9.42.4) — LE CALAGE CONNAÎT LA CHARGE RESTÉE À 0 REP : la « suivante » ne la reprend
-// ni ne la dépasse (I153) ; au cran du matériel juste sous elle, ou le calage se tait ; la phrase est vraie par rapport au chiffre ;
+// ni ne la dépasse (I153) ; franchement sous elle tant que rien n'a tenu (27/12/2026), ou le calage se tait ; la phrase est vraie par rapport au chiffre ;
 // I73 admet une proposition plus légère que la série d'avant quand elle est bornée (et en garde la raison).
 
 process.env.TZ = 'Europe/Paris';
@@ -22,13 +22,13 @@ const tr = (charge, reps, ressenti) => ({ charge, reps, ressenti: ressenti || nu
 const cal = (o) => M.calagePremiereFois(Object.assign({ equipement: 'barre', reps: 8, debutant: false, habituelle: null, prochain: 'travail', series: [] }, o));
 
 describe('calagePremiereFois — la borne (module pur)', () => {
-  test('B5-03 : chauffes 20 et 25, borne 27,5 → la suivante est 25 (jamais 27,5), bornée, la phrase dit le fait', () => {
+  test('B5-03 : chauffes 20 et 25, borne 27,5 → la suivante est 22,5 (jamais 27,5), bornée, la phrase dit le fait', () => {
     const r = cal({ series: [ch(20), ch(25)], borne: 27.5 });
-    expect(r.suivante).toMatchObject({ charge: 25, pourquoi: 'borne', bornee: true, borne: 27.5, reps: 8 });
-    expect(sp(M.libellesCalage(r).pourquoi)).toBe('27,5 kg est resté à 0 rep : je propose 25 kg.');
+    expect(r.suivante).toMatchObject({ charge: 22.5, pourquoi: 'borne', bornee: true, borne: 27.5, reps: 8 });
+    expect(sp(M.libellesCalage(r).pourquoi)).toBe('27,5 kg est resté à 0 rep : je propose 22,5 kg.');
   });
-  test('borne 25 → 22,5 ; borne 22,5 → 20 (la barre vide, le plus petit cran) ; borne 20 → le calage se tait', () => {
-    expect(cal({ series: [ch(20), ch(25)], borne: 25 }).suivante).toMatchObject({ charge: 22.5, bornee: true });
+  test('borne 25 → 20 ; borne 22,5 → 20 (la barre vide, le plus petit cran) ; borne 20 → le calage se tait', () => {
+    expect(cal({ series: [ch(20), ch(25)], borne: 25 }).suivante).toMatchObject({ charge: 20, bornee: true });
     expect(cal({ series: [ch(20), ch(25)], borne: 22.5 }).suivante).toMatchObject({ charge: 20, bornee: true });
     const nul = cal({ series: [ch(20), ch(25)], borne: 20 });
     expect(nul.suivante).toBeNull();
@@ -62,13 +62,13 @@ describe('calagePremiereFois — la borne (module pur)', () => {
       expect(r.suivante.charge).toBeLessThan(30);
       expect(r.suivante).toMatchObject({ pourquoi: 'borne', bornee: true, borne: 30 });
       const dit = sp(M.libellesCalage(r).pourquoi);
-      expect(dit).toBe('30 kg est resté à 0 rep : je propose 27,5 kg.');
+      expect(dit).toBe('30 kg est resté à 0 rep : je propose 25 kg.');
       expect(dit).not.toMatch(/je garde cette charge/);
     });
   });
   test('un zéro de la séance et une borne de la séance d\'avant : la plus légère gagne', () => {
     const r = cal({ series: [ch(20), tr(30, 0)], borne: 25 });
-    expect(r.suivante).toMatchObject({ charge: 22.5, borne: 25 });
+    expect(r.suivante).toMatchObject({ charge: 20, borne: 25 });
   });
   test('un 0 rep sur une chauffe n\'est pas une borne ; une série de travail à reps vides non plus', () => {
     expect(cal({ series: [ch(20, 0), ch(25, 5)] }).suivante.pourquoi).toBe('en_montant');
@@ -111,7 +111,7 @@ describe('le plan — la première séance toute à zéro : I153 tient pendant l
   const porteuse = (x) => x.lignes.filter((l) => l.calage)[0];
 
   [['novice', true, undefined], ['68 ans', false, { plus65: true }]].forEach(([nom, debutant, extra]) => {
-    test(nom + ' — chauffes 20 et 25 après 27,5 × 0, 0, 0 : la ligne proposée est 25, jamais 27,5 ; I153 et I72-I75 muets', () => {
+    test(nom + ' — chauffes 20 et 25 après 27,5 × 0, 0, 0 : la ligne proposée est 22,5, jamais 27,5 ; I153 et I72-I75 muets', () => {
       const c = consigne(27.5, debutant);
       expect(c.consigne.etat).toBe('silence'); expect(c.consigne.raison).toBe('premiere_fois');
       expect(c.consigne.fondement.zeroRep.charge).toBe(27.5);
@@ -119,12 +119,12 @@ describe('le plan — la première séance toute à zéro : I153 tient pendant l
       const e = entrees(se, c, Object.assign({ debutant }, extra || {}));
       const p = T.planDeSeance(e);
       const x = p.exercices[0];
-      expect(x.calage.suivante).toMatchObject({ charge: 25, pourquoi: 'borne', bornee: true });
-      expect(porteuse(x).prerempli.charge_kg).toBe(25);
+      expect(x.calage.suivante).toMatchObject({ charge: 22.5, pourquoi: 'borne', bornee: true });
+      expect(porteuse(x).prerempli.charge_kg).toBe(22.5);
       x.lignes.filter((l) => !l.validee && l.type !== 'chauffe').forEach((l) => expect(!l.prerempli || l.prerempli.charge_kg === null || l.prerempli.charge_kg < 27.5).toBe(true));
       expect(T.verifierPlan(p, e).erreurs).toEqual([]);
       expect(T.verifierPhrases(p)).toEqual([]);
-      expect(sp(x.calage.libelles.pourquoi)).toBe('27,5 kg est resté à 0 rep : je propose 25 kg.');
+      expect(sp(x.calage.libelles.pourquoi)).toBe('27,5 kg est resté à 0 rep : je propose 22,5 kg.');
     });
   });
   test('borne au plus petit cran (20 × 0) : le calage se tait, aucune ligne grisée, aucune erreur', () => {
@@ -143,7 +143,7 @@ describe('le plan — la première séance toute à zéro : I153 tient pendant l
     const p = T.planDeSeance(e);
     const x = p.exercices[0];
     expect(porteuse(x).prerempli.charge_kg).toBeLessThan(30);
-    expect(sp(x.calage.libelles.pourquoi)).toBe('30 kg est resté à 0 rep : je propose 27,5 kg.');
+    expect(sp(x.calage.libelles.pourquoi)).toBe('30 kg est resté à 0 rep : je propose 25 kg.');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('sans zéro, rien ne change : la progression normale (27,5 proposé après 20 et 25)', () => {
@@ -158,7 +158,7 @@ describe('le plan — la première séance toute à zéro : I153 tient pendant l
     p.exercices[0].calage.suivante = Object.assign({}, p.exercices[0].calage.suivante, { charge: 22.5 });
     expect(T.verifierPlan(p, e).erreurs.join('\n')).toMatch(/I73.*plus légère/);
     const q = T.planDeSeance(entrees(seanceApresChauffes(3), consigne(27.5, false), { debutant: false }));
-    q.exercices[0].calage.suivante = Object.assign({}, q.exercices[0].calage.suivante, { borne: 25 });
+    q.exercices[0].calage.suivante = Object.assign({}, q.exercices[0].calage.suivante, { borne: 22.5 });
     expect(T.verifierPlan(q, entrees(seanceApresChauffes(3), consigne(27.5, false), { debutant: false })).erreurs.join('\n')).toMatch(/I73.*sous sa borne/);
   });
   test('I153 voit le calage qui regrise la charge échouée (le garde-fou reste vivant)', () => {

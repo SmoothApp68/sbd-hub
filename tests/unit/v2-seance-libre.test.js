@@ -138,7 +138,7 @@ describe('la page « Séance libre »', () => {
 
   const demarrer = async (extra) => {
     const faits = [];
-    const vrais = Object.assign({ seance: null, voileOuvert: null, avantDeCommencer: (f) => f(), ouvrirCatalogue: () => { faits.push('catalogue'); } }, extra);
+    const vrais = Object.assign({ seance: null, voileOuvert: null, avantDeCommencer: (f) => f(), apresLaReprise: (f) => f(), ouvrirCatalogue: () => { faits.push('catalogue'); } }, extra);
     vrais.creerSeance = async (r, raccourci, gestes) => { faits.push([r, gestes]); vrais.seance = vide(); };
     await bac(vrais, ['demarrerSeanceLibre']).demarrerSeanceLibre([{ geste: 'coach_tait' }]);
     return faits;

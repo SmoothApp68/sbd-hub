@@ -88,6 +88,11 @@
       }); });
     }).map(function (z) { return z.cle; });
   }
+  // Une place facultative (`Generateur.PLACES_FACULTATIVES`) saute ENTIÈRE quand sa séance déborde, avant les enchaînements et avant toute coupe : elle ne coûte ni une série ni un
+  // superset aux autres. Un muscle en priorité n'en a pas besoin : `servirLesPriorites` lui donne déjà ses séries, elle les compterait deux fois.
+  function sansLesFacultatives(routines, retirer) {
+    return routines.map(function (rt) { return Object.assign({}, rt, { exercices: rt.exercices.filter(function (l) { return !contient(racine.THGenerateur.PLACES_FACULTATIVES, l.motif) || !retirer(rt, l); }) }); });
+  }
   function raccourcirLeProgramme(routinesDuProgramme, ctx) {
     var cible = ctx.cible;
     if (cible === null) return routinesDuProgramme;
@@ -98,7 +103,7 @@
       // 188-2 — jamais une priorité (la personne l'a choisie) : exemptée.
       // 24/12/2026 — ni l'exercice d'équilibre (65 ans et plus) : sans muscle, il passait pour du cardio de fin et partait le premier. Il reste aussi quand la
       // durée maximum reprend les séries des priorités.
-      var equilibre = rt.exercices.filter(function (l) { return l.motif === 'forme_equilibre'; }).map(function (l) { return l.exercise_slug; });
+      var equilibre = Generateur.exercicesDEquilibre(rt.exercices.map(function (l) { return l.exercise_slug; }));
       var exemptes = Generateur.protegesDesPriorites(
         rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue).concat(equilibre);
       // 23/12/2026 — le temps manque : les deux places que la table a prévues pour s'enchaîner se groupent AVANT toute coupe. « Non » : le raccourci ne groupe rien.
@@ -216,7 +221,11 @@
     }
     var Moteur = ctx.Moteur || racine.THMoteur;
     var dureeDe = typeof ctx.structureDe === 'function' ? function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); } : null;
-    var s = Cibles.servirLesPriorites(routines, { catalogue: catalogue, entree: e, dureeDe: dureeDe });
+    var servir = function (rts, entreeDe) { return Cibles.servirLesPriorites(rts, { catalogue: catalogue, entree: entreeDe, dureeDe: dureeDe }); };
+    // La priorité que rien n'a pu servir garde sa place facultative, telle quelle : choisir un muscle ne doit jamais en donner moins que ne rien choisir.
+    var aServir = {}, s = servir(sansLesFacultatives(routines, function (rt, l) { var zs = zonesPrioritaires(ctx, l.exercise_slug); zs.forEach(function (z) { aServir[z] = true; }); return zs.length > 0; }), e);
+    var sansSerie = Object.keys(aServir).filter(function (z) { return !(Cibles.seriesDirectes(s.routines, z, catalogue) > 0); });
+    if (sansSerie.length) s = Object.assign(servir(routines, Object.assign({}, e, { priorites: e.priorites.filter(function (z) { return !contient(sansSerie, z); }) })), { manques: s.manques });
     if (Object.keys(s.servies).length || s.manques.length) faits = Object.assign({}, faits, { priorites: { servies: s.servies, manques: s.manques } });
     routines = s.routines;
     // 24/12/2026 (B11-4) — le temps déclaré au-delà de la table, en Force : un ou deux exercices d'assistance par séance. Sans durée, la table seule.
@@ -226,6 +235,7 @@
       routines = enPlus.routines;
     }
     routines = fondreLesVoisins(routines);
+    if (cible !== null) routines = sansLesFacultatives(routines, function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) > cible * 60; });
     var avantCoupe = routines, natifs = dejaEnSupersets(routines);
     var coupees = {};
     var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees, pairesApres: prioriteDabord }));
@@ -260,7 +270,25 @@
     if (absentes.length) faits = Object.assign({}, faits, { isolations: { absentes: absentes, minutes: aRemplir } });
     var plein = reglageSansEffet(finie, cibles, aRemplir, catalogue, entree, ctx);
     if (plein) faits = Object.assign({}, faits, { reglage: plein });
+    // En dernier : il prend la place qui reste, il n'en prend à aucun exercice.
+    finie = avecLeCardio(finie, Generateur.cardioDuProgramme(catalogue, e), aRemplir, ctx, catalogue);
     return { routines: finie, faits: faits, paires: natifs ? [] : Generateur.pairesDuCoach(finie) };
+  }
+  // 26/12/2026 (maquette validée par Aurélien) — LE CARDIO FACULTATIF : à la fin de chaque séance où il tient dans la durée déclarée, chauffes comprises
+  // (`ctx.structureDite` : la séance telle que sa carte la dira) ; sans durée déclarée, partout ; sinon nulle part, et rien ne se dit.
+  // Il tient quand la durée DITE ne dépasse pas la limite, comme `phraseDuDepassement`. `avec` : les séances déjà complétées de leur cardio (`null` = pas celle-là). Rend leurs
+  // rangs. La même règle pour un programme déjà là (« Ma semaine »).
+  function placesDuCardio(avec, minutes, dureeDe) {
+    return avec.map(function (_, i) { return i; }).filter(function (i) { return !!avec[i] && (minutes === null || Math.round(dureeDe(avec[i]) / 60) <= minutes); });
+  }
+  // Jamais à la place d'un exercice, ni quand une séance porte déjà du cardio (les siennes, gardées).
+  function avecLeCardio(routines, ligne, minutes, ctx, catalogue) {
+    var structure = ctx.structureDite || ctx.structureDe;
+    if (!ligne || (minutes !== null && typeof structure !== 'function')) return routines;
+    if (routines.some(function (rt) { return rt.exercices.some(function (l) { return racine.THModele.estExerciceSortie(catalogue[l.exercise_slug]); }); })) return routines;
+    var avec = routines.map(function (rt) { return rt.exercices.length ? Object.assign({}, rt, { exercices: rt.exercices.concat(Object.assign({}, ligne)) }) : null; });
+    var places = placesDuCardio(avec, minutes, function (rt) { return (ctx.Moteur || racine.THMoteur).dureeEstimee(structure(rt), ctx.parSerie); });
+    return routines.map(function (rt, i) { return places.indexOf(i) >= 0 ? avec[i] : rt; });
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
   // partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit AVEC l'exercice, moins celui d'avant :
@@ -704,7 +732,7 @@
     construireLeProgramme: construireLeProgramme,
     sertMieuxLaPriorite: sertMieuxLaPriorite,
     comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedesAEssayer: remedesAEssayer, dureesAEssayer: dureesAEssayer, phraseDesPriorites: phraseDesPriorites, phrasesDesPrioritesAvecHistorique: phrasesDesPrioritesAvecHistorique, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
-    volumeDe: volumeDe,
+    volumeDe: volumeDe, placesDuCardio: placesDuCardio, avecLeCardio: avecLeCardio,
     valider: valider
   };
 

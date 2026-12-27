@@ -81,7 +81,7 @@ describe('verbeDeLaConsigne — la ligne décide, l’axe de la charge d’abord
     ['zero_rep', 'tenue_apres_zero'].forEach((e) => expect([e, fam(e)]).toEqual([e, 'zero']));
     ['test_propose', 'retest', 'retest_un_cran', 'etirement'].forEach((e) => expect([e, fam(e)]).toEqual([e, 'test']));
     ['garde', 'etend', 'rejoint', 'attend', 'tout_passe'].forEach((e) => expect([e, fam(e)]).toEqual([e, 'echelle']));
-    ['nouvelle_zone', 'depart_leste', 'depart_routine', 'carte_lest'].forEach((e) => expect([e, fam(e)]).toEqual([e, 'depart']));
+    ['nouvelle_zone', 'depart_routine', 'carte_lest'].forEach((e) => expect([e, fam(e)]).toEqual([e, 'depart']));
     expect(fam('salle_max')).toBe('salle');
     expect(fam('silence')).toBe('silence');
     // Aucun verbe de progression hors de la famille « progression » / « reprise » : nouvelle zone, départ, échelle, salle, silence.
@@ -203,7 +203,7 @@ describe('les cas du contradicteur à froid : le verbe lit la LIGNE finale', () 
     expect(M.verbeDeLaConsigne(c.consigne).verbe).toBe('neutre');
   });
   test('G — population protégée : « Tu restes à », jamais « sans marge » ni « il ne t’en restait aucune »', () => {
-    const c = consigneDe([g(SIX[0], S_(70, [9, 9, 9])), g(SIX[1], S_(70, [9, 9, 9], [null, null, 'reste_0']))], { protegee: true, debutant: true });
+    const c = consigneDe([g(SIX[0], S_(70, [9, 9, 9])), g(SIX[1], S_(70, [9, 9, 9], [null, null, 'reste_0']))], { protegee: true });   // 27/12/2026 : protégé sans être débutant (le débutant n'a plus la garde « à fond », `v2-a-fond-une-seance`)
     // Écart A (25/11/2026) : la consigne reçue demandait 10 ; la visée 9 est SOUS la cible d'avant, la phrase le dit (avant : « Tu restes à », faux).
     expect(M.verbeDeLaConsigne(c.consigne)).toMatchObject({ verbe: 'borne', cause: false });
     expect(A(c)).toBe('Mardi : 70 kg × 9, 9, 9. Ta cible passe à 70 kg × 9.');

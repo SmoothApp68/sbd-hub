@@ -98,7 +98,7 @@ describe('les lecteurs de la notion', () => {
     expect(src).toMatch(/function reprisesAvantLeTest\(c, slugs, debut, plus65\)/);
     expect(src).toMatch(/Moteur\.repriseDe\(seancesDuSlug\(c, slug\), avant, \{ plus65: plus65 === true \}\)/);
     const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-    expect((app.match(/faits\.reprisesAvantLeTest\(corpus\(\), [^)]*, p65\)/g) || []).length).toBe(2);
+    expect((app.match(/faits\.reprisesAvantLeTest\(corpus\(\), [^)]*, p65\)/g) || []).length).toBe(3);   // le troisième : « Je tente mon max »
     expect(F).toBeTruthy();
   });
   test('la table de prudence porte les deux seuils, écrits comme une convention', () => {

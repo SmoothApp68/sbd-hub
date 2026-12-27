@@ -1346,8 +1346,10 @@ describe('§9.13 / ECRAN-SAISIE §3.12 et §3.10 — le fondement, les phrases e
   // 125 kg × 5 », la cause « sans marge » dite avec son rang). Les chiffres, les jaunes et le fondement (hors `sansMarge`) ne changent pas.
   const VERBE_4A = require('./fixtures/verbe-4a-48b7.json');
   const CAS = require('./fixtures/consigne-48b7.json').map((c) => {
-    if (!INVERSES_74[c.id] && !VERBE_4A[c.id]) return c;
+    if (!INVERSES_74[c.id] && !VERBE_4A[c.id] && c.id !== 'N15') return c;
     const k = JSON.parse(JSON.stringify(c));
+    // 26/12/2026 — un silence dit toujours sa raison (delta 2026-12-27-pourquoi-courbe) : avant, `null`, et la feuille « Pourquoi ? » s'ouvrait vide.
+    if (c.id === 'N15') k.pourquoi.etat = 'Je ne connais pas encore ta charge de travail ici\u00a0: ce que tu notes aujourd’hui servira de départ.';
     if (INVERSES_74[c.id]) INVERSES_74[c.id](k);
     if (VERBE_4A[c.id]) {
       if (VERBE_4A[c.id].gris) k.phrases.gris = VERBE_4A[c.id].gris;

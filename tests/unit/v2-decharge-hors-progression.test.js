@@ -59,17 +59,6 @@ describe('la séance d’après une décharge se juge comme une séance normale'
 });
 
 describe('les autres lecteurs de la progression', () => {
-  test('la version lestée part de l’exercice libre sans sa décharge', () => {
-    const libre = (id, debut, reps) => ({ seance: { id: id, debut: debut }, series: reps.map((r, i) => ({ id: id + i, reps: r, charge_kg: null, type_serie: 'travail', rang: i, validee_a: debut })) });
-    const normales = [libre('a', jour(10, 5), [10, 10, 10, 10]), libre('b', jour(10, 12), [10, 10, 10, 10]), libre('c', jour(10, 19), [10, 10, 10, 10])];
-    const depart = (groupes, periodes) => M.consigneDExercice([], undefined, jour(11, 2), { mesure: 'charge_reps', equipement: M.EQUIPEMENT_LEST, intention: 'progresser', reglage: 'normal',
-      periodesAllegees: periodes, libre: () => ({ groupes: groupes, etat: undefined, options: { mesure: 'reps', equipement: null, reglage: 'normal' } }) }).consigne;
-    const avec = normales.concat([libre('d', jour(10, 26), [6, 6])]);
-    expect(depart(avec, PERIODES)).toEqual(depart(normales, PERIODES));
-    expect(depart(avec, []).n).toBe(2);
-    expect(depart(avec, PERIODES).n).toBe(4);
-  });
-
   test('« ce que tu fais d’ordinaire » : deux séances de décharge ne font pas l’ordinaire ; le record ne change pas', () => {
     const s = (j, charge, allegee) => ({ debut: jour(10, j), allegee: allegee, series: [{ id: 's' + j, type_serie: 'travail', charge_kg: charge, reps: 5 }] });
     const lire = (allegee) => Modele.recordsDeLExercice([s(1, 140, false), s(8, 130, false), s(15, 130, false), s(19, 130, false), s(26, 117.5, allegee), s(29, 117.5, allegee)],

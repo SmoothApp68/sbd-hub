@@ -161,3 +161,28 @@ describe('Le radar de Volume : aucun nom de zone coupé', () => {
     expect(t[0].querySelector('tspan')).toBeNull();
   });
 });
+
+// 26/12/2026 : ces classes ont un nom fabriqué (`'s-n' + teinte`, `classe + '-nom'`). Une recherche du nom entier dans le code ne les trouve pas : elles ont failli partir avec le code mort.
+describe('Le social : chaque classe au nom fabriqué a sa règle, et chaque couleur citée existe', () => {
+  const sansRegle = (elements) => [...new Set(elements.flatMap((x) => (x.getAttribute('class') || '').split(' ')))].filter((k) => {
+    const r = regle('.' + k), variables = [...r.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]);
+    return !r || variables.some((v) => !CSS.includes(v + ':'));
+  });
+
+  test('le calendrier d’un ami : les trois teintes du tonnage, et leur légende', () => {
+    const c = document.createElement('div');
+    const jours = [0, 1, 2, 3].map((teinte) => ({ jour: teinte + 1, cle: '2026-12-0' + (teinte + 1), teinte, seances: teinte ? [{}] : [] }));
+    Rendu.rendreAmi(c, { etat: 'ok', profil: { pseudo: 'nage' }, calendrier: { libelle: 'décembre', lignes: [{ jours }] }, surMois() {}, surJour() {} });
+    const vus = [...c.querySelectorAll('.s-jour'), ...c.querySelectorAll('.s-lg i')];
+    expect(vus.map((x) => (/s-n\d/.exec(x.className) || ['aucune'])[0])).toEqual(['aucune', 's-n1', 's-n2', 's-n3', 's-n1', 's-n2', 's-n3']);
+    expect(sansRegle(vus)).toEqual([]);
+  });
+
+  test('les deux courbes d’un exercice et leurs deux noms', () => {
+    const c = document.createElement('div'), mois = [{ valeur: 100 }, { valeur: 110 }];
+    Rendu.rendreExerciceAmi(c, { etat: 'ok', profil: {}, pseudo: 'nage', nom: 'Squat', libelle: 'Charge la plus lourde', lui: { charge: '110 kg', mois }, moi: { charge: '100 kg', mois } });
+    const vus = [...c.querySelectorAll('.s-courbe [class]')];
+    expect(vus.map((x) => x.getAttribute('class'))).toEqual(['s-courbe-lui', 's-courbe-lui-nom', 's-courbe-moi', 's-courbe-moi-nom']);
+    expect(sansRegle(vus)).toEqual([]);
+  });
+});

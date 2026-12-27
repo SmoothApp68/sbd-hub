@@ -42,6 +42,12 @@ describe('les bornes viennent du but', () => {
     expect(r.libelles.jaune.map(esp)).toEqual(['7 reps ou plus']);
     expect(esp(r.libelles.gris)).toMatch(/^Première série : 7 reps ou plus\. Garde \d reps? en réserve\. La dernière fois : 7, 6 et 5\. Les séries suivantes peuvent baisser\.$/);
   });
+  // 26/12/2026 (delta 2026-12-26-la-planche) — les reps disent ce qu'elles ouvrent, quand il reste quelque chose à ouvrir ; sinon, la dernière fois.
+  test('« je te propose plus dur » : le haut de la zone, deux séances (une en Franc), jamais sans suite possible', () => {
+    expect(gris([[7, 6, 5]], { ouvrePlusDur: true })).toMatch(/Garde \d reps? en réserve\. À 12 reps à ta première série, deux séances de suite, je te propose plus dur\./);
+    expect(gris([[7, 6, 5]], { ouvrePlusDur: true, reglage: 'franc' })).toContain('À 12 reps à ta première série, je te propose plus dur.');
+    expect(gris([[7, 6, 5]], { ouvrePlusDur: false })).toContain('La dernière fois : 7, 6 et 5.');
+  });
   test('24/12/2026 — le titre dit le nombre du plan, la réserve du plan, à tout but et toute population', () => {
     const lu = (s, o) => { const r = consigne(s, o); return [esp(r.libelles.jaune.join('')), r.consigne.ligne.vise, r.consigne.fondement.auCorps.reserve, esp(r.libelles.gris)]; };
     [[[[9, 9]], { correction: 'hypertrophie' }, 9, 1], [[[[9, 2], 9]], { correction: 'hypertrophie' }, 10, 1], [[[9, 9]], { correction: 'hypertrophie', protegee: true }, 9, 2],

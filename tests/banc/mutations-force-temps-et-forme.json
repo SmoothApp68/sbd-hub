@@ -26,8 +26,8 @@
   {
     "nom": "equilibre-coupe-en-premier",
     "fichier": "v2/js/construction.js",
-    "ancien": "return l.motif === 'forme_equilibre';",
-    "nouveau": "return false;",
+    "ancien": "var equilibre = Generateur.exercicesDEquilibre(rt.exercices.map(function (l) { return l.exercise_slug; }));",
+    "nouveau": "var equilibre = [];",
     "banc": "aucun",
     "unitaires": ["tests/unit/v2-force-temps-et-forme-qui-revient.test.js"]
   }

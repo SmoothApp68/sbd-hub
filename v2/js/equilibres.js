@@ -174,7 +174,7 @@
     });
     var jourMax = e.jour || null;
     var lundiMax = jourMax ? lundiDe(jourMax) : null;
-    var semaines = {}, seancesParId = {};
+    var semaines = {};
     liste(e.seances).forEach(function (s) {
       if (!s || !s.id || !s.debut) return;
       var series = parSeance[s.id] || [];
@@ -208,7 +208,6 @@
                      // Second lot de la reprise (23/12/2026) : le coach a retiré des séries à cette séance (`reprise_series`).
                      reprise: liste(s.gestes).some(function (g) { return g && g.geste === 'reprise_series'; }) };
       w.seances.push(seance);
-      seancesParId[s.id] = seance;
     });
     // `volumeParMuscle` lit le catalogue en LISTE de fiches portant leur `slug` : dressée une fois.
     var fiches = Object.keys(cat).map(function (k2) { return Object.assign({ slug: k2 }, cat[k2]); });
@@ -219,7 +218,7 @@
       S.volumeParMuscle(w.series, fiches).forEach(function (v) { w.volume[v.muscle] = v.series; });
       return w;
     });
-    return { e: e, cat: cat, semaines: nz, seancesParId: seancesParId, M: M };
+    return { e: e, cat: cat, semaines: nz, M: M };
   }
 
   // La fenêtre qui commence à la k-ième semaine non nulle (0 = la plus récente) : jusqu'à 12 semaines, valide à partir de
@@ -324,16 +323,35 @@
   function enSilence(e, reglage, cle) {
     var rep = reponseDe(e, cle);
     if (!rep || rep.r !== 'non') return false;
+    if (estArretee(rep, e)) return true;
     var s = semainesEntre(rep.le, e.jour);
     return s !== null && s < silenceDe(reglage, rep);
   }
+  // 26/12/2026 — UNE CARTE REFUSÉE 4 FOIS SANS UN « OUI » S'ARRÊTE (`Moteur.habitudeDesGestes`), jusqu'à « Effacer » au Profil. `e` : `{ profilDesRefus, programmeRefaitLe }`.
+  // `profilDesRefus` (le but et le matériel du moment, `contexteDesRefus`) est écrit avec chaque refus : le but, le matériel ou le programme changé, les refus d'avant ne valent plus.
+  function contexteDesRefus(objectif, materiel) { return [objectif || '', materiel || ''].join('|'); }
+  function refusEncoreValable(rep, e) {
+    return !(rep.pour !== undefined && rep.pour !== e.profilDesRefus) && !(e.programmeRefaitLe && e.programmeRefaitLe > rep.le);
+  }
+  function estArretee(rep, e) {
+    if (!rep || rep.r !== 'non' || rep.pour === undefined || !refusEncoreValable(rep, e)) return false;
+    var marques = [];
+    for (var i = 0; i < rep.refus; i++) marques.push('-');
+    return Moteur().habitudeDesGestes(marques) === 'jamais';
+  }
+  function cartesArretees(e) {
+    return Object.keys(e.cartes || {}).filter(function (cle) { return estArretee(reponseDe(e, cle), e); }).sort();
+  }
   // La valeur à écrire dans `profiles.cartes_semaine[cle]` pour une réponse. « Pas maintenant » de suite : `refus` monte ;
-  // un « oui » le remet à zéro. Pur : rend la nouvelle réponse, l'appelant écrit (par la file, comme `marche_reponses`).
-  function reponse(cartes, cle, r, jour) {
+  // un « oui » le remet à zéro. Pur : rend la nouvelle réponse, l'appelant écrit (par la file, comme `marche_reponses`). `e` : voir `estArretee` (sans lui, le refus ne
+  // peut pas arrêter la carte).
+  function reponse(cartes, cle, r, jour, e) {
     var avant = cartes && typeof cartes === 'object' ? cartes[cle] : null;
-    var refus = 0;
-    if (r === 'non') refus = avant && avant.r === 'non' ? Math.max(1, Number(avant.refus) || 1) + 1 : 1;
-    return { r: r === 'oui' ? 'oui' : 'non', le: jour, refus: refus };
+    if (r !== 'non') return { r: 'oui', le: jour, refus: 0 };
+    var suite = avant && avant.r === 'non' && refusEncoreValable(avant, e || { profilDesRefus: avant.pour });
+    var rep = { r: 'non', le: jour, refus: suite ? Math.max(1, Number(avant.refus) || 1) + 1 : 1 };
+    if (e) rep.pour = e.profilDesRefus;
+    return rep;
   }
   // ── Le programme : ce que les routines prévoient ──────────────────────────────────────────────────────────────
   function seriesDeTravailDe(exo) {
@@ -676,15 +694,30 @@
     if (Array.isArray(x && x.series)) return seriesDeTravailDe(x);
     return racine.THModele.seriesDeLaLigne(x);
   }
-  function correctionCorrige(prep, r) {
-    if (!r) return false;
-    if (prep.refait === undefined) {
-      var e = prep.e, brut = null;
-      try { brut = typeof e.refait === 'function' ? e.refait() : e.refait; } catch (err) { brut = null; }
-      prep.refait = Array.isArray(brut) && brut.length ? brut : null;
+  // Un programme calculé à la demande (`refait` : celui de « Je corrige » ; `neuf` : celui que le coach bâtirait de zéro), une fois par analyse ; `null` sans réponse.
+  function programmeALaDemande(prep, cle) {
+    var lus = prep.programmes || (prep.programmes = {});
+    if (lus[cle] === undefined) {
+      var brut = null;
+      try { brut = typeof prep.e[cle] === 'function' ? prep.e[cle]() : prep.e[cle]; } catch (err) { brut = null; }
+      lus[cle] = Array.isArray(brut) && brut.length ? brut : null;
     }
-    if (!prep.refait) return false;
-    return !rapportSousLaMarche(prep.refait, prep.cat, r);
+    return lus[cle];
+  }
+  function correctionCorrige(prep, r) {
+    var refait = r ? programmeALaDemande(prep, 'refait') : null;
+    return !!refait && !rapportSousLaMarche(refait, prep.cat, r);
+  }
+  function sertLeMuscle(prep, programme, muscle) {
+    return liste(programme).some(function (rt) { return liste(rt && rt.exercices).some(function (x) {
+      return liste((prep.cat[x.exercise_slug] || {}).muscles_primaires).indexOf(muscle) >= 0 && seriesDeLaLigne(x) > 0;
+    }); });
+  }
+  // Un muscle à zéro que le coach laisserait encore à zéro aujourd'hui (but, temps, matériel, renfort) : son choix, pas un manque de la personne. Sans programme neuf à lire, on ne sait
+  // pas : la carte parle. Un exercice qu'elle a retiré elle-même n'est pas concerné, le programme neuf le contient.
+  function zeroVouluParLeCoach(prep, c) {
+    var neuf = c.kind === 'zero' && c.coach ? programmeALaDemande(prep, 'neuf') : null;
+    return !!neuf && !sertLeMuscle(prep, neuf, c.muscle);
   }
 
   // UNE lecture du rapport sur des routines (la carte « Je corrige » ET le validateur de construction, `construction.js`) :
@@ -757,7 +790,7 @@
     if (e.programmeDuCoach && (pa + pb) > 0 && pb > 0) {
       var nsem = ec.fenetre.semaines.length;
       var prevuTotalA = pa * nsem, prevuTotalB = pb * nsem;
-      c.coach = { prevuRatio: pa / pb, malConstruit: pa / pb < r.seuil };
+      c.coach = { malConstruit: pa / pb < r.seuil };
       c.fait = pa > 0
         ? 'Ton programme prévoit 1 série de ' + r.nomA + ' pour ' + nb(pb / pa) + ' de ' + r.nomB + '.'
         : 'Ton programme ne prévoit aucune série de ' + r.nomA + '.';
@@ -773,13 +806,16 @@
   function constatDeZero(prep, muscle) {
     var ec = ecartDeZero(prep, muscle, 0);
     if (!ec) return null;
-    var nom = libelleDuMuscle(muscle);
+    var nom = libelleDuMuscle(muscle), prevu = prevuPourMuscle(prep, muscle);
+    // Le programme du coach n'en prévoit pas : c'est le coach qui l'a laissé à zéro, la phrase le dit et ne reproche rien à la personne (comme `constatDeRapport`).
+    var duCoach = !!prep.e.programmeDuCoach && !(prevu > 0);
     return { cle: 'zero:' + muscle, famille: 'equilibre', kind: 'zero', titre: 'Un muscle sans série', ecart: ec.ecart, muscle: muscle,
              nomA: nom, fenetre: ec.fenetre,
-             fait: '0 série ' + de(nom) + ' sur tes ' + SEMAINES_ZERO + ' dernières semaines d’entraînement (' +
+             coach: duCoach ? { malConstruit: true } : undefined,
+             fait: duCoach ? 'Ton programme ne prévoit aucune série pour ' + Semaine().muscleAvecArticle(muscle) + '.' : '0 série pour ' + Semaine().muscleAvecArticle(muscle) + ' sur tes ' + SEMAINES_ZERO + ' dernières semaines d’entraînement (' +
                quandDesSemaines(prep.semaines.slice(0, SEMAINES_ZERO), prep.e.jour) + ').',
              repere: 'Repère de l’app, non démontré : garder des séries chaque semaine sur chaque muscle principal.',
-             prevu: { a: prevuPourMuscle(prep, muscle), b: 0 } };
+             prevu: { a: prevu, b: 0 } };
   }
 
   function constatDesPriorites(prep) {
@@ -864,10 +900,11 @@
       return c;
     }
     causes = causesDe(prep, cote, c, ctx);
-    // Le programme du coach, sous le seuil de lui-même : « Je l'ai mal construit ».
+    // Le programme du coach, sous le seuil de lui-même ou sans série pour un muscle : corriger, seulement si le programme refait corrige.
+    var rapport = RAPPORTS.filter(function (x) { return x.cle === c.cle; })[0];
     if (e.programmeDuCoach && c.coach && c.coach.malConstruit &&
-        correctionCorrige(prep, RAPPORTS.filter(function (x) { return x.cle === c.cle; })[0])) {
-      props.push({ type: 'corriger', cle: 'corriger', libelle: 'Je l’ai mal construit : je corrige ton programme ?', question: true, refait: true });
+        (c.kind === 'zero' ? sertLeMuscle(prep, programmeALaDemande(prep, 'refait'), c.muscle) : correctionCorrige(prep, rapport))) {
+      props.push({ type: 'corriger', cle: 'corriger', libelle: 'Je corrige ton programme ?', question: true, refait: true });
     }
     causes.forEach(function (x) {
       [x.proposition].concat(x.autres || []).forEach(function (p) {
@@ -969,7 +1006,7 @@
     // Le sens « moins » ne parle qu'après 3 semaines finies de suite sous le programme (le sens « plus » ne change pas).
     if (sens === 'moins' && !troisSemainesSousLeProgramme(prep, prevu, apres)) sens = null;
     var c = { cle: 'jours', famille: 'jours', kind: 'jours', titre: 'Ta semaine prévue et ta semaine réelle', ecart: !!sens,
-              prevu: prevu, reel: moy, mediane: med, sens: sens, fenetre: { semaines: ws }, jourslongs: prevu > JOURS_COURTS_MAX };
+              prevu: prevu, reel: moy, mediane: med, sens: sens, fenetre: { semaines: ws } };
     if (!sens) return c;
     c.habitude = { tenu: tenu, sur: SEMAINES_HABITUDE };
     if (prevu > JOURS_COURTS_MAX) c.habitudeOk = true;
@@ -978,10 +1015,11 @@
     var visee = Generateur().bornerJours(viseeBrute);
     c.vers = visee;
     if (visee === prevu) { c.ecart = false; return c; }
-    // Le chiffre affiché est celui qui décide : la médiane (sans le mot). Le programme est le sujet ; jamais « tu » sujet d'un écart.
+    // Le chiffre dit est celui du bouton (26/12/2026) : la médiane peut valoir 1,5, et « la plupart en ont eu 2 » n'être vrai que de deux semaines sur huit.
+    // Le programme est le sujet ; jamais « tu » sujet d'un écart, ni le compte des semaines manquées.
     c.fait = 'Ton programme a ' + prevu + ' ' + Modele().pluriel(prevu, 'jour') + '. ' + (parLaSeance
       ? '« ' + parLaSeance.r.nom + ' » ' + (parLaSeance.n < ws.length ? 'est dans ' + (ws.length - parLaSeance.n) : 'n’est dans aucune') + ' de tes ' + ws.length + ' dernières semaines d’entraînement.'
-      : 'La plupart de tes ' + ws.length + ' dernières semaines d’entraînement en ont eu ' + nb(med) + '.');
+      : 'Sur tes ' + ws.length + ' dernières semaines d’entraînement, c’était plutôt ' + visee + '.');
     var causes = [];
     if (sens === 'moins') {
       causes.push({ texte: 'Un programme en ' + visee + ' ' + Modele().pluriel(visee, 'jour') +
@@ -993,8 +1031,10 @@
     c.propositions = [{ type: 'refaire_jours', cle: 'refaire_jours|' + visee, libelle: 'Refaire mon programme sur ' + visee + ' ' + Modele().pluriel(visee, 'jour'),
                         jours: visee, refait: true }];
     c.libelleRefus = 'Garder ' + prevu + ' ' + Modele().pluriel(prevu, 'jour');
+    // La réponse que ce refus écrirait dit la suite : un silence plus long, ou plus de question du tout.
+    var refusSuivant = reponse(e.cartes, 'jours', 'non', e.jour, e);
     c.repere = 'Je ne compte que les semaines où tu t’es entraîné. Si tu gardes ' + prevu + ' ' + Modele().pluriel(prevu, 'jour') +
-      ', je ne repose pas la question avant ' + silenceDe(reglageDe(e), reponseDe(e, 'jours')) + ' semaines.';
+      (estArretee(refusSuivant, e) ? ', je ne te le demande plus.' : ', je ne repose pas la question avant ' + silenceDe(reglageDe(e), refusSuivant) + ' semaines.');
     c.garni = true;
     return c;
   }
@@ -1591,11 +1631,11 @@
     var rep = reportDuRetrait(cat, r, item.slug);
     c.muscle = liste(cat[item.slug] && cat[item.slug].muscles_primaires)[0] || null;
     if (rep) {
-      var nV = nom(rep.vers), m = libelleDuMuscle(rep.muscle);
+      var nV = nom(rep.vers);
       var quoi = rep.ajout === rep.n ? 'ses ' + rep.n + ' ' + Modele().pluriel(rep.n, 'série')
         : rep.ajout + ' de ses ' + rep.n + ' séries';
       c.report = rep;
-      c.phrases = [c.fait, 'Je peux l’enlever et mettre ' + quoi + ' ' + de(m) + ' sur ' + nV + ', que tu fais déjà : ' +
+      c.phrases = [c.fait, 'Je peux l’enlever et mettre ' + quoi + ' pour ' + Semaine().muscleAvecArticle(rep.muscle) + ' sur ' + nV + ', que tu fais déjà : ' +
         rep.apres + ' séries au lieu de ' + rep.avant + '.'];
       c.propositions = [Object.assign({ type: 'geste_retirer', libelle: 'D’accord', report: rep,
                           fait: 'C’est fait : ' + nR + ' sans ' + nX + ', ' + nV + ' à ' + rep.apres + ' séries.' }, commun), garder];
@@ -1630,6 +1670,27 @@
     return gestesRecurrents(seancesDePrep(prep), e.routines, prep.cat).filter(function (it) {
       return liste(it.routines).length && it.routines.every(function (id) { return routinesIds[id]; }) && !estGarde(e.cartes, it);
     }).map(function (it) { return carteDuGeste(prep, it); }).filter(Boolean);
+  }
+
+  // 26/12/2026 (delta « chauffes et habitudes ») — LES CHAUFFES ÉCRITES DANS LA ROUTINE QUE LA PERSONNE ENLÈVE : aujourd'hui, et dans 3 des 4 dernières séances de
+  // cette routine (aujourd'hui compris ; la fenêtre et le seuil des autres gestes de la routine). Rend les slugs ; `Seance.ecartsRoutine` les met dans la question de fin
+  // de séance, seule à changer une routine. Une séance compte si l'exercice y a été fait et si ce jour dit quelque chose d'une habitude. PURE : `c` = `{ seances, seriesDe }`.
+  function chauffesEnleveesDeLaRoutine(seance, c) {
+    var s0 = seance || {}, vus = {};
+    var marque = function (s, slug) { return racine.THSeance.marqueDesChauffes(s.gestes, slug); };
+    var enlevee = function (s, slug) { var q = marque(s, slug); return !!q && q.routine && !q.neutre; };
+    if (!s0.routine_id) return [];
+    return liste(s0.gestes).map(function (g) { return g && g.geste === 'chauffe_retiree' ? g.slug : null; }).filter(function (slug) {
+      if (!slug || vus[slug] || !enlevee(s0, slug)) return false;
+      vus[slug] = true;
+      var avant = liste(c && c.seances).filter(function (s) {
+        if (!s || s.id === s0.id || s.routine_id !== s0.routine_id || s.statut === 'en_cours' || s.decharge === true || !(Date.parse(s.debut) < Date.parse(s0.debut))) return false;
+        if (racine.THSeance.jourHorsHabitude(s.gestes)) return false;
+        var q = marque(s, slug);
+        return !(q && q.neutre) && exerciceFaitDansLaSeance(c.seriesDe(s.id), slug);
+      }).sort(function (a, b) { return Date.parse(b.debut) - Date.parse(a.debut); }).slice(0, GESTES_FENETRE - 1);
+      return avant.length === GESTES_FENETRE - 1 && 1 + avant.filter(function (s) { return enlevee(s, slug); }).length >= GESTES_SEUIL;
+    });
   }
 
   // L'ABSORPTION : une carte de retrait SANS report dont l'exercice est du côté qui MANQUE d'une carte d'équilibre qui parle ne
@@ -1853,7 +1914,8 @@
     var f = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + 7 * silenceDe(r, rep)));
     return f.getUTCFullYear() + '-' + deux(f.getUTCMonth() + 1) + '-' + deux(f.getUTCDate());
   }
-  function phraseDuSilence(reglage, rep) {
+  function phraseDuSilence(reglage, rep, e) {
+    if (e && estArretee(rep, e)) return 'Noté. Je ne te le propose plus. C’est écrit dans Profil, Mon coach.';
     var f = finDuSilence(reglage, rep);
     if (!f) return 'Noté.';
     var an = dateDe(String(rep.le).slice(0, 10)).getFullYear();
@@ -1944,6 +2006,7 @@
       if (c.famille === 'equilibre') c.habitude = habitudeDe(prep, evaluateurs[c.cle], apres);
       c.silence = enSilence(e, reglage, c.cle);
       c.parle = !carnet && (c.habitudeOk === true || c.habitude.tenu >= REGLAGES[reglage].habitude) && !c.silence;
+      if (c.parle && zeroVouluParLeCoach(prep, c)) c.parle = false;
       sortie.constats.push(c);
       if (c.parle) parlent.push(c);
     });
@@ -1999,9 +2062,10 @@
     carteDeLAccueil: carteDeLAccueil,
     verifierCarteDeLAccueil: verifierCarteDeLAccueil,
     finDuSilence: finDuSilence,
-    phraseDuSilence: phraseDuSilence,
+    phraseDuSilence: phraseDuSilence, enSilence: enSilence,
     reponseAuGesteDe: reponseAuGesteDe,
-    gestesRetenus: gestesRetenus,
+    gestesRetenus: gestesRetenus, cartesArretees: cartesArretees, contexteDesRefus: contexteDesRefus,
+    chauffesEnleveesDeLaRoutine: chauffesEnleveesDeLaRoutine,
     verifierGestes: verifierGestes,
     verifierLexique: verifierLexique,
     verifierRetrait: verifierRetrait,

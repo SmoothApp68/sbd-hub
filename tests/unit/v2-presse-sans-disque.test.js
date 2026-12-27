@@ -19,7 +19,7 @@ let k = 0; const id = () => 's' + (++k);
 function jouer(slug, faites, n, passe, opt) {
   const rang = passe.length, debut = jour(rang);
   const o = Object.assign({ slug, mesure: 'charge_reps', equipement: 'machine', reglage: 'normal', intention: 'progresser', edition: false, objectif: 'muscle', debutant: true,
-    anciennete: 'moins_1_an', seancesSousConsigne: [] }, opt || {});
+    anciennete: 'moins_1_an', seancesSousConsigne: passe.map((g) => g.seance.id) }, opt || {});
   let se = S.ajouterExercice(S.creer({ id: 'S' + rang, userId: 'u', idSerie: id }), slug, id, { series: n, reps_visees: 10 });
   faites.forEach(([c, r, e], i) => {
     se = S.modifierSerie(se, 0, i, { charge_kg: c, reps: r });
@@ -52,8 +52,9 @@ describe('la première séance', () => {
     expect(sain(r.x.calage.libelles.titre)).toBe('Essai 1 : Sans disque × 10');
     expect(r.erreurs).toEqual([]);
   });
-  test('la presse assise (à pile) et un pratiquant qui n’est pas débutant : rien ne change', () => {
-    expect(jouer(ASSISE, [], 3, []).gris[0]).toBeGreaterThan(0);
+  test('la presse assise (à pile) demande une charge facile (27/12/2026) ; un pratiquant qui n’est pas débutant : jamais « Sans disque »', () => {
+    expect(jouer(ASSISE, [], 3, []).x.calage.demandeFacile).toBe(true);
+    expect(jouer(PRESSE, [], 3, []).x.calage.demandeFacile).toBe(false);
     expect(jouer(PRESSE, [], 3, [], { debutant: false, anciennete: '1_3_ans' }).gris[0]).not.toBe(0);
   });
   test('trop facile : les disques arrivent ; trop dur à vide : elle reste à vide, rien n’est inventé de plus léger', () => {

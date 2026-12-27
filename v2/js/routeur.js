@@ -102,6 +102,8 @@
   var REGLAGES = 'reglages';
   // 26/12/2026 — « Mon coach » et « Mon programme », deux pages du Profil : « /profil/coach », « /profil/programme ».
   var MON_COACH = 'coach', MON_PROGRAMME = 'programme';
+  // « Ce que le coach a retenu », ouverte de Mon coach : « /profil/retenu ».
+  var RETENU = 'retenu';
   // L'éditeur de routine est une VUE, avec son URL, sur le modèle de
   // `/seance/<uuid>` : un rechargement direct la rouvre, et le retour d'Android
   // remonte à la bibliothèque sans qu'on ait à l'écrire. `nouvelle` est le
@@ -138,7 +140,7 @@
   // l'onglet allumé reste Profil.
   var SOUS_PROFIL = {};
   SOUS_PROFIL[EXERCICES] = true; SOUS_PROFIL[IMPORT] = true; SOUS_PROFIL[REGLAGES] = true;
-  SOUS_PROFIL[MON_COACH] = true; SOUS_PROFIL[MON_PROGRAMME] = true;
+  SOUS_PROFIL[MON_COACH] = true; SOUS_PROFIL[MON_PROGRAMME] = true; SOUS_PROFIL[RETENU] = true;
 
   // Et celles qui vivent SOUS Jeu (64B), sur le même patron : « /jeu/<clé> »,
   // l'onglet Jeu reste allumé, le retour d'Android remonte à « /jeu ».
@@ -424,7 +426,7 @@
     LANCEMENTS: LANCEMENTS, lancementDemande: lancementDemande, sansLancement: sansLancement,
     RACINE: RACINE, SEMAINE: SEMAINE, SEANCE: SEANCE, CONNEXION: CONNEXION,
     SAISIE: SAISIE, EN_COURS: EN_COURS, PROGRESSION: PROGRESSION, PROFIL: PROFIL,
-    INSCRIPTION: INSCRIPTION, EXERCICES: EXERCICES, IMPORT: IMPORT, REGLAGES: REGLAGES, MON_COACH: MON_COACH, MON_PROGRAMME: MON_PROGRAMME,
+    INSCRIPTION: INSCRIPTION, EXERCICES: EXERCICES, IMPORT: IMPORT, REGLAGES: REGLAGES, MON_COACH: MON_COACH, MON_PROGRAMME: MON_PROGRAMME, RETENU: RETENU,
     ROUTINE: ROUTINE,
     RELECTURE: RELECTURE, PRIORITE: PRIORITE, AUTRE_SPORT: AUTRE_SPORT,
     EXERCICE: EXERCICE,

@@ -1697,10 +1697,10 @@
     { cle: 'epaules', libelle: 'Épaules' },
     { cle: 'haut_du_dos', libelle: 'Haut du dos' }
   ];
-  // « deux zones au plus » = `Moteur.MOBILITE_ZONES_MAX` ; « trois Non merci » = `Moteur.MOBILITE_REFUS_SILENCE` : lus, jamais recopiés.
+  // « deux zones au plus » = `Moteur.MOBILITE_ZONES_MAX`, lu, jamais recopié.
   function phraseRaides() {
     var M = racine.THModele, Mo = racine.THMoteur;
-    return 'Celles où tu manques d\u2019amplitude. Je t\u2019ajoute un bloc court en fin de séance pour elles, ' + M.enLettres(Mo.MOBILITE_ZONES_MAX, 'f') + ' zones au plus par séance. Après ' + M.enLettres(Mo.MOBILITE_REFUS_SILENCE) + ' « Non merci » de suite, je ne le propose plus\u00a0: tu le retrouves ici.';
+    return 'Celles où tu manques d\u2019amplitude. Je t\u2019ajoute un bloc court en fin de séance pour elles, ' + M.enLettres(Mo.MOBILITE_ZONES_MAX, 'f') + ' zones au plus par séance.';
   }
   function zonesRaidesValides(liste) {
     if (!Array.isArray(liste)) return null;
@@ -2067,14 +2067,17 @@
     });
   }
   // 23/12/2026 — CHANGER DE BUT NE PASSE PLUS EN SILENCE (décision d'Aurélien du 23/12 sur maquette ; « une décision ne s'efface jamais en silence »).
-  // `de`, `vers` : les clés du but (`null` = sans réponse). `o` : { duCoach (le programme en cours vient du coach), blocOuvert (un bloc est en cours), sansCoach (« Juste un carnet ») }.
+  // `de`, `vers` : les clés du but (`null` = sans réponse). `o` : { duCoach (le programme en cours vient du coach), blocOuvert (un bloc est en cours), enPhase (c'est une phase), sansCoach (« Juste un carnet ») }.
   // Rend `null` quand rien de ce que la personne voit ne change (même fiche, ou aucune ligne) : l'app écrit alors comme avant. Sinon la feuille :
   // `{ titre, lignes, options: [{ cle: 'refaire' | 'garder', libelle, sous }] }`. Chaque ligne se LIT sur l'écart des deux fiches de spécialité
   // (`Modele.specialiteDe`) : aucun nom de but n'est comparé ici, une fiche qui change change la feuille. Aucune reco : aucune source lue ne dit
   // s'il faut refaire un programme à un changement de but (`reco.js` : pas de source, pas de reco) ; l'ordre des deux choix suit le FAIT
   // (un programme du coach a été construit pour l'ancien but : « Refaire » d'abord ; des séances à soi : « Garder » d'abord).
   var CHANGER_DE_BUT = {
-    bloc: 'Ton bloc en cours va à son terme. Le suivant suit ton nouveau but.',
+    // Ce que devient le bloc en cours dépend du choix : chaque bouton le dit pour lui.
+    // Le même mot que sur ses écrans : un programme de force a des phases.
+    blocGarde: function (phase) { return phase ? 'Ta phase en cours se termine comme prévu. La suivante suit ton nouveau but.' : 'Ton bloc en cours se termine comme prévu. Le suivant suit ton nouveau but.'; },
+    blocArrete: function (phase) { return (phase ? 'Ta phase' : 'Ton bloc') + ' en cours s’arrête.'; },
     charge: 'Sur tes barres principales, je monte la charge et je garde les reps.',
     reps: 'Je fais monter tes reps avant ta charge.',
     construit: 'Ton programme a été construit pour ton ancien but.',
@@ -2088,17 +2091,18 @@
     if (a === b) return null;
     var lignes = [], T = CHANGER_DE_BUT;
     var blocs = a.blocs.premier !== b.blocs.premier || a.blocs.suivant !== b.blocs.suivant || a.blocs.menu !== b.blocs.menu;
-    if (!x.sansCoach && x.blocOuvert && blocs) lignes.push(T.bloc);
+    var bloc = !x.sansCoach && !!x.blocOuvert && blocs;
     if (!x.sansCoach && a.chargeAvantLesReps.barre !== b.chargeAvantLesReps.barre) lignes.push(b.chargeAvantLesReps.barre ? T.charge : T.reps);
     var bati = a.programme.gabarit !== b.programme.gabarit || a.programme.seriesPrincipal !== b.programme.seriesPrincipal ||
       a.programme.reps.join() !== b.programme.reps.join();
     if (x.duCoach && bati) lignes.push(T.construit);
-    if (!lignes.length) return null;
+    if (!lignes.length && !bloc) return null;
     var nomDe = libelleDe(OBJECTIFS, de), nomVers = libelleDe(OBJECTIFS, vers);
     if (!nomVers) return null;
-    var garder = x.sansCoach ? T.garderCarnet : T.garder;
+    var et = function (option, suite) { return bloc ? Object.assign({}, option, { sous: option.sous + ' ' + suite }) : option; };
+    var garder = et(x.sansCoach ? T.garderCarnet : T.garder, T.blocGarde(x.enPhase === true)), refaire = et(T.refaire, T.blocArrete(x.enPhase === true));
     return { titre: nomDe ? 'Tu passes de ' + nomDe + ' à ' + nomVers + '.' : 'Ton but devient ' + nomVers + '.',
-             lignes: lignes, options: x.sansRefaire ? [garder] : x.duCoach ? [T.refaire, garder] : [garder, T.refaire] };
+             lignes: lignes, options: x.sansRefaire ? [garder] : x.duCoach ? [refaire, garder] : [garder, refaire] };
   }
   // 225 — ce que le coach fait d'un objectif en entretien (une phrase sous le titre de la feuille ; la voix : un fait, au tu).
   // Le nombre de la phrase se LIT (`ENTRETIEN_MAX`), jamais écrit : changer la borne change la phrase.
@@ -2163,24 +2167,17 @@
 
   // ══ LE PROGRAMME CONSTRUIT, AU PROFIL (60-4, ECRAN-PROFIL §4 bis, G10) ════════
   //
-  // Trois lignes dans la section du matériel : « Exercices écartés » (la
-  // liste, « Reprendre » sur chacun ; vide : la ligne ne s'affiche pas) et « Refaire mon programme » (les deux
+  // Dans la section du matériel : « Zones raides » et « Refaire mon programme » (les deux
   // questions de l'écran 8b, puis l'aperçu ; un NOUVEAU dossier, l'ancien reste). Chaque phrase dit ce qui est
   // branché : le programme construit lit les écartés, rien d'autre.
-  var PHRASE_ECARTES = 'Un exercice écarté n\u2019est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.';
   var PHRASE_REFAIRE = 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.';
 
-  // `ouvrir(quoi)` : 'zones', 'ecartes' ou 'refaire'. Les lignes sont rendues par `rendreProfil` comme les autres.
+  // `ouvrir(quoi)` : 'raides' ou 'refaire'. Les lignes sont rendues par `rendreProfil` comme les autres.
   function lignesProgramme(profil, ouvrir) {
     var lignes = [];
-    var ecartes = ecartesDe(profil);
-    if (ecartes.length) {
-      lignes.push({ libelle: 'Exercices écartés', sous: PHRASE_ECARTES, valeur: String(ecartes.length),
-                    surChoix: function () { ouvrir('ecartes'); } });
-    }
     lignes.push({ libelle: 'Refaire mon programme', sous: PHRASE_REFAIRE, sansValeur: true,
                   surChoix: function () { ouvrir('refaire'); } });
-    // 194-1 — le bloc de mobilité se retrouve ici (zones raides ; après trois « Non merci », valider les zones le remet).
+    // 194-1 — les zones du bloc de mobilité ; les valider le remet s'il s'était arrêté.
     lignes.push({ libelle: 'Zones raides', sous: phraseRaides(), valeur: libelleDesZonesRaides(profil), surChoix: function () { ouvrir('raides'); } });
     return lignes;
   }
@@ -2524,6 +2521,11 @@
   function demandeDesBarresParalleles(fiche) {
     var f = fiche || {};
     return f.echelle === 'dips_torse' && f.equipement !== 'machine' && f.equipement !== 'poulie';
+  }
+  // 26/12/2026 — hors d'une salle, rien ne dit que la personne a des barres parallèles (le catalogue note les dips « aucun » matériel). Des dips dits ou déjà faits le disent.
+  // `depart` : `departCalisthenieValide` ; `fiches` : celles des exercices déjà faits.
+  function sansBarresParalleles(materiel, depart, fiches) {
+    return !enSalle(materiel) && !(depart && depart.dips > 0) && !(fiches || []).some(demandeDesBarresParalleles);
   }
   // La barre de traction que la personne a dite absente : ce qui la demande sort du matériel (rangé, jamais caché, hors le
   // générateur qui ne le propose pas). `true` ou inconnue : rien ne sort.
@@ -2905,15 +2907,6 @@
     return nom;
   }
 
-  // L'élastique au cran au-dessus (`sens` = +1, plus dur) ou en dessous (−1) ; `null` au bout de la liste.
-  function cranElastique(fiche, salle, nom, sens) {
-    var cv = chargesVirtuelles(fiche, listeDe(fiche, salle));
-    if (!Object.prototype.hasOwnProperty.call(cv, nom)) return null;
-    var cible = cv[nom] + sens;
-    var noms = Object.keys(cv);
-    for (var i = 0; i < noms.length; i++) if (cv[noms[i]] === cible) return noms[i];
-    return null;
-  }
   // Ce qui part en base pour une série notée par nom : `elastique` = le nom ; `charge_kg` = −kg déclaré d'une aide
   // (un grand élastique), sinon `NULL` — toujours `NULL` en résistance.
   function ecrireSerie(fiche, salle, nom, reps) {
@@ -3128,12 +3121,15 @@
   // F22 (24/12/2026) — `{ champ: phrase }`, vide quand elle peut partir. Le bouton reste actif et l'écran dit, sous chaque champ, ce qui
   // manque : éteint sans un mot, il laissait un nouvel inscrit devant un mur. Un pseudo dont on ne sait pas s'il est pris ne bloque
   // PAS : on ne retient personne sur une question sans réponse.
+  // UNE lecture d'une adresse complète : l'inscription et la liste d'attente.
+  function emailComplet(email) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || '').trim()); }
+
   function manquesInscription(etat) {
     var e = etat || {}, manques = {};
     var v = verdictPseudo(e.pseudo, e.pseudoPris, e);
     var email = String(e.email || '').trim();
     if (v.code !== 'libre' && v.code !== 'inconnu') manques.pseudo = v.message || 'Choisis un pseudo.';
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) manques.email = email ? 'Cette adresse n’est pas complète.' : 'Écris ton e-mail.';
+    if (!emailComplet(email)) manques.email = email ? 'Cette adresse n’est pas complète.' : 'Écris ton e-mail.';
     if (!mdpValide(e.mdp)) manques.mdp = AIDE_MDP;
     if (e.age18 !== true) manques.age18 = 'Coche la case : TrainBase est réservé aux 18 ans et plus.';   // 212 : obligatoire à l'inscription seulement
     return manques;
@@ -3242,7 +3238,7 @@
     aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
-    PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
+    PHRASE_REFAIRE: PHRASE_REFAIRE,
     questionnaireAFaire: questionnaireAFaire,
     accesALIA: accesALIA, champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe, bilanCorpsValide: bilanCorpsValide, bilanCorpsDe: bilanCorpsDe,
     WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,
@@ -3257,7 +3253,7 @@
     alternatives: alternatives,
     verdictPseudo: verdictPseudo,
     mdpValide: mdpValide,
-    manquesInscription: manquesInscription,
+    manquesInscription: manquesInscription, emailComplet: emailComplet,
     // 108 — ma salle (MOTEUR §10 bis).
     SALLE_BARRE_MIN: SALLE_BARRE_MIN, SALLE_BARRE_MAX: SALLE_BARRE_MAX, SALLE_BARRES_MAX: SALLE_BARRES_MAX,
     SALLE_HALTERES_MIN: SALLE_HALTERES_MIN, SALLE_HALTERES_MAX: SALLE_HALTERES_MAX,
@@ -3267,7 +3263,7 @@
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
     lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
-    demandeDesBarresParalleles: demandeDesBarresParalleles, enSalle: enSalle,
+    demandeDesBarresParalleles: demandeDesBarresParalleles, sansBarresParalleles: sansBarresParalleles, enSalle: enSalle,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.
     ELASTIQUES_MAX: ELASTIQUES_MAX, peutAjouterElastique: peutAjouterElastique, ajouterElastique: ajouterElastique,
     retirerElastique: retirerElastique, deplacerElastique: deplacerElastique, poserParNom: poserParNom, PHRASE_GRANDS_ELASTIQUES: PHRASE_GRANDS_ELASTIQUES, PHRASE_MINI_BANDES: PHRASE_MINI_BANDES, PHRASE_PAR_NOM: PHRASE_PAR_NOM,
@@ -3284,7 +3280,7 @@
     // 132 (MOTEUR §10 ter) — les élastiques par leur nom (la référence `elastiques132.py`).
     listeDe: listeDe, parNom: parNom, chargesVirtuelles: chargesVirtuelles, rattacherElastique: rattacherElastique,
     elastiqueDeSerie: elastiqueDeSerie, chargePourLeMoteur: chargePourLeMoteur, salleElastique: salleElastique,
-    cranElastique: cranElastique, ecrireSerie: ecrireSerie, meilleurElastique: meilleurElastique,
+    ecrireSerie: ecrireSerie, meilleurElastique: meilleurElastique,
     seriesPourLeMoteur: seriesPourLeMoteur, seancesPourLeMoteur: seancesPourLeMoteur, elastiqueRetireDe: elastiqueRetireDe
   };
 

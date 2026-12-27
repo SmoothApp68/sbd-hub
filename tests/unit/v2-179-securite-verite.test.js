@@ -47,9 +47,10 @@ describe('179 (B-B8) — un seul prédicat « le coach se tait »', () => {
 
 describe('179 (B-B1) — « muet » est une donnée du plan, pas une recherche dans le texte', () => {
   test('la source de l\'écran ne cherche plus « ne compte » dans une phrase', () => {
-    const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/rendu.js'), 'utf8');
-    expect(src).toMatch(/l\.muet === true/);
-    expect(src).not.toMatch(/ne compte\|/);
+    const lire = (f) => require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/', f), 'utf8');
+    // 26/12/2026 — les séries de « ta dernière séance » s'écrivent dans `pourquoi.js` ; l'écran les pose.
+    expect(lire('pourquoi.js')).toMatch(/l\.muet !== true/);
+    ['pourquoi.js', 'rendu.js'].forEach((f) => expect(lire(f)).not.toMatch(/ne compte\|/));
   });
   test('le moteur dit « série d\'approche » et jamais « rampe » dans une phrase', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/moteur.js'), 'utf8');

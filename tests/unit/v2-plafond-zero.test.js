@@ -42,12 +42,12 @@ describe('T-A13 — UNE descente D (descenteApresUnZero)', () => {
     expect(cal({ series: [tr(97.5, 8, 'reste_3_plus')], borne: 100 }).suivante).toMatchObject({ charge: 95, bornee: true, borne: 100 });
     expect(cal({ series: [tr(100, 8, 'reste_3_plus')], borne: 102.5 }).suivante).toMatchObject({ charge: 97.5, bornee: true });
   });
-  test('en dessous de 30 × pas, D = le cran juste sous : les cas de la PR 3 ne bougent pas', () => {
-    [[27.5, 25], [25, 22.5], [22.5, 20]].forEach(([b, c]) => {
+  test('rien n’a encore tenu : la recherche descend plus bas que D (27/12/2026)', () => {
+    [[27.5, 22.5], [25, 20], [22.5, 20]].forEach(([b, c]) => {
       expect(cal({ series: [ch(20), ch(25)], borne: b }).suivante).toMatchObject({ charge: c, bornee: true });
     });
     expect(cal({ series: [ch(20), ch(25)], borne: 20 }).suivante).toBeNull();
-    expect(sp(M.libellesCalage(cal({ series: [ch(20), ch(25)], borne: 27.5 })).pourquoi)).toBe('27,5 kg est resté à 0 rep : je propose 25 kg.');
+    expect(sp(M.libellesCalage(cal({ series: [ch(20), ch(25)], borne: 27.5 })).pourquoi)).toBe('27,5 kg est resté à 0 rep : je propose 22,5 kg.');
   });
 });
 

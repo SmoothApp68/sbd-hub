@@ -31,36 +31,22 @@ const texte = (n) => n.textContent.replace(/\s+/g, ' ').trim();
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // ═══ LES LIGNES (`profil.js`) ═══════════════════════════════════════════════
-describe('Profil.lignesProgramme — trois lignes, leurs phrases au mot près', () => {
+describe('Profil.lignesProgramme — deux lignes, leurs phrases au mot près', () => {
   const ouvertes = [];
   const lignes = (p) => Profil.lignesProgramme(p, (quoi) => ouvertes.push(quoi));
 
-  test('« Exercices écartés » (si non vide), « Refaire mon programme », dans cet ordre', () => {
-    expect(lignes({ exercices_ecartes: ['squat_barre'] }).map((l) => l.libelle))
-      .toEqual(['Exercices écartés', 'Refaire mon programme', 'Zones raides']);
+  test('« Refaire mon programme », puis « Zones raides » ; les exercices écartés sont dans Mon coach (26/12/2026)', () => {
+    const l = lignes({ exercices_ecartes: ['squat_barre'] });
+    expect(l.map((x) => x.libelle)).toEqual(['Refaire mon programme', 'Zones raides']);
+    expect(l[0].sous).toBe('Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.');
+    expect(l[0].sansValeur).toBe(true);
+    expect(l[1].sous).toBe('Celles où tu manques d’amplitude. Je t’ajoute un bloc court en fin de séance pour elles, deux zones au plus par séance.');
   });
 
-  test('⚠️ DISCRIMINANT — la liste vide : la ligne « Exercices écartés » ne s’affiche pas (null, [] ou absente)', () => {
-    [{}, { exercices_ecartes: null }, { exercices_ecartes: [] }, { exercices_ecartes: 'x' }].forEach((p) => {
-      expect(lignes(p).map((l) => l.libelle)).toEqual(['Refaire mon programme', 'Zones raides']);
-    });
-  });
-
-  test('les phrases d’aide, telles que la spec les écrit (G10)', () => {
-    const l = lignes({ exercices_ecartes: ['a'] });
-    expect(l[0].sous).toBe('Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.');
-    expect(l[1].sous).toBe('Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.');
-  });
-
-  test('les valeurs : le nombre d’écartés, rien pour « Refaire »', () => {
-    expect(lignes({ exercices_ecartes: ['a', 'b', 'c'] })[0].valeur).toBe('3');
-    expect(lignes({})[0].sansValeur).toBe(true);
-  });
-
-  test('chaque ligne ouvre SA feuille : ecartes, refaire, raides', () => {
+  test('chaque ligne ouvre SA feuille : refaire, raides', () => {
     ouvertes.length = 0;
     lignes({ exercices_ecartes: ['a'] }).forEach((l) => l.surChoix());
-    expect(ouvertes).toEqual(['ecartes', 'refaire', 'raides']);
+    expect(ouvertes).toEqual(['refaire', 'raides']);
   });
 });
 
@@ -70,9 +56,9 @@ describe('l’écran Profil : la section du matériel porte le programme constru
     // 163 — « Ma salle » n'est là que si un exercice à l'élastique est dans une routine, l'historique ou la séance.
     const e = profilEcran({ id: 'u1', exercices_ecartes: ['squat_barre'] }, { elastique: true });
     const s = e.section('CE QUE JE FAIS');
-    expect(s.lignes.map((l) => l.libelle)).toEqual(['Matériel', 'Exercices écartés', 'Refaire mon programme', 'Zones raides']);
+    expect(s.lignes.map((l) => l.libelle)).toEqual(['Matériel', 'Refaire mon programme', 'Zones raides']);
     s.lignes.slice(1).forEach((l) => l.surChoix());
-    expect(e.programmesOuverts).toEqual(['ecartes', 'refaire', 'raides']);
+    expect(e.programmesOuverts).toEqual(['refaire', 'raides']);
     e.section('MA SALLE').lignes[0].surChoix();
     expect(e.sallesOuvertes).toEqual([true]);
   });
@@ -95,33 +81,14 @@ describe('l’écran Profil : la section du matériel porte le programme constru
       lignes: Profil.lignesProgramme({ exercices_ecartes: ['a', 'b'] }, () => {}) }] });
     const l = Array.from(cible.querySelectorAll('.p-ligne'));
     expect(l.map((n) => [n.querySelector('.p-lib').firstChild.textContent, texte(n.querySelector('.p-lib small'))])).toEqual([
-      ['Exercices écartés', 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.'],
       ['Refaire mon programme', 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.'],
       ['Zones raides', Profil.phraseRaides().replace(/\u00a0/g, ' ')]]);
-    expect(texte(l[0].querySelector('.p-val'))).toBe('2');
-    expect(l[1].querySelector('.p-val')).toBeNull();
+    expect(l[0].querySelector('.p-val')).toBeNull();
   });
 });
 
 // ═══ LE RENDU ═══════════════════════════════════════════════════════════════
-describe('le rendu : la feuille des écartés, et le questionnaire sans barre', () => {
-  test('« Exercices écartés » : une ligne par exercice avec « Reprendre », puis « Fermer »', () => {
-    const cible = document.createElement('div');
-    const repris = []; let ferme = 0;
-    Rendu().rendreFeuilleEcartes(cible, { titre: 'Exercices écartés', aide: Profil.PHRASE_ECARTES,
-      exercices: [{ nom: 'Squat', surReprendre: () => repris.push('squat') }, { nom: 'Tractions', surReprendre: () => repris.push('tractions') }],
-      surFermer: () => { ferme++; } });
-    expect(texte(cible.querySelector('.feuille-t'))).toBe('Exercices écartés');
-    expect(texte(cible.querySelector('.feuille-aide'))).toBe(Profil.PHRASE_ECARTES);
-    expect(Array.from(cible.querySelectorAll('.ecarte-ligne .ecarte-nom')).map(texte)).toEqual(['Squat', 'Tractions']);
-    const boutons = Array.from(cible.querySelectorAll('.ecarte-reprendre'));
-    expect(boutons.map(texte)).toEqual(['Reprendre', 'Reprendre']);
-    boutons[1].click();
-    expect(repris).toEqual(['tractions']);
-    expect(cible.querySelector('.feuille-pied')).toBeNull();   // 215 : « Fermer » est celui de la feuille commune
-    expect(ferme).toBe(0);
-  });
-
+describe('le rendu : le questionnaire sans barre', () => {
   const vueQ = (extra) => Object.assign({ id: 'construit', etape: 'Ton programme', titre: 'Combien de jours par semaine, réalistement ?',
     voix: null, blocs: [], progression: { total: 11, rang: 9, pourcent: 90 }, retour: true, bouton: { libelle: 'Continuer', actif: true } }, extra);
 
@@ -174,7 +141,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['contexteDuQuestionnaire', 'ouvrirProgrammeProfil', 'ouvrirEcartesProfil', 'reprendreEcarte', 'ecrireReponse',
+const FONCTIONS = ['contexteDuQuestionnaire', 'ouvrirProgrammeProfil', 'ecrireReponse',
   'ouvrirFeuilleProfil', 'refaireMonProgramme', 'validerRefaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
   'continuerQuestionnaire', 'noterLesQuestionsPassees', 'reculerQuestionnaire', 'finirLaFrappe', 'vueDuQuestionnaire', 'gestesDuQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'actualiserFaitsDuQuestionnaire'];
 
@@ -212,7 +179,6 @@ function bac(options) {
     $: (id) => ({ id }),
     Rendu: {
       rendreFeuilleChoixMultiple: (c, v) => { ctx.__multi = v; journal.feuilles.push('multi'); },
-      rendreFeuilleEcartes: (c, v) => { ctx.__ecartes = v; journal.feuilles.push('ecartes'); },
       rendreQuestionnaire: (c, vue, actions) => { ctx.__q = vue; ctx.__actions = actions; journal.vuesQ.push(vue); }
     },
     ouvrirVoile: (noeud, apres) => { journal.voile++; ctx.voileOuvert = noeud; ctx.__apres = apres; },
@@ -232,36 +198,6 @@ function bac(options) {
   FONCTIONS.concat('construitDuNeuf', 'choisirDansQuestionnaire').forEach((f) => vm.runInContext(extraire(f), ctx));
   return { ctx, journal, appel: (code) => vm.runInContext(code, ctx) };
 }
-
-describe('les gestes : « Exercices écartés »', () => {
-  test('la liste, dans l’ordre où on les a écartés, avec leur nom ; « Reprendre » en retire UN, la feuille reste ouverte', () => {
-    const b = bac({ profil: { exercices_ecartes: ['squat_barre', 'tractions'] } });
-    b.appel('ouvrirProgrammeProfil("ecartes")');
-    expect(b.ctx.__ecartes.titre).toBe('Exercices écartés');
-    expect(b.ctx.__ecartes.exercices.map((x) => x.nom)).toEqual(['Squat (Barre)', 'Tractions']);
-    b.ctx.__ecartes.exercices[0].surReprendre();
-    expect(b.journal.ecrits).toEqual([{ exercices_ecartes: ['tractions'] }]);
-    expect(b.journal.ferme).toBe(0);
-    expect(b.ctx.__ecartes.exercices.map((x) => x.nom)).toEqual(['Tractions']);      // la feuille est redessinée
-  });
-
-  test('⚠️ DISCRIMINANT — le dernier repris écrit le VIDE (`null`) et ferme la feuille (la ligne du Profil s’efface)', () => {
-    const b = bac({ profil: { exercices_ecartes: ['tractions'] } });
-    b.appel('ouvrirProgrammeProfil("ecartes")');
-    b.ctx.__ecartes.exercices[0].surReprendre();
-    expect(b.journal.ecrits).toEqual([{ exercices_ecartes: null }]);
-    expect(b.journal.ferme).toBe(1);
-    expect(Profil.lignesProgramme(b.ctx.profil, () => {}).map((l) => l.libelle)).toEqual(['Refaire mon programme', 'Zones raides']);
-  });
-
-  test('un slug qui n’est plus au catalogue se lit quand même (son nom de repli)', () => {
-    const b = bac({ profil: { exercices_ecartes: ['exercice_retire'] } });
-    b.appel('ouvrirProgrammeProfil("ecartes")');
-    expect(b.ctx.__ecartes.exercices.length).toBe(1);
-    expect(typeof b.ctx.__ecartes.exercices[0].nom).toBe('string');
-    expect(b.ctx.__ecartes.exercices[0].nom.length).toBeGreaterThan(0);
-  });
-});
 
 describe('les gestes : « Refaire mon programme »', () => {
   test('ouvre l’écran 8b SEUL : les jours déjà dits, rien d’écrit', () => {

@@ -151,7 +151,7 @@ describe('un jour manqué en fin de semaine (Push vendredi, ouverture samedi)', 
   test('plus la place de décaler : « Ajouter … à la fin de Jambes ? » / « Non merci », référence = le programme', () => {
     expect(c.sorte).toBe('fin');
     // Le muscle le plus en retard sur le programme : le deltoïde antérieur (10 prévues, 0 faites).
-    expect(c.phrase).toBe('Deltoïde antérieur : 0 série cette semaine ; ton programme en prévoit 10. ' +
+    expect(c.phrase).toBe('Avant de l’épaule : 0 série cette semaine ; ton programme en prévoit 10. ' +
       'Ajouter 3 séries de Développé Militaire à la fin de Jambes ?');
     expect(c.choix.map((x) => x.libelle)).toEqual(['Ajouter', 'Non merci']);
     expect(c.phrase).not.toMatch(/habitude/);

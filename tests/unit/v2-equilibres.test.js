@@ -137,7 +137,7 @@ describe('un muscle principal à 0 série sur 4 semaines', () => {
   test('les ischios à zéro sur 4 semaines : le constat, avec le fait', () => {
     const a = Eq.analyser(sansIschios());
     const c = constat(a, 'zero:ischio_jambiers');
-    expect(c.fait).toBe('0 série d’ischio-jambiers sur tes 4 dernières semaines d’entraînement (du 5 au 28\u00a0oct.).');
+    expect(c.fait).toBe('0 série pour les ischio-jambiers sur tes 4 dernières semaines d’entraînement (du 5 au 28\u00a0oct.).');
     expect(c.ecart).toBe(true);
   });
   test('l’épaule arrière et le côté comptent', () => {
@@ -288,7 +288,7 @@ describe('le programme du coach : le prévu et le fait', () => {
     expect(c.coach.malConstruit).toBe(false);
     expect(c.propositions.some((p) => p.type === 'corriger')).toBe(false);
   });
-  test('le programme prévu est lui-même sous le seuil : « Je l’ai mal construit : je corrige ton programme ? »', () => {
+  test('le programme prévu est lui-même sous le seuil : « Je corrige ton programme ? »', () => {
     const Rm = routine('r-a', 'Haut A', { developpe_couche_barre: 4, rowing_barre: 2 });
     // Le refait passe avec une série de marge (4 de tirage pour 4 de poussée : (4 − 1) / 4 ≥ 0,60) : « corriger » est proposé.
     const refait = [{ nom: 'Haut A', exercices: [{ exercise_slug: 'developpe_couche_barre', series: 4, reculs: 0 }, { exercise_slug: 'rowing_barre', series: 4, reculs: 0 }] }];
@@ -297,7 +297,7 @@ describe('le programme du coach : le prévu et le fait', () => {
     expect(c.coach.malConstruit).toBe(true);
     expect(c.fait).toBe('Ton programme prévoit 1 série de tirage pour 2 de poussée.');
     const p = c.propositions.filter((x) => x.type === 'corriger')[0];
-    expect(p.libelle).toBe('Je l’ai mal construit : je corrige ton programme ?');
+    expect(p.libelle).toBe('Je corrige ton programme ?');
     expect(p.refait).toBe(true);
   });
   test('un programme de la personne : la carte ne compare pas prévu et fait', () => {
@@ -365,6 +365,11 @@ describe('le réglage décide QUAND le coach parle, jamais ce qu’il constate',
     expect(il('franc', '2026-09-30')).toBe(false);    // 4 semaines : revenue
     expect(il('prudent', '2026-08-12')).toBe(true);   // 11 semaines : encore (12)
     expect(il('prudent', '2026-08-05')).toBe(false);  // 12 semaines : revenue
+  });
+  test('26/12 — quatre « Pas maintenant » : la carte se tait pour de bon, même deux ans après ; trois, ou le but changé : elle revient', () => {
+    const il = (refus, profilDesRefus) => Eq.analyser(trois({ profilDesRefus, cartes: { 'tp-horizontal': { r: 'non', le: '2024-10-01', refus, pour: 'muscle|salle' } } }))
+      .constats.filter((c) => c.cle === 'tp-horizontal')[0].silence;
+    expect([il(4, 'muscle|salle'), il(3, 'muscle|salle'), il(4, 'force|salle')]).toEqual([true, false, false]);
   });
   test('deux « Pas maintenant » de suite DOUBLENT le silence', () => {
     const r1 = Eq.reponse({}, 'c', 'non', '2026-01-05');

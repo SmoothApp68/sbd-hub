@@ -21,7 +21,7 @@
     "ancien": "return doses.doses > 0 ? { mots: Moteur.invitationDeReprise(coupure, doses), coupure: coupure } : null;", "nouveau": "return { mots: Moteur.invitationDeReprise(coupure, doses), coupure: coupure };",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"] },
   { "nom": "carte-mauvaise-suite", "fichier": "v2/js/moteur.js",
-    "ancien": "coupure.remontee === 'marche' ? M.marche", "nouveau": "coupure.remontee === 'cran' ? M.marche",
+    "ancien": "enMarches = coupure.remontee === 'marche'", "nouveau": "enMarches = coupure.remontee === 'cran'",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"] },
   { "nom": "decharge-baisse-encore-la-barre", "fichier": "v2/js/moteur.js",
     "ancien": "var surBarre = !reprise && barre === true", "nouveau": "var surBarre = barre === true",

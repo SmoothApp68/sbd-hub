@@ -101,7 +101,7 @@ const avant = (function () {
   }
   function recordsDuMois(mois) {
     var out = [];
-    Bilan.seancesDuMois(seancesAvecSeries(), mois).slice().sort(function (a, b) {
+    seancesAvecSeries().filter(function (s) { return s && Bilan.cleMois(s.debut) === mois; }).sort(function (a, b) {
       return String(a.debut).localeCompare(String(b.debut));
     }).forEach(function (se) { recordsDeLaSeance(se).forEach(function (r) { out.push(r); }); });
     return out;

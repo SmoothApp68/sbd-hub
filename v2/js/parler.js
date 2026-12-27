@@ -82,8 +82,8 @@
     seances: { libelle: 'Séances par semaine', chemin: 'Profil › Séances par semaine' },
     objectif: { libelle: 'But d’entraînement', chemin: 'Profil › But d’entraînement' },
     materiel: { libelle: 'Matériel', chemin: 'Profil › Matériel' },
-    raides: { libelle: 'Zones raides', chemin: 'Profil › Zones raides' },
-    ecartes: { libelle: 'Exercices écartés', chemin: 'Profil › Exercices écartés' },
+    raides: { libelle: 'Zones raides', chemin: 'Profil › Mon programme › Zones raides' },
+    ecartes: { libelle: 'Exercices écartés', chemin: 'Profil › Mon coach › Ce que le coach a retenu' },
     objectif_charge: { libelle: 'Objectif de charge', chemin: 'Exercice › Objectif' },
     programme: { libelle: 'Construire mon programme', chemin: 'Questionnaire › Programme' },
     profil: { libelle: 'Ouvrir mon Profil', chemin: 'Profil' }

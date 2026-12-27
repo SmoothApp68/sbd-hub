@@ -12556,7 +12556,6 @@
   function optionsDeConsigne(slug, exo, instant) {
     var g = Modele.gabaritDe(exo);
     var index = catalogueIndexe();
-    var libreDuLeste = Modele.parentDe(index, slug);
     var salleX = Profil.salleDeLExercice(profil, slug, index);
     return {
       // 23/12/2026 — le slug : la recherche rouverte lit les gestes `calage_question` de CET exercice.
@@ -12592,14 +12591,6 @@
       // §9.17 bis (127) — l'exercice est sur une échelle avec une marche à proposer : le fondement porte alors ses
       // deux dernières séances (`deuxSeances`), que lit la carte « marche suivante ».
       echelle: exo ? marcheAProposer(index, slug) !== null : false,
-      // §8.4 — la version lestée part de l'exercice libre : le parent, à la
-      // demande (le moteur ne le rejoue que pour une première fois lestée).
-      libre: libreDuLeste ? function () {
-        var px = index[libreDuLeste], pg = Modele.gabaritDe(px);
-        return { groupes: faits.seancesDeLExercice(corpus(), libreDuLeste), etat: etatsExercices[libreDuLeste],
-                 options: { mesure: pg.inconnue ? null : pg.mesure, equipement: Moteur.equipementEffectif(px, reglageDe(libreDuLeste)), charge: px ? px.charge || null : null,
-                            reglage: Profil.rythmeDe(profil), correction: zoneDe(libreDuLeste) } };
-      } : null,
       reglage: Profil.rythmeDe(profil),
       montees: monteesDe(slug, instant),
       // 19/12/2026 — la pastille « 1 » de la grosse série d'un exercice en reculs (0 ou -1) : la même visée de moins que le plan.
@@ -15052,7 +15043,7 @@
   //
   // OUI remplace l'exercice libre par sa VERSION LESTÉE (`parent` = lui,
   // `charge = ajoutee`), à la même place — le geste de « Remplacer l'exercice »,
-  // sans passer par le catalogue. Elle part de 2,5 kg au bas de la zone (§8.4).
+  // sans passer par le catalogue. Sa charge se cherche dans la séance, à partir du plus petit lest.
   // NON ne change rien à la séance : les reps continuent (l'étirement).
   //
   // La démonstration (`?escalier=lest`) garde la réponse EN MÉMOIRE : rien ne

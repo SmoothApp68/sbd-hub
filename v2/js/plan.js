@@ -1192,6 +1192,7 @@
       var v = nombre(series[j].reps_visees);
       if (reps === null && v !== null && v >= 1) reps = v;
     });
+    if (reps === null && nombre(c.repsDuPremierLest) !== null) reps = c.repsDuPremierLest;   // un lest sans reps écrites (`Moteur.repsDuPremierLest`, figées avec la consigne)
     // 23/12/2026 — UNE RECHERCHE ROUVERTE CHERCHE DANS LA ZONE QUI L'A ROUVERTE : la routine peut écrire 5 reps quand la zone est passée à 6-8 (« trop lourd » à 5 reps, sans fin). Les reps de la routine restent si elles y sont.
     var rouvertZ = cs.fondement && cs.fondement.rouvert ? cs.fondement.rouvert : null, zR = rouvertZ && rouvertZ.zone ? M.zoneParCle(rouvertZ.zone) : null;
     if (zR && (reps === null || reps < zR.bas || reps > zR.haut)) reps = rouvertZ.vise;
@@ -1209,6 +1210,7 @@
     if (!(tapee > 0)) tapee = null;
     var entree = {
       debutant: e.debutant === true, prudence: prudenceDuPlan(e), equipement: cat.equipement, salle: c.salle || null, mesure: cat.mesure || 'charge_reps',
+      corps: c.corps === undefined ? null : c.corps,   // la part du corps qu'un lest soulève avec lui (figée avec la consigne) ; `null` : pas du lest, ou aucune pesée
       reps: reps, habituelle: tapee !== null ? tapee : habituelle, prochain: prochain,
       chauffes: series.filter(function (sr) { return S.typeDe(sr) === 'echauffement'; }).length,   // les lignes posées, faites ou non : la phrase les compte
       // 23/12/2026 — la recherche rouverte (`fondement.rouvert`) : la 1re série part de la dernière charge connue, jamais du plus petit cran.
@@ -1298,7 +1300,7 @@
     // « Ta charge habituelle ? » : posée d'abord à qui n'est pas débutant, tant qu'il n'a ni répondu ni dit « je ne sais pas »
     // (`habituelles[slug] = 0`). En attendant, rien n'est proposé : on ne devine pas.
     var declinee = habEcartee || (Object.prototype.hasOwnProperty.call(habs, slug) && habs[slug] === 0);
-    r.demandeHabituelle = e.debutant !== true && r.faites === 0 && r.habituelle === null && !declinee && !lu.entree.depart;   // une dernière charge connue est déjà la réponse
+    r.demandeHabituelle = e.debutant !== true && r.faites === 0 && r.habituelle === null && !declinee && !lu.entree.depart && cat.equipement !== M.EQUIPEMENT_LEST;   // une dernière charge connue est déjà la réponse ; un premier lest part du plus petit (la raison dit qu'on peut taper le sien)
     // 26/11/2026 (lot 5 n° 6, MOTEUR §9.42 delta) — où se tape la réponse : dans la case de charge de la LIGNE 1 (la première ligne non validée), SEULEMENT si c'est une série de travail ;
     // si c'est une chauffe (la routine en porte déjà), la ✓ validerait une approche, pas la charge de travail : la carte garde son champ et « Partir de là ».
     r.saisieEnLigne = r.demandeHabituelle && prochain === 'travail' && porteuse !== null;
@@ -3308,7 +3310,7 @@
           // 175 — la variante sans matériel (le catalogue la lit, `Modele.marcheSuivante`) : la carte propose les deux.
           var varianteLest = cat && cat.variante && cat.variante.slug ? cat.variante : null;
           var corpsL = M2.corpsDe(kl);
-          var entreeLest = { corps: corpsL !== null, uneSeance: corpsL !== null && corpsL.uneSeance === true, niveau: Math.min.apply(null, fl.niveaux), bas: fl.bas, reglage: reglagePlan === 'franc' ? 'franc' : null,
+          var entreeLest = { corps: corpsL !== null, uneSeance: corpsL !== null && corpsL.uneSeance === true, niveau: Math.min.apply(null, fl.niveaux), reglage: reglagePlan === 'franc' ? 'franc' : null,
                              variante: varianteLest ? (varianteLest.nom || varianteLest.slug) : null };
           var capLT = V2.capturer(function () { return M2.carteLestTitre(entreeLest); });
           var capLD = V2.capturer(function () { return M2.carteLestDetail(entreeLest); });
@@ -8392,7 +8394,7 @@
             erreurs.push('I73' + nom + s.charge + ' kg dépasse le plafond de ' + Math.round(k.plafond * 100) + ' % sur ' + s.depuis + ' kg');
           }
           if (!large && surLePlancher && s.crans > I73_CRANS_DEPUIS_LE_PLANCHER) erreurs.push('I73' + nom + 'plus de deux crans depuis le plus petit');
-        } else if (s.pourquoi === 'plancher' && Math.abs(s.charge - k.plancher) > 1e-9) {
+        } else if ((s.pourquoi === 'plancher' || s.pourquoi === 'premier_lest') && Math.abs(s.charge - k.plancher) > 1e-9) {
           erreurs.push('I73' + nom + 'la première série n’est pas au plus petit cran');
         }
         // I74 — une proposition est portée par UNE ligne non validée, jamais écrite.

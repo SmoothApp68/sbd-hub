@@ -6,7 +6,8 @@
  *   · la détection du format sur l'en-tête (Hevy, Strong ancien, Strong nouveau, rien) ;
  *   · les deux formats rendent LA MÊME forme de séance que Hevy ; kg et lbs (l'ancien : l'unité se DEMANDE) ;
  *   · durée (ancien « 2h 38m », nouveau en secondes), distance, secondes, RPE, notes ;
- *   · un « Set Order » non numérique n'est JAMAIS deviné : le fichier est refusé, la valeur nommée ;
+ *   · W, F et D sont des types de série, le minuteur et la note ne sont pas des séries (27/12/2026) ; tout autre
+ *     « Set Order » non numérique n'est JAMAIS deviné : le fichier est refusé, la valeur nommée ;
  *   · un nom inconnu reste « à rattacher » ; un nom Strong déjà rattaché (alias) se résout par la table existante ;
  *   · l'aperçu (anti-doublon Hevy) et `seanceAEcrire` s'appliquent tels quels.
  */
@@ -129,16 +130,63 @@ describe('Strong nouveau', () => {
   });
 });
 
+// 27/12/2026 — un seul échauffement dans une année de séances faisait refuser le fichier entier.
+describe('W, F, D, le minuteur et la note', () => {
+  const ligne = (exo, ordre, kg, reps, sec, note) => '"1";"2025-04-29 12:00:00";"A";"3600";"' + exo + '";"' + ordre + '";"' + kg + '";"' + reps + '";"";"";"' + (sec || '') + '";"' + (note || '') + '";""';
+  const lire = (...l) => I.lireStrong([NOUVEAU('kg').split('\n')[0]].concat(l).join('\n'));
+  const vu = (s) => s[0].exercices.map((e) => [e.nom, e.series.map((x) => x.type_serie + ' ' + x.charge_kg + 'x' + x.reps)]);
+
+  test('chaque lettre donne son type, à sa place ; le minuteur n’est pas une série', () => {
+    const s = lire(ligne('Squat (Barbell)', 'W', 60, 8), ligne('Squat (Barbell)', 'Rest Timer', 0, 0, 120), ligne('Squat (Barbell)', '1', 100, 5),
+      ligne('Squat (Barbell)', 'Rest Timer', 0, 0, 180), ligne('Squat (Barbell)', 'F', 100, 4), ligne('Squat (Barbell)', 'D', 70, 10),
+      ligne('Bench Press (Barbell)', 'W', 40, 10), ligne('Bench Press (Barbell)', '1', 80, 5));
+    expect(vu(s)).toEqual([['Squat (Barbell)', ['echauffement 60x8', 'travail 100x5', 'echec 100x4', 'degressive 70x10']],
+      ['Bench Press (Barbell)', ['echauffement 40x10', 'travail 80x5']]]);
+  });
+  test('le même exercice repris plus bas emporte ses échauffements', () => {
+    const s = lire(ligne('Squat (Barbell)', '1', 100, 5), ligne('Squat (Barbell)', '2', 100, 5), ligne('Squat (Barbell)', 'W', 60, 8), ligne('Squat (Barbell)', '1', 90, 8));
+    expect(vu(s).map((e) => e[1])).toEqual([['travail 100x5', 'travail 100x5'], ['echauffement 60x8', 'travail 90x8']]);
+  });
+  test('un échauffement noté en dernier reste à son exercice quand un autre commence', () => {
+    const s = lire(ligne('Squat (Barbell)', '1', 100, 5), ligne('Squat (Barbell)', 'W', 60, 8), ligne('Bench Press (Barbell)', '1', 80, 5));
+    expect(vu(s)).toEqual([['Squat (Barbell)', ['travail 100x5', 'echauffement 60x8']], ['Bench Press (Barbell)', ['travail 80x5']]]);
+  });
+  test('la note devient celle de l’exercice, même posée avant sa première série', () => {
+    const s = lire(ligne('Squat (Barbell)', 'Note', 0, 0, '', 'talons surélevés'), ligne('Squat (Barbell)', '1', 100, 5), ligne('Squat (Barbell)', 'Note', 0, 0, '', 'ceinture'));
+    expect(vu(s)).toEqual([['Squat (Barbell)', ['travail 100x5']]]);
+    expect(s[0].exercices[0].note).toBe('talons surélevés\nceinture');
+    expect(lire(ligne('Squat (Barbell)', 'Note', 0, 0, '', 'seule'))).toEqual([]);   // aucune série : aucune séance
+  });
+  test('l’ancien format aussi, et l’unité se demande toujours', () => {
+    const t = ANCIEN + '\n2022-09-24 10:00:00,"X",30min,"Squat (Barbell)",W,60,5,0,0,,,';
+    expect(I.lireStrong(t, { unite: 'kg' })[2].exercices[0].series[0].type_serie).toBe('echauffement');
+    expect.assertions(2);
+    try { I.lireStrong(t); } catch (e) { expect(e.uniteRequise).toBe(true); }
+  });
+  test('l’unité écrite sur chaque ligne et « Workout Duration » se lisent, sans question', () => {
+    const t = 'Date,Workout Name,Exercise Name,Set Order,Weight,Weight Unit,Reps,RPE,Distance,Distance Unit,Seconds,Notes,Workout Notes,Workout Duration\n' +
+      '2023-01-05 18:00:00,A,Squat (Barbell),1,100,lbs,5,,,,0,,,1h 5m\n2023-01-05 18:00:00,A,Squat (Barbell),2,50,kg,5,,,,0,,,1h 5m';
+    const s = I.lireStrong(t);
+    expect(s[0].fin_local).toBe('2023-01-05T19:05');
+    expect(s[0].exercices[0].series.map((x) => x.charge_kg)).toEqual([45.4, 50]);
+  });
+  test('⚠️ la distance se lit avec l’unité de sa ligne ; sans unité, ou avec une autre, jamais devinée', () => {
+    const t = 'Date,Workout Name,Exercise Name,Set Order,Weight,Weight Unit,Reps,RPE,Distance,Distance Unit,Seconds,Notes,Workout Notes,Workout Duration\n' +
+      [['5', 'km'], ['3.1', 'mi'], ['400', 'm'], ['5', ''], ['5', 'yd'], ['0', 'km']].map((d, i) => '2023-01-05 18:00:00,A,Running,' + (i + 1) + ',0,kg,0,,' + d[0] + ',' + d[1] + ',1500,,,1h').join('\n');
+    expect(I.lireStrong(t)[0].exercices[0].series.map((x) => [x.distance_m, x.duree_s])).toEqual([[5000, 1500], [4989, 1500], [400, 1500], [null, 1500], [null, 1500], [null, 1500]]);
+  });
+});
+
 describe('ce qui n’est jamais deviné', () => {
   const avecType = (v) => NOUVEAU('kg') + '\n"3";"2025-05-03 09:00:00";"Z";"60";"Squat (Barbell)";"' + v + '";"60";"5";"";"";"";"";""';
-  test.each(['W', 'D', 'F', 'Rest Timer'])('Set Order « %s » : fichier refusé, valeur nommée', (v) => {
+  test.each(['X', 'w', 'Superset', 'toString'])('Set Order « %s » : fichier refusé, valeur nommée', (v) => {
     expect.assertions(2);
     try { I.lireStrong(avecType(v)); } catch (e) { expect(e.pasUnExport).toBe(true); expect(e.typeInconnu).toBe(v); }
   });
   test('ancien format sans unité ET type inconnu : le refus passe avant la question', () => {
     expect.assertions(2);
-    try { I.lireStrong(ANCIEN + '\n2022-09-24 10:00:00,"X",30min,"Squat (Barbell)",W,60,5,0,0,,,'); }
-    catch (e) { expect(e.uniteRequise).toBeUndefined(); expect(e.typeInconnu).toBe('W'); }
+    try { I.lireStrong(ANCIEN + '\n2022-09-24 10:00:00,"X",30min,"Squat (Barbell)",X,60,5,0,0,,,'); }
+    catch (e) { expect(e.uniteRequise).toBeUndefined(); expect(e.typeInconnu).toBe('X'); }
   });
   test('Set Order vide aussi', () => {
     expect.assertions(1);

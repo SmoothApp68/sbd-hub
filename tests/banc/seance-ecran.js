@@ -23665,10 +23665,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // demande l'unité UNE fois (« Kilos » / « Livres »), puis donne son aperçu.
     const ENTETE_S = 'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE';
     const LIGNE_S = (ordre) => '2022-09-21 10:26:28,"Mercredi",38min,"Squat (Barbell)",' + ordre + ',100.0,5,0,0,,,';
-    await page.setInputFiles('#fichier-hevy', { name: 'strong.csv', mimeType: 'text/csv', buffer: Buffer.from(ENTETE_S + '\n' + LIGNE_S('1') + '\n' + LIGNE_S('W') + '\n', 'utf8') });
+    await page.setInputFiles('#fichier-hevy', { name: 'strong.csv', mimeType: 'text/csv', buffer: Buffer.from(ENTETE_S + '\n' + LIGNE_S('1') + '\n' + LIGNE_S('Z') + '\n', 'utf8') });
     await jusqua(async () => /Strong contient/.test((await etat()).erreur || ''), 3000);
-    ok('[E269] Strong : un « Set Order » « W » refuse le fichier, valeur nommée, rien n’est deviné',
-      (await etat()).erreur === 'Ce fichier Strong contient des séries de type « W » que je ne sais pas lire : rien n’est importé.', nbE(await etat()));
+    ok('[E269] Strong : un « Set Order » jamais vu (« Z ») refuse le fichier, valeur nommée, rien n’est deviné',
+      (await etat()).erreur === 'Ce fichier Strong contient des séries de type « Z » que je ne sais pas lire : rien n’est importé.', nbE(await etat()));
     await page.setInputFiles('#fichier-hevy', { name: 'strong.csv', mimeType: 'text/csv', buffer: Buffer.from(ENTETE_S + '\n' + LIGNE_S('1') + '\n' + LIGNE_S('2') + '\n', 'utf8') });
     await jusqua(async () => (await compter('#import-hevy .imp-unite-kg')) === 1, 3000);
     ok('[E269] Strong ancien format : l’écran demande « kg ou lb » avant tout, une seule question',

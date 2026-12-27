@@ -375,12 +375,18 @@
   // Même forme de séance que Hevy (même aperçu, même anti-doublon, même table de noms : `indexDesNoms`, rien de copié).
   //
   // ⚠️ CE QUI N'EST JAMAIS DEVINÉ :
-  //   · un « Set Order » non numérique (« W », « D », « F »…) : le type de série est inconnu, comme un `set_type` inconnu
-  //     chez Hevy → le fichier est refusé EN ENTIER, avec la valeur nommée (`typeInconnu`) ;
-  //   · l'unité du poids de l'ancien format : demandée (`uniteRequise`) ;
-  //   · la distance de l'ancien format (sans unité) : non importée, la série l'est ;
+  //   · un « Set Order » qui n'est ni un numéro, ni une valeur de `TYPES_STRONG`, ni une ligne sans série
+  //     (`MINUTEUR_STRONG`, `NOTE_STRONG`) : type inconnu, comme un `set_type` inconnu chez Hevy → le fichier est refusé EN ENTIER,
+  //     avec la valeur nommée (`typeInconnu`) ;
+  //   · l'unité du poids de l'ancien format : demandée (`uniteRequise`), sauf si la ligne la porte (`Weight Unit`) ;
+  //   · la distance de l'ancien format : lue si la ligne porte son unité (`Distance Unit` : km, mi, m) ; sinon non importée, la série l'est ;
   //   · un nom d'exercice : à rattacher, comme Hevy.
   var COLONNES_STRONG = ['Date', 'Workout Name', 'Exercise Name', 'Set Order'];
+  // 27/12/2026 (delta `2026-12-27-import-strong-et-trou.md`) — la lettre remplace le numéro de la série.
+  var METRES_STRONG = { km: 1000, mi: MILE_EN_METRES, m: 1 };
+  var TYPES_STRONG = { W: 'echauffement', F: 'echec', D: 'degressive' };
+  // Deux lignes ne sont pas des séries : le minuteur, laissé de côté, et une note posée sur l'exercice, gardée comme la sienne.
+  var MINUTEUR_STRONG = 'Rest Timer', NOTE_STRONG = 'Note';
   var RE_DATE_STRONG = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::\d{2})?$/;
 
   function enteteStrong(texte) {
@@ -432,6 +438,7 @@
     // L'unité se demande APRÈS que le fichier a été lu en entier : un fichier refusé (type de série inconnu) l'est
     // avant toute question. Sans unité, la lecture se fait en kilos « pour voir » et son résultat n'est jamais rendu.
     var uniteAbsente = unite !== 'kg' && unite !== 'lbs';
+    var uniteAdemander = false;   // une charge dont ni la ligne ni la personne n'a dit l'unité
     if (uniteAbsente) unite = 'kg';
     var en = enteteStrong(texte), cols = en.cols;
     var brutes = lignesCsv(String(texte || '').replace(/^﻿/, ''), en.sep);
@@ -441,8 +448,10 @@
     brutes.slice(1).forEach(function (valeurs) {
       var x = {};
       cols.forEach(function (c, k) { x[c] = k < valeurs.length ? valeurs[k] : null; });
-      var ordre = vide(x['Set Order']);
-      if (ordre === null || !/^\d+$/.test(ordre)) {
+      var ordre = vide(x['Set Order']), lettre = ordre !== null && Object.prototype.hasOwnProperty.call(TYPES_STRONG, ordre);
+      if (ordre === MINUTEUR_STRONG) return;
+      var uneNote = ordre === NOTE_STRONG;
+      if (ordre === null || (!lettre && !uneNote && !/^\d+$/.test(ordre))) {
         var e1 = erreurExport('type de série inconnu : ' + ordre);
         e1.typeInconnu = ordre === null ? '' : ordre;
         throw e1;
@@ -453,7 +462,7 @@
       var cleS = JSON.stringify([nouveau ? x['Workout #'] : null, local, x['Workout Name']]);
       if (!Object.prototype.hasOwnProperty.call(index, cleS)) {
         var sec = nouveau ? vide(x['Duration (sec)']) : null;
-        var dureeS = nouveau ? (sec && nombreLu(sec) > 0 ? Math.trunc(nombreLu(sec)) : null) : dureeStrongAncien(x.Duration);
+        var dureeS = nouveau ? (sec && nombreLu(sec) > 0 ? Math.trunc(nombreLu(sec)) : null) : dureeStrongAncien(x.Duration || x['Workout Duration']);
         var s0 = {
           titre: String(x['Workout Name'] === null ? '' : x['Workout Name']).trim(),
           debut_local: local,
@@ -464,38 +473,54 @@
       }
       var s = index[cleS];
       var exo = s.exercices.length ? s.exercices[s.exercices.length - 1] : null;
-      var rang = Number(ordre);
-      if (exo === null || exo.nom !== x['Exercise Name'] || rang <= exo.dernierRang) {
-        exo = { nom: x['Exercise Name'], note: null, groupe_superset: null, series: [], dernierRang: 0 };
+      // Une lettre ne porte pas de numéro : seule une série numérotée peut dire que le même exercice recommence. Les
+      // échauffements notés juste avant ce « 1 » sont les siens.
+      var rang = lettre || uneNote ? null : Number(ordre), recommence = exo !== null && exo.nom === x['Exercise Name'] && rang !== null && rang <= exo.dernierRang;
+      if (exo === null || exo.nom !== x['Exercise Name'] || recommence) {
+        var chauffes = [];
+        while (recommence && exo.series.length && exo.series[exo.series.length - 1].type_serie === 'echauffement') chauffes.unshift(exo.series.pop());
+        exo = { nom: x['Exercise Name'], note: null, groupe_superset: null, series: chauffes, dernierRang: 0 };
         s.exercices.push(exo);
       }
-      exo.dernierRang = rang;
+      if (rang !== null) exo.dernierRang = rang;
       var note = vide(x.Notes);
+      if (uneNote) {
+        if (note !== null) exo.note = exo.note === null ? note : exo.note + '\n' + note;
+        return;
+      }
       if (note !== null && exo.note === null) exo.note = note;
       var kg = vide(x[colPoids]);
       kg = kg === null ? null : nombreLu(kg);
-      if (kg !== null && unite === 'lbs') kg = dixieme(kg * LIVRE);
+      var dite = /^(kg|lbs?)$/i.exec(vide(x['Weight Unit']) || ''), uniteDeLaLigne = dite ? (/^kg$/i.test(dite[1]) ? 'kg' : 'lbs') : unite;
+      if (uniteAbsente && !dite && kg) uniteAdemander = true;
+      if (kg !== null && uniteDeLaLigne === 'lbs') kg = dixieme(kg * LIVRE);
       var reps = vide(x.Reps);
       reps = reps === null ? null : nombreLu(reps);
       if (reps !== null && Math.floor(reps) !== reps) throw erreurExport('répétitions illisibles : ' + x.Reps);
-      var dist = nouveau ? vide(x['Distance (meters)']) : null;   // ancien : sans unité, jamais devinée
+      // Ancien format : la distance porte son unité sur la ligne (`Distance Unit`) ; sans elle, ou une autre, elle n'est jamais devinée.
+      var dist = vide(nouveau ? x['Distance (meters)'] : x.Distance), metresParUnite = nouveau ? 1 : METRES_STRONG[String(vide(x['Distance Unit']) || '').toLowerCase()];
+      var metres = dist !== null && metresParUnite ? nombreLu(dist) * metresParUnite : 0;
       var dur = vide(x.Seconds), rpe = vide(x.RPE);
       exo.series.push({
-        type_serie: 'travail',
+        type_serie: lettre ? TYPES_STRONG[ordre] : 'travail',
         charge_kg: kg ? nombre(kg) : null,   // 0 = sans charge, comme un poids vide chez Hevy
         reps: reps ? reps : null,
         duree_s: dur && nombreLu(dur) > 0 ? Math.trunc(nombreLu(dur)) : null,
-        distance_m: dist && nombreLu(dist) > 0 ? nombre(dist) : null,
+        distance_m: metres > 0 ? (nouveau ? nombre(dist) : Math.round(metres)) : null,
         rpe: rpe && nombreLu(rpe) > 0 ? nombre(rpe) : null
       });
     });
-    if (uniteAbsente) {
+    if (uniteAdemander) {
       var e0 = erreurExport('unité du poids à demander');
       e0.uniteRequise = true;
       throw e0;
     }
-    seances.forEach(function (s) { s.exercices.forEach(function (e) { delete e.dernierRang; }); });
-    return seances;
+    // Une note peut ouvrir un exercice qui n'a finalement aucune série : il n'y a rien à importer.
+    seances.forEach(function (s) {
+      s.exercices = s.exercices.filter(function (e) { return e.series.length > 0; });
+      s.exercices.forEach(function (e) { delete e.dernierRang; });
+    });
+    return seances.filter(function (s) { return s.exercices.length > 0; });
   }
 
   // ── L'heure ─────────────────────────────────────────────────────────────
@@ -628,10 +653,34 @@
   //     l'autre : 3 h au plus, MOTEUR §12.2 bis — ET partage au moins un
   //     exercice avec elle — décochée. (81, 12/10/2026 : « commence pendant »
   //     laissait passer la séance démarrée dans Hevy avant l'app.) ;
+  //     Ou, sans se chevaucher : le même jour, avec au moins 8 séries sur 10 pareilles (`memesSeries`), notée après
+  //     coup dans l'une des deux apps (27/12/2026) ;
   //   · `nouvelle` sinon. Deux activités qui se suivent ne se chevauchent pas.
   // La fin d'une séance sans heure de fin : LA borne du moteur (`Moteur.FIN_SANS_HEURE_MAX`, 3 h, MOTEUR §12.2 bis), jamais une copie.
   function troisHeures() { return racine.THMoteur.FIN_SANS_HEURE_MAX; }
   function minute(iso) { var t = Date.parse(iso); return isNaN(t) ? null : Math.floor(t / 60000); }
+
+  // LES MÊMES SÉRIES, LE MÊME JOUR (27/12/2026, delta `2026-12-27-import-strong-et-trou.md`) : une séance retapée le soir
+  // dans l'autre app ne chevauche rien. Exercice, reps, durée, distance ; jamais la charge (un haltère ou la paire, kilos
+  // ou livres). Rapporté à la plus courte des deux : l'une peut n'avoir que le début. Sous 3 séries, on ne dit rien
+  // (deux footings de 30 min le même jour).
+  var PART_DES_MEMES_SERIES = 0.8, SERIES_POUR_COMPARER = 3;
+  function comptesDesSeries(series) {
+    var out = { total: 0, par: {} };
+    (series || []).forEach(function (x) {
+      if (!x || !x.exercise_slug || Mo().typeDe(x) === 'echauffement') return;
+      var k = [x.exercise_slug, x.reps || 0, x.duree_s || 0, x.distance_m || 0].join('|');
+      out.par[k] = (out.par[k] || 0) + 1;
+      out.total++;
+    });
+    return out;
+  }
+  function memesSeries(a, b) {
+    var petite = Math.min(a.total, b.total);
+    if (petite < SERIES_POUR_COMPARER) return false;
+    var communes = Object.keys(a.par).reduce(function (n, k) { return n + Math.min(a.par[k], b.par[k] || 0); }, 0);
+    return communes >= petite * PART_DES_MEMES_SERIES;
+  }
 
   // Rend `{ verdict, avec }` : `avec`, la séance de la personne qui l'a décidé.
   function verdictDetaille(seance, base) {
@@ -656,6 +705,19 @@
       var fb = x.fin ? Date.parse(x.fin) : db + troisHeures();
       if (isNaN(db) || !(t < fb && db < fi)) continue;
       if ((x.slugs || []).some(function (s) { return !!s && slugs[s]; })) return { verdict: 'meme_seance', avec: x };
+    }
+    // Le jour de la personne : le décalage est celui de la séance lue (heure du mur − heure universelle).
+    var mur = seance.debut_local ? Date.parse(seance.debut_local + ':00Z') : NaN;
+    if (t !== null && !isNaN(mur)) {
+      var jourDe = function (ms) { return Math.floor((ms + mur - t) / 86400000); };
+      var lue = comptesDesSeries((seance.exercices || []).reduce(function (l, e) {
+        return l.concat(e.series.map(function (q) { return Object.assign({}, q, { exercise_slug: e.exercise_slug }); }));
+      }, []));
+      for (var m = 0; m < liste.length; m++) {
+        var y = liste[m], dy = y ? Date.parse(y.debut) : NaN;
+        if (isNaN(dy) || jourDe(dy) !== jourDe(t)) continue;
+        if (memesSeries(lue, comptesDesSeries(y.series))) return { verdict: 'meme_seance', avec: y };
+      }
     }
     return { verdict: 'nouvelle', avec: null };
   }

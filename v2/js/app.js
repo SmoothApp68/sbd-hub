@@ -10619,7 +10619,7 @@
       choisi: s.ressenti || null,
       surChoix: function (ressenti) { noterEffort(q.iExo, q.iSerie, { ressenti: ressenti }); },
       // 259 — « Sans réponse » : plus de question pour cette série (session), rien d'écrit.
-      surPasser: function () { effortPasse[q.id] = true; if (chrono) chrono.question = null; if (!reposUtile(null)) chrono = null; rendreChrono(); }
+      surPasser: function () { effortPasse[q.id] = true; if (chrono) chrono.question = null; if (!reposUtile(null)) chrono = null; rendreChrono(); suivreLExerciceOuvert(); }
     };
   }
 
@@ -11188,6 +11188,7 @@
     chrono = null;
     arreterMinuteur();
     rendreChrono();
+    suivreLExerciceOuvert();
   }
 
   function basculerSourdine() {
@@ -11414,6 +11415,8 @@
     var cle = cleDeQuestion(iExo, iSerie);
     if (!cle) return;
     if (questionsDeSaisie.seance !== seance.id) questionsDeSaisie = { seance: seance.id, liste: {} };
+    // La question du record arrive après la validation : le suivant s'est déjà ouvert (ou tout s'est replié, après le dernier), on revient à l'exercice qu'elle concerne.
+    if (mode === 'record') ouvertEnSeance = { seance: seance.id, etat: { iExo: iExo, slug: seance.exercices[iExo].exercise_slug, fini: false } };
     questionsDeSaisie.liste[cle] = { mode: mode, q: q, champ: q.champ || CHAMP_DE_LA_QUESTION[q.genre] || null };
   }
   // Les questions des corrections retenues, celles que le brouillon garde (un refus ne vaut que sous le texte refusé : il ne se garde pas).
@@ -16619,6 +16622,110 @@
   // REN1-13 — à la souris, l'appui sur ✓ fait sortir du champ corrigé : redessiner entre l'appui et le relâché remplaçait le bouton, le clic se perdait.
   var appuiEnCours = false;
 
+  async function ajouterUneSerie(i) {
+    // 188-1 — « + Série » à la main, un geste de la séance (`sessions.gestes`) ; la série du coach n'en est pas un.
+    seance = Seance.noterGeste(seance, { geste: 'ajout_serie', slug: seance.exercices[i] && seance.exercices[i].exercise_slug, n: 1 });
+    seance = Seance.ajouterSerie(seance, i, uuid());
+    await apresGeste({ structure: false });
+  }
+  // 265 (MOTEUR §9.15.5 et §9.15.7) — « + Chauffe » : UNE ligne de chauffe, avant la première série de travail, sans charge ni reps
+  // écrites — le coach la charge par le plan (fantôme), comme toute chauffe posée ; la saisie de la personne fait foi.
+  // 15/11/2026 (MOTEUR §9.41 bis, règle 9) — QUAND LE PLAN A UNE MONTÉE À OFFRIR (`x.surDemande` : une référence — la charge tapée sur la
+  // 1re ligne de travail, sinon la consigne —, aucune ligne de chauffe, rien de validé), « + Chauffe » pose TOUTE la montée, par le MÊME
+  // chemin qu'« Ajouter » (`poserLesChauffes`, paramètre `demande`). Sinon : une ligne vide, et le geste `chauffe_plus`.
+  // 20/11/2026 (MOTEUR §9.15.5 delta, I247) — l'exercice a déjà ses chauffes : UNE ligne juste avant la 1re série de travail, que le plan
+  // charge au milieu du dernier saut ; le geste `chauffe_plus` nomme la série (l'id), pour que la montée ne la reprenne pas.
+  async function ajouterMaChauffe(i) {
+    if (!seance || !seance.exercices[i]) return;
+    if (!enEdition() && await poserLesChauffes(i, true)) return;
+    ajouterUneChauffe(i);
+    await apresGeste({ structure: false });
+  }
+
+  // ══ « UN EXERCICE À LA FOIS » (27/12/2026, `specs/deltas/2026-12-27-debutant-allege.md`) ══ L'exercice qu'on fait est ouvert, les autres sur une ligne.
+  // D'office pour un débutant ; le choix vit sur cet appareil, et il s'écrit la première fois : l'écran ne change pas tout seul le jour où le niveau monte.
+  var CLE_UN_A_LA_FOIS = 'th-v2-un-exercice-a-la-fois';
+  var ouvertEnSeance = null;   // { seance, etat } : l'état que `Seance.exerciceOuvert` rend et relit
+  function poserUnALaFois(oui) {
+    try { racine.localStorage.setItem(CLE_UN_A_LA_FOIS, oui ? '1' : '0'); } catch (e) { /* stockage refusé : le niveau décide à chaque fois */ }
+  }
+  function unExerciceALaFois() {
+    if (enEdition()) return false;   // corriger une séance passée : tout se voit
+    var choix = null;
+    try { choix = racine.localStorage.getItem(CLE_UN_A_LA_FOIS); } catch (e) { /* idem */ }
+    if (choix !== null) return choix === '1';
+    var debutant = Profil.estDebutant(profil);
+    if (debutant) poserUnALaFois(true);
+    return debutant;
+  }
+  function enMotsSimples() { return Profil.estDebutant(profil) || unExerciceALaFois(); }
+  // « À la fin, tu pourrais encore en faire 2. » : la réserve de la puce (`x.reserveAffichee`, du plan), en phrase ; muette quand la puce le serait.
+  function effortEnMots(slug, iExo) {
+    var c = etiquetteDe(slug, iExo) ? consigneDe(slug) : null, x = planDeLExercice(iExo), n = x ? Modele.lireNombre(x.reserveAffichee) : null;
+    if (!c || !Moteur.fourchetteDeReps(c.consigne) || n === null || (x.semaineDeTest && x.semaineDeTest.tente)) return null;
+    return n === 0 ? 'Va jusqu\u2019au bout.' : '\u00c0 la fin, tu pourrais encore en faire\u00a0' + n + '.';
+  }
+  // Une question sur cet exercice attend sa réponse : « Il t'en restait combien ? » (dans la barre de repos), une saisie à vérifier, un essai de plus.
+  function questionEnAttenteSur(iExo) {
+    var q = chrono && chrono.question, x = planDeLExercice(iExo);
+    if (q && q.iExo === iExo && questionDuRepos(iExo, q.iSerie)) return true;
+    if (seance.exercices[iExo].series.some(function (s, j) { return !!questionDe(iExo, j); })) return true;
+    return !!(x && x.calage && !carteEnAttente(iExo, 'calage') && (x.calage.essaiPropose || x.calage.barrePropose));
+  }
+  function etatOuvert() { return ouvertEnSeance && seance && ouvertEnSeance.seance === seance.id ? ouvertEnSeance.etat : null; }
+  function ouvrirDansLaSeance(iExo) {
+    var exo = seance && seance.exercices[iExo];
+    ouvertEnSeance = exo ? { seance: seance.id, etat: { iExo: iExo, slug: exo.exercise_slug, fini: Seance.toutEstFaitIci(seance, iExo) } } : null;
+  }
+  // Le rang de l'exercice ouvert, relu à chaque rendu ; `avance` : le suivant vient de s'ouvrir parce que celui d'avant est fini.
+  function exerciceOuvertDuRendu() {
+    var avant = etatOuvert();
+    var etat = Seance.exerciceOuvert(seance, avant, ordreDeLEcran(), questionEnAttenteSur);
+    ouvertEnSeance = etat ? { seance: seance.id, etat: etat } : null;
+    return { iExo: etat ? etat.iExo : null, avance: !!avant && (!etat || etat.avance === true) };
+  }
+  // Toucher une ligne l'ouvre, sans que la page saute sous le doigt.
+  function ouvrirExoEnSeance(iExo) {
+    var ligne = function () { return doc.querySelector('#blocs-seance .prog-exo[data-iexo="' + iExo + '"], #blocs-seance .legende-exo[data-iexo="' + iExo + '"]'); };
+    var avant = ligne(), haut = avant ? avant.getBoundingClientRect().top : null;
+    ouvrirDansLaSeance(iExo);
+    rendreSeance();
+    var apres = ligne();
+    if (haut !== null && apres) racine.scrollBy(0, apres.getBoundingClientRect().top - haut);
+    attendreUnNouveauToucher();
+  }
+  // Le suivant vient de s'ouvrir : son nom juste sous le bandeau s'il est sorti de la moitié haute ; le second toucher d'un double toucher ne coche rien.
+  function amenerLExerciceOuvert(iExo) {
+    lacherLaLigne();
+    attendreUnNouveauToucher();
+    var n = iExo === null ? null : doc.querySelector('#blocs-seance .legende-exo[data-iexo="' + iExo + '"]'), b = $('bandeau-seance');
+    if (!n || !b || !racine.scrollBy) return;
+    var haut = n.getBoundingClientRect().top, bas = Math.max(0, b.getBoundingClientRect().bottom);
+    if (haut < bas || haut > racine.innerHeight / 2) racine.scrollBy(0, haut - bas - 16);
+  }
+  // La question est partie sans réponse (« Sans réponse », repos passé ou fini) : la suite s'ouvre, jamais pendant une frappe.
+  function suivreLExerciceOuvert() {
+    var e = etatOuvert();
+    if (!e || e.fini || ecranCourant !== 'seance' || champDuJournalActif() || !$('feuille-seance').hidden || !unExerciceALaFois()) return;
+    if (Seance.toutEstFaitIci(seance, e.iExo) && !questionEnAttenteSur(e.iExo)) rendreSeance();
+  }
+  // Ce que dit la ligne d'un exercice replié : le compte de ses séries, et ce qu'il y a à faire (ce qui est tapé, sinon le gris du coach).
+  function resumeDuJour(iExo) {
+    var travail = [], series = [], charges = [];
+    seance.exercices[iExo].series.forEach(function (s, j) {
+      if (Seance.typeDe(s) === 'echauffement') return;
+      var f = fantomeDe(iExo, j), l = (planDeLExercice(iExo) || { lignes: [] }).lignes[j], vu = function (cle) { return s[cle] === null || s[cle] === undefined ? f[cle] : s[cle]; };
+      travail.push(s);
+      series.push({ type_serie: l && l.type === 'recul' ? 'recul' : Seance.typeDe(s), reps: vu('reps') || (l && l.vise) || null, duree_s: vu('duree_s') });
+      charges.push(Modele.lireNombre(vu('charge_kg')));
+    });
+    var faites = travail.filter(Seance.partEnBase).length;
+    var memes = charges.length > 0 && charges[0] > 0 && charges.every(function (c) { return c === charges[0]; });
+    // La première fois d'un exercice : ce que ses essais ont trouvé (« Ta charge : 42,5 kg × 10 ») reste sous les yeux, replié compris.
+    var fini = travail.length > 0 && faites === travail.length, c = fini ? (planDeLExercice(iExo) || {}).calage : null;
+    return { faites: faites, total: travail.length, fini: fini, trouve: c && c.finie && c.libelles ? c.libelles.titre : null, series: series, charge: memes ? Modele.kgTexte(charges[0]) : null };
+  }
+
   function redessinerSiSaisieFinie() {
     if (!reactionPerimee || !seance) return;
     if (champDuJournalActif() || appuiEnCours) return;
@@ -16841,7 +16948,11 @@
       surRevenir: function () { revenirAuxSeries().catch(function (e) { console.warn('Séries non rétablies :', texteErreur(e)); }); }
     });
     var blocs = Modele.blocsDeSeance(seance, local.exercices);
+    var ouvert = unExerciceALaFois() ? exerciceOuvertDuRendu() : null, motsSimples = enMotsSimples();
     Rendu.rendreBlocsSeance($('blocs-seance'), seance, {
+      exoOuvert: ouvert ? ouvert.iExo : null,
+      surOuvrirExo: ouvert ? ouvrirExoEnSeance : null,
+      resumeDuJour: resumeDuJour,
       // ⚠️ LES BLOCS VIENNENT DE LA MÊME FONCTION QUE LE DÉTAIL DE SÉANCE
       // (§2.1) : un exercice seul est un bloc d'un seul, un superset un bloc
       // de 2 à 6, et l'entrelacement A1/B1/A2/B2 en sort tout fait.
@@ -16891,7 +17002,8 @@
         return !!(l && l.reponseCalage === true);
       },
       // §3.8 — l'étiquette de zone, à côté du nom, et son menu (48b-7).
-      etiquette: etiquetteDe,
+      etiquette: motsSimples ? null : etiquetteDe,
+      effortEnMots: motsSimples ? effortEnMots : null,
       zoneChoisie: function (slug) { return !!zoneDe(slug); },
       // 193-3 — un exercice dont la zone vient de la routine ouvre les DEUX choix (jamais `poserZone` : une correction durable
       // n'efface pas en silence la zone du plan) ; les autres, la feuille de zone d'avant.
@@ -16968,7 +17080,7 @@
       // 154 (MOTEUR §9.26) — l'effort visé : « garde-en N » dans l'en-tête, les puces sous la dernière série.
       reserveVisee: function (iExo) {
         var x = planDeLExercice(iExo);
-        if (x && x.semaineDeTest && x.semaineDeTest.tente) return null;
+        if (motsSimples || (x && x.semaineDeTest && x.semaineDeTest.tente)) return null;
         return x && x.reserveAffichee !== undefined ? x.reserveAffichee : null;
       },
       // 200-3 — UNE PUCE D'INTENTION par exercice : « 6-8 reps · réserve 1 » (la fourchette de la zone, la réserve visée) ; `null` quand
@@ -17046,25 +17158,8 @@
       surNoteGardee: function (slug, texte) { garderNoteExercice(slug, texte).catch(function (e) { console.warn('Note d’exercice :', texteErreur(e)); }); },
       surNoteRetiree: function (slug) { retirerNoteExercice(slug).catch(function (e) { console.warn('Note d’exercice :', texteErreur(e)); }); },
       surRepos: function (i) { ouvrirFeuille('repos', i, null); },
-      surAjoutSerie: async function (i) {
-        // 188-1 — « + Série » à la main, un geste de la séance (`sessions.gestes`) ; la série du coach n'en est pas un.
-        seance = Seance.noterGeste(seance, { geste: 'ajout_serie', slug: seance.exercices[i] && seance.exercices[i].exercise_slug, n: 1 });
-        seance = Seance.ajouterSerie(seance, i, uuid());
-        await apresGeste({ structure: false });
-      },
-      // 265 (MOTEUR §9.15.5 et §9.15.7) — « + Chauffe » : UNE ligne de chauffe, avant la première série de travail, sans charge ni reps
-      // écrites — le coach la charge par le plan (fantôme), comme toute chauffe posée ; la saisie de la personne fait foi.
-      // 15/11/2026 (MOTEUR §9.41 bis, règle 9) — QUAND LE PLAN A UNE MONTÉE À OFFRIR (`x.surDemande` : une référence — la charge tapée sur la
-      // 1re ligne de travail, sinon la consigne —, aucune ligne de chauffe, rien de validé), « + Chauffe » pose TOUTE la montée, par le MÊME
-      // chemin qu'« Ajouter » (`poserLesChauffes`, paramètre `demande`). Sinon : une ligne vide, et le geste `chauffe_plus`.
-      // 20/11/2026 (MOTEUR §9.15.5 delta, I247) — l'exercice a déjà ses chauffes : UNE ligne juste avant la 1re série de travail, que le plan
-      // charge au milieu du dernier saut ; le geste `chauffe_plus` nomme la série (l'id), pour que la montée ne la reprenne pas.
-      surAjoutChauffe: async function (i) {
-        if (!seance || !seance.exercices[i]) return;
-        if (!enEdition() && await poserLesChauffes(i, true)) return;
-        ajouterUneChauffe(i);
-        await apresGeste({ structure: false });
-      },
+      surAjoutSerie: ajouterUneSerie,
+      surAjoutChauffe: ajouterMaChauffe,
       // MOTEUR §9.15.2 (49-U10) — la proposition de chauffes, lue sur le plan.
       propositionChauffes: function (i) {
         if (enEdition() || carteEnAttente(i, 'chauffes')) return null;
@@ -17356,6 +17451,7 @@
     brancherReorg('blocs-seance');
     brancherAppuiLong('blocs-seance');
     rendrePiedReorg();
+    if (ouvert && ouvert.avance) amenerLExerciceOuvert(ouvert.iExo);
     recalerLaLigne();   // Carnet (D1) — la ligne touchée reste sous le doigt
     // §9.11 (49-C) — plus aucun pari à l'affichage : chacun s'écrit à la
     // validation de SA série (`enregistrerPari`).
@@ -17770,8 +17866,17 @@
       return x && x.tenteMax ? function () { feuille = { quoi: 'tente-max', cibleExo: iExo }; rendreFeuille(); } : null;
     };
 
+    // 27/12/2026 — un exercice à la fois : les deux boutons sous les séries sont ici.
+    var ajoutsDe = function (iExo) {
+      if (!unExerciceALaFois()) return {};
+      var def = index[seance.exercices[iExo].exercise_slug], g = def ? Modele.gabaritDe(def) : null;
+      return { surAjoutSerie: function () { fermerVoile(); return ajouterUneSerie(iExo); },
+               surAjoutChauffe: !g || g.mesure === 'charge_reps' ? function () { fermerVoile(); return ajouterMaChauffe(iExo); } : null };
+    };
+
     if (quoiFeuille === 'exercice') {
       return Rendu.rendreFeuilleExercice(cible, {
+        surAjoutSerie: ajoutsDe(cibleExo).surAjoutSerie, surAjoutChauffe: ajoutsDe(cibleExo).surAjoutChauffe,
         nom: Modele.nommer(index, seance.exercices[cibleExo].exercise_slug),
         surMachinePrise: machinePrise(cibleExo),
         sansCoach: sansCoachDe(cibleExo),
@@ -17798,6 +17903,7 @@
 
     return Rendu.rendreFeuilleBloc(cible, {
       superset: bloc.superset,
+      surAjoutSerie: bloc.superset ? null : ajoutsDe(indicesDe(bloc)[0]).surAjoutSerie, surAjoutChauffe: bloc.superset ? null : ajoutsDe(indicesDe(bloc)[0]).surAjoutChauffe,
       noms: noms,
       peutGrouper: blocs.length > 1,
       surMachinePrise: bloc.superset ? null : machinePrise(indicesDe(bloc)[0]),
@@ -18061,6 +18167,7 @@
           fermerVoile();
           // 188-1 — « Plus tard » : « Machine prise » sans remplaçant.
           seance = Seance.noterGeste(seance, { geste: 'machine_prise', slug: seance.exercices[iExo].exercise_slug });
+          ouvertEnSeance = null;   // un exercice à la fois : c'est le suivant qu'on fait maintenant
           seance = Seance.reordonnerBlocs(seance, plus.ordre.map(function (k) { return indicesDe(blocs[k]); }));
           apresStructure();
         }
@@ -18113,7 +18220,7 @@
       if (c === null && l && l.prerempli) c = Modele.lireNombre(l.prerempli.charge_kg);
       if (c === null || !(c > 0)) return;
       var type = Modele.typeLu(s);
-      var lib = type === 'chauffe' ? 'chauffe' : type === 'recul' ? 'recul' : '';
+      var lib = type === 'chauffe' ? 'chauffe' : type === 'recul' ? 'plus légère' : '';
       var cle = c + '|' + lib;
       if (vus[cle]) return;
       vus[cle] = true;
@@ -18765,6 +18872,7 @@
         surRoutine: gesteVoirLaRoutine(),
         // Le mode s'ouvre APRÈS la fermeture de la feuille : `fermerVoile` redessine la séance, l'ordre inverse la ferait revenir.
         surModifier: function () { fermerVoile(); ouvrirReorganisation(); },
+        unALaFois: enEdition() ? null : { actif: unExerciceALaFois(), surClic: function () { poserUnALaFois(!unExerciceALaFois()); fermerVoile(); } },
         surEnsemble: ensemblePossible() ? function () { fermerVoile(); ouvrirInviter(); } : null,
         montre: montre().possible() && !enEdition() ? { connectee: montre().etat() !== 'eteint',
           surClic: function () { if (montre().etat() === 'eteint') connecterLaMontre(); else deconnecterLaMontre(); fermerVoile(); } } : null,
@@ -18924,6 +19032,7 @@
     if (!serie) return;
     Rendu.rendreFeuilleSerie(cible, {
       quoi: feuille.quoi,
+      simple: enMotsSimples(),
       modeRPE: modeRPE,
       // Pendant la recherche de charge, les mêmes six réponses que la barre de repos.
       fine: (function () { var xf = planDeLExercice(feuille.iExo); return !!(xf && xf.calage && xf.calage.fine); })(),
@@ -19829,6 +19938,7 @@
   // « Voir la série » : la feuille se ferme, la première série remplie vient en vue ; la valider reste le geste de
   // l'utilisateur (115 E4). Partagé entre la feuille « non-validees » et la feuille de fin d'une séance vide (137).
   function amenerEnVue(p) {
+    if (p && unExerciceALaFois() && Seance.exercicesEnsemble(seance, p.iExo).indexOf((etatOuvert() || {}).iExo) < 0) { ouvrirDansLaSeance(p.iExo); rendreSeance(); }
     var l = p && doc.querySelector('#blocs-seance [data-iexo="' + p.iExo + '"][data-iserie="' + p.iSerie + '"]');
     if (l && l.scrollIntoView) l.scrollIntoView({ block: 'center' });
   }
@@ -19837,7 +19947,9 @@
   // rien de validé ou tout fait : le haut de la séance. Démarrer une séance l'ouvre toujours en haut (`demarrerSeance`) : elle
   // héritait du défilement de la liste des routines.
   function amenerALaReprise() {
-    var p = seance ? Seance.serieOuReprendre(seance, ordreDeLEcran()) : null;
+    var p = seance ? Seance.serieOuReprendre(seance, ordreDeLEcran()) : null, e = etatOuvert();
+    // L'exercice qu'on avait ouvert soi-même reste celui qu'on reprend.
+    if (p && e && unExerciceALaFois()) p = ordreDeLEcran().filter(function (q) { return q.iExo === e.iExo && !Seance.partEnBase(seance.exercices[q.iExo].series[q.iSerie]); })[0] || p;
     if (p) amenerEnVue(p);
     else if (racine.scrollTo) racine.scrollTo(0, 0);
   }
@@ -20703,16 +20815,20 @@
     if (!e || e.etat !== 'proposer') return;
     Rendu.rendreFeuilleDecharge($('feuille-contenu'), {
       titre: Moteur.TITRE_DECHARGE_A_MAIN, phrase: e.phrase,
-      garder: Moteur.GARDER_MA_SEMAINE, decharger: Moteur.LIEN_DECHARGE_A_MAIN,
+      garder: Moteur.GARDER_MA_SEMAINE, decharger: Moteur.OUI_DECHARGE_A_MAIN,
       surGarder: fermerVoile, surDecharger: decharger
     });
     ouvrirVoile($('feuille-seance'));
   }
   function rendreDechargeAMain() {
     var e = etatDechargeAMain();
-    Rendu.rendreDechargeAMain($('decharge-a-main'), !e ? null : e.etat === 'active'
-      ? { etat: 'active', phrase: e.bandeau, annuler: Moteur.ANNULER_DECHARGE_A_MAIN, surAnnuler: annulerLaDecharge }
-      : { etat: 'proposer', lien: Moteur.LIEN_DECHARGE_A_MAIN, surOuvrir: ouvrirLaDecharge });
+    Rendu.rendreDechargeAMain($('decharge-a-main'), !e || e.etat !== 'active' ? null
+      : { phrase: e.bandeau, annuler: Moteur.ANNULER_DECHARGE_A_MAIN, surAnnuler: annulerLaDecharge });
+  }
+  // 27/12/2026 — le geste est dans le « ⋯ » de la carte du jour (il sert quelques fois par an) : son entrée, ou `null` quand il n'y a rien à alléger.
+  function entreeDecharge() {
+    var e = etatDechargeAMain();
+    return e && e.etat === 'proposer' ? { classe: 'aujourdhui-legere', libelle: Moteur.GESTE_DECHARGE_A_MAIN, surClic: function () { fermerVoile(); ouvrirLaDecharge(); } } : null;
   }
 
   // 25/12/2026 — « Ta première séance, comment ça se passe » : les faits ici, la règle et les mots dans `THFichesMachines.premiereSeance`. Rien tant que l'historique n'est pas lu.
@@ -20776,18 +20892,20 @@
       // §9.18 — « J'ai peu de temps » est dans le menu « ⋯ » (`ouvrirMenuAujourdhui`) : la même feuille que sur la rangée de Saisie.
       surReprendre: function () { ouvrirLaSeance(); amenerALaReprise(); },
       surAutre: function () { allerA(Routeur.SAISIE, {}); rendreSaisie(); },
-      surMenu: function () { if (suivante) ouvrirMenuAujourdhui(suivante.routine); }
+      // Sans routine à suivre, le « ⋯ » n'existe que s'il a quelque chose à offrir.
+      surMenu: suivante || entreeDecharge() ? function () { ouvrirMenuAujourdhui(suivante ? suivante.routine : null); } : null
     });
   }
 
   // Navigation PR 2 — le « ⋯ » d'« Aujourd'hui » : les mêmes gestes qu'avant, rangés dans une feuille. « J'ai peu de temps » sous les MÊMES
   // conditions (`tempsDeLaRoutine(r).peuDeTemps`) ; « Autre routine » ouvre Programme ; « Séance libre » ouvre sa page.
   function ouvrirMenuAujourdhui(routine) {
-    var t = tempsDeLaRoutine(routine);
+    var t = routine ? tempsDeLaRoutine(routine) : null, legere = entreeDecharge();
     var entrees = [];
     if (t && t.peuDeTemps) entrees.push({ classe: 'aujourdhui-peu-de-temps', libelle: 'J’ai peu de temps', surClic: function () { fermerVoile(); ouvrirPeuDeTemps(routine); } });
-    entrees.push({ classe: 'aujourdhui-autre', libelle: 'Autre routine', surClic: function () { fermerVoile(); allerA(Routeur.SAISIE, {}); rendreSaisie(); } });
-    entrees.push({ classe: 'aujourdhui-libre', libelle: 'Séance libre', surClic: function () { fermerVoile(); ouvrirSeanceLibre(); } });
+    if (routine) entrees.push({ classe: 'aujourdhui-autre', libelle: 'Autre routine', surClic: function () { fermerVoile(); allerA(Routeur.SAISIE, {}); rendreSaisie(); } });
+    if (routine) entrees.push({ classe: 'aujourdhui-libre', libelle: 'Séance libre', surClic: function () { fermerVoile(); ouvrirSeanceLibre(); } });
+    if (legere) entrees.push(legere);
     Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Aujourd’hui', entrees: entrees });
     ouvrirVoile($('feuille-seance'));
   }
@@ -21734,6 +21852,7 @@
     Rendu.rendreFeuilleSerie($('feuille-contenu'), {
       quoi: 'type',
       programme: true,
+      simple: Profil.estDebutant(profil),
       titre: Rendu.titreDeSerie(blocsDuBrouillon(), i, j),
       exercice: nomExoBrouillon(i),
       serie: l,
@@ -22563,9 +22682,11 @@
         var depart = { series: seriesDeDepartPour(exo.slug) };
         if (intentionCatalogue.apres !== null) {
           seance = Seance.insererExercice(seance, intentionCatalogue.apres, exo.slug, uuid, depart);
+          ouvrirDansLaSeance(intentionCatalogue.apres);
           return apresStructure().then(puisAllegeeEtLigneDePlus);
         }
         seance = Seance.ajouterExercice(seance, exo.slug, uuid, depart);
+        ouvrirDansLaSeance(seance.exercices.length - 1);   // on vient de l'ajouter : c'est lui qu'on fait
         return apresGeste({ structure: false }).then(puisAllegeeEtLigneDePlus);
       }
       // ⚠️ UNE SEULE LIGNE, VIDE (chantier 43). L'ancien modèle posait
@@ -24581,12 +24702,12 @@
     });
   }
 
-  // 193-2 — « 1 × 4 · 2 reculs × 8 » : la grosse série, puis ses reculs (la même forme que la routine écrite, `resumeStructure`).
+  // 193-2 — « 1 × 4 · 2 × 8 plus légères » : la grosse série, puis ses reculs (la même forme que la routine écrite, `resumeStructure`).
   function seriesFois(l) {
     // 26/12/2026 — « 10 min », jamais « 1 × 600 s ».
     var minutes = l.reps === null && l.duree_s >= 120 && l.duree_s % 60 === 0 ? l.duree_s / 60 + '\u00a0min' : null;
     if (minutes && l.series === 1) return minutes;
-    return l.series + '\u00a0\u00d7\u00a0' + (minutes || (l.reps === null && l.duree_s > 0 ? l.duree_s + '\u00a0s' : l.reps)) + (l.reculs > 0 ? ' \u00b7 ' + l.reculs + (l.reculs > 1 ? ' reculs' : ' recul') + (l.reps_recul > 0 ? ' \u00d7 ' + l.reps_recul : '') : '');
+    return l.series + '\u00a0\u00d7\u00a0' + (minutes || (l.reps === null && l.duree_s > 0 ? l.duree_s + '\u00a0s' : l.reps)) + (l.reculs > 0 ? ' \u00b7 ' + l.reculs + (l.reps_recul > 0 ? ' \u00d7 ' + l.reps_recul : '') + (l.reculs > 1 ? ' plus légères' : ' plus légère') : '');
   }
 
   function rendreApercuDuProgramme() {

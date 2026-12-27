@@ -465,7 +465,7 @@
   function motDEchec(serie) {
     if (estHorsCalcul(serie)) return 'hors calcul';   // 185 — la série « Non, ne compte pas » se dit, à part
     if (estTest(serie)) return 'test';                // 186 — la série de test se dit aussi
-    if (estRecul(serie)) return lireNombre(serie.reps) === 0 ? 'recul · manquée' : 'recul';   // 193-1 — la série de recul se dit aussi ; R1 (20/11/2026) : un recul à 0 rep, « manquée »
+    if (estRecul(serie)) return lireNombre(serie.reps) === 0 ? 'plus légère · manquée' : 'plus légère';   // 193-1 — la série de recul se dit aussi ; R1 (20/11/2026) : un recul à 0 rep, « manquée »
     return estAEchec(serie) ? 'à l’échec' : (estManquee(serie) ? 'manquée' : null);
   }
   // ⚠️ 185 (v2_116, décision d'Aurélien du 29/10/2026) — « NON, NE COMPTE PAS » : UNE LECTURE, ICI. Une série `hors_calcul` reste

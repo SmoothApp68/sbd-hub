@@ -6363,7 +6363,7 @@
       // 193-1 — « Squat : 3 → 2 reculs » : un recul de moins, dit.
       if (ra > compteDe(b.rec) && compteDe(b.rec) > 0) {
         lignes.push(nom(a.slug) + ' : ' + nombreFr(ra, regle('series.avant')) + ' → ' + nombreFr(compteDe(b.rec), regle('series.apres')) +
-          (compteDe(b.rec) > 1 ? ' reculs' : ' recul'));
+          (compteDe(b.rec) > 1 ? ' séries plus légères' : ' série plus légère'));
       }
     });
     var tient = !!(resultat && resultat.tient);
@@ -6714,7 +6714,7 @@
     var j = z.jourSans, cZ = cite(FAIT, { quoi: 'jour_sans.zero' }), cT = cite(FAIT, { quoi: 'jour_sans.tenue' });
     var zero = nombreFr(0, cite(FAIT, { quoi: 'jour_sans.zero', champ: 'reps' }));
     var debut = quand(j.date, null, true, cZ) + ', ' + (j.grosse ? 'ta grosse série' : 'ta série') + ' à ' + enKg(z.charge, cZ) + ' est restée à ' + zero + ' rep' +
-      (j.reculs ? ', et tes reculs aussi' : '') + '. ';
+      (j.reculs ? ', et les plus légères aussi' : '') + '. ';
     var tenu = j.tenue && j.tenue.date && nombre(j.tenue.reps) !== null ? quand(j.tenue.date, null, true, cT) + ', tu tenais ' + chargeFois(j.tenue.charge, j.tenue.reps, cT) + '. ' : '';
     return debut + tenu + (z.bornee === true ? 'Je reviens à ' : 'Je baisse à ') + enKg(z.vers, cite(FAIT, { quoi: 'jour_sans.vers' })) + ' pour cette séance.';
   }
@@ -7708,7 +7708,7 @@
     // 186 — le single ou la série de test : faite, un record possible, hors de la charge de travail.
     hors_palier: 'hors de ta charge de travail',
     // 193-1 — la série de recul : faite, elle compte au volume et aux records ; sa charge suit la grosse série.
-    recul: 'recul, suit ta grosse série'
+    recul: 'plus légère, suit ta grosse série'
   };
 
   // La dernière séance, telle que la feuille la relit : les chauffes en UNE
@@ -7820,7 +7820,7 @@
     // 228 — la grosse série d'un bloc Hypertrophie : la zone vient du bloc, pas d'un choix sur l'étiquette.
     if (f.grosseSerie === true) {
       return tete + ', celle de la grosse série de ton bloc Hypertrophie' + DEUX_POINTS +
-             'ta première série reste lourde pour garder ta force ; les suivantes sont des reculs.';
+             'ta première série reste lourde pour garder ta force ; les suivantes sont plus légères.';
     }
     if (f.correction) {
       var d = zoneParCle(f.correction.zoneDeduite);
@@ -10371,14 +10371,16 @@
     return { seance: null, jour: jourCivil(jour), marche: MARCHE_SEMAINE_ALLEGEE, reponse: REPONSE_ANNULEE, annule: idAnnule,
              source: SOURCE_MANUELLE, declencheur: null, compteur: null, cites: [], debut: null, fin: null };
   }
-  var LIEN_DECHARGE_A_MAIN = 'Décharger cette semaine';
-  var TITRE_DECHARGE_A_MAIN = 'Décharger cette semaine ?';
+  // 27/12/2026 — les mots de tous les jours pour le geste ; la feuille dit le nom de la chose (« une décharge »), celui du bandeau et de la séance (I165).
+  var GESTE_DECHARGE_A_MAIN = 'Faire une semaine plus légère';
+  var TITRE_DECHARGE_A_MAIN = GESTE_DECHARGE_A_MAIN + ' ?';
+  var OUI_DECHARGE_A_MAIN = 'Semaine plus légère';
   var GARDER_MA_SEMAINE = 'Garder ma semaine';
   var ANNULER_DECHARGE_A_MAIN = 'Annuler';
   // La feuille de confirmation : ce que la semaine change, avec les chiffres de la règle (jamais recopiés).
   function phraseDechargeAMain(fin) {
     var c = regle('constante');
-    return 'Jusqu’au ' + Modele().jourCourt(String(fin), regle('allegee.fin')) + ', environ ' + nombreFr(Math.round(PART_ALLEGEE * 100), c) +
+    return 'Une décharge, jusqu’au ' + Modele().jourCourt(String(fin), regle('allegee.fin')) + DEUX_POINTS + 'environ ' + nombreFr(Math.round(PART_ALLEGEE * 100), c) +
       ' % des séries. Les barres principales baissent de ' + nombreFr(Math.round(DECHARGE_BARRE_EN_MOINS * 100), c) +
       ' %, les autres exercices gardent leur charge et perdent ' + nombreFr(REPS_EN_MOINS, c) + ' reps. Aucune charge ne monte.';
   }
@@ -17306,8 +17308,8 @@
   // La charge d'un recul. `entree` : `{ grosse, ecart, cran, salle, reps }` — `grosse` : la plus lourde série de travail de l'exercice
   // dans la séance (validée ou proposée), `cran` : le pas du matériel de la consigne, `salle` : la salle déclarée (§10 bis). Rend
   // `{ charge, ecart, vise, phrase }` ; une ligne qu'il ne peut pas remplir rend `{ charge: null, phrase }` (jamais une charge devinée).
-  var PHRASE_RECUL_SANS_GROSSE = 'Pas de grosse série pour caler tes reculs.';
-  var PHRASE_RECUL_TROP_LEGER = 'Rien de plus léger que ta grosse série pour un recul.';
+  var PHRASE_RECUL_SANS_GROSSE = 'Pas de grosse série pour caler tes séries plus légères.';
+  var PHRASE_RECUL_TROP_LEGER = 'Rien de plus léger que ta grosse série pour les suivantes.';
   function reculDe(entree) {
     var e = entree || {};
     var g = nombre(e.grosse);
@@ -17610,8 +17612,10 @@
   // Les PHRASES du recul (VOIX-DU-COACH : un fait, « tu », jamais un « bravo »). Chaque chiffre est cité (I26) : la charge, l'écart
   // en % et les reps ont chacun leur source dans le plan (`regle|recul`, `recul.ecart`, `recul.reps`).
   function pctDeRecul(ecart) { return Math.round(ecart * 1000) / 10; }
+  // 27/12/2026 — un seul nom à l'écran, « série plus légère » (étiquette de la ligne : « plus légère ») ; « recul » reste celui du code et de la base.
+  var NOM_DU_RECUL = 'Série plus légère';
   function phraseRecul(charge, ecart, corps) {
-    return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(pctDeRecul(ecart), regle('recul.ecart')) +
+    return NOM_DU_RECUL + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(pctDeRecul(ecart), regle('recul.ecart')) +
       INSECABLE + '% sous ta grosse série' + (corps > 0 ? CORPS_COMPRIS : '') + '.';
   }
   function repsDeRecul(reps) {
@@ -17623,20 +17627,20 @@
   }
   // Le paragraphe du « Pourquoi ». `f` : `{ grosse, charge, ecart, depart, sens, reel, reps, cible }`.
   function pourquoiRecul(f) {
-    var t = 'Tes séries de recul suivent ta grosse série' + (f.corps > 0
+    var t = 'Tes séries plus légères suivent ta grosse série' + (f.corps > 0
       ? ' à ' + enKg(f.grosse, regle('recul.grosse')) + DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '% de moins' + CORPS_COMPRIS
       : DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '% en dessous de ' + enKg(f.grosse, regle('recul.grosse'))) + ', arrondi au cran le plus proche de ton matériel, ' +
       enKg(f.charge, regle('recul')) + '. Elles comptent dans ton volume et tes records, jamais comme un test.';
     if (f.depart === true) {
       t += f.deduit === true
         ? ' Premier écart, tiré de la table des reps' + DEUX_POINTS + 'ta grosse série à ' + repsCitees(f.grosseReps, regle('recul.reps')) + ' ' + margeDite(f.marge) +
-          ', tes reculs à ' + nombreFr(f.vise, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, plus ' +
+          ', les plus légères à ' + nombreFr(f.vise, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, plus ' +
           nombreFr(pctDeRecul(RECUL_FATIGUE), regle('recul.fatigue')) + INSECABLE + '% pour la fatigue de ta grosse série' +
           (f.prudent === true ? ' ; jamais moins de ' + nombreFr(pctDeRecul(RECUL_DEPART_MIN_PRUDENT), regle('recul.plancher')) + INSECABLE + '%.' : '.')
         : ' Premier écart' + DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '%, un choix de l’app.';
     }
     if (f.sens && f.reps && f.reps.length) {
-      t += ' La dernière fois, tes séries de recul ont fait ' + listeDeRecul(f.reps) + ' pour une cible de ' + nombreFr(f.cible, regle('recul.reps')) + '. ' +
+      t += ' La dernière fois, tes séries plus légères ont fait ' + listeDeRecul(f.reps) + ' pour une cible de ' + nombreFr(f.cible, regle('recul.reps')) + '. ' +
         (f.sens === 'rapproche'
           ? 'Je les rapproche' + DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '% sous ta grosse série au lieu de ' +
             nombreFr(pctDeRecul(f.reel), regle('recul.ecart')) + INSECABLE + '%.'
@@ -17648,11 +17652,11 @@
   // 193-5 — les phrases du recul calé sur le max du jour. Chaque chiffre est cité (I26) : `recul`, `recul.grosse`, `recul.max`,
   // `recul.pct` (la table), `recul.part` (la charge montrée), `recul.marge`, `recul.reps`, `recul.correction`, `recul.derniere`.
   function phraseReculMaxDuJour(charge, pct, corps) {
-    return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(Math.round(pct), regle('recul.part')) + INSECABLE +
+    return NOM_DU_RECUL + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(Math.round(pct), regle('recul.part')) + INSECABLE +
       '% de ton max aujourd’hui' + (corps > 0 ? CORPS_COMPRIS : '') + '.';
   }
   // 24/12/2026 — les phrases d'une série longue calée sur son repère. `f` : celles du max du jour, plus `repere` (`repereDeSerieLongue`).
-  function phraseSerieLongue(charge) { return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', d’après tes séries longues.'; }
+  function phraseSerieLongue(charge) { return NOM_DU_RECUL + DEUX_POINTS + enKg(charge, regle('recul')) + ', d’après tes séries longues.'; }
   function pourquoiSerieLongue(f) {
     var q = f.repere;
     return 'Ton repère' + DEUX_POINTS + enKg(q.charge, regle('recul.repere')) + ' × ' + nombreFr(q.reps, regle('recul.reps')) + (q.marge === null ? '' : ' ' + margeDite(q.marge)) +
@@ -17666,16 +17670,16 @@
   }
   // 14/12/2026 — les phrases du recul qui suit la mesure d'un recul déjà fait. `f` : `{ chargeFaite, repsFaites, marge, max, reps, pct, charge, borne }`. Chaque chiffre est cité (I26).
   function phraseReculMesure(charge) {
-    return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', d’après ton dernier recul.';
+    return NOM_DU_RECUL + DEUX_POINTS + enKg(charge, regle('recul')) + ', d’après la précédente.';
   }
   function pourquoiReculMesure(f) {
-    var t = 'Ton dernier recul, ' + enKg(f.chargeFaite, regle('recul.mesure')) + ' × ' + nombreFr(f.repsFaites, regle('recul.reps')) + ' ' + margeDite(f.marge) +
+    var t = 'Ta dernière série plus légère, ' + enKg(f.chargeFaite, regle('recul.mesure')) + ' × ' + nombreFr(f.repsFaites, regle('recul.reps')) + ' ' + margeDite(f.marge) +
       ', dit que ta capacité du moment est d’environ ' + enKg(f.max, regle('recul.max')) + (f.corps > 0 ? CORPS_COMPRIS : '') + '. Pour ' + repsCitees(f.reps, regle('recul.reps')) + ' avec ' +
       nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' + nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%.';
     if (f.petitLest === true) {
       t += ' C’est moins que ton poids de corps seul. Le plus petit lest' + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
     } else if (f.borne === true) {
-      t += ' Je ne baisse pas de plus de ' + nombreFr(Math.round(RECUL_PAS_MAX_EN_SEANCE * 1000) / 10, regle('recul.pasmax')) + INSECABLE + '% d’un recul à l’autre' +
+      t += ' Je ne baisse pas de plus de ' + nombreFr(Math.round(RECUL_PAS_MAX_EN_SEANCE * 1000) / 10, regle('recul.pasmax')) + INSECABLE + '% d’une série à l’autre' +
         (f.corps > 0 ? CORPS_COMPRIS : '') + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
     } else {
       t += ' Ce sera ' + enKg(f.charge, regle('recul')) + '.';
@@ -17710,7 +17714,7 @@
         t += ' Ta dernière série à ' + enKg(pas.charge, regle('recul.derniere')) + ' a fait ' + repsCitees(pas.faites, regle('recul.reps')) +
           ' pour une cible de ' + nombreFr(pas.cible, regle('recul.reps')) + DEUX_POINTS + 'je te compte ' + ampleur + '.';
       } else {
-        t += ' Tes dernières séances à reculs me font te compter ' + ampleur + '.';
+        t += ' Tes dernières séances avec des séries plus légères me font te compter ' + ampleur + '.';
       }
     }
     return t;
@@ -17854,8 +17858,8 @@
   function phraseConstatReculs(reps, cible) {
     var c = nombre(cible);
     var tiennent = c !== null && reps.every(function (r) { return r >= c; });
-    if (tiennent) return 'Tes reculs tiennent ' + repsDeRecul(reps).join('-') + '.';
-    return 'Tes reculs' + DEUX_POINTS + listeDeRecul(reps) + (c !== null ? ' pour une cible de ' + nombreFr(c, regle('recul.reps')) : '') + '.';
+    if (tiennent) return 'Tes séries plus légères tiennent ' + repsDeRecul(reps).join('-') + '.';
+    return 'Tes séries plus légères' + DEUX_POINTS + listeDeRecul(reps) + (c !== null ? ' pour une cible de ' + nombreFr(c, regle('recul.reps')) : '') + '.';
   }
 
   // 211 — « Mon premier pari : 60 kg × 9. Tu verras si j’avais vu juste dans Profil › À propos de ton coach. » Les chiffres sont ceux de la ligne
@@ -18827,8 +18831,8 @@
       phrase: 'La fourchette de reps du jour : ' + ZONES.map(function (z) { return z.libelle + ' ' + z.bas + '-' + z.haut; }).join(', ') + '.' },
     { cle: 'palier', mot: 'Palier',
       phrase: 'La charge et les reps que tu tiens : le coach monte quand tu les dépasses.' },
-    { cle: 'recul', mot: 'Recul', source: 'recul.max',
-      phrase: 'Les séries plus légères qui suivent ta grosse série.' },
+    { cle: 'recul', mot: 'Série plus légère', source: 'recul.max',
+      phrase: 'Elle suit ta grosse série, avec moins de charge et un repos normal.' },
     { cle: 'max_du_jour', mot: 'Ton max aujourd’hui', source: 'recul.max',
       phrase: 'Ce que ta grosse série dit de ta force du jour.' },
     { cle: 'max_estime', mot: 'Max estimé',
@@ -19242,8 +19246,8 @@
     if (d.cas === 'R') return rateReps(d.faites) + ' cette fois.';
     if (d.cas === 'G') {
       return d.maxDuJour === null || d.maxDuJour === undefined
-        ? rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '. Tes reculs se recalent sur cette série.'
-        : 'Ta grosse série dit ≈ ' + enKg(d.maxDuJour, regle('rate.charge')) + ' : tes reculs se recalent dessus.';
+        ? rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '. Les séries plus légères se recalent sur celle-ci.'
+        : 'Ta grosse série dit ≈ ' + enKg(d.maxDuJour, regle('rate.charge')) + ' : les séries plus légères se recalent dessus.';
     }
     // 19/11/2026 (I236) — une série à 0 rep (poids du corps, lest, aide) : « 0 au lieu de 8. », ni charge, ni « garde », ni fourchette.
     if (d.zero === true) {
@@ -19465,7 +19469,8 @@
     SOURCE_MANUELLE: SOURCE_MANUELLE,
     REPONSE_ANNULEE: REPONSE_ANNULEE,
     dechargeAMain: dechargeAMain,
-    LIEN_DECHARGE_A_MAIN: LIEN_DECHARGE_A_MAIN,
+    GESTE_DECHARGE_A_MAIN: GESTE_DECHARGE_A_MAIN,
+    OUI_DECHARGE_A_MAIN: OUI_DECHARGE_A_MAIN,
     TITRE_DECHARGE_A_MAIN: TITRE_DECHARGE_A_MAIN,
     GARDER_MA_SEMAINE: GARDER_MA_SEMAINE,
     ANNULER_DECHARGE_A_MAIN: ANNULER_DECHARGE_A_MAIN,

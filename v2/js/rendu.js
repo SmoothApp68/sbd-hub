@@ -1573,29 +1573,21 @@
     return cible;
   }
 
-  // 17/12/2026 (T02 Q8 A) — « DÉCHARGER CETTE SEMAINE » sur l'accueil. `vue` : `null` (rien), ou `{ etat: 'proposer', lien, surOuvrir }`, ou
-  // `{ etat: 'active', phrase, annuler, surAnnuler }`. Aucune phrase ici : le moteur les écrit. Un lien discret, jamais une carte.
+  // 17/12/2026 (T02 Q8 A) — LA SEMAINE PLUS LÉGÈRE POSÉE À LA MAIN, dite sur l'accueil avec « Annuler ». `vue` : `null` (rien), ou `{ phrase, annuler,
+  // surAnnuler }` (la phrase est celle du moteur). Le geste qui la pose est dans le « ⋯ » de la carte du jour (27/12/2026).
   function rendreDechargeAMain(cible, vue) {
     if (!cible) return cible;
     vider(cible);
     cible.hidden = !vue;
     if (!vue) return cible;
-    if (vue.etat === 'active') {
-      var bande = el('div', 'decharge-main-bande');
-      bande.appendChild(el('span', 'decharge-main-phrase', vue.phrase));
-      var an = el('button', 'discret decharge-main-annuler', vue.annuler);
-      an.type = 'button';
-      an.setAttribute('data-choix', 'annuler-decharge');
-      an.addEventListener('click', function () { if (vue.surAnnuler) vue.surAnnuler(); });
-      bande.appendChild(an);
-      cible.appendChild(bande);
-      return cible;
-    }
-    var lien = el('button', 'decharge-main-lien', vue.lien);
-    lien.type = 'button';
-    lien.setAttribute('data-choix', 'decharger');
-    lien.addEventListener('click', function () { if (vue.surOuvrir) vue.surOuvrir(); });
-    cible.appendChild(lien);
+    var bande = el('div', 'decharge-main-bande');
+    bande.appendChild(el('span', 'decharge-main-phrase', vue.phrase));
+    var an = el('button', 'discret decharge-main-annuler', vue.annuler);
+    an.type = 'button';
+    an.setAttribute('data-choix', 'annuler-decharge');
+    an.addEventListener('click', function () { if (vue.surAnnuler) vue.surAnnuler(); });
+    bande.appendChild(an);
+    cible.appendChild(bande);
     return cible;
   }
   // La feuille de confirmation : le titre, ce que la semaine change, deux boutons. `vue` : `{ titre, phrase, garder, decharger, surGarder, surDecharger }`.
@@ -4076,10 +4068,10 @@
     if (mob && mob.avant) cible.appendChild(carteDeMobilite(mob.avant, 'avant', vue));
     var pliee = null;   // dans l'éditeur, les exercices repliés qui se suivent partagent une carte
     blocs.forEach(function (bloc, iBloc) {
-      if (vue.surOuvrirExo && !vue.modifier) {
+      if (vue.surOuvrirExo && !vue.modifier && !enCoursDeSelection(vue)) {
         if (!bloc.exercices.some(function (x) { return x._iExo === vue.exoOuvert; })) {
           if (!pliee) cible.appendChild(pliee = el('div', 'prog-pliee'));
-          return pliee.appendChild(blocDuProgramme(bloc, vue));
+          return pliee.appendChild((vue.programme ? blocDuProgramme : blocEnUneLigne)(bloc, vue));
         }
         pliee = null;
       }
@@ -4114,6 +4106,26 @@
       if (x.note) t.appendChild(el('span', 'prog-note', x.note));
       b.appendChild(t);
       b.appendChild(el('span', 'p-fl', '\u203a'));
+      b.addEventListener('click', function () { vue.surOuvrirExo(x._iExo); });
+      n.appendChild(b);
+    });
+    return n;
+  }
+  // 27/12/2026 — le même repli en séance (« Un exercice à la fois ») : « Développé couché haltères        3 × 11 · 10 kg », « 1 sur 3 », « ✓ 3 séries ».
+  function blocEnUneLigne(bloc, vue) {
+    var n = el('div', 'prog-bloc' + (bloc.superset ? ' superset' : ''));
+    if (bloc.superset) n.appendChild(el('div', 'prog-superset', titreDuSuperset(bloc)));
+    bloc.exercices.forEach(function (x) {
+      var r = vue.resumeDuJour(x._iExo), b = el('button', 'prog-exo exo-replie' + (r.fini ? ' fini' : ''));
+      b.type = 'button';
+      b.setAttribute('data-iexo', String(x._iExo));
+      b.setAttribute('aria-expanded', 'false');
+      var nom = el('span', 'prog-nom', x.nom);
+      if (r.trouve) nom.appendChild(el('small', 'exo-replie-trouve', r.trouve));
+      b.appendChild(nom);
+      b.appendChild(el('span', 'exo-replie-fait num', r.fini ? '\u2713\u00a0' + r.total + '\u00a0s\u00e9rie' + (r.total > 1 ? 's' : '')
+        : r.faites ? r.faites + '\u00a0sur\u00a0' + r.total
+        : [resumeStructure(r.series, null), r.charge].filter(Boolean).join(' \u00b7 ')));
       b.addEventListener('click', function () { vue.surOuvrirExo(x._iExo); });
       n.appendChild(b);
     });
@@ -4609,8 +4621,9 @@
         if (ce) noeud.appendChild(carteChargesEstimees(ce, x._iExo, vue));
       });
     }
-    noeud.appendChild(boutonsAjoutSerie(bloc, vue));
-    if (vue.surOuvrirExo) {
+    // Un exercice à la fois, en séance : « Ajouter une série » et « Ajouter une chauffe » sont dans le « ⋯ » de l'exercice.
+    if (vue.programme || !vue.surOuvrirExo) noeud.appendChild(boutonsAjoutSerie(bloc, vue));
+    if (vue.programme && vue.surOuvrirExo) {
       var plier = el('button', 'discret prog-replier', 'Replier');
       plier.type = 'button';
       plier.addEventListener('click', function () { vue.surOuvrirExo(null); });
@@ -4852,6 +4865,9 @@
       }
       var lib = constat ? null : (!vue.programme && vue.libelles ? vue.libelles(x.slug, x._iExo) : null);
       if (lib) {
+        // 27/12/2026 — en mots simples, l'effort du jour se dit en phrase, après ce que le coach change (« Une rep de plus : 10 kg × 11. À la fin, tu pourrais encore en faire 2. »).
+        var effort = typeof vue.effortEnMots === 'function' ? vue.effortEnMots(x.slug, x._iExo) : null, dite = lib.gris || effort;
+        var avecLEffort = function (n) { if (lib.gris && effort) n.appendChild(doc.createTextNode(' ' + effort)); return n; };
         // §3.10 — TOUCHER LA CONSIGNE OUVRE LE CALCUL. Les lignes jaunes comme
         // la phrase grise, et le silence compris : « pourquoi rien ? » est la
         // question qu'on se pose le plus. Chaque ligne porte le geste plutôt
@@ -4920,10 +4936,11 @@
           entree.replaceChild(rangHeros, heros);
           rangHeros.appendChild(heros);
           rangHeros.appendChild(lp);
-          if (lib.gris) entree.appendChild(el('div', 'consigne-dit', lib.gris));
+          if (dite) entree.appendChild(avecLEffort(el('div', 'consigne-dit', dite)));
         }
         if (surLeChiffre) { /* déjà posé sur la ligne du chiffre */ } else if (lib.gris) {
           var ligneGris = el('div', 'consigne-dit', lib.gris);
+          avecLEffort(ligneGris);
           if (lp) { var rangGris = el('div', 'ligne-gris'); rangGris.appendChild(ligneGris); rangGris.appendChild(lp); entree.appendChild(rangGris); }
           else entree.appendChild(ligneGris);
         } else if (lp && derniereJaune && derniereJaune.classList.contains('consigne-grande')) {
@@ -4932,6 +4949,7 @@
           rangTitre.appendChild(derniereJaune);
           rangTitre.appendChild(lp);
         } else if (lp) { var dLien = el('div', 'pourquoi-ligne'); dLien.appendChild(lp); entree.appendChild(dLien); }
+        if (!surLeChiffre && !lib.gris && effort) entree.appendChild(el('div', 'consigne-dit', effort));
         poserEncadre();
         // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : une réponse facultative, ou « Je ne sais pas ».
         var hab = !vue.programme && typeof vue.habituelle === 'function' ? vue.habituelle(x._iExo) : null;
@@ -6298,8 +6316,8 @@
     var motLigne = s.motEchec;
     // 256 (D14) — UNE LIGNE DE RECUL S'ANNONCE DÈS LE PLAN : avant la validation la série est encore `travail` en base (le type s'écrit à
     // « ✓ », `typerSelonLePlan`) ; le plan, lui, sait déjà que c'est un recul (`vue.reculDuPlan`, lu sur `lignes[i].type`).
-    if (!vue.programme && !s.faite && typeof vue.reculDuPlan === 'function' && !/^recul/.test(motLigne || '') && vue.reculDuPlan(iExo, iSerie)) {
-      motLigne = motLigne ? 'recul \u00b7 ' + motLigne : 'recul';
+    if (!vue.programme && !s.faite && typeof vue.reculDuPlan === 'function' && !/^plus légère/.test(motLigne || '') && vue.reculDuPlan(iExo, iSerie)) {
+      motLigne = motLigne ? 'plus légère \u00b7 ' + motLigne : 'plus légère';
     }
     // 19/12/2026 — une ligne de recul dont la charge est ESTIMÉE (le plan : `lignes[i].estimee`) le dit à droite ; le signe et le mot sont ceux du moteur.
     var estime = !vue.programme && !s.faite && typeof vue.reculEstime === 'function' ? vue.reculEstime(iExo, iSerie) : null;
@@ -6697,12 +6715,12 @@
   var LIBELLE_TYPE = [
     ['travail', 'Série de travail'],
     ['echauffement', 'Échauffement'],
-    ['degressive', 'Dégressive'],
+    ['degressive', 'Dégressive', 'Juste après, plus léger, sans repos.'],
     ['echec', 'À l’échec', 'Tes reps comptent, sans marge. À 0 rep : une tentative manquée.'],
     // 186 (v2_117) — la série de test : un max, un single. Un record possible ; elle ne décide pas de la charge de travail.
     ['test', 'Série de test', 'Un max tenté : un record possible, mais elle ne décide pas de ta charge de travail.'],
     // 193-1 (v2_120) — la série de recul : plus légère que la grosse série, qui décide de la charge ; elle compte dans le volume.
-    ['recul', 'Série de recul', 'Plus légère que ta grosse série, avec un repos normal. Ta charge se décide sur la grosse série.']
+    ['recul', 'Série plus légère', 'Après ta grosse série, avec un repos normal. Ta charge se décide sur la grosse série.']
   ];
 
   // Les mots sous les deux bouts de l'échelle (les réponses elles-mêmes : `reponsesDEffort`).
@@ -6719,12 +6737,26 @@
 
     if (vue.quoi === 'type') {
       var menu = el('div', 'feuille-menu');
+      // 27/12/2026 — en mots simples : « Série normale » et « Échauffement », les autres types repliés (ouverts d'office si la série en porte un).
+      var type = M().typeDe(vue.serie), utiles = vue.simple ? ['travail', 'echauffement'] : null, autres = null;
       LIBELLE_TYPE.forEach(function (t) {
-        var b = el('button', M().typeDe(vue.serie) === t[0] ? 'sel' : '', t[1]);
+        var b = el('button', type === t[0] ? 'sel' : '', utiles && t[0] === 'travail' ? 'Série normale' : t[1]);
         if (t[2]) b.appendChild(el('small', 'aide-type', t[2]));
         b.type = 'button';
         b.addEventListener('click', function () { vue.surType(t[0]); });
-        menu.appendChild(b);
+        if (!utiles || utiles.indexOf(t[0]) >= 0) return menu.appendChild(b);
+        if (!autres) {
+          autres = el('div', 'autres-types');
+          autres.hidden = utiles.indexOf(type) >= 0;
+          var plus = el('button', 'autres-types-t', 'Autres types\u00a0\u203a');
+          plus.appendChild(el('small', 'aide-type', 'Dégressive, à l’échec, test, plus légère'));
+          plus.type = 'button';
+          plus.setAttribute('aria-expanded', autres.hidden ? 'false' : 'true');
+          plus.addEventListener('click', function () { autres.hidden = !autres.hidden; plus.setAttribute('aria-expanded', autres.hidden ? 'false' : 'true'); });
+          menu.appendChild(plus);
+          menu.appendChild(autres);
+        }
+        autres.appendChild(b);
       });
       cible.appendChild(menu);
 
@@ -7790,6 +7822,7 @@
     var menu = el('div', 'feuille-menu');
     if (vue.surRoutine) entreeMenu(menu, 'Voir la routine', { classe: 'menu-routine', surClic: vue.surRoutine });
     entreeMenu(menu, 'Modifier', { classe: 'menu-modifier', surClic: vue.surModifier });
+    if (vue.unALaFois) entreeMenu(menu, vue.unALaFois.actif ? 'Tout afficher' : 'Un exercice à la fois', { classe: 'menu-un-a-la-fois', surClic: vue.unALaFois.surClic });
     if (vue.surEnsemble) entreeMenu(menu, 'S’entraîner ensemble', { classe: 'menu-ensemble', surClic: vue.surEnsemble });
     if (vue.montre) {
       entreeMenu(menu, vue.montre.connectee ? 'Déconnecter ma montre' : 'Connecter ma montre', { classe: 'menu-montre', surClic: vue.montre.surClic });
@@ -7923,6 +7956,8 @@
   // `vue` : { surMachinePrise, sansCoach: { remettre, sur } | null, surRemplacer, note, surNote, surDisques }.
   function entreesDeLExercice(menu, vue) {
     if (vue.surMachinePrise) entreeMenu(menu, 'Machine prise', { surClic: vue.surMachinePrise });
+    if (vue.surAjoutSerie) entreeMenu(menu, 'Ajouter une série', { classe: 'menu-serie', surClic: vue.surAjoutSerie });
+    if (vue.surAjoutChauffe) entreeMenu(menu, 'Ajouter une chauffe', { classe: 'menu-chauffe', surClic: vue.surAjoutChauffe });
     if (vue.sansCoach) entreeMenu(menu, vue.sansCoach.remettre ? REMETTRE_LE_COACH : 'Sans coach cette fois',
       { classe: 'menu-sans-coach', surClic: vue.sansCoach.sur });
     if (vue.surTenteMax) entreeMenu(menu, 'Je tente mon max', { classe: 'menu-tente-max', surClic: vue.surTenteMax });
@@ -8610,7 +8645,7 @@
       var t = (x && x.type_serie) || 'travail';
       if (t === 'echauffement') { ch++; return; }
       if (t === 'degressive') { deg++; return; }
-      if (t === 'recul') { rec++; return; }   // 193-1 — « 1 × 4 · 3 reculs » : la grosse série, puis ses reculs
+      if (t === 'recul') { rec++; return; }   // 193-1 — « 1 × 4 · 3 plus légères » : la grosse série, puis ses reculs
       var r = x.reps !== undefined ? x.reps : x.reps_visees;
       travail.push(r === undefined || r === null || r === '' ? null : Number(r));
       var d = x.duree_s !== undefined ? x.duree_s : x.duree_cible_s;
@@ -8626,7 +8661,7 @@
       else if (memes(travail)) parts.push(nb + ' \u00d7 ' + travail[0]);
       else parts.push(travail.every(function (r) { return r !== null; }) ? travail.join(', ') + ' reps' : pluriel(nb, 'série'));
     }
-    if (rec) parts.push(pluriel(rec, 'recul'));
+    if (rec) parts.push(rec + (rec > 1 ? ' plus légères' : ' plus légère'));
     if (deg) parts.push(pluriel(deg, 'dégressive'));
     if (repos !== null && repos !== undefined) {
       var o = texteOrigine(origine);
@@ -11316,6 +11351,14 @@
 
   // Le mot de la routine qui vient : sur sa carte dans Programme, et à l'accueil quand la séance du jour est faite (« AUJOURD’HUI » sinon).
   var ETIQUETTE_PROCHAINE = 'PROCHAINE SÉANCE';
+  // Le « ⋯ » de la carte du jour : une feuille de gestes (`ouvrirMenuAujourdhui`).
+  function menuDuJour(vue) {
+    var plus = el('button', 'discret prochaine-menu', '\u22ef');
+    plus.type = 'button';
+    plus.setAttribute('aria-label', 'Autres façons de s’entraîner');
+    plus.addEventListener('click', function () { if (vue.surMenu) vue.surMenu(); });
+    return plus;
+  }
   // 173 (refonte « Vivant ») — « PROCHAINE SÉANCE », en tête de l'accueil : la routine qui suit la dernière faite, son résumé (comme la
   // carte de routine de Saisie) et [Démarrer] — le même démarrage. `vue` : `{ routine, catalogue, temps, enCours, surDemarrer, surReprendre,
   // surAutre }`. Sans routine, le conteneur se cache. Rien n'est calculé ici : l'app a choisi la routine.
@@ -11371,7 +11414,10 @@
     if (!r && vue && vue.sansRoutine && vue.surSeanceLibre) {
       cible.hidden = false;
       var cv = el('div', 'prochaine prochaine-vide');
-      cv.appendChild(el('div', 'prochaine-eti', 'SÉANCE'));
+      var tv = el('div', 'prochaine-tete');
+      tv.appendChild(el('div', 'prochaine-eti', 'SÉANCE'));
+      if (vue.surMenu) tv.appendChild(menuDuJour(vue));
+      cv.appendChild(tv);
       cv.appendChild(el('div', 'prochaine-nom', 'Démarrer une séance'));
       var pv = el('div', 'prochaine-pied');
       var gv = el('button', 'principal prochaine-go', 'Séance libre');
@@ -11395,11 +11441,7 @@
     // (les mêmes gestes qu'avant, rangés dans un menu ; « Démarrer » reste seul en bas). Le menu est la feuille `rendreFeuilleDeGestes`.
     var tete = el('div', 'prochaine-tete');
     tete.appendChild(el('div', 'prochaine-eti', vue.faiteAujourdhui ? ETIQUETTE_PROCHAINE : 'AUJOURD’HUI'));
-    var plus = el('button', 'discret prochaine-menu', '\u22ef');
-    plus.type = 'button';
-    plus.setAttribute('aria-label', 'Autres façons de s’entraîner');
-    plus.addEventListener('click', function () { if (vue.surMenu) vue.surMenu(); });
-    tete.appendChild(plus);
+    tete.appendChild(menuDuJour(vue));
     carte.appendChild(tete);
     carte.appendChild(el('div', 'prochaine-nom', r.nom));
     var a = R().apercu(r.exercices, vue.catalogue);

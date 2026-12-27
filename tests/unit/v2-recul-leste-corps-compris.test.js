@@ -55,12 +55,12 @@ describe('ce que l’app apprend des séances passées, corps compris', () => {
 describe('les phrases : un pourcentage de baisse dit toujours que le corps compte', () => {
   const F = { corps: CORPS, reps: 8, max: 138, pct: 74 };
   test('la baisse bornée d’un recul à l’autre, et la charge corrigée', () => {
-    expect(sp(M.pourquoiReculMesure(Object.assign({ chargeFaite: 20, repsFaites: 5, marge: 0, charge: 12.5, borne: true }, F)))).toContain('7,5 % d’un recul à l’autre, ton poids de corps compris : 12,5 kg.');
+    expect(sp(M.pourquoiReculMesure(Object.assign({ chargeFaite: 20, repsFaites: 5, marge: 0, charge: 12.5, borne: true }, F)))).toContain('7,5 % d’une série à l’autre, ton poids de corps compris : 12,5 kg.');
     expect(sp(M.pourquoiReculMaxDuJour(Object.assign({ grosse: 40, grosseReps: 4, marge: 2, charge: 20, correction: -0.025, pas: [{ charge: 25, faites: 6, cible: 8, delta: -0.025 }] }, F))))
       .toContain('je te compte 2,5 % de moins, ton poids de corps compris, donc 20 kg.');
   });
   test('hors lest, les mêmes phrases sans le corps', () => {
-    expect(sp(M.pourquoiReculMesure(Object.assign({}, F, { corps: 0, chargeFaite: 100, repsFaites: 5, marge: 0, charge: 92.5, borne: true })))).toContain('d’un recul à l’autre : 92,5 kg.');
+    expect(sp(M.pourquoiReculMesure(Object.assign({}, F, { corps: 0, chargeFaite: 100, repsFaites: 5, marge: 0, charge: 92.5, borne: true })))).toContain('d’une série à l’autre : 92,5 kg.');
   });
 });
 
@@ -83,7 +83,7 @@ describe('le vrai chemin : le plan', () => {
   test('⚠️ DISCRIMINANT — 40 kg × 4 puis deux séries plus légères × 8 : la charge, la phrase et le « Pourquoi » disent le corps', () => {
     const R = plan([['travail', 4], ['recul', 8], ['recul', 8]], 40, CORPS).reculs;
     expect([R.mode, R.charge, R.max_du_jour]).toEqual(['max_du_jour', 25, 143]);
-    expect(sp(R.phrase)).toBe('Recul : 25 kg, 74 % de ton max aujourd’hui, ton poids de corps compris.');
+    expect(sp(R.phrase)).toBe('Série plus légère : 25 kg, 74 % de ton max aujourd’hui, ton poids de corps compris.');
     expect(sp(R.pourquoi)).toBe('Ta grosse série, 40 kg × 4 avec 2 en réserve, dit que ton max aujourd’hui est d’environ 143 kg, ton poids de corps compris. Pour 8 reps avec 2 en réserve, c’est 74 % : 25 kg.');
   });
   test('un petit lest : le « Pourquoi » dit que le corps pèse déjà plus', () => {
@@ -94,7 +94,7 @@ describe('le vrai chemin : le plan', () => {
   test('mêmes reps : « 10 % sous ta grosse série, ton poids de corps compris »', () => {
     const R = plan([['travail', 5], ['recul', 5]], 40, CORPS).reculs;
     expect(sp(R.phrase)).toContain('sous ta grosse série, ton poids de corps compris.');
-    expect(sp(R.pourquoi)).toMatch(/^Tes séries de recul suivent ta grosse série à 40 kg : [\d,]+ % de moins, ton poids de corps compris, arrondi au cran le plus proche de ton matériel, [\d,]+ kg\./);
+    expect(sp(R.pourquoi)).toMatch(/^Tes séries plus légères suivent ta grosse série à 40 kg : [\d,]+ % de moins, ton poids de corps compris, arrondi au cran le plus proche de ton matériel, [\d,]+ kg\./);
     expect(R.charge).toBeLessThan(35);
   });
   test('§9.17 tient : le lest n’a toujours pas de dégressive', () => expect(plan([['travail', 8], ['degressive', 4]], 40, CORPS).degressive).toBeNull());

@@ -119,7 +119,7 @@ describe('193-5 — la correction personnelle (rejouée)', () => {
 });
 
 describe('193-5 — les phrases', () => {
-  test('sous le recul', () => { expect(sp(M.phraseReculMaxDuJour(112.5, 73.9))).toBe('Recul : 112,5 kg, 74 % de ton max aujourd’hui.'); });
+  test('sous le recul', () => { expect(sp(M.phraseReculMaxDuJour(112.5, 73.9))).toBe('Série plus légère : 112,5 kg, 74 % de ton max aujourd’hui.'); });
   test('le Pourquoi, sans correction', () => {
     expect(sp(M.pourquoiReculMaxDuJour({ grosse: 132.5, grosseReps: 4, marge: 1, max: 154, reps: 8, pct: 73.9, charge: 112.5, correction: 0, pas: [] })))
       .toBe('Ta grosse série, 132,5 kg × 4 avec 1 en réserve, dit que ton max aujourd’hui est d’environ 154 kg. Pour 8 reps avec 2 en réserve, c’est 74 % : 112,5 kg.');

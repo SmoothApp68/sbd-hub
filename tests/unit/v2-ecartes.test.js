@@ -223,6 +223,25 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
     expect(b.noeud.hidden).toBe(false);
   });
 
+  // La presse refusée donnait une autre presse : c'est la machine que la personne ne veut pas, pas son nom.
+  test('jamais un autre modèle de la machine refusée, même déjà fait ; au but Force, la barre refusée garde l’ordre de « Remplacer »', () => {
+    const cat = [['presse', 'Presse à Cuisses (Machine)', 'squat', 'machine'], ['presse-h', 'Presse à Cuisses Horizontale (Machine)', 'squat', 'machine'], ['hack', 'Hack Squat (Machine)', 'squat', 'machine'],
+      ['squat', 'Squat (Barre)', 'squat', 'barre'], ['front', 'Front Squat (Barre)', 'squat', 'barre'], ['goblet', 'Goblet Squat (Haltères)', 'squat', 'haltere']]
+      .map(([slug, nom, mouvement, equipement]) => ({ slug, nom, mouvement, equipement, mesure: 'charge_reps' }));
+    const choix = (slug, freres, coach, objectif) => {
+      const ctx = { Modele, Object, profil: { objectif }, catalogueIndexe: () => Modele.indexerExercices(cat), ecartesALEcran: () => [], entreeDuProgramme: () => ({}),
+        freresDe: () => freres.map(([sl, fait]) => ({ slug: sl, fait: !!fait })), Generateur: { remplacantDuCoach: () => coach } };
+      vm.createContext(ctx); vm.runInContext(extraire('remplacantDuRefus'), ctx);
+      return vm.runInContext('remplacantDuRefus([], ' + JSON.stringify(slug) + ')', ctx);
+    };
+    expect(Modele.memePoste(Modele.indexerExercices(cat), 'presse', 'presse-h')).toBe(true);
+    expect(choix('presse', [['presse-h', true], ['hack', true]], 'goblet', 'muscle')).toBe('hack');      // déjà fait, sur un autre poste
+    expect(choix('presse', [['presse-h', true], ['hack']], 'goblet', 'muscle')).toBe('goblet');          // rien d'autre de fait : le choix de l'aperçu
+    expect(choix('presse', [['presse-h', true], ['hack']], null, 'muscle')).toBe('hack');                // le coach n'a rien : le premier frère d'un autre poste
+    expect(choix('squat', [['front'], ['goblet']], 'goblet', 'force')).toBe('front');                    // Force : une barre pour une barre (20/12/2026)
+    expect(choix('squat', [['front'], ['goblet']], 'goblet', 'muscle')).toBe('goblet');
+  });
+
   test('un frère ÉCARTÉ n’est pas pris : on passe au suivant ; il reste dans la feuille, en dernier, avec sa mention', () => {
     const b = bac({ ecartes: ['dc-machine'] });
     b.appel('ouvrirRemplacerDansLEditeur(1)');

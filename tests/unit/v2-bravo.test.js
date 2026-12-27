@@ -62,6 +62,10 @@ describe('la première fois sur une version plus dure', () => {
   ])('jamais : %s', (_, passees, slug, s, avant) => {
     expect(dits(recap(passees, seance('2026-12-27', (avant ? [avant] : []).concat([[slug, [s]]]))))).toEqual([]);
   });
+  test('la vraie traction déjà faite avec un élastique noté sur la série : la première sans aide compte', () => {
+    const passees = [seance('2026-12-01', [['tractions_elastique', [serie(8, -20)]]]), seance('2026-12-15', [['tractions', [serie(6, null, { elastique: 'vert' })]]])];
+    expect(Modele.premiereFoisQuiCompte(INDEX, 'tractions', passees, '2026-12-27T10:00:00.000Z')).toBe(true);
+  });
   test('la deuxième fois, plus rien', () => {
     expect(dits(recap(AVANT.concat([seance('2026-12-24', [['tractions', [serie(1)]]])]), seance('2026-12-27', [['tractions', [serie(3)]]])))).toEqual([]);
   });
@@ -103,6 +107,7 @@ describe('l’objectif choisi est atteint', () => {
     expect(vue(LE(27))).toBe(fait + ' Bravo.');
     expect(vue(LE(28))).toBe(fait);
     expect(vue(LE(27), { carnet: true })).toBe(fait);
+    expect(vue(LE(28), {}, serie(5, 90, { validee_a: '2026-12-27T23:30:00.000Z' }))).toBe(fait + ' Bravo.');   // la série passe minuit (0 h 30 à Paris) : c'est aujourd'hui
     expect(vue(LE(27), {}, serie(5, 90, { validee_a: null }))).toBe(fait);
   });
 });

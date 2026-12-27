@@ -30,7 +30,7 @@ droit (relevé du 27/12/2026). Donc jamais :
 ## Ce qui ne le dit pas
 
 Le partage, le récap d'un groupe, le film, les bilans : le mot est un champ à part (`bravo`) que seul l'écran de fin et le récap lisent. « Juste un carnet » : rien. Une série importée (sans validation) : rien. Une série
-corrigée ou annulée : le mot part avec le fait, tout se relit à l'affichage. Une fois par séance au plus.
+corrigée ou annulée : le mot part avec le fait, tout se relit à l'affichage. Une fois par récap au plus ; deux objectifs atteints le même jour, chaque page d'exercice garde le sien.
 
 ## D'où ça vient
 

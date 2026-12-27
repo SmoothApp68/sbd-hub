@@ -22,7 +22,7 @@
   {
     "nom": "carte-felicite-des-semaines",
     "fichier": "v2/js/objectif.js",
-    "ancien": "&& joursEntre(a.debut, e.maintenant) === 0; }",
+    "ancien": "&& joursEntre(a.serie.validee_a, e.maintenant) === 0; }",
     "nouveau": "; }",
     "banc": "aucun",
     "unitaires": [

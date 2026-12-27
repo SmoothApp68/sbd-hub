@@ -4986,7 +4986,7 @@
       if (t === null || t >= t0) return;
       (h.series || []).forEach(function (s) {
         var y = s && index[s.exercise_slug];
-        if (y && travailPasse(s) && echelleDe(y) === E) haut = Math.max(haut === null ? y.echelle_rang : haut, y.echelle_rang);
+        if (y && travailPasse(s) && !notee(s) && echelleDe(y) === E) haut = Math.max(haut === null ? y.echelle_rang : haut, y.echelle_rang);
       });
     });
     return haut !== null && haut < x.echelle_rang;

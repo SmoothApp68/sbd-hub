@@ -411,7 +411,7 @@
   }
 
   // « Bravo » (`.claude/rules/bravo.md`) : le jour même seulement, la carte reste affichée des semaines ; jamais sur une série importée (sans validation), ni en « Juste un carnet ».
-  function feliciter(a, e) { return !e.carnet && !!a.serie.validee_a && joursEntre(a.debut, e.maintenant) === 0; }
+  function feliciter(a, e) { return !e.carnet && !!a.serie.validee_a && joursEntre(a.serie.validee_a, e.maintenant) === 0; }
 
   var PAS_ENCORE = 'Pas encore de date.';
   // 266 (07/11/2026, MOTEUR §9.25) — l'objectif sans date reste suivi : « je te dis dès que ça passe sous les 6 mois » (réglage d'Aurélien).

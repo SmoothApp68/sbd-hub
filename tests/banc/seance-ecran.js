@@ -31869,7 +31869,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[GR] la carte du coach : « Le coach te dit », le fait, puis la proposition chiffrée (le report sur le développé)',
       !!g1.carte && g1.carte.coach && g1.carte.tete === 'Le coach te dit' &&
       spGR(g1.carte.phrases[0]) === 'Tu as retiré Incliné GR (Haltères) 3 fois sur tes 4 dernières séances « Haut GR ».' &&
-      spGR(g1.carte.phrases[1]) === 'Je peux l’enlever et mettre ses 3 séries de pectoraux sur Développé GR (Barre), que tu fais déjà : 6 séries au lieu de 3.',
+      spGR(g1.carte.phrases[1]) === 'Je peux l’enlever et mettre ses 3 séries pour les pectoraux sur Développé GR (Barre), que tu fais déjà : 6 séries au lieu de 3.',
       nbGR(g1.carte && g1.carte.phrases));
     ok('[GR] trois boutons : « D’accord » · « Garder … » · « Pas maintenant », chacun de 44 px',
       !!g1.carte && g1.carte.boutons.map((b) => spGR(b.t)).join('|') === 'D’accord|Garder Incliné GR (Haltères)|Pas maintenant' &&

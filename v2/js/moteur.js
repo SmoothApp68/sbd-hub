@@ -15606,7 +15606,10 @@
       b.vise = m;
       return b;
     }
+    // Une charge qu'on essaie ne se demande jamais sous le bas de la zone, là où l'on reviendrait : comme le plancher d'un test (180, plus bas).
+    var essaiX = monteeDe(r), zoneX = zoneParCle(r.zone);
     r.ligne = borner(r.ligne);
+    if (essaiX !== null && zoneX && r.ligne.vise < zoneX.bas) r.ligne = Object.assign({}, r.ligne, { vise: zoneX.bas });
     r.haut = borner(r.haut);
     // 179 (A-F-05) — un recul de la règle de bord vise les reps visées de la barre ratée ; quand une charge faite à fond en borne la
     // rep de plus (ci-dessus), la ligne affiche la borne et le fondement la dit (`bord.vise`) : la phrase ne promet jamais plus

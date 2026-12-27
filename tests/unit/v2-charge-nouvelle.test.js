@@ -140,6 +140,9 @@ describe('la séance d’après : la première série décide', () => {
       expect(apres(a(82.5, 9, 8, 8, 6), r)).toEqual([82.5, 9, null]);
     });
   });
+  test('⚠️ essayée d’elle-même en dernière série, à fond et sous la zone : la fois d’après vise quand même le bas de la zone', () => {
+    expect(ligne([a(80, 12, 10, 9, 7), [[80, 12], [77.5, 12], [80, 12], [77.5, 12], [82.5, 6, 'reste_0']]], 'normal')).toEqual([82.5, 9, null]);
+  });
   test('tenue partout : la charge est installée, une rep de plus', () => {
     expect(apres(a(82.5, 9, 9, 9), 'normal')).toEqual([82.5, 10, null]);
     expect(M.monteeDe(calcul(MONTEE.concat([a(82.5, 9, 9, 9)]), 'normal').consigne)).toBeNull();

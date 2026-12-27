@@ -101,7 +101,12 @@ const secondeSeance = (r, qui) => {
         if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, qui + '-' + largeur + '-' + (++n) + '-' + quoi.replace(/[^a-z0-9]+/gi, '-') + '.png') });
         return e;
       },
-      valider: async () => { await page.locator('#vue-seance .ligne-serie .ok-serie:not(.cochee)').first().click(); await calme(page); },
+      // 27/12/2026 — le premier essai d'un débutant attend sa charge : « Je ne sais pas : X kg » la pose, puis ✓ valide.
+      valider: async () => {
+        const passer = page.locator('#vue-seance .habituelle-passer');
+        if (await passer.count()) { await passer.first().click(); await calme(page); }
+        await page.locator('#vue-seance .ligne-serie .ok-serie:not(.cochee)').first().click(); await calme(page);
+      },
       fermer: async () => { verifier(!erreurs.length, nom + 'aucune erreur de page ni alerte du coach', erreurs.join(' | ')); await ctx.close(); }
     };
     return o;

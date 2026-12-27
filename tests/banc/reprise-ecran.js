@@ -16,6 +16,8 @@
 //   G  (REP-2) elle a tout refait sauf un exercice : la carte ne promet que pour lui ;
 //   H  (24/12/2026) sans coupure, deux questions ajoutées après coup manquent : la carte, les deux écrans, ce qui s'écrit, « Annuler », « Plus tard » ;
 //   I  (24/12/2026) la relance d'une question remise il y a plus de sept jours.
+//   J  (27/12/2026) la question restée sans réponse se pose au départ de la séance, celle des figures ensuite ; la séance démarre toute seule ;
+//   K  fermer la feuille ne démarre rien ; « Non » démarre comme d'habitude.
 // Et, partout : aucun plan refusé par la garde du coach (`THPlan.creerGarde`, active sur 127.0.0.1), aucune erreur de page.
 //
 //   node tests/banc/reprise-ecran.js
@@ -107,11 +109,12 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
         await page.waitForFunction((a) => { const p = document.querySelector('#coach-accueil [data-coach-pose]'); return !!p && p.textContent !== a; }, avant, { timeout: 15000 }).catch(() => {});
         return page.evaluate(() => { const p = document.querySelector('#coach-accueil [data-coach-pose]'); return p ? p.textContent.replace(/\s+/g, ' ').trim() : null; });
       };
-      const demarrer = async () => {
+      const demarrer = async (enFeuille) => {
         await reponsePartie();
         await page.goto(base + '/saisie', { waitUntil: 'load' });
         await page.waitForSelector('button.demarrer', { timeout: 60000 });
         await page.evaluate(() => document.querySelector('button.demarrer').click());
+        if (enFeuille) await enFeuille();
         await page.waitForFunction(() => document.querySelectorAll('#vue-seance .ligne-serie').length > 0, null, { timeout: 30000 });
         await page.waitForTimeout(800);   // la reprise se pose à la création, juste après les lignes
       };
@@ -123,8 +126,19 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
           champs: Array.from(b.querySelectorAll('.ligne-serie')).map((x) => Array.from(x.querySelectorAll('input')).map((i) => i.value || i.placeholder || '').join(' ')),
           reprendre: !!b.querySelector('[data-reprendre-figure]') };
       }, slug);
+      // La même carte, posée dans une feuille au départ de la séance quand elle est restée sans réponse.
+      const feuille = async (cle) => {
+        await page.waitForSelector('#feuille-seance:not([hidden]) .reprise-depart[data-equilibre="' + cle + '"]', { timeout: 15000 }).catch(() => {});
+        await page.waitForFunction(() => !document.body.classList.contains('ecran-arrive'), null, { timeout: 5000 }).catch(() => {});
+        return page.evaluate(() => { const c = document.querySelector('#feuille-seance:not([hidden]) .reprise-depart');
+          return { cle: c && c.getAttribute('data-equilibre'), boutons: c ? Array.from(c.querySelectorAll('.reponses button')).map((x) => x.textContent.trim()) : [],
+            pleins: c ? c.querySelectorAll('.reponses .principal').length : 0, titre: c && c.querySelector('.feuille-t').textContent, texte: c && c.querySelector('.coach-fait').textContent, fermer: getComputedStyle(document.getElementById('btn-fermer-feuille')).display,
+            vus: c ? Array.from(c.querySelectorAll('.reponses button')).every((x) => { const r = x.getBoundingClientRect(); return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight; }) : false,
+            seance: document.querySelectorAll('#vue-seance .ligne-serie').length, large: document.documentElement.scrollWidth <= innerWidth }; });
+      };
+      const repondreFeuille = (libelle) => page.locator('#feuille-seance .reponses button', { hasText: libelle }).first().click();
       const photo = async (f) => { if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, f + '.png') }); };
-      await jouer({ page, accueil, carte, repondre, demarrer, exo, photo, cartes });
+      await jouer({ page, accueil, carte, repondre, demarrer, feuille, repondreFeuille, exo, photo, cartes });
       verifier(garde.length === 0, 'aucun plan refusé par la garde du coach', garde.join(' | '));
       verifier(errs.length === 0, 'aucune erreur de page', errs.join(' | '));
     } catch (e) {
@@ -220,6 +234,49 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(!!f && /Ton dernier max : 10 s\./.test(f.texte) && !/Reprise/.test(f.texte), 'la figure d’un jour ordinaire', f && f.texte.slice(0, 200));
     });
 
+    await scenario('J. La question restée sans réponse se pose au départ de la séance', 30, async (b) => {
+      await b.page.setViewportSize({ width: 360, height: 760 });
+      await b.accueil();
+      await b.demarrer(async () => {
+        let q = await b.feuille('reprise_douce');
+        verifier(q.cle === 'reprise_douce' && q.seance === 0 && q.large, '⚠️ « Démarrer » sans avoir répondu : la question se pose, la séance attend', JSON.stringify(q));
+        verifier(JSON.stringify(q.boutons) === JSON.stringify(['Oui, en douceur', 'Non, comme d’habitude', 'Ne pas démarrer']) && q.pleins === 1 && q.vus && q.fermer === 'none',
+          '⚠️ trois réponses l’une sous l’autre, le « Oui » conseillé plein, toutes à l’écran sans défiler, un seul moyen de sortir', JSON.stringify(q));
+        verifier(!/jusqu’où/.test(q.texte), 'debout dans la salle : le texte court', q.texte);
+        await b.photo('J1-question-au-depart');
+        await b.page.locator('#feuille-seance .reponses button', { hasText: /^Oui, en douceur$/ }).first().dblclick();
+        q = await b.feuille('reprise_figures');
+        verifier(q.cle === 'reprise_figures' && q.seance === 0, '⚠️ puis celle des figures, et un double toucher sur « Oui » n’y répond pas', JSON.stringify(q));
+        verifier(q.titre === 'Front Lever Une Jambe' && q.pleins === 0 && q.vus && q.boutons.length === 4, 'son nom en titre, aucune réponse mise en avant', JSON.stringify(q));
+        await b.repondreFeuille(/^Ne pas démarrer$/);
+        await b.page.waitForTimeout(700);
+        await b.page.evaluate(() => document.querySelector('button.demarrer').click());
+        q = await b.feuille('reprise_figures');
+        verifier(q.cle === 'reprise_figures' && q.seance === 0, '⚠️ « Ne pas démarrer » garde la réponse déjà donnée : seule la figure se redemande', JSON.stringify(q));
+        await b.photo('J2-figures-au-depart');
+        await b.repondreFeuille(/^Garder ma figure$/);
+      });
+      const couche = await b.exo('developpe-couche'), f = await b.exo(FIGURE);
+      verifier(!!couche && /72/.test(couche.champs[0]), '⚠️ la séance démarre toute seule, plus légère (72 kg)', JSON.stringify(couche && couche.champs));
+      verifier(!!f && /Reprise : pas de max aujourd'hui/.test(f.texte), 'la figure gardée, sans max', f && f.texte.slice(0, 200));
+    });
+    await scenario('K. Au départ : « Ne pas démarrer » ne démarre rien, « Non » démarre comme d’habitude', 30, async (b) => {
+      await b.accueil();
+      await b.demarrer(async () => {
+        await b.feuille('reprise_douce');
+        await b.page.locator('#feuille-seance button', { hasText: /^Ne pas démarrer$/ }).first().click();
+        await b.page.waitForTimeout(700);
+        const ferme = await b.page.evaluate(() => [document.getElementById('feuille-seance').hidden, document.querySelectorAll('#vue-seance .ligne-serie').length]);
+        verifier(ferme[0] === true && ferme[1] === 0, '⚠️ fermer la feuille : aucune séance', JSON.stringify(ferme));
+        await b.page.evaluate(() => document.querySelector('button.demarrer').click());
+        const q = await b.feuille('reprise_douce');
+        verifier(q.cle === 'reprise_douce', 'la question revient au départ suivant', JSON.stringify(q));
+        await b.repondreFeuille(/^Non, comme d’habitude$/);
+      });
+      const couche = await b.exo('developpe-couche');
+      verifier(!!couche && /80/.test(couche.champs[0]), '⚠️ « Non » : la charge d’avant (80 kg), aucune question de plus', JSON.stringify(couche && [couche.champs, couche.texte.slice(0, 300)]));
+    });
+
     // Le jour civil d'un instant, à Paris (le fuseau du navigateur du banc).
     const jourDe = (t) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date(t));
     await scenario('E. Une seconde coupure : la question se repose, la réponse se range sous SA coupure', 30, async (b) => {
@@ -237,7 +294,8 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(!!ecrit && !!ecrit.reprise_douce && ecrit.reprise_douce.r === 'non', '⚠️ la réponse de la coupure d’avant reste telle quelle (jamais réécrite)', JSON.stringify(ecrit && ecrit.reprise_douce));
       await b.accueil();
       verifier((await b.carte()).cle !== 'reprise_douce', 'la question ne revient pas pour cette coupure', JSON.stringify(await b.carte()));
-      await b.demarrer();
+      // La carte des figures attend toujours sa réponse : elle se pose au départ.
+      await b.demarrer(async () => { await b.feuille('reprise_figures'); await b.repondreFeuille(/^Non, comme d’habitude$/); });
       const couche = await b.exo('developpe-couche');
       verifier(!!couche && /72/.test(couche.champs[0]), 'les charges repartent plus léger (80 kg : 72 kg)', JSON.stringify(couche && couche.champs));
     }, { profil: (fin) => ({ cartes_semaine: { reprise_douce: { r: 'non', le: jourDe(fin - 150 * JOUR) } } }) });

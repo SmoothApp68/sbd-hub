@@ -83,6 +83,7 @@ describe('la campagne de 12 semaines : le verbe dit le chiffre, aucun chiffre ne
     expect(inconnus).toEqual([[], []]);
     ['gris', 'pourquoi'].forEach((k) => expect(INSTANTANE[k].filter((t) => !R.gabarits[k].has(t))).toEqual([]));
   });
+  // 27/12/2026 — empreinte refaite : la garde « à fond » ne dure qu'une séance (specs/deltas/2026-12-27-a-fond-une-seance.md), des lignes demandent la rep de plus. Les phrases, elles, sont les mêmes.
   test('aucun chiffre ne change : la suite des lignes (charge × reps) de la campagne est celle de main, octet pour octet', () => {
     const h = require('crypto').createHash('sha256').update(R.lignes.join('|')).digest('hex').slice(0, 16);
     expect(h).toBe(INSTANTANE.empreinteDesLignes);

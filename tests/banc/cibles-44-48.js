@@ -61,7 +61,7 @@ function historique(n, lignes) {
     const t = fin - (n - 1 - k) * 3.5 * 86400000, id = uuid('5e55e000', k), debut = new Date(t).toISOString();
     seances.push({ id, user_id: U, titre: 'Haut A', debut, fin: new Date(t + 70 * 60000).toISOString(), statut: 'terminee', note: null, salle: null, routine_id: uuid('0a000000', 1), source: 'app', created_at: debut });
     let rang = 0;
-    for (const d of lignes) for (let q = 0; q < 3; q++) series.push({ id: uuid('5e7e0000', s++), session_id: id, user_id: U, exercise_slug: d.slug, charge_kg: d.duree ? null : d.slug === 'developpe-couche' ? 80 : 40,
+    for (const d of lignes) for (let q = 0; q < 3; q++) series.push({ id: uuid('5e7e0000', s++), session_id: id, user_id: U, exercise_slug: d.slug, charge_kg: d.duree ? null : d.charge || (d.slug === 'developpe-couche' ? 80 : 40),
       reps: d.reps, duree_s: d.duree ? d.duree[q] : null, distance_m: null, type_serie: 'travail', rang: ++rang, groupe_superset: null, validee_a: new Date(t + rang * 180000).toISOString(), rpe: null,
       ressenti: 'reste_2', repos_s: 120, note: null, source: 'app', created_at: debut, modifie_a: null, tempo: null, elastique: null, douleur: null, occurrence: null, hors_calcul: false });
   }
@@ -76,7 +76,7 @@ function retoursDe(retours, lignes, fin) {
     seances.push({ id, user_id: U, titre: 'Haut A', debut, fin: new Date(t + 70 * 60000).toISOString(), statut: 'terminee', note: null, salle: null, routine_id: uuid('0a000000', 1), source: 'app', created_at: debut });
     let rang = 0;
     for (const d of lignes.filter((l) => (r.sans || []).indexOf(l.slug) < 0)) for (let q = 0; q < 3; q++) series.push({ id: uuid('5e7e0100', s++), session_id: id, user_id: U, exercise_slug: d.slug,
-      charge_kg: d.duree ? null : d.slug === 'developpe-couche' ? 80 : 40, reps: d.reps, duree_s: d.duree ? d.duree[q] : null, distance_m: null, type_serie: 'travail', rang: ++rang, groupe_superset: null,
+      charge_kg: d.duree ? null : d.charge || (d.slug === 'developpe-couche' ? 80 : 40), reps: d.reps, duree_s: d.duree ? d.duree[q] : null, distance_m: null, type_serie: 'travail', rang: ++rang, groupe_superset: null,
       validee_a: new Date(t + rang * 180000).toISOString(), rpe: null, ressenti: 'reste_2', repos_s: 120, note: null, source: 'app', created_at: debut, modifie_a: null, tempo: null, elastique: null, douleur: null,
       occurrence: null, hors_calcul: false });
   });

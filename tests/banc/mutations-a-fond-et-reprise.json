@@ -1,0 +1,5 @@
+[
+ { "nom": "garde-sans-fin", "fichier": "v2/js/moteur.js", "ancien": "|| garde.levee(c)) return l;", "nouveau": ") return l;", "unitaires": ["tests/unit/v2-a-fond-une-seance.test.js"] },
+ { "nom": "garde-levee-pour-tous", "fichier": "v2/js/moteur.js", "ancien": "if (debutant && !reste) return { sans: true };", "nouveau": "if (debutant) return { sans: true };", "unitaires": ["tests/unit/v2-a-fond-une-seance.test.js"] },
+ { "nom": "depart-sans-question", "fichier": "v2/js/app.js", "ancien": "    if (!vue) return creer();", "nouveau": "    return creer();", "unitaires": ["tests/unit/v2-reprise-au-depart.test.js"] }
+]

@@ -119,7 +119,7 @@ describe('3 et 4. la semaine de mesure : les chauffes et le repos disent ce qui 
       const p = T.planDeSeance(e);
       const x = p.exercices[0];
       const montee = x.lignes.filter((l) => l.type === 'echauffement');
-      expect(montee.length).toBe(5);
+      expect(montee.length).toBe(mode === 'max' ? 5 : 3);   // 27/12/2026 : la montée d'une série de mesure s'arrête sous sa charge
       montee.forEach((l) => { expect(l.chauffe).toBeUndefined(); expect(l.fantome).toBeUndefined(); });
       expect(x.chauffes).toBeNull();
       expect(x.proposition).toBeNull();

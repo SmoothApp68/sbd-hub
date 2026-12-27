@@ -259,7 +259,7 @@ const feuilleOuverte = (page) => page.evaluate(() => {
   const f = Array.from(document.querySelectorAll('#feuille-seance, .feuille')).filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && !e.hidden; })[0];
   if (!f) return null;
   const T = (e) => (e.innerText || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
-  return { texte: T(f), sections: Array.from(f.querySelectorAll('[data-pq-section]')).map((n) => n.getAttribute('data-pq-section') + ' : ' + T(n)) };
+  return { texte: T(f), sections: Array.from(f.querySelectorAll('[data-pq-section]')).map((n) => n.getAttribute('data-pq-section') + ' : ' + n.textContent.replace(/\s+/g, ' ').trim()) };
 });
 const fermerFeuille = async (page) => {
   await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#feuille-seance button, .feuille button')).find((x) => /Fermer/.test(x.textContent) && x.getBoundingClientRect().height > 0); if (b) b.click(); });
@@ -358,16 +358,18 @@ async function jouer(code, sc, port) {
           verifier(e.grisDansRang, '« Pourquoi ? » est au bout de la ligne grise');
           verifier(e.consignes.length === 1 && /^90\s*kg\s*×\s*11/.test(e.consignes[0]), 'le chiffre du jour reste : 90 kg × 11', JSON.stringify(e.consignes));
           verifier(e.cartes.length === 1 && /Chauffe : 20 kg × 10 · 45 kg × 6 · 65 kg × 3\./.test(e.cartes[0]) && e.chauffesAjouter.length >= 1, 'la carte de chauffe reste, une rangée, avec « Ajouter » et « Non merci »', JSON.stringify(e.cartes));
-          verifier(!!e.lien && e.lien.neuf, 'le point ambre de « Pourquoi ? » est allumé : la section « La chauffe » n’a pas été lue');
+          verifier(!!e.lien && e.lien.neuf, 'le point ambre de « Pourquoi ? » est allumé : aucun « Pourquoi ? » n’a été ouvert');
           await page.locator('#vue-seance .bloc-seance').first().locator('.lien-pourquoi').first().click();
           await calme(page);
           const f = await feuilleOuverte(page);
-          verifier(!!f && /Ta dernière séance/.test(f.texte), 'la feuille dit « Ta dernière séance, … » (le fait daté y est)', f && f.texte.slice(0, 120));
-          verifier(!!f && f.sections.some((s) => /^chauffe : La chauffe Premier exercice de la séance sur ce muscle.*60\s*%/.test(s)), 'la feuille a sa section « La chauffe », ouverte tant qu’elle n’a pas été lue, la raison mot pour mot', JSON.stringify(f && f.sections));
+          verifier(!!f && /^.*Pourquoi .*90 kg/.test(f.texte) && /Tu es à 10 reps\. À 12 partout, j’essaie 92,5\s*kg/.test(f.texte), 'la feuille pose la question du jour et y répond : où tu en es, et à combien le poids suivant', f && f.texte.slice(0, 200));
+          const courbe = await page.evaluate(() => { const s = document.querySelector('#feuille-contenu .pq-courbe'); return s ? { points: s.querySelectorAll('circle').length, jour: s.querySelectorAll('.pq-point-jour').length, dite: s.getAttribute('aria-label') } : null; });
+          verifier(!!courbe && courbe.points >= 2 && courbe.jour === 1 && /aujourd’hui\s:\s90\s*kg\s×\s11/.test(courbe.dite), 'la courbe : les séances faites, puis aujourd’hui en ambre, à la charge du jour', JSON.stringify(courbe));
+          verifier(!!f && f.sections.some((s) => /^chauffe : Pourquoi cette chauffe ?.*premier exercice de la séance sur ce muscle.*échauffe-toi avec 20 kg × 10, 45 kg × 6 et 65 kg × 3/.test(s)), 'le détail répond à « Pourquoi cette chauffe ? », avec la dose de la carte', JSON.stringify(f && f.sections));
           if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'apres-a-pourquoi.png') });
           await fermerFeuille(page);
           const m3 = await page.evaluate(MESURER);
-          verifier(m3.every((x) => !x.lien || !x.lien.neuf), 'la section « La chauffe » lue : le point ambre s’éteint');
+          verifier(m3.every((x) => !x.lien || !x.lien.neuf), 'un « Pourquoi ? » ouvert : le point ambre s’éteint');
         }
         if (code === 'b') {
           verifier(/Si ça passe, ≈ 92,5 kg × 9, à la série que tu veux\./.test(e.puceTexte || ''), 'la puce « Si ça passe, ≈ 92,5 kg × 9 » reste, avec son « ≈ » (I61)', e.puceTexte);
@@ -378,7 +380,7 @@ async function jouer(code, sc, port) {
           await calme(page);
           const f = await feuilleOuverte(page);
           verifier(!!f && f.sections.some((s) => /^approchee : ≈ 92,5 kg : vise la barre au-dessus, ou des petits disques si ta barre se charge\. Note ce que tu as mis\./.test(s)), 'la feuille dit comment charger le « ≈ », mot pour mot', JSON.stringify(f && f.sections));
-          verifier(!!f && /dernière série, 90 kg × 11|90 kg × 11/.test(f.texte), 'la feuille dit aussi la dernière série (« la dernière fois, 90 kg × 11 … » y est)', f && f.texte.slice(0, 200));
+          verifier(!!f && /92,5 kg à la fin ?/.test(f.texte) && /à 90 kg/.test(f.texte), 'la feuille dit pourquoi : ce qui a été fait à 90 kg', f && f.texte.slice(0, 200));
           if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'apres-b-pourquoi.png') });
           await fermerFeuille(page);
         }
@@ -391,7 +393,7 @@ async function jouer(code, sc, port) {
             return { texte: k ? k.innerText.replace(/\s+/g, ' ').trim() : null, champ: !!(k && k.querySelector('input')), unite: !!(k && k.querySelector('.habituelle-unite')), ok: !!(k && k.querySelector('.habituelle-ok')),
                      anneau: cases.length, anneauChamp: cases.length === 1 && !!cases[0].querySelector('input'), anneauAilleurs: b.querySelectorAll('.reponse-calage').length };
           }, sc.exo);
-          verifier(carte.texte === 'Ta charge habituelle, les deux haltères ensemble ? Pour 12 reps environ. Tape-la dans la case KG. Je ne sais pas', 'la carte : la question, où taper la réponse, et « Je ne sais pas »', carte.texte);
+          verifier(carte.texte === 'Ta charge habituelle, les deux haltères ensemble ? Pour 12 reps environ. Jamais fait ? Mets une charge facile. Tape-la dans la case KG. Je ne sais pas : 2 kg les deux', 'la carte : la question, où taper la réponse, et « Je ne sais pas »', carte.texte);
           verifier(!carte.champ && !carte.unite && !carte.ok, 'la carte n’a plus ni case, ni « kg », ni « Partir de là »', JSON.stringify(carte));
           verifier(carte.anneau === 1 && carte.anneauChamp && carte.anneauAilleurs === 1, 'la case de charge de la ligne 1 est cernée d’ambre, et elle seule', JSON.stringify(carte));
           const anneau = await page.evaluate((iBloc) => { const c = document.querySelectorAll('#vue-seance .bloc-seance')[iBloc].querySelector('.reponse-calage'); const st = getComputedStyle(c); return { w: st.outlineWidth, s: st.outlineStyle }; }, sc.exo);

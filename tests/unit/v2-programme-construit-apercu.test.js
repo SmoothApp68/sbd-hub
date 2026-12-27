@@ -385,7 +385,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'cardioAProposer', 'cardioLaisse', 'enleverLeCardio', 'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
   'creerLeProgramme', 'blocsQueLeProgrammeArrete', 'blocsEnCours', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
-  'reponsesDesCartes', 'contexteDesReponses', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'proposerLaFigure', 'figuresSansJournal', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'phraseDesTractionsAPoser', 'proposerLaSuiteDuProgramme', 'proposerLesTractions', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
+  'reponsesDesCartes', 'contexteDesReponses', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'proposerLaFigure', 'figuresSansJournal', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'programmeActuelEnSlugs', 'versionsGardees', 'phraseDesTractionsAPoser', 'proposerLaSuiteDuProgramme', 'proposerLesTractions', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'prioritesAMontrer', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
 
 function bac(options) {
   const o = options || {};
@@ -417,7 +417,7 @@ function bac(options) {
       rendreFeuilleConfirmer: (c, v) => { journal.confirmer.push(v); }
     },
     // 66D — sans historique par défaut (`habitudes` nul) : le gabarit, comme en 60-4.
-    faits: { cardioACote: () => o.cardioACote || 0, remplacementsDe: () => ({}), historiqueDesExercices: () => (o.faits || {}), recentsDesExercices: () => (o.recents || {}), faitsDesMarches: () => ({}), marchesTenues: () => (o.marchesTenues || o.faits || {}), habitudes: () => o.habitudes || null,
+    faits: { versionGardee: () => null, essaiAZero: () => null, cardioACote: () => o.cardioACote || 0, remplacementsDe: () => ({}), historiqueDesExercices: () => (o.faits || {}), recentsDesExercices: () => (o.recents || {}), faitsDesMarches: () => ({}), marchesTenues: () => (o.marchesTenues || o.faits || {}), habitudes: () => o.habitudes || null,
              programmeDeduit: () => o.deduit || [], derniereSeance: () => o.derniere || null,
              datesDeLaFenetre: () => o.fenetre || null },
     Semaine: globalThis.THSemaine, Periode: globalThis.THPeriode,

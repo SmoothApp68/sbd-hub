@@ -3494,6 +3494,7 @@
         // 16/11/2026 (« Essayer la marche ») — sur la MARCHE essayée : la phrase « C'est fait … » et « Annuler », le repli,
         // la carte de fin (lue par la feuille de fin de séance). Le plan décide ; l'écran dessine.
         x.essaiMarche = essaiDeMarcheDuPlan(e, seance, exo, i, x);
+        x.retourDeVersion = x.essaiMarche ? null : retourDeVersionDuPlan(e, seance, exo, i, x);
         return x;
     }
   }
@@ -3513,8 +3514,8 @@
   // L'essai sur la marche : `{ depart, nomDepart, nom, n, texte, annuler, repli, fin }`, ou `null` (pas un essai).
   //   · `texte` : « C'est fait : … », tant que la marche n'a pas de série faite ; `annuler` : « Annuler » à ce moment-là ;
   //   · `repli` : `{ texte, remettre, continuer, reps }` (`Moteur.repliDeLaMarche`), une fois ;
-  //   · `fin` : `{ texte, oui, non, reps, routine }` (`Moteur.finDeLaMarche`) : la marche tenue, une routine manuelle, la
-  //     marche hors d'un bloc du programme ; la feuille de fin la pose, « Oui » seul écrit dans la routine.
+  //   · `fin` : `{ titre, note, choix, reps ou durees }` (`Moteur.questionDeVersion`) : la version tient, l'exercice est dans la routine du jour, hors d'un bloc du
+  //     programme ; la feuille de fin la pose, rien ne s'écrit tant que « Juste aujourd'hui » reste choisi.
   function essaiDeMarcheDuPlan(e, seance, exo, i, x) {
     var em = exo && exo.essai_marche;
     if (!em || !em.depart || seance.edition) return null;
@@ -3532,6 +3533,7 @@
       ? (prec.series || []).filter(function (q) { return !!q && S.partEnBase(q) && Mo.estTravail(q); }).length : 0;
     var out = { depart: em.depart, nomDepart: nomDepart, nom: nom, n: n, bas: nombre(em.bas),
                 texte: null, annuler: null, repli: null, fin: null };
+    if (em.lest === true) return finirLEssaiDuLest(out, e, em, faites, seance, exo);
     if (!faites.length) {
       var cE = cat[exo.exercise_slug];
       out.texte = em.secondes === true ? Tenues().phraseEssai({ faites: faitesDepart, nomDepart: nomDepart }) : M.phraseEssaiDeMarche({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart, charge: em.dessous === true && !!cE && cE.mesure === 'charge_reps' });
@@ -3544,32 +3546,51 @@
       out.repli = { reps: r.reps, texte: M.phraseRepliDeMarche({ nom: nom, reps: r.reps, nomDepart: nomDepart }),
                     remettre: M.remettreDepart(nomDepart), continuer: M.CONTINUER_MARCHE };
     }
-    var fm = e.essaisDeMarche || {};
-    var jourE = M.jourCivil(seance.debut);
-    var blocs = jourE ? M.exercicesEnBloc((e.programme && e.programme.blocs) || [], jourE) : {};
-    var enBloc = !!(blocs[em.depart] || blocs[exo.exercise_slug]);
-    var f = M.finDeLaMarche({ faites: faites, bas: em.bas, manuelle: fm.manuelle === true, enBloc: enBloc,
-      dessous: em.dessous === true, durable: em.durable === true, routine: fm.routine || '' });
-    if (f && em.repli !== 'remis') {
-      out.fin = { reps: f.reps, routine: fm.routine || '', oui: M.ouiFinDeMarche(fm.routine || ''), non: M.JUSTE_AUJOURDHUI_MARCHE,
-                  texte: M.phraseFinDeMarche({ nom: nom, reps: f.reps, nomDepart: nomDepart, routine: fm.routine || '' }) };
-    }
-    out.enBloc = enBloc;
+    out.enBloc = versionEnBloc(e, seance, em.depart, exo.exercise_slug);
     out.dessous = em.dessous === true;
-    out.manuelle = fm.manuelle === true;
+    var f = em.repli === 'remis' ? null : M.finDeLaMarche({ faites: faites, bas: em.bas, enBloc: out.enBloc, dessous: out.dessous, durable: em.durable === true });
+    if (f) out.fin = questionDeFin(e, exo.exercise_slug, em.depart, nom, nomDepart, M.repsEnListe(f.reps), out.dessous ? 'facile' : 'dur', { reps: f.reps });
     return out;
+  }
+  // 26/12/2026 — LA QUESTION « OÙ GARDER CETTE VERSION ? » (specs/deltas/2026-12-26-garder-la-version-plus-dure.md). `essaisDeMarche.seances` : les séances du
+  // programme qui ont le départ et pas la version (un fait de l'app), celle du jour d'abord. La routine du jour ne l'a pas : rien à demander.
+  function seancesAChanger(e, vers, depart) { return ((e.essaisDeMarche || {}).seances || {})[depart + '|' + vers] || []; }
+  function versionEnBloc(e, seance, depart, vers) {
+    var M = Moteur(), jour = M.jourCivil(seance.debut), blocs = jour ? M.exercicesEnBloc((e.programme && e.programme.blocs) || [], jour) : {};
+    return !!(blocs[depart] || blocs[vers]);
+  }
+  function questionDeFin(e, vers, depart, nom, nomDepart, fait, genre, donnees) {
+    var seances = seancesAChanger(e, vers, depart);
+    return seances.length ? Object.assign({ seances: seances }, Moteur().questionDeVersion({ nom: nom, nomDepart: nomDepart, fait: fait, genre: genre, seances: seances }), donnees) : null;
+  }
+  // Le lest accepté sur sa carte : sa charge se cherche, rien à annuler ni à remettre ; seule la question de fin s'ajoute.
+  function finirLEssaiDuLest(out, e, em, faites, seance, exo) {
+    out.lest = true; out.dessous = false; out.enBloc = versionEnBloc(e, seance, em.depart, exo.exercise_slug);
+    var f = Moteur().finDeLaMarche({ faites: faites, bas: em.bas, enBloc: out.enBloc });
+    if (f) out.fin = questionDeFin(e, exo.exercise_slug, em.depart, out.nom, out.nomDepart, Moteur().repsEnListe(f.reps), 'lest', { reps: f.reps });
+    return out;
+  }
+  // LE RETOUR : une version plus dure gardée (`essaisDeMarche.retours`, un fait de l'app : la dernière séance était déjà à 1 ou 2 reps, ou sous 10 s) l'est encore
+  // aujourd'hui. La même question, dans l'autre sens. Jamais sur une séance allégée.
+  function retourDeVersionDuPlan(e, seance, exo, i, x) {
+    var slug = exo && exo.exercise_slug, rt = slug ? ((e.essaisDeMarche || {}).retours || {})[slug] : null;
+    if ((seance.exercices || []).slice(0, i).some(function (q) { return !!q && q.exercise_slug === slug; })) return null;   // un second passage dans la séance : la fatigue parle, pas la version
+    if (!rt || seance.edition || (x.consigne && x.consigne.allegee) || versionEnBloc(e, seance, rt.depart, slug)) return null;
+    var S = Seance(), faites = (exo.series || []).filter(function (q) { return !!q && S.partEnBase(q); });
+    if ((rt.secondes ? Tenues().premiereTropCourte(faites) : Moteur().premiereSerieTropCourte(faites)) !== true) return null;
+    var s1 = faites.filter(function (q) { return racine.THModele.estTravail(q) && !racine.THModele.estHorsCalcul(q); })[0];
+    var fin = questionDeFin(e, rt.depart, slug, rt.nom, rt.nomDepart, rt.secondes ? Tenues().dureesDites([nombre(s1.duree_s)]) : Moteur().repsEnListe([nombre(s1.reps)]), 'retour', {});
+    return fin ? { depart: rt.depart, fin: fin } : null;
   }
 
   // 26/12/2026 — le même essai pour une tenue de force : le repli sous 10 s, la fin quand chaque tenue y est (`THTenues`).
   function finirLEssaiEnSecondes(out, e, em, faites, seance, nom, nomDepart, exo) {
-    var M = Moteur(), T = Tenues(), fm = e.essaisDeMarche || {}, jour = M.jourCivil(seance.debut);
-    var blocs = jour ? M.exercicesEnBloc((e.programme && e.programme.blocs) || [], jour) : {};
-    out.enBloc = !!(blocs[em.depart] || blocs[exo.exercise_slug]); out.dessous = false; out.manuelle = fm.manuelle === true; out.secondes = true;
+    var M = Moteur(), T = Tenues();
+    out.enBloc = versionEnBloc(e, seance, em.depart, exo.exercise_slug); out.dessous = false; out.secondes = true;
     var r = T.repli({ series: faites, repondu: !!em.repli });
     if (r) out.repli = { duree: r.duree, texte: T.phraseRepli({ slug: exo.exercise_slug, duree: r.duree }), remettre: T.revenir(nomDepart), continuer: M.CONTINUER_MARCHE };
-    var f = em.repli === 'remis' ? null : T.fin({ faites: faites, manuelle: out.manuelle, enBloc: out.enBloc });
-    if (f) out.fin = { durees: f.durees, routine: fm.routine || '', oui: M.ouiFinDeMarche(fm.routine || ''), non: M.JUSTE_AUJOURDHUI_MARCHE,
-      texte: T.phraseFin({ nom: nom, durees: f.durees, nomDepart: nomDepart, routine: fm.routine || '' }) };
+    var f = em.repli === 'remis' ? null : T.fin({ faites: faites, enBloc: out.enBloc });
+    if (f) out.fin = questionDeFin(e, exo.exercise_slug, em.depart, nom, nomDepart, T.dureesDites(f.durees), 'dur', { durees: f.durees });
     return out;
   }
 
@@ -11184,8 +11205,8 @@
   // I220 à I222 (16/11/2026, MOTEUR §9.17 bis delta) — LA MARCHE ESSAYÉE, relue par une arithmétique indépendante :
   //   · I220 — « C'est fait … en en gardant 2 » tant qu'aucune série de la marche n'est faite (et « Annuler » avec), jamais
   //     après ; jamais « échec » sur la marche : c'est une première fois (I160) ;
-  //   · I221 — la carte de fin seulement si la marche est TENUE (au moins 2 séries de travail faites, chacune à au moins
-  //     max(3, min(5, bas)) reps), sur une routine manuelle, hors d'un bloc du programme ; ses reps sont celles des séries ;
+  //   · I221 — la question de fin seulement si la version tient (au moins 2 séries de travail à max(3, min(5, bas)) reps ou plus), hors d'un bloc du
+  //     programme, quand la routine du jour a le départ ; ses reps sont celles des séries ; « Juste aujourd'hui » d'abord, un choix de plus par étendue ;
   //   · I222 — le repli seulement si la 1re série de travail faite est entre 1 rep et sous le seuil, une seule fois ; jamais
   //     à 0 rep (la règle existante parle seule : jamais deux voix).
   function verifierEssaiDeMarche(x, exo, entrees, err) {
@@ -11195,32 +11216,35 @@
     if (!ex) { err('I220', 'une marche essayée sans son essai au plan'); return; }
     var faites = (exo.series || []).filter(function (q) { return !!q && S.partEnBase(q); });
     if (em.secondes === true) {   // une tenue de force : les mêmes règles, en secondes
-      var T = Tenues(), fmT = (entrees && entrees.essaisDeMarche) || {};
+      var T = Tenues();
       if (!!faites.length === !!(ex.texte && ex.annuler)) err('I220', '« C’est fait » et « Annuler » : seulement avant la première tenue');
-      if (!!ex.fin !== (em.repli !== 'remis' && !!T.fin({ faites: faites, manuelle: fmT.manuelle === true, enBloc: ex.enBloc }))) err('I221', 'la carte de fin d’une tenue');
+      if (!!ex.fin !== (em.repli !== 'remis' && !!T.fin({ faites: faites, enBloc: ex.enBloc }) && seancesAChanger(entrees, x.slug, em.depart).length > 0)) err('I221', 'la question de fin d’une tenue');
+      if (ex.fin) verifierLesChoix(ex.fin, err);
       if (!!ex.repli !== !!T.repli({ series: faites, repondu: !!em.repli })) err('I222', 'le repli d’une tenue');
       return;
     }
     var travail = faites.filter(function (q) { return Mo.estTravail(q) && !Mo.estHorsCalcul(q); });
     var reps = travail.map(function (q) { return nombre(q.reps); });
     if (faites.length && (ex.texte || ex.annuler)) err('I220', '« C’est fait » ou « Annuler » avec une série de la marche faite');
-    if (!faites.length && (!ex.texte || !ex.annuler)) err('I220', 'la marche essayée sans « C’est fait » ni « Annuler »');
+    var lest221 = em.lest === true;
+    if (lest221 && (ex.texte || ex.annuler || ex.repli)) err('I220', 'un lest accepté ne s’annule ni ne se replie');
+    if (!lest221 && !faites.length && (!ex.texte || !ex.annuler)) err('I220', 'la marche essayée sans « C’est fait » ni « Annuler »');
     var d221 = em.dessous === true;
     if (ex.texte && !/avec 2 en réserve\./.test(ex.texte) && !(d221 && /série par série\./.test(ex.texte))) err('I220', 'l’essai ne dit pas « avec 2 en réserve » (' + ex.texte + ')');
     var tous = [ex.texte, ex.repli && ex.repli.texte, ex.fin && ex.fin.texte].filter(Boolean).join(' ');
     if (/échec/i.test(tous)) err('I220', 'l’échec sur la marche (' + tous + ')');
     var b = nombre(em.bas);
     var seuil = Math.max(3, Math.min(5, b === null ? 5 : b));
-    var tenue = reps.length >= 2 && reps.every(function (r) { return r !== null && r >= seuil; });
-    var fm = (entrees && entrees.essaisDeMarche) || {};
+    var tenue = reps.filter(function (r) { return r !== null && r >= seuil; }).length >= 2, aChanger = seancesAChanger(entrees, x.slug, em.depart);
     if (ex.fin) {
-      if (!tenue) err('I221', 'la carte de fin sans marche tenue (' + JSON.stringify(reps) + ', seuil ' + seuil + ')');
+      if (!tenue) err('I221', 'la question de fin sans deux séries au seuil (' + JSON.stringify(reps) + ', seuil ' + seuil + ')');
       if (d221 && em.durable !== true) err('I221', 'la routine changée après une seule séance à 0 rep');
-      if (!d221 && fm.manuelle !== true) err('I221', 'la carte de fin sur une routine du programme du coach');
+      if (!aChanger.length) err('I221', 'la question de fin sur un exercice que la routine du jour n’a pas');
+      verifierLesChoix(ex.fin, err);
       if (!d221 && ex.enBloc) err('I221', 'la carte de fin pour un exercice d’un bloc du programme');
       if (JSON.stringify(ex.fin.reps) !== JSON.stringify(reps)) err('I221', 'la carte de fin ne dit pas les reps faites (' + JSON.stringify([ex.fin.reps, reps]) + ')');
-    } else if (tenue && em.repli !== 'remis' && (d221 ? em.durable === true && !!fm.routine : fm.manuelle === true && !ex.enBloc)) {
-      err('I221', 'la marche tenue sur une routine manuelle, sans carte de fin');
+    } else if (tenue && em.repli !== 'remis' && aChanger.length && (d221 ? em.durable === true : !ex.enBloc)) {
+      err('I221', 'la version tient, sans question de fin');
     }
     var r0 = reps.length ? reps[0] : null;
     if (ex.repli) {
@@ -11228,9 +11252,16 @@
       if (em.repli) err('I222', 'le repli proposé une seconde fois');
       if (r0 === null || r0 < 1 || r0 >= seuil) err('I222', 'le repli hors de 1 rep à sous ' + seuil + ' (' + r0 + ')');
       if (r0 === 0) err('I222', 'deux voix après un 0 rep');
-    } else if (!d221 && !em.repli && r0 !== null && r0 >= 1 && r0 < seuil) {
+    } else if (!d221 && !lest221 && !em.repli && r0 !== null && r0 >= 1 && r0 < seuil) {
       err('I222', 'la 1re série sous le seuil sans repli (' + r0 + ' < ' + seuil + ')');
     }
+  }
+
+  // « Juste aujourd'hui » d'abord ; deux réponses pour une séance, trois au-delà ; un conseil au plus, jamais sur « Juste aujourd'hui ».
+  function verifierLesChoix(fin, err) {
+    var cles = (fin.choix || []).map(function (c) { return c.cle; }).join(' '), conseils = (fin.choix || []).filter(function (c) { return !!c.conseil; });
+    if (cles !== ((fin.seances || []).length > 1 ? 'non ici partout' : 'non ici')) err('I221', 'les réponses (' + cles + ') pour ' + (fin.seances || []).length + ' séance(s)');
+    if (conseils.length > 1 || (conseils[0] && conseils[0].cle === 'non')) err('I221', 'le conseil de la question de fin');
   }
 
   // I100 et I104 (195-3) — LA CALISTHÉNIE :

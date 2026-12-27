@@ -109,7 +109,7 @@ function entrees(se, H, o) {
   return Object.assign({
     seance: { id: 'S1', debut: FIN, edition: false, exercices: se.exercices, gestes: [] },
     consignes: H ? { tractions: consigneDe(H) } : {}, catalogue: INDEX, reglage: 'normal', objectif: 'muscle', paris: [], suites: {}, phase: 'maintien', debutant: false,
-    intention: 'progresser', modes: {}, echelles: {}, marcheReponses: {}, essaisDeMarche: { manuelle: false, routine: 'Dos' }, volume: { dos: { place: true, moyenne: 8, seuil: 10, fenetres: 12 } },
+    intention: 'progresser', modes: {}, echelles: {}, marcheReponses: {}, essaisDeMarche: { seances: { 'tractions|traction_assistee': ['Dos'] }, retours: {} }, volume: { dos: { place: true, moyenne: 8, seuil: 10, fenetres: 12 } },
     escalier: { cartes: [], compteurs: [], noms: {}, seriesRoutine: { tractions: 3 }, marches: x.marches || [], remplacants: {},
       dessous: { tractions: { slug: 'traction_assistee', nom: 'Tractions Assistées', origine: 'echelle' } }, aZero: x.aZero ? { tractions: x.aZero } : {} }
   }, x.extra || {});
@@ -160,7 +160,7 @@ describe('la version essayée', () => {
   });
   test('tenue : la question de la routine, même dans un programme du coach', () => {
     const f = plan(entrees(faire(essaye(true), 0, [8, 8, 7]))).exercices[0].essaiMarche.fin;
-    expect(sp(f.texte)).toBe('traction_assistee : 8, 8 et 7 aujourd\'hui. Je la mets à la place de tractions dans Dos ?');
+    expect([f.titre, f.note].concat(f.choix.map((c) => c.texte + (c.conseil ? ' *' : ''))).map(sp)).toEqual(['traction_assistee à la place de tractions ?', '8, 8 et 7 reps aujourd’hui.', 'Juste aujourd’hui', 'Oui, dans « Dos »']);
   });
   test('DISCRIMINANT — après un seul 0, ou pas tenue : aucune question ; et jamais « je remets Tractions »', () => {
     expect(plan(entrees(faire(essaye(false), 0, [8, 8, 7]))).exercices[0].essaiMarche.fin).toBeNull();

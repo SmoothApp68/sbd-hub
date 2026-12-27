@@ -325,7 +325,9 @@ const LE_COACH = 'plan.js';
 const AUTORISATIONS = {
   // 26/12/2026 (la planche) — « marche faite il y a peu » : le même silence que la carte, lu par la ligne « je te propose plus dur » (sinon elle promettrait une carte qui ne vient pas).
   marcheFaiteIlYAPeu: {
-    'app.js': { ouvreEncorePlusDur: 'la ligne sous les reps ne promet « plus dur » que si la carte peut venir' },
+    'app.js': { ouvreEncorePlusDur: 'la ligne sous les reps ne promet « plus dur » que si la carte peut venir',
+      lestReponseDeLExercice: 'un lest fait il y a peu vaut réponse : la carte du lest a le même délai que celle des reps',
+      retourDeVersionDe: 'le retour : même délai pour la séance d\u2019avant et pour un « Juste aujourd\u2019hui »' },
     'tenues.js': { carteDecidee: 'la carte « plus dur » des tenues de force : le même délai que celle des reps' }
   },
   // 11/12/2026 (« Parler au coach », intention `pourquoi`) — « pourquoi 82,5 kg au squat ? » : le chat AFFICHE ce que la feuille « Pourquoi » dirait.
@@ -2213,10 +2215,16 @@ const NOTIONS = [
   { notion: 'le nombre de reps qui fait une marche tenue', pr: 'correctif 26/12/2026',
     module: 'moteur.js', fonction: 'seuilDeTenueDeMarche', lecteurs: ['figure.js'],
     raison: 'Delta du 26/12/2026 : la carte « Passer à la suite » dit le nombre que `marcheTenue` demande, jamais une copie.' },
+  { notion: 'une version qui peut entrer dans la routine (au moins 2 séries au seuil)', pr: 'correctif 26/12/2026',
+    module: 'moteur.js', fonction: 'versionGardable', lecteurs: ['seance.js'],
+    raison: 'Un lest qui n\u2019a pas sa question de fin retrouve celle de la routine (`ecartsRoutine`) : les deux lisent la même condition.' },
+  { notion: 'la première série trop courte d\u2019une version gardée (1 ou 2 reps)', pr: 'correctif 26/12/2026',
+    module: 'moteur.js', fonction: 'premiereSerieTropCourte', lecteurs: ['app.js', 'plan.js'],
+    raison: 'La séance d\u2019avant (un fait de l\u2019app) et celle du jour (le plan) se jugent pareil.' },
   { notion: 'la marche tenue (chaque série de travail faite, au moins 2, à au moins max(3, min(5, bas)) reps)', pr: 'correctif 16/11/2026',
     module: 'moteur.js', fonction: 'marcheTenue', lecteurs: ['figure.js', 'faits.js'],
-    raison: 'MOTEUR §9.17 bis (delta du 16/11/2026) : la carte de fin de séance (`finDeLaMarche`, par le plan) et le générateur ' +
-      '(`faits.marchesTenues`) lisent la même tenue, écrite une fois : un essai raté ne fait ni changer la routine ni monter le programme.' },
+    raison: 'MOTEUR §9.17 bis (delta du 16/11/2026) : le générateur (`faits.marchesTenues`) et l\u2019échelle d\u2019une figure lisent la même tenue, écrite une fois : ' +
+      'un essai raté ne fait pas monter le programme. La question de fin de séance a la sienne (`versionGardable`).' },
   { notion: 'la marche suivante d’un exercice d’échelle (`echelle`, `echelle_rang` au catalogue)', pr: '127-U1',
     module: 'modele.js', fonction: 'marcheSuivante', lecteurs: ['app.js'],
     par: ['vueEchelle'],

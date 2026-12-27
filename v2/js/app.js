@@ -29802,9 +29802,9 @@
   // Toutes les séances de la personne, telles que l'anti-doublon les lit.
   function baseDeLaPersonne() {
     return (local.seances || []).filter(Boolean).map(function (s) {
-      var slugs = {};
-      seriesDe(s.id).forEach(function (x) { if (x && x.exercise_slug) slugs[x.exercise_slug] = true; });
-      return { source_ref: s.source_ref || null, debut: s.debut, fin: s.fin || null, slugs: Object.keys(slugs) };
+      var slugs = {}, series = seriesDe(s.id);
+      series.forEach(function (x) { if (x && x.exercise_slug) slugs[x.exercise_slug] = true; });
+      return { source_ref: s.source_ref || null, debut: s.debut, fin: s.fin || null, slugs: Object.keys(slugs), series: series };
     });
   }
 

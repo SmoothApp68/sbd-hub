@@ -179,14 +179,16 @@
   // mouvements qui ont monté, « départ → arrivée », et la phrase que la personne a écrite. Un fait par ligne (« 137,5 kg × 3 »), aucun
   // mot sur les autres, aucune baisse, aucun « bravo ». Rien ne se calcule ici : `Modele.formatMesure` écrit les séries. Sans
   // `vue.winterArc`, aucun écran. Le lecteur 3D le rend par un document-écran sans WebGL (`bilan-texte.js`) ; le lecteur 2D, par ce même objet.
+  function departDuMois(w) { return w.mouvements.some(function (m) { return !m.depart.premiere; }); }
   function lignesDeWinter(w) {
-    return w.mouvements.map(function (m) { return { n: M().majuscule(M().nomParle(m.nom)), v: m.depart.mesure + ' → ' + m.arrivee.mesure }; });
+    var duMois = departDuMois(w);
+    return w.mouvements.map(function (m) { return { n: M().majuscule(M().nomParle(m.nom)) + (duMois && m.depart.premiere ? ', première séance du défi' : ''), v: m.depart.mesure + ' → ' + m.arrivee.mesure }; });
   }
   function ecranWinter(vue) {
     var w = vue.winterArc;
     if (!w || !w.mouvements || !w.mouvements.length) return null;
     var phrase = w.phrase ? '« ' + w.phrase + ' »' : '';
-    var sous = 'De ta plus lourde série de ' + moisNom(w.mois) + ' à ta meilleure ' + M().depuisOuPlage(w.debut, w.fin, vue.aujourdhui);
+    var sous = (departDuMois(w) ? 'De ta plus lourde série de ' + moisNom(w.mois) : 'De ta première séance du défi') + ' à ta meilleure ' + M().depuisOuPlage(w.debut, w.fin, vue.aujourdhui);
     if (!/\.$/.test(sous)) sous += '.';
     return { cle: 'winter', d: 7699, lab: 'Winter Arc', titre: 'Ton contrat', lignes: lignesDeWinter(w), txt: [sous], sous: sous,
              total: phrase ? [phrase] : null, phrase: phrase };

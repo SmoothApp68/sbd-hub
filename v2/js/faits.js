@@ -146,17 +146,22 @@
       });
       return out;
     }
-    // L'ÉTAT DE LA CARTE de Progression : `proposer` (du 1er au 31 décembre, sans contrat de l'année), `actif` (un contrat de l'année du jour, ou
-    // posé l'année d'avant et vu en janvier : sa clôture est dans « Ton année »), sinon `null` (rien ne s'affiche). `jour` : `AAAA-MM-JJ`.
+    // LE DERNIER JOUR D'UN WINTER ARC (27/12/2026, décision d'Aurélien, specs/deltas/2026-12-27-winter-arc-jusqu-au-printemps.md) : le 20 mars qui suit son départ. UNE fonction, lue par
+    // la carte, la clôture, le film et le bouton ; rien n'est écrit dans le contrat.
+    var OUVERTURE_DE_L_HIVER = '-12-01', FIN_DE_L_HIVER = '-03-20';
+    function finDeWinterArc(debut) {
+      var d = String(debut), an = Number(d.slice(0, 4));
+      return (d.slice(4) <= FIN_DE_L_HIVER ? an : an + 1) + FIN_DE_L_HIVER;
+    }
+    // L'ÉTAT DE LA CARTE (« Bilans ») : `actif` (un contrat, jusqu'à un mois après son dernier jour, pour lire le résultat), `proposer` (sans contrat de cet hiver, du 1er décembre
+    // jusqu'à un mois avant la fin : assez de temps pour avancer), sinon `null` (rien ne s'affiche).
+    // `jour` : `AAAA-MM-JJ`.
     function etatDeWinterArc(contrat, jour) {
       var J = Moteur.jourCivil(jour);
       if (!J) return null;
-      var an = Number(J.slice(0, 4));
-      if (contrat && contrat.debut) {
-        var anC = Number(String(contrat.debut).slice(0, 4));
-        if (anC === an || (anC === an - 1 && J.slice(5, 7) === '01')) return 'actif';
-      }
-      return J.slice(5, 7) === '12' ? 'proposer' : null;
+      if (contrat && contrat.debut && J <= Periode.moisApres(finDeWinterArc(contrat.debut), 1)) return 'actif';
+      var fin = finDeWinterArc(J);
+      return J >= (Number(fin.slice(0, 4)) - 1) + OUVERTURE_DE_L_HIVER && J <= Periode.moisAvant(fin, 1) ? 'proposer' : null;
     }
     // Un exercice qu'un contrat peut nommer : au catalogue, mesuré en reps (charge × reps ou reps seules), ni assisté ni à l'élastique
     // (la charge y est une aide : « plus lourd » y voudrait dire l'inverse).
@@ -164,9 +169,10 @@
       return !!exo && exo.charge !== 'assistance' && exo.charge !== 'elastique' && Modele.seMesureEnReps(exo);
     }
     function mesureDeLaSerie(m, slug) { return m ? Modele.formatMesure({ charge_kg: m.charge, reps: m.reps }, slug) : null; }
-    // LE DÉPART d'un contrat : pour chaque mouvement, la meilleure série de travail du MOIS CALENDAIRE QUI PRÉCÈDE `contrat.debut` ; un
-    // mouvement sans série ce mois-là est OMIS (jamais inventé). Rend `{ debut, phrase, de, a, mouvements: [{ slug, nom, charge, reps, jour,
-    // mesure }] }`. Rien n'est stocké : le départ se relit dans les séances.
+    // LE DÉPART d'un contrat : pour chaque mouvement, la meilleure série de travail du MOIS CALENDAIRE QUI PRÉCÈDE `contrat.debut` ; sans série ce
+    // mois-là, celle de la PREMIÈRE séance du mouvement depuis `debut` (`premiere`, 27/12/2026 : la personne qui arrive en janvier). Ni l'une ni l'autre : OMIS (jamais
+    // inventé). `des` : le jour à partir duquel l'arrivée se cherche (le lendemain de cette première séance). Rend `{ debut, phrase, de, a, mouvements: [{ slug, nom, charge, reps, jour,
+    // mesure, premiere, des }] }`. Rien n'est stocké : le départ se relit dans les séances.
     function departDeWinterArc(c, contrat) {
       if (!contrat || !contrat.debut) return null;
       var mois = Bilan.moisPrecedent(String(contrat.debut).slice(0, 7));
@@ -175,8 +181,14 @@
       (contrat.mouvements || []).forEach(function (slug) {
         var exo = catalogue[slug];
         if (!winterArcPossible(exo)) return;
-        var m = meilleureSerieDeTravail(c, slug, p.debut, p.fin);
-        if (m) lignes.push({ slug: slug, nom: exo.nom, charge: m.charge, reps: m.reps, jour: m.jour, mesure: mesureDeLaSerie(m, slug) });
+        var m = meilleureSerieDeTravail(c, slug, p.debut, p.fin), premiere = !m, des = contrat.debut;
+        if (premiere) {
+          var jours = seriesDeTravailDe(c, slug, contrat.debut, finDeWinterArc(contrat.debut)).map(function (x) { return x.jour; }).sort();
+          if (!jours.length) return;
+          m = meilleureSerieDeTravail(c, slug, jours[0], jours[0]);
+          des = Moteur.jourCivil(new Date(Date.parse(jours[0] + 'T12:00:00') + 86400000));
+        }
+        lignes.push({ slug: slug, nom: exo.nom, charge: m.charge, reps: m.reps, jour: m.jour, mesure: mesureDeLaSerie(m, slug), premiere: premiere, des: des });
       });
       return { debut: contrat.debut, phrase: contrat.phrase || '', de: p.debut, a: p.fin, mois: mois, mouvements: lignes };
     }
@@ -196,19 +208,19 @@
         return !m || vaut(x) > vaut(m) + 1e-9 || (Math.abs(vaut(x) - vaut(m)) <= 1e-9 && (x.charge > m.charge || (x.charge === m.charge && x.reps > m.reps))) ? x : m;
       }, null);
     }
-    // LA CLÔTURE d'un contrat, pour l'année `an` : l'arrivée est ce qui a avancé (`meilleurQueLeDepart`) de `contrat.debut` au 31 décembre de l'année du
-    // contrat (depuis l'activation, jamais avant : une série du 3 décembre n'est pas le fruit d'un contrat
-    // activé le 10). Rend `null` sans contrat, pour une autre année que celle du contrat, ou si AUCUN mouvement n'a monté ; sinon
+    // LA CLÔTURE d'un contrat : l'arrivée est ce qui a avancé (`meilleurQueLeDepart`) de `contrat.debut` à son dernier jour (depuis l'activation, jamais avant : une série du 3 décembre n'est pas le fruit d'un contrat
+    // activé le 10). Rend `null` sans contrat ou si AUCUN mouvement n'a monté ; `an` (le bilan d'une année) : `null` aussi quand le contrat ne finit pas cette année-là ; sinon
     // `{ phrase, mois, debut, fin, mouvements: [{ slug, nom, depart: {…, mesure}, arrivee: {…, mesure} }] }` — les seuls mouvements qui ont monté. `jusqua` :
     // le jour d'aujourd'hui plafonne la fenêtre (rien de futur).
     function clotureDeWinterArc(c, contrat, an, jusqua) {
       var dep = departDeWinterArc(c, contrat);
-      if (!dep || String(contrat.debut).slice(0, 4) !== String(an)) return null;
-      var fin = String(an) + '-12-31';
+      if (!dep) return null;
+      var fin = finDeWinterArc(contrat.debut);
+      if (an && fin.slice(0, 4) !== String(an)) return null;
       if (jusqua && jusqua < fin) fin = jusqua;
       var lignes = [];
       dep.mouvements.forEach(function (l) {
-        var arr = meilleurQueLeDepart(c, l, contrat.debut, fin);
+        var arr = meilleurQueLeDepart(c, l, l.des, fin);
         if (!arr) return;
         lignes.push({ slug: l.slug, nom: l.nom, depart: l, arrivee: Object.assign({ mesure: mesureDeLaSerie(arr, l.slug) }, arr) });
       });
@@ -225,18 +237,18 @@
     }
     var SEANCES_DU_TOTAL = 3;
     // CE QUE LE FILM DU WINTER ARC MONTRE (`annee-film.js`) : la clôture, avec la salle de chaque mouvement. Rien n'a avancé, ou rien à comparer : `court`, une seule série de travail depuis le
-    // départ : d'abord un mouvement TENU (la même série qu'au départ), sinon la plus lourde (au poids du corps, la plus longue). `court` dit ce qu'elle est (`tenu`, `premiere` : aucune série
-    // de ce mouvement avant le contrat) et le total de la période (26/12/2026, specs/deltas/2026-12-26-winter-arc-rien-n-a-monte.md). Aucune série depuis : `null`, pas de film.
+    // départ : d'abord un mouvement TENU (la même série qu'au départ), sinon la plus lourde (au poids du corps, la plus longue). `court` dit si elle est
+    // tenue, et le total de la période (26/12/2026, specs/deltas/2026-12-26-winter-arc-rien-n-a-monte.md). Aucune série après le départ : il n'y a pas d'arrivée, `null`, pas de film.
     function filmDeWinterArc(c, profil, contrat, jour) {
       if (!contrat || !contrat.debut) return null;
-      var an = Number(String(contrat.debut).slice(0, 4)), dernier = an + '-12-31', fin = jour && jour < dernier ? jour : dernier, k = clotureDeWinterArc(c, contrat, an, jour), catalogue = c.catalogue() || {}, L = k && k.mouvements, court = null;
+      var an = Number(String(contrat.debut).slice(0, 4)), dernier = finDeWinterArc(contrat.debut), fin = jour && jour < dernier ? jour : dernier, k = clotureDeWinterArc(c, contrat, null, jour), catalogue = c.catalogue() || {}, L = k && k.mouvements, court = null;
       if (!L) {
         var avant = {}; departDeWinterArc(c, contrat).mouvements.forEach(function (d) { avant[d.slug] = d; });
-        var tenu = function (x) { var d = avant[x.slug]; return !!d && d.charge === x.arrivee.charge && d.reps === x.arrivee.reps; };
-        var une = (contrat.mouvements || []).filter(function (s) { return winterArcPossible(catalogue[s]); }).map(function (s) { return { slug: s, nom: catalogue[s].nom, depart: null, arrivee: meilleureSerieDeTravail(c, s, contrat.debut, fin) }; })
-          .filter(function (x) { return x.arrivee; }).sort(function (x, y) { return tenu(y) - tenu(x) || (y.arrivee.charge || 0) - (x.arrivee.charge || 0) || y.arrivee.reps - x.arrivee.reps; })[0];
+        var tenu = function (x) { var d = avant[x.slug]; return !d.premiere && d.charge === x.arrivee.charge && d.reps === x.arrivee.reps; };
+        var une = Object.keys(avant).filter(function (s) { return seriesDeTravailDe(c, s, avant[s].des, fin).length; }).map(function (s) { return { slug: s, nom: catalogue[s].nom, depart: null, arrivee: meilleureSerieDeTravail(c, s, contrat.debut, fin) }; })
+          .sort(function (x, y) { return tenu(y) - tenu(x) || (y.arrivee.charge || 0) - (x.arrivee.charge || 0) || y.arrivee.reps - x.arrivee.reps; })[0];
         if (!une) return null;
-        court = { tenu: tenu(une), premiere: !seriesDeTravailDe(c, une.slug).some(function (x) { return x.jour < contrat.debut; }), total: totalDeLaPeriode(c, contrat.debut, fin, une.arrivee.charge === null) };
+        court = { tenu: tenu(une), total: totalDeLaPeriode(c, contrat.debut, fin, une.arrivee.charge === null) };
         une.arrivee = Object.assign({ mesure: mesureDeLaSerie(une.arrivee, une.slug) }, une.arrivee); L = [une];
       }
       return { an: an, debut: contrat.debut, fin: fin, jour: jour, phrase: contrat.phrase || '', court: court, mouvements: L.map(function (m) {
@@ -3689,6 +3701,7 @@
       meilleureSerieDeTravail: meilleureSerieDeTravail,
       departDeWinterArc: departDeWinterArc,
       etatDeWinterArc: etatDeWinterArc,
+      finDeWinterArc: finDeWinterArc,
       clotureDeWinterArc: clotureDeWinterArc,
       filmDeWinterArc: filmDeWinterArc,
       corpsDeLAnnee: corpsDeLAnnee,

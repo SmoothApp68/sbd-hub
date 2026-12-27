@@ -88,26 +88,38 @@ describe('UNE fonction : la meilleure série de travail sur une fenêtre', () =>
 
 describe('le départ : le mois calendaire qui précède `debut`', () => {
   const f = Faits.creer();
-  test('par mouvement, la plus lourde de novembre ; un mouvement sans série est OMIS', () => {
+  test('par mouvement, la plus lourde de novembre ; sans série, la première séance depuis `debut` ; sinon OMIS', () => {
     const d = f.departDeWinterArc(corpus(), CONTRAT);
     expect(d.mois).toBe('2026-11');
     expect(d.mouvements.map((m) => [m.slug, m.mesure])).toEqual([
-      ['squat_barre', '137,5\u00a0kg × 3'], ['developpe_militaire_barre', '57,5\u00a0kg × 8'], ['tractions', '9 reps']]);   // pas de soulevé en novembre
+      ['squat_barre', '137,5\u00a0kg × 3'], ['developpe_militaire_barre', '57,5\u00a0kg × 8'], ['tractions', '9 reps'], ['souleve_de_terre_barre', '180\u00a0kg × 3']]);   // pas de soulevé en novembre : sa première séance du contrat
+    expect(d.mouvements.filter((m) => m.premiere).map((m) => m.slug)).toEqual(['souleve_de_terre_barre']);
   });
   test('un contrat posé en janvier relit décembre ; un exercice assisté ne se nomme pas', () => {
     const d = f.departDeWinterArc(corpus(), { debut: '2027-01-02', mouvements: ['squat_barre', 'tractions_assistees'], phrase: '' });
     expect(d.mois).toBe('2026-12');
     expect(d.mouvements.map((m) => m.slug)).toEqual(['squat_barre']);
   });
-  test('la carte : proposée du 1er au 31 décembre, active avec un contrat de l’année (et en janvier), sinon rien', () => {
+  test('la carte : proposée du 1er décembre au 20 février, active jusqu’à un mois après la fin de l’hiver, sinon rien', () => {
     expect(f.etatDeWinterArc(null, '2026-12-01')).toBe('proposer');
     expect(f.etatDeWinterArc(null, '2026-12-31')).toBe('proposer');
     expect(f.etatDeWinterArc(null, '2026-11-30')).toBeNull();
-    expect(f.etatDeWinterArc(null, '2027-01-02')).toBeNull();
+    expect(f.etatDeWinterArc(null, '2027-01-02')).toBe('proposer');
+    expect(f.etatDeWinterArc(null, '2027-02-20')).toBe('proposer');
+    expect(['2027-02-21', '2027-03-20', '2027-03-21', '2027-10-01'].map((j) => f.etatDeWinterArc(null, j))).toEqual([null, null, null, null]);
     expect(f.etatDeWinterArc(CONTRAT, '2026-12-12')).toBe('actif');
     expect(f.etatDeWinterArc(CONTRAT, '2027-01-05')).toBe('actif');
-    expect(f.etatDeWinterArc(CONTRAT, '2027-03-05')).toBeNull();
+    expect(f.etatDeWinterArc(CONTRAT, '2027-04-20')).toBe('actif');
+    expect(f.etatDeWinterArc(CONTRAT, '2027-04-21')).toBeNull();
     expect(f.etatDeWinterArc(CONTRAT, '2027-12-05')).toBe('proposer');   // un contrat d’il y a un an n’est pas celui de cette année
+  });
+});
+
+describe('le dernier jour : le 20 mars qui suit le départ (décision d’Aurélien, 27/12/2026)', () => {
+  test('en décembre, celui de l’année d’après ; en janvier, celui de l’année ; une seule fonction', () => {
+    const f = Faits.creer();
+    expect(['2026-12-01', '2026-12-31', '2027-01-02', '2027-03-20', '2027-03-21'].map(f.finDeWinterArc)).toEqual(['2027-03-20', '2027-03-20', '2027-03-20', '2027-03-20', '2028-03-20']);
+    ['js/faits.js', 'js/app.js'].forEach((x) => expect(fs.readFileSync(path.join(V2, x), 'utf8').match(/contrat\.debut[^\n]{0,40}12-31/)).toBeNull());
   });
 });
 
@@ -115,7 +127,7 @@ describe('la clôture : seuls les mouvements qui ont monté', () => {
   const f = Faits.creer();
   test('charge plus haute ou plus de reps à charge égale ; une série égale, plus basse ou sans départ n’est pas montrée', () => {
     const c = corpus();
-    const k = f.clotureDeWinterArc(c, CONTRAT, 2026, '2026-12-31');
+    const k = f.clotureDeWinterArc(c, CONTRAT, null, '2026-12-31');
     // squat : 137,5 × 3 → 150 ? NON : la série du 3 déc. est AVANT l'activation ; 137,5 × 4 est plus de reps à charge égale ; militaire : 57,5 × 8 → 62,5 × 3 est plus lourd mais vaut moins, il n'a pas avancé ;
     // tractions : 9 → 9 (égal) ; soulevé : sans départ.
     expect(k.mouvements.map((m) => [m.slug, m.depart.mesure, m.arrivee.mesure])).toEqual([
@@ -125,18 +137,20 @@ describe('la clôture : seuls les mouvements qui ont monté', () => {
   });
   test('au poids du corps, plus de reps seulement ; une baisse n’est jamais dite', () => {
     const c = corpus([seance('2026-12-20', [['tractions', null, 11], ['developpe_militaire_barre', 50, 5]])]);
-    const k = f.clotureDeWinterArc(c, CONTRAT, 2026, '2026-12-31');
+    const k = f.clotureDeWinterArc(c, CONTRAT, null, '2026-12-31');
     expect(k.mouvements.map((m) => m.slug)).toEqual(['squat_barre', 'tractions']);
     expect(k.mouvements[1].arrivee.mesure).toBe('11 reps');
   });
   test('rien n’a monté, pas de contrat, ou un contrat d’une autre année : aucun écran (null)', () => {
     const rien = corpusDe([seance('2026-11-03', [['squat_barre', 140, 5]]), seance('2026-12-14', [['squat_barre', 135, 5]])]);
-    expect(f.clotureDeWinterArc(rien, CONTRAT, 2026, '2026-12-31')).toBeNull();
-    expect(f.clotureDeWinterArc(corpus(), null, 2026, '2026-12-31')).toBeNull();
-    expect(f.clotureDeWinterArc(corpus(), CONTRAT, 2027, '2027-12-31')).toBeNull();
+    expect(f.clotureDeWinterArc(rien, CONTRAT, null, '2026-12-31')).toBeNull();
+    expect(f.clotureDeWinterArc(corpus(), null, null, '2026-12-31')).toBeNull();
+    expect(f.clotureDeWinterArc(corpus(), CONTRAT, 2026, '2027-01-02')).toBeNull();   // le bilan 2026 ne clôt pas un défi qui finit en mars
+    expect(f.clotureDeWinterArc(corpus(), CONTRAT, 2027, '2027-12-31')).toMatchObject({ fin: '2027-03-20' });
+    expect(f.clotureDeWinterArc(corpus(), CONTRAT, 2028, '2028-12-31')).toBeNull();
   });
   test('l’arrivée ne lit pas le futur : la fenêtre s’arrête au jour donné', () => {
-    expect(f.clotureDeWinterArc(corpus(), CONTRAT, 2026, '2026-12-12')).toBeNull();
+    expect(f.clotureDeWinterArc(corpus(), CONTRAT, null, '2026-12-12')).toBeNull();
   });
 });
 
@@ -186,7 +200,7 @@ describe('« Ton année » : UN écran de plus, avant la plaque, seulement si un
   const bilan = f.bilanDePeriode(c, ANNEE, AUJ, {});
   const vueDe = (winterArc) => ({ trois_d: true, aujourdhui: '2026-12-31', qui: 'aurel_br', bilan, winterArc,
     medaillesAnnee: { total: 0, niveaux: { or: 0, argent: 0, bronze: 0 }, medailles: [] }, ors: null });
-  const k = f.clotureDeWinterArc(c, CONTRAT, 2026, '2026-12-31');
+  const k = f.clotureDeWinterArc(c, CONTRAT, null, '2026-12-31');
   const cles = (l) => l.map((x) => x.cle);
 
   test('lecteur 2D : « winter » juste avant la plaque ; sans clôture, aucun écran', () => {
@@ -205,12 +219,12 @@ describe('« Ton année » : UN écran de plus, avant la plaque, seulement si un
     const tout = JSON.stringify(e);
     expect(tout).not.toMatch(/bravo|manqu|échec|raté|série de jours|assidu|objectif atteint|tractions|souleve/i);
   });
-  test('en janvier : une série plus lourde de janvier ne compte pas, et l’écran dit les dates du contrat', () => {
-    const j = f.clotureDeWinterArc(corpus([seance('2027-01-05', [['squat_barre', 160, 3]])]), CONTRAT, 2026, '2027-01-06');
-    expect(j.fin).toBe('2026-12-31');
-    expect(j.mouvements[0].arrivee).toMatchObject({ charge: 137.5, reps: 4 });
-    const e = Annee.ecrans(Object.assign(vueDe(j), { aujourdhui: '2027-01-06' })).find((x) => x.cle === 'winter');
-    expect(e.txt[0].replace(/\u00a0/g, ' ')).toBe('De ta plus lourde série de novembre à ta meilleure du 10 au 31 déc. 2026.');
+  test('une série plus lourde de janvier compte, une d’après le 20 mars non, et l’écran dit les dates du contrat', () => {
+    const j = f.clotureDeWinterArc(corpus([seance('2027-01-05', [['squat_barre', 160, 3]]), seance('2027-03-22', [['squat_barre', 170, 3]])]), CONTRAT, 2027, '2027-04-02');
+    expect(j.fin).toBe('2027-03-20');
+    expect(j.mouvements[0].arrivee).toMatchObject({ charge: 160, reps: 3 });
+    const e = Annee.ecrans(Object.assign(vueDe(j), { aujourdhui: '2027-04-02' })).find((x) => x.cle === 'winter');
+    expect(e.txt[0].replace(/\u00a0/g, ' ')).toBe('De ta plus lourde série de novembre à ta meilleure du 10 déc. 2026 au 20 mars 2027.');
   });
   test('lecteur 3D : « winter » avant la plaque, même sous le plancher (il ne compte pas pour le plancher) ; rien sans clôture', () => {
     expect(cles(Annee.sequence3D(vueDe(k)))).toEqual(expect.arrayContaining(['winter', 'plaque']));
@@ -251,10 +265,14 @@ describe('la carte de Progression lit, ne calcule pas', () => {
     expect(bloc).toMatch(/Abandonner/);
     expect(bloc).toMatch(/Activer le Winter Arc/);
   });
+  test('la carte dit le dernier jour, avant et après l’activation, jamais « fin d’année »', () => {
+    expect(bloc).not.toMatch(/fin d’année|31 décembre|1er janvier/);
+    expect(bloc.match(/jourDit\(v\.jusquAu/g)).toHaveLength(2);
+  });
   test('aucun reproche : ni série de jours, ni assiduité, ni « manqué » dans la carte et la feuille', () => {
     expect(bloc).not.toMatch(/série de jours|assidu|manqu|échec|raté|bravo|streak/i);
   });
-  test('app.js : écrit par poserProfil, activable en décembre seulement (faits.etatDeWinterArc), abandon = null', () => {
+  test('app.js : écrit par poserProfil, activable quand faits.etatDeWinterArc le dit, abandon = null', () => {
     const app = fs.readFileSync(path.join(V2, 'js/app.js'), 'utf8');
     expect(app).toMatch(/poserProfil\(\{ winter_arc: \{ debut: jourDuJour\(\), mouvements: slugs, phrase: phrase \} \}\)/);
     expect(app).toMatch(/poserProfil\(\{ winter_arc: null \}\)/);

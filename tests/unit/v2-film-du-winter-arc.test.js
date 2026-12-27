@@ -39,8 +39,8 @@ describe('ce qui a avancé depuis le départ', () => {
     const f = film([['tractions', null, 9]], [['tractions', 5, 5], ['tractions', null, 12]]);
     expect(f.mouvements[0]).toMatchObject({ gain: 'reps', apres: '12 reps' });
   });
-  test('la série de janvier ne compte pas : le film est celui du contrat', () => {
-    expect(filmDe({ avant: [['squat', 100, 5]], depuis: [['squat', 105, 5]], jour: '2027-01-20' }).fin).toBe('2026-12-31');
+  test('le film s’arrête au dernier jour du contrat, le 20 mars', () => {
+    expect(['2027-01-20', '2027-04-02'].map((jour) => filmDe({ avant: [['squat', 100, 5]], depuis: [['squat', 105, 5]], jour }).fin)).toEqual(['2027-01-20', '2027-03-20']);
   });
 });
 
@@ -79,10 +79,14 @@ describe('rien n’a avancé, rien avant, rien depuis', () => {
     const x = de('rien n’a avancé'); expect(x).toMatchObject({ serie: 'Squat 95 kg × 5', dit: 'Ta plus lourde série depuis le 9 décembre' }); expect(x.f.mouvements[0]).toMatchObject({ gain: null, avant: '' });
   });
   test('un mouvement tenu passe devant un plus lourd qui a baissé', () => { expect(de('une barre tenue, l’autre pas')).toMatchObject({ serie: 'Développé couché 80 kg × 5', dit: 'Peu de gens peuvent en dire autant.' }); });
-  test('« point de départ » : seulement si le mouvement n’a aucune série avant, pas seulement en novembre', () => {
-    expect(de('rien avant').dit).toBe('Ton point de départ');
-    const c = corpus([['squat', 140, 5]], [['squat', 60, 8]]); c.seances[1].debut = '2026-06-12T17:00:00Z';
-    expect(Faits.creer().filmDeWinterArc(c, {}, { debut: '2026-12-09', mouvements: ['squat'] }, '2027-01-02').court).toMatchObject({ tenu: false, premiere: false });
+  test('rien le mois d’avant : le départ est la première séance du mouvement ; ni « tenu », ni progrès sans une séance de plus', () => {
+    expect(de('rien avant').dit).toBe('Ta plus lourde série depuis le 9 décembre');
+    expect(filmDe({ avant: [], depuis: [['squat', 60, 8]] })).toBeNull();
+    const c = corpus([], [['squat', 60, 5]], null, 2); c.series[1].charge_kg = 90;
+    const f = Film.faitsDuWinterArc(Faits.creer().filmDeWinterArc(c, {}, { debut: '2026-12-09', mouvements: ['squat'] }, '2027-04-02'));
+    expect(f).toMatchObject({ court: false, suite: [] });
+    expect([f.mouvements[0].avantDit, f.mouvements[0].avant, f.mouvements[0].apres].map((x) => x.replace(/\u00a0/g, ' '))).toEqual(['Ta première séance du défi', '60 kg × 5', '90 kg × 5']);
+    expect(PERSONNES[0].faits.mouvements[0].avantDit).toBe('Avant ton Winter Arc');
   });
   test('le total : dès trois séances, la charge effective, ou les reps au poids du corps', () => {
     expect(de('une barre tenue, l’autre pas').dates).toMatch(/· 3,5 t$/); expect(de('rien avant, au poids du corps').dates).toMatch(/· 45 reps$/); expect(de('rien avant').dates).not.toContain('·');
@@ -96,13 +100,13 @@ describe('rien n’a avancé, rien avant, rien depuis', () => {
 describe('le bouton, dans la carte du Winter Arc', () => {
   const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
   const bouton = (ouvert, jour, sur) => {
-    const ctx = Object.assign({ reglageDuFilm: (cle) => (cle === 'FILM_DU_WINTER_ARC_OUVERT' && ouvert ? '1' : null), winterSansFilm: false, garde: { active: false }, faits: { filmDeWinterArc: () => ({}) }, corpus: () => ({}), profil: {}, jouerLeWinterArc() {} }, sur);
+    const ctx = Object.assign({ reglageDuFilm: (cle) => (cle === 'FILM_DU_WINTER_ARC_OUVERT' && ouvert ? '1' : null), winterSansFilm: false, garde: { active: false }, faits: { filmDeWinterArc: () => ({}), finDeWinterArc: () => '2027-03-20' }, corpus: () => ({}), profil: {}, jouerLeWinterArc() {} }, sur);
     return !!new Function(...Object.keys(ctx), /^  function filmDuWinterArc[\s\S]*?^  }/m.exec(app)[0] + '\nreturn filmDuWinterArc({ debut: "2026-12-09" }, "' + jour + '");')(...Object.values(ctx));
   };
-  test('dès le 1er janvier, seulement ouvert, seulement s’il y a une série, plus après une panne', () => {
-    expect([bouton(true, '2027-01-01'), bouton(true, '2026-12-31'), bouton(false, '2027-01-01')]).toEqual([true, false, false]);
-    expect(bouton(true, '2027-01-01', { faits: { filmDeWinterArc: () => null } })).toBe(false);
-    expect(bouton(true, '2027-01-01', { winterSansFilm: true })).toBe(false);
+  test('une fois le 20 mars passé, seulement ouvert, seulement s’il y a une série, plus après une panne', () => {
+    expect([bouton(true, '2027-03-21'), bouton(true, '2027-03-20'), bouton(false, '2027-03-21')]).toEqual([true, false, false]);
+    expect(bouton(true, '2027-03-21', { faits: { filmDeWinterArc: () => null, finDeWinterArc: () => '2027-03-20' } })).toBe(false);
+    expect(bouton(true, '2027-03-21', { winterSansFilm: true })).toBe(false);
   });
   test('l’attente et le titre disent le Winter Arc, jamais l’année', () => {
     const d = Film.documentDuFilm(PERSONNES[0].faits);

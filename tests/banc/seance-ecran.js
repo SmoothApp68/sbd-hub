@@ -11176,11 +11176,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     let f = await fantomesU();
     const pb = await planU('bench-u10');
     ok('[U10] la référence des chauffes est la ligne de la consigne : 127,5 (la charge du jour, dès la première série)', pb && pb.reference === 127.5, JSON.stringify(pb));
-    ok('[U10] DISCRIMINANT — les chauffes de la routine, remplies d’office : 20 · 60 · 90 · 110 (avant : vides)',
-      JSON.stringify(f.slice(0, 4)) === JSON.stringify(['20', '60', '90', '110']), JSON.stringify(f.slice(0, 7)));
+    ok('[U10] DISCRIMINANT — les chauffes de la routine, remplies d’office : 20 · 60 · 100 · 115 (avant : vides)',
+      JSON.stringify(f.slice(0, 4)) === JSON.stringify(['20', '60', '100', '115']), JSON.stringify(f.slice(0, 7)));
     // Écran 5 (11/12/2026) : la phrase des chauffes quitte la grille pour la section « La chauffe » de « Pourquoi ? ».
     ok('[U10] la phrase des chauffes, dans « Pourquoi ? » (plus au-dessus de la première)',
-      pb && esp(pb.phrase) === 'Chauffes calées sur 127,5 kg : 20 kg × 10 · 60 kg × 6 · 90 kg × 3 · 110 kg × 1.' &&
+      pb && esp(pb.phrase) === 'Chauffes calées sur 127,5 kg : 20 kg × 10 · 60 kg × 6 · 100 kg × 3 · 115 kg × 1.' &&
       (await phrasesU('chauffe')).length === 0,
       esp(JSON.stringify(pb && pb.phrase)) + ' · grille : ' + esp(JSON.stringify(await phrasesU('chauffe'))));
     ok('[U10] aucun pari sur une chauffe ni une dégressive', pb && pb.paris.every((t) => t === 'travail'), JSON.stringify(pb && pb.paris));
@@ -11262,8 +11262,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Un exercice ajouté hors routine, à la barre, sans chauffe : la proposition.
     await ajouterExoSeance('Militaire U10');
     const prop1 = await propositionU(3);
-    ok('[U10] DISCRIMINANT — ajouté sans chauffe : le coach PROPOSE la montée vers la charge du jour (20 × 10 · 40 × 6 · 70 × 2)',
-      esp(prop1) === 'Chauffe : 20 kg × 10 · 40 kg × 6 · 70 kg × 2.', esp(prop1));
+    ok('[U10] DISCRIMINANT — ajouté sans chauffe : le coach PROPOSE la montée vers la charge du jour (20 × 10 · 40 × 6 · 75 × 1)',
+      esp(prop1) === 'Chauffe : 20 kg × 10 · 40 kg × 6 · 75 kg × 1.', esp(prop1));
     const deplie265 = await page.evaluate(() => {
       const n = document.querySelector('.proposition-chauffes[data-iexo="3"]');
       const b = n ? n.querySelector('.pc-ajouter') : null;
@@ -11289,8 +11289,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('.proposition-chauffes[data-iexo="3"] .pc-ajouter');
     await attendre(900);
     f = await fantomesU();
-    ok('[U10] « Ajouter » : trois lignes au-dessus du travail, remplies 20 · 40 · 70 (les charges proposées, 20/11/2026)',
-      (await compter('.ligne-serie')) === avantAjout + 3 && JSON.stringify(f.slice(13, 16)) === JSON.stringify(['20', '40', '70']),
+    ok('[U10] « Ajouter » : trois lignes au-dessus du travail, remplies 20 · 40 · 75 (les charges proposées, 20/11/2026)',
+      (await compter('.ligne-serie')) === avantAjout + 3 && JSON.stringify(f.slice(13, 16)) === JSON.stringify(['20', '40', '75']),
       JSON.stringify(f.slice(13)));
     ok('[U10] et la proposition disparaît', (await propositionU(3)) === null, '');
     ok('[U10] 15/11/2026 — « Ajouter » expose « Annuler » (la ligne du plan, bouton secondaire)',

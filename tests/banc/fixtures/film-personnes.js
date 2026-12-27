@@ -13,6 +13,7 @@ const sorties = (n, distance, denivele) => Array.from({ length: n }, (x, i) => (
 const p = (cas, film, scenes, sur, bilan) => ({ cas, film, scenes, vue: F.vue(sur, bilan) });
 module.exports = [
   p('homme avancé, grosse année à la barre', 'charges', 'ouverture tonnes muscle avance medailles charge plaque', { objectif: 'force' }),
+  p('sa plus lourde au soulevé de terre : la barre attend au sol', 'charges', 'ouverture tonnes muscle avance medailles charge plaque', { objectif: 'force', qui: 'du.sol', salleCharge: Object.assign({ place: 'sol' }, F.SALLE) }, { charge: { slug: 'souleve_de_terre', nom: 'Soulevé de Terre (Barre)', variante: 'barre', kg: 200, reps: null, avant: 180, vie: true } }),
   p('à la barre, et des sorties à vélo : la route au milieu du film des charges', 'charges', 'ouverture tonnes muscle escale avance medailles charge plaque', { objectif: 'force', qui: 'barre.et.velo' }, { cardio: 620, cardioDeTete: { slug: 'cyclisme', nom: 'Cyclisme', seul: true, sorties: sorties(9, 15200) } }),
   p('à la barre, de la nage et des tractions : deux scènes posées', 'charges', 'ouverture tonnes muscle escale avance medailles montee charge plaque', { objectif: 'les_deux', qui: 'nage' }, { tractions: 620, cardio: 90, cardioDeTete: { slug: 'natation', nom: 'Natation', seul: false, sorties: sorties(1, 1800) } }),
   p('à la barre et aux tractions : la montée au milieu du film des charges', 'charges', 'ouverture tonnes muscle avance medailles montee charge plaque', { objectif: 'les_deux', qui: 'barre.et.tractions' }, { tractions: 620 }),

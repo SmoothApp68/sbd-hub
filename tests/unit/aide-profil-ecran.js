@@ -46,7 +46,7 @@ function profilEcran(profil, options) {
     sessionActive: null,
     Routeur: { PROFIL: 'profil', EXERCICES: 'exercices', POIDS: 'poids', analyser: () => ({ vue: 'profil' }) },
     Poids: { resume: () => null },
-    Modele: { nombreSigne: (n) => String(n), nombreGroupe: (n) => String(n), quand: (d) => String(d), pluriel: require('../../v2/js/modele.js').pluriel },
+    Modele: { nombreSigne: (n) => String(n), nombreGroupe: (n) => String(n), quand: (d) => String(d), pluriel: require('../../v2/js/modele.js').pluriel, IMPORTER_MES_SEANCES: require('../../v2/js/modele.js').IMPORTER_MES_SEANCES },
     Rendu: { rendreProfil: (cible, v) => { partielle = v; }, rendreFeuilleLigneDuCoach: (cible, sec) => { feuilles.push(sec); }, dateCourte: (d) => String(d),
              el: (balise, classe, texte) => ({ balise, classe, texte }),
              // 64B — le bandeau du jeu : ce que l'écran lui passe (l'état, ou `null` jeu éteint).
@@ -67,7 +67,7 @@ function profilEcran(profil, options) {
     ligneQuestion: (cle, libelle) => (cle === 'supersets' ? null : { cle, libelle }),   // 24/12/2026 — la vraie est jouée dans v2-questions-a-reposer
     marquerProfilVu: () => {}, afficherSaisie: () => {}, allerA: () => {},
     rendreMesExercices: () => {}, rendrePoids: () => {}, ouvrirSaisieProfil: () => {},
-    ouvrirRythmeProfil: () => {}, ouvrirJoursProfil: () => {}, ouvrirMotDePasseProfil: () => {}, ouvrirExport: () => {}, ouvrirLeWidget: () => {},
+    ouvrirRythmeProfil: () => {}, ouvrirJoursProfil: () => {}, ouvrirMotDePasseProfil: () => {}, ouvrirExport: () => {}, ouvrirLeWidget: () => {}, ouvrirLImport: () => {},
     ouvrirPeseeProfil: () => {}, jourDuJour: () => '2026-10-14',   // 92 — la ligne « Poids » saisit
     demanderDeconnexion: () => {}, demanderSuppressionCompte: () => {},
     // 60-2a — « Ton but », « Ton temps » et « Terminer mon questionnaire » : ce que

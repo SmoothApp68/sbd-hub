@@ -5367,6 +5367,8 @@
     plageDeJours: plageDeJours,
     depuisOuPlage: depuisOuPlage,
     phraseDeSemaineVide: phraseDeSemaineVide,
+    // Le geste d'import, dit pareil partout où il se trouve : S'entraîner avant la première séance, l'inscription, Réglages.
+    IMPORTER_MES_SEANCES: 'Importer mes séances de Hevy ou Strong',
     texteMeilleure: texteMeilleure,
     quandDeLEchelle: quandDeLEchelle,
     construireBlocs: construireBlocs,

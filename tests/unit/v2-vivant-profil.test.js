@@ -15,7 +15,7 @@ const PROFIL = {
 // Les lignes du Profil AVANT 173 (liste relevée sur l'écran de main, dans l'ordre de l'écran), « Objectif » devenu « But d’entraînement » ; 190 : + « Ma salle ».
 const LIGNES_D_AVANT = [
   'Matériel', 'Ma salle', 'Exporter mes données', 'Refaire mon programme', 'Zones raides',   // 190 : « Ma salle » toujours là
-  'But d’entraînement', 'Objectifs en entretien', 'Ma priorité', 'Entraînement régulier', 'Importer depuis Hevy ou Strong', 'Widget d’accueil',
+  'But d’entraînement', 'Objectifs en entretien', 'Ma priorité', 'Entraînement régulier', 'Importer mes séances de Hevy ou Strong', 'Widget d’accueil',
   'Poids', 'Taille', 'Date de naissance', 'Sexe', 'Dessin du corps', 'Séances par semaine', 'Durée d’une séance', 'Mon temps',
   'Jalons', 'Faits seulement',   // 273
   'Garder l’écran allumé en séance',   // 26/11/2026
@@ -51,22 +51,23 @@ describe('« Écrire à l’équipe » en tête du Profil, pendant la bêta', ()
 });
 
 describe('le Profil rangé par fréquence (173)', () => {
-  test('cinq groupes, dans l\'ordre', () => {
+  test('six groupes, dans l\'ordre', () => {
     const { cible } = rendu();
     // 213 — cinq groupes repliés ; leurs sections, dans l'ordre, sont dans le corps de chacun.
     const groupes = Array.from(cible.querySelectorAll('.p-gr')).map((n) => n.dataset.groupe);
-    expect(groupes).toEqual(['Mon coach', 'Mon programme', 'Moi', 'Mon compte', 'À propos']);
+    expect(groupes).toEqual(['Mon coach', 'Mon programme', 'Moi', 'Mon compte', 'Mes données', 'À propos']);
     const sections = (g) => Array.from(cible.querySelectorAll('.p-gr[data-groupe="' + g + '"] .p-sect')).map((n) => n.textContent);
     expect(sections('Mon coach')).toEqual(['MON BUT', 'CE QUE FAIT LE COACH', 'MA SEMAINE']);
     // Navigation PR 2 : « Tous mes exercices » n'est plus une ligne d'ici (la tuile « Exercices » ouvre le même écran).
     expect(sections('Mon programme')).toEqual(['CE QUE JE FAIS']);
     expect(sections('Moi')).toEqual(['MON POIDS', 'MON PROFIL', 'MA SALLE', 'MON CORPS', 'DEPUIS QUAND', 'JALONS']);
-    expect(sections('Mon compte')).toEqual(['L’APP', 'AFFICHAGE', 'MES DONNÉES', 'LE JEU']);
+    expect(sections('Mon compte')).toEqual(['L’APP', 'AFFICHAGE', 'LE JEU']);
+    expect(sections('Mes données')).toEqual([]);   // un seul bloc : son nom est déjà celui du groupe
     expect(sections('À propos')).toEqual(['ÉCRIRE À L’ÉQUIPE', 'LES MOTS DU COACH', 'MENTIONS']);
     // 213 — tout est fermé à l'arrivée, et chaque groupe a son résumé.
     expect(cible.querySelectorAll('.p-gr-tete[aria-expanded="true"]').length).toBe(0);
     expect(Array.from(cible.querySelectorAll('.p-gr-corps')).every((c) => c.hidden)).toBe(true);
-    expect(Array.from(cible.querySelectorAll('.p-gr-resume')).length).toBe(5);
+    expect(Array.from(cible.querySelectorAll('.p-gr-resume')).length).toBe(6);
   });
 
   test('toutes les lignes d\'avant sont là (liste comparée), rien de plus', () => {

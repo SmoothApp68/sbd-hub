@@ -607,6 +607,9 @@ button{font-family:inherit;cursor:pointer}
 
 /* Une semaine sans séance le dit. Un constat, pas un encouragement. */
 .semaine-vide{font-size:13px;line-height:1.6;color:var(--texte-2);padding:var(--e5) var(--e1)}
+/* Avant la toute première séance, à sa place : la ligne qui ouvre l'import. */
+.ligne-import{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);width:100%;min-height:52px;padding:var(--e2) var(--e1);
+  border:solid var(--filet);border-width:1px 0;background:transparent;color:var(--texte);font-family:inherit;font-size:16px;font-weight:500;line-height:1.3;text-align:left}
 
 /* ── Barre d'onglets ────────────────────────────────────────────────────
    Pas de flèche retour : sur Android l'utilisateur attend le bouton système,

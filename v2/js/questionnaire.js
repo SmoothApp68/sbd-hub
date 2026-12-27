@@ -789,11 +789,17 @@
     return decimal ? Modele().nombreSigne(nombre) : String(nombre);
   }
 
+  // Cet écran se quitte-t-il par l'import ? À l'ancienneté, pour qui ne commence pas ; à « Toi », le dernier écran de « Juste un carnet ».
+  function versLImport(id, rep) {
+    var r = rep || {};
+    return r.notees === NOTEES_IMPORT && (id === ANCIENNETE ? r.depuis !== COMMENCE : id === TOI && !!r.carnet);
+  }
+
   function ecranAnciennete(etat) {
     var rep = etat.rep;
     if (etat.court || etat.refaire) {
       var suite = etat.refaire || !rep.depuis || rep.depuis === COMMENCE ? [] : [{ type: 'options', cle: 'importer', titre: 'Facultatif', valeur: rep.notees === NOTEES_IMPORT,
-        options: [{ cle: true, libelle: 'Importer mes séances Hevy ou Strong', sous: 'Tes charges sont connues dès la première séance.' }] }];
+        options: [{ cle: true, libelle: Modele().IMPORTER_MES_SEANCES, sous: 'Tes charges sont connues dès la première séance.' }] }];
       return {
         id: ANCIENNETE, etape: 'Ton programme', titre: 'Tu t’entraînes depuis combien de temps ?', voix: 'Ça règle la taille de tes montées de charge.',
         blocs: [{ type: 'puces', cle: 'depuis', valeur: rep.depuis,
@@ -944,7 +950,10 @@
           { type: 'note', titre: 'Date de naissance', texte: rep.carnet ? 'Elle reste dans ton Profil, pour le jour où tu allumes le coach.'
               : 'À partir de ' + Moteur().PRUDENCE.agePlafondBas + ' ans, tes charges montent plus prudemment.' }
         ].concat(rep.sansDate ? [] : [{ type: 'date', cle: 'naissance', valeur: texteDe(etat, 'naissance', rep.naissance), erreur: erreurs.naissance || null }],
-          [{ type: 'puces', cle: 'sansDate', valeur: rep.sansDate || null, options: [{ cle: true, libelle: 'Ne pas la donner' }] }])
+          [{ type: 'puces', cle: 'sansDate', valeur: rep.sansDate || null, options: [{ cle: true, libelle: 'Ne pas la donner' }] }],
+          // « Juste un carnet » s'arrête ici : sans cette case, l'import ne se voyait jamais à l'inscription (27/12/2026).
+          rep.carnet ? [{ type: 'options', cle: 'importer', titre: 'Facultatif', valeur: rep.notees === NOTEES_IMPORT,
+            options: [{ cle: true, libelle: Modele().IMPORTER_MES_SEANCES, sous: 'Tes séances d’avant sont là dès le premier jour.' }] }] : [])
       };
     }
     return {
@@ -1351,7 +1360,7 @@
     vue.retour = rang > 0;
     vue.bouton = {
       libelle: rang === visibles.length - 1 ? 'Commencer'
-        : id === ANCIENNETE && e.rep && e.rep.notees === NOTEES_IMPORT && e.rep.depuis !== COMMENCE ? 'Importer mon fichier' : 'Continuer',
+        : id === ANCIENNETE && versLImport(id, e.rep) ? 'Importer mon fichier' : 'Continuer',
       actif: ecranPret(id, e.rep)
     };
     // 60-4 — « Refaire mon programme » (Profil) rejoue l'écran 8b SEUL : pas de barre, pas de « Plus tard », un
@@ -1378,7 +1387,7 @@
     vue.sansPlusTard = true;
     vue.retour = !e.premier;
     vue.collant = true;
-    vue.bouton = { libelle: id === PRET || (ici === 2 && fin) ? voir : fin ? 'Commencer' : 'Continuer', actif: ecranPret(id, e.rep, true) };
+    vue.bouton = { libelle: id === PRET || (ici === 2 && fin) ? voir : fin && !versLImport(id, e.rep) ? 'Commencer' : 'Continuer', actif: ecranPret(id, e.rep, true) };
     vue.gestes = id === BUT ? [{ cle: 'carnet', libelle: 'Juste un carnet', sous: 'Tu notes tes séances, sans coach ni conseil de charge.', choisi: !!e.rep.carnet }]
       : id === PRET ? [{ cle: 'affiner', libelle: 'L’affiner d’abord', sous: 'Muscles en priorité et quelques réglages' }]
       : ici === 1 ? [{ cle: 'passer', libelle: 'Passer cette partie', note: 'Tu crées tes séances. Le programme reste proposé.' }]
@@ -1603,6 +1612,7 @@
     reponsesInitiales: reponsesInitiales,
     coachDe: coachDe,
     ecranPret: ecranPret,
+    versLImport: versLImport,
     coachEnChamps: coachEnChamps,
     champsDeLEcran: champsDeLEcran,
     appliquerChoix: appliquerChoix, apresEcriture: apresEcriture,

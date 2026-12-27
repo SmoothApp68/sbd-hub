@@ -22,7 +22,7 @@
  {
   "nom": "EL3-le-choix-perd-son-contour",
   "fichier": "v2/js/rendu.js",
-  "ancien": "var auChoix = c.egales === true || (c.propositions || []).length > 1;",
+  "ancien": "var auChoix = v.feuille === true || c.egales === true || (c.propositions || []).length > 1;",
   "nouveau": "var auChoix = false;",
   "banc": "aucun",
   "unitaires": [

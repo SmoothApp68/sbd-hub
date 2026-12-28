@@ -122,7 +122,7 @@ test('une personne bloquée quitte aussi le dernier fil gardé (SOC-7)', async (
   const garde = { pour: 'moi', fil: [{ session_id: '1', user_id: 'leo', pseudo: 'leo' }, { session_id: '2', user_id: 'alizee', pseudo: 'alizee' }] };
   let ecrit = null;
   const noter = jouer({ social: { confirmes: [], horloge: 0, medailles: {} }, Social, estPublication: () => false, estReaction: () => false, CLE_FIL: 'f', userId: () => 'moi',
-    Cache: { lireBrouillon: async () => garde, ecrireBrouillon: async (c, v) => { ecrit = v; } } }, ['noterGesteSocial', 'garderLeFil', 'filGarde'], 'noterGesteSocial');
+    Cache: { lireBrouillon: async () => garde, ecrireBrouillon: async (c, v) => { ecrit = v; } } }, ['noterGesteSocial', 'garderLeFil', 'medaillesDeLaLigne', 'filGarde'], 'noterGesteSocial');
   noter({ donnees: { geste: Social.GESTES.BLOQUER, autre: 'leo', pseudo: 'leo' } });
   await new Promise((r) => setTimeout(r, 0));
   expect(ecrit).toEqual({ pour: 'moi', fil: [garde.fil[1]] });

@@ -22,7 +22,7 @@
  {
   "nom": "os-medailles-pas-gardees",
   "fichier": "v2/js/app.js",
-  "ancien": "return m && m.length ? Object.assign({}, l, { medailles: m }) : l;",
+  "ancien": "return m.length ? Object.assign({}, l, { medailles: m }) : l;",
   "nouveau": "return l;",
   "banc": "aucun",
   "unitaires": [

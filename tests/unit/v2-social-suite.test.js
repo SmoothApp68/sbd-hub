@@ -54,7 +54,7 @@ describe('le fil s’ouvre sur ce qu’on a déjà, et la lecture vient derrièr
   const lire = async (memoire, lecture, { garde = null, horsLigne = false, liens = async () => {}, medailles = async () => ({}), pendant = () => {} } = {}) => {
     const social = { fil: memoire, medailles: {}, urlsPhotos: {}, jeton: 0, horloge: 1 }, vus = [], ecrits = [], demandes = [], publies = [];
     const f = new Function('social', 'ecranCourant', 'montrer', 'Routeur', 'ouvrirEcranSocial', 'dessinerFil', 'chargerLiens', 'publierScoresForce', 'lireLePointDActivite', 'Donnees', 'Social', 'faits', 'corpus', 'texteErreur', 'Cache', 'userId', 'horsLigne', 'Modele', 'console',
-      ['rendreFil', 'lireLesPhotos', 'lireLesMedailles', 'garderLeFil', 'filGarde', 'erreurSociale', 'phraseDEchec', 'sansReseau', 'phraseDuReseau'].map(extraire).join('\n') + 'async function poserLesSalles() {} var CLE_FIL = "social-fil"; return rendreFil;')(
+      ['rendreFil', 'lireLesPhotos', 'lireLesMedailles', 'medaillesDeLaLigne', 'garderLeFil', 'filGarde', 'erreurSociale', 'phraseDEchec', 'sansReseau', 'phraseDuReseau'].map(extraire).join('\n') + 'async function poserLesSalles() {} var CLE_FIL = "social-fil"; return rendreFil;')(
       social, 'fil', () => {}, {}, () => {}, () => { vus.push(social.fil && social.fil.map((l) => l.session_id)); pendant(social, vus.length); }, liens, async () => { publies.push(1); }, () => {},
       { socialFilComplet: lecture, socialRecordsSeances: async (ids) => { demandes.push(ids); return medailles(ids); },
         socialRecordsSeance: async (id) => { demandes.push(id); return ['m-' + id]; } }, { filRange: (x) => x, phraseNeRepondPas: Social.phraseNeRepondPas }, { medaillesDuSocial: (c, l) => l }, () => null, String,
@@ -63,6 +63,7 @@ describe('le fil s’ouvre sur ce qu’on a déjà, et la lecture vient derrièr
     await f();
     return { vus, ecrits, demandes, publies, social, erreur: social.erreurFil, sansReseau: !!social.filSansReseau };
   };
+  const lent = async () => { await new Promise((r) => setTimeout(r, 5)); return neuf(); };
   const ANCIEN = [{ session_id: 'ancien' }];
   const neuf = async () => [{ session_id: 'neuf' }];
   const panne = async () => { throw { message: 'upstream', code: '57014' }; }, coupure = async () => { throw new TypeError('Failed to fetch'); };
@@ -70,9 +71,9 @@ describe('le fil s’ouvre sur ce qu’on a déjà, et la lecture vient derrièr
 
   test('une relecture réussie remplace le fil sans l’effacer d’abord, et le garde sur l’appareil', async () => {
     const r = await lire(ANCIEN, neuf);
-    expect(r.vus).toEqual([['ancien'], ['neuf']]);
-    expect(r.ecrits).toEqual([{ pour: 'moi', fil: [{ session_id: 'neuf' }] }]);
-    expect((await lire(null, neuf)).vus).toEqual([null, ['neuf'], ['neuf']]);   // rien à montrer : posé dès qu'il est lu, puis complété
+    expect(r.vus).toEqual([['ancien'], ['neuf'], ['neuf']]);   // le fil, puis ses médailles
+    expect(r.ecrits[0]).toEqual({ pour: 'moi', fil: [{ session_id: 'neuf' }] });
+    expect((await lire(null, neuf)).vus).toEqual([null, ['neuf'], ['neuf'], ['neuf']]);   // rien à montrer : posé dès qu'il est lu, puis complété
   });
   test('le serveur en panne : le fil lu reste, et la phrase n’accuse pas le réseau', async () => {
     expect(await lire(ANCIEN, panne)).toMatchObject({ vus: [['ancien'], ['ancien']], ecrits: [], erreur: PANNE, sansReseau: false });
@@ -87,23 +88,34 @@ describe('le fil s’ouvre sur ce qu’on a déjà, et la lecture vient derrièr
   });
   test('le fil du téléphone se montre pendant que le réseau travaille, puis cède la place d’un seul coup', async () => {
     const etats = [];
-    const lent = async () => { await new Promise((r) => setTimeout(r, 5)); return neuf(); };
     const r = await lire(null, lent, { garde: { pour: 'moi', fil: [{ session_id: 'garde' }] }, pendant: (s) => etats.push(!!s.filDuTelephone) });
-    expect(r.vus).toEqual([null, ['garde'], ['neuf']]);
-    expect(etats).toEqual([false, true, false]);
+    expect(r.vus).toEqual([null, ['garde'], ['neuf'], ['neuf']]);
+    expect(etats).toEqual([false, true, false, false]);
   });
   test('les médailles des autres en une lecture, jamais les miennes, et gardées avec le fil', async () => {
     const fil = async () => [{ session_id: 'a' }, { session_id: 'moi', mienne: true }, { session_id: 'b' }];
     const r = await lire(null, fil, { medailles: async () => ({ a: ['or'] }) });
     expect(r.demandes).toEqual([['a', 'b']]);
-    expect(r.ecrits[0].fil).toEqual([{ session_id: 'a', medailles: ['or'] }, { session_id: 'moi', mienne: true }, { session_id: 'b' }]);
+    expect(r.ecrits.pop().fil).toEqual([{ session_id: 'a', medailles: ['or'] }, { session_id: 'moi', mienne: true }, { session_id: 'b' }]);
     const avant = await lire(null, fil, { medailles: async () => null });   // la base d'avant v2_204 : une par une
     expect(avant.demandes).toEqual([['a', 'b'], 'a', 'b']);
     expect(avant.social.medailles).toEqual({ a: ['m-a'], b: ['m-b'] });
   });
+  test('des médailles lentes ou en panne ne retiennent pas le fil, et ne lancent pas une rafale', async () => {
+    let finir; const vus = [];
+    const lente = lire(ANCIEN, neuf, { medailles: () => new Promise((r) => { finir = r; }), pendant: (s) => vus.push([s.fil[0].session_id, s.filDuTelephone]) });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(vus).toEqual([['ancien', undefined], ['neuf', false]]);
+    finir({}); await lente;
+    const garde = { pour: 'moi', fil: [{ session_id: 'neuf', medailles: ['or'] }] };
+    const r = await lire(null, lent, { medailles: panne, garde });
+    expect(r.demandes).toEqual([['neuf']]);
+    expect(r.erreur).toBeNull();
+    expect(r.ecrits.map((e) => e.fil)).toEqual([[{ session_id: 'neuf', medailles: ['or'] }]]);   // celles du téléphone restent
+  });
   test('les liens en panne seuls : le fil neuf se montre, la phrase parle des amis, et rien ne se publie', async () => {
     const r = await lire(ANCIEN, neuf, { liens: panne });
-    expect(r).toMatchObject({ vus: [['ancien'], ['neuf']], erreur: 'Tes amis ne répondent pas pour l’instant. Ce n’est pas ton réseau.', publies: [] });
+    expect(r).toMatchObject({ vus: [['ancien'], ['neuf'], ['neuf']], erreur: 'Tes amis ne répondent pas pour l’instant. Ce n’est pas ton réseau.', publies: [] });
     expect((await lire(ANCIEN, neuf)).publies).toEqual([1]);
   });
   test('un autre écran ouvert pendant la lecture : rien ne se pose, rien ne se garde', async () => {
@@ -112,7 +124,7 @@ describe('le fil s’ouvre sur ce qu’on a déjà, et la lecture vient derrièr
   });
   test('ma séance supprimée quitte le fil lu et celui du téléphone', async () => {
     const social = { fil: [{ session_id: '1' }, { session_id: '2' }], medailles: {} }; let ecrit = null;
-    const retirer = new Function('social', 'Cache', 'userId', 'CLE_FIL', ['retirerDuFil', 'garderLeFil', 'filGarde'].map(extraire).join('\n') + 'return retirerDuFil;')(
+    const retirer = new Function('social', 'Cache', 'userId', 'CLE_FIL', ['retirerDuFil', 'garderLeFil', 'medaillesDeLaLigne', 'filGarde'].map(extraire).join('\n') + 'return retirerDuFil;')(
       social, { lireBrouillon: async () => ({ pour: 'moi', fil: [{ session_id: '1' }, { session_id: '2' }] }), ecrireBrouillon: async (c, v) => { ecrit = v; } }, () => 'moi', 'f');
     await retirer('1');
     expect([social.fil, ecrit.fil]).toEqual([[{ session_id: '2' }], [{ session_id: '2' }]]);

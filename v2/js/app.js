@@ -5665,19 +5665,23 @@
   }
 
   // Les médailles de plusieurs séances d'autres personnes, en UNE lecture (v2_204) : une requête par séance en lançait plus de soixante d'un coup,
-  // et elles se ralentissaient entre elles. `null` = base d'avant : une par une. Un échec ne coûte que les médailles. `lire` : du fil ou de la guilde.
+  // et elles se ralentissaient entre elles. `null` = base d'avant : une par une. Un échec (base lente) ne coûte que les médailles jusqu'à la prochaine
+  // ouverture, jamais une rafale de plus. `lire` : du fil ou de la guilde. Rend vrai quand il y a du neuf à dessiner.
   async function lireLesMedailles(lignes, lire) {
     var ids = lignes.filter(function (l) { return !l.mienne && !social.medailles[l.session_id]; }).map(function (l) { return l.session_id; });
-    if (!ids.length) return;
+    if (!ids.length) return false;
     var pour = social.medailles;   // un autre compte entre : ses médailles ne se mélangent pas à celles-ci
     try {
       var par = await lire.ensemble(ids);
-      if (par) { ids.forEach(function (id) { pour[id] = faits.medaillesDuSocial(corpus(), par[id] || []); }); return; }
+      if (par) { ids.forEach(function (id) { pour[id] = faits.medaillesDuSocial(corpus(), par[id] || []); }); return true; }
       await Promise.all(ids.map(function (id) {
         return lire.une(id).then(function (l) { pour[id] = faits.medaillesDuSocial(corpus(), l); }).catch(function () {});
       }));
-    } catch (e) { console.warn('Les médailles ne se lisent pas :', texteErreur(e)); }
+      return true;
+    } catch (e) { console.warn('Les médailles ne se lisent pas :', texteErreur(e)); return false; }
   }
+  // Les médailles d'une ligne du fil : lues, sinon celles que le téléphone avait gardées (jusqu'à la lecture).
+  function medaillesDeLaLigne(l) { return social.medailles[l.session_id] || l.medailles || (social.medaillesGardees || {})[l.session_id] || []; }
 
   function vueDuFil() {
     var r = social.liens, G = Social.GESTES;
@@ -5702,7 +5706,7 @@
       cartes: Social.filAvecGestes(social.fil, gestesDepuis(social.filN)).map(function (l) {
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
           quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, salle: l.salle || null, tonnes: tonnesSociales(l.tonnage_kg),
-          medailles: social.medailles[l.session_id] || l.medailles || [], jaiReagi: !!l.j_ai_reagi,
+          medailles: medaillesDeLaLigne(l), jaiReagi: !!l.j_ai_reagi,
           mienne: !!l.mienne, legende: l.legende || null,
           photos: (l.photos || []).filter(function (ph) { return social.urlsPhotos && social.urlsPhotos[ph.chemin]; })
             .map(function (ph) {
@@ -6040,7 +6044,7 @@
   // compte) ; `pour` empêche de montrer celui d'un autre. Les photos n'y sont pas : leurs adresses expirent.
   var CLE_FIL = 'social-fil';
   function garderLeFil(fil) {
-    var lignes = fil.map(function (l) { var m = social.medailles[l.session_id]; return m && m.length ? Object.assign({}, l, { medailles: m }) : l; });
+    var lignes = fil.map(function (l) { var m = medaillesDeLaLigne(l); return m.length ? Object.assign({}, l, { medailles: m }) : l; });
     Cache.ecrireBrouillon(CLE_FIL, { pour: userId(), fil: lignes }).catch(function () { /* il se relira en ligne */ });
   }
   // Ma séance supprimée quitte aussi le fil déjà lu et celui du téléphone : la relecture ne ferait que l'enlever plus tard.
@@ -6082,6 +6086,8 @@
     dessinerFil();
     var copie = social.fil ? Promise.resolve() : filGarde().then(function (garde) {
       if (!ici() || social.fil || !garde || !garde.length) return;
+      social.medaillesGardees = {};
+      garde.forEach(function (l) { if (l.medailles) social.medaillesGardees[l.session_id] = l.medailles; });
       social.fil = garde; social.filN = 0; social.filDuTelephone = true;
       dessinerFil();
     });
@@ -6094,18 +6100,24 @@
       if (!ici()) return;
       var poser = function () { social.fil = fil; social.filN = n0; social.filDuTelephone = false; };
       if (!social.fil) { poser(); dessinerFil(); }
-      await Promise.all([poserLesSalles(fil), lireLesPhotos(fil), liens,
-        lireLesMedailles(fil, { ensemble: Donnees.socialRecordsSeances, une: Donnees.socialRecordsSeance })]);
+      // Les médailles sont la lecture la plus longue : elles partent avec le reste, mais le fil relu ne les attend pas.
+      var medailles = lireLesMedailles(fil, { ensemble: Donnees.socialRecordsSeances, une: Donnees.socialRecordsSeance });
+      await Promise.all([poserLesSalles(fil), lireLesPhotos(fil), liens]);
       if (!ici()) return;
       poser();
-      garderLeFil(fil);
       var rate = await liens;
       if (rate) { social.filSansReseau = false; social.erreurFil = erreurSociale(rate.e, 'tes amis'); }
-      else {
-        // 89 — ouvrir le social publie mes scores de force (seulement s'ils ont changé), sans attendre, une fois l'écran servi.
+      garderLeFil(fil);
+      dessinerFil();
+      var neuves = await medailles;
+      if (!ici()) return;
+      // 89 — ouvrir le social publie mes scores de force (seulement s'ils ont changé), sans attendre, une fois l'écran servi.
+      if (!rate) {
         publierScoresForce().catch(function (err) { console.warn('Les scores de force attendent le réseau :', texteErreur(err)); });
         lireLePointDActivite();
       }
+      if (!neuves) return;
+      garderLeFil(social.fil);
     } catch (e) {
       await copie;
       if (!ici()) return;
@@ -6641,8 +6653,12 @@
     // 121 (D5) — mes abonnements disent quelles séances je peux ouvrir (« Voir la séance ») ; hors ligne, aucune.
     await chargerLiens().catch(function () {});
     var fil = Social.filRange(await Donnees.guildeFil());
-    await lireLesMedailles(fil, { ensemble: Donnees.guildeRecordsSeances, une: Donnees.guildeRecordsSeance });
-    if (social.guilde === g) g.fil = fil;
+    if (social.guilde !== g) return;
+    g.fil = fil;
+    // Le fil ne les attend pas : elles se posent dessus dès qu'elles sont lues.
+    lireLesMedailles(fil, { ensemble: Donnees.guildeRecordsSeances, une: Donnees.guildeRecordsSeance }).then(function (neuves) {
+      if (neuves && social.guilde === g && g.onglet === 'fil' && ecranCourant === 'guilde') dessinerGuilde();
+    });
   }
 
   // `relecture` (107) : relue après un geste refusé — la phrase du refus reste.

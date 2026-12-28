@@ -8033,6 +8033,9 @@
       return 'Décharge' + rangDeLaDecharge(c.allegee) + DEUX_POINTS + corpsDuPourquoiDeLaDecharge(c) + (repriseDejaPlusLegere(c) && !cibleBaisse(c) ? ' ' + PHRASE_DE_LA_REPRISE_EN_DECHARGE : '');
     }
     if (c.repli) return phraseRepli(c.repli, reference);
+    // 27/12/2026 — une charge choisie pour aujourd'hui n'est pas celle que l'état explique : « un cran dessous » se dit tel quel, « plus léger aujourd'hui » a son paragraphe (`pourquoi.veille`).
+    if (c.cranChoisi) return GRIS_CRAN_CHOISI;
+    if (c.veilleLegere) return null;
     // 174 — la marche « alléger » en cours : la feuille dit ce que la ligne fait, pas « une rep de plus ».
     if (c.alleger) {
       var ga = grisAlleger(c.alleger);
@@ -13094,7 +13097,9 @@
       ligne: ligne, haut: null,
       // I61 : « approchée » ne reste au fondement que si la ligne gardée l'est (la ligne haute, souvent la seule approchée, part).
       fondement: fondementApproche(c, !!ligne && ligne.approchee === true),
-      alleger: { mode: prop.mode, routine: prop.routine, series: prop.series, charge: prop.charge, palier: nombre(c.palier) }
+      alleger: { mode: prop.mode, routine: prop.routine, series: prop.series, charge: prop.charge, palier: nombre(c.palier),
+        // 27/12/2026 — la consigne essayait une charge nouvelle, et la ligne gardée est celle d'avant : sa phrase (« Un cran de plus : 62,5 kg × 6 ») ne dit plus les séries, elle cède la place.
+        sansEssai: ligneQuiEssaie(c) !== null }
     });
     if (prop.mode === 'serie') { sortie.n = prop.series; sortie.couvre = prop.series; }
     return sortie;
@@ -20024,7 +20029,7 @@
     sansPalierRetenues: sansPalierRetenues,
     MODULE_CONSIGNE: MODULE_CONSIGNE,
     VERSION_CONSIGNE: VERSION_CONSIGNE,
-    monteeDe: monteeDe,
+    monteeDe: monteeDe, ligneDemandeeA: ligneDemandeeA,
     ligneQuiEssaie: ligneQuiEssaie, rateALaChargeDAvant: rateALaChargeDAvant,
     reportDeZone: reportDeZone,
     repsAuCranDuDessous: repsAuCranDuDessous,

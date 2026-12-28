@@ -222,7 +222,7 @@ describe('UNE réaction par série à 0 rep (règle 4) — « entre 1 et 1 » ne
   test('un Z1 PRIS ne compte pas ; un Z2 ne compte jamais', () => {
     const pris = planZ([[85, 0, echec0], [80, 0, echec0], [75, 2]], { nSeries: 5, gestes: [{ geste: 'rate_prise', slug: 'dc', rang: 0, bouton: 'prendre', kg: 75, cas: 'Z1' }] });
     expect(pris.x.rate && pris.x.rate.niveau).toBe('serie');
-    const z2 = planZ([[100, 5], [100, 0, echec0], [100, 0, echec0], [100, 2]], { nSeries: 6 });
+    const z2 = planZ([[100, 5], [100, 0, echec0], [100, 2]], { nSeries: 6 });   // 27/12/2026 : un second 0 de suite, lui, propose plus léger (v2-second-echec-a-zero)
     expect(z2.x.zeros.every((z) => z.cas === 'Z2' && z.proposition === false)).toBe(true);
     expect(z2.x.rate && z2.x.rate.niveau).toBe('serie');
   });

@@ -5664,6 +5664,25 @@
     return true;
   }
 
+  // Les médailles de plusieurs séances d'autres personnes, en UNE lecture (v2_204) : une requête par séance en lançait plus de soixante d'un coup,
+  // et elles se ralentissaient entre elles. `null` = base d'avant : une par une. Un échec (base lente) ne coûte que les médailles jusqu'à la prochaine
+  // ouverture, jamais une rafale de plus. `lire` : du fil ou de la guilde. Rend vrai quand il y a du neuf à dessiner.
+  async function lireLesMedailles(lignes, lire) {
+    var ids = lignes.filter(function (l) { return !l.mienne && !social.medailles[l.session_id]; }).map(function (l) { return l.session_id; });
+    if (!ids.length) return false;
+    var pour = social.medailles;   // un autre compte entre : ses médailles ne se mélangent pas à celles-ci
+    try {
+      var par = await lire.ensemble(ids);
+      if (par) { ids.forEach(function (id) { pour[id] = faits.medaillesDuSocial(corpus(), par[id] || []); }); return true; }
+      await Promise.all(ids.map(function (id) {
+        return lire.une(id).then(function (l) { pour[id] = faits.medaillesDuSocial(corpus(), l); }).catch(function () {});
+      }));
+      return true;
+    } catch (e) { console.warn('Les médailles ne se lisent pas :', texteErreur(e)); return false; }
+  }
+  // Les médailles d'une ligne du fil : lues, sinon celles que le téléphone avait gardées (jusqu'à la lecture).
+  function medaillesDeLaLigne(l) { return social.medailles[l.session_id] || l.medailles || (social.medaillesGardees || {})[l.session_id] || []; }
+
   function vueDuFil() {
     var r = social.liens, G = Social.GESTES;
     var demandes = (r ? r.demandesRecues : []).map(function (d) {
@@ -5680,14 +5699,14 @@
     var maintenant = new Date();
     return { etat: 'ok', demandes: demandes, refus: refus, attente: enAttente,
       // Le dernier fil lu reste à l'écran quand la relecture échoue, avec la raison.
-      dernierLu: !social.erreurFil ? null : social.filSansReseau ? { texte: Social.PHRASE_FIL_SANS_RESEAU } : { texte: social.erreurFil, sur: reessayerLEcran },
+      dernierLu: !social.erreurFil ? (social.filDuTelephone ? { texte: 'Mise à jour…' } : null) : social.filSansReseau ? { texte: Social.PHRASE_FIL_SANS_RESEAU } : { texte: social.erreurFil, sur: reessayerLEcran },
       medias: lignesDesMedias(),
       // Personne d'autre dans le fil : le geste qui le remplit est sous la phrase, pas seulement derrière la loupe.
       surTrouver: social.fil.some(function (l) { return !l.mienne; }) ? null : function () { allerA(Routeur.AMIS, {}); rendreAmis(); },
       cartes: Social.filAvecGestes(social.fil, gestesDepuis(social.filN)).map(function (l) {
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
           quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, salle: l.salle || null, tonnes: tonnesSociales(l.tonnage_kg),
-          medailles: social.medailles[l.session_id] || [], jaiReagi: !!l.j_ai_reagi,
+          medailles: medaillesDeLaLigne(l), jaiReagi: !!l.j_ai_reagi,
           mienne: !!l.mienne, legende: l.legende || null,
           photos: (l.photos || []).filter(function (ph) { return social.urlsPhotos && social.urlsPhotos[ph.chemin]; })
             .map(function (ph) {
@@ -5867,13 +5886,17 @@
 
   // « Inviter un ami » : un lien neuf, partagé tout de suite (feuille de partage du téléphone, sinon copié).
   async function inviterUnAmi() {
-    messageInvitation = null; dernierJetonCree = null;
+    if (messageInvitation && messageInvitation.enCours) return;   // deux touchers ne font pas deux liens
+    var enCours = messageInvitation = { texte: 'Préparation du lien…', erreur: false, enCours: true }; dernierJetonCree = null;
+    if (ecranCourant === 'amis') dessinerAmis();
     try {
       var jeton = await Donnees.invitationCreer();
+      if (messageInvitation !== enCours) return;   // le compte a changé pendant la demande
       dernierJetonCree = jeton;
       messageInvitation = { texte: 'Lien prêt : il sert une fois, pendant 7 jours.', erreur: false };
       partagerUnLien(Social.lienDeLInvitation(racine.location.origin, jeton));
     } catch (e) {
+      if (messageInvitation !== enCours) return;
       var m = String((e && (e.message || e.code)) || '');
       messageInvitation = { texte: /trop_de_liens/.test(m) ? 'Tu as déjà 5 liens en attente : ils sont valables 7 jours.'
         : /limite_du_jour/.test(m) ? 'Assez de liens pour aujourd’hui : réessaie demain.' : erreurSociale(e, 'le lien'), erreur: true };
@@ -5998,14 +6021,39 @@
 
   function dessinerFil() {
     if (ecranCourant !== 'fil') return;
-    Rendu.rendreFil($('social-fil'), vueDuFil());
+    var cible = $('social-fil'), repere = repereDuFil(cible);
+    Rendu.rendreFil(cible, vueDuFil());
+    if (repere) repere();
     refusVu();
   }
+  // Le fil se redessine pendant qu'on le lit (la relecture arrive derrière) : la carte qu'on a sous les yeux reste à sa hauteur. En haut du fil,
+  // rien à tenir : les nouveautés se montrent.
+  function repereDuFil(cible) {
+    if (!cible || !cible.getBoundingClientRect || !racine.scrollBy || cible.getBoundingClientRect().top >= 0) return null;
+    var cartes = function () { return Array.prototype.slice.call(cible.querySelectorAll('.s-carte')); };
+    var vue = cartes().find(function (c) { return c.getBoundingClientRect().bottom > 0; });
+    if (!vue) return null;
+    var id = vue.getAttribute('data-session'), haut = vue.getBoundingClientRect().top;
+    return function () {
+      var c = cartes().find(function (x) { return x.getAttribute('data-session') === id; });
+      if (c) racine.scrollBy(0, c.getBoundingClientRect().top - haut);
+    };
+  }
 
-  // Le dernier fil lu, gardé sur l'appareil : sans réseau, il se relit au lieu d'un écran vide. Vidé avec le compte (« Quitter », un autre
+  // Le dernier fil lu, gardé sur l'appareil avec ses médailles : il se montre tout de suite à l'ouverture, et reste sans réseau. Vidé avec le compte (« Quitter », un autre
   // compte) ; `pour` empêche de montrer celui d'un autre. Les photos n'y sont pas : leurs adresses expirent.
   var CLE_FIL = 'social-fil';
-  function garderLeFil(fil) { Cache.ecrireBrouillon(CLE_FIL, { pour: userId(), fil: fil }).catch(function () { /* il se relira en ligne */ }); }
+  function garderLeFil(fil) {
+    var lignes = fil.map(function (l) { var m = medaillesDeLaLigne(l); return m.length ? Object.assign({}, l, { medailles: m }) : l; });
+    Cache.ecrireBrouillon(CLE_FIL, { pour: userId(), fil: lignes }).catch(function () { /* il se relira en ligne */ });
+  }
+  // Ma séance supprimée quitte aussi le fil déjà lu et celui du téléphone : la relecture ne ferait que l'enlever plus tard.
+  function retirerDuFil(id) {
+    var sans = function (fil) { return fil.filter(function (l) { return l.session_id !== id; }); };
+    (social.retirees || (social.retirees = {}))[id] = true;   // une lecture partie avant la suppression la contient encore
+    if (social.fil) social.fil = sans(social.fil);
+    return filGarde().then(function (fil) { if (fil) garderLeFil(sans(fil)); });
+  }
   function filGarde() {
     return Cache.lireBrouillon(CLE_FIL).then(function (g) { return g && g.pour === userId() ? g.fil : null; }).catch(function () { return null; });
   }
@@ -6018,37 +6066,68 @@
       autres.forEach(function (l) { l.salle = Salles.pourUnAmi(par[l.session_id], pseudo || l.pseudo); });
     } catch (e) { console.warn('Les salles du fil ne se lisent pas :', texteErreur(e)); }
   }
+  // Les adresses signées valent une heure : celles qu'on a servent 50 minutes, seules les photos neuves en demandent (sinon chaque relecture les rechargerait).
+  async function lireLesPhotos(fil) {
+    var chemins = [], connues = social.urlsPhotos || {};
+    fil.forEach(function (l) { (l.photos || []).forEach(function (ph) { if (!connues[ph.chemin]) chemins.push(ph.chemin); }); });
+    if (!chemins.length) return;
+    if (!Object.keys(connues).length) social.urlsPhotosLe = Date.now();
+    try { social.urlsPhotos = Object.assign({}, connues, await Donnees.urlsPhotos(chemins)); }
+    catch (e) { console.warn('Photos du fil illisibles :', texteErreur(e)); }
+  }
+  // OUVRIR LE FIL NE FAIT PAS ATTENDRE (28/12/2026, delta 2026-12-28-ouverture-du-social) : le fil déjà lu, sinon celui du téléphone, tout de suite ;
+  // la relecture arrive derrière, d'un seul coup. Rien à montrer : le fil se pose dès qu'il est lu, le reste le complète.
   // `relecture` (107) : relu après un geste refusé — la phrase du refus reste.
   async function rendreFil(relecture) {
-    // Le fil déjà à l'écran y reste pendant qu'on le relit (la fin d'une synchronisation) : le vider ferait remonter la page tout en haut.
-    var dejaLu = ecranCourant === 'fil' && !!social.fil;
     montrer('fil', Routeur.FIL);
     ouvrirEcranSocial(relecture === true);
-    var jeton = ++social.jeton;
-    if (!dejaLu) social.fil = null;
+    var jeton = ++social.jeton, ici = function () { return jeton === social.jeton; };
     social.erreurFil = null;
+    if (Date.now() - (social.urlsPhotosLe || 0) > 50 * 60000) social.urlsPhotos = {};
     dessinerFil();
+    var copie = social.fil ? Promise.resolve() : filGarde().then(function (garde) {
+      if (!ici() || social.fil || !garde || !garde.length) return;
+      social.medaillesGardees = {};
+      garde.forEach(function (l) { if (l.medailles) social.medaillesGardees[l.session_id] = l.medailles; });
+      social.fil = garde; social.filN = 0; social.filDuTelephone = true;
+      dessinerFil();
+    });
+    var n0 = social.horloge;
+    var liens = chargerLiens().then(function () { return null; }, function (e) { return { e: e }; });
     try {
-      await chargerLiens();
-      // 89 — ouvrir le social publie mes scores de force (seulement s'ils ont changé), sans attendre.
-      publierScoresForce().catch(function (err) { console.warn('Les scores de force attendent le réseau :', texteErreur(err)); });
-      lireLePointDActivite();
-      var n0 = social.horloge;
       // v2_162 — le fil complet (légende, photos, noms, commentaires, mes séances) ; la lecture d'avant tant que la base ne l'a pas.
       var brut = await Donnees.socialFilComplet();
       var fil = Social.filRange(brut !== null ? brut : await Donnees.socialFil());
-      var chemins = [];
-      fil.forEach(function (l) { (l.photos || []).forEach(function (ph) { chemins.push(ph.chemin); }); });
-      var urls = {};
-      if (chemins.length) { try { urls = await Donnees.urlsPhotos(chemins); } catch (e) { console.warn('Photos du fil illisibles :', texteErreur(e)); } }
-      await Promise.all([poserLesSalles(fil)].concat(fil.map(function (l) { return medaillesDe(l.session_id).catch(function () { return []; }); })));
-      if (jeton !== social.jeton) return;
-      social.fil = fil; social.filN = n0; social.urlsPhotos = urls;
-      garderLeFil(fil);
+      if (!ici()) return;
+      var poser = function () {
+        social.fil = fil.filter(function (l) { return !(social.retirees || {})[l.session_id]; });
+        social.filN = n0; social.filDuTelephone = false;
+      };
+      // Un blocage confirmé pendant la lecture n'y est pas encore : la copie du téléphone ne ramène jamais la personne bloquée.
+      var garder = function () { garderLeFil(Social.filAvecGestes(social.fil, gestesDepuis(n0))); };
+      if (!social.fil) { poser(); dessinerFil(); }
+      // Les médailles sont la lecture la plus longue : elles partent avec le reste, mais le fil relu ne les attend pas.
+      var medailles = lireLesMedailles(fil, { ensemble: Donnees.socialRecordsSeances, une: Donnees.socialRecordsSeance });
+      await Promise.all([poserLesSalles(fil), lireLesPhotos(fil), liens]);
+      if (!ici()) return;
+      poser();
+      var rate = await liens;
+      if (rate) { social.filSansReseau = false; social.erreurFil = erreurSociale(rate.e, 'tes amis'); }
+      garder();
+      dessinerFil();
+      var neuves = await medailles;
+      if (!ici()) return;
+      // 89 — ouvrir le social publie mes scores de force (seulement s'ils ont changé), sans attendre, une fois l'écran servi.
+      if (!rate) {
+        publierScoresForce().catch(function (err) { console.warn('Les scores de force attendent le réseau :', texteErreur(err)); });
+        lireLePointDActivite();
+      }
+      if (!neuves) return;
+      garder();
     } catch (e) {
-      var garde = social.fil ? null : await filGarde();
-      if (jeton !== social.jeton) return;
-      if (garde) { social.fil = garde; social.filN = 0; social.urlsPhotos = {}; }
+      await copie;
+      if (!ici()) return;
+      social.filDuTelephone = false;
       social.filSansReseau = sansReseau(e);
       social.erreurFil = erreurSociale(e, 'le fil');
     }
@@ -6580,13 +6659,12 @@
     // 121 (D5) — mes abonnements disent quelles séances je peux ouvrir (« Voir la séance ») ; hors ligne, aucune.
     await chargerLiens().catch(function () {});
     var fil = Social.filRange(await Donnees.guildeFil());
-    await Promise.all(fil.map(function (l) {
-      if (social.medailles[l.session_id]) return null;
-      return Donnees.guildeRecordsSeance(l.session_id).then(function (lignes) {
-        social.medailles[l.session_id] = faits.medaillesDuSocial(corpus(), lignes);
-      }).catch(function () {});
-    }));
-    if (social.guilde === g) g.fil = fil;
+    if (social.guilde !== g) return;
+    g.fil = fil;
+    // Le fil ne les attend pas : elles se posent dessus dès qu'elles sont lues.
+    lireLesMedailles(fil, { ensemble: Donnees.guildeRecordsSeances, une: Donnees.guildeRecordsSeance }).then(function (neuves) {
+      if (neuves && social.guilde === g && g.onglet === 'fil' && ecranCourant === 'guilde') dessinerGuilde();
+    });
   }
 
   // `relecture` (107) : relue après un geste refusé — la phrase du refus reste.
@@ -7652,6 +7730,7 @@
       recherche: social.recherche,
       surRecherche: function (t) { social.recherche = t; chercherAmis(t); },
       message: social.messageAmis || phraseDeRefus(),
+      charge: !liens && !social.messageAmis, lu: !!liens,
       attente: attente,
       aSuivre: (liens ? liens.aSuivreEnRetour : []).map(function (l) {
         return { pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo), sous: l.pseudo + ' te suit',
@@ -7700,12 +7779,14 @@
     var cible = $('social-resultats');
     if (t.length < 2) { Rendu.rendreResultatsAmis(cible, { resultats: [] }); return; }
     minuterieRecherche = setTimeout(async function () {
+      Rendu.rendreResultatsAmis(cible, { vide: 'Recherche…' });
       try {
         var r = await Donnees.socialRechercher(t);
         if (social.recherche.trim() !== t) return;
         social.resultats = { texte: t, lignes: r };
         dessinerResultats();
       } catch (e) {
+        if (social.recherche.trim() !== t) return;
         Rendu.rendreResultatsAmis($('social-resultats'), { etat: 'erreur',
           message: Social.rechercheLimitee(e) ? Social.PHRASES_SIGNALEMENT.rechercheLimitee : erreurSociale(e, 'la recherche') });
       }
@@ -10478,6 +10559,7 @@
     if (!fileLue) await reprendreLaLectureLocale();   // retirer d'une file pas encore lue ne retirerait rien du disque
     var id = seance.id;
     supprimerLePouls(id);
+    retirerDuFil(id);
     viderPhotosFin(); oublierLaPageDeFin();   // RJB-1 — le selfie de la séance abandonnée ne part pas avec la suivante
     // L'ordre compte : on retire d'abord les intentions d'écriture des séries,
     // sinon la vidange essaierait d'écrire des séries d'une séance supprimée.
@@ -25691,6 +25773,7 @@
   async function supprimerSeance(id) {
     noterGesteEnVol({ table: Attente.SESSIONS, op: Attente.SUPPRIMER, id: id });   // avant toute attente : une synchronisation en vol la lit
     supprimerLePouls(id);
+    retirerDuFil(id);
     // L'ordre compte, comme à l'abandon : on retire d'abord l'intention
     // d'écrire ses séries, sinon la vidange écrirait les séries d'une séance
     // supprimée — et les recréerait par la clé étrangère.

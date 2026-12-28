@@ -15779,6 +15779,7 @@
     cible.appendChild(res);
     if (vue.message) cible.appendChild(el('p', 's-gris s-note s-erreur', vue.message));
     ligneEnAttente(cible, vue.attente);
+    if (vue.charge) etatSocial(cible, { etat: 'charge' });
     (vue.aSuivre || []).forEach(function (x) { cible.appendChild(lignePersonne(x)); });
     // 20/12/2026 (social B) — deux gestes : « Inviter un ami » (un lien à usage unique, 7 jours, révocable) et « Partager mon profil »
     // (le lien permanent, pour une bio ou une conversation). La base borne les liens ; l'app dit seulement ce qui s'est passé.
@@ -15830,6 +15831,7 @@
       cible.appendChild(ap);
     }
     var bl = el('div', 's-bloques');
+    if (!vue.lu) return;   // pas encore lus : « aucun » serait faux
     if (!(vue.bloques || []).length) bl.appendChild(el('p', 's-gris s-cache', 'Bloqués : aucun'));
     else {
       bl.appendChild(el('p', 's-titre-s', 'Bloqués'));

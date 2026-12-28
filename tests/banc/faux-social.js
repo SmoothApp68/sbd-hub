@@ -362,6 +362,9 @@ function creer(base, options) {
         exercise_slug: r.exercise_slug, type: r.type, valeur: r.valeur, charge: r.charge === undefined ? null : r.charge,
         reps: r.reps === undefined ? null : r.reps, unite: r.unite === undefined ? null : r.unite }));
     },
+    social_records_seances(a) {   // v2_204 — une ligne par séance qui a des records
+      return a.p_sessions.map((id) => ({ session_id: id, records: this.social_records_seance({ p_session: id }) })).filter((l) => l.records.length);
+    },
     social_calendrier(a) {
       const de = a.p_de, aa = a.p_a;
       const ecart = (Date.parse(aa) - Date.parse(de)) / 86400000;
@@ -604,6 +607,9 @@ function creer(base, options) {
       return records().filter((r) => r.session_id === s.id).map((r) => ({ set_id: r.set_id, battu_le: r.battu_le,
         exercise_slug: r.exercise_slug, type: r.type, valeur: r.valeur, charge: r.charge === undefined ? null : r.charge,
         reps: r.reps === undefined ? null : r.reps, unite: r.unite === undefined ? null : r.unite }));
+    },
+    guilde_records_seances(a) {   // v2_204 — une ligne par séance qui a des records
+      return a.p_sessions.map((id) => ({ session_id: id, records: this.guilde_records_seance({ p_session: id }) })).filter((l) => l.records.length);
     },
     // ── 91 (v2_082) — LE GROUPE DE SÉANCE ──
     groupe_creer(a) {

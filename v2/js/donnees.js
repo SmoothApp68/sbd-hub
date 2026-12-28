@@ -1547,6 +1547,17 @@
   }
   async function socialLiens() { return (await rpc('social_liens')) || []; }
   async function socialRecordsSeance(id) { return (await rpc('social_records_seance', { p_session: id })) || []; }
+  // v2_204 — les records de plusieurs séances en une lecture : `{ session_id: lignes }`, une ligne de base par séance (jamais coupée à 1 000).
+  // `null` tant que la fonction n'existe pas : une séance à la fois.
+  async function recordsEnsemble(nom, ids) {
+    try {
+      var out = {};
+      ((await rpc(nom, { p_sessions: ids })) || []).forEach(function (l) { out[l.session_id] = l.records || []; });
+      return out;
+    } catch (e) { if (e && (e.code === 'PGRST202' || e.code === '42883')) return null; throw e; }
+  }
+  function socialRecordsSeances(ids) { return recordsEnsemble('social_records_seances', ids); }
+  function guildeRecordsSeances(ids) { return recordsEnsemble('guilde_records_seances', ids); }
   async function socialCalendrier(userIdCible, de, a) {
     return (await rpc('social_calendrier', { p_user: userIdCible, p_de: de, p_a: a })) || [];
   }
@@ -1838,7 +1849,7 @@
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, listeInscrire: listeInscrire, listeRetirer: listeRetirer, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
     envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, mesMedias: mesMedias, maPlaceMedias: maPlaceMedias, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
-    socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
+    socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialRecordsSeances: socialRecordsSeances, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,
     bloquer: bloquer, debloquer: debloquer, reagir: reagir, retirerReaction: retirerReaction,
@@ -1846,7 +1857,7 @@
     socialScoresForce: socialScoresForce, socialMeilleuresCharges: socialMeilleuresCharges, publierScores: publierScores, retirerScores: retirerScores,
     guildeMoi: guildeMoi, guildeMembres: guildeMembres, guildeInvitationsRecues: guildeInvitationsRecues,
     guildeSemaine: guildeSemaine, guildeProgression: guildeProgression, guildeFil: guildeFil,
-    guildeRecordsSeance: guildeRecordsSeance, gesteDeGuilde: gesteDeGuilde, GESTES_GUILDE: GESTES_GUILDE,
+    guildeRecordsSeance: guildeRecordsSeance, guildeRecordsSeances: guildeRecordsSeances, gesteDeGuilde: gesteDeGuilde, GESTES_GUILDE: GESTES_GUILDE,
     publierScoresGuilde: publierScoresGuilde,
     publierPoidsFlou: publierPoidsFlou,
     groupeMoi: groupeMoi, groupeEtat: groupeEtat, groupeDirect: groupeDirect, groupeMessages: groupeMessages,

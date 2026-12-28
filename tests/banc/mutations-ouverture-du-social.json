@@ -1,0 +1,52 @@
+[
+ {
+  "nom": "os-fil-du-telephone-tu",
+  "fichier": "v2/js/app.js",
+  "ancien": "      social.fil = garde; social.filN = 0; social.filDuTelephone = true;",
+  "nouveau": "      return;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-social-suite.test.js"
+  ]
+ },
+ {
+  "nom": "os-mes-medailles-demandees",
+  "fichier": "v2/js/app.js",
+  "ancien": "return !l.mienne && !social.medailles[l.session_id];",
+  "nouveau": "return !social.medailles[l.session_id];",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-social-suite.test.js"
+  ]
+ },
+ {
+  "nom": "os-medailles-pas-gardees",
+  "fichier": "v2/js/app.js",
+  "ancien": "return m && m.length ? Object.assign({}, l, { medailles: m }) : l;",
+  "nouveau": "return l;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-social-suite.test.js"
+  ]
+ },
+ {
+  "nom": "os-la-page-saute",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (c) racine.scrollBy(0, c.getBoundingClientRect().top - haut);",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-social-suite.test.js"
+  ]
+ },
+ {
+  "nom": "os-deux-liens",
+  "fichier": "v2/js/app.js",
+  "ancien": "    if (messageInvitation && messageInvitation.enCours) return;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-social-suite.test.js"
+  ]
+ }
+]

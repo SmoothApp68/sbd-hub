@@ -54,10 +54,10 @@ describe('le fil s’ouvre sur ce qu’on a déjà, et la lecture vient derrièr
   const lire = async (memoire, lecture, { garde = null, horsLigne = false, liens = async () => {}, medailles = async () => ({}), pendant = () => {} } = {}) => {
     const social = { fil: memoire, medailles: {}, urlsPhotos: {}, jeton: 0, horloge: 1 }, vus = [], ecrits = [], demandes = [], publies = [];
     const f = new Function('social', 'ecranCourant', 'montrer', 'Routeur', 'ouvrirEcranSocial', 'dessinerFil', 'chargerLiens', 'publierScoresForce', 'lireLePointDActivite', 'Donnees', 'Social', 'faits', 'corpus', 'texteErreur', 'Cache', 'userId', 'horsLigne', 'Modele', 'console',
-      ['rendreFil', 'lireLesPhotos', 'lireLesMedailles', 'medaillesDeLaLigne', 'garderLeFil', 'filGarde', 'erreurSociale', 'phraseDEchec', 'sansReseau', 'phraseDuReseau'].map(extraire).join('\n') + 'async function poserLesSalles() {} var CLE_FIL = "social-fil"; return rendreFil;')(
+      ['rendreFil', 'lireLesPhotos', 'lireLesMedailles', 'medaillesDeLaLigne', 'garderLeFil', 'filGarde', 'erreurSociale', 'phraseDEchec', 'sansReseau', 'phraseDuReseau'].map(extraire).join('\n') + 'function gestesDepuis(n) { return (social.confirmes || []).filter(function (c) { return c.n > n; }).map(function (c) { return c.d; }); } async function poserLesSalles() {} var CLE_FIL = "social-fil"; return rendreFil;')(
       social, 'fil', () => {}, {}, () => {}, () => { vus.push(social.fil && social.fil.map((l) => l.session_id)); pendant(social, vus.length); }, liens, async () => { publies.push(1); }, () => {},
       { socialFilComplet: lecture, socialRecordsSeances: async (ids) => { demandes.push(ids); return medailles(ids); },
-        socialRecordsSeance: async (id) => { demandes.push(id); return ['m-' + id]; } }, { filRange: (x) => x, phraseNeRepondPas: Social.phraseNeRepondPas }, { medaillesDuSocial: (c, l) => l }, () => null, String,
+        socialRecordsSeance: async (id) => { demandes.push(id); return ['m-' + id]; } }, { filRange: (x) => x, phraseNeRepondPas: Social.phraseNeRepondPas, filAvecGestes: Social.filAvecGestes }, { medaillesDuSocial: (c, l) => l }, () => null, String,
       { ecrireBrouillon: async (cle, v) => { ecrits.push(v); }, lireBrouillon: async () => garde }, () => 'moi', () => horsLigne,
       { estErreurReseau: (t) => /fetch/.test(t) }, { warn() {} });
     await f();
@@ -121,6 +121,13 @@ describe('le fil s’ouvre sur ce qu’on a déjà, et la lecture vient derrièr
   test('un autre écran ouvert pendant la lecture : rien ne se pose, rien ne se garde', async () => {
     const r = await lire(null, neuf, { pendant: (s) => { s.jeton++; } });
     expect(r).toMatchObject({ vus: [null], ecrits: [] });
+  });
+  test('bloquer quelqu’un ou supprimer sa séance pendant la lecture : la relecture ne les ramène pas', async () => {
+    const fil = async () => [{ session_id: 'a', user_id: 'leo', pseudo: 'leo' }, { session_id: 'moi', mienne: true }, { session_id: 'b', user_id: 'alizee', pseudo: 'alizee' }];
+    const pendant = (s) => { s.confirmes = [{ n: 2, d: { geste: Social.GESTES.BLOQUER, autre: 'leo', pseudo: 'leo' } }]; s.retirees = { moi: true }; };
+    const r = await lire(ANCIEN, fil, { pendant });
+    expect(r.social.fil.map((l) => l.session_id)).toEqual(['a', 'b']);   // « leo » se retire à l'affichage, par ses gestes
+    r.ecrits.forEach((e) => expect(e.fil.map((l) => l.session_id)).toEqual(['b']));
   });
   test('ma séance supprimée quitte le fil lu et celui du téléphone', async () => {
     const social = { fil: [{ session_id: '1' }, { session_id: '2' }], medailles: {} }; let ecrit = null;

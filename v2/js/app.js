@@ -6050,6 +6050,7 @@
   // Ma séance supprimée quitte aussi le fil déjà lu et celui du téléphone : la relecture ne ferait que l'enlever plus tard.
   function retirerDuFil(id) {
     var sans = function (fil) { return fil.filter(function (l) { return l.session_id !== id; }); };
+    (social.retirees || (social.retirees = {}))[id] = true;   // une lecture partie avant la suppression la contient encore
     if (social.fil) social.fil = sans(social.fil);
     return filGarde().then(function (fil) { if (fil) garderLeFil(sans(fil)); });
   }
@@ -6098,7 +6099,12 @@
       var brut = await Donnees.socialFilComplet();
       var fil = Social.filRange(brut !== null ? brut : await Donnees.socialFil());
       if (!ici()) return;
-      var poser = function () { social.fil = fil; social.filN = n0; social.filDuTelephone = false; };
+      var poser = function () {
+        social.fil = fil.filter(function (l) { return !(social.retirees || {})[l.session_id]; });
+        social.filN = n0; social.filDuTelephone = false;
+      };
+      // Un blocage confirmé pendant la lecture n'y est pas encore : la copie du téléphone ne ramène jamais la personne bloquée.
+      var garder = function () { garderLeFil(Social.filAvecGestes(social.fil, gestesDepuis(n0))); };
       if (!social.fil) { poser(); dessinerFil(); }
       // Les médailles sont la lecture la plus longue : elles partent avec le reste, mais le fil relu ne les attend pas.
       var medailles = lireLesMedailles(fil, { ensemble: Donnees.socialRecordsSeances, une: Donnees.socialRecordsSeance });
@@ -6107,7 +6113,7 @@
       poser();
       var rate = await liens;
       if (rate) { social.filSansReseau = false; social.erreurFil = erreurSociale(rate.e, 'tes amis'); }
-      garderLeFil(fil);
+      garder();
       dessinerFil();
       var neuves = await medailles;
       if (!ici()) return;
@@ -6117,7 +6123,7 @@
         lireLePointDActivite();
       }
       if (!neuves) return;
-      garderLeFil(social.fil);
+      garder();
     } catch (e) {
       await copie;
       if (!ici()) return;

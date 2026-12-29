@@ -5,7 +5,9 @@
 //      puis « On entre sur invitation » y ramène ; /inscription tapée à la main aussi ;
 //   B  une invitation bonne : qui invite, « Créer un compte », et le compte part avec la clé ;
 //   C  une invitation déjà servie : aucun compte à créer ;  D  la base ne répond pas : « Réessayer » ;
-//   E  l'app installée, et l'adresse d'un écran de l'app : la connexion, comme avant.
+//   E  l'app installée, et l'adresse d'un écran de l'app : la connexion, comme avant ;
+//   F  la première ouverture (29/12/2026, `ouverture.js`), app.js retardé, l'écran relevé À CHAQUE IMAGE : la page ou l'attente avant l'app, la même page
+//      après, le bouton touché trop tôt, et JAMAIS la barre d'onglets sans un écran prêt.
 //
 //   node tests/banc/arrivee-ecran.js       (CAPTURES=<dossier> : les écrans)
 'use strict';
@@ -44,12 +46,27 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
         if (/rpc\/liste_attente_/.test(u)) { b.liste.push({ f: u.split('/rpc/')[1], args: JSON.parse(corps) }); return b.refus ? dire(400, { code: 'P0001', message: b.refus }) : dire(200, null); }
         return dire(200, []);
       });
+      if (o.session) await ctx.addInitScript(() => localStorage.setItem('th-v2-auth', JSON.stringify({ access_token: 'a.b.c', refresh_token: 'r', token_type: 'bearer', expires_in: 9e5, expires_at: Math.floor(Date.now() / 1000) + 9e5, user: { id: '00000000-0000-4000-8000-000000000001', email: 'essai@exemple.fr' } })));
+      if (o.retard) await ctx.route(/\/js\/app\.js/, async (route) => { await new Promise((r) => setTimeout(r, o.retard)); await route.continue(); });
+      // Chaque image dessinée : ce qui se voit. Une suite d'images pareilles ne compte qu'une fois.
+      if (o.retard) await ctx.addInitScript(() => {
+        window.__vu = [];
+        const voit = (e) => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().height > 0;
+        const lire = () => {
+          const $ = (x) => document.getElementById(x);
+          const ecrans = Array.from(document.querySelectorAll('main.tel > section')).filter((x) => x.id !== 'ouverture' && voit(x)).map((x) => x.id);
+          const e = [voit($('onglets')) ? 'BARRE' : '', voit($('ouverture')) ? 'attente:' + $('ouverture-titre').textContent : '', voit($('arrivee')) ? 'arrivee' : ecrans.join('+'), window.THApp ? 'app' : ''].filter(Boolean).join(' | ');
+          if (window.__vu[window.__vu.length - 1] !== e) window.__vu.push(e);
+          requestAnimationFrame(lire);
+        };
+        requestAnimationFrame(lire);
+      });
       const page = b.page = await ctx.newPage();
       page.on('pageerror', (e) => errs.push(String(e)));
       b.dit = () => page.evaluate(() => { const a = document.getElementById('arrivee'); return a.hidden ? 'CONNEXION ' + document.querySelector('#btn-bascule-entree').textContent : a.innerText; });
       b.attendre = async (motif, quoi) => { const t0 = Date.now(); let d = ''; while (Date.now() - t0 < 15000) { d = await b.dit().catch((e) => String(e)); if (motif.test(d)) break; await page.waitForTimeout(100); } verifier(motif.test(d), quoi, d.replace(/\n/g, ' | ')); return d; };
       b.photo = (n) => CAPTURES ? page.screenshot({ path: path.join(CAPTURES, n + '.png') }) : null;
-      await page.goto(base + o.adresse, { waitUntil: 'load' });
+      await page.goto(base + o.adresse, { waitUntil: o.retard ? 'commit' : 'load' });
       await jouer(b, page);
       verifier(!errs.length, 'aucune erreur de page', errs.join(' ; '));
     } finally { await ctx.close(); }
@@ -152,6 +169,62 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
   });
   await scenario('E — l’app installée', { adresse: '/', installee: true }, async (b) => { await b.attendre(/^CONNEXION/, 'la connexion, comme avant'); });
   await scenario('E — l’adresse d’un écran de l’app', { adresse: '/profil' }, async (b) => { await b.attendre(/^CONNEXION/, 'la connexion, comme avant'); });
+
+  const jamaisSeule = async (page) => {
+    const vu = await page.evaluate(() => window.__vu);
+    const seule = vu.filter((e) => /BARRE/.test(e) && (/attente|arrivee|vue-connexion/.test(e) || !/vue-/.test(e)));
+    verifier(!seule.length, 'à aucune image la barre d’onglets sans un écran de l’app', JSON.stringify(vu));
+    return vu;
+  };
+  await scenario('F — première ouverture, un visiteur', { adresse: '/', retard: 5000 }, async (b, page) => {
+    await b.attendre(/Rejoindre la liste/i, 'la page se lit');
+    verifier(await page.evaluate(() => { window.__h1 = document.querySelector('.arr-titre'); window.__img = document.querySelector('.arr-image'); return !window.THApp; }), 'avant que l’app soit là');
+    await b.photo('avant-l-app');
+    await page.click('.arr-connexion');
+    await page.click('.arr-liste-seule');
+    verifier(await page.evaluate(() => document.querySelector('.arr-connexion').textContent === 'Se connecter' && document.querySelector('.arr-liste-seule').textContent === 'Un instant…'), 'deux boutons touchés : le dernier seul attend');
+    const haut = await page.evaluate(() => document.querySelector('.arr-liste-seule').getBoundingClientRect().top);
+    await b.attendre(/L’app se charge, la suite s’ouvre toute seule/, 'au bout de trois secondes, la barre');
+    verifier(await page.evaluate(() => document.querySelector('.arr-liste-seule').getBoundingClientRect().top) === haut, 'le bouton n’a pas bougé');
+    await b.photo('bouton-trop-tot');
+    await b.attendre(/Liste d’attente/, 'le formulaire s’ouvre tout seul');
+    await page.click('#arrivee .la-retour');
+    const d = await b.attendre(/Rejoindre la liste[\s\S]*Demande-lui une invitation/i, '« Retour » : la page, ses vrais mots');
+    verifier(!/Un instant/i.test(d), 'plus rien n’attend', d);
+    await jamaisSeule(page);
+  });
+  await scenario('F — la même page avant et après l’app', { adresse: '/', retard: 1500 }, async (b, page) => {
+    await page.setViewportSize({ width: 380, height: 420 });
+    await b.attendre(/Rejoindre la liste/i, 'la page se lit');
+    await page.evaluate(() => { window.__h1 = document.querySelector('.arr-titre'); window.__img = document.querySelector('.arr-image'); scrollTo(0, 90); });
+    await page.waitForFunction(() => 'THApp' in window, null, { polling: 100 }).catch(() => {});
+    await page.waitForTimeout(2500);
+    const e = await page.evaluate(() => ({ app: !!window.THApp, h1: window.__h1 === document.querySelector('.arr-titre') && window.__h1.isConnected, img: window.__img.isConnected, y: scrollY }));
+    verifier(e.app && e.h1 && e.img && e.y === 90, 'même titre, même image, même position : rien ne clignote ni ne saute', JSON.stringify(e));
+    const vu = await jamaisSeule(page);
+    verifier(!vu.some((x) => /attente/.test(x)), 'pas d’écran d’attente ici', JSON.stringify(vu));
+  });
+  await scenario('F — une invitation', { adresse: '/i/' + JETON, retard: 1500, reponse: [{ pseudo: 'nage', valide: true }] }, async (b, page) => {
+    await page.waitForSelector('#ouverture', { state: 'visible' });
+    verifier(/L’app se charge/.test(await page.textContent('#ouverture')), 'l’attente se dit');
+    await b.photo('attente');
+    await b.attendre(/nage t’invite/, 'puis qui invite');
+    const vu = await jamaisSeule(page);
+    verifier(vu.some((x) => /Je regarde ton invitation/.test(x)) && !vu.some((x) => /attente.*arrivee/.test(x)), 'la lecture se dit sur le même écran', JSON.stringify(vu));
+  });
+  await scenario('F — un compte connu, téléphone neuf', { adresse: '/', retard: 1500, session: true }, async (b, page) => {
+    await page.waitForSelector('#ouverture', { state: 'visible' });
+    verifier(/L’app se charge/.test(await page.textContent('#ouverture')), 'l’attente se dit');
+    await page.waitForSelector('#onglets', { state: 'visible' });
+    await page.waitForTimeout(500);
+    const vu = await jamaisSeule(page);
+    verifier(!(await page.isVisible('#ouverture')), 'l’écran de l’app, puis plus d’attente', JSON.stringify(vu));
+  });
+  await scenario('F — l’app installée, sans compte', { adresse: '/', retard: 1500, installee: true }, async (b, page) => {
+    await page.waitForSelector('#ouverture', { state: 'visible' });
+    await b.attendre(/^CONNEXION/, 'l’attente, puis la connexion');
+    await jamaisSeule(page);
+  });
 
   await nav.close(); serveur.close(); rendre();
   console.log('\n' + (total - ko) + ' / ' + total + ' contrôles verts');

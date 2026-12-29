@@ -2309,6 +2309,10 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .entree-bas button{background:none;border:none;font-family:inherit;font-size:13px;
   font-weight:600;color:var(--texte-2);padding:2px}
 
+/* Pendant que l'app se charge (29/12/2026, `ouverture.js`) : la marque, une phrase, la barre, au milieu de l'écran. */
+.ouverture{display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - var(--h-onglets, 68px) - var(--e6) - var(--e5))}
+.ouverture .pl-titre{margin-top:var(--e3)}
+.ouv-barre{margin-top:var(--e3)}
 /* La page d'arrivée (26/12/2026, `arrivee.js`). */
 .arrivee{display:flex;flex-direction:column;min-height:calc(100dvh - var(--e5));padding-bottom:var(--e5)}
 .arr-haut{position:relative;height:240px;display:flex;justify-content:center;overflow:hidden}

@@ -44,6 +44,14 @@
 
 <main class="tel">
 
+  <!-- 29/12/2026 — pendant que l'app se charge (`ouverture.js`), pour qui n'a pas la page d'arrivée. -->
+  <section id="ouverture" class="ouverture" role="status" hidden>
+    <div class="entree-marque">Train<b>Base</b></div>
+    <h1 id="ouverture-titre" class="pl-titre"></h1>
+    <p id="ouverture-phrase" class="pl-phrase"></p>
+    <div class="piste pl-barre"><i id="ouverture-barre"></i></div>
+  </section>
+
   <!-- Entrée : connexion ET inscription. UN SEUL formulaire, deux modes — ce qui
        change est la phrase, le champ pseudo, le libellé du bouton et ce que fait
        la soumission (ECRAN-PROFIL-V1 §3). Le jalon « v2 · socle » a disparu :
@@ -683,7 +691,8 @@
   <button id="btn-maj-recharger" type="button">Recharger</button>
 </div>
 
-<nav class="onglets" id="onglets" aria-label="Navigation principale">
+<!-- Cachée jusqu’au premier écran prêt : `montrer` (app.js) la rend. -->
+<nav class="onglets" id="onglets" aria-label="Navigation principale" hidden>
   <button id="onglet-seances" class="onglet" type="button" data-vue="racine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg><span class="onglet-nom">S’entraîner</span></button>
   <button id="onglet-saisie" class="onglet" type="button" data-vue="saisie"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M9 10h6M9 14h6M9 18h3"/></svg><span class="onglet-nom">Programme</span></button>
   <!-- « Social » : le libellé ne change PLUS jamais (jeu allumé, éteint, mode sobre). Le toucher ouvre le fil. -->
@@ -710,12 +719,16 @@
      de Chromium, qui demandait alors ces fichiers UN PAR UN (14 s à la première ouverture en 4G lente, 5 s ainsi). L'ordre d'exécution est
      celui des balises. Garde : tests/unit/v2-scripts-defer.test.js. -->
 <script defer src="/js/secours.js"></script>
-<script defer src="/js/erreurs.js"></script>
-<script defer src="/js/retours.js"></script>
-<script defer src="/vendor/supabase.js" integrity="sha384-aSWnXceL9sOH9Kj5rVzqy41YIiWGRIICJm+jtbJiwS0b54oVlHBcmS9PNzajP2Gm"></script>
+<!-- 29/12/2026 — `ouverture.js` et ce qu’il lit, AVANT le reste : la page d’arrivée ou « L’app se charge. » n’attend pas les 90 scripts. -->
 <script defer src="/js/config.js"></script>
 <script defer src="/js/client.js"></script>
 <script defer src="/js/auth.js"></script>
+<script defer src="/js/routeur.js"></script>
+<script defer src="/js/arrivee.js"></script>
+<script defer src="/js/ouverture.js"></script>
+<script defer src="/js/erreurs.js"></script>
+<script defer src="/js/retours.js"></script>
+<script defer src="/vendor/supabase.js" integrity="sha384-aSWnXceL9sOH9Kj5rVzqy41YIiWGRIICJm+jtbJiwS0b54oVlHBcmS9PNzajP2Gm"></script>
 <script defer src="/js/donnees.js"></script>
 <script defer src="/js/modele.js"></script>
 <script defer src="/js/sync.js"></script>
@@ -730,7 +743,6 @@
 <script defer src="/js/assistant.js"></script>
 <script defer src="/js/parler.js"></script>
 <script defer src="/js/aide.js"></script>
-<script defer src="/js/arrivee.js"></script>
 <script defer src="/js/liste-attente.js"></script>
 <script defer src="/js/reco.js"></script>
 <script defer src="/js/notes-ia.js"></script>
@@ -792,7 +804,6 @@
 <script defer src="/js/ecran.js"></script>
 <script defer src="/js/mouvement.js"></script>
 <script defer src="/js/medaille.js"></script>
-<script defer src="/js/routeur.js"></script>
 <script defer src="/js/sortie.js"></script>
 <script defer src="/js/cache.js"></script>
 <script defer src="/js/rendu.js"></script>

@@ -15,7 +15,7 @@
   var Rendu = racine.THRendu, Modele = racine.THModele;
   var Donnees = racine.THDonnees, Auth = racine.THAuth;
   var Cache = racine.THCache, Sync = racine.THSync, Semaine = racine.THSemaine;
-  var Routeur = racine.THRouteur, Sortie = racine.THSortie, Arrivee = racine.THArrivee;
+  var Routeur = racine.THRouteur, Sortie = racine.THSortie, Arrivee = racine.THArrivee, Ouverture = racine.THOuverture;
   var Calendrier = racine.THCalendrier;
   var Periode = racine.THPeriode, Poids = racine.THPoids, Courbe = racine.THCourbe;
   var Palier = racine.THPalier, Routines = racine.THRoutines;
@@ -469,6 +469,7 @@
     // 271 — LA VUE 3D DU MOUVEMENT N'A DE SENS QUE SOUS LES YEUX : quitter la page d'un exercice (Retour, un onglet,
     // « Reprendre », le retour d'Android) l'arrête et rend le contexte WebGL. Même porte que la durée de la barre.
     if (nom !== 'exercice') arreterMouvement();
+    Ouverture.finir();   // l'écran d'attente du chargement s'en va ICI, en même temps que l'écran prêt arrive
     Object.keys(vues).forEach(function (k) { vues[k].hidden = (k !== nom); });
     poserLaPremiereLecture(true);
     var barre = $('onglets');
@@ -30713,11 +30714,8 @@
 
   // ── LA PAGE D'ARRIVÉE (26/12/2026, `arrivee.js`) : la vue de la connexion, sans son formulaire. L'adresse demandée reste dans la barre : la
   // recharger rend la même page. ──
-  function appInstallee() {
-    try { return !!(racine.navigator && racine.navigator.standalone) || racine.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; }
-  }
   function arriveeSouvre(vue) {
-    return Arrivee.souvre(vue, { active: !!(racine.THConfig && racine.THConfig.PAGE_D_ARRIVEE), installee: appInstallee(), creer: peutCreerUnCompte() });
+    return Arrivee.souvre(vue, { active: !!(racine.THConfig && racine.THConfig.PAGE_D_ARRIVEE), installee: Arrivee.installee(), creer: peutCreerUnCompte() });
   }
   function montrerLArrivee(oui) { $('arrivee').hidden = !oui; $('entree').hidden = oui; }
   // La liste d'attente (`liste-attente.js`) se dessine à la place de la page : une lecture d'invitation qui finit après ne la recouvre pas.
@@ -30732,7 +30730,11 @@
   }
   function dessinerLArrivee() {
     if (modeEntree !== 'arrivee' || ecranCourant !== 'connexion' || listeOuverte) return;
-    Arrivee.rendre($('arrivee'), Arrivee.vue(!!racine.THConfig.INSCRIPTION_OUVERTE, invitationDeLArrivee()), {
+    var v = Arrivee.vue(!!racine.THConfig.INSCRIPTION_OUVERTE, invitationDeLArrivee()), lecture = v.mot === Arrivee.LECTURE;
+    $('arrivee').hidden = lecture;
+    if (lecture) return Ouverture.lire(v.mot);
+    Ouverture.finir();
+    Arrivee.rendre($('arrivee'), v, {
       surConnexion: function () { allerA(Routeur.CONNEXION, {}); rendreEntree('connexion'); },
       surCreer: versLInscription,
       surReessayer: function () { rendreArrivee(); },
@@ -31467,7 +31469,7 @@
       var entree = Routeur.analyser(racine.location.pathname);
       garderLInvitation(entree);
       // Un code attendu passe devant la page d'arrivée : la personne est en train d'entrer.
-      if (!lireCodeEnAttente() && arriveeSouvre(entree.vue)) rendreArrivee();
+      if (!lireCodeEnAttente() && arriveeSouvre(entree.vue)) { rendreArrivee(); Ouverture.rejouer(); }
       else {
         var mode = entree.vue === Routeur.INSCRIPTION ? 'inscription' : 'connexion';
         allerA(mode === 'inscription' ? Routeur.INSCRIPTION : Routeur.CONNEXION, {}, true);

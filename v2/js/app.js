@@ -28211,10 +28211,14 @@
   }
 
   // L'encart de la connexion : sous le formulaire, les deux modes (connexion, inscription), pas de « Plus tard ».
+  // 29/12/2026 — L'INVITATION DÉCIDE DE L'ORDRE : elle reste dans ce navigateur, l'app installée ne pourrait pas créer le compte. Bonne : le compte
+  // d'abord, sans bouton (rien à installer maintenant). Pas encore lue, ou pas lisible : rien, plutôt qu'un ordre peut-être faux.
   function rendreEncartInstaller() {
     var noeud = $('encart-installer');
     if (!noeud) return;
-    if (!surIphone()) { Rendu.rendreBandeauReprise(noeud, null); return; }
+    var invitation = invitationDeLEntree(), etat = invitation ? invitation.etat : invitationEnAttente() ? 'lecture' : 'aucune';
+    if (!surIphone() || etat === 'lecture' || etat === 'panne') { Rendu.rendreBandeauReprise(noeud, null); return; }
+    if (etat === 'valide') { Rendu.rendreBandeauReprise(noeud, Auth.PHRASES_IPHONE.invite); return; }
     var p = Auth.PHRASES_IPHONE.connexion;
     Rendu.rendreBandeauReprise(noeud, { quoi: p.quoi, sujet: p.sujet,
       libelleReprendre: 'Comment faire', surReprendre: ouvrirFeuilleInstaller });
@@ -30708,6 +30712,7 @@
     if (lue.etat === 'valide') Rendu.rendreQuiInvite(cible, { pseudo: lue.pseudo, couleur: Social.couleurDuBlason(lue.pseudo),
       surCreer: modeEntree === 'connexion' ? versLInscription : null });
     if (modeEntree !== 'arrivee') Rendu.rendreEntree(Object.assign(champsEntree(), { mode: modeEntree }));   // « Créer un compte » suit l'invitation lue
+    rendreEncartInstaller();   // l'ordre dit sur iPhone aussi
   }
 
   function versLInscription() { allerA(Routeur.INSCRIPTION, {}); rendreEntree('inscription'); }

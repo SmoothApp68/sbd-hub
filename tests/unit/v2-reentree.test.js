@@ -76,7 +76,7 @@ function bac() {
     reparerFileHorsBornes: () => Promise.resolve(),
     reparerFileRefusResolus: () => Promise.resolve(),
     reparerFileSchema: () => Promise.resolve(),
-    chargerProfilLocal: () => Promise.resolve(),
+    chargerProfilLocal: () => Promise.resolve(), lireLesAppareilsARetirer: () => Promise.resolve(), appareilsARetirer: null,
     chargerProfil: () => Promise.resolve(),
     resoudreSeanceEnCoursDistante: () => Promise.resolve(),
     allerA: () => {}, montrer: () => {},

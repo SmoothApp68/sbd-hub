@@ -48,6 +48,14 @@
       return null;
     }
   }
+  // 29/12/2026 — À QUEL COMPTE EST LE TÉLÉPHONE ? L'identifiant ; `null` : la clé n'y est plus, quelqu'un a quitté ; `undefined` : illisible, on ne sait pas.
+  function estCleDeSession(cle) { return cle === racine.THClient.CLE_AUTH; }
+  function compteDuTelephone() {
+    try { if (racine.localStorage.getItem(racine.THClient.CLE_AUTH) === null) return null; }
+    catch (e) { return undefined; }
+    var s = sessionPersistee();
+    return s ? s.user.id : undefined;
+  }
 
   // ── 138 — « IPHONE, HORS DE L'APP » (ECRAN-PROFIL §3.5, audit iPhone I-03 et I-05) ──────────────────────
   //
@@ -514,6 +522,7 @@
     reinitialiser: reinitialiser,
     changerMotDePasse: changerMotDePasse,
     deconnecter: deconnecter,
+    compteDuTelephone: compteDuTelephone, estCleDeSession: estCleDeSession,
     surChangement: surChangement,
     estAppleTactile: estAppleTactile,
     iphoneHorsApp: iphoneHorsApp,

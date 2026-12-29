@@ -20,7 +20,7 @@ function extraire(nom) {
 }
 function bac(etat, noms) {
   const base = Object.assign({ console: { warn() {}, log() {} }, JSON, Object, Array, Promise, Date, Math, String, Number, Error, Set,
-    setTimeout, Attente, Seance, Sync, Quitter, texteErreur: String, demanderLaMain: () => false }, etat);
+    setTimeout, compteDuMoment: () => () => true, Attente, Seance, Sync, Quitter, texteErreur: String, demanderLaMain: () => false }, etat);
   const bouchon = () => new Proxy(function () { return Promise.resolve(); }, { get: (t, k) => (k === 'then' || typeof k === 'symbol' ? undefined : bouchon()) });
   const ctx = vm.createContext(new Proxy(base, { has: () => true,
     get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' || k === 'undefined' ? undefined : bouchon()) }));
@@ -73,7 +73,7 @@ describe('une fenêtre qui n’a pas la main ne quitte rien, ne coche rien', () 
 describe('ce qui attend survit au départ', () => {
   test('⚠️ PER-3 — la séance ouverte est gardée avec le compte, en cours comme en correction, avec ce qui l’accompagne ; sans elle, rien', () => {
     const b = bac({ CLE_PROFIL_ENVOI: 'p', CLE_PROFIL: 'q', CLE_FILE_GROUPE: 'g', CLE_CONNUES: 'c', CLE_CONSIGNES: 'k', CLE_PAGE_DE_FIN: 'f', Profil: { lireEnAttente: () => null },
-      Social: { fileDeMessages: () => [] } }, ['gardesDuCompte', 'preparerGardesDuCompte']);
+      CLE_BROUILLON: 'routine', CLE_APPAREILS_A_RETIRER: 'r', Routines: { brouillonsASignaler: (l) => (l && l.brouillons) || [] }, Social: { fileDeMessages: () => [] } }, ['gardesDuCompte', 'preparerGardesDuCompte']);
     const lues = JSON.parse(b.jouer('JSON.stringify(gardesDuCompte())')).map((x) => x.magasin + ':' + x.cle);
     expect(lues).toEqual(expect.arrayContaining(['brouillon:seance', 'brouillon:c']));
     b.base.__v = { 'brouillon:seance': { id: 's1', statut: Seance.TERMINEE }, 'brouillon:c': { s1: ['x'] } };

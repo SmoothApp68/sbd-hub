@@ -31,7 +31,7 @@ function bac(o) {
   const ctx = {
     Social, Attente: require('../../v2/js/attente.js'), sessionExpiree: () => false, console: { warn: () => {} }, texteErreur: (e) => String(e && e.message),
     grpFileLue: true,   // D1 — la file du groupe lue au démarrage
-    generation: 1, generationValide: () => true,
+    generation: 1, generationValide: () => true, compteDuMoment: () => () => true,
     grp: { moi: { id: 'g-1' }, etat: [{ moi: true, session_id: 's1' }], direct: [], messages: [], file: [], envoi: null,
            message: null, publie: 'x', recapAuto: false },
     seance: null, uuid: (() => { let n = 0; return () => 'id-' + (++n); })(),
@@ -112,7 +112,7 @@ describe('136 — 06 #14 : l’XP de fin et le départ passent par la file du gr
     const n = Quitter.enAttente([], false, ctx.grp.file.length);
     expect(n).toEqual({ seances: 0, autres: 2 });
     expect(Quitter.fenetreDeSortie([], false, ctx.grp.file.length).titre).toBe('Des changements pas encore envoyés.');
-    expect(APP).toMatch(/autres: function \(\) \{ return grp\.file\.length; \}/);
+    expect(APP).toMatch(/autres: function \(\) \{ return grp\.file\.length \+ \(appareilsARetirer \? 1 : 0\); \}/);
   });
 
   test('parti en retard, un geste ne touche jamais un AUTRE groupe : il sort sans rien écrire', async () => {
@@ -150,6 +150,6 @@ describe('136 — 06 #14 : l’XP de fin et le départ passent par la file du gr
     expect(extraire('publierFinPourLeGroupe')).not.toMatch(/Donnees\./);
     expect(extraire('quitterLeGroupeSiMembre')).not.toMatch(/Donnees\./);
     expect(extraire('envoyerFileGroupe')).toMatch(/if \(m\.geste\) await envoyerGesteDuGroupe\(m\)/);
-    expect(extraire('fermerRecapGroupe')).toMatch(/await envoyerFileGroupe\(\);\s*await Donnees\.groupeFermer\(\)/);
+    expect(extraire('fermerRecapGroupe')).toMatch(/await envoyerFileGroupe\(\);\s*if \(!encoreLui\(\)\) return;\s*await Donnees\.groupeFermer\(\)/);
   });
 });

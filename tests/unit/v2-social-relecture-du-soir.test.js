@@ -15,7 +15,7 @@ afterAll(() => muet.mockRestore());
 test('L41 — signaler depuis un commentaire : « Fermer » et le retour du téléphone ramènent aux commentaires', () => {
   document.body.innerHTML = '<div id="feuille-contenu"></div>';
   const suite = []; let cran = null;
-  const bac = { Rendu: window.THRendu, Social, $: (i) => document.getElementById(i), fermerVoile: () => suite.push('ferme'), ouvrirVoile() {}, poserCran: (f) => { cran = f; } };
+  const bac = { Rendu: window.THRendu, Social, $: (i) => document.getElementById(i), compteDuMoment: () => () => true, fermerVoile: () => suite.push('ferme'), ouvrirVoile() {}, poserCran: (f) => { cran = f; } };
   const ouvrir = jouer(bac, ['ouvrirFeuilleSignalement'], 'ouvrirFeuilleSignalement');
   ouvrir({ pseudo: 'tom' }, { autre: 't', pseudo: 'tom' }, { commentaire: { id: 'c' }, retour: () => suite.push('commentaires') });
   cran();
@@ -29,7 +29,7 @@ describe('« Bloquer » l’auteur d’un message (SOC-1)', () => {
   async function bloquer(lui, socialProfil) {
     document.body.innerHTML = '<div id="feuille-contenu"></div>';
     const vu = { poses: [], suites: 0, fermes: 0 };
-    const bac = { Rendu: window.THRendu, Social, $: (i) => document.getElementById(i), texteErreur: (e) => String((e && e.message) || e),
+    const bac = { compteDuMoment: () => () => true, Rendu: window.THRendu, Social, $: (i) => document.getElementById(i), texteErreur: (e) => String((e && e.message) || e),
       Donnees: { socialSignalerMessage: async () => 'ok', socialProfil }, fermerVoile: () => { vu.fermes++; }, ouvrirVoile() {}, allerA() {}, rendreFil() {}, Routeur: {},
       userId: () => 'moi', poser: async (e) => { vu.poses.push(e.donnees); }, social: {}, Attente: {}, uuid: () => 'u', redessinerSocial() {},
       horsLigne: () => false, Modele: { estErreurReseau: (t) => /fetch/.test(t) } };

@@ -114,6 +114,10 @@
   // (banc séquentiel, Q59 : 493 séries et 344 records restés sur l'appareil).
   var generation = 0;
   function generationValide(g) { return g === generation; }
+  // 29/12/2026 — UNE GARDE POUR TOUTES LES ATTENTES : « le compte est toujours le même ». Prise AVANT un `await`, relue APRÈS : fausse dès que la mémoire du
+  // compte a été vidée. Tout ce qui écrit un état du compte, ouvre une feuille ou appelle la base après une attente la relit
+  // (`.claude/rules/le-compte-est-toujours-le-meme.md`, tenu par `v2-compte-toujours-le-meme.test.js`).
+  function compteDuMoment() { var g = generation; return function () { return generationValide(g); }; }
   // Le cache va être vidé : ce qui était en vol n'écrira plus, et les verrous
   // des tâches en vol sont libérés pour le compte qui suit.
   // (Ce que le compte qui part laisse EN MÉMOIRE — les gestes sociaux, les questions au coach — se vide avec le reste,
@@ -267,7 +271,7 @@
     manque = manqueNeuf(); manqueFin = null; salleFin = { proposee: null, effacee: false }; annuaireSalles = annuaireNeuf(); majRoutineVoulue = false;
     viderPhotosFin(); cacherToastRecap(); oublierRecap(); invitationDuPartage = null;
     brouillonDeNote = null; modeleARevoir = null; fichesPretes = {}; correctionsRetenues = {}; correctionsRelues = false; editionAuDepart = null; questionsDeSaisie = { seance: null, liste: {} }; effortPasse = {};
-    etatNotifs = notifsNeuves();
+    etatNotifs = notifsNeuves(); appareilsARetirer = null; retraitEnCours = false;
     comm = null; etatWidget = widgetInconnu(); etatExport = ''; noteProfil = null; bandeauMotDePasse = false; seriesRevenues = false;
     chauffesPrevuesMemo = new Map(); retourMemo = null; dosesMemo = null; memoPeriodesRendu = null; mesureCarnet = null; gestesEnVol = {};
     // Les réglages retenus sur l'appareil, relus de ce qui y reste (`lireModeRPE`, `lireSourdine` à l'entrée).
@@ -296,6 +300,15 @@
     if (ecranCourant === 'connexion' && modeEntree === 'arrivee') return;   // le SDK annonce « pas de session » après la page d'arrivée : elle reste
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion', { garderCode: true });
+  }
+  // 29/12/2026 — TOUTES LES FENÊTRES SUIVENT LE COMPTE DU TÉLÉPHONE. Son stockage fait foi : relu quand il change et à chaque retour devant l'écran,
+  // même hors ligne. Illisible, il ne dit rien (`undefined`) : on ne sort jamais quelqu'un sur un doute.
+  function suivreLaSessionDuTelephone() {
+    var ici = idDeSession(sessionActive), la = ici ? Auth.compteDuTelephone() : undefined;
+    if (la === undefined || la === ici) return false;
+    sessionTerminee();
+    if (la) entrer(Auth.sessionPersistee());   // un autre compte s'est connecté là-bas : cette fenêtre le suit
+    return true;
   }
   // La semaine CHOISIE à l'écran, ou `null` = « la semaine en cours », qui se lit au moment où on la demande. Garder le lundi du
   // jour où l'écran s'est ouvert la figeait : minuit passé un dimanche, l'app rouverte montrait la semaine d'hier (23/12/2026).
@@ -1688,7 +1701,9 @@
     return [{ magasin: 'meta', cle: CLE_PROFIL_ENVOI, dit: 'changement' }, { magasin: 'meta', cle: CLE_PROFIL },
             { magasin: 'brouillon', cle: CLE_FILE_GROUPE, dit: 'changement' },
             { magasin: 'brouillon', cle: 'seance', dit: 'seance' }, { magasin: 'brouillon', cle: CLE_CONNUES },
-            { magasin: 'brouillon', cle: CLE_CONSIGNES }, { magasin: 'brouillon', cle: CLE_PAGE_DE_FIN }];
+            { magasin: 'brouillon', cle: CLE_CONSIGNES }, { magasin: 'brouillon', cle: CLE_PAGE_DE_FIN },
+            // 29/12/2026 — les routines modifiées sans « Enregistrer » ne sont que sur le téléphone, et l'appareil à retirer après un mot de passe changé aussi.
+            { magasin: 'brouillon', cle: CLE_BROUILLON, dit: 'changement' }, { magasin: 'meta', cle: CLE_APPAREILS_A_RETIRER, dit: 'changement' }];
   }
   function preparerGardesDuCompte(v) {
     var envoi = Profil.lireEnAttente(v['meta:' + CLE_PROFIL_ENVOI]);
@@ -1700,6 +1715,9 @@
     ['seance', CLE_CONNUES, CLE_CONSIGNES, CLE_PAGE_DE_FIN].forEach(function (cle) {
       out['brouillon:' + cle] = ouverte ? (v['brouillon:' + cle] || null) : null;
     });
+    var routinesModifiees = v['brouillon:' + CLE_BROUILLON] || null;
+    out['brouillon:' + CLE_BROUILLON] = Routines.brouillonsASignaler(routinesModifiees).length ? routinesModifiees : null;
+    out['meta:' + CLE_APPAREILS_A_RETIRER] = v['meta:' + CLE_APPAREILS_A_RETIRER] || null;
     return out;
   }
 
@@ -5589,22 +5607,25 @@
     majBadgeSocial();
   }
   async function chargerLiens() {
-    var n0 = social.horloge;
-    try { social.liensBruts = await Donnees.socialLiens(); social.liensN = n0; }
-    catch (e) { social.liensBruts = null; social.liens = null; throw e; }
+    var n0 = social.horloge, encoreLui = compteDuMoment();
+    try {
+      var bruts = await Donnees.socialLiens();
+      if (!encoreLui()) return null;
+      social.liensBruts = bruts; social.liensN = n0;
+    } catch (e) {
+      if (encoreLui()) { social.liensBruts = null; social.liens = null; }
+      throw e;
+    }
     recalculerLiens();
     return social.liens;
   }
   // 184 (D5, Soc-demande-invisible) — LES DEMANDES D'ABONNEMENT S'ALLUMENT DÈS L'ACCUEIL : les liens se lisent à
   // l'ouverture, une fois le premier écran posé, SANS être attendus (hors ligne ou en erreur : le point reste éteint,
   // rien ne se dit). Sans cela, le point de l'onglet n'apparaissait qu'après un passage par un écran social.
-  function lireLiensALOuverture(userId) {
+  function lireLiensALOuverture() {
     // L'outil de rejeu (développement) ne parle jamais au réseau : rien à lire.
     if (!jeuAllume() || rejeuDemande) return;
-    chargerLiens().catch(function () {}).then(function () {
-      // Le compte a changé pendant la lecture : ses liens ne sont plus ceux de l'écran.
-      if (!sessionActive || idDeSession(sessionActive) !== userId) oublierSocial();
-    });
+    chargerLiens().catch(function () {});
   }
   // Un badge sur l'onglet pour les demandes reçues (pas de notification push).
   function majBadgeSocial() {
@@ -5828,8 +5849,11 @@
   }
   // Le point de la cloche se lit en fond, sans bloquer le fil ; hors ligne, rien ne se dit.
   async function lireLePointDActivite() {
-    try { majPointActivite(Social.lignesDActivite(await Donnees.socialActivite()).nonLues); }
-    catch (e) { /* hors ligne ou base d'avant v2_165 : le point reste éteint */ }
+    var encoreLui = compteDuMoment();
+    try {
+      var lu = Social.lignesDActivite(await Donnees.socialActivite());
+      if (encoreLui()) majPointActivite(lu.nonLues);
+    } catch (e) { /* hors ligne ou base d'avant v2_165 : le point reste éteint */ }
   }
   function vueActivite() {
     if (!activite || activite.etat !== 'ok') return { etat: activite ? activite.etat : 'charge', message: activite && activite.message, surReessayer: reessayerLEcran };
@@ -5857,11 +5881,14 @@
     });
     return { etat: 'ok', lignes: lignes, nonLues: activite.nonLues, message: activite.message,
       surToutLu: function () {
+        var ici = activite;
         Donnees.socialActiviteVue().then(function () {
+          if (activite !== ici) return;
           activite.lignes.forEach(function (x) { x.nonLu = false; }); activite.nonLues = 0; activite.message = null;
           majPointActivite(0); dessinerActivite();
         }).catch(function (e) {
           console.warn('Activité :', texteErreur(e));
+          if (activite !== ici) return;
           activite.message = phraseDEchec(e, 'tout marquer comme lu', 'l’activité'); dessinerActivite();
         });
       } };
@@ -5873,13 +5900,16 @@
   async function rendreActivite() {
     montrer('activite', Routeur.ACTIVITE);
     ouvrirEcranSocial(false);
-    activite = { etat: 'charge', lignes: [], nonLues: 0, repondu: {} };
+    // `ici` : cette lecture-là. Un autre compte, ou une ouverture plus récente, et sa réponse ne s'écrit plus.
+    var ici = activite = { etat: 'charge', lignes: [], nonLues: 0, repondu: {} };
     dessinerActivite();
     try {
       var r = Social.lignesDActivite(await Donnees.socialActivite());
+      if (activite !== ici) return;
       activite = { etat: 'ok', lignes: r.lignes, nonLues: r.nonLues, repondu: {} };
       majPointActivite(r.nonLues);
     } catch (e) {
+      if (activite !== ici) return;
       activite = { etat: 'erreur', lignes: [], nonLues: 0, repondu: {}, message: erreurSociale(e, 'l’activité') };
     }
     dessinerActivite();
@@ -5911,9 +5941,13 @@
     if (!jeton) return;
     try {
       await Donnees.invitationRevoquer(jeton);
+      if (dernierJetonCree !== jeton) return;
       dernierJetonCree = null;
       messageInvitation = { texte: 'Lien annulé : il ne sert plus.', erreur: false };
-    } catch (e) { messageInvitation = { texte: erreurSociale(e, 'le lien'), erreur: true }; }
+    } catch (e) {
+      if (dernierJetonCree !== jeton) return;
+      messageInvitation = { texte: erreurSociale(e, 'le lien'), erreur: true };
+    }
     if (ecranCourant === 'amis') dessinerAmis();
   }
 
@@ -5951,10 +5985,13 @@
   async function rendreDecouvrir() {
     montrer('decouvrir', Routeur.DECOUVRIR);
     ouvrirEcranSocial(false);
-    decouvrir = { etat: 'charge', lignes: [], suivis: {} };
+    var ici = decouvrir = { etat: 'charge', lignes: [], suivis: {} };
     dessinerDecouvrir();
-    try { decouvrir = { etat: 'ok', lignes: await Donnees.socialDecouvrir(), suivis: {} }; }
-    catch (e) { decouvrir = { etat: 'erreur', lignes: [], suivis: {}, message: erreurSociale(e, 'Découvrir') }; }
+    var lu;
+    try { lu = { etat: 'ok', lignes: await Donnees.socialDecouvrir(), suivis: {} }; }
+    catch (e) { lu = { etat: 'erreur', lignes: [], suivis: {}, message: erreurSociale(e, 'Découvrir') }; }
+    if (decouvrir !== ici) return;
+    decouvrir = lu;
     dessinerDecouvrir();
   }
 
@@ -6493,6 +6530,7 @@
   async function publierScoresForce(lignesConnues) {
     var moi = userId();
     if (!moi || !profil) return false;
+    var encoreLui = compteDuMoment();
     var index = Modele.indexerExercices(local.exercices);
     // 246 : la pesée d'au plus 90 jours (`Poids.poidsALaDate`) ; plus ancienne, aucun score n'est publié.
     var pesee = Poids.poidsALaDate(local.pesees || [], new Date(), { jours: 90 });
@@ -6501,8 +6539,9 @@
     // mon propre tonnage (23/12/2026) : avec les 90 jours du score, mes amis verraient 0 là où je vois mes tractions.
     var rond = Social.poidsFloute(Poids.dernierPoidsConnu(local.pesees, new Date()), decalageDuPoids(moi));
     if (poidsRondPublie !== rond) {
-      try { await Donnees.publierPoidsFlou(moi, rond); poidsRondPublie = rond; }
+      try { await Donnees.publierPoidsFlou(moi, rond); if (encoreLui()) poidsRondPublie = rond; }
       catch (ePoids) { console.warn('Poids rond en attente du réseau :', texteErreur(ePoids)); }
+      if (!encoreLui()) return false;
     }
     var scores = baseExigeLaCharge ? null :
       Social.scoresAPublier(Social.meilleuresCharges(faits.seriesComptees(corpus(), douze.de, douze.a, null)),
@@ -6513,6 +6552,7 @@
         (lignesConnues || []).some(function (l) { return l && l.moi; });
       if (!enBase) return false;
       await Donnees.retirerScores(moi);
+      if (!encoreLui()) return false;
       scoresPublies = {};
       return true;
     }
@@ -6522,12 +6562,15 @@
         await Donnees.publierScores(moi, changes);
       } catch (e) {
         if (!e || e.code !== '23502') throw e;
+        if (!encoreLui()) return false;
         baseExigeLaCharge = true;
         await Donnees.retirerScores(moi);
+        if (!encoreLui()) return false;
         scoresPublies = {};
         return true;
       }
     }
+    if (!encoreLui()) return false;
     var publies = {};
     scores.forEach(function (s) { publies[s.exercise_slug] = { score: s.score }; });
     scoresPublies = publies;
@@ -6600,11 +6643,14 @@
   async function publierScoresGuilde() {
     var moi = userId();
     if (!moi || !profil) return false;
+    var encoreLui = compteDuMoment();
     // 112 — les séances et les prévues ne partent que si le défi de la semaine les lit (`Social.scoresPourLeDefi`).
     var sem = await Donnees.guildeSemaine();
+    if (!encoreLui()) return false;
     var s = Social.scoresPourLeDefi(mesScoresDeGuilde(), sem && sem.defi);
     if (!Social.scoresGuildeChanges(s, scoresGuildePublies)) return false;
     await Donnees.publierScoresGuilde(moi, s);
+    if (!encoreLui()) return false;
     scoresGuildePublies = s;
     return true;
   }
@@ -6998,10 +7044,10 @@
   // séance DU groupe (106 : une séance suivante n'écrit pas dans le groupe d'avant).
   async function publierMesExercices() {
     if (!groupeDeLaSeance() || enEdition()) return;
-    var l = exercicesDe(seance), cle = l.join(',');
+    var l = exercicesDe(seance), cle = l.join(','), encoreLui = compteDuMoment();
     if (cle === grp.publie) return;
     await Donnees.groupePublier(l, null);
-    grp.publie = cle;
+    if (encoreLui()) grp.publie = cle;
   }
   // 106 — LA FILE EST GARDÉE SUR LE TÉLÉPHONE (le brouillon du cache, comme la séance) : écrite AVANT le premier essai
   // d'envoi, réécrite à chaque départ. Un « Quitter » en vol n'y réécrit rien (la génération).
@@ -7049,11 +7095,12 @@
   // ne doit jamais toucher un AUTRE groupe. On relit donc mon groupe d'abord ; s'il a changé (ou si je n'y suis plus),
   // le geste n'a plus d'objet et sort de la file, sans rien écrire.
   async function envoyerGesteDuGroupe(m) {
+    var encoreLui = compteDuMoment();
     var moi = await Donnees.groupeMoi();
-    if (!moi || moi.id !== m.groupe_id) return;
+    if (!encoreLui() || !moi || moi.id !== m.groupe_id) return;
     if (m.geste === 'publier') { await Donnees.groupePublier(m.exercices, m.xp); return; }
     await Donnees.groupeQuitter();
-    if (grp.moi && grp.moi.id === m.groupe_id) {
+    if (encoreLui() && grp.moi && grp.moi.id === m.groupe_id) {
       grp.moi = null; grp.etat = []; grp.direct = []; grp.messages = []; grp.publie = null;
     }
   }
@@ -7067,10 +7114,13 @@
   async function quitterLeGroupe() {
     grp.quitterDemande = false;
     if (!grp.moi) return;
+    var encoreLui = compteDuMoment();
     try {
       await Donnees.groupeQuitter();
+      if (!encoreLui()) return;
       grp.message = null;
     } catch (e) {
+      if (!encoreLui()) return;
       grp.message = messageGroupe(e);   // « pas membre » : déjà parti, rien à dire
       if (grp.message) return redessinerGroupe();
     }
@@ -7182,18 +7232,21 @@
   }
   // Supprimer le mien : hors de la file s'il attend encore, puis de la base (il a pu partir sans que la réponse revienne).
   async function supprimerMonMessage(m) {
+    var encoreLui = compteDuMoment();
     try {
       if (m.attente) {
         grp.file = grp.file.filter(function (x) { return x.id !== m.id; });
         await garderFileGroupe();
+        if (!encoreLui()) return;
         redessinerGroupe();
         if (horsLigne()) return;
       }
       await Donnees.groupeSupprimerMessage(m.id);
+      if (!encoreLui()) return;
       grp.messages = grp.messages.filter(function (x) { return x.id !== m.id; });
       grp.partis = grp.partis.filter(function (x) { return x.id !== m.id; });
       grp.message = null;
-    } catch (e) { if (!m.attente) grp.message = messageGroupe(e, 'supprimer ton message'); }
+    } catch (e) { if (!encoreLui()) return; if (!m.attente) grp.message = messageGroupe(e, 'supprimer ton message'); }
     redessinerGroupe();
   }
   // Signaler celui d'un autre : la feuille commune. Bloquer ensuite me fait quitter le groupe (la base) : retour à ma séance.
@@ -7402,33 +7455,40 @@
   function ouvrirInviter() {
     if (!seance) return;
     ouvrirVueGroupe({ mode: 'inviter' });
-    var g = grp.vue;
+    var g = grp.vue, encoreLui = compteDuMoment();
     Promise.all([chargerLiens(), groupeDeLaSeance() ? Donnees.groupeInvitationsEnvoyees() : Promise.resolve([])]).then(function (r) {
-      grp.envoyees = r[1];
+      if (encoreLui()) grp.envoyees = r[1];
     }).catch(function (e) { g.message = messageGroupe(e); }).then(dessinerVueGroupe);
   }
   async function gesteGroupe(ecrire) {
-    var v = grp.vue;
+    var v = grp.vue, encoreLui = compteDuMoment();
     try {
-      await ecrire();
+      await ecrire(encoreLui);
+      if (!encoreLui()) return;
       if (v) v.message = null;
-      grp.envoyees = await Donnees.groupeInvitationsEnvoyees();
+      var envoyees = await Donnees.groupeInvitationsEnvoyees();
+      if (!encoreLui()) return;
+      grp.envoyees = envoyees;
     } catch (e) {
+      if (!encoreLui()) return;
       if (v) v.message = messageGroupe(e);
     }
     dessinerVueGroupe();
   }
   function inviterAuGroupe(user) {
-    gesteGroupe(async function () {
+    gesteGroupe(async function (encoreLui) {
       if (!seance) return;
       if (!groupeDeLaSeance()) {
         // 106 — la base doit savoir ma séance précédente finie (elle ferme alors ma place dans son groupe) : la file
         // d'envoi part d'abord.
         await vidanger().catch(function () {});
+        if (!encoreLui() || !seance) return;
         await Donnees.groupeCreer(seance.id, exercicesDe(seance));
-        grp.publie = exercicesDe(seance).join(',');
-        grp.moi = await Donnees.groupeMoi();
-        grp.etat = await Donnees.groupeEtat();
+        if (!encoreLui()) return;
+        if (seance) grp.publie = exercicesDe(seance).join(',');
+        var lu = [await Donnees.groupeMoi(), await Donnees.groupeEtat()];
+        if (!encoreLui()) return;
+        grp.moi = lu[0]; grp.etat = lu[1];
       }
       await Donnees.groupeInviter(user);
     });
@@ -7449,12 +7509,14 @@
   }
   // 177 — « Non merci » : l'invitation s'efface. Un refus de la base se dit.
   async function refuserInvitation(invitation) {
-    var v = grp.vue;
+    var v = grp.vue, encoreLui = compteDuMoment();
     try {
       await Donnees.groupeRefuser(invitation.groupe_id);
+      if (!encoreLui()) return;
       grp.message = null;
       if (v) v.message = null;
     } catch (e) {
+      if (!encoreLui()) return;
       grp.message = messageGroupe(e);
       if (v) v.message = grp.message;
     }
@@ -7484,13 +7546,17 @@
   }
   async function rejoindre(invitation) {
     if (!seance) return;
+    var encoreLui = compteDuMoment();
     try {
       // 106 — comme pour lancer : la base apprend d'abord que ma séance précédente est finie.
       await vidanger().catch(function () {});
+      if (!encoreLui()) return;
       await Donnees.groupeRejoindre(invitation.groupe_id, seance.id, exercicesDe(seance));
+      if (!encoreLui()) return;
       grp.publie = exercicesDe(seance).join(',');
       grp.message = null;
     } catch (e) {
+      if (!encoreLui()) return;
       // La séance continue, sans groupe : le refus se dit en haut de la séance.
       grp.message = messageGroupe(e);
     }
@@ -7535,13 +7601,16 @@
   }
   // FERMER le récap du groupe : il se fige pour moi (lisible depuis ma séance) ; le dernier éteint le groupe.
   async function fermerRecapGroupe() {
-    var v = grp.vue;
+    var v = grp.vue, encoreLui = compteDuMoment();
     try {
       // 136 (06 #14) — ce qui attend pour ce groupe (mon XP de fin, un message) part AVANT que je le ferme : fermé, il ne
       // le prendrait plus, et la file ci-dessous l'oublierait.
       await envoyerFileGroupe();
+      if (!encoreLui()) return;
       await Donnees.groupeFermer();
+      if (!encoreLui()) return;
     } catch (e) {
+      if (!encoreLui()) return;
       if (v) { v.message = messageGroupe(e, 'fermer le récap du groupe'); dessinerVueGroupe(); }
       return;
     }
@@ -7581,7 +7650,9 @@
     if (!sessionId || !userId()) return;
     var garde = grp.traces[sessionId] || null;
     if (garde) dessinerTraceDuGroupe(cible, sessionId, garde);
+    var encoreLui = compteDuMoment();
     Donnees.groupeRecapSeance(sessionId).then(function (r) {
+      if (!encoreLui()) return;
       if (r && r.recap) garderTraceDuGroupe(sessionId, { recap: { membres: r.recap.membres || [] }, le: r.le || null });
       if (ecranCourant !== 'detail' || !r || !r.recap) return;
       dessinerTraceDuGroupe(cible, sessionId, r);
@@ -7604,8 +7675,9 @@
   // fermant (`retour`) et après un blocage (`apresBlocage`, `effetBloquer`).
   function ouvrirFeuilleSignalement(p, lui, contexte) {
     var etat = { choisi: null, mot: '', etat: 'choix', message: null };
-    var com = contexte && contexte.commentaire, media = contexte && contexte.media, msg = contexte && contexte.message;
+    var com = contexte && contexte.commentaire, media = contexte && contexte.media, msg = contexte && contexte.message, encoreLui = compteDuMoment();
     function dessiner() {
+      if (!encoreLui()) return;
       Rendu.rendreFeuilleSignalement($('feuille-contenu'), {
         titre: com || msg ? 'Signaler ce ' + (msg ? 'message' : 'commentaire') + ' de ' + p.pseudo
           : media ? 'Signaler cette ' + (media.genre === 'video' ? 'vidéo' : 'photo') + ' de ' + p.pseudo : 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
@@ -7632,6 +7704,7 @@
           try {
             // L'auteur d'un message a pu quitter le groupe : son identifiant se lit alors par son pseudo.
             var qui = lui.autre ? null : await Donnees.socialProfil(p.pseudo);
+            if (!encoreLui()) return;
             var pose = await poserGesteSocial(Object.assign({ geste: Social.GESTES.BLOQUER }, lui, qui ? { autre: qui.id } : null));
             if (!pose) throw new Error('blocage incomplet');
           } catch (e) {
@@ -7639,6 +7712,7 @@
             etat.message = p.pseudo + ' n’est pas bloqué. ' + phraseDEchec(e, 'bloquer', 'ce compte');
             return dessiner();
           }
+          if (!encoreLui()) return;
           fermerVoile();
           if (contexte && contexte.apresBlocage) return contexte.apresBlocage();
           allerA(Routeur.FIL, {}, true); rendreFil();
@@ -7662,12 +7736,13 @@
   }
 
   function ouvrirEcrireALEquipe() {
-    var R = Retours, stock = null;
+    var R = Retours, stock = null, encoreLui = compteDuMoment();
     try { stock = racine.localStorage; } catch (e) { stock = null; }
     var b = R.lireBrouillon(stock);
     var etat = { choisie: b.categorie, texte: b.texte, etat: 'saisie', message: null };
     var ecran = surLeProfil() ? ecranAvant : ecranCourant;
     function dessiner() {
+      if (!encoreLui()) return;
       Rendu.rendreFeuilleRetour($('feuille-contenu'), {
         phrases: R.PHRASES, categories: R.CATEGORIES, choisie: etat.choisie, texte: etat.texte, etat: etat.etat, message: etat.message,
         longueurMax: R.LONGUEUR_MAX,
@@ -7825,8 +7900,9 @@
     ouvrirEcranSocial(relecture === true);
     social.messageAmis = null;
     dessinerAmis();
-    try { await chargerLiens(); } catch (e) { social.messageAmis = erreurSociale(e, 'tes amis'); }
-    dessinerAmis();
+    var ici = social;
+    try { await chargerLiens(); } catch (e) { ici.messageAmis = erreurSociale(e, 'tes amis'); }
+    if (social === ici) dessinerAmis();
   }
 
   // Le nombre de réactions à SA séance : l'auteur seulement (`social_mes_reactions` ne compte que les siennes).
@@ -7834,9 +7910,10 @@
     var cible = $('detail-reactions');
     Rendu.rendreReactionsAuteur(cible, 0);
     if (!sessionId || !userId()) return;
+    var encoreLui = compteDuMoment();
     try {
       var n = await Donnees.socialMesReactions(sessionId);
-      if (ecranCourant === 'detail') Rendu.rendreReactionsAuteur(cible, n);
+      if (encoreLui() && ecranCourant === 'detail') Rendu.rendreReactionsAuteur(cible, n);
     } catch (e) { /* hors ligne : rien à dire */ }
   }
 
@@ -8341,7 +8418,7 @@
   // peut-être de celle qui vient d'échouer.
   // Le réseau revient, ou l'app revient au premier plan (134, I-13) : la file part, et le profil modifié hors ligne
   // avec elle. Sûr à répéter : une vidange en cours se relance après elle (`vidangeARelancer`).
-  function renvoyerCeQuiAttend() { vidanger(); if (profilAEnvoyer) envoyerProfil(); }
+  function renvoyerCeQuiAttend() { vidanger(); if (profilAEnvoyer) envoyerProfil(); if (appareilsARetirer) retirerMesAutresAppareils(); }
 
   // 02/12/2026 (lot D2) — le jeton de la session est expiré (le renouvellement a échoué) : le RLS répondra `42501`,
   // et ce n'est pas un refus, c'est « reconnecte-toi » : l'envoi attend (`Attente.classerLErreur`).
@@ -9569,7 +9646,7 @@
   }
   async function demanderPuisCommencer(commencer) {
     if (!sessionActive || horsLigne()) return commencer();
-    var lues, avant = seancesDeLAppareil();
+    var lues, avant = seancesDeLAppareil(), encoreLui = compteDuMoment();
     try {
       lues = await Promise.race([
         Donnees.seancesEnCours().then(function (ouvertes) {
@@ -9580,9 +9657,11 @@
         })
       ]);
     } catch (e) {
+      if (!encoreLui()) return;   // ne démarre rien chez une autre personne
       console.warn('Séances en cours illisibles avant de commencer :', texteErreur(e));
       return commencer();
     }
+    if (!encoreLui()) return;
     var vivantes = (lues || []).filter(function (x) { return x.vivante; })
       .sort(function (a, b) { return String(b.activite).localeCompare(String(a.activite)); });
     if (!vivantes.length) return commencer();
@@ -17794,20 +17873,23 @@
     var actuels = Routines.reordonnables(routines).map(function (r) { return r.id; });
     var voulus = reorgOrdre || actuels;
     if (voulus.join() === actuels.join()) { fermerReorganisation(); return rendreSaisie(); }
+    var encoreLui = compteDuMoment();
     reorgEnCours = true; reorgErreur = '';
     rendrePiedReorg();
     try {
       await Donnees.rangerRoutines(voulus);
+      if (!encoreLui()) return;
       await adopterDesChamps(voulus.reduce(function (o, id, rang) { o[id] = { rang: rang }; return o; }, {}));
       fermerReorganisation();
       await chargerRoutines();
       rendreSaisie();
     } catch (e) {
+      if (!encoreLui()) return;
       console.error('Ordre de bibliothèque non enregistré :', texteErreur(e));
       reorgErreur = 'Ordre non enregistré. Vérifie ta connexion et réessaie.';
     } finally {
       reorgEnCours = false;
-      rendrePiedReorg();
+      if (encoreLui()) rendrePiedReorg();
     }
   }
 
@@ -19510,13 +19592,14 @@
   async function poserPhotoFin(fichier, selfie, blob) {
     var p = { fichier: fichier, blob: null, url: null, selfie: !!selfie, seance: seance.id };
     photosFin.push(p);
+    var encoreLui = compteDuMoment();
     try {
       p.blob = blob || await Donnees.reduirePhoto(fichier);
-      if (p.retiree) return;   // retirée, abandonnée, ou partie telle quelle avec « Enregistrer »
+      if (p.retiree || !encoreLui()) return;   // retirée, abandonnée, ou partie telle quelle avec « Enregistrer »
       p.url = URL.createObjectURL(p.blob);
       if (!blob) await garderLaPageDeFin();
     } catch (e) { p.illisible = true; console.warn('Photo non lue :', texteErreur(e)); }
-    if (!p.retiree) redessinerLaFin();
+    if (!p.retiree && encoreLui()) redessinerLaFin();
   }
   // Après « Enregistrer » : les photos entrent d'abord dans la file locale (le téléphone les garde), puis on tente l'envoi. La séance doit
   // être en base avant ses photos : tant qu'elle n'y est pas, les photos attendent et repartent à la vidange suivante.
@@ -21366,14 +21449,17 @@
     if (!plan.ok) return;
     var en = renommage;   // 164 (D11) : l'état de CE renommage, que la fermeture de la feuille ne peut plus nous retirer
     en.enCours = true;
+    var encoreLui = compteDuMoment();
     en.texte = texte;   // un échec rend la feuille avec ce qui était tapé
     try {
       if (plan.routines.length) {
         await Donnees.renommerDossier(ancien, plan.nouveau);
+        if (!encoreLui()) return;
         await adopterDesChamps(plan.routines.reduce(function (o, x) { o[x] = { dossier: plan.nouveau }; return o; }, {}));
       }
     } catch (e) {
       en.enCours = false;
+      if (!encoreLui()) return;
       if (en.fermee) { if (renommage === en) renommage = null; return; }
       en.erreur = Routines.messageErreur({ erreur: Routines.classerErreur(e) });
       return rendreFeuilleRenommer();
@@ -22457,10 +22543,12 @@
     if (!brouillon || !brouillon.id) return;
     var erreur = $('erreur-routine');
     erreur.textContent = '';
+    var encoreLui = compteDuMoment();
     try {
       // `routine_exercises_routine_id_fkey` est ON DELETE CASCADE : les
       // exercices partent avec la routine, sans second appel.
       await Donnees.supprimerRoutine(brouillon.id);
+      if (!encoreLui()) return;
       await oublierLaRoutine(brouillon.id);
       // La routine n'existe plus : son brouillon non plus. Le garder ferait
       // proposer la reprise d'une routine supprimée.
@@ -22469,6 +22557,7 @@
       allerA(Routeur.SAISIE, {}, true);
       rendreSaisie();
     } catch (e) {
+      if (!encoreLui()) return;
       erreur.textContent = Routines.messageErreur({ erreur: Routines.classerErreur(e) });
     }
   }
@@ -23251,10 +23340,11 @@
     try { return await travail(db); } finally { db.close(); }
   }
   function rendrePhotosCarnet() {
+    var encoreLui = compteDuMoment(), ici = etatPhotos;
     if (etatPhotos.liste === null) {
-      surLaBasePhotos(Photos().lister).then(function (l) { etatPhotos.liste = l; }, function () {
-        etatPhotos.liste = []; etatPhotos.erreur = 'Les photos ne sont pas lisibles sur cet appareil.';
-      }).then(function () { if (ecranCourant === 'poids' && ongletCarnet === 'photos') rendrePhotosCarnet(); });
+      surLaBasePhotos(Photos().lister).then(function (l) { ici.liste = l; }, function () {
+        ici.liste = []; ici.erreur = 'Les photos ne sont pas lisibles sur cet appareil.';
+      }).then(function () { if (encoreLui() && ecranCourant === 'poids' && ongletCarnet === 'photos') rendrePhotosCarnet(); });
       return;
     }
     var liste = etatPhotos.liste;
@@ -23265,10 +23355,12 @@
     });
   }
   async function ajouterUnePhoto(fichier) {
-    var P = Photos();
+    var P = Photos(), encoreLui = compteDuMoment();
     etatPhotos.erreur = '';
     var reduite;
-    try { reduite = await P.reduire(fichier); } catch (e) {
+    // La photo est à qui l'a choisie : un autre compte entré pendant qu'elle se réduit ne la voit pas, et ne la garde pas.
+    try { reduite = await P.reduire(fichier); if (!encoreLui()) return; } catch (e) {
+      if (!encoreLui()) return;
       etatPhotos.erreur = 'Cette photo n’a pas pu être lue. Essaie une autre.'; rendrePhotosCarnet(); return;
     }
     var apercu = racine.URL.createObjectURL(reduite.blob);
@@ -23284,11 +23376,12 @@
           var photo = { id: P.identifiant(r.jour, Date.now(), Math.floor(Math.random() * 1e6)), jour: r.jour, pose: r.pose,
             blob: reduite.blob, largeur: reduite.largeur, hauteur: reduite.hauteur, ajoutee_a: maintenant };
           fermerVoile();
+          var ici = etatPhotos;
           demanderPersistance();   // 23/12/2026 (M32) : une photo n'est que sur l'appareil, comme une séance pas encore envoyée
           surLaBasePhotos(function (db) { return P.ajouter(db, photo); }).then(function () {
-            etatPhotos.liste = P.trier((etatPhotos.liste || []).concat([photo]));
-          }, function () { etatPhotos.erreur = 'La photo n’a pas pu être gardée (place insuffisante sur le téléphone ?).'; })
-            .then(function () { if (ecranCourant === 'poids' && ongletCarnet === 'photos') rendrePhotosCarnet(); });
+            ici.liste = P.trier((ici.liste || []).concat([photo]));
+          }, function () { ici.erreur = 'La photo n’a pas pu être gardée (place insuffisante sur le téléphone ?).'; })
+            .then(function () { if (etatPhotos === ici && ecranCourant === 'poids' && ongletCarnet === 'photos') rendrePhotosCarnet(); });
           return null;
         }
       });
@@ -23307,11 +23400,12 @@
         surFermer: fermerVoile,
         surSupprimer: function () {
           fermerVoile();
+          var ici = etatPhotos;
           surLaBasePhotos(function (db) { return P.supprimer(db, id); }).then(function () {
-            etatPhotos.liste = (etatPhotos.liste || []).filter(function (p) { return p.id !== id; });
-            if (etatPhotos.urls[id]) { try { racine.URL.revokeObjectURL(etatPhotos.urls[id]); } catch (e) { /* rien */ } delete etatPhotos.urls[id]; }
-          }, function () { etatPhotos.erreur = 'La photo n’a pas pu être supprimée.'; })
-            .then(function () { if (ecranCourant === 'poids' && ongletCarnet === 'photos') rendrePhotosCarnet(); });
+            ici.liste = (ici.liste || []).filter(function (p) { return p.id !== id; });
+            if (ici.urls[id]) { try { racine.URL.revokeObjectURL(ici.urls[id]); } catch (e) { /* rien */ } delete ici.urls[id]; }
+          }, function () { ici.erreur = 'La photo n’a pas pu être supprimée.'; })
+            .then(function () { if (etatPhotos === ici && ecranCourant === 'poids' && ongletCarnet === 'photos') rendrePhotosCarnet(); });
         }
       });
     };
@@ -25304,8 +25398,10 @@
     var ou = actuels.findIndex(function (id) { return ids.indexOf(id) >= 0; });
     Array.prototype.splice.apply(voulus, [ou < 0 ? voulus.length : ou, 0].concat(ids.filter(function (id) { return actuels.indexOf(id) >= 0; })));
     if (voulus.join() === actuels.join()) return;
+    var encoreLui = compteDuMoment();
     try {
       await Donnees.rangerRoutines(voulus);
+      if (!encoreLui()) return;
       await adopterDesChamps(voulus.reduce(function (o, id, rang) { o[id] = { rang: rang }; return o; }, {}));
     } catch (e) { console.error('Ordre du programme non enregistré :', texteErreur(e)); }
   }
@@ -26324,7 +26420,9 @@
     // On honore l'URL d'entrée : un rechargement direct sur /semaine/… ou
     // /seance/… rouvre la bonne vue, pas systématiquement la semaine courante.
     await chargerProfilLocal();
+    await lireLesAppareilsARetirer();
     if (finsDeSession !== depuis) return oublierLaMemoireDuCompte();
+    if (appareilsARetirer && !horsLigne()) retirerMesAutresAppareils();
     // 136 (E13) — le repos en cours, relu de la séance (jamais du disque) : avant le premier rendu.
     try { if (seance && !chrono) reprendreChrono(); }
     catch (e) { console.warn('Repos non repris :', texteErreur(e)); }
@@ -26426,7 +26524,7 @@
     // le conflit se résout à la vidange elle-même.
     vidanger();   // le réseau vient de répondre : c'est le moment d'envoyer
     // 184 (D5) — les demandes d'abonnement s'allument dès l'accueil : les liens se lisent à l'ouverture, sans attendre.
-    lireLiensALOuverture(userId);
+    lireLiensALOuverture();
     // L'outil de rejeu (développement seulement) : après la synchronisation,
     // l'historique est là.
     if (rejeuDemande) ouvrirRejeu();
@@ -28947,18 +29045,22 @@
           valide = true;
           // 23/12/2026 (APP4-9) — partie ailleurs entre-temps, la personne n'est pas ramenée au Profil : la phrase l'y attend.
           var depuis = ecranCourant;
+          var encoreLui = compteDuMoment();
           fermerVoile();
           // 70 — LA PHRASE EST UN ÉTAT DU PROFIL (`noteProfil`), PAS UN NŒUD POSÉ UNE FOIS : le
           // changement émet `USER_UPDATED`, l'app ré-entre et re-rend le Profil, ce qui l'effaçait.
           Auth.changerMotDePasse(v).then(function () {
+            // La réponse est arrivée pour la personne qui a changé SON mot de passe.
+            if (!encoreLui()) return;
             finRecuperation();
-            quitterMesAutresAppareils().catch(function (e) { console.warn('Les autres appareils gardent leurs notifications :', texteErreur(e)); });
+            demanderLeRetraitDesAutresAppareils();
             // 138 (§3.5) — après une RÉCUPÉRATION, sur iPhone hors de l'app : la phrase qui dit où se connecter, à la place
             // de la seule note. Ailleurs (Android, ordinateur, app installée, ligne « Mot de passe »), la note d'avant.
             if (pourRecuperation && surIphone()) { noteProfil = null; bandeauMotDePasse = true; }
-            else noteProfil = { classe: 'vide', texte: 'Mot de passe changé.' };
+            else noteProfil = noteDuMotDePasse();
             if (ecranCourant === depuis) rendreProfilEcran();
           }).catch(function (e) {
+            if (!encoreLui()) return;
             finRecuperation();
             noteProfil = { classe: 'feuille-err', texte: texteErreur(e) };
             if (ecranCourant === depuis) rendreProfilEcran();
@@ -29426,6 +29528,7 @@
     var autresComptes = { seances: 0, changements: 0 };
     try { autresComptes = Quitter.pourUnAutreCompte(await Cache.lireFilesGardees(), await Cache.lireGardesAutres(), gardesDuCompte()); }
     catch (e) { /* illisible : la fenêtre ne dit que ce qui est à ce compte */ }
+    var encoreLui = compteDuMoment();
     return Quitter.quitter({
       // Déc. 113 — la file de CE compte seule.
       file: function () { return attente; },
@@ -29434,7 +29537,7 @@
       profil: function () { return profilAEnvoyer; },
       // 118 (audit 06 #3, suite de 117) — les messages du groupe écrits hors ligne (`grp.file`, leur propre file)
       // comptent aussi : « Quitter » les effaçait sans les dire.
-      autres: function () { return grp.file.length; },
+      autres: function () { return grp.file.length + (appareilsARetirer ? 1 : 0); },
       // RJA-2, RJA-3, PER-3 — les photos et les vidéos pas encore en ligne, la séance en cours, une séance passée en cours de correction.
       medias: async function () {
         var n = await mediasEnAttente();
@@ -29443,10 +29546,12 @@
       },
       seance: function () { return !!seance && !enEdition(); },
       modification: modificationPasEnregistree,
+      routines: function () { return Routines.brouillonsASignaler(brouillonLocal).length; },
       enLigne: function () { return !horsLigne(); },
       envoyer: envoyerAvantDeQuitter,
       fenetre: montrerFenetreDeSortie,
-      deconnecter: deconnecter
+      // Un autre compte entré pendant l'envoi n'est pas celui qui a demandé à partir.
+      deconnecter: function (o) { return encoreLui() ? deconnecter(o) : undefined; }
     });
   }
 
@@ -29468,6 +29573,7 @@
     var envois = [vidanger().then(function () { return envoyerLesMedias(false); }).then(function () { return envoyerLesMedias(false); })];
     if (profilEnvoye) envois.push(profilEnvoye);
     if (messagesEnvoyes) envois.push(messagesEnvoyes);
+    if (appareilsARetirer) envois.push(retirerMesAutresAppareils());
     await Promise.race([Promise.all(envois), attendre(Math.max(0, fin - Date.now()))]);
   }
 
@@ -29579,39 +29685,49 @@
     });
     try {
       var sub = await Push.abonnementActuel(envPush());
-      etatNotifs.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));
+      if (ici !== etatNotifs) return;
+      ici.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));
+      if (ici !== etatNotifs) return;
       // Lus même quand cet appareil est éteint : « Montrer quand je m'entraîne » vaut pour le compte, et doit pouvoir s'éteindre d'ici.
-      etatNotifs.reglages = await Donnees.lireReglagesNotifs();
-      if (etatNotifs.abonne) {
+      ici.reglages = await Donnees.lireReglagesNotifs();
+      if (ici !== etatNotifs) return;
+      if (ici.abonne) {
         // Le fuseau de l'appareil se remet à jour (un voyage) : les heures calmes sont celles d'ici.
         sub.fuseau = Push.fuseauDeLAppareil(racine.Intl);
         Donnees.poserAppareilPush(sub).catch(function () {});
       }
-      etatNotifs.charge = true; etatNotifs.message = '';
-    } catch (e) { etatNotifs.message = Push.MOTS.hors_ligne; }
-    etatNotifs.occupe = false;
+      ici.charge = true; ici.message = '';
+    } catch (e) { ici.message = Push.MOTS.hors_ligne; }
+    ici.occupe = false;
+    if (ici !== etatNotifs) return;
     repeindreLesNotifs();
   }
   async function basculerLesNotifications() {
-    if (etatNotifs.occupe) return;
-    etatNotifs.occupe = true; etatNotifs.message = '';
+    var ici = etatNotifs;
+    if (ici.occupe) return;
+    ici.occupe = true; ici.message = '';
     try {
-      if (etatNotifs.abonne) {
+      if (ici.abonne) {
         var actuel = await Push.abonnementActuel(envPush());
+        if (ici !== etatNotifs) return;
         if (actuel) await Donnees.quitterAppareilPush(actuel.endpoint);
+        if (ici !== etatNotifs) return;
         await Push.desabonner(envPush());
-        etatNotifs.abonne = false;
+        ici.abonne = false;
       } else {
         // PREMIER appel, avant tout `await` : c'est lui qui demande l'autorisation, et il doit rester dans le geste.
         var a = await Push.abonner(envPush(), racine.THConfig.PUSH_VAPID_PUBLIQUE, Push.fuseauDeLAppareil(racine.Intl));
+        if (ici !== etatNotifs) return;   // un autre compte est entré : cet appareil ne s'inscrit pas chez lui
         await Donnees.poserAppareilPush(a);
-        etatNotifs.abonne = true; etatNotifs.reglages = await Donnees.lireReglagesNotifs();
+        ici.abonne = true;
+        if (ici !== etatNotifs) return;
+        ici.reglages = await Donnees.lireReglagesNotifs();
       }
     } catch (e) {
-      etatNotifs.message = e && e.message === 'autorisation_refusee' ? Push.MOTS.refuse : Push.MOTS.echec;
+      ici.message = e && e.message === 'autorisation_refusee' ? Push.MOTS.refuse : Push.MOTS.echec;
     }
-    etatNotifs.occupe = false;
-    repeindreLesNotifs();
+    ici.occupe = false;
+    if (ici === etatNotifs) repeindreLesNotifs();
   }
   function enveloppeAndroid() { return ReposNatif.enveloppe((racine.location && racine.location.search) || '', stockageSur('sessionStorage')); }
   // « Essayer » (27/12/2026) : « Allumées » ne se dit plus quand le téléphone vient de jeter l'essai.
@@ -29669,17 +29785,21 @@
       if (ici) await Donnees.quitterAppareilPush(ici.endpoint);
       await Push.desabonner(envPush());
       if (!generationValide(g)) return;
-      etatNotifs.abonne = false;
+      var ici = etatNotifs;
+      ici.abonne = false;
       await Donnees.poserReglagesNotifs({ types: FilmAttendu.typesDAvant(types) });
-      etatNotifs.reglages = await Donnees.lireReglagesNotifs();
+      if (!generationValide(g)) return;
+      ici.reglages = await Donnees.lireReglagesNotifs();
     } catch (e) { console.warn('Notifications non rendues :', texteErreur(e)); }
   }
   async function poserUnReglageDeNotifs(patch) {
+    var ici = etatNotifs;
     try {
       await Donnees.poserReglagesNotifs(patch);
-      etatNotifs.reglages = await Donnees.lireReglagesNotifs(); etatNotifs.message = '';
-    } catch (e) { etatNotifs.message = Push.MOTS.echec; }
-    repeindreLesNotifs();
+      if (ici !== etatNotifs) return;
+      ici.reglages = await Donnees.lireReglagesNotifs(); ici.message = '';
+    } catch (e) { ici.message = Push.MOTS.echec; }
+    if (ici === etatNotifs) repeindreLesNotifs();
   }
   function ouvrirUneHeureCalme(cle, titre) {
     var r = etatNotifs.reglages || {};
@@ -29722,11 +29842,55 @@
     }
     return { titre: M.titre, lignes: lignes };
   }
-  // Le mot de passe vient de changer : seul cet appareil garde ses notifications.
-  async function quitterMesAutresAppareils() {
-    if (!notifsOuvertes() || !userId()) return;
-    var ici = await Push.abonnementActuel(envPush());
-    await Donnees.quitterMesAutresAppareilsPush(userId(), ici && ici.endpoint);
+  // LE MOT DE PASSE VIENT DE CHANGER : seul cet appareil garde ses notifications. 29/12/2026 — la demande s'écrit AVANT de partir (le jour du
+  // changement, gardé avec le compte : `gardesDuCompte`), et ne s'efface qu'une fois la base d'accord : sans réseau, elle repart avec le reste
+  // (`renvoyerCeQuiAttend`, l'entrée, « Quitter »). `appareilsARetirer` : `{ le, essais, rate, notee }`, ou `null`.
+  var CLE_APPAREILS_A_RETIRER = 'appareils-a-retirer';
+  var appareilsARetirer = null, retraitEnCours = false;
+  var PHRASE_APPAREILS_A_RETIRER = 'Mot de passe changé. Tes autres appareils reçoivent encore tes notifications : l’app réessaie toute seule.';
+  // Pas notée (téléphone plein, ou fenêtre qui n'a pas la main) : fermer l'app l'oublierait. L'écran ne promet que ce qui est vrai.
+  var PHRASE_APPAREILS_SANS_NOTE = 'Mot de passe changé. Tes autres appareils reçoivent encore tes notifications : garde l’app ouverte, elle réessaie.';
+  function noteDuMotDePasse() {
+    var d = appareilsARetirer;
+    return { classe: 'vide', motDePasse: true, texte: !d || !d.rate ? 'Mot de passe changé.' : d.notee ? PHRASE_APPAREILS_A_RETIRER : PHRASE_APPAREILS_SANS_NOTE };
+  }
+  function noterLeRetrait(d) {
+    return Cache.ecrireMeta(CLE_APPAREILS_A_RETIRER, { le: d.le }).then(function () { d.notee = true; },
+      function (e) { console.warn('Retrait des autres appareils non noté :', texteErreur(e)); });
+  }
+  function demanderLeRetraitDesAutresAppareils() {
+    if (!notifsOuvertes() || !userId()) return Promise.resolve();
+    appareilsARetirer = { le: new Date().toISOString(), essais: 0 };
+    var ici = appareilsARetirer;
+    return noterLeRetrait(ici).then(function () { return appareilsARetirer === ici ? retirerMesAutresAppareils() : undefined; });
+  }
+  async function lireLesAppareilsARetirer() {
+    var encoreLui = compteDuMoment();
+    try {
+      var m = await Cache.lireMeta(CLE_APPAREILS_A_RETIRER);
+      if (encoreLui()) appareilsARetirer = m && m.le ? { le: m.le, essais: 1, notee: true } : null;
+    } catch (e) { /* cache indisponible : la demande y est toujours, relue à la prochaine ouverture */ }
+  }
+  async function retirerMesAutresAppareils() {
+    var d = appareilsARetirer;
+    if (!d || retraitEnCours || !notifsOuvertes() || !userId()) return;
+    var encoreLui = compteDuMoment();
+    retraitEnCours = true;
+    try {
+      var ici = await Push.abonnementActuel(envPush());
+      if (!encoreLui()) return;
+      // Un essai qui revient plus tard ne touche pas un appareil rallumé depuis, avec le nouveau mot de passe.
+      await Donnees.quitterMesAutresAppareilsPush(userId(), ici && ici.endpoint, d.essais ? d.le : null);
+      if (!encoreLui()) return;
+      if (appareilsARetirer === d) { appareilsARetirer = null; await Cache.ecrireMeta(CLE_APPAREILS_A_RETIRER, null).catch(function () {}); }
+    } catch (e) {
+      d.essais++; d.rate = true;
+      if (!d.notee && encoreLui()) await noterLeRetrait(d);
+      console.warn('Les autres appareils gardent leurs notifications :', texteErreur(e));
+    } finally { if (encoreLui()) retraitEnCours = false; }
+    if (!encoreLui() || !noteProfil || !noteProfil.motDePasse) return;
+    noteProfil = noteDuMotDePasse();
+    if (ecranCourant === 'profil' && !voileOuvert) rendreProfilEcran();
   }
   // Une notification touchée, l'app déjà ouverte : elle change d'écran sans se recharger (la montre, le repos et la saisie restent).
   function ouvrirDepuisUneNotification(adresse) {
@@ -29828,58 +29992,63 @@
   async function publierLApercuDuWidget(seulementSiPerime) {
     var moi = userId();
     if (!moi || !profil) return false;
-    var etat = await Donnees.etatDuWidget();
+    var ici = etatWidget, etat = await Donnees.etatDuWidget();
+    if (ici !== etatWidget) return false;
     etatWidget.connu = true; etatWidget.existe = etat.existe; etatWidget.maj = etat.maj;
     if (!etat.existe) return false;
     if (seulementSiPerime && !Widget.estPerime(etat.maj, new Date())) return false;
-    if (!(await routinesDuWidgetLues()) || userId() !== moi) return false;
+    if (!(await routinesDuWidgetLues()) || ici !== etatWidget) return false;
     await Donnees.ecrireApercuDuWidget(moi, calculerLApercuDuWidget());
-    etatWidget.maj = new Date().toISOString();
+    ici.maj = new Date().toISOString();
     return true;
   }
 
   async function creerLeLienDuWidget() {
     var moi = userId();
-    if (!moi || etatWidget.occupe) return;
-    etatWidget.occupe = true; etatWidget.etat = 'Création du lien…'; etatWidget.lien = null; etatWidget.versAndroid = null;
+    var ici = etatWidget;   // un autre compte entre pendant l'attente : son état est neuf, rien de celui-ci n'y passe
+    if (!moi || ici.occupe) return;
+    ici.occupe = true; ici.etat = 'Création du lien…'; ici.lien = null; ici.versAndroid = null;
     repeindreLeWidget();
     try {
       if (!(await routinesDuWidgetLues())) throw new Error('les routines ne sont pas lues');
+      if (ici !== etatWidget) return;
       var jeton = Widget.jetonAleatoire(window.crypto);
       var empreinte = await Widget.empreinte(jeton, window.crypto.subtle);
+      if (ici !== etatWidget) return;
       await Donnees.poserLienDuWidget(moi, empreinte, calculerLApercuDuWidget());
-      etatWidget.existe = true; etatWidget.connu = true; etatWidget.maj = new Date().toISOString();
-      etatWidget.lien = Widget.lien(window.location.origin, jeton);
-      etatWidget.versAndroid = widgetDansLApp() ? Widget.versAndroid(jeton) : null;
-      etatWidget.etat = etatWidget.versAndroid ? 'Il reste un geste : pose-le sur ton écran d’accueil.'
+      ici.existe = true; ici.connu = true; ici.maj = new Date().toISOString();
+      ici.lien = Widget.lien(window.location.origin, jeton);
+      ici.versAndroid = widgetDansLApp() ? Widget.versAndroid(jeton) : null;
+      ici.etat = ici.versAndroid ? 'Il reste un geste : pose-le sur ton écran d’accueil.'
         : 'Voici ton lien. Il ne s’affiche qu’une fois : copie-le maintenant.';
     } catch (e) {
-      etatWidget.etat = 'Le lien n’a pas pu être créé. Réessaie avec du réseau.';
+      ici.etat = 'Le lien n’a pas pu être créé. Réessaie avec du réseau.';
     }
-    etatWidget.occupe = false;
-    repeindreLeWidget();
+    ici.occupe = false;
+    if (ici === etatWidget) repeindreLeWidget();
   }
 
   async function retirerLeLienDuWidget() {
     var moi = userId();
-    if (!moi || etatWidget.occupe) return;
-    etatWidget.occupe = true; etatWidget.lien = null; etatWidget.versAndroid = null; etatWidget.etat = 'Retrait…';
+    var ici = etatWidget;   // un autre compte entre pendant l'attente : son état est neuf, rien de celui-ci n'y passe
+    if (!moi || ici.occupe) return;
+    ici.occupe = true; ici.lien = null; ici.versAndroid = null; ici.etat = 'Retrait…';
     repeindreLeWidget();
     try {
       await Donnees.retirerLeWidget(moi);
-      etatWidget.existe = false; etatWidget.maj = null;
-      etatWidget.etat = 'Le widget n’est plus relié. Son ancien lien ne marche plus.';
+      ici.existe = false; ici.maj = null;
+      ici.etat = 'Le widget n’est plus relié. Son ancien lien ne marche plus.';
     } catch (e) {
-      etatWidget.etat = 'Le retrait n’a pas pu se faire. Réessaie avec du réseau.';
+      ici.etat = 'Le retrait n’a pas pu se faire. Réessaie avec du réseau.';
     }
-    etatWidget.occupe = false;
-    repeindreLeWidget();
+    ici.occupe = false;
+    if (ici === etatWidget) repeindreLeWidget();
   }
 
   function copierLeLienDuWidget() {
     var lien = etatWidget.lien;
     if (!lien) return;
-    var dit = function (t) { etatWidget.etat = t; repeindreLeWidget(); };
+    var ici = etatWidget, dit = function (t) { if (ici !== etatWidget) return; ici.etat = t; repeindreLeWidget(); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(lien).then(function () { dit('Lien copié.'); }, function () { dit('Copie impossible : tiens le lien appuyé pour le copier.'); });
     } else dit('Copie impossible : tiens le lien appuyé pour le copier.');
@@ -29908,9 +30077,11 @@
     };
     ouvrirFeuilleProfil(function () { etatWidget.lien = null; etatWidget.versAndroid = null; });
     // L'état se relit à l'ouverture de la feuille (un autre appareil a pu créer ou retirer le lien).
+    var ici = etatWidget;
     Donnees.etatDuWidget().then(function (e) {
+      if (ici !== etatWidget) return;
       etatWidget.connu = true; etatWidget.existe = e.existe; etatWidget.maj = e.maj; repeindreLeWidget();
-    }).catch(function () { etatWidget.etat = 'L’état du widget n’a pas pu être lu. Réessaie avec du réseau.'; repeindreLeWidget(); });
+    }).catch(function () { if (ici !== etatWidget) return; etatWidget.etat = 'L’état du widget n’a pas pu être lu. Réessaie avec du réseau.'; repeindreLeWidget(); });
   }
 
   // ⚠️ LA CONFIRMATION DIT CE QUI PART, en chiffres réels. « Es-tu sûr ? » ne
@@ -29945,7 +30116,9 @@
       // La fonction de base sait ce qui part — on ne réécrit pas une suppression
       // en plusieurs DELETE côté client : c'est ainsi qu'on en oublie un.
       await Donnees.supprimerCompte(id);
+      if (userId() && userId() !== id) return;   // un autre compte est entré entre-temps : lui n'a rien demandé
     } catch (e) {
+      if (userId() !== id) return;
       rendreProfilEcran();
       corpsDuProfil().insertBefore(
         Rendu.el('p', 'feuille-err', 'Suppression impossible : ' + texteErreur(e)),
@@ -31351,6 +31524,7 @@
     // réseau, n'attendait plus que le prochain geste. Hors ligne, rien : `online` s'en chargera.
     doc.addEventListener('visibilitychange', function () {
       if (doc.visibilityState !== 'visible') return;
+      if (suivreLaSessionDuTelephone()) return;
       suivreLeJour();
       if (horsLigne()) return;
       renvoyerCeQuiAttend();
@@ -31436,7 +31610,10 @@
 
     effacerRetourDeLien();
 
-    // Le SEUL chemin qui déconnecte. Une session nulle annoncée par le SDK ne
+    racine.addEventListener('storage', function (e) { if (!e.key || Auth.estCleDeSession(e.key)) suivreLaSessionDuTelephone(); });
+    racine.addEventListener('pageshow', function (e) { if (e.persisted) suivreLaSessionDuTelephone(); });
+
+    // Le SEUL chemin qui déconnecte (avec `suivreLaSessionDuTelephone`, qui lit le même jeton). Une session nulle annoncée par le SDK ne
     // suffit pas : hors réseau, il annonce « pas de session » sans que personne
     // ne se soit déconnecté. On ne sort quelqu'un de ses données que si le
     // jeton a VRAIMENT disparu du stockage — ce que fait `Auth.deconnecter`, et

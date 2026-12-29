@@ -12758,7 +12758,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // ── Le rejeu : AUCUNE écriture ──
     const ecritures = [];
     const surRequete = (req) => {
-      if (req.method() !== 'GET' && req.method() !== 'HEAD' && req.method() !== 'OPTIONS' && /\/rest\/v1\//.test(req.url())) {
+      if (req.method() !== 'GET' && req.method() !== 'HEAD' && req.method() !== 'OPTIONS' && /\/rest\/v1\//.test(req.url()) && !/\/rpc\/notifs_reglages_lire\b/.test(req.url())) {   // une lecture, envoyée en POST comme toute fonction de la base
         ecritures.push(req.method() + ' ' + req.url().replace(/^.*\/rest\/v1\//, ''));
       }
     };

@@ -474,7 +474,7 @@ describe('49-U19 — la séance du 01/10 : la garde retrouve les phrases d’ava
     expect(k.etat).toBe('rejoint');
     expect(esp(x.entete.jaune.join(' / '))).toBe('24 kg × 11');
     expect(esp(x.entete.gris)).toBe('Ta première série à 20 kg passe à 24 kg.');
-    expect(esp(x.constat.verdict)).toBe('Pas encore : 24 kg × 10, 9, 9 pour une cible de 11.');
+    expect(esp(x.constat.verdict)).toBe('Aujourd\'hui : 24 kg × 10, 9, 9.');
     expect(esp(x.constat.suite)).toBe('La prochaine fois : 24 kg × 10.');
   });
 

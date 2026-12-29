@@ -6633,6 +6633,17 @@
   // `pourLaFeuille` (68A) : la forme du « Donc » de la feuille « Pourquoi »,
   // qui garde les phrases de `lignesJaunes` — l'objectif du jour
   // (« Aujourd'hui… Si ça passe… ») est la phrase de l'en-tête seul.
+  // 29/12/2026 — LE TITRE : la série à faire et, quand un essai plus lourd attend encore, la phrase qui le propose. `n` et `essai` : `{ charge, vise, approchee }`,
+  // `k` : combien de séries d'essai. Une seule écriture, au départ de l'exercice comme en cours de route (`Plan`, `x.demande`).
+  function titreDeLaSerie(n, essai, k, roles) {
+    var r = roles || ['a_faire', 'essai_a_faire'];
+    if (!essai) return [ligneFois(n.charge, n.vise, true, false, cite(CIBLE, { role: r[0] }), n.approchee === true)];
+    return [
+      'Aujourd\'hui' + DEUX_POINTS + ligneFois(n.charge, n.vise, false, false, cite(CIBLE, { role: r[0] }), n.approchee === true) + '.',
+      'Si ça passe, ' + ligneFois(essai.charge, essai.vise, false, false, cite(CIBLE, { role: r[1] }), essai.approchee === true) +
+        (k === 1 ? ', à la série que tu veux' : ' sur ' + nombreFr(k, regle('series')) + ' séries, celles que tu veux') + '.'
+    ];
+  }
   function enteteDeDisposition(c, roles, pourLaFeuille) {
     if (!c || c.etat === 'silence') return { jaune: [], segments: [] };
     var liste = (roles || []).map(function (r) { return r === 'haut' ? 'haut' : 'ligne'; });
@@ -6672,12 +6683,7 @@
       // suite à la charge du test dès qu'il passe. Les segments ne changent
       // pas (I6), ni `lignesJaunes` (la feuille « Pourquoi », la suite).
       if (!pourLaFeuille && a > 0 && b > 0 && c.etat !== 'reprise_longue' && c.etat !== 'nouvelle_zone') {
-        return { jaune: [
-          'Aujourd\'hui' + DEUX_POINTS + ligneFois(c.ligne.charge, c.ligne.vise, false, false,
-            cite(CIBLE, { role: 'ligne' }), c.ligne.approchee === true) + '.',
-          'Si ça passe, ' + ligneFois(c.haut.charge, c.haut.vise, false, false, cite(CIBLE, { role: 'haut' }), c.haut.approchee === true) +
-            (b === 1 ? ', à la série que tu veux' : ' sur ' + nombreFr(b, regle('series')) + ' séries, celles que tu veux') + '.'
-        ], segments: segments };
+        return { jaune: titreDeLaSerie(c.ligne, c.haut, b, ['ligne', 'haut']), segments: segments };
       }
       var forme = Object.assign({}, c, {
         n: a + b,
@@ -8656,7 +8662,7 @@
 
   // ══ « LES MOTS DISENT VRAI », PR 2 (MOTEUR §9.44, I163) — LA CIBLE FAITE, UN SEUL PRÉDICAT ══════════════════════════════
   //
-  // Le verdict de fin d'exercice (« Cible faite » / « Pas encore ») ne contredit jamais le chiffre que la personne a sous les
+  // Le verdict de fin d'exercice (« Cible faite ») ne contredit jamais le chiffre que la personne a sous les
   // yeux. UNE fonction le décide, lue par `verdictDuJour` (la phrase) et rendue dans `constat.cible` (l'invariant I163 la relit
   // des DEUX côtés, sur le plan, par une arithmétique indépendante) :
   //
@@ -8669,11 +8675,10 @@
   //   · la ligne HAUTE (le test) n'est jamais comptée : un test proposé et pas fait est nommé (`test_non_fait`) ;
   //   · la tolérance du moteur (la 3e série et les suivantes à −1, `niveauValide`) est NOMMÉE quand elle joue (`toleres`) ; une
   //     chute (plus d'une rep sous la cible) ne se juge pas ;
-  //   · « Pas encore » demande qu'une série couverte AIT été sous la cible (jamais 8, 8, 8 « pas encore pour une cible de 8 »,
-  //     même quand la prudence d'une série à fond a baissé le niveau) ; jamais après un zéro rep ni sur une histoire d'une seule séance.
+  //   · 29/12/2026 : une cible pas atteinte ne se juge plus (plus de « Pas encore … pour une cible de N ») : « Aujourd'hui », et la suite.
   //
   // `seriesDuJour` : les séries de travail faites (le plan) ; à défaut, celles de la séance du fondement. Rend
-  // `{ etat, charge, vise, reps, toleres, haut }` — `etat` : `faite`, `pas_encore`, `test_non_fait` ou `neutre`. Pure : ne
+  // `{ etat, charge, vise, reps, toleres, haut }` — `etat` : `faite`, `test_non_fait` ou `neutre`. Pure : ne
   // rédige rien, n'écrit rien.
   function cibleFaite(cAvant, cApres, seriesDuJour) {
     var neutre = { etat: 'neutre', charge: null, vise: null, reps: [], toleres: 0, haut: null };
@@ -8706,7 +8711,6 @@
     var rendu = { etat: 'neutre', charge: charge, vise: vise, reps: reps, toleres: 0, haut: haut, sansMarge: null };
     if (aLaCharge.length < nL) return rendu;
     var couvertes = reps.slice(0, nL);
-    var enPlus = reps.length > nL && !haut;
     var niveau = nombre(cApres.niveau);
     if (niveau === null) return rendu;
     var sous = couvertes.filter(function (r) { return r < vise; });
@@ -8728,11 +8732,7 @@
       }
       return rendu;
     }
-    // Le niveau est sous la cible : « Pas encore » seulement si une série couverte l'était vraiment, sans série en plus, hors
-    // zéro rep et hors histoire d'une seule séance (I152, I153).
-    if (!sous.length || enPlus) return rendu;
-    if (estApresZero(cAvant) || (typeof cAvant._lues === 'number' && cAvant._lues <= 1)) return rendu;
-    rendu.etat = 'pas_encore';
+    // 29/12/2026 — le niveau est sous la cible : la séance se dit, elle ne se compare plus à la demande du départ (elle a pu changer en route, et chaque série l'a déjà dit).
     return rendu;
   }
 
@@ -8845,7 +8845,7 @@
     }
     // « Les mots disent vrai », PR 4b (I163, MOTEUR §9.47) — la branche 68B (« tenu, sans marge ») n'existe plus : une série à fond dont les reps
     // faites tiennent la cible est « Cible faite », avec sa cause (`cibleFaite.sansMarge`), le même prédicat que les autres cibles.
-    // « Les mots disent vrai », PR 2 (I163) — « Cible faite » et « Pas encore » se décident par UN prédicat (`cibleFaite`) ; ce que
+    // « Les mots disent vrai », PR 2 (I163) — « Cible faite » se décide par UN prédicat (`cibleFaite`) ; ce que
     // le prédicat ne tranche pas se dit sans jugement : « Aujourd'hui », comme une séance plus légère.
     var cf = cibleFaite(cAvant, cApres, seriesDuJour);
     if (sortie) sortie.repli = true;
@@ -8861,10 +8861,6 @@
       if (nombre(cf.haut.charge) === null) return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour() + '. Le test n\'a pas été fait.';
       return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour() + '. Le test à ' +
         enKg(cf.haut.charge, regle('cible.test_non_fait')) + ' n\'a pas été fait.';
-    }
-    if (cf.etat === 'pas_encore') {
-      return 'Pas encore' + DEUX_POINTS + faitDuJour() + ' pour une cible de ' +
-        nombreFr(cf.vise, cite(CIBLE, { role: 'ligne', champ: 'reps' })) + '.';
     }
     return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour(cf.testTente === true) + '.';
   }
@@ -16418,8 +16414,8 @@
     var base = { verdict: d.verdict.texte, suite: d.suite.texte };
     Modele().reporter(d.suite.citations);
     var m = j.montee || null;
-    // (I163 : la place de l'ancien « Pas encore » — la dernière branche du verdict — reste celle que la montée remplace.)
-    var contredit = !!m && (/^Pas de palier/.test(base.verdict || '') || /^Pas encore/.test(base.verdict || '') || d.repli === true);
+    // La dernière branche du verdict est celle que la montée remplace.
+    var contredit = !!m && (/^Pas de palier/.test(base.verdict || '') || d.repli === true);
     if (!contredit) Modele().reporter(d.verdict.citations);
     var cible = d.cible ? { etat: d.cible.etat, charge: d.cible.charge, vise: d.cible.vise, sansMarge: d.cible.sansMarge || null } : null;
     if (m) {
@@ -20012,7 +20008,7 @@
     sautsDeMontee: sautsDeMontee,
     contexteReaction: contexteReaction,
     revisionsDuPlan: revisionsDuPlan,
-    enteteDeDisposition: enteteDeDisposition,
+    enteteDeDisposition: enteteDeDisposition, titreDeLaSerie: titreDeLaSerie,
     lignesDePari: lignesDePari,
     planDeCouverture: planDeCouverture,
     phraseReaction: phraseReaction,

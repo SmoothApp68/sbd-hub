@@ -419,7 +419,7 @@
 
   // ── Le contexte d'une ligne ─────────────────────────────────────────────
   // `e` : { nom, x, groupes, salle }
-  //   · x : l'exercice du plan (`planDuSlug`) : `x.pourquoi` (paragraphes, « Donc », lignes), `x.entete`, `x.consigne` ;
+  //   · x : l'exercice du plan (`planDuSlug`) : `x.pourquoi` (paragraphes, « Donc », lignes), `x.demande` (le titre), `x.consigne` ;
   //   · groupes : les séances de l'exercice lues dans `faits.js` (la plus récente d'abord), `[{ seance, series }]` ;
   //   · salle : n'est plus lue (179, B-B9 : les charges citables sont celles du plan).
   // Rend l'objet que la fonction revérifie (liste blanche) ; `null` si le plan ne dit rien de cet exercice.
@@ -428,7 +428,7 @@
     if (!x || !p || !x.consigne) return null;
     var Modele = racine.THModele;
     var ctx = { exercice: net(e.nom, 120) || 'cet exercice' };
-    var jaune = x.entete && Array.isArray(x.entete.jaune) ? x.entete.jaune.filter(Boolean).join(' ') : '';
+    var jaune = x.demande && Array.isArray(x.demande.jaune) ? x.demande.jaune.filter(Boolean).join(' ') : '';
     var consigne = net(jaune, 240);
     if (consigne) ctx.consigne = consigne;
     [['coach', p.donc, 300], ['zone', p.zone, 300], ['palier', p.palier, 300], ['etat', p.etat, 600],

@@ -53,12 +53,12 @@ describe('I163 — le plan vrai passe, le plan faux est vu', () => {
     expect(esp(k.verdict)).toMatch(/^Cible faite/);
     expect(i163(plan, entrees)).toEqual([]);
     k.verdict = 'Pas encore : 125 kg × 5, 5, 5 pour une cible de 5.';
-    expect(i163(plan, entrees).join(' ')).toMatch(/toutes les séries sont à la cible/);
+    expect(i163(plan, entrees).join(' ')).toMatch(/ne se juge plus/);
   });
-  test('5, 5, 3 : « Pas encore … pour une cible de 5 », I163 ne dit rien ; falsifié en « Cible faite » : I163 le voit', () => {
+  test('5, 5, 3 : la séance, sans jugement, I163 ne dit rien ; falsifié en « Cible faite » : I163 le voit', () => {
     const { entrees, plan } = planDe([5, 5, 3]);
     const k = plan.exercices[0].constat;
-    expect(esp(k.verdict)).toBe('Pas encore : 125 kg × 5, 5, 3 pour une cible de 5.');
+    expect(esp(k.verdict)).toBe('Aujourd\'hui : 125 kg × 5, 5, 3.');
     expect(i163(plan, entrees)).toEqual([]);
     k.verdict = 'Cible faite : 125 kg × 5, 5, 3.';
     expect(i163(plan, entrees).join(' ')).toMatch(/à plus d.une rep sous la cible/);
@@ -70,11 +70,6 @@ describe('I163 — le plan vrai passe, le plan faux est vu', () => {
     expect(i163(plan, entrees)).toEqual([]);
     k.verdict = 'Cible faite : 125 kg × 5, 5, 4.';
     expect(i163(plan, entrees).join(' ')).toMatch(/sans nommer la tolérance/);
-  });
-  test('« Pas encore » qui dit une autre cible que la ligne : I163 le voit', () => {
-    const { entrees, plan } = planDe([5, 5, 3]);
-    plan.exercices[0].constat.verdict = 'Pas encore : 125 kg × 5, 5, 3 pour une cible de 6.';
-    expect(i163(plan, entrees).join(' ')).toMatch(/ne dit pas la cible/);
   });
 });
 

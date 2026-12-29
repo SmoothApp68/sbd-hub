@@ -1293,7 +1293,7 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
     c.seanceDuJour = uneSeance('2026-09-20T18:00:00+00:00', 125,
       [auPalier(125, 4), auPalier(125, 3), auPalier(125, 3)]);
     expect(constatDe(c).constat).toEqual({
-      verdict: 'Pas encore' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '4, 3, 3 pour une cible de 4.',
+      verdict: 'Aujourd\'hui' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '4, 3, 3.',
       // PR 5a (A1) — « Même cible » n'existe plus : la fois suivante dira « À toutes tes séries : 125 kg × 4 » : la première en a déjà fait 4.
       suite: 'La prochaine fois' + NB + ': à toutes tes séries, 125' + NB + 'kg' + NB + '×' + NB + '4.'
     });
@@ -1338,7 +1338,7 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
            cranSuivant: 112.5 },
     // 25/11/2026 (« Les chutes », MOTEUR §9.2 ter) — par la chaîne de l'app (`consigneDExercice`, qui connaît la cible d'avant), 125 × 4, 4, 4 pour une cible de 5 ne dit plus
     // « une rep de plus » : la cible du coach était déjà 5, il la GARDE. Le fichier de cas (consigne seule, sans cible d'avant) garde sa phrase.
-    K7: { constat: { verdict: 'Pas encore' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '4, 4, 4 pour une cible de 5.',
+    K7: { constat: { verdict: 'Aujourd\'hui' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '4, 4, 4.',
                      suite: 'La prochaine fois' + NB + ': tu restes à 125' + NB + 'kg' + NB + '×' + NB + '5.' },
           cranSuivant: 127.5 },
     // 27/12/2026 — la charge nouvelle demandait déjà 5 reps : la chaîne, qui connaît la cible d'avant, la garde.

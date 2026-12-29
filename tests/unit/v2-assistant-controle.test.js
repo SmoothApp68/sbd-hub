@@ -100,7 +100,7 @@ describe('160 — CORS', () => {
 const PLAN = {
   slug: 'extension-mollets-debout',
   consigne: { etat: 'test_propose', palier: 130.4 },
-  entete: { jaune: ['130,4 kg × 20'] },
+  demande: { jaune: ['130,4 kg × 20'] },
   pourquoi: {
     seance: { date: 'mardi', lignes: [{ texte: '130,4 kg × 17', role: 'ta charge de travail' }, { texte: '130,4 kg × 20', role: 'haut de ta zone' }] },
     zone: 'Ta zone : séries longues, 15 à 20 reps, celle de ton test mardi.',

@@ -1,0 +1,5 @@
+[
+  { "nom": "garde-toujours-vraie", "fichier": "v2/js/app.js", "ancien": "return function () { return generationValide(g); };", "nouveau": "return function () { return true; };", "unitaires": ["tests/unit/v2-compte-toujours-le-meme.test.js"] },
+  { "nom": "quitter-ne-compte-plus-les-routines", "fichier": "v2/js/quitter.js", "ancien": "var nRoutines = tel.routines || 0;", "nouveau": "var nRoutines = 0;", "unitaires": ["tests/unit/v2-compte-toujours-le-meme.test.js"] },
+  { "nom": "illisible-lu-comme-parti", "fichier": "v2/js/auth.js", "ancien": "catch (e) { return undefined; }\n    var s = sessionPersistee();\n    return s ? s.user.id : undefined;", "nouveau": "catch (e) { return undefined; }\n    var s = sessionPersistee();\n    return s ? s.user.id : null;", "unitaires": ["tests/unit/v2-compte-toujours-le-meme.test.js"] }
+]

@@ -21,6 +21,7 @@
   var LONG_MS = 8000, AVANCE_MS = 10000;   // la phrase longue : seulement si un script est arrivé depuis peu
   var BARRE_MS = 3000;                     // un bouton touché : la barre au bout de ce temps
   var IMMOBILE_MS = 30000;                 // plus rien n'arrive : l'écran « Réessayer »
+  var VEILLE_MS = 2000;                    // un trou plus long entre deux battements : le téléphone dormait, ce n'est pas de l'attente
   // Le poids des quatre gros scripts, en « script moyen » : sans lui, la barre serait pleine alors qu'il reste la moitié à recevoir.
   var POIDS = { 'app.js': 37, 'moteur.js': 25, 'plan.js': 20, 'rendu.js': 20 };
   var CLE_INVITATION = 'th-v2-invitation-en-attente';   // celle d'app.js
@@ -43,7 +44,7 @@
     return A.souvre(vue, { active: C.PAGE_D_ARRIVEE, installee: A.installee(), creer: C.INSCRIPTION_OUVERTE }) ? 'arrivee' : 'attente';
   }
 
-  var fini = false, ecran = null, battement = null, debut = 0, avance = 0, dernierePart = -1, touche = null, tropLong = false;
+  var fini = false, ecran = null, battement = null, debut = 0, avance = 0, dernier = 0, dernierePart = -1, touche = null, tropLong = false;
   var $ = function (id) { return doc.getElementById(id); };
 
   function partRecue() {
@@ -88,7 +89,9 @@
 
   function battre() {
     if (fini || doc.documentElement.classList.contains('en-secours')) return arreter();
-    var t = Date.now(), p = partRecue();
+    var t = Date.now(), p = partRecue(), trou = t - dernier;
+    dernier = t;
+    if (trou > VEILLE_MS) { debut += trou; avance += trou; if (touche) touche.quand += trou; }
     if (p > dernierePart) { dernierePart = p; avance = t; }
     var attend = ecran === 'attente' || !!touche;
     if (attend && p < 1 && t - Math.max(avance, touche ? touche.quand : 0) > IMMOBILE_MS && racine.THSecours) {
@@ -111,7 +114,7 @@
 
   function ouvrir() {
     debut = racine.performance.timeOrigin || Date.now();
-    avance = Date.now();
+    avance = dernier = Date.now();
     ecran = premierEcran();
     if (ecran === 'arrivee') {
       racine.THArrivee.rendre($('arrivee'), racine.THArrivee.vue(!!racine.THConfig.INSCRIPTION_OUVERTE, null), { surConnexion: toucher, surListe: toucher, surCreer: toucher });

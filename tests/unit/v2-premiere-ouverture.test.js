@@ -60,6 +60,26 @@ describe('ce qui se voit avant l’app', () => {
     O.finir();
     expect(THSecours.retirer).toHaveBeenCalledTimes(1);
   });
+  test('le téléphone verrouillé pendant le chargement : la veille ne compte pas comme de l’attente, 30 vraies secondes après, si', () => {
+    ouvrir('/', SESSION);
+    jest.advanceTimersByTime(3000);
+    jest.setSystemTime(Date.now() + 60000);
+    jest.advanceTimersByTime(1000);
+    expect(THSecours.montrer).not.toHaveBeenCalled();
+    expect(document.getElementById('ouverture-phrase').textContent).toBe('La première fois seulement.');   // 4 secondes d'attente, pas 64
+    jest.advanceTimersByTime(30000);
+    expect(THSecours.montrer).toHaveBeenCalledTimes(1);
+  });
+  test('la même veille, un bouton touché : ni « Réessayer », ni la barre avant ses 3 secondes', () => {
+    ouvrir('/');
+    document.querySelector('.arr-connexion').click();
+    jest.advanceTimersByTime(1000);
+    jest.setSystemTime(Date.now() + 60000);
+    jest.advanceTimersByTime(1000);
+    expect([THSecours.montrer.mock.calls.length, document.querySelector('.ouv-barre')]).toEqual([0, null]);
+    jest.advanceTimersByTime(1500);
+    expect(document.querySelector('.ouv-barre')).not.toBeNull();
+  });
   test('tout est reçu : on ne dit jamais « Réessayer » à la place de l’app', () => {
     ouvrir('/', SESSION);
     recus = [{ name: 'https://x.test/js/app.js' }];

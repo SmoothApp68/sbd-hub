@@ -27,7 +27,8 @@ L'app elle-même n'est pas prête plus tôt.
 - **Tous les autres** : « L'app se charge. La première fois seulement. » et une barre qui suit les scripts reçus, pas avant 0,6 s. Si le téléphone a déjà l'app
   (service worker en place), pas avant 2 s et sans « La première fois seulement. ».
 - Après 8 s, « Ça prend du temps, mais ça avance. », seulement si un script est arrivé dans les dix dernières secondes. Plus rien pendant 30 s : l'écran
-  « Réessayer » ; si l'app arrive quand même, elle reprend l'écran.
+  « Réessayer » ; si l'app arrive quand même, elle reprend l'écran. Le temps passé
+  téléphone verrouillé ou app en arrière-plan ne compte dans aucun de ces délais.
 - **Une invitation** : « Je regarde ton invitation… » se dit sur ce même écran, seul le texte change.
 - Au moindre doute, l'attente et non la page d'arrivée : l'app décide ensuite, comme avant.
 

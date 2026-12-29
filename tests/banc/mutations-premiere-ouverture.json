@@ -28,5 +28,15 @@
       "tests/unit/v2-premiere-ouverture.test.js"
     ],
     "banc": "aucun"
+  },
+  {
+    "nom": "la veille du téléphone comptée comme de l’attente",
+    "fichier": "v2/js/ouverture.js",
+    "ancien": "if (trou > VEILLE_MS)",
+    "nouveau": "if (false)",
+    "unitaires": [
+      "tests/unit/v2-premiere-ouverture.test.js"
+    ],
+    "banc": "aucun"
   }
 ]

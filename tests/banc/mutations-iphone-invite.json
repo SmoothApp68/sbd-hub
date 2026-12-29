@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "invité sur iPhone : l’app d’abord",
+    "fichier": "v2/js/app.js",
+    "ancien": "if (etat === 'valide') { Rendu.rendreBandeauReprise(noeud, Auth.PHRASES_IPHONE.invite); return; }",
+    "nouveau": "",
+    "unitaires": [
+      "tests/unit/v2-iphone-ecran.test.js"
+    ],
+    "banc": "aucun"
+  },
+  {
+    "nom": "invitation pas encore lue : l’ancien ordre passe en éclair",
+    "fichier": "v2/js/app.js",
+    "ancien": "invitationEnAttente() ? 'lecture' : 'aucune';",
+    "nouveau": "'aucune';",
+    "unitaires": [
+      "tests/unit/v2-iphone-ecran.test.js"
+    ],
+    "banc": "aucun"
+  },
+  {
+    "nom": "invitation déjà servie : commence ici",
+    "fichier": "v2/js/app.js",
+    "ancien": "if (etat === 'valide') { Rendu",
+    "nouveau": "if (etat !== 'aucune') { Rendu",
+    "unitaires": [
+      "tests/unit/v2-iphone-ecran.test.js"
+    ],
+    "banc": "aucun"
+  }
+]

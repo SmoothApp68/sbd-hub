@@ -6,6 +6,7 @@
 //   B  une invitation bonne : qui invite, « Créer un compte », et le compte part avec la clé ;
 //   C  une invitation déjà servie : aucun compte à créer ;  D  la base ne répond pas : « Réessayer » ;
 //   E  l'app installée, et l'adresse d'un écran de l'app : la connexion, comme avant ;
+//   G  sur iPhone (29/12/2026) : invitée, le compte d'abord et l'app ensuite ; sans invitation bonne, l'app d'abord ; Android, rien ;
 //   F  la première ouverture (29/12/2026, `ouverture.js`), app.js retardé, l'écran relevé À CHAQUE IMAGE : la page ou l'attente avant l'app, la même page
 //      après, le bouton touché trop tôt, et JAMAIS la barre d'onglets sans un écran prêt.
 //
@@ -34,7 +35,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     console.log('\n══ ' + nom + ' ══');
     const errs = [], inscrits = [];
     const b = { base: o.reponse, inscrits, liste: [], refus: null };
-    const ctx = await nav.newContext({ entreeReelle: true, viewport: { width: 380, height: 780 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+    const ctx = await nav.newContext({ entreeReelle: true, viewport: { width: 380, height: 780 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris', userAgent: o.agent });
     try {
       if (o.installee) await ctx.addInitScript(() => { const v = window.matchMedia.bind(window); window.matchMedia = (q) => /display-mode: standalone/.test(q) ? Object.assign({}, { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {} }) : v(q); });
       await ctx.route(/supabase\.co/, (route) => {
@@ -151,6 +152,47 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await page.click('#btn-invite-creer');
     await page.waitForSelector('#champ-pseudo', { state: 'visible' });
     verifier(await page.evaluate(() => !document.querySelector('#btn-invite-creer') && !/crée ton compte/.test(document.querySelector('#entree-invitation').textContent)), 'au formulaire d’inscription, le bandeau ne le propose plus');
+  });
+  // 29/12/2026 — SUR IPHONE, L'INVITATION DÉCIDE DE L'ORDRE : elle reste dans le navigateur, le compte se crée donc avant d'installer.
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+  const encart = (page) => page.evaluate(() => { const n = document.querySelector('#encart-installer'); return n.hidden ? null : { texte: n.innerText.replace(/\s+/g, ' ').trim(), boutons: n.querySelectorAll('button').length }; });
+  const dAbord = (e) => !!e && /^Sur iPhone, installe TrainBase d’abord/.test(e.texte) && e.boutons === 1;
+  const ici = (e) => !!e && /^Sur iPhone, commence ici\./.test(e.texte) && /une fois de plus/.test(e.texte) && e.boutons === 0;
+  await scenario('G — iPhone, une invitation', { adresse: '/i/' + JETON, agent: IPHONE, reponse: [{ pseudo: 'nage', valide: true }] }, async (b, page) => {
+    await b.attendre(/Créer un compte/i, 'l’invitation est lue');
+    await page.click('#arrivee .principal');
+    await b.attendre(/^CONNEXION Se connecter/, 'le formulaire d’inscription');
+    let e = await encart(page);
+    verifier(ici(e), 'inscription : le compte ici, l’app ensuite, une connexion de plus, sans bouton', JSON.stringify(e));
+    await page.locator('#encart-installer').scrollIntoViewIfNeeded(); await b.photo('iphone-invite');
+    await page.click('#btn-bascule-entree');
+    await b.attendre(/^CONNEXION Créer un compte/, 'la connexion');
+    e = await encart(page);
+    verifier(ici(e), 'connexion : le même ordre', JSON.stringify(e));
+    // Rouvert ailleurs dans l'app, l'invitation pas encore relue : jamais l'ancien ordre, même un instant.
+    await page.addInitScript(() => { window.__encarts = []; const lire = () => { const n = document.querySelector('#encart-installer'), t = n && !n.hidden ? n.innerText : ''; if (t && window.__encarts.indexOf(t) < 0) window.__encarts.push(t); requestAnimationFrame(lire); }; requestAnimationFrame(lire); });
+    await page.goto(new URL('/connexion', page.url()).href, { waitUntil: 'load' });
+    await page.waitForSelector('#btn-invite-creer', { state: 'visible' }); await page.waitForTimeout(200);
+    const vus = await page.evaluate(() => window.__encarts);
+    verifier(vus.length === 1 && /commence ici/.test(vus[0]), 'pendant la lecture, rien ; puis le bon ordre', JSON.stringify(vus));
+  });
+  await scenario('G — iPhone, une invitation déjà servie', { adresse: '/i/' + JETON, agent: IPHONE, reponse: [] }, async (b, page) => {
+    await b.attendre(/Rejoindre la liste/i, 'aucun compte à créer');
+    await page.click('.arr-connexion'); await b.attendre(/^CONNEXION/, 'la connexion');
+    await b.page.waitForSelector('#encart-installer:not([hidden])');
+    const e = await encart(page);
+    verifier(dAbord(e), 'installer d’abord, comme avant', JSON.stringify(e));
+  });
+  await scenario('G — iPhone, sans invitation', { adresse: '/', agent: IPHONE }, async (b, page) => {
+    await b.attendre(/Rejoindre la liste/i, 'la page');
+    await page.click('.arr-connexion'); await b.attendre(/^CONNEXION/, 'la connexion');
+    const e = await encart(page);
+    verifier(dAbord(e), 'installer d’abord, comme avant', JSON.stringify(e));
+  });
+  await scenario('G — Android, une invitation', { adresse: '/i/' + JETON, agent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36', reponse: [{ pseudo: 'nage', valide: true }] }, async (b, page) => {
+    await b.attendre(/Créer un compte/i, 'l’invitation est lue');
+    await page.click('#arrivee .principal'); await b.attendre(/^CONNEXION Se connecter/, 'le formulaire d’inscription');
+    verifier(await encart(page) === null, 'aucun encart');
   });
   await scenario('C — une invitation déjà servie', { adresse: '/i/' + JETON, reponse: [] }, async (b, page) => {
     const d = await b.attendre(/ne marche plus/, 'elle le dit');

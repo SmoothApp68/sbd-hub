@@ -29843,25 +29843,31 @@
   }
   // LE MOT DE PASSE VIENT DE CHANGER : seul cet appareil garde ses notifications. 29/12/2026 — la demande s'écrit AVANT de partir (le jour du
   // changement, gardé avec le compte : `gardesDuCompte`), et ne s'efface qu'une fois la base d'accord : sans réseau, elle repart avec le reste
-  // (`renvoyerCeQuiAttend`, l'entrée, « Quitter »). `appareilsARetirer` : `{ le, essais, rate }`, ou `null`.
+  // (`renvoyerCeQuiAttend`, l'entrée, « Quitter »). `appareilsARetirer` : `{ le, essais, rate, notee }`, ou `null`.
   var CLE_APPAREILS_A_RETIRER = 'appareils-a-retirer';
   var appareilsARetirer = null, retraitEnCours = false;
   var PHRASE_APPAREILS_A_RETIRER = 'Mot de passe changé. Tes autres appareils reçoivent encore tes notifications : l’app réessaie toute seule.';
+  // Pas notée (téléphone plein, ou fenêtre qui n'a pas la main) : fermer l'app l'oublierait. L'écran ne promet que ce qui est vrai.
+  var PHRASE_APPAREILS_SANS_NOTE = 'Mot de passe changé. Tes autres appareils reçoivent encore tes notifications : garde l’app ouverte, elle réessaie.';
   function noteDuMotDePasse() {
-    return { classe: 'vide', motDePasse: true, texte: appareilsARetirer && appareilsARetirer.rate ? PHRASE_APPAREILS_A_RETIRER : 'Mot de passe changé.' };
+    var d = appareilsARetirer;
+    return { classe: 'vide', motDePasse: true, texte: !d || !d.rate ? 'Mot de passe changé.' : d.notee ? PHRASE_APPAREILS_A_RETIRER : PHRASE_APPAREILS_SANS_NOTE };
+  }
+  function noterLeRetrait(d) {
+    return Cache.ecrireMeta(CLE_APPAREILS_A_RETIRER, { le: d.le }).then(function () { d.notee = true; },
+      function (e) { console.warn('Retrait des autres appareils non noté :', texteErreur(e)); });
   }
   function demanderLeRetraitDesAutresAppareils() {
     if (!notifsOuvertes() || !userId()) return Promise.resolve();
     appareilsARetirer = { le: new Date().toISOString(), essais: 0 };
     var ici = appareilsARetirer;
-    return Cache.ecrireMeta(CLE_APPAREILS_A_RETIRER, { le: ici.le }).catch(function (e) { console.warn('Retrait des autres appareils non noté :', texteErreur(e)); })
-      .then(function () { return appareilsARetirer === ici ? retirerMesAutresAppareils() : undefined; });
+    return noterLeRetrait(ici).then(function () { return appareilsARetirer === ici ? retirerMesAutresAppareils() : undefined; });
   }
   async function lireLesAppareilsARetirer() {
     var encoreLui = compteDuMoment();
     try {
       var m = await Cache.lireMeta(CLE_APPAREILS_A_RETIRER);
-      if (encoreLui()) appareilsARetirer = m && m.le ? { le: m.le, essais: 1 } : null;
+      if (encoreLui()) appareilsARetirer = m && m.le ? { le: m.le, essais: 1, notee: true } : null;
     } catch (e) { /* cache indisponible : la demande y est toujours, relue à la prochaine ouverture */ }
   }
   async function retirerMesAutresAppareils() {
@@ -29878,6 +29884,7 @@
       if (appareilsARetirer === d) { appareilsARetirer = null; await Cache.ecrireMeta(CLE_APPAREILS_A_RETIRER, null).catch(function () {}); }
     } catch (e) {
       d.essais++; d.rate = true;
+      if (!d.notee && encoreLui()) await noterLeRetrait(d);
       console.warn('Les autres appareils gardent leurs notifications :', texteErreur(e));
     } finally { if (encoreLui()) retraitEnCours = false; }
     if (!encoreLui() || !noteProfil || !noteProfil.motDePasse) return;

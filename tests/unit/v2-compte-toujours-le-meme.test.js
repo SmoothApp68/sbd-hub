@@ -147,10 +147,10 @@ describe('toutes les fenêtres suivent le compte du téléphone', () => {
 });
 
 describe('le retrait des autres appareils va au bout', () => {
-  const noms = ['demanderLeRetraitDesAutresAppareils', 'retirerMesAutresAppareils', 'lireLesAppareilsARetirer', 'noteDuMotDePasse'];
+  const noms = ['demanderLeRetraitDesAutresAppareils', 'retirerMesAutresAppareils', 'lireLesAppareilsARetirer', 'noteDuMotDePasse', 'noterLeRetrait'];
   const monter = (envoi) => {
     const meta = {}, appels = [];
-    const b = bac({ appareilsARetirer: null, retraitEnCours: false, CLE_APPAREILS_A_RETIRER: 'k', PHRASE_APPAREILS_A_RETIRER: 'pas encore', notifsOuvertes: () => true,
+    const b = bac({ appareilsARetirer: null, retraitEnCours: false, CLE_APPAREILS_A_RETIRER: 'k', PHRASE_APPAREILS_A_RETIRER: 'pas encore', PHRASE_APPAREILS_SANS_NOTE: 'garde ouverte', notifsOuvertes: () => true,
       Push: { abonnementActuel: async () => ({ endpoint: 'ici' }) }, envPush: () => ({}), Cache: { ecrireMeta: async (k, v) => { meta[k] = v; }, lireMeta: async (k) => meta[k] },
       Donnees: { quitterMesAutresAppareilsPush: (...a) => { appels.push(a); return envoi(appels.length); } } }, noms);
     return { b, meta, appels };
@@ -165,6 +165,14 @@ describe('le retrait des autres appareils va au bout', () => {
     await b.jouer('lireLesAppareilsARetirer()'); await b.jouer('retirerMesAutresAppareils()');
     expect(appels).toEqual([['A', 'ici', null], ['A', 'ici', le]]);
     expect([meta.k, b.base.appareilsARetirer, b.jouer('noteDuMotDePasse()').texte]).toEqual([null, null, 'Mot de passe changé.']);
+  });
+  test('⚠️ le téléphone refuse de la noter : l’écran ne promet pas plus, et la note se repose au prochain essai', async () => {
+    const { b, meta } = monter(async () => { throw new Error('réseau'); });
+    const ecrire = b.base.Cache.ecrireMeta; b.base.Cache.ecrireMeta = async () => { throw new Error('LECTEUR'); };
+    await b.jouer('demanderLeRetraitDesAutresAppareils()');
+    expect(b.jouer('noteDuMotDePasse()').texte).toBe('garde ouverte');
+    b.base.Cache.ecrireMeta = ecrire; await b.jouer('retirerMesAutresAppareils()');
+    expect([b.jouer('noteDuMotDePasse()').texte, typeof meta.k.le]).toEqual(['pas encore', 'string']);
   });
   test('⚠️ la demande d’un compte ne part pas pour un autre', async () => {
     const x = promesse(), { b, appels } = monter(async () => {});

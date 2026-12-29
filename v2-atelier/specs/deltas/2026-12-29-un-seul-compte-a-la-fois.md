@@ -10,6 +10,6 @@ Complète : ECRAN-PROFIL-V1.md
   reconnexion, elle se retrouve comme avant.
 - **Les fenêtres suivent le compte du téléphone** (`suivreLaSessionDuTelephone`, `Auth.compteDuTelephone`) : relu quand son stockage change et à chaque retour devant l'écran, avec ou sans réseau. Illisible, rien ne bouge.
 - **Mot de passe changé** : la demande faite aux autres appareils se note avant de partir et repart avec le reste tant que la base n'a pas répondu. En attendant, l'écran le dit : « Mot de passe changé. Tes autres appareils
-  reçoivent encore tes notifications : l'app réessaie toute seule. » Un appareil rallumé depuis le changement garde les siennes.
+  reçoivent encore tes notifications : l'app réessaie toute seule. » Si le téléphone n'a pas pu la noter : « garde l'app ouverte, elle réessaie ». Un appareil rallumé depuis le changement garde les siennes.
 
 Test : `tests/unit/v2-compte-toujours-le-meme.test.js`.

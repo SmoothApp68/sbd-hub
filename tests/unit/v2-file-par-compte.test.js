@@ -236,7 +236,7 @@ describe('le branchement dans app.js', () => {
   test('118 — ce qui attend hors de la file : la réponse de profil (avec sa ligne), les messages du groupe', () => {
     expect(corps('gardesDuCompte')).toMatch(/\{ magasin: 'meta', cle: CLE_PROFIL_ENVOI, dit: 'changement' \}, \{ magasin: 'meta', cle: CLE_PROFIL \},\s*\{ magasin: 'brouillon', cle: CLE_FILE_GROUPE, dit: 'changement' \}/);
     const q = corps('quitterSansRienPerdre');
-    expect(q).toMatch(/autres: function \(\) \{ return grp\.file\.length; \}/);
+    expect(q).toMatch(/autres: function \(\) \{ return grp\.file\.length \+ \(appareilsARetirer \? 1 : 0\); \}/);
     expect(corps('envoyerAvantDeQuitter')).toMatch(/grp\.file\.length \? envoyerFileGroupe\(\)/);
   });
 

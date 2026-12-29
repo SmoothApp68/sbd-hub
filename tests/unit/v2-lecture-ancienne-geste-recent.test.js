@@ -19,7 +19,7 @@ function extraire(nom) {
   return APP.slice(debut.index).match(/^[\s\S]*?^  }/m)[0];
 }
 function bac(base, noms) {
-  const ctx = vm.createContext(Object.assign({ console: { warn: () => {}, log: () => {} }, Promise, Object, setTimeout, clearTimeout, Attente }, base));
+  const ctx = vm.createContext(Object.assign({ console: { warn: () => {}, log: () => {} }, Promise, Object, setTimeout, clearTimeout, compteDuMoment: () => () => true, Attente }, base));
   noms.forEach((n) => vm.runInContext(extraire(n), ctx));
   return ctx;
 }

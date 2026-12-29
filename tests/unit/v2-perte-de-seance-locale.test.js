@@ -41,6 +41,7 @@ function contexte(base, fonctions) {
     has: () => true,
     get: (t, k) => {
       if (k in t) return t[k];
+      if (k === 'compteDuMoment') return () => () => true;
       if (typeof k === 'symbol' || k === 'undefined') return undefined;
       return bouchon();
     }

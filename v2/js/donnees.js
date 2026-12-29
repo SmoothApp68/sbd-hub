@@ -985,9 +985,11 @@
     if (r.error) throw r.error;
   }
 
-  // Le mot de passe change : mes AUTRES appareils ne reçoivent plus rien (un téléphone perdu). `endpoint` : celui-ci, gardé, ou `null`.
-  async function quitterMesAutresAppareilsPush(userId, endpoint) {
+  // Le mot de passe change : mes AUTRES appareils ne reçoivent plus rien (un téléphone perdu). `endpoint` : celui-ci, gardé, ou `null`. `avant` :
+  // le jour du changement quand l'envoi revient plus tard ; un appareil rallumé depuis reste.
+  async function quitterMesAutresAppareilsPush(userId, endpoint, avant) {
     var q = client().from('push_abonnements').delete().eq('user_id', userId);
+    if (avant) q = q.lte('cree_le', avant);
     var r = await (endpoint ? q.neq('endpoint', endpoint) : q);
     if (r.error) throw r.error;
   }

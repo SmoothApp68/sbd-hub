@@ -241,7 +241,7 @@ describe('le câblage', () => {
   test('« Montrer quand je m’entraîne » reste réglable, notifications éteintes ; un nouveau mot de passe éteint les autres appareils', () => {
     const app = lire('v2/js/app.js');
     expect(app).toMatch(/\}\n    if \(r\) \{\n      lignes\.push\(\{ libelle: M\.montrer,/);
-    expect(app).toMatch(/changerMotDePasse\(v\)\.then\(function \(\) \{\s*finRecuperation\(\);\s*quitterMesAutresAppareils\(\)/);
+    expect(app).toMatch(/changerMotDePasse\(v\)\.then\(function \(\) \{\s*[\s\S]{0,200}?if \(!encoreLui\(\)\) return;\s*finRecuperation\(\);\s*demanderLeRetraitDesAutresAppareils\(\)/);
   });
   test('la clé publique est un point P-256 (jamais la privée, 32 octets) ; le module est chargé et mis en cache', () => {
     const cle = Buffer.from(require('../../v2/js/config.js').PUSH_VAPID_PUBLIQUE, 'base64url');

@@ -75,7 +75,7 @@
   //   il n'ouvre jamais la fenêtre et ne fait jamais son titre ; ouverte, elle le dit, « Tout effacer » l'emporterait (PER-4) ;
   //   `surLeTelephone` (23/12/2026) : ce qui n'est QUE sur le téléphone et ne passe pas par la file — `{ photos, videos, ailleurs,
   //   seance, modification }` : la séance en cours (PER-3 : la base n'a que ses séries cochées), les photos et les vidéos de séance pas encore en ligne (`ailleurs` : celles d'un autre compte), une séance passée
-  //   corrigée sans « Enregistrer ». Seules, elles font le titre ; avec autre chose, chacune sa ligne (`aussi`).
+  //   corrigée sans « Enregistrer », `routines` : le nombre de routines modifiées sans « Enregistrer » (29/12/2026). Seules, elles font le titre ; avec autre chose, chacune sa ligne (`aussi`).
   function motsDesMedias(photos, videos) {
     var m = [];
     if (photos > 0) m.push(photos + (photos > 1 ? ' photos' : ' photo'));
@@ -89,6 +89,7 @@
     var medias = nMedias ? motsDesMedias(tel.photos, tel.videos) + (nMedias > 1 ? ' pas encore envoyées.' : ' pas encore envoyée.') : '';
     var modifs = tel.modification ? 'es modifications pas encore enregistrées.' : '';
     var enCours = tel.seance === true;
+    var nRoutines = tel.routines || 0;
     var aussi = [];
     var autreCompte = (ailleurs && ailleurs.seances) || 0;
     var vue = { garder: 'Garder sur ce téléphone et quitter', rester: 'Rester', effacer: 'Tout effacer' };
@@ -109,12 +110,19 @@
     } else if (modifs) {
       vue.titre = 'D' + modifs; pluriel = true; modifs = '';
       vue.aide = 'Gardées ici, tu les retrouveras à ta prochaine connexion sur ce téléphone.';
+    } else if (nRoutines) {
+      pluriel = nRoutines > 1;
+      vue.titre = pluriel ? nRoutines + ' routines modifiées, pas encore enregistrées.' : 'Une routine modifiée, pas encore enregistrée.';
+      vue.aide = pluriel ? 'Gardées ici, tu les retrouveras à ta prochaine connexion sur ce téléphone.'
+                         : 'Gardée ici, tu la retrouveras à ta prochaine connexion sur ce téléphone.';
+      nRoutines = 0;
     } else {
       return null;
     }
     if (enCours) aussi.push('Et ce qui n’est pas encore coché dans ta séance en cours.');
     if (medias) aussi.push('Et ' + medias);
     if (modifs) aussi.push('Et d' + modifs);
+    if (nRoutines) aussi.push(nRoutines > 1 ? 'Et ' + nRoutines + ' routines modifiées, pas encore enregistrées.' : 'Et une routine modifiée, pas encore enregistrée.');
     // C47-2 — ce que le téléphone a refusé d'écrire : la fenêtre ne promet pas de le garder.
     var perdus = tel.pasGardes || {}, nPerdus = (perdus.photos || 0) + (perdus.videos || 0);
     if (nPerdus) aussi.push('Pas assez de place ici pour ' + motsDesMedias(perdus.photos, perdus.videos) + '\u00a0: ' +
@@ -148,6 +156,7 @@
   //     (`pasGardes` : `{ photos, videos }` que le téléphone a refusé d'écrire, C47-2) ;
   //   seance()     → (facultatif) une séance est-elle en cours ? ;
   //   modification() → (facultatif) une séance passée est-elle corrigée sans être enregistrée ? ;
+  //   routines()   → (facultatif) combien de routines sont modifiées sans être enregistrées ;
   //   deconnecter({ effacer }) → vide l'appareil et ferme la session. Ce qui attend reste toujours, sous le compte ; seul
   //     `effacer: 'telephone'` : la personne a choisi « Tout effacer » (ses photos partent aussi ; sinon elles restent).
   // Rend 'quitte' ou 'reste'. Fermée sans choisir, la fenêtre rend 'rester' (côté app).
@@ -165,7 +174,7 @@
       m = await medias();
     }
     var vue = fenetreDeSortie(d.file(), profil(), autres(), typeof d.ailleurs === 'function' ? d.ailleurs() : null,
-      Object.assign({ seance: oui('seance'), modification: oui('modification') }, m));
+      Object.assign({ seance: oui('seance'), modification: oui('modification'), routines: typeof d.routines === 'function' ? d.routines() : 0 }, m));
     if (!vue) { await d.deconnecter(); return 'quitte'; }
     var choix = await d.fenetre(vue);
     if (choix === 'garder') { await d.deconnecter(); return 'quitte'; }

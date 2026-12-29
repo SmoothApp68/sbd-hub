@@ -528,7 +528,7 @@ describe('121 — `poserScoresGuilde` / `publierScoresGuildeDeLaFile` : à la fi
   function bac(o) {
     const j = { poses: [], publies: [], meta: [] };
     const ctx = {
-      Social, Attente: { SOCIAL: 'social', GESTE: 'geste' }, console: { warn: () => {} },
+      compteDuMoment: () => () => true, Social, Attente: { SOCIAL: 'social', GESTE: 'geste' }, console: { warn: () => {} },
       userId: () => 'u-moi', profil: { seances_par_semaine: 4 }, social: { refus: { phrase: 'garde-moi' } },
       faits: { scoresDeGuilde: () => Object.assign({}, SCORES, o.calcul || {}) }, corpus: () => ({}), local: {}, periodesAllegeesDuRendu: () => [],
       uuid: () => 'x', scoresGuildeConnus: o.connus === undefined ? null : o.connus, scoresGuildePublies: null,

@@ -9468,6 +9468,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Une séance ANTÉRIEURE plus récente arrive en base pendant la séance (une
     // séance corrigée ailleurs, un import) ; une synchronisation la ramène.
     // La consigne de la séance ne change pas : elle servira à la suivante.
+    const enteteAvantSynchro = await enTeteU();   // 29/12/2026 — le titre suit la série à faire : on compare à celui d'avant la synchronisation, pas à celui du départ
     poserHip('hip-d', 0.1, [[140, 5], [140, 5], [140, 5], [155, 3]]);
     await onglet('racine');
     // Lot 3 (changement 6) — « Rafraîchir » a quitté l'en-tête : plus de bouton, le geste « tirer vers le bas » le remplace. Un petit
@@ -9501,7 +9502,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await onglet('saisie');
     await attendre(900);
     ok('[U] D7 — une synchronisation en pleine séance ne change pas la consigne : même en-tête',
-      nb(await enTeteU()) === nb(entete0), nb(await enTeteU()));
+      enteteAvantSynchro.length > 0 && nb(await enTeteU()) === nb(enteteAvantSynchro), nb([enteteAvantSynchro, await enTeteU()]));
     ok('[U] …et la série 3 garde le test à 140 (la séance arrivée derrière le dirait à 155)',
       (await grilleU())[2] === '140×4', nb(await grilleU()));
     await verifierApres('synchronisation');
@@ -12757,7 +12758,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // ── Le rejeu : AUCUNE écriture ──
     const ecritures = [];
     const surRequete = (req) => {
-      if (req.method() !== 'GET' && req.method() !== 'HEAD' && req.method() !== 'OPTIONS' && /\/rest\/v1\//.test(req.url())) {
+      if (req.method() !== 'GET' && req.method() !== 'HEAD' && req.method() !== 'OPTIONS' && /\/rest\/v1\//.test(req.url()) && !/\/rpc\/notifs_reglages_lire\b/.test(req.url())) {   // une lecture, envoyée en POST comme toute fonction de la base
         ecritures.push(req.method() + ' ' + req.url().replace(/^.*\/rest\/v1\//, ''));
       }
     };

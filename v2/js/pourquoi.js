@@ -130,6 +130,10 @@
     if (L.vise >= z.haut) return dit(normale, 'Tu y es presque. ' + (seuil && seuil.reps === L.vise ? seuil.reps + partout + deuxFois + ', et j’essaie ' + kg(seuil.vers, seuil.approchee) + enDernier + '.' : 'On confirme ' + L.vise + ' à chaque série.'));
     return dit(encore, quand + ' : ' + repsFaites + ' à ' + kg(P) + '. On les refait avant d’en demander plus.');
   }
+  function raisonDuChangement(e, d) {
+    var L = ligneDe(e.consigne.ligne) || ligneDe(e.consigne.haut), avant = d.nature === 'changee' && L !== null && L.vise !== null ? 'Au départ, je demandais ' + fois(L) + '.' : '';
+    return { question: 'Pourquoi ' + fois(d) + ' ?', raison: [d.raison, avant].filter(Boolean).join(' ') || 'C’est ta prochaine série.', garder: null };
+  }
   function raisonDeLaRecherche(r, dit) {
     var V = M().VERDICTS_DE_CHARGE, faite = Mo().chargeFois(r.charge, r.reps);
     if (nombre(r.charge) === null) return null;
@@ -254,8 +258,10 @@
     if (tenue) return { question: insec('Pourquoi ' + tenue.titre + ' ?'), raison: insec(tenue.pourquoi), courbe: null, suite: null, notes: [], detail: null };
     if (!e || !e.consigne) return null;
     return Mo().avecNoms(Mo().nomsDuZero(e.slug), function () {
-      var p = e.pourquoi || {}, r = raisonDe(e), jour = ligneDe(e.consigne.haut || e.consigne.ligne), notes = [];
-      var donc = p.donc ? maj(p.donc.replace(/^Donc /, '')) : null, courbe = r === null || e.consigne.etat === 'silence' ? null : courbeDe(e);
+      // 29/12/2026 — une série faite a changé la suite (`x.demande`, le titre) : la question porte sur la série à faire, la demande du départ se dit une fois, au passé.
+      var d = e.exercice && e.exercice.demande, change = d && (d.nature === 'changee' || d.nature === 'legere') ? d : null;
+      var p = e.pourquoi || {}, r = change ? raisonDuChangement(e, change) : raisonDe(e), jour = ligneDe(e.consigne.haut || e.consigne.ligne), notes = [];
+      var donc = p.donc ? maj(p.donc.replace(/^Donc /, '')) : null, courbe = r === null || change || e.consigne.etat === 'silence' ? null : courbeDe(e);
       var dire = function (cle, texte) { if (texte) notes.push({ cle: cle, texte: texte }); };
       // Ce que le coach a changé aujourd'hui reste sous les yeux ; le reste se lit dans le détail.
       dire('veille', p.veille);
@@ -273,7 +279,7 @@
         question: insec(r ? r.question : donc || (jour ? 'Pourquoi ' + fois(jour) + ' ?' : 'Pourquoi ?')),
         raison: r ? insec(r.raison) : p.etat || p.zone || null,
         courbe: courbe,
-        suite: r === null ? null : (function (t) { return t === null ? null : insec(t); })(suiteDe(e, r.garder)),
+        suite: r === null || change ? null : (function (t) { return t === null ? null : insec(t); })(suiteDe(e, r.garder)),
         notes: notes,
         detail: questions.length || (p.sources && p.sources.length) ? {
           titre: questions.length ? questions.map(function (q) { return q.titre; }).join(', ') : 'Les études',

@@ -442,7 +442,11 @@ async function jouer(code, sc, port) {
           verifier(e2.reactionBoutons[0] && e2.reactionBoutons[0].length >= 1, 'ses gestes sont là', JSON.stringify(e2.reactionBoutons));
           verifier(e2.gaucheReaction.length === 1 && e2.gaucheReaction[0] != null && e2.gaucheChiffre != null && e2.gaucheReaction[0] >= e2.gaucheChiffre - 0.5 && e2.gaucheReaction[0] > e2.gaucheBloc + 4, 'la phrase de la réaction au raté ne touche pas le bord gauche : sa boîte ne commence pas plus à gauche que le chiffre de l’exercice (' + LARGEUR + ' px)', JSON.stringify({ reaction: e2.gaucheReaction, chiffre: e2.gaucheChiffre, bloc: e2.gaucheBloc }));
           verifier(e2.cartes.length === 0, 'une seule carte à la fois : la carte de chauffe a laissé la place à la réaction', JSON.stringify(e2.cartes));
-          verifier(e2.gris.length === 1 && e2.gris[0] === 'Tu restes à 90 kg × 11.', 'le verbe avec son chiffre reste', JSON.stringify(e2.gris));
+          // 29/12/2026 — la suite n'est plus 90 kg × 11 : le titre dit la prochaine série, la phrase grise du départ (« Tu restes à 90 kg × 11. ») se tait.
+          const suivante = await page.evaluate((iBloc) => { const l = Array.from(document.querySelectorAll('#vue-seance .bloc-seance')[iBloc].querySelectorAll('.ligne-serie')).filter((n) => !n.querySelector('.ok-serie[aria-pressed="true"], .ok-serie.on') && Array.from(n.querySelectorAll('input')).every((c) => !c.value))[0];
+            return l ? Array.from(l.querySelectorAll('input')).map((c) => c.placeholder) : []; }, sc.exo);
+          const titreD = e2.consignes.join(' ').replace(/[\u00a0\u202f]/g, ' ');
+          verifier(e2.gris.length === 0 && suivante.length === 2 && titreD.indexOf(suivante[0] + ' kg × ' + suivante[1]) >= 0, 'le titre dit la prochaine case, sans la phrase grise du départ', JSON.stringify([e2.gris, e2.consignes, suivante]));
         }
         if (code === 'f') {
           // 25/11/2026 — la veille d'une activité dure et la semaine de test sur la MÊME barre : aujourd'hui la veille se tait en semaine de mesure (`blocageVeille`), le test est la seule carte.

@@ -3169,7 +3169,7 @@
     reposConseillesDuPlan(plan236, e, seance);
     // 236 (MOTEUR §9.39) — le coach en temps réel après un raté : lu sur le plan fini, posé sur lui.
     // 21/11/2026 (« Simplifier », pilote 3+1) — LA TÊTE DE CHAQUE EXERCICE et sa file de décision, lues sur le plan fini (rien n'est écrit en base).
-    return tetesDuPlan(reactionsDuPlan(plan236, e, seance), e);
+    return tetesDuPlan(demandesDuPlan(reactionsDuPlan(plan236, e, seance), e), e);
     function planDeLOccurrence(exo, i, salleEl) {
         var slug = exo && exo.exercise_slug;
         var stBloc = structureDuBloc(e, slug, seance);   // les reculs du bloc sont déjà dans la séance lue (`seanceLueParLePlan`)
@@ -4579,6 +4579,82 @@
     var texte = cap.texte.map(function (l) { return [l.texte, l.raison, l.faite].filter(Boolean).join(' · '); }).join(' | ');
     (x.phrases || []).forEach(function (p) {
       if (p.ou === 'pourquoi') { p.texte = texte; p.citations = cap.citations; }
+    });
+  }
+
+  // 29/12/2026 (Aurélien : « horrible quand ça correspond pas ») — LA DEMANDE DU MOMENT, UNE SEULE SOURCE (`x.demande`) : la prochaine série à faire, telle que sa ligne
+  // l'affiche. Le titre, « Pourquoi ? » et l'assistant la lisent ; `x.entete` ne garde que la demande du départ (celle des paris). Rien n'est décidé ici : la charge et les reps
+  // viennent de la ligne. `nature` : `depart` (la demande du départ), `essai` (l'essai plus lourd, son tour venu), `legere` (une série plus légère), `changee` (une série faite a changé la suite).
+  function ditDeLaLigne(l) {
+    var d = l.type === 'recul' && l.recul ? l.recul : l;
+    return { charge: nombre(d.charge), vise: nombre(d.vise), approchee: l.estimee === true };
+  }
+  // Les séries que la demande peut dire : celles du coach, et les séries plus légères (leur rôle est `hors`, elles ne jugent pas la charge ; elles se font quand même).
+  function laLigneSeDemande(l) { return laLigneAUnSens(l) || (l.type === 'recul' && !!l.recul); }
+  function demandeDeLExercice(x) {
+    var en = x.entete, k = x.consigne;
+    if (!en) return null;
+    var depart = { nature: 'depart', iSerie: null, charge: null, vise: null, jaune: en.jaune, gris: en.gris, court: en.court || null };
+    // Au poids du corps, le titre est une borne (« 9 reps ou plus ») ; la recherche de charge et « Je tente mon max » ont leur propre titre.
+    if (!(en.jaune || []).length || !k || k.etat === 'silence' || Moteur().corpsDe(k) || x.sansCoach || x.figure || (x.calage && x.calage.libelles) || (x.semaineDeTest && x.semaineDeTest.tente)) return depart;
+    var lignes = (x.lignes || []).filter(laLigneSeDemande), reste = lignes.filter(function (l) { return !l.validee; });
+    var l = reste[0] || lignes[lignes.length - 1];
+    if (!l) return depart;
+    var n = ditDeLaLigne(l);
+    if (n.vise === null || n.charge === null) return depart;   // sans charge connue, « Le cran en dessous × 9 » : seul le titre du départ sait dans quel sens
+    var pareil = function (a, b) { return !!a && !!b && memeChargeOuVides(nombre(a.charge), nombre(b.charge)) && nombre(a.vise) === nombre(b.vise); };
+    var approche = function (d) { return [k.ligne, k.haut].some(function (c) { return c && c.approchee === true && memeChargeOuVides(nombre(c.charge), d.charge); }); };
+    n.approchee = n.approchee || approche(n);
+    var bas = (en.segments || []).filter(function (s) { return s.role === 'ligne'; })[0], haut = (en.segments || []).filter(function (s) { return s.role === 'haut'; })[0];
+    var essais = l.role === 'test' ? [] : reste.filter(function (q) { return q.role === 'test' && !pareil(ditDeLaLigne(q), n); });
+    var essai = essais.length ? ditDeLaLigne(essais[0]) : null;
+    if (essai) essai.approchee = approche(essai);
+    var nature = l.type === 'recul' ? 'legere' : pareil(n, bas) ? 'depart' : pareil(n, haut) ? 'essai' : 'changee';
+    if (nature === 'depart' && (haut && !pareil(haut, bas) ? pareil(essai, haut) : essai === null)) return Object.assign(depart, { iSerie: l.iSerie, charge: n.charge, vise: n.vise });
+    var cap = Voix().capturer(function () { return Moteur().titreDeLaSerie(n, essai, essais.length); });
+    x.phrases.push({ ou: 'demande', texte: cap.texte.join(', '), citations: cap.citations });
+    // « Donc … » (la feuille, l'assistant) dit la même série que le titre.
+    if (x.pourquoi && x.pourquoi.donc) {
+      var capD = Voix().capturer(function () { return 'Donc ' + Moteur().sansMajuscule(Moteur().titreDeLaSerie(n, null)[0]) + '.'; });
+      x.donc = x.pourquoi.donc = capD.texte;
+      x.phrases.forEach(function (p) { if (p.ou === 'donc') { p.texte = capD.texte; p.citations = capD.citations; } });
+    }
+    // La phrase grise explique la demande du départ : elle se tait dès que la suite est une autre série.
+    var parle = nature === 'depart' || nature === 'essai';
+    return { nature: nature, iSerie: l.iSerie, charge: n.charge, vise: n.vise, approchee: n.approchee, jaune: cap.texte, gris: parle ? en.gris : null, court: parle ? en.court || null : null,
+             raison: nature === 'legere' ? (x.pourquoi && x.pourquoi.recul) || null
+               : nature === 'changee' ? (x.rate && !(x.rate.boutons || []).some(function (b) { return b.cause; }) ? x.rate.phrase : x.message ? x.message.phrase : null) : null };
+  }
+
+  function demandesDuPlan(plan, e) {
+    ((plan && plan.exercices) || []).forEach(function (x) {
+      var salleEl = salleElastiqueDuPlan(e, x.slug);
+      Voix().avecNoms(salleEl ? salleEl.noms : racine.THModele.nomsDuZero(x.slug), function () { x.demande = demandeDeLExercice(x); });
+    });
+    return plan;
+  }
+  // I328 — LE TITRE ET LA CASE DISENT LA MÊME SÉRIE. Relu ici sur les lignes, sans passer par `demandeDeLExercice` : la prochaine série à faire et la valeur grisée de sa case
+  // (`l.prerempli`), écrites par le formateur, sont dans le titre et dans « Donc … ». Une demande qui a changé n'a plus la phrase grise du départ.
+  function verifierLaDemande(plan, entrees, erreurs) {
+    var Mod = racine.THModele, texte = function (t) { return ' ' + Mod.espacesNormaux(String(t || '')) + ' '; };
+    ((plan && plan.exercices) || []).forEach(function (x) {
+      var d = x.demande, l = d && d.iSerie !== null ? (x.lignes || []).filter(laLigneSeDemande).filter(function (q) { return !q.validee; })[0] : null;
+      if (!l) return;
+      var err = function (m) { erreurs.push('I328 — exercice ' + x.iExo + ' (' + x.slug + ') : ' + m); };
+      if (l.iSerie !== d.iSerie) err('le titre dit la série ' + d.iSerie + ', la prochaine à faire est la ' + l.iSerie);
+      var voulue = l.type === 'recul' && l.recul ? l.recul : l, c = l.prerempli || {}, salleEl = salleElastiqueDuPlan(entrees, x.slug);
+      var kg = nombre(c.charge_kg) === null ? voulue.charge : c.charge_kg, reps = nombre(c.reps) === null ? voulue.vise : c.reps;
+      Voix().avecNoms(salleEl ? salleEl.noms : Mod.nomsDuZero(x.slug), function () {
+        [['la ligne', voulue.charge, voulue.vise], ['la case', kg, reps]].forEach(function (q) {
+          var attendu = texte(Mod.chargeFois(q[1], q[2])).trim();
+          [['le titre', (d.jaune || [])[0]], ['« Donc »', x.pourquoi && x.pourquoi.donc]].forEach(function (t) {
+            if (!t[1]) return;
+            var dit = texte(t[1]), i = dit.toLowerCase().indexOf(attendu.toLowerCase());
+            if (i < 0 || /[\d,]/.test(dit.charAt(i - 1)) || /\d/.test(dit.charAt(i + attendu.length))) err(t[0] + ' dit «' + dit + '», ' + q[0] + ' ' + attendu);
+          });
+        });
+      });
+      if ((d.nature === 'changee' || d.nature === 'legere') && (d.gris || d.court)) err('la phrase du départ reste sous une demande changée : ' + d.gris);
     });
   }
 
@@ -6566,17 +6642,16 @@
 
     // I163 — LE VERDICT NE CONTREDIT JAMAIS LE CHIFFRE (« Les mots disent vrai », PR 2, MOTEUR §9.44), DANS LES DEUX SENS. Relu ici sur les
     // lignes du plan, par une arithmétique à part de `Moteur.cibleFaite` (qui décide la phrase) :
-    //   (a) « Pas encore » ⇒ les séries faites à la charge de la ligne sont au moins aussi nombreuses que celles qu'elle couvre,
-    //       et l'une d'elles est sous la cible — jamais à qui a fait toutes ses séries à la cible ; la phrase dit la même cible
-    //       que la ligne (« pour une cible de N ») ;
+    //   (a) « Pas encore » ne se dit plus (29/12/2026) : une cible pas atteinte se dit sans jugement ;
     //   (b) « Cible faite » ⇒ la ligne est complète à sa charge, aucune série n'est à plus d'une rep sous la cible (la tolérance du
     //       moteur, nommée), et aucun test proposé n'est laissé de côté ; la meilleure série du réglage Franc ne suffit jamais ;
     //   (c) le jugement du moteur (`constat.cible`, posé quand le verdict tombe sur la dernière branche) et la phrase se disent la même chose.
     if (k10) {
       var texte163 = racine.THModele.espacesNormaux(k10.verdict);
-      var pas163 = /^Pas encore/.test(texte163), faite163 = /^Cible faite/.test(texte163);
+      var faite163 = /^Cible faite/.test(texte163);
       var jug163 = k10.cible && k10.cible.etat ? k10.cible.etat : null;
-      if (pas163 || faite163) {
+      if (/^Pas encore/.test(texte163)) err('I163', '« Pas encore » : une cible pas atteinte ne se juge plus');
+      if (faite163) {
         // Une consigne sans ligne (« tout passe », « rejoint » : le test seul) se juge sur son test, comme `Moteur.cibleFaite`.
         var cons163 = x.consigne || null;
         var lg163 = cons163 && cons163.ligne ? cons163.ligne : (cons163 && cons163.haut ? cons163.haut : null);
@@ -6594,19 +6669,11 @@
           }).map(function (l) { return nombre(l.faite.reps); }).slice(0, Math.max(nL163, 0));
           var complete163 = reps163.length >= nL163 && nL163 >= 1;
           var sous163 = reps163.filter(function (r) { return r < vise163; }).length;
-          if (pas163) {
-            if (!complete163) err('I163', '« Pas encore » alors que la ligne n\'est pas faite en entier à sa charge : ' + texte163);
-            else if (sous163 === 0) err('I163', '« Pas encore » alors que toutes les séries sont à la cible (' + vise163 + ') : ' + texte163);
-            var dit163 = /pour une cible de (\d+)\.$/.exec(texte163);
-            if (!dit163 || Number(dit163[1]) !== vise163) err('I163', '« Pas encore » ne dit pas la cible de la ligne (' + vise163 + ') : ' + texte163);
-            if (jug163 !== null && jug163 !== 'pas_encore') err('I163', '« Pas encore » mais le jugement du moteur est « ' + jug163 + ' »');
-          } else {
-            if (!complete163) err('I163', '« Cible faite » alors que la ligne n\'est pas faite en entier à sa charge : ' + texte163);
-            else if (reps163.some(function (r) { return r < vise163 - 1; })) err('I163', '« Cible faite » alors qu\'une série est à plus d\'une rep sous la cible (' + vise163 + ') : ' + texte163);
-            if (hautK163 > 0) err('I163', '« Cible faite » alors qu\'un test est proposé : ' + texte163);
-            if (sous163 > 0 && !/tolérée/.test(texte163)) err('I163', '« Cible faite » sans nommer la tolérance d\'une rep : ' + texte163);
-            if (jug163 !== null && jug163 !== 'faite') err('I163', '« Cible faite » mais le jugement du moteur est « ' + jug163 + ' »');
-          }
+          if (!complete163) err('I163', '« Cible faite » alors que la ligne n\'est pas faite en entier à sa charge : ' + texte163);
+          else if (reps163.some(function (r) { return r < vise163 - 1; })) err('I163', '« Cible faite » alors qu\'une série est à plus d\'une rep sous la cible (' + vise163 + ') : ' + texte163);
+          if (hautK163 > 0) err('I163', '« Cible faite » alors qu\'un test est proposé : ' + texte163);
+          if (sous163 > 0 && !/tolérée/.test(texte163)) err('I163', '« Cible faite » sans nommer la tolérance d\'une rep : ' + texte163);
+          if (jug163 !== null && jug163 !== 'faite') err('I163', '« Cible faite » mais le jugement du moteur est « ' + jug163 + ' »');
         }
       }
     }
@@ -8359,6 +8426,10 @@
             var cands = o.role === 'seconde' ? (src.seconde ? [src.seconde] : []) : src.lignes.map(function (l) {
               return { charge: l.charge, reps: l.vise === null || l.vise === undefined ? undefined : [l.vise] };
             });
+            // 29/12/2026 — la demande du moment (`a_faire`) peut être une série plus légère : sa source est la ligne de cette série, pas celles de la charge de travail.
+            if (o.role === 'a_faire') cands = cands.concat((x.lignes || []).filter(function (l) { return l.type === 'recul' && l.recul; }).map(function (l) {
+              return { charge: l.recul.charge, reps: nombre(l.recul.vise) === null ? undefined : [l.recul.vise] };
+            }));
             // 24/12/2026 — la ligne haute de la consigne est la source d'une charge à venir (« Ta série restée à 55 kg passera à 57,5 kg », `attend`) et, toutes les lignes faites, du cran que
             // la personne n'a pas pris (21 kg proposé, 19 kg fait) : l'en-tête dit la consigne reçue, aucune ligne du jour ne la porte plus.
             if (o.role === 'haut' && x.consigne.haut && (x.consigne.etat === 'attend' || (x.lignes || []).every(function (l) { return l.role === 'hors' || l.validee; }))) cands.push({ charge: x.consigne.haut.charge, reps: [x.consigne.haut.vise] });
@@ -8481,6 +8552,7 @@
     verifierCalage(plan, entrees, erreurs);
     verifierBlocHypertrophie(plan, erreurs);
     verifierRate(plan, entrees, erreurs);
+    verifierLaDemande(plan, entrees, erreurs);
     verifierPorte(plan, entrees, erreurs);
     verifierReportDeZone(plan, erreurs, entrees);
     verifierRepriseAuBasDeZone(plan, entrees, erreurs);

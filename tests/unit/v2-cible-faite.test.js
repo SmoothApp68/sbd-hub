@@ -38,19 +38,19 @@ describe('I163 — Cible faite : niveau validé ≥ cible, même charge, toutes 
     expect(r.texte).toBe('Cible faite : 70 kg × 8, 8, 7. Une série à une rep sous la cible est tolérée.');
     expect(r.cf.toleres).toBe(1);
   });
-  test('8, 8, 6 : « Pas encore », avec l\'écart chiffré', () => {
+  test('8, 8, 6 : la séance se dit, elle ne se juge pas (29/12/2026)', () => {
     const r = cas([8, 8, 6], { niveau: 6 });
-    expect(r.texte).toBe('Pas encore : 70 kg × 8, 8, 6 pour une cible de 8.');
-    expect(r.cible.etat).toBe('pas_encore');
+    expect(r.texte).toBe('Aujourd\'hui : 70 kg × 8, 8, 6.');
+    expect(r.cible.etat).toBe('neutre');
   });
-  test('7, 7, 7 pour une cible de 8 : « Pas encore »', () => {
-    expect(cas([7, 7, 7], { niveau: 7 }).texte).toBe('Pas encore : 70 kg × 7, 7, 7 pour une cible de 8.');
+  test('7, 7, 7 pour une cible de 8 : la séance, sans « Pas encore »', () => {
+    expect(cas([7, 7, 7], { niveau: 7 }).texte).toBe('Aujourd\'hui : 70 kg × 7, 7, 7.');
   });
   test('Franc : 8, 4, 4 pour une cible de 8 n\'est PAS « Cible faite » (le niveau validé est 4, pas la meilleure série)', () => {
     const r = cas([8, 4, 4], { niveau: 4, reglage: 'franc' });
     expect(r.texte).not.toMatch(/^Cible faite/);
     expect(r.cf.etat).not.toBe('faite');
-    expect(r.texte).toMatch(/^Pas encore : 70 kg × 8, 4, 4 pour une cible de 8\.$/);
+    expect(r.texte).toBe('Aujourd\'hui : 70 kg × 8, 4, 4.');
   });
   test('une charge différente (72,5 kg × 6, 6, 6 pour 70 kg × 8) ne se juge pas : neutre', () => {
     const r = cas([6, 6, 6], { niveau: 6, charge: 70, palierApres: 72.5,

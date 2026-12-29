@@ -14434,10 +14434,11 @@
       var lm = x.semaineDeTest.mots;
       return { jaune: [lm.titre], gris: lm.detail, sansPourquoi: true, compteur: null, frere: null, plus: null, moins: null, alleger: null, tempo: null, approchee: null };
     }
-    // 21/11/2026 (« Simplifier », pilote 3+1) — la tête lit le plan : la phrase grise est sa forme COURTE quand le moteur en a écrit une (`entete.court`) ; le troisième élément est UN seul
+    // 21/11/2026 (« Simplifier », pilote 3+1) — la tête lit le plan : la phrase grise est sa forme COURTE quand le moteur en a écrit une (`demande.court`) ; le troisième élément est UN seul
     // (`x.tete.tiers` : le compteur, sinon « Pendant ce temps ») ; la phrase du « ≈ » ne reste dans la tête que s'il n'y a pas de feuille pour la dire (`x.tete.approchee`).
     var tete = x && x.tete ? x.tete : null;
-    return x ? { jaune: x.entete.jaune, gris: tete && tete.tue ? null : x.entete.court || x.entete.gris, retrait: x.retrait || null, compteur: x.entete.compteur && (!tete || tete.tiers === 'compteur') ? x.entete.compteur : null,
+    // 29/12/2026 — le titre est la demande du moment (`x.demande`) : la série à faire, comme sa case.
+    return x ? { jaune: x.demande.jaune, gris: tete && tete.tue ? null : x.demande.court || x.demande.gris, retrait: x.retrait || null, compteur: x.entete.compteur && (!tete || tete.tiers === 'compteur') ? x.entete.compteur : null,
                  frere: x.entete.frere && (!tete || tete.tiers === 'frere') ? x.entete.frere : null, plus: x.entete.plus || null, moins: x.entete.moins || null, alleger: x.entete.alleger || null,
                  tempo: x.entete.tempo || null,
                  approchee: x.approchee && (!tete || tete.approchee === 'tete') ? x.approchee.phrase : null,

@@ -166,13 +166,13 @@ describe('« Les chutes » — #746 B : la cible baisse, la phrase le dit', () =
     expect(gris(r)).toMatch(/Ta cible passe à 90 kg × 6(?:, vers tes \d+-\d+)?\.$/);
     expect(gris(r)).not.toMatch(/rep de plus/);
   });
-  test('l’annonce de fin d’exercice et le constat du jour disent la même chose : la cible passe à 6, « Pas encore » avec son écart', () => {
+  test('l’annonce de fin d’exercice et le constat du jour disent la même chose : la cible passe à 6', () => {
     const recu = M.consigneDExercice(prev, undefined, jour('18'), o);
     const s = M.suiteDExercice(prev, { seance: jr.seance, series: jr.series }, undefined, jour('19'), o);
     const c = M.constatDuJour(recu.consigne, s.apres.consigne, 'normal', s.cranSuivant,
       { series: jr.series.map((x) => ({ charge_kg: x.charge_kg, reps: x.reps })) }, jour('18'), false, false);
     expect(esp(c.suite)).toBe('La prochaine fois : ta cible passe à 90 kg × 6.');
-    expect(esp(c.verdict)).toBe('Pas encore : 90 kg × 5, 6, 9 pour une cible de 9.');
+    expect(esp(c.verdict)).toBe('Aujourd\'hui : 90 kg × 5, 6, 9.');
   });
   test('9, 8, 6 (cible 9) : la visée 8 est SOUS la cible d’avant, la phrase dit la baisse — jamais « tu restes », jamais « Dernière série à 6 »', () => {
     ['franc', 'normal'].forEach((rg) => {

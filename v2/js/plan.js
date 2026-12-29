@@ -1300,6 +1300,8 @@
     var b = e.barres || {};
     return { charge: charge, declaree: b.declaree === true, frere: !!(b.freres || {})[slug] };
   }
+  // Un haltère par bras, l'un après l'autre : la charge notée est celle d'UN bras. Une fente ou un rowing aux deux haltères se note en paire : déjà le total.
+  function unBrasALaFois(fiche) { return !!fiche && fiche.unilateral === true && !racine.THModele.chargeEstLaPaire(fiche); }
   // UNE carte au plus : avant la première série, la barre ratée la dernière fois ; pendant la recherche, celle du calage ; aux haltères, « Les prochaines fois aussi ? », puis le retour.
   function carteDeLaBarre(x, exo, c, e, slug, seance) {
     var M = Moteur(), k = c && c.consigne, f = (k && k.fondement) || {}, gestes = Array.isArray(seance.gestes) ? seance.gestes : [];
@@ -1317,7 +1319,7 @@
     if (!a || !z || !fiche || commence || prise || dernier(['barre_refusee'], 'slug') || (seance.exercices || []).some(function (q) { return q && q.exercise_slug === a.barre; })) return null;
     var faites = (f.seance || []).filter(function (s) { return s && nombre(s.charge_kg) !== null && nombre(s.reps) !== null; });
     var retour = !faites.length ? null : M.carteDuRetourALaBarre({ barre: M.barreDesChauffes(), charge: Math.min.apply(null, faites.map(function (s) { return nombre(s.charge_kg); })), reps: faites.map(function (s) { return nombre(s.reps); }),
-      bas: z.bas, avant: a.avant, refuseLe: a.refuseLe, aujourdHui: seance.debut, unBras: fiche.unilateral === true, paire: racine.THModele.chargeEstLaPaire(fiche) });
+      bas: z.bas, avant: a.avant, refuseLe: a.refuseLe, aujourdHui: seance.debut, unBras: unBrasALaFois(fiche), paire: racine.THModele.chargeEstLaPaire(fiche) });
     return retour && Object.assign(retour, { barre: a.barre });
   }
 
@@ -4804,7 +4806,7 @@
         if (b.tete && x.file && x.file.carte === 'calage' && (!x.demande || x.demande.nature !== 'question' || /\d\s?×\s?\d/.test((x.demande.jaune || []).join(' ')))) err('la question attend et le titre demande encore une charge');
       }
       if (b.quoi === 'retour') {
-        var z = Moteur().zoneParCle((x.consigne || {}).zone), s = f.seance || [], double = ((entrees.catalogue || {})[x.slug] || {}).unilateral === true ? 2 : 1;
+        var z = Moteur().zoneParCle((x.consigne || {}).zone), s = f.seance || [], double = unBrasALaFois((entrees.catalogue || {})[x.slug]) ? 2 : 1;
         if (!z || !s.length || !s.every(function (q) { return nombre(q.reps) >= z.bas && nombre(q.charge_kg) * double >= Moteur().barreDesChauffes() - 1e-9; })) err('le retour à la barre est proposé avant que les haltères ne la vaillent');
       }
     });

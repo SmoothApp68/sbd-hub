@@ -14,7 +14,9 @@ const sain = (t) => (t === null || t === undefined ? t : String(t).replace(/[\u0
 let nb = 0;
 const CAT = {
   barre: { nom: 'Développé couché (barre)', equipement: 'barre', mesure: 'charge_reps', polyarticulaire: true, muscles_primaires: ['pectoraux'] },
-  halteres: { nom: 'Développé couché (haltères)', equipement: 'haltere', mesure: 'charge_reps', polyarticulaire: true, muscles_primaires: ['pectoraux'] }
+  halteres: { nom: 'Développé couché (haltères)', equipement: 'haltere', mesure: 'charge_reps', polyarticulaire: true, muscles_primaires: ['pectoraux'] },
+  un_bras: { nom: 'Développé couché un bras (haltère)', equipement: 'haltere_seul', unilateral: true, mesure: 'charge_reps', polyarticulaire: true, muscles_primaires: ['pectoraux'] },
+  par_jambe: { nom: 'Fentes (haltères)', equipement: 'haltere', unilateral: true, mesure: 'charge_reps', polyarticulaire: true, muscles_primaires: ['quadriceps'] }
 };
 const groupe = (slug, series, i, vise) => ({ seance: { id: 'H' + i, debut: jour(i), gestes: vise ? [{ geste: 'calage_question', slug, vise }] : [] }, series: series.map(([c, r, e]) => ({ id: 'r' + (++nb), rang: nb, session_id: 'H' + i, exercise_slug: slug, charge_kg: c, reps: r,
   ressenti: e || null, type_serie: 'travail', validee_a: jour(i) })) });
@@ -135,6 +137,15 @@ describe('le retour à la barre', () => {
     expect(seance('halteres', [[[18, 10, 'reste_1'], [18, 10, 'reste_1']]], { barres: attente() }).b).toBeNull();
     expect(seance('halteres', [[[20, 10, 'reste_1'], [20, 8, 'reste_1']]], { barres: attente() }).b).toBeNull();
     expect(seance('halteres', PRETE).b).toBeNull();
+  });
+  test('⚠️ un bras à la fois : 10 kg par bras valent la barre de 20 kg ; une fente aux deux haltères est déjà notée en paire', () => {
+    const dix = [[[10, 10, 'reste_1'], [10, 10, 'reste_1'], [10, 10, 'reste_1']]], avec = (slug) => ({ barres: { enAttente: { [slug]: { barre: 'barre', routines: ['R'], refuseLe: null, avant: null } } } });
+    expect(sain(seance('un_bras', dix, avec('un_bras')).b.detail)).toBe('Tu tiens 10 kg par bras, la barre pèse 20 kg.');
+    expect(seance('par_jambe', dix, avec('par_jambe')).b).toBeNull();
+    expect(sain(seance('par_jambe', PRETE, avec('par_jambe')).b.detail)).toBe('Tes deux haltères pèsent autant qu’elle : 20 kg.');
+    // Le catalogue du plan, dans l'app, porte ce champ : sans lui le plan ne peut pas le savoir.
+    const app = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+    expect(app.slice(app.indexOf('catalogue[slug] = { equipement: Moteur.equipementEffectif(')).slice(0, 1200)).toContain('unilateral: f.unilateral === true');
   });
   test('⚠️ la barre a raté au retour : il faut plus lourd aux haltères que la dernière fois', () => {
     expect(seance('halteres', PRETE, { barres: attente({ avant: 20 }) }).b).toBeNull();

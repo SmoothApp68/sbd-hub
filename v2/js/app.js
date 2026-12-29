@@ -13792,6 +13792,7 @@
                             // lue par le plan) : la dégressive proposée, en isolation seulement.
                             muscles_secondaires: (f.muscles_secondaires || []).slice(),
                             muscles_stabilisateurs: (f.muscles_stabilisateurs || []).slice(),
+                            unilateral: f.unilateral === true,
                             // §9.17 — la mesure (le plan la porte, I13/I28 la lisent) et
                             // la version lestée (la carte du lest ne promet que ce qu'elle livre).
                             mesure: gc.inconnue ? null : (estSalleElastique(Profil.salleDeLExercice(profil, slug, index))

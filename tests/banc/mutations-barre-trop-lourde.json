@@ -1,0 +1,26 @@
+[
+ {
+  "nom": "barre-un-jour-sans-suffit",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "    if (tenue && !ratee(i - 1)) return null;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-barre-trop-lourde.test.js"]
+ },
+ {
+  "nom": "barre-refaire-la-ramene",
+  "fichier": "v2/js/faits.js",
+  "ancien": "if (b) delete garde[b.barre];",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-barre-trop-lourde.test.js"]
+ },
+ {
+  "nom": "barre-revenue-lit-l-ancien",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "o.barreRevenue === true",
+  "nouveau": "false",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-barre-trop-lourde.test.js"]
+ }
+]

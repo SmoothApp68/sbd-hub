@@ -145,7 +145,8 @@ describe('la barre vide est trop lourde', () => {
     const r = jouer([[20, 5, '0']], { n: 3 });
     expect(titre(r)).toBe('La barre est trop lourde pour l’instant');
     expect(dit(r)).toBe('20 kg × 5, pour 9 à 12 visées. Il n’y a pas plus léger à cette barre.');
-    expect(r.c.barrePropose).toEqual({ halteres: 'Prendre des haltères', salle: 'Une barre plus légère de ma salle', garder: 'Garder cette barre' });
+    expect(r.c.barrePropose).toMatchObject({ quoi: 'lourde', titre: 'Ta salle a une barre plus légère ?' });
+    expect(r.c.barrePropose.gestes.map((g) => sain(g.texte))).toEqual(['Oui, 15 kg', 'Oui, 10 kg', 'Non, pas plus légère', 'Garder la barre de 20 kg']);
     expect(r.x.file.carte).toBe('calage');
     expect(r.erreurs).toEqual([]);
   });

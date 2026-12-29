@@ -17,9 +17,8 @@ disait pas. Les essais SONT les séries prévues ; tant que la charge n'est pas 
 - « La prochaine fois, je pars de X » est la charge de la vraie consigne de la séance d'après (`entrees.suites`), jamais un second calcul.
 - **« Un essai de plus »** (`x.calage.essaiPropose`) : une fois par exercice, jamais à qui manque de temps (`tempsCompte`), jamais après 0 rep.
   Le geste `essai_de_plus` ajoute une série à la séance ; la routine ne change pas. « M'arrêter là » : `essai_refus`.
-- **La barre trop lourde** (`x.calage.barrePropose`), tant qu'il reste une série : « Prendre des haltères » (le premier exercice aux haltères
-  dans l'ordre de « Remplacer », rien s'il n'y en a pas), « Une barre plus légère de ma salle » (Ma salle), « Garder cette barre »
-  (`barre_gardee`).
+- **La barre trop lourde** (`x.calage.barrePropose`), tant qu'il reste une série : la carte de la barre, la même que celle de la séance d'après
+  (`2026-12-29-barre-trop-lourde.md`).
 - Une réponse dans « Ma salle », donnée pendant la séance, change le plan tout de suite : le mémo du plan suit toute la salle (il ne suivait
   que le plus petit disque) et l'écran de séance se redessine.
 - Une série tenue à la barre vide, puis une série ratée par fatigue : « Ta charge », jamais « trop lourde ».

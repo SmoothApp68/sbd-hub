@@ -1,4 +1,4 @@
-# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I289, I290, I291, I292, I293, I321, I322, I323, I324, I325, I326, I327, I328)
+# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I289, I290, I291, I292, I293, I321, I322, I323, I324, I325, I326, I327, I328, I329)
 
 > **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l REGISTRE-INVARIANTS.md v2-atelier/specs/deltas/*.md`.
 
@@ -132,6 +132,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I326 | Sur un muscle déjà travaillé (hors barre, ou une habitude sous 70 kg à la barre) : UNE chauffe vers 65 %, proposée à 8 reps et moins seulement, sauf habitude ou demande. Le même jour : I128 et I130 lisent l'habitude (4 fois d'affilée, plus 2), I248 borne la chauffe unique à 80 % | `verifierChauffesProposees`, `Moteur.habitudeDesGestes` | §9.41, delta 2026-12-26-chauffes-et-habitudes | 26/12/2026 |
 | I327 | Une charge nouvelle (`fondement.monte`) est sur toutes les séries, sans ligne haute, plus lourde que celle où l'on revient, jamais sous le bas de la zone ; le retour attend une seconde série ratée seulement en « Me pousser », jamais pour une population protégée | `Plan.verifierChargeNouvelle`, `v2-charge-nouvelle.test.js` | Delta 2026-12-27-charge-nouvelle-des-la-premiere-serie | 27/12/2026 |
 | I328 | Le titre d'un exercice et « Donc … » disent la prochaine série à faire, à la charge et aux reps de sa case ; une demande qui a changé n'a plus la phrase grise du départ | `Plan.verifierLaDemande`, `v2-une-seule-consigne.test.js` | Delta 2026-12-29-une-seule-consigne | 29/12/2026 |
+| I329 | La carte de la barre ne se pose que sur ce qui a été fait : trop lourde, une séance sous la zone et rien de coché ; le poids de la barre ne se demande pas quand « Ma salle » le dit ; le retour attend le poids de la barre et le bas de la zone à toutes les séries | `Plan.verifierLaBarre`, `v2-barre-trop-lourde.test.js` | Delta 2026-12-29-barre-trop-lourde | 29/12/2026 |
 
 ### Numéros réservés, retirés, trous
 

@@ -4506,10 +4506,10 @@
           gestes: [{ texte: pes.oui, classe: 'pc-essai-oui', surClic: function () { vue.surEssaiDePlus(s._iExo, 'oui'); } },
                    { texte: pes.non, classe: 'pc-essai-non', surClic: function () { vue.surEssaiDePlus(s._iExo, 'non'); } }]
         }, s._iExo));
-        var pbl = typeof vue.barreTropLourde === 'function' ? vue.barreTropLourde(s._iExo) : null;
+        var pbl = typeof vue.carteBarre === 'function' ? vue.carteBarre(s._iExo) : null;
         if (pbl) hoteCartes.appendChild(propositionDExercice({
-          classe: 'proposition-barre', texte: '',
-          gestes: pbl.map(function (g) { return { texte: g.texte, secondaire: g.cle === 'garder', surClic: function () { vue.surBarreTropLourde(s._iExo, g.cle); } }; })
+          classe: 'proposition-barre', texte: pbl.titre || '', detail: pbl.detail,
+          gestes: pbl.gestes.map(function (g) { return { texte: g.texte, classe: g.cle === 'garder' ? 'pc-garder' : '', surClic: function () { vue.surCarteBarre(s._iExo, g); } }; })
         }, s._iExo));
         // MOTEUR §9.17 bis (127) — la carte « marche suivante » : la place et le composant de la carte du lest (le
         // plan ne pose jamais les deux sur un exercice).
@@ -15026,14 +15026,16 @@
       // La vidéo : une ligne, rien n'est téléchargé avant le toucher.
       if (c.video) carte.appendChild(boutonFeuille('\u25b6 Vidéo \u00b7 ' + c.video.duree, 's-b3 s-video', c.video.sur));
       var chiffres = el('div', 's-chiffres');
-      var a = el('div'); a.appendChild(el('strong', 's-tonnes', c.tonnes)); a.appendChild(el('span', null, 'soulevées'));
-      chiffres.appendChild(a);
+      if (c.tonnes) {
+        var a = el('div'); a.appendChild(el('strong', 's-tonnes', c.tonnes)); a.appendChild(el('span', null, 'soulevées'));
+        chiffres.appendChild(a);
+      }
       if (c.medailles && c.medailles.length) {
         var b = el('div'); b.appendChild(el('strong', 's-nb-records', String(c.medailles.length)));
         b.appendChild(el('span', null, c.medailles.length > 1 ? 'records' : 'record'));
         chiffres.appendChild(b);
       }
-      carte.appendChild(chiffres);
+      if (chiffres.firstChild) carte.appendChild(chiffres);
       if (c.medailles && c.medailles.length) {
         var meds = el('div', 's-meds');
         c.medailles.forEach(function (m) {
@@ -15185,8 +15187,8 @@
       var cm = el('div', 's-carte s-son-mois'), ch = el('div', 's-chiffres');
       var c1 = el('div'); c1.appendChild(el('strong', 's-mois-seances', String(vue.mois.seances)));
       c1.appendChild(el('span', null, (vue.mois.seances > 1 ? 'séances' : 'séance') + ' en ' + vue.mois.libelle));
-      var c2 = el('div'); c2.appendChild(el('strong', 's-mois-tonnes', vue.mois.tonnes)); c2.appendChild(el('span', null, 'soulevées'));
-      ch.appendChild(c1); ch.appendChild(c2); cm.appendChild(ch);
+      ch.appendChild(c1);
+      if (vue.mois.tonnes) { var c2 = el('div'); c2.appendChild(el('strong', 's-mois-tonnes', vue.mois.tonnes)); c2.appendChild(el('span', null, 'soulevées')); ch.appendChild(c2); } cm.appendChild(ch);
       cible.appendChild(cm);
       cible.appendChild(el('p', 's-titre-s', 'Son calendrier'));
     }
@@ -15246,7 +15248,7 @@
   }
   function detailDuJour(r) {
     var d = el('div', 's-detail');
-    d.appendChild(el('h3', null, (r.titre ? r.titre + ' · ' : '') + r.quand + ' · ' + r.tonnes));
+    d.appendChild(el('h3', null, (r.titre ? r.titre + ' · ' : '') + r.quand + (r.tonnes ? ' · ' + r.tonnes : '')));
     if (r.salle) d.appendChild(el('p', 's-gris s-salle', r.salle));
     if (r.medailles && r.medailles.length) {
       var meds = el('div', 's-meds');

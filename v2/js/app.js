@@ -5456,6 +5456,8 @@
   }
   // Le volume d'un ami, d'un groupe : le formateur unique des tonnes (MOTEUR §9.51 quater).
   var tonnesSociales = Modele.tonnesTexte;
+  // Une séance ou un mois sans charge (étirements, sport, poids du corps inconnu) n'a pas de kilos à annoncer : rien, jamais « 0 kg soulevées ».
+  function tonnesOuRien(kg) { return Number(kg) > 0 ? tonnesSociales(kg) : null; }
   function allerAmi(pseudo) { allerA(Routeur.AMI, { pseudo: pseudo }); rendreAmi(pseudo); }
 
   // ══ 107 — UN GESTE SOCIAL FAIT HORS LIGNE N'EST PLUS PERDU (SOCIAL-V1 §8, décision du 15/10/2026) ═══════════════
@@ -5727,7 +5729,7 @@
       surTrouver: social.fil.some(function (l) { return !l.mienne; }) ? null : function () { allerA(Routeur.AMIS, {}); rendreAmis(); },
       cartes: Social.filAvecGestes(social.fil, gestesDepuis(social.filN)).map(function (l) {
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
-          quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, salle: l.salle || null, tonnes: tonnesSociales(l.tonnage_kg),
+          quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, salle: l.salle || null, tonnes: tonnesOuRien(l.tonnage_kg),
           medailles: medaillesDeLaLigne(l), jaiReagi: !!l.j_ai_reagi,
           mienne: !!l.mienne, legende: l.legende || null,
           photos: (l.photos || []).filter(function (ph) { return social.urlsPhotos && social.urlsPhotos[ph.chemin]; })
@@ -6225,7 +6227,7 @@
     if (Social.voitLeDetail(cercle)) {
       // Pas encore lu (ou lecture échouée) : pas de chiffres, plutôt que « 0 séance ».
       var tonnage = (a.seances || []).reduce(function (x, s) { return x + (Number(s.tonnage_kg) || 0); }, 0);
-      if (a.seances) vue.mois = { seances: a.seances.length, tonnes: tonnesSociales(tonnage),
+      if (a.seances) vue.mois = { seances: a.seances.length, tonnes: tonnesOuRien(tonnage),
         libelle: Modele.MOIS_LONGS[a.mois] };
       vue.exercices = (a.exercices || []).map(function (x) {
         return { slug: x.exercise_slug, nom: nomSocial(x.exercise_slug),
@@ -6340,7 +6342,7 @@
     var s = (sessionId && jour.seances.filter(function (x) { return x.session_id === sessionId; })[0]) ||
       jour.seances[jour.seances.length - 1];
     a.choisi = jour;
-    a.resume = { titre: s.titre || null, quand: Modele.quand(s.debut, new Date()), tonnes: tonnesSociales(s.tonnage_kg) };
+    a.resume = { titre: s.titre || null, quand: Modele.quand(s.debut, new Date()), tonnes: tonnesOuRien(s.tonnage_kg) };
     dessinerAmi();
     try {
       var medailles = await medaillesDe(s.session_id);
@@ -6812,7 +6814,7 @@
       else v.fil = { etat: 'ok', demandes: [], fin: (o.fil.length ? 'Tu es à jour · les 30 derniers jours'
         : 'Aucune séance des membres ces 30 derniers jours.'), cartes: o.fil.map(function (l) {
           return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
-            quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, tonnes: tonnesSociales(l.tonnage_kg),
+            quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, tonnes: tonnesOuRien(l.tonnage_kg),
             medailles: social.medailles[l.session_id] || [], jaiReagi: !!l.j_ai_reagi,
             surProfil: function () { allerAmi(l.pseudo); },
             // 121 (D5, 05 #11) — « Voir la séance » seulement quand je peux la voir : abonné à son auteur. Sinon, son profil
@@ -8672,7 +8674,7 @@
   // Un seul chemin, pour qu'aucun geste ne puisse oublier l'un des trois.
   async function apresGeste(options) {
     var o = options || {};
-    if (remplacementFait && !remplacementFait.dit && !remplacementTient(remplacementFait)) fermerLeRemplacement();
+    if (remplacementFait && !remplacementFait.dit && !remplacementFait.routineSeule && !remplacementTient(remplacementFait)) fermerLeRemplacement();
     suivreLeMax();
     await sauverSeance();
     if (o.structure !== false) await poserSeries();
@@ -12623,6 +12625,12 @@
       seriesFigees = attendait.seriesRoutine;
       delete consignes.parSlug[slug];
     }
+    // 29/12/2026 — DE MÊME, LA BARRE TROP LOURDE : « Ma salle » en a maintenant une plus légère, la règle de charge peut descendre.
+    else if (attendait && attendait.consigne && (attendait.consigne.fondement || {}).barreLourde && attendait.consigne.fondement.barreLourde.charge > Profil.barreDe(profil) + 1e-9) {
+      seriesFigees = attendait.seriesRoutine;
+      reculsFigesAvant = attendait.reculsRoutine;
+      delete consignes.parSlug[slug];
+    }
     // 25/12/2026 — DE MÊME, L'ESSAI de « Ta priorité » : posé ou annulé, la consigne du chemin se recalcule ; les séries de la routine restent celles figées à l'ouverture.
     else if (attendait && Moteur.corpsDe(attendait.consigne) && Moteur.corpsDe(attendait.consigne).chemin && !Moteur.corpsDe(attendait.consigne).reprise &&
              (Moteur.corpsDe(attendait.consigne).essai === true) !== !!(Priorite.essaiDeLaSeance(seance) || {}).vise) {
@@ -12995,6 +13003,7 @@
       // par `recalculerEtats`, qui fait déjà de même.
       correction: zoneDe(slug),
       zoneEcrite: zoneEcriteDe(slug),
+      barreRevenue: faits.barreRevenue(corpus(), slug, seance),   // « Repasser à la barre » : sa charge se cherche de nouveau
       // 193-3 (MOTEUR §9.29) — LA ZONE QUE LA ROUTINE FIXE pour ce jour (`zone_plan` de l'exercice de la séance en cours, copiée de
       // la ligne de routine au démarrage, ou réécrite par « Juste pour aujourd'hui »), `null` : Automatique. Elle passe avant la
       // correction de l'exercice et le bloc ; `zonesDeRoutine` dit la zone de la ligne de chaque routine pour cet exercice
@@ -13783,6 +13792,7 @@
                             // lue par le plan) : la dégressive proposée, en isolation seulement.
                             muscles_secondaires: (f.muscles_secondaires || []).slice(),
                             muscles_stabilisateurs: (f.muscles_stabilisateurs || []).slice(),
+                            unilateral: f.unilateral === true,
                             // §9.17 — la mesure (le plan la porte, I13/I28 la lisent) et
                             // la version lestée (la carte du lest ne promet que ce qu'elle livre).
                             mesure: gc.inconnue ? null : (estSalleElastique(Profil.salleDeLExercice(profil, slug, index))
@@ -13874,6 +13884,15 @@
       var r = reponsesDesCartes()[cleDuRetour(d.depart)];
       retours[slug] = { depart: d.depart, nom: Modele.nommer(index, d.depart), le: d.le, refuseLe: r && r.le ? r.le : null, dansLaRoutine: slugsRoutineE.indexOf(d.depart) >= 0 };
     });
+    // 29/12/2026 — LA BARRE TROP LOURDE : « Ma salle » dit-elle le poids de la barre, quel exercice aux haltères la remplacerait, et la barre dont des haltères tiennent la place.
+    var barres = { declaree: (Profil.salleDe(profil) || {}).barre_kg > 0, freres: {}, enAttente: {} };
+    exos.forEach(function (x, i) {
+      var slug = x && x.exercise_slug;
+      if (!slug || !index[slug]) return;
+      var kB = (cs[slug] || {}).consigne;
+      if (index[slug].equipement === 'barre') { if (kB && (kB.etat === 'silence' || (kB.fondement || {}).barreLourde)) barres.freres[slug] = seance.exercices[i] ? frereAuxHalteres(i) : null; }
+      else if (index[slug].equipement === 'haltere') barres.enAttente[slug] = faits.barreEnAttente(corpus(), slug);
+    });
     var lestPlan = lestReponseDe() === 'non' ? 'non' : null;   // « oui » se lit par exercice (`lestReponseDeLExercice`)
     if (demoModeEscalier() === 'lest') {
       lestPlan = demoLest;
@@ -13908,6 +13927,7 @@
       prudence: prudenceDeLaSeance(),
       // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : la réponse de la séance, par exercice (un nombre, ou 0).
       habituelles: seance.habituelles || null,
+      barres: barres,
       // MOTEUR §14.6 (49-U16) — la règle de volume, gelée pour la séance.
       volume: volumeDeDemo(volumeDeLaSeance(), catalogue),
       catalogue: catalogue,
@@ -14423,10 +14443,15 @@
     var x = planDuSlug(slug);
     // F2 (MOTEUR §9.49) — l'exercice fini dont la suite se tait (routines pas prêtes) : ni constat, ni la consigne d'AVANT qui prescrirait ce qui vient d'être fait.
     if (x && x.suiteMuette === true) return null;
+    // 29/12/2026 — la barre trop lourde la dernière fois : une question avant la charge.
+    if (x && x.demande && x.demande.nature === 'question') {
+      return { jaune: x.demande.jaune, gris: x.demande.gris, sansPourquoi: true, compteur: null, frere: null, plus: null, moins: null, alleger: null, tempo: null, approchee: null };
+    }
+    var grisDeLaBarre = x && x.carteBarre && x.carteBarre.gris ? x.carteBarre.gris : null;
     // 187, 24/12/2026 — la recherche de charge : « Essai 2 : 27,5 kg × 10 », sa raison, puis son résultat, lus sur le plan.
     if (x && x.calage && x.calage.libelles) {
       var lc = x.calage.libelles;
-      return { jaune: [lc.titre], gris: [lc.consigne, lc.pourquoi].filter(Boolean).join(' '), compteur: null, frere: null,
+      return { jaune: [lc.titre], gris: grisDeLaBarre || [lc.consigne, lc.pourquoi].filter(Boolean).join(' '), compteur: null, frere: null,
                plus: null, moins: null, alleger: null, tempo: null, approchee: null };
     }
     // 27/12/2026 — « Je tente mon max » : la tête dit la charge visée, l'essai, puis le résultat ; la consigne du jour se tait.
@@ -14438,7 +14463,7 @@
     // (`x.tete.tiers` : le compteur, sinon « Pendant ce temps ») ; la phrase du « ≈ » ne reste dans la tête que s'il n'y a pas de feuille pour la dire (`x.tete.approchee`).
     var tete = x && x.tete ? x.tete : null;
     // 29/12/2026 — le titre est la demande du moment (`x.demande`) : la série à faire, comme sa case.
-    return x ? { jaune: x.demande.jaune, gris: tete && tete.tue ? null : x.demande.court || x.demande.gris, retrait: x.retrait || null, compteur: x.entete.compteur && (!tete || tete.tiers === 'compteur') ? x.entete.compteur : null,
+    return x ? { jaune: x.demande.jaune, gris: grisDeLaBarre || (tete && tete.tue ? null : x.demande.court || x.demande.gris), retrait: x.retrait || null, compteur: x.entete.compteur && (!tete || tete.tiers === 'compteur') ? x.entete.compteur : null,
                  frere: x.entete.frere && (!tete || tete.tiers === 'frere') ? x.entete.frere : null, plus: x.entete.plus || null, moins: x.entete.moins || null, alleger: x.entete.alleger || null,
                  tempo: x.entete.tempo || null,
                  approchee: x.approchee && (!tete || tete.approchee === 'tete') ? x.approchee.phrase : null,
@@ -14448,7 +14473,8 @@
   // §3.8 et §3.10 — l'étiquette de zone et le calcul, tirés du MÊME mémo que
   // les phrases. Trois lectures d'une consigne calculée une fois à l'ouverture.
   function etiquetteDe(slug, iExo) {
-    if (occurrenceLibre(iExo)) return null;
+    var q = planDeLExercice(iExo);
+    if (occurrenceLibre(iExo) || (q && q.demande && q.demande.nature === 'question')) return null;   // une question à la place du titre : aucune réserve à viser
     var c = consigneDe(slug);
     return c ? c.etiquette : null;
   }
@@ -14461,7 +14487,7 @@
     var tn = tenirDe(slug);
     if (tn) return { etat: tn.pourquoi };
     var x = planDuSlug(slug);
-    if (!x || !x.consigne || !x.pourquoi || (x.semaineDeTest && x.semaineDeTest.tente)) return null;
+    if (!x || !x.consigne || !x.pourquoi || (x.semaineDeTest && x.semaineDeTest.tente) || (x.demande && x.demande.nature === 'question')) return null;
     return x.pourquoi;
   }
   // 26/12/2026 — CE QUE LA FEUILLE MONTRE (`pourquoi.js`). La consigne et les paragraphes viennent du plan ; les séances de la courbe et la suite viennent du calcul rejoué (`Moteur.lectureDuPourquoi`),
@@ -15407,19 +15433,61 @@
     feuilleProfil($('feuille-contenu'));
   }
   // `versDe` : le programme change aussi, et la machine rejoint les exercices écartés (sinon « Refaire mon programme » la ramènerait).
-  async function mettreALaPlace(slug, vers, versDe) {
+  // 29/12/2026 — LA CARTE DE LA BARRE, ses gestes. Le poids de la barre se range dans « Ma salle » (`ma_salle.barre_kg`) : la question ne revient pas.
+  async function repondreALaBarre(i, geste) {
+    var x = planDeLExercice(i), carte = x && x.carteBarre, slug = seance && seance.exercices[i] ? seance.exercices[i].exercise_slug : null;
+    if (!carte || !slug) return;
+    var cle = geste.cle, vers = cle === 'halteres' || cle === 'aucune' ? frereAuxHalteres(i) : null;
+    if (cle === 'barre' || cle === 'aucune') {
+      var champs = Profil.champsBarre(profil, cle === 'barre' ? geste.kg : carte.charge);
+      if (champs) await poserProfil(champs);
+      if (!seance || rangDansLaSeance(slug) < 0) return;
+      if (cle === 'barre') { await apresGeste(); return; }
+    }
+    if (vers) return mettreALaPlace(slug, vers, null, { geste: 'barre_halteres', texte: 'Haltères à la place de la barre' });
+    if (cle === 'aucune' || cle === 'garder') seance = Seance.noterGeste(seance, { geste: 'barre_gardee', slug: slug });
+    else if (cle === 'aujourdhui') seance = Seance.noterGeste(seance, { geste: 'barre_aujourdhui', slug: carte.barre, vers: slug });
+    else if (cle === 'rester') seance = Seance.noterGeste(seance, { geste: 'barre_refusee', slug: slug, vers: carte.barre });
+    else if (cle === 'routine') return laRoutineAussi(carte.barre, slug);
+    else if (cle === 'repasser') {
+      var a = faits.barreEnAttente(corpus(), slug);
+      return mettreALaPlace(slug, carte.barre, function (slugs) { return slugs.indexOf(carte.barre) < 0 ? carte.barre : null; }, { geste: 'barre_revenue', texte: 'La barre à la place des haltères', dans: a ? a.routines : [] });
+    }
+    await apresGeste({ structure: false });
+  }
+  // « Oui, changer ma routine » : toutes les routines en service qui portent la barre. Aucune ligne changée (routines illisibles, déjà des haltères partout) : rien ne se dit fait.
+  async function laRoutineAussi(barre, halteres) {
+    if (etatRoutines.code !== 'ok') await chargerRoutines().catch(function () { return false; });
+    if (!seance) return;
+    var versDe = function (slugs) { return slugs.indexOf(halteres) < 0 ? halteres : null; };
+    var ids = routinesQuiPortent([barre]).filter(function (rt) { return versDe(slugsDeLaRoutine(rt)) !== null; }).map(function (rt) { return rt.id; });
+    var partout = remplacerDansLesRoutines([barre], versDe, false);
+    await partout.geste.ecriture;
+    if (!seance) return;
+    seance = Seance.noterGeste(seance, ids.length ? { geste: 'barre_routine', slug: barre, vers: halteres, routines: ids } : { geste: 'barre_aujourdhui', slug: barre, vers: halteres });
+    await rattacherALaRoutine(halteres, partout.idLigne);
+    await apresGeste();
+    if (!ids.length) return;
+    fermerLeRemplacement();
+    remplacementFait = { slug: barre, vers: halteres, geste: partout.geste, ecartes: [], routineSeule: true, texte: 'Ta routine passe aux haltères' };
+    remplacementFait.minuteur = setTimeout(fermerLeRemplacement, DELAI_ANNULER_MS);
+    rendreToastAnnuler();
+  }
+  // `o` (la barre et les haltères) : `{ geste, texte, dans }`, le geste noté avec le remplacement, les mots du toast, les seules routines à changer ; l'exercice quitté n'est alors pas écarté.
+  async function mettreALaPlace(slug, vers, versDe, o) {
     var i = rangDansLaSeance(slug);
     if (i < 0) return;
     var index = catalogueIndexe(), p = { slug: slug, vers: vers, exo: seance.exercices[i], geste: null, ecartes: [], minuteur: null,
-      texte: Modele.nommer(index, vers) + ' remplace ' + Modele.nommer(index, slug) + '.' }, idLigne = null;
+      texte: o ? o.texte : Modele.nommer(index, vers) + ' remplace ' + Modele.nommer(index, slug) + '.' }, idLigne = null;
     if (versDe) {
-      var deja = Profil.ecartesDe(profil), partout = remplacerDansLesRoutines(FichesMachines.memesMachines(slug), versDe, false);
-      p.ecartes = FichesMachines.memesMachines(slug).filter(function (s) { return deja.indexOf(s) < 0; });
+      var deja = Profil.ecartesDe(profil), partout = remplacerDansLesRoutines(o ? [slug] : FichesMachines.memesMachines(slug), versDe, false, o ? o.dans : null);
+      p.ecartes = o ? [] : FichesMachines.memesMachines(slug).filter(function (s) { return deja.indexOf(s) < 0; });
       p.geste = partout.geste; idLigne = partout.idLigne;
-      await Promise.all([p.geste.ecriture, poserProfil({ exercices_ecartes: Profil.ecartesValides(deja.concat(p.ecartes)) })]);
+      await Promise.all([p.geste.ecriture, p.ecartes.length ? poserProfil({ exercices_ecartes: Profil.ecartesValides(deja.concat(p.ecartes)) }) : null]);
       i = rangDansLaSeance(slug);
       if (i < 0) return;
     }
+    if (o) seance = Seance.noterGeste(seance, { geste: o.geste, slug: slug, vers: vers });
     await remplacerDansLaSeance(i, vers, 'remplacement');
     await rattacherALaRoutine(vers, idLigne);
     fermerLeRemplacement();
@@ -15441,10 +15509,13 @@
   async function annulerLeRemplacement() {
     var p = remplacementFait;
     fermerLeRemplacement();
-    if (!p || p.dit || !remplacementTient(p)) return;
+    if (!p || p.dit || !(p.routineSeule ? seance : remplacementTient(p))) return;
     var laissees = p.geste ? await p.geste.annuler() : '';
     if (p.ecartes.length) await poserProfil({ exercices_ecartes: Profil.ecartesDe(profil).filter(function (s) { return p.ecartes.indexOf(s) < 0; }) });
-    if (remplacementTient(p)) {
+    if (p.routineSeule) {
+      if (seance) seance = Seance.noterGeste(seance, { geste: 'barre_aujourdhui', slug: p.slug, vers: p.vers });
+      if (seance) await apresGeste();
+    } else if (remplacementTient(p)) {
       seance = Seance.defaireLeRemplacement(seance, rangDansLaSeance(p.vers), p.exo);
       await apresStructure();
     }
@@ -16899,7 +16970,7 @@
     var q = chrono && chrono.question, x = planDeLExercice(iExo);
     if (q && q.iExo === iExo && questionDuRepos(iExo, q.iSerie)) return true;
     if (seance.exercices[iExo].series.some(function (s, j) { return !!questionDe(iExo, j); })) return true;
-    return !!(x && x.calage && !carteEnAttente(iExo, 'calage') && (x.calage.essaiPropose || x.calage.barrePropose));
+    return !!(x && x.calage && !carteEnAttente(iExo, 'calage') && x.calage.essaiPropose || x && x.carteBarre && !carteEnAttente(iExo, 'calage'));
   }
   function etatOuvert() { return ouvertEnSeance && seance && ouvertEnSeance.seance === seance.id ? ouvertEnSeance.etat : null; }
   function ouvrirDansLaSeance(iExo) {
@@ -17569,22 +17640,13 @@
         } else seance = Seance.noterGeste(seance, { geste: 'essai_refus', slug: slug });
         await apresGeste({ structure: false });
       },
-      // « Prendre des haltères » : le premier frère aux haltères, dans l'ordre de « Remplacer » ; sans frère, le bouton n'existe pas.
-      barreTropLourde: function (i) {
+      // 29/12/2026 — la barre trop lourde, les haltères à sa place et le retour : UNE carte, écrite par le plan (`x.carteBarre`).
+      carteBarre: function (i) {
         if (enEdition() || carteEnAttente(i, 'calage')) return null;
-        var x = planDeLExercice(i), b = x && x.calage && x.calage.barrePropose;
-        if (!b) return null;
-        return [{ cle: 'halteres', texte: frereAuxHalteres(i) ? b.halteres : null }, { cle: 'salle', texte: b.salle }, { cle: 'garder', texte: b.garder }]
-          .filter(function (g) { return !!g.texte; });
+        var x = planDeLExercice(i);
+        return x ? x.carteBarre : null;
       },
-      surBarreTropLourde: async function (i, cle) {
-        if (!seance || !seance.exercices[i]) return;
-        if (cle === 'salle') { ouvrirSalleProfil(); return; }
-        var vers = cle === 'halteres' ? frereAuxHalteres(i) : null;
-        if (vers) { await remplacerDansLaSeance(i, vers); return; }
-        seance = Seance.noterGeste(seance, { geste: 'barre_gardee', slug: seance.exercices[i].exercise_slug });
-        await apresGeste({ structure: false });
-      },
+      surCarteBarre: function (i, geste) { return repondreALaBarre(i, geste); },
       // MOTEUR §9.17 bis (127) — la carte « marche suivante » : le composant de la carte du lest, à la même place.
       propositionMarche: function (i) {
         if (enEdition() || carteEnAttente(i, 'autre')) return null;
@@ -24647,8 +24709,8 @@
       supersets: enchainer.choix,
       refus_stables: enchainer.refus,
       ecartes: Profil.ecartesValides(p.exercices_ecartes) || [],
-      faits: faits.historiqueDesExercices(corpus()),
-      recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
+      faits: faits.sansLesBarresQuittees(corpus(), faits.historiqueDesExercices(corpus())),
+      recents: faits.sansLesBarresQuittees(corpus(), faits.recentsDesExercices(corpus())),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
       // 16/11/2026 (« Essayer la marche ») — une marche n'est acquise que TENUE (`faits.marchesTenues`).
       marches_tenues: faits.marchesTenues(corpus()),
       // 26/12/2026 — les versions que la personne a choisies (`Generateur.genererCalisthenie`) : ce que chaque séance a, et ce qu'un « Oui » de fin de séance y a mis.

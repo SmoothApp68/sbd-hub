@@ -1712,6 +1712,7 @@
     if (c === null || c <= 0 || instant(avant) === null) return false;
     if (!Object.prototype.hasOwnProperty.call(REPLI_MATERIEL, equipement)) return false;
     if (chargeDejaFaite(seances, avant, c)) return false;
+    if (equipement === 'barre' && memeCharge(c, barreDesChauffes())) return false;   // la barre vide : son poids est connu
     var pas = pasDeSalle(seances, avant, equipement, c, -1);
     return !(pas && pas.nature === 'exact');
   }
@@ -3834,7 +3835,7 @@
     // Les entrées du jugement (`jugerLaCharge`, `chargeDuRetourDe`), les mêmes que la réaction en séance lit (`contexteReaction`).
     // UNE SÉANCE SE JUGE À SA DATE (`L.debut`), jamais à celle d'aujourd'hui : « tenue il y a peu » vieillissait avec la pause, et au-delà de la fenêtre du report le raté redevenait la référence.
     function jugementDe(series, avants) {
-      return { charge: P, series: series, avants: avants, zone: zone, isolation: isolation, corps: corps, cibleFixe: cibleFixe, voisine: voisine, auPlusLeger: auPlusLeger, equipement: equipement,
+      return { charge: P, series: series, avants: avants, zone: zone, isolation: isolation, corps: corps, cibleFixe: cibleFixe, voisine: voisine, auPlusLeger: auPlusLeger, equipement: equipement, imposee: barrePriseDEntree(equipement, P, anterieures(opt.brutes || seances, L.debut)),
         faiteLe: L.debut, auRetour: function (debut) { return repriseDe(vues, debut, opt) !== AUCUNE_REPRISE; },
         reserveCible: reserveAffichee({ zone: zone.cle, role: 'ligne', reglage: reglage, protegee: protegee, famille: famille }), tenues: ant.slice(0, -1).concat(chargesDeLaSeance(apresLeRate(L.series, P, zone.bas), L.debut)), avant: L.debut,
         passees: anterieures(opt.brutes || seances, avant).filter(function (se) { return instant(se.debut) < instant(L.debut); }) };
@@ -5410,7 +5411,8 @@
     if (!zone || !(P > 0)) return null;
     var dessous = o.voisine(P, -1);
     if (dessous === null || !(dessous > 0) || !(dessous < P)) return null;
-    var seuil = repsAttendues(P, dessous, zone, o.isolation, o.corps, o.tenues, instant(o.avant));
+    // 29/12/2026 — un gros cran s'installe parce qu'on y est MONTÉ : une barre vide prise d'entrée (`imposee`), jamais.
+    var seuil = o.imposee === true ? zone.bas : repsAttendues(P, dessous, zone, o.isolation, o.corps, o.tenues, instant(o.avant));
     var tenu = niveauDesPremieres(o.series), fait = capableDe(o.series, o.reserveCible);
     if (tenu === null || fait === null) return null;
     // Dans la zone, la charge est la bonne : la demande y monte d'une rep par séance (double progression), la manquer n'en fait pas une charge trop lourde. Entre le plancher et la zone, un gros cran s'installe.
@@ -15199,8 +15201,39 @@
     return { oui: 'Un essai de plus : ' + chargeFois(essai.charge, essai.reps), non: 'M’arrêter là',
       detail: annonceSiTuTArretes(prochaineFois) + 'Ta routine ne change pas.' };
   }
-  function carteBarreTropLourde(barre) {
-    return { halteres: 'Prendre des haltères', salle: barre > Math.min.apply(null, BARRES_PROPOSEES) ? 'Une barre plus légère de ma salle' : null, garder: 'Garder cette barre' };
+  // 29/12/2026 — LA BARRE TROP LOURDE, ses quatre cartes (maquette validée). `o` : `{ charge, declaree (« Ma salle » dit déjà le poids de la barre), frere (un exercice aux haltères la remplace) }`.
+  // La question ne se pose que tant que « Ma salle » ne dit rien ; sinon, les haltères. Rien à proposer : `null`.
+  function carteBarreTropLourde(o) {
+    var plus = o.declaree ? [] : BARRES_PROPOSEES.filter(function (b) { return b < o.charge - 1e-9; });
+    if (!plus.length && !o.frere) return null;
+    return { quoi: 'lourde', titre: plus.length ? 'Ta salle a une barre plus légère ?' : null, detail: null, charge: o.charge,
+      gestes: (plus.length ? plus.map(function (b) { return { cle: 'barre', kg: b, texte: 'Oui, ' + enKg(b) }; }).concat([{ cle: 'aucune', texte: 'Non, pas plus légère' }]) : [{ cle: 'halteres', texte: 'Prendre des haltères' }])
+        .concat([{ cle: 'garder', texte: 'Garder la barre de ' + enKg(o.charge) }]) };
+  }
+  // Le titre avant la première série : ce que la dernière séance a dit (`fondement.barreLourde`).
+  function teteDeLaBarreLourde(b) {
+    var reps = b.reps.every(function (r) { return r === 0; }) ? 'aucune rep' : Modele().enumerer(b.reps.map(String)) + (b.reps.length === 1 && b.reps[0] === 1 ? ' rep' : ' reps');
+    return { titre: enKg(b.charge) + ', c’était trop lourd', gris: 'La dernière fois' + DEUX_POINTS + reps + '. Je vise ' + b.bas + ' à ' + b.haut + '.' };
+  }
+  function phraseDeLaBarreLegere(kg) { return 'La barre de ' + enKg(kg) + ', sans disque.'; }
+  // Aux haltères à la place de la barre : la routine aussi ?
+  function carteDeLaSuiteDeLaBarre(kg) {
+    return { quoi: 'suite', titre: 'Les prochaines fois aussi ?', detail: 'La barre reviendra quand tu seras prêt.', gris: 'Pas de barre plus légère que ' + enKg(kg) + DEUX_POINTS + 'on prend les haltères.',
+      gestes: [{ cle: 'routine', texte: 'Oui, changer ma routine' }, { cle: 'aujourdhui', texte: 'Juste aujourd’hui' }] };
+  }
+  // LE RETOUR À LA BARRE : la charge des haltères vaut le poids de la barre, et toutes les séries y tiennent le bas de la zone. À poids égal, deux haltères se portent moins lourds qu'une barre (Saeterbakken 2011,
+  // environ 17 % au couché, 12 hommes entraînés) : la marge y est déjà ; le seuil exact est une convention. `avant` : ce que les haltères pesaient déjà quand la barre a été ratée (il faut faire mieux) ;
+  // « Rester aux haltères » : la même attente que la marche suivante.
+  function carteDuRetourALaBarre(o) {
+    var kg = nombre(o.charge) === null ? null : o.charge * (o.unBras ? 2 : 1), avant = nombre(o.avant) === null ? null : o.avant * (o.unBras ? 2 : 1);
+    if (kg === null || !(kg >= o.barre - 1e-9) || !(o.reps || []).length || !o.reps.every(function (r) { return r >= o.bas; })) return null;
+    if (avant !== null && kg <= avant + 1e-9) return null;
+    var j = numeroDuJour(jourCivil(o.aujourdHui)), r = o.refuseLe ? numeroDuJour(jourCivil(o.refuseLe)) : null;
+    if (j === null || (r !== null && j - r <= JOURS_MARCHE_FAITE)) return null;
+    var qui = o.paire ? 'Tes deux haltères pèsent ' : 'Ton haltère pèse ';
+    return { quoi: 'retour', titre: 'Tu es prêt pour la barre', charge: kg,
+      detail: o.unBras ? 'Tu tiens ' + enKg(o.charge) + ' par bras, la barre pèse ' + enKg(o.barre) + '.' : memeCharge(kg, o.barre) ? qui + 'autant qu’elle' + DEUX_POINTS + enKg(kg) + '.' : qui + enKg(kg) + ', la barre ' + enKg(o.barre) + '.',
+      gestes: [{ cle: 'repasser', texte: 'Repasser à la barre' }, { cle: 'rester', texte: 'Rester aux haltères' }] };
   }
 
   // ══ §9.10 (53-1) — LE REPORT DE CHARGE AU CHANGEMENT DE ZONE ══════════════
@@ -15923,6 +15956,51 @@
     return { o: o, avecMontees: avecMontees, plan: plan, zp: zp, groupes: groupes, groupesTous: groupesTous, contratTous: contratTous, horsZone: horsZone, jugees: jugees, seances: seances };
   }
 
+  // 29/12/2026 (maquette validée par Aurélien, specs/deltas/2026-12-29-barre-trop-lourde.md) — LA BARRE LA PLUS LÉGÈRE ÉTAIT TROP LOURDE. La règle de charge (`jugerLaCharge`) voudrait descendre, mais il
+  // n'y a rien sous la barre vide : elle se taisait, et la même barre revenait. Ici la MÊME règle est posée comme s'il existait plus léger ; si elle descend, le fait est écrit (`fondement.barreLourde`) et
+  // le plan en fait une carte. (`P` au-dessus de la barre d'aujourd'hui : « Ma salle » en a une plus légère depuis ; la règle descend, l'écran le dit.) Une barre déjà tenue n'est « trop lourde » qu'à la seconde séance de suite (un jour sans arrive). Rend `{ charge, reps, bas, haut, date }` ou `null`.
+  // Une barre vide sans rien de plus léger fait avant elle : elle a été prise d'entrée, personne n'y est monté.
+  function barrePriseDEntree(equipement, P, avants) {
+    return equipement === 'barre' && BARRES_PROPOSEES.indexOf(P) >= 0 && !(avants || []).some(function (se) { return nombre(se.palier) !== null && nombre(se.palier) < P - 1e-9; });
+  }
+  function barreTropLourde(groupes, contrat, avant, o, consigne) {
+    if (o.equipement !== 'barre' || o.mesure !== 'charge_reps' || !consigne) return null;
+    var T = Modele(), limite = instant(avant), marques = contratParInstant(contrat);
+    var faites = (groupes || []).map(function (g) {
+      var t = instant(g && g.seance ? g.seance.debut : null);
+      return { t: t, date: t === null ? null : g.seance.debut, series: ((g && g.series) || []).filter(function (x) {
+        return x && x.validee_a && T.estTravailHorsRecul(x) && !T.estTest(x) && !T.estHorsCalcul(x) && estUneCharge(x.charge_kg) && nombre(x.reps) !== null; }) };
+    }).filter(function (s) { return s.t !== null && (limite === null || s.t < limite) && s.series.length > 0 && !(marques[s.t] && marques[s.t].decharge === true); })
+      .sort(function (a, b) { return a.t - b.t; });
+    var der = faites[faites.length - 1];
+    if (!der) return null;
+    var P = Math.min.apply(null, der.series.map(function (x) { return nombre(x.charge_kg); }));
+    if (BARRES_PROPOSEES.indexOf(P) < 0) return null;
+    var cherchee = marques[der.t] && marques[der.t].recherche ? zoneDe(marques[der.t].recherche.vise) : null;
+    var z = zoneParCle(o.zonePlan) || zoneParCle(o.correction) || cherchee || zoneParCle(consigne.zone) || zoneParCle(((consigne.fondement || {}).rouvert || {}).zone) || zoneParCle(o.zoneEcrite);   // la même zone que la règle de charge
+    if (!z) return null;
+    var aLaBarre = function (s) { return s.series.filter(function (x) { return memeCharge(nombre(x.charge_kg), P); }); };
+    var ratee = function (i) {
+      var series = aLaBarre(faites[i]);
+      if (!series.length) return false;
+      if (series.every(function (x) { return nombre(x.reps) === 0; })) return true;
+      return jugerLaCharge({ charge: P, imposee: true, series: series, zone: z, isolation: o.isolation === true, corps: null, tenues: [], avant: faites[i].date, faiteLe: faites[i].date, reserveCible: reserveCibleDeLaRecherche(z, o),
+        avants: faites.slice(0, i).map(function (s) { return { palier: P, retenues: aLaBarre(s), debut: s.date, sousConsigne: true }; }).filter(function (s) { return s.retenues.length > 0; }),
+        voisine: function (c, sens) { return c + sens * SAUT_LEST; } }) !== null;
+    };
+    var i = faites.length - 1, voulu = unRMEpley(P, z.bas);
+    if (!ratee(i)) return null;
+    var tenue = faites.slice(0, i).some(function (s) { return s.series.some(function (x) { return nombre(x.reps) > 0 && unRMEpley(nombre(x.charge_kg), nombre(x.reps)) >= voulu - 1e-9; }); });
+    if (tenue && !ratee(i - 1)) return null;
+    return { charge: P, reps: aLaBarre(der).map(function (x) { return nombre(x.reps); }), bas: z.bas, haut: z.haut, date: der.date };
+  }
+  // La consigne avec un fait de plus, sans perdre ce qu'elle porte sans le montrer (`_bord`, `_lues`…).
+  function avecUnFait(consigne, plus) {
+    var dite = Object.create(Object.getPrototypeOf(consigne), Object.getOwnPropertyDescriptors(consigne));
+    Object.defineProperty(dite, 'fondement', { value: Object.assign({}, consigne.fondement, plus), enumerable: true, writable: true, configurable: true });
+    return dite;
+  }
+
   function consigneDExerciceCalcul(groupes, etat, avant, options) {
     var o = options || {};
     if (o.edition) return null;
@@ -15981,6 +16059,14 @@
     // PR 4b (R-A, O3) — le plafond, EN DERNIER : ce qui précède (report de zone, départs, salle) a pu poser une charge au-dessus de Ch.
     consigne = plafonner(consigne, seances, avant, o);
     consigne = faitsDatesDeLaConsigne(consigne, seancesFaitesDe(groupesTous, contratTous, avant));
+    // 29/12/2026 — la barre vide trop lourde ; revenue après les haltères (`o.barreRevenue`), ce qu'elle avait donné avant ne dit plus rien : la charge se cherche, barre vide.
+    var lourde = barreTropLourde(groupesTous, contratTous, avant, o, consigne);
+    if (lourde !== null) {
+      var vide = plancherDuCalage('barre', null);
+      if (o.barreRevenue === true) consigne = { etat: 'silence', raison: 'premiere_fois', fondement: {} };
+      else if (lourde.charge <= vide + 1e-9) consigne = avecUnFait(consigne, { barreLourde: lourde });
+      else if (consigne.ligne && memeCharge(consigne.ligne.charge, vide)) consigne = avecUnFait(consigne, { barreLegere: vide });
+    }
     var rejeu = rejeuDuCompteur(seances, groupes, avant, o);
     var marquees = rejeu.marquees;
     var compteur = compteurFige(rejeu.complet);
@@ -19641,7 +19727,7 @@
     reposReel: reposReel, reposReelHabituel: reposReelHabituel,
     CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
-    calagePremiereFois: calagePremiereFois, chauffesSansCharge: chauffesSansCharge, chargeTrouvee: chargeTrouvee, issueDuCalage: issueDuCalage, carteEssaiDePlus: carteEssaiDePlus, carteBarreTropLourde: carteBarreTropLourde, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
+    calagePremiereFois: calagePremiereFois, chauffesSansCharge: chauffesSansCharge, chargeTrouvee: chargeTrouvee, issueDuCalage: issueDuCalage, carteEssaiDePlus: carteEssaiDePlus, carteBarreTropLourde: carteBarreTropLourde, teteDeLaBarreLourde: teteDeLaBarreLourde, phraseDeLaBarreLegere: phraseDeLaBarreLegere, carteDeLaSuiteDeLaBarre: carteDeLaSuiteDeLaBarre, carteDuRetourALaBarre: carteDuRetourALaBarre, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
     plafondDuCalage: plafondDuCalage, sautDeRecherche: sautDeRecherche, CALAGE_SAUT_RECHERCHE: CALAGE_SAUT_RECHERCHE, CALAGE_SAUT_CRANS_MIN: CALAGE_SAUT_CRANS_MIN, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,

@@ -50,7 +50,7 @@ const HAUT_A = [{ slug: 'developpe-couche', series: 3, reps: 8, repos: 180 }, { 
 const rs = (reId, k, reps) => ({ id: reId + '-s' + k, routine_exercise_id: reId, user_id: U, rang: k, type_serie: 'travail', reps_visees: reps,
   charge_cible_kg: null, duree_cible_s: null, distance_cible_m: null, au_max: false, created_at: T0 });
 // `lignes` : les exercices de la routine (et de l'historique). Un banc qui a besoin d'un autre décor en ajoute (`fauxSupabase({ exercices, lignes })`) ; une ligne
-// `duree: [s, s, s]` est un exercice en secondes (une figure).
+// `duree: [s, s, s]` est un exercice en secondes (une figure) ; `fait: [[kg, reps, effort] × 3]` : ce que l'historique en a fait, quand ce n'est pas la routine.
 const routinesDe = (lignes) => { const rid = uuid('0a000000', 1);
   return [{ id: rid, user_id: U, nom: 'Haut A', note: null, archivee_a: null, rang: 0, dossier: null, jours: null, created_at: T0, modifiee_a: T0,
     routine_exercises: lignes.map((d, j) => { const reId = uuid('0b000000', j); const sets = []; for (let k = 0; k < d.series; k++) sets.push(rs(reId, k, d.reps));
@@ -61,9 +61,9 @@ function historique(n, lignes) {
     const t = fin - (n - 1 - k) * 3.5 * 86400000, id = uuid('5e55e000', k), debut = new Date(t).toISOString();
     seances.push({ id, user_id: U, titre: 'Haut A', debut, fin: new Date(t + 70 * 60000).toISOString(), statut: 'terminee', note: null, salle: null, routine_id: uuid('0a000000', 1), source: 'app', created_at: debut });
     let rang = 0;
-    for (const d of lignes) for (let q = 0; q < 3; q++) series.push({ id: uuid('5e7e0000', s++), session_id: id, user_id: U, exercise_slug: d.slug, charge_kg: d.duree ? null : d.charge || (d.slug === 'developpe-couche' ? 80 : 40),
-      reps: d.reps, duree_s: d.duree ? d.duree[q] : null, distance_m: null, type_serie: 'travail', rang: ++rang, groupe_superset: null, validee_a: new Date(t + rang * 180000).toISOString(), rpe: null,
-      ressenti: 'reste_2', repos_s: 120, note: null, source: 'app', created_at: debut, modifie_a: null, tempo: null, elastique: null, douleur: null, occurrence: null, hors_calcul: false });
+    for (const d of lignes) for (let q = 0; q < 3; q++) series.push({ id: uuid('5e7e0000', s++), session_id: id, user_id: U, exercise_slug: d.slug, charge_kg: d.duree ? null : d.fait ? d.fait[q][0] : d.charge || (d.slug === 'developpe-couche' ? 80 : 40),
+      reps: d.fait ? d.fait[q][1] : d.reps, duree_s: d.duree ? d.duree[q] : null, distance_m: null, type_serie: 'travail', rang: ++rang, groupe_superset: null, validee_a: new Date(t + rang * 180000).toISOString(), rpe: null,
+      ressenti: d.fait ? d.fait[q][2] : 'reste_2', repos_s: 120, note: null, source: 'app', created_at: debut, modifie_a: null, tempo: null, elastique: null, douleur: null, occurrence: null, hors_calcul: false });
   }
   return { seances, series, fin };
 }
@@ -91,6 +91,7 @@ const PROFIL = { id: U, username: 'cibles', onboarding_completed: true, intentio
 function fauxSupabase(decor) {
   const D = decor || {}, lignesDuDecor = (D.routine || HAUT_A).concat(D.lignes || []), catalogue = D.catalogue || CATALOGUE.concat(D.exercices || []), routines = D.sansRoutine ? [] : routinesDe(lignesDuDecor);
   const h = historique(D.seances === undefined ? 10 : D.seances, lignesDuDecor), r = retoursDe(D.retours, lignesDuDecor, h.fin);
+  if (D.gestes && h.seances.length) h.seances[h.seances.length - 1].gestes = D.gestes;   // les gestes notés dans la dernière séance
   const base = { sessions: h.seances.concat(r.seances), sets: h.series.concat(r.series), blocs: [], predictions: [],
     profiles: [Object.assign({}, PROFIL, typeof D.profil === 'function' ? D.profil(h.fin) : D.profil || {})] };
   if (D.film) base.profiles[0].cartes_semaine = base.profiles[0].cartes_semaine || {};

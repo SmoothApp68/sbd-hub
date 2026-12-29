@@ -21,6 +21,20 @@ const carte = (extra) => Object.assign({
 }, extra || {});
 const fil = (c) => { const d = document.createElement('div'); Rendu().rendreFil(d, { etat: 'ok', cartes: [c] }); return d; };
 
+describe('29/12/2026 — une séance sans charge n’annonce pas « 0 kg soulevées »', () => {
+  test('⚠️ sans kilos : ni chiffre ni mot ; avec : comme avant ; les records restent', () => {
+    expect(fil(carte({ tonnes: null })).textContent).not.toMatch(/soulevées|kg|null/);
+    expect(fil(carte({ tonnes: null })).querySelector('.s-chiffres')).toBeNull();
+    expect(fil(carte({})).querySelector('.s-tonnes').textContent).toBe('7,4 t');
+  });
+  test('l’app ne donne des kilos que s’il y en a', () => {
+    const app = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+    const m = app.match(/function tonnesOuRien\(kg\) \{.*\}/)[0];
+    const f = new Function('tonnesSociales', m + '; return tonnesOuRien;')((k) => k + ' kg');
+    expect([f(0), f(null), f('0'), f(120)]).toEqual([null, null, null, '120 kg']);
+  });
+});
+
 describe('le fil v2_162', () => {
   test('la légende et les photos s’affichent ; la photo vient d’une adresse signée', () => {
     const d = fil(carte({ legende: 'Enfin le 100 !', photos: [{ url: 'https://x/y.webp', selfie: true }, { url: 'https://x/z.webp', selfie: false }] }));

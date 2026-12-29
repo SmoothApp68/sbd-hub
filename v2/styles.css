@@ -1539,6 +1539,8 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .proposition-exercice button{min-height:44px;padding:0 12px;border-radius:var(--r-bouton);font:inherit;font-size:14px}
 .proposition-exercice .pc-ajouter{background:var(--accent);color:var(--sur-accent);border:0;font-weight:620}
 .proposition-exercice .pc-refuser{background:transparent;color:var(--texte-2);border:1px solid var(--trait)}
+.proposition-barre .pc-texte{color:var(--texte);font-weight:600}
+.proposition-exercice.proposition-barre .pc-garder{border-color:transparent;text-decoration:underline;text-underline-offset:3px}
 /* 26/12/2026 (delta 2026-12-26-la-planche) — la version plus dure : son image, le repère qui change, la fiche au toucher. */
 .proposition-exercice .marche-voir{display:block;width:100%;margin-top:10px;padding:0;border:0;background:none;color:var(--texte);text-align:left;font-size:15px}
 .marche-voir u{display:block;line-height:44px;text-underline-offset:3px}

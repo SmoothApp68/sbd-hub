@@ -417,7 +417,7 @@ function bac(options) {
       rendreFeuilleConfirmer: (c, v) => { journal.confirmer.push(v); }
     },
     // 66D — sans historique par défaut (`habitudes` nul) : le gabarit, comme en 60-4.
-    faits: { versionGardee: () => null, essaiAZero: () => null, cardioACote: () => o.cardioACote || 0, remplacementsDe: () => ({}), historiqueDesExercices: () => (o.faits || {}), recentsDesExercices: () => (o.recents || {}), faitsDesMarches: () => ({}), marchesTenues: () => (o.marchesTenues || o.faits || {}), habitudes: () => o.habitudes || null,
+    faits: { versionGardee: () => null, essaiAZero: () => null, cardioACote: () => o.cardioACote || 0, remplacementsDe: () => ({}), historiqueDesExercices: () => (o.faits || {}), sansLesBarresQuittees: (c, l) => l, recentsDesExercices: () => (o.recents || {}), faitsDesMarches: () => ({}), marchesTenues: () => (o.marchesTenues || o.faits || {}), habitudes: () => o.habitudes || null,
              programmeDeduit: () => o.deduit || [], derniereSeance: () => o.derniere || null,
              datesDeLaFenetre: () => o.fenetre || null },
     Semaine: globalThis.THSemaine, Periode: globalThis.THPeriode,

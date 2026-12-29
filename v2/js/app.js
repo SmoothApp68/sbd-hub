@@ -14391,7 +14391,8 @@
   // §3.8 et §3.10 — l'étiquette de zone et le calcul, tirés du MÊME mémo que
   // les phrases. Trois lectures d'une consigne calculée une fois à l'ouverture.
   function etiquetteDe(slug, iExo) {
-    if (occurrenceLibre(iExo)) return null;
+    var q = planDeLExercice(iExo);
+    if (occurrenceLibre(iExo) || (q && q.demande && q.demande.nature === 'question')) return null;   // une question à la place du titre : aucune réserve à viser
     var c = consigneDe(slug);
     return c ? c.etiquette : null;
   }

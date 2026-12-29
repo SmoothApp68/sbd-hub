@@ -162,31 +162,83 @@ const seul = (slug) => ({ routine: [{ slug, series: 3, reps: 10, repos: 120 }] }
       o = await ouvrir(largeur);
       await o.serie(5, 'reste_0');
       const b = await o.ecran('la barre trop lourde', 'La barre est trop lourde pour l’instant', '20 kg × 5, pour 9 à 12 visées. Il n’y a pas plus léger à cette barre.');
-      verifier(b.boutons.map(sain).join('|') === 'Prendre des haltères|Une barre plus légère de ma salle|Garder cette barre', 'les trois gestes', b.boutons.join('|'));
-      await o.bouton('Une barre plus légère');
-      verifier(await o.page.locator('#feuille-contenu', { hasText: 'Ma barre' }).isVisible(), '« Une barre plus légère » ouvre Ma salle');
-      if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, 'ma-salle.png') });
-      await o.page.locator('#feuille-contenu button', { hasText: /^15.kg$/ }).last().click()   /* le premier « 15 kg » est un disque */;
-      await o.page.locator('#feuille button, #feuille-contenu button', { hasText: /^(Valider|Enregistrer)$/ }).first().click();
+      verifier(b.boutons.map(sain).join('|') === 'Oui, 15 kg|Oui, 10 kg|Non, pas plus légère|Garder la barre de 20 kg', 'les quatre réponses', b.boutons.join('|'));
+      await o.bouton('Oui, 15');
       // 20 kg × 5 à fond laissent 17,5 kg pour 9 à 10 reps : la descente de l'essai est celle de la fois d'après (specs/deltas/2026-12-27-la-recherche-continue-et-la-decharge.md), plus deux crans d'office.
       await o.ecran('la barre de 15 kg', 'Essai 2 : 17,5 kg × 10');
       await o.fermer();
 
       o = await ouvrir(largeur);
       await o.serie(5, 'reste_0');
-      await o.bouton('Garder cette barre');
+      await o.bouton('Garder la barre');
       const g = await o.ecran('la barre gardée', 'Essai 2 : 20 kg × 10');
       verifier(!g.boutons.length, 'la carte est partie', g.boutons.join('|'));
       await o.fermer();
 
       o = await ouvrir(largeur);
       await o.serie(5, 'reste_0');
-      await o.bouton('Prendre des haltères');
+      await o.bouton('Non, pas plus légère');
       const noms = await o.page.locator('#vue-seance .nom-exo').allTextContents();
       verifier(noms.some((t) => /Haltères/.test(t)), 'les haltères prennent la place de la barre', noms.join('|'));
-      const restants = await o.page.locator('#vue-seance .proposition-exercice button', { hasText: 'Garder cette barre' }).count();
+      const restants = await o.page.locator('#vue-seance .proposition-exercice button', { hasText: 'Garder la barre' }).count();
       verifier(restants === 0, 'la barre remplacée ne pose plus sa question', String(restants));
       if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, 'halteres.png') });
+      await o.fermer();
+
+      // 29/12/2026 — LA SÉANCE D'APRÈS (specs/deltas/2026-12-29-barre-trop-lourde.md) : la barre vide n'a pas été tenue, la question passe avant la première série.
+      console.log('\n══ La barre trop lourde, la séance d’après ══');
+      const RATEE = [[20, 2, 'reste_0'], [20, 1, 'reste_0'], [20, 1, 'reste_0']];
+      const apres = { seances: 1, profilTenu: true, gestes: [{ geste: 'calage_question', slug: 'developpe-couche', vise: 10 }], routine: [{ slug: 'developpe-couche', series: 3, reps: 10, repos: 120, fait: RATEE }] };
+      const QUESTION = '20 kg, c’était trop lourd';
+      o = await ouvrir(largeur, apres);
+      const q = await o.ecran('la question', QUESTION, 'La dernière fois : 2, 1 et 1 reps. Je vise 9 à 12.');
+      verifier(q.boutons.map(sain).join('|') === 'Oui, 15 kg|Oui, 10 kg|Non, pas plus légère|Garder la barre de 20 kg', 'les quatre réponses', q.boutons.join('|'));
+      await o.bouton('Oui, 15');
+      const l = await o.ecran('la barre de 15 kg', '15 kg × 9', 'La barre de 15 kg, sans disque. À la fin, tu pourrais encore en faire 2.');
+      verifier(!l.boutons.length, 'plus de question', l.boutons.join('|'));
+      await o.fermer();
+
+      o = await ouvrir(largeur, apres);
+      await o.bouton('Garder la barre');
+      const gb = await o.ecran('la barre gardée', '20 kg × 2');
+      verifier(!gb.boutons.length, 'la question est partie', gb.boutons.join('|'));
+      await o.fermer();
+
+      const toast = async () => sain(await o.page.locator('#toast-seance').textContent());
+      o = await ouvrir(largeur, apres);
+      await o.bouton('Non, pas plus légère');
+      verifier(/Haltères à la place de la barre/.test(await toast()), 'le toast dit l’échange', await toast());
+      const h = await o.ecran('les haltères', 'Essai 1 : 10 reps faciles');
+      verifier(/Haltères/.test(h.nom) && h.boutons.map(sain).join('|') === 'Oui, changer ma routine|Juste aujourd’hui', 'les haltères, et « Les prochaines fois aussi ? »', JSON.stringify([h.nom, h.boutons]));
+      verifier(sain(h.dit) === 'Pas de barre plus légère que 20 kg : on prend les haltères.', 'la raison sous le titre', sain(h.dit));
+      await o.bouton('Oui, changer');
+      verifier(/Ta routine passe aux haltères/.test(await toast()), 'le toast dit la routine', await toast());
+      const r = await o.lire();
+      verifier(!r.boutons.length, 'plus de carte', r.boutons.join('|'));
+      await o.page.locator('#toast-seance button').first().click(); await calme(o.page);
+      verifier(/Haltères/.test((await o.lire()).nom), '« Annuler » ne défait que la routine : la séance garde les haltères');
+      await o.fermer();
+
+      o = await ouvrir(largeur, apres);
+      await o.bouton('Non, pas plus légère');
+      await o.page.locator('#toast-seance button').first().click(); await calme(o.page);
+      const an = await o.lire();
+      verifier(/Barre/i.test(an.nom) || !/Haltères/.test(an.nom), '« Annuler » juste après rend la barre', an.nom);
+      await o.fermer();
+
+      const revient = { seances: 1, profilTenu: true, gestes: [{ geste: 'barre_routine', slug: 'developpe-couche', vers: 'developpe-couche-halteres', routines: ['0a000000-0000-4000-8000-000000000001'] }],
+        routine: [{ slug: 'developpe-couche-halteres', series: 3, reps: 10, repos: 120, fait: [[20, 10, 'reste_1'], [20, 10, 'reste_1'], [20, 10, 'reste_1']] }] };
+      o = await ouvrir(largeur, revient);
+      const p = await o.lire();
+      verifier(p.boutons.map(sain).join('|') === 'Repasser à la barre|Rester aux haltères' && sain(p.detail) === 'Tes deux haltères pèsent autant qu’elle : 20 kg.', 'le retour à la barre se propose', JSON.stringify([p.boutons, p.detail]));
+      if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, 'retour.png') });
+      await o.bouton('Repasser');
+      await o.ecran('la barre revenue', 'Essai 1 : 20 kg × 10');
+      await o.fermer();
+      o = await ouvrir(largeur, revient);
+      await o.bouton('Rester');
+      const re = await o.lire();
+      verifier(!re.boutons.some((t) => /barre|Rester/.test(t)) && /Haltères/.test(re.nom), '« Rester aux haltères » : la carte part', JSON.stringify([re.boutons, re.nom]));
       await o.fermer();
     }
   } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }

@@ -16,13 +16,13 @@ const CAT = {
   barre: { nom: 'Développé couché (barre)', equipement: 'barre', mesure: 'charge_reps', polyarticulaire: true, muscles_primaires: ['pectoraux'] },
   halteres: { nom: 'Développé couché (haltères)', equipement: 'haltere', mesure: 'charge_reps', polyarticulaire: true, muscles_primaires: ['pectoraux'] }
 };
-const groupe = (slug, series, i) => ({ seance: { id: 'H' + i, debut: jour(i) }, series: series.map(([c, r, e]) => ({ id: 'r' + (++nb), rang: nb, session_id: 'H' + i, exercise_slug: slug, charge_kg: c, reps: r,
+const groupe = (slug, series, i, vise) => ({ seance: { id: 'H' + i, debut: jour(i), gestes: vise ? [{ geste: 'calage_question', slug, vise }] : [] }, series: series.map(([c, r, e]) => ({ id: 'r' + (++nb), rang: nb, session_id: 'H' + i, exercise_slug: slug, charge_kg: c, reps: r,
   ressenti: e || null, type_serie: 'travail', validee_a: jour(i) })) });
 // `passe` : [[[charge, reps, effort], …], …], une liste par séance.
 function seance(slug, passe, o) {
   o = Object.assign({ zone: 'hypertrophie', debutant: true, objectif: 'muscle', barre: 20, barres: {}, gestes: [], opt: {}, faites: 0 }, o || {});
   M.brancherBarreDeLaSalle(() => o.barre);
-  const H = passe.map((s, i) => groupe(slug, s, i)), debut = o.debut || jour(passe.length);
+  const H = passe.map((s, i) => groupe(slug, s, i, o.vise)), debut = o.debut || jour(passe.length);
   let n = 0, se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: () => 'q' + (++n) }), slug, () => 'q' + (++n), { series: 3, reps_visees: 10 });
   o.gestes.forEach((g) => { se = S.noterGeste(se, g); });
   const opt = Object.assign({ slug, mesure: 'charge_reps', equipement: CAT[slug].equipement, reglage: 'normal', intention: 'progresser', edition: false, objectif: o.objectif, debutant: o.debutant, zonePlan: o.zone, seancesSousConsigne: [] }, o.opt);
@@ -51,6 +51,19 @@ describe('avant la première série', () => {
       expect(seance('barre', [[[20, 1], [20, 1]]], { zone: 'lourd', objectif: 'force', debutant }).gris).toBe('La dernière fois : 1 et 1 reps. Je vise 3 à 5.');
       expect(seance('barre', [[[20, 3], [20, 3]]], { zone: 'lourd', objectif: 'force', debutant }).b).toBeNull();
     });
+  });
+  test('⚠️ sans zone fixée : les reps que la recherche visait, puis la barre plus légère descend pour de bon', () => {
+    [[[20, 5, 'reste_0'], [20, 4, 'reste_0']], [[20, 0], [20, 0]], [[20, 2], [20, 1]]].forEach((s) => {
+      const o = { zone: null, vise: 10, opt: { zoneEcrite: 'hypertrophie' } };
+      expect(seance('barre', [s], o).titre).toBe('20 kg, c’était trop lourd');
+      const r = seance('barre', [s], Object.assign({ barre: 15, barres: { declaree: true } }, o));
+      expect([r.b, r.x.lignes[0].charge < 20 || r.x.lignes[0].charge === null]).toEqual([null, true]);
+      if (s[0][1] === 5) expect(r.titre).toBe('≈ 17,5 kg × 9');   // 20 kg × 5 à fond : 17,5 kg suffisent, comme l'essai suivant l'aurait dit
+      if (s[0][1] === 2) expect(r.titre).toMatch(/15 kg × 9$/);
+    });
+    expect(sain(seance('barre', [[[20, 0], [20, 0]]], { zone: null, vise: 10, barre: 15, barres: { declaree: true } }).x.calage.libelles.titre)).toBe('Essai 1 : 15 kg × 10');
+    // des séries de 5 choisies à la barre vide, sans recherche : la règle de charge les lit comme du lourd, la barre n'est pas « trop lourde »
+    expect(seance('barre', [[[20, 5], [20, 5]]], { zone: null, opt: { zoneEcrite: 'hypertrophie' } }).b).toBeNull();
   });
   test('⚠️ à 0 rep : la même question', () => {
     const r = seance('barre', [[[20, 0], [20, 0]]]);

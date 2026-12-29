@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "la barre d’onglets visible dès la page",
+    "fichier": "v2/index.html",
+    "ancien": "aria-label=\"Navigation principale\" hidden>",
+    "nouveau": "aria-label=\"Navigation principale\">",
+    "unitaires": [
+      "tests/unit/v2-premiere-ouverture.test.js"
+    ],
+    "banc": "aucun"
+  },
+  {
+    "nom": "la même page se redessine au passage de relais",
+    "fichier": "v2/js/arrivee.js",
+    "ancien": "posee.haut.parentNode === cible) { posee.gestes = gestes; return; }",
+    "nouveau": "false) { posee.gestes = gestes; return; }",
+    "unitaires": [
+      "tests/unit/v2-premiere-ouverture.test.js"
+    ],
+    "banc": "aucun"
+  },
+  {
+    "nom": "plus rien n’arrive, et jamais « Réessayer »",
+    "fichier": "v2/js/ouverture.js",
+    "ancien": "> IMMOBILE_MS && racine.THSecours",
+    "nouveau": "> IMMOBILE_MS * 100 && racine.THSecours",
+    "unitaires": [
+      "tests/unit/v2-premiere-ouverture.test.js"
+    ],
+    "banc": "aucun"
+  }
+]

@@ -1,4 +1,4 @@
-# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I289, I290, I291, I292, I293, I321, I322, I323, I324, I325, I326, I327)
+# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I289, I290, I291, I292, I293, I321, I322, I323, I324, I325, I326, I327, I328)
 
 > **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l REGISTRE-INVARIANTS.md v2-atelier/specs/deltas/*.md`.
 
@@ -67,7 +67,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I155-I159 | Le plafond après un zéro rep : descente `D` unique, plafond de 2 séances, une seule voix, réaction Z1/Z2, bouton « Tenter » | `Moteur.descenteApresUnZero`, `Moteur.plafonner`, `Moteur.reactionAuZero` | §9.42 bis | PR 4b |
 | I160-I161 | Le plancher de réserve affichée (65+ connus, débutants, objectif Forme) : jamais sous 2 ; ligne de test sans chiffre | `Moteur.reserveAffichee`, `Moteur.populationProtegee` | §9.26 bis | PR 4a |
 | I162 | Le verbe unique de la consigne | `Moteur.verbeDeLaConsigne`, `verifierVerbe` | §9.47 | PR 4a « Les mots disent vrai » |
-| I163 | « Cible faite » / « Pas encore » ne contredisent jamais le chiffre, dans les deux sens | `Moteur.cibleFaite` | §9.44, §9.47 ter | PR 2 |
+| I163 | « Cible faite » ne contredit jamais le chiffre ; « Pas encore … pour une cible de N » n'existe plus (29/12/2026) | `Moteur.cibleFaite` | §9.44, §9.47 ter | PR 2 |
 | I164 | Les annonces : une source ; « Même cible » supprimé ; « Il te manque N reps » confirmée ou silence | `Moteur.annonceDe`, `verifierAnnonce` | §9.48 | PR 5a |
 | I165 | La Décharge dit ce qu'elle fait | `verifierDecharge`, `Moteur.textesFixesDeLaDecharge` | §9.43 | PR 1 |
 | I166 | La charge de la Décharge ne dépasse jamais le palier ni la consigne normale ; amendé le 23/12/2026 : une reprise qui n'a pas fini de remonter n'y perd que des séries (`specs/deltas/2026-12-23-reprise-des-quatre-semaines.md` §6) | `verifierDecharge`, `Moteur.ciblesDifferent`, `Moteur.cibleBaisse` | §9.45 | PR 3 |
@@ -131,6 +131,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I324 | Une semaine d'un bloc en montée (consigne `montee`) garde la réserve de sa semaine (3, 2, 2, 1, jamais 0, plancher de la barre compris), sur les reps du bloc, avec une charge et sans charge à tenter (delta 2026-12-25-effort-sur-un-bloc) | `verifierMontee` (plan.js) |
 | I326 | Sur un muscle déjà travaillé (hors barre, ou une habitude sous 70 kg à la barre) : UNE chauffe vers 65 %, proposée à 8 reps et moins seulement, sauf habitude ou demande. Le même jour : I128 et I130 lisent l'habitude (4 fois d'affilée, plus 2), I248 borne la chauffe unique à 80 % | `verifierChauffesProposees`, `Moteur.habitudeDesGestes` | §9.41, delta 2026-12-26-chauffes-et-habitudes | 26/12/2026 |
 | I327 | Une charge nouvelle (`fondement.monte`) est sur toutes les séries, sans ligne haute, plus lourde que celle où l'on revient, jamais sous le bas de la zone ; le retour attend une seconde série ratée seulement en « Me pousser », jamais pour une population protégée | `Plan.verifierChargeNouvelle`, `v2-charge-nouvelle.test.js` | Delta 2026-12-27-charge-nouvelle-des-la-premiere-serie | 27/12/2026 |
+| I328 | Le titre d'un exercice et « Donc … » disent la prochaine série à faire, à la charge et aux reps de sa case ; une demande qui a changé n'a plus la phrase grise du départ | `Plan.verifierLaDemande`, `v2-une-seule-consigne.test.js` | Delta 2026-12-29-une-seule-consigne | 29/12/2026 |
 
 ### Numéros réservés, retirés, trous
 

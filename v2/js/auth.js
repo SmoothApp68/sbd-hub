@@ -82,6 +82,8 @@
   // Les phrases de ECRAN-PROFIL §3.5, au mot près : UN SEUL ENDROIT (les six écrans les lisent ici).
   var PHRASES_IPHONE = {
     connexion: { quoi: 'Sur iPhone, installe TrainBase d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' },
+    // 29/12/2026 — une invitation bonne : elle est gardée ici, dans le navigateur, et l'app installée ne la voit pas. Le compte d'abord.
+    invite: { quoi: 'Sur iPhone, commence ici.', sujet: 'Crée ton compte ou connecte-toi sur cette page. Ensuite, ouvre Programme : tu y verras comment mettre TrainBase sur ton écran d’accueil. Tu t’y connecteras une fois de plus, avec le même e-mail.' },
     feuille: {
       titre: 'Installer TrainBase sur ton iPhone',
       // F23 (24/12/2026) — Partager change de place selon la version : à l'écran (jusqu'à iOS 18, et dans deux des trois dispositions d'iOS 26),

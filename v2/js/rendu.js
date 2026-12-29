@@ -9948,11 +9948,14 @@
       quitter.addEventListener('click', function () { vue.surQuitter(); });
       actions.appendChild(quitter);
     }
-    var reprendre = el('button', 'principal', vue.libelleReprendre || 'Reprendre');
-    reprendre.type = 'button';
-    reprendre.addEventListener('click', function () { vue.surReprendre(); });
-    actions.appendChild(reprendre);
-    b.appendChild(actions);
+    // 29/12/2026 — sans geste, pas de bouton : l'encart d'un invité sur iPhone n'a rien à faire faire tout de suite.
+    if (typeof vue.surReprendre === 'function') {
+      var reprendre = el('button', 'principal', vue.libelleReprendre || 'Reprendre');
+      reprendre.type = 'button';
+      reprendre.addEventListener('click', function () { vue.surReprendre(); });
+      actions.appendChild(reprendre);
+    }
+    if (actions.firstChild) b.appendChild(actions);
 
     cible.appendChild(b);
     return cible;

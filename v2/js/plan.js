@@ -4601,7 +4601,7 @@
     var l = reste[0] || lignes[lignes.length - 1];
     if (!l) return depart;
     var n = ditDeLaLigne(l);
-    if (n.vise === null || (n.charge === null && nombre((k.ligne || k.haut || {}).charge) !== null)) return depart;
+    if (n.vise === null || n.charge === null) return depart;   // sans charge connue, « Le cran en dessous × 9 » : seul le titre du départ sait dans quel sens
     var pareil = function (a, b) { return !!a && !!b && memeChargeOuVides(nombre(a.charge), nombre(b.charge)) && nombre(a.vise) === nombre(b.vise); };
     var approche = function (d) { return [k.ligne, k.haut].some(function (c) { return c && c.approchee === true && memeChargeOuVides(nombre(c.charge), d.charge); }); };
     n.approchee = n.approchee || approche(n);

@@ -105,6 +105,14 @@
     return true;
   }
 
+  // L'app est arrivée quand même, après l'attente trop longue (`ouverture.js`) : elle reprend l'écran.
+  function retirer() {
+    var s = doc && doc.getElementById('vue-secours');
+    if (!s) return;
+    s.remove();
+    doc.documentElement.classList.remove('en-secours');
+  }
+
   if (racine.addEventListener) {
     // Le chargement raté d'un script : l'événement ne remonte pas, seule la capture le voit.
     racine.addEventListener('error', function (e) {
@@ -127,6 +135,6 @@
     }
   }
 
-  racine.THSecours = { montrer: montrer, reparer: reparer, TITRE: TITRE };
+  racine.THSecours = { montrer: montrer, retirer: retirer, reparer: reparer, TITRE: TITRE };
   if (typeof module !== 'undefined' && module.exports) module.exports = racine.THSecours;
 })(typeof self !== 'undefined' ? self : globalThis);

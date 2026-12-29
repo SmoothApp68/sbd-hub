@@ -688,7 +688,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
         fermerReorganisation: () => {}, fermerQuestionnaire: () => { fermes.push(true); ctx.questionnaire = null; },
         Routeur: { ongletDe: () => null, PROFIL: 'profil', SAISIE: 'saisie' }, appliquerJeu: () => {},
         vues: { liste: { hidden: true }, questionnaire: { hidden: false } },
-        $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null },
+        $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null }, Ouverture: { finir: () => {} },
         seance: null, poserLaPremiereLecture: () => {}, mesurerBarres: () => {}, marquerProfilVu: () => {}, toastRecap: null, cacherToastRecap: () => {}, arreterDuree: () => {}, arreterMouvement: () => {}, montrerBandeauMaj: () => {}
       };
       vm.createContext(ctx);

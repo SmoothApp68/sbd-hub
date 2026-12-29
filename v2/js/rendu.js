@@ -4506,10 +4506,10 @@
           gestes: [{ texte: pes.oui, classe: 'pc-essai-oui', surClic: function () { vue.surEssaiDePlus(s._iExo, 'oui'); } },
                    { texte: pes.non, classe: 'pc-essai-non', surClic: function () { vue.surEssaiDePlus(s._iExo, 'non'); } }]
         }, s._iExo));
-        var pbl = typeof vue.barreTropLourde === 'function' ? vue.barreTropLourde(s._iExo) : null;
+        var pbl = typeof vue.carteBarre === 'function' ? vue.carteBarre(s._iExo) : null;
         if (pbl) hoteCartes.appendChild(propositionDExercice({
-          classe: 'proposition-barre', texte: '',
-          gestes: pbl.map(function (g) { return { texte: g.texte, secondaire: g.cle === 'garder', surClic: function () { vue.surBarreTropLourde(s._iExo, g.cle); } }; })
+          classe: 'proposition-barre', texte: pbl.titre || '', detail: pbl.detail,
+          gestes: pbl.gestes.map(function (g) { return { texte: g.texte, classe: g.cle === 'garder' ? 'pc-garder' : '', surClic: function () { vue.surCarteBarre(s._iExo, g); } }; })
         }, s._iExo));
         // MOTEUR §9.17 bis (127) — la carte « marche suivante » : la place et le composant de la carte du lest (le
         // plan ne pose jamais les deux sur un exercice).

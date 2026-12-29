@@ -1295,6 +1295,32 @@
     return !!e.raccourci || gestes.some(function (g) { return g && g.geste === 'raccourci'; }) || M.disaitSonMaximumDeTemps(e.tempsReponse) || M.disaitMoinsDeTemps(e.tempsReponse);
   }
 
+  // 29/12/2026 (specs/deltas/2026-12-29-barre-trop-lourde.md) — LA BARRE TROP LOURDE. `entrees.barres` : `{ declaree, freres: { barre: slug aux haltères }, enAttente: { haltères: faits.barreEnAttente } }`.
+  function faitsDeLaBarre(e, slug, charge) {
+    var b = e.barres || {};
+    return { charge: charge, declaree: b.declaree === true, frere: !!(b.freres || {})[slug] };
+  }
+  // UNE carte au plus : avant la première série, la barre ratée la dernière fois ; pendant la recherche, celle du calage ; aux haltères, « Les prochaines fois aussi ? », puis le retour.
+  function carteDeLaBarre(x, exo, c, e, slug, seance) {
+    var M = Moteur(), k = c && c.consigne, f = (k && k.fondement) || {}, gestes = Array.isArray(seance.gestes) ? seance.gestes : [];
+    var dernier = function (noms, cle) { return gestes.filter(function (g) { return g && noms.indexOf(g.geste) >= 0 && g[cle] === slug; }).pop() || null; };
+    var commence = (exo.series || []).some(function (q) { return Seance().partEnBase(q) && Seance().typeDe(q) !== 'echauffement'; });
+    if (x.calage && x.calage.barrePropose) return x.calage.barrePropose;
+    if (f.barreLourde) {
+      if (commence || dernier(['barre_gardee'], 'slug')) return null;
+      var carte = M.carteBarreTropLourde(faitsDeLaBarre(e, slug, f.barreLourde.charge));
+      return carte && Object.assign(carte, { tete: M.teteDeLaBarreLourde(f.barreLourde) });
+    }
+    var prise = dernier(['barre_halteres', 'barre_routine', 'barre_aujourdhui'], 'vers');
+    if (prise && prise.geste === 'barre_halteres') return Object.assign(M.carteDeLaSuiteDeLaBarre(M.barreDesChauffes()), { barre: prise.slug });
+    var a = (e.barres && e.barres.enAttente || {})[slug], z = k ? M.zoneParCle(k.zone) : null, fiche = (e.catalogue || {})[slug];
+    if (!a || !z || !fiche || commence || prise || dernier(['barre_refusee'], 'slug') || (seance.exercices || []).some(function (q) { return q && q.exercise_slug === a.barre; })) return null;
+    var faites = (f.seance || []).filter(function (s) { return s && nombre(s.charge_kg) !== null && nombre(s.reps) !== null; });
+    var retour = !faites.length ? null : M.carteDuRetourALaBarre({ barre: M.barreDesChauffes(), charge: Math.min.apply(null, faites.map(function (s) { return nombre(s.charge_kg); })), reps: faites.map(function (s) { return nombre(s.reps); }),
+      bas: z.bas, avant: a.avant, refuseLe: a.refuseLe, aujourdHui: seance.debut, unBras: fiche.unilateral === true, paire: racine.THModele.chargeEstLaPaire(fiche) });
+    return retour && Object.assign(retour, { barre: a.barre });
+  }
+
   function calageDuPlan(x, exo, c, e, slug, seance) {
     var M = Moteur(), S = Seance(), lu = lectureDuCalage(exo, c, e, slug, x.lignes);
     if (!lu) return null;
@@ -1323,7 +1349,7 @@
       r.suivante = null; if (r.recherche !== 'large') r.question = false;
     }
     // Une série au moins reste à faire : prendre des haltères ou garder la barre n'a plus d'objet sur un exercice fini (ou remplacé).
-    r.barrePropose = r.auPlancher && !r.finie && cat.equipement === 'barre' && !geste('barre_gardee') ? M.carteBarreTropLourde(r.auPlancher.charge) : null;
+    r.barrePropose = r.auPlancher && !r.finie && cat.equipement === 'barre' && !geste('barre_gardee') ? M.carteBarreTropLourde(faitsDeLaBarre(e, slug, r.auPlancher.charge)) : null;
     r.libelles = M.libellesCalage(r);
     // La ligne qui porte la proposition : la première ligne (chauffe ou travail) non validée ; la série dont on demande la
     // réserve : la dernière validée, quand la personne n'a pas encore répondu.
@@ -3307,6 +3333,8 @@
         // 187 (MOTEUR §9.21 bis) — LE CALAGE DE LA PREMIÈRE SÉANCE : un exercice sans historique ni charge de départ.
         x.calage = coachee && !sansCoachX && !salleEl && intentionX !== 'entretien' && !seance.edition
           ? calageDuPlan(x, exo, c, e, slug, seance) : null;
+        x.carteBarre = coachee && !sansCoachX && !salleEl && intentionX !== 'entretien' && !seance.edition && !esc.allegee && !jourDeTest && !x.semaineDeTest
+          ? carteDeLaBarre(x, exo, c, e, slug, seance) : null;
         // 27/12/2026 (specs/deltas/2026-12-27-bloc-tenable.md) — dès qu'une série est faite, « Pourquoi ? » dit la raison de l'essai affiché, la même phrase que la carte : jamais « Rien avant aujourd'hui ».
         if (x.calage && x.calage.faites > 0 && x.pourquoi && x.consigne && x.consigne.etat === 'silence' && x.calage.libelles.pourquoi) x.pourquoi.etat = x.calage.libelles.pourquoi;
         poserLeCalage(x);
@@ -4726,7 +4754,7 @@
       test: carteDeTestAGestes(x.semaineDeTest),
       forme: !!x.carteForme,
       paris: !!(x.parisRates && x.parisRates.carte),
-      calage: !!(x.calage && (x.calage.demandeHabituelle || x.calage.essaiPropose || x.calage.barrePropose)),
+      calage: !!x.carteBarre || !!(x.calage && (x.calage.demandeHabituelle || x.calage.essaiPropose)),
       autre: !!(x.carteLest || x.carteMarche || x.carteEssai || (x.escalier && x.escalier.carte)),
       // La veille est la carte d'UNE barre (`veilleActivite.slug`) : elle ne compte que pour cet exercice, jamais pour les autres (les chauffes du couché ne l'attendent pas).
       veille: !!(plan.veilleActivite && plan.veilleActivite.slug === x.slug),
@@ -4759,6 +4787,29 @@
       FAMILLES_DE_CALCUL.indexOf(Moteur().verbeDeLaConsigne(c).famille) >= 0 && !c.retourSeries;
   }
 
+  // I329 — LA CARTE DE LA BARRE NE SE POSE QUE SUR CE QUI A ÉTÉ FAIT. Relu sur les faits, sans passer par `carteDeLaBarre` : la barre trop lourde a sa séance (ou sa série) sous la zone, la question du poids de la
+  // barre ne se pose pas quand « Ma salle » le dit, le titre d'une question ne demande aucune charge, et le retour attend le poids de la barre et le bas de la zone à toutes les séries.
+  function verifierLaBarre(plan, entrees, erreurs) {
+    ((plan && plan.exercices) || []).forEach(function (x) {
+      var b = x.carteBarre, f = ((x.consigne || {}).fondement) || {};
+      if (!b) return;
+      var err = function (m) { erreurs.push('I329 — exercice ' + x.iExo + ' (' + x.slug + ') : ' + m); };
+      if (x.sansCoach) err('une carte sous « Sans coach cette fois »');
+      var faites = (x.lignes || []).some(function (l) { return laLigneAUnSens(l) && l.validee; });
+      if (b.quoi === 'lourde') {
+        var l = f.barreLourde, enSeance = !!(x.calage && x.calage.barrePropose);
+        if (!enSeance && (!l || faites || !l.reps.some(function (r) { return r < l.bas; }))) err('la barre est dite trop lourde sans séance qui le montre');
+        if ((entrees.barres || {}).declaree && b.gestes.some(function (g) { return g.cle === 'barre' || g.cle === 'aucune'; })) err('le poids de la barre est demandé alors que « Ma salle » le dit');
+        if (b.gestes.some(function (g) { return g.cle === 'barre' && !(g.kg < b.charge); })) err('une barre plus légère qui ne l’est pas');
+        if (b.tete && x.file && x.file.carte === 'calage' && (!x.demande || x.demande.nature !== 'question' || /\d\s?×\s?\d/.test((x.demande.jaune || []).join(' ')))) err('la question attend et le titre demande encore une charge');
+      }
+      if (b.quoi === 'retour') {
+        var z = Moteur().zoneParCle((x.consigne || {}).zone), s = f.seance || [], double = ((entrees.catalogue || {})[x.slug] || {}).unilateral === true ? 2 : 1;
+        if (!z || !s.length || !s.every(function (q) { return nombre(q.reps) >= z.bas && nombre(q.charge_kg) * double >= Moteur().barreDesChauffes() - 1e-9; })) err('le retour à la barre est proposé avant que les haltères ne la vaillent');
+      }
+    });
+  }
+
   function tetesDuPlan(plan, e) {
     if (!plan || !Array.isArray(plan.exercices)) return plan;
     plan.exercices.forEach(function (x) {
@@ -4769,6 +4820,11 @@
         if (retenue === null) retenue = nom; else attente.push(nom);
       });
       x.file = { ordre: ORDRE_DE_LA_FILE.slice(), carte: retenue, enAttente: attente };
+      // 29/12/2026 — la barre trop lourde : tant que la question attend sa réponse, le titre dit pourquoi elle se pose, jamais une charge à soulever.
+      var question = retenue === 'calage' && x.carteBarre ? x.carteBarre.tete : null;
+      if (question) x.demande = { nature: 'question', iSerie: null, charge: null, vise: null, jaune: [question.titre], gris: question.gris, court: null };
+      var legere = ((x.consigne || {}).fondement || {}).barreLegere;
+      if (legere > 0 && x.demande && x.demande.nature === 'depart') x.demande = Object.assign({}, x.demande, { gris: Moteur().phraseDeLaBarreLegere(legere), court: null });
       var en = x.entete || {};
       // Le troisième élément : le compteur d'abord ; « Pendant ce temps » ne s'ajoute pas au compteur (il reste dans la feuille, `pourquoi.frere`).
       // 25/11/2026 — la ligne de puissance des 65 ans et plus (`plan.puissance`, MOTEUR §9.36) est la consigne d'exécution de la personne : quand elle est sur cet exercice elle PREND la place du
@@ -7686,7 +7742,7 @@
   //   · I81 — un exercice à zone de plan est hors du bloc ce jour-là.
   var ETATS_SANS_PALIER_DE_ZONE = { nouvelle_zone: true, silence: true, bord: true, bord_garde: true, bord_recul: true, bord_vague: true,
                                     reprise_courte: true, reprise_longue: true, zero_rep: true, montee: true };
-  function verifierOndulation(plan, erreurs) {
+  function verifierOndulation(plan, erreurs, entrees) {
     if (!plan) return;
     var enBloc = (plan.programme && plan.programme.enBloc) || {};
     (plan.exercices || []).forEach(function (x) {
@@ -7699,7 +7755,8 @@
       if (x.consigne.zone !== undefined && x.consigne.zone !== null && cleConsigne !== cleRoutine) {
         erreurs.push('I79 — ' + nom + 'la routine fixe ' + zp.zone + ', la consigne porte ' + x.consigne.zone);
       }
-      if (zp.mode === 'premiere' && zp.zoneAvant && !ETATS_SANS_PALIER_DE_ZONE[x.consigne.etat]) {
+      if (zp.mode === 'premiere' && zp.zoneAvant && !ETATS_SANS_PALIER_DE_ZONE[x.consigne.etat] &&
+          !(x.consigne.ligne && auPlusLegerDuMateriel(entrees || {}, x.slug, x.consigne.ligne.charge))) {   // rien de plus léger (la barre vide) : le report n'a nulle part où descendre
         erreurs.push('I80 — ' + nom + 'première fois en ' + zp.zone + ' mais l\u2019état est « ' + x.consigne.etat + ' » : un palier d\u2019une autre zone');
       }
       if (enBloc[x.slug]) erreurs.push('I81 — ' + nom + 'dans un bloc en cours alors que la routine fixe sa zone');
@@ -8543,7 +8600,7 @@
     verifierEscalier(plan, entrees, erreurs);
     verifierRetourEnSeries(plan, entrees, erreurs);
     verifierProgramme(plan, entrees, erreurs);
-    verifierOndulation(plan, erreurs);
+    verifierOndulation(plan, erreurs, entrees);
     verifierMarches(plan, erreurs);
     verifierPoidsDuCorps(plan, erreurs, entrees);
     if (entrees && entrees.raccourci) verifierRaccourci(plan, entrees, erreurs);
@@ -8553,6 +8610,7 @@
     verifierBlocHypertrophie(plan, erreurs);
     verifierRate(plan, entrees, erreurs);
     verifierLaDemande(plan, entrees, erreurs);
+    verifierLaBarre(plan, entrees, erreurs);
     verifierPorte(plan, entrees, erreurs);
     verifierReportDeZone(plan, erreurs, entrees);
     verifierRepriseAuBasDeZone(plan, entrees, erreurs);
@@ -10053,7 +10111,7 @@
       })();
       present.forme = !!x.carteForme;
       present.paris = !!(x.parisRates && x.parisRates.carte);
-      present.calage = !!(x.calage && (x.calage.demandeHabituelle || x.calage.essaiPropose || x.calage.barrePropose));
+      present.calage = !!(x.calage && (x.calage.demandeHabituelle || x.calage.essaiPropose || x.calage.barrePropose)) || !!x.carteBarre;
       present.autre = !!x.carteLest || !!x.carteMarche || !!x.carteEssai || !!(x.escalier && x.escalier.carte);
       present.veille = !!(plan.veilleActivite && plan.veilleActivite.slug === x.slug);
       present.chauffes = !!x.proposition;

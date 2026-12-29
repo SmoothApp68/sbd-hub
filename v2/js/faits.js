@@ -641,6 +641,46 @@
       return z ? { depart: g, le: z.zeros.sort().pop() } : null;
     }
 
+    // 29/12/2026 (la barre trop lourde) — LES GESTES DE LA BARRE, dans l'ordre des séances (`encore` : la séance en cours, pas encore dans l'historique).
+    function gestesDeLaBarre(c, encore) {
+      var liste = (c.seances || []).concat(encore ? [encore] : []).filter(function (se) { return se && se.debut; });
+      if (encore) liste = liste.filter(function (se) { return se === encore || se.id !== encore.id; });
+      return liste.reduce(function (l, se) {
+        (Array.isArray(se.gestes) ? se.gestes : []).forEach(function (g) { if (g && g.vers && /^barre_/.test(g.geste)) l.push({ g: g, le: se.debut }); });
+        return l;
+      }, []).sort(function (a, b) { return String(a.le).localeCompare(String(b.le)); });
+    }
+    // La barre dont l'exercice `slug` (aux haltères) tient la place dans la routine : `{ barre, routines, refuseLe, avant }` ou `null`. `avant` : la plus lourde charge de `slug` faite avant la dernière séance à la barre.
+    function barreEnAttente(c, slug) {
+      var r = null;
+      gestesDeLaBarre(c).forEach(function (x) {
+        if (x.g.geste === 'barre_routine' && x.g.vers === slug) r = { barre: x.g.slug, routines: x.g.routines || [], refuseLe: null, avant: null };
+        else if (r && x.g.geste === 'barre_aujourdhui' && x.g.vers === slug && x.g.slug === r.barre) r = null;
+        else if (r && x.g.slug === slug && x.g.geste === 'barre_revenue') r = null;
+        else if (r && x.g.slug === slug && x.g.geste === 'barre_refusee') r.refuseLe = x.le;
+      });
+      if (!r) return null;
+      var date = function (g) { return String(g.seance.debut); };
+      var derniere = seancesDeLExercice(c, r.barre).map(date).sort().pop() || '';
+      seancesDeLExercice(c, slug).forEach(function (g) {
+        if (!(date(g) < derniere)) return;
+        (g.series || []).forEach(function (s) { var kg = Number(s && s.charge_kg); if (s && Modele.estTravail(s) && Number(s.reps) > 0 && kg > 0 && (r.avant === null || kg > r.avant)) r.avant = kg; });
+      });
+      return r;
+    }
+    // « Repasser à la barre » : elle n'a pas encore été refaite depuis. Ce qu'elle avait donné avant ne dit plus rien.
+    function barreRevenue(c, slug, encore) {
+      var le = gestesDeLaBarre(c, encore).filter(function (x) { return x.g.geste === 'barre_revenue' && x.g.vers === slug; }).map(function (x) { return String(x.le); }).pop();
+      return !!le && !seancesDeLExercice(c, slug).some(function (g) { return String(g.seance.debut) >= le && !(encore && g.seance.id === encore.id); });
+    }
+    // Les barres que des haltères remplacent dans la routine : « Refaire mon programme » ne les ramène pas parce qu'elles ont été essayées.
+    function sansLesBarresQuittees(c, exercices) {
+      var vers = {}, garde = Object.assign({}, exercices);   // une copie : la liste reçue peut être gardée en mémoire
+      gestesDeLaBarre(c).forEach(function (x) { if (x.g.geste === 'barre_routine') vers[x.g.vers] = true; });
+      Object.keys(vers).forEach(function (s) { var b = barreEnAttente(c, s); if (b) delete garde[b.barre]; });
+      return garde;
+    }
+
     // 26/12/2026 — LA VERSION PLUS DURE GARDÉE : `slug` a pris dans une routine la place d'une version plus facile de la même échelle, ou de l'exercice sans lest.
     // Rend `{ depart, le, refuseLe }` (`refuseLe` : le dernier « Juste aujourd'hui » à la question du retour) ou `null`.
     function versionGardee(c, slug, index) {
@@ -3690,7 +3730,7 @@
       estUneNote: estUneNote,
       noteDeLExercice: noteDeLExercice,
       pointsDeLExercice: pointsDeLExercice,
-      departAZero: departAZero,
+      departAZero: departAZero, barreEnAttente: barreEnAttente, barreRevenue: barreRevenue, sansLesBarresQuittees: sansLesBarresQuittees,
       essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,

@@ -1301,7 +1301,7 @@
     var gestes = gestesPropres(seance.gestes);
     gestes.forEach(function (g, i) { if (g.geste === 'remplacement' && g.slug === ancien.exercise_slug && g.vers === vers) dernier = i; });
     exos[iExo] = ancien;
-    return normaliserGroupes(avecExercices(Object.assign({}, seance, { gestes: gestes.filter(function (g, i) { return i !== dernier; }) }), exos));
+    return normaliserGroupes(avecExercices(Object.assign({}, seance, { gestes: gestes.filter(function (g, i) { return i !== dernier && !(GESTES_BARRE.indexOf(g.geste) >= 0 && g.slug === ancien.exercise_slug && g.vers === vers); }) }), exos));
   }
   // La ligne de routine qu'un exercice de la séance occupe : la sienne, sinon celle dont il tient la place (`place_de`) ; `null` : hors routine.
   function ligneTenue(exo) {
@@ -3149,6 +3149,10 @@
   // 24/12/2026 — `vise` : les reps visées par la recherche (`x.calage.n`). La base ne garde pas la visée d'une série : sans elle, la séance d'après ne pourrait pas relire si la charge a été trouvée (`chargeDeLaRecherche`).
   // 24/12/2026 (les essais guidés) — `essai_de_plus` (`{ slug, serie }`) : « Un essai de plus » a posé la série `serie` (jamais lu comme « + Série » : la routine ne change pas) ;
   // `essai_refus` (`{ slug }`) : « M'arrêter là » ; `barre_gardee` (`{ slug }`) : « Garder cette barre ». `plan.js` (`calageDuPlan`) les lit.
+  // 29/12/2026 (la barre trop lourde) — `barre_halteres` (`{ slug: la barre, vers: les haltères }`) : ils tiennent sa place aujourd'hui ; puis `barre_routine` (« Oui, changer ma routine », avec les routines
+  // changées) ou `barre_aujourdhui` (« Juste aujourd'hui », ou « Annuler » après un oui). Le retour, dans l'autre sens (`{ slug: les haltères, vers: la barre }`) : `barre_revenue` et `barre_refusee`.
+  // `faits.barreEnAttente` et `faits.barreRevenue` les lisent ; dans la séance, `plan.js`.
+  var GESTES_BARRE = ['barre_halteres', 'barre_routine', 'barre_aujourdhui', 'barre_revenue', 'barre_refusee'];
   var GESTES_CALAGE = ['calage_question', 'essai_de_plus', 'essai_refus', 'barre_gardee'];
   // 16/11/2026 (« Essayer la marche ») — `{ geste, slug: départ, vers: marche }` : « Essayer », « Annuler », « Remettre <départ> »,
   // « Continuer », et « Oui, dans <routine> » à la fin. Une mesure : `equilibres.js` ne les lit pas.
@@ -3196,7 +3200,7 @@
   // 27/12/2026 — « JE TENTE MON MAX » : `max_tente` (`{ slug, kg }`, la charge visée ; sans `kg`, une série de mesure), `max_arrete` (« Je m'arrête là ») et `max_annule`
   // (« Revenir à mes séries prévues »). `tentativeDeMax` est leur seule lecture : le dernier `max_tente` non annulé fait foi.
   var GESTES_MAX = ['max_tente', 'max_arrete', 'max_annule'];
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_MOBILITE, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_MOBILITE, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_BARRE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3219,7 +3223,8 @@
     }
     if (!slug(g.slug)) return null;
     o.slug = g.slug;
-    if ((g.geste === 'remplacement' || GESTES_MARCHE.indexOf(g.geste) >= 0) && !slug(g.vers)) return null;
+    if ((g.geste === 'remplacement' || GESTES_MARCHE.indexOf(g.geste) >= 0 || GESTES_BARRE.indexOf(g.geste) >= 0) && !slug(g.vers)) return null;
+    if (g.geste === 'barre_routine') o.routines = (Array.isArray(g.routines) ? g.routines : []).filter(function (x) { return slug(x); });
     if (slug(g.vers)) o.vers = g.vers;
     if (g.geste === 'ajout_serie') o.n = g.n > 0 ? Math.floor(g.n) : 1;
     if ((g.geste === 'calage_question' || g.geste === 'essai_priorite') && typeof g.vise === 'number' && g.vise >= 1 && isFinite(g.vise)) o.vise = Math.round(g.vise);

@@ -123,7 +123,7 @@ describe('PR 2 — la suite du constat suit la zone en vigueur', () => {
       cleConsignes: () => 'k', exerciceFini: () => true,
       seriesDeTravailDe: (slug) => etat.series[slug],
       // 58-1 : les séances d'un exercice viennent du module des faits.
-      faits: { seancesDeLExercice: () => [], debutsDesSeances: () => [], groupeDuJour: (s, series) => ({ seance: { debut: s.debut, routine_id: s.routine_id || null }, series }) }, corpus: () => ({}),
+      faits: { barreRevenue: () => false, seancesDeLExercice: () => [], debutsDesSeances: () => [], groupeDuJour: (s, series) => ({ seance: { debut: s.debut, routine_id: s.routine_id || null }, series }) }, corpus: () => ({}),
       zoneDe: () => etat.zone, seancesSousConsigne: () => [], zonesRecues: () => ({}),
       // 193-3 : la zone que la routine fixe pour le jour (aucune ici : Automatique).
       zoneEcriteDe: () => null, zonePlanDe: () => null, zonePlanOrigineDe: () => null, zonesDeRoutineDe: () => null,

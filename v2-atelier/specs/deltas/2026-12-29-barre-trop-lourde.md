@@ -37,3 +37,8 @@ Gestes de la séance : `barre_halteres`, `barre_routine`, `barre_aujourdhui`, `b
 `faits.barreRevenue`. Aucune colonne. I329 relit la carte sur ce qui a été fait. I80 : à la charge la plus légère du matériel, le report de zone n'a nulle part où descendre.
 
 Tests : `tests/unit/v2-barre-trop-lourde.test.js`, `tests/banc/essais-guides.js`, `tests/banc/mutations-barre-trop-lourde.json`.
+
+## Joint à la même livraison
+
+Social : une séance ou un mois sans charge (étirements, sport) n'écrit plus « 0 kg soulevées » (`tonnesOuRien`, app.js) ; la durée n'est pas donnée par la base dans le fil.
+Test : `tests/unit/v2-social-fil-commentaires.test.js`.

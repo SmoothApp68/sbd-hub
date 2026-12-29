@@ -5456,6 +5456,8 @@
   }
   // Le volume d'un ami, d'un groupe : le formateur unique des tonnes (MOTEUR §9.51 quater).
   var tonnesSociales = Modele.tonnesTexte;
+  // Une séance ou un mois sans charge (étirements, sport, poids du corps inconnu) n'a pas de kilos à annoncer : rien, jamais « 0 kg soulevées ».
+  function tonnesOuRien(kg) { return Number(kg) > 0 ? tonnesSociales(kg) : null; }
   function allerAmi(pseudo) { allerA(Routeur.AMI, { pseudo: pseudo }); rendreAmi(pseudo); }
 
   // ══ 107 — UN GESTE SOCIAL FAIT HORS LIGNE N'EST PLUS PERDU (SOCIAL-V1 §8, décision du 15/10/2026) ═══════════════
@@ -5727,7 +5729,7 @@
       surTrouver: social.fil.some(function (l) { return !l.mienne; }) ? null : function () { allerA(Routeur.AMIS, {}); rendreAmis(); },
       cartes: Social.filAvecGestes(social.fil, gestesDepuis(social.filN)).map(function (l) {
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
-          quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, salle: l.salle || null, tonnes: tonnesSociales(l.tonnage_kg),
+          quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, salle: l.salle || null, tonnes: tonnesOuRien(l.tonnage_kg),
           medailles: medaillesDeLaLigne(l), jaiReagi: !!l.j_ai_reagi,
           mienne: !!l.mienne, legende: l.legende || null,
           photos: (l.photos || []).filter(function (ph) { return social.urlsPhotos && social.urlsPhotos[ph.chemin]; })
@@ -6225,7 +6227,7 @@
     if (Social.voitLeDetail(cercle)) {
       // Pas encore lu (ou lecture échouée) : pas de chiffres, plutôt que « 0 séance ».
       var tonnage = (a.seances || []).reduce(function (x, s) { return x + (Number(s.tonnage_kg) || 0); }, 0);
-      if (a.seances) vue.mois = { seances: a.seances.length, tonnes: tonnesSociales(tonnage),
+      if (a.seances) vue.mois = { seances: a.seances.length, tonnes: tonnesOuRien(tonnage),
         libelle: Modele.MOIS_LONGS[a.mois] };
       vue.exercices = (a.exercices || []).map(function (x) {
         return { slug: x.exercise_slug, nom: nomSocial(x.exercise_slug),
@@ -6340,7 +6342,7 @@
     var s = (sessionId && jour.seances.filter(function (x) { return x.session_id === sessionId; })[0]) ||
       jour.seances[jour.seances.length - 1];
     a.choisi = jour;
-    a.resume = { titre: s.titre || null, quand: Modele.quand(s.debut, new Date()), tonnes: tonnesSociales(s.tonnage_kg) };
+    a.resume = { titre: s.titre || null, quand: Modele.quand(s.debut, new Date()), tonnes: tonnesOuRien(s.tonnage_kg) };
     dessinerAmi();
     try {
       var medailles = await medaillesDe(s.session_id);
@@ -6812,7 +6814,7 @@
       else v.fil = { etat: 'ok', demandes: [], fin: (o.fil.length ? 'Tu es à jour · les 30 derniers jours'
         : 'Aucune séance des membres ces 30 derniers jours.'), cartes: o.fil.map(function (l) {
           return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
-            quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, tonnes: tonnesSociales(l.tonnage_kg),
+            quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, tonnes: tonnesOuRien(l.tonnage_kg),
             medailles: social.medailles[l.session_id] || [], jaiReagi: !!l.j_ai_reagi,
             surProfil: function () { allerAmi(l.pseudo); },
             // 121 (D5, 05 #11) — « Voir la séance » seulement quand je peux la voir : abonné à son auteur. Sinon, son profil
@@ -12624,7 +12626,7 @@
       delete consignes.parSlug[slug];
     }
     // 29/12/2026 — DE MÊME, LA BARRE TROP LOURDE : « Ma salle » en a maintenant une plus légère, la règle de charge peut descendre.
-    else if (attendait && attendait.consigne && ((attendait.consigne.fondement || {}).barreLourde || {}).charge > Profil.barreDe(profil) + 1e-9) {
+    else if (attendait && attendait.consigne && (attendait.consigne.fondement || {}).barreLourde && attendait.consigne.fondement.barreLourde.charge > Profil.barreDe(profil) + 1e-9) {
       seriesFigees = attendait.seriesRoutine;
       reculsFigesAvant = attendait.reculsRoutine;
       delete consignes.parSlug[slug];

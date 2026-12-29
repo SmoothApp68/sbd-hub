@@ -57,7 +57,7 @@ describe('avant la première série', () => {
       const o = { zone: null, vise: 10, opt: { zoneEcrite: 'hypertrophie' } };
       expect(seance('barre', [s], o).titre).toBe('20 kg, c’était trop lourd');
       const r = seance('barre', [s], Object.assign({ barre: 15, barres: { declaree: true } }, o));
-      expect([r.b, r.x.lignes[0].charge < 20 || r.x.lignes[0].charge === null]).toEqual([null, true]);
+      expect([r.b, !(r.x.lignes[0].charge >= 20)]).toEqual([null, true]);
       if (s[0][1] === 5) expect(r.titre).toBe('≈ 17,5 kg × 9');   // 20 kg × 5 à fond : 17,5 kg suffisent, comme l'essai suivant l'aurait dit
       if (s[0][1] === 2) expect(r.titre).toMatch(/15 kg × 9$/);
     });

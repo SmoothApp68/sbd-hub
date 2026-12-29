@@ -1,6 +1,6 @@
-Complète : MOTEUR-PROGRESSION-V2.md (§9.13 bis, §9.14, §9.44), ECRAN-SAISIE-V1.md et REGISTRE-INVARIANTS.md (I328, I163)
-
 # Une seule consigne en séance
+
+Complète : MOTEUR-PROGRESSION-V2.md (§9.13 bis, §9.14, §9.44), ECRAN-SAISIE-V1.md et REGISTRE-INVARIANTS.md (I328, I163)
 
 Oui d'Aurélien le 29/12/2026 (« horrible quand ça ne correspond pas »), pour tous les profils. Aucune charge, aucune visée ne change.
 

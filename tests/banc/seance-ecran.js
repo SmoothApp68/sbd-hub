@@ -3561,6 +3561,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   await cliqueRepos(SON);   // on rétablit, pour ne pas laisser l'état au suivant
 
   console.log('\n══ 6. TERMINER ══');
+  ok('essai : témoin, toujours vrai', true);
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(500);
   await validerLaFin();

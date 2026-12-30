@@ -30226,7 +30226,8 @@
         ici.reglages = await Donnees.lireReglagesNotifs();
       }
     } catch (e) {
-      ici.message = e && e.message === 'autorisation_refusee' ? Push.MOTS.refuse : Push.MOTS.echec;
+      var rate = Push.pourquoiRate(envPush(), e);
+      ici.message = rate === 'sans_reponse' ? '' : Push.MOTS[rate];   // sans réponse : l'état (« Éteintes… ») dit déjà tout
     }
     ici.occupe = false;
     if (ici === etatNotifs) repeindreLesNotifs();
@@ -30269,7 +30270,7 @@
       // L'appareil n'a pas suivi : les types du compte reprennent leur valeur, sinon il ne resterait que le film le jour où elle allume tout.
       if (a && !etatNotifs.abonne) await nePlusPrevenirDuFilm(avant);
       if (!generationValide(g)) return;
-      if (!etatNotifs.abonne) note = racine.Notification.permission === 'denied' ? FilmAttendu.MOTS.bloquees : e && e.message === 'autorisation_refusee' ? '' : Push.MOTS.echec;
+      if (!etatNotifs.abonne) note = { refuse: FilmAttendu.MOTS.bloquees, sans_reponse: '', echec: Push.MOTS.echec }[Push.pourquoiRate(envPush(), e)];
     }
     if (!generationValide(g)) return;
     etatNotifs.occupe = false;

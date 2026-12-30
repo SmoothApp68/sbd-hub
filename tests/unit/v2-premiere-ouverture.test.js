@@ -119,6 +119,13 @@ test('une autre vue, ou la page remplacée par la liste d’attente, se redessin
   expect(h1()).not.toBeNull(); expect(a.querySelector('p')).toBeNull();
 });
 
+test('⚠️ l’image de la page d’arrivée est déjà en priorité haute quand elle se demande', () => {
+  const img = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'), vues = [];
+  Object.defineProperty(HTMLImageElement.prototype, 'src', { configurable: true, get: img.get, set(v) { vues.push([v, this.fetchPriority]); img.set.call(this, v); } });
+  try { ouvrir('/'); } finally { Object.defineProperty(HTMLImageElement.prototype, 'src', img); }
+  expect(vues).toEqual([['/arrivee/film.webp', 'high']]);
+});
+
 test('la page : la barre d’onglets naît cachée, `ouverture.js` et ses cinq sources juste après l’écran de secours, tout dans la coquille', () => {
   expect(html).toMatch(/<nav class="onglets" id="onglets"[^>]* hidden>/);
   const ordre = html.match(/<script defer src="\/js\/[a-z0-9-]+\.js"/g).slice(0, 7).map((x) => x.match(/js\/(.+)\.js/)[1]);

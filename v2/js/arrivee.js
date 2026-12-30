@@ -57,6 +57,8 @@
     var bouton = function (classe, texte, sur) { var b = el('button', classe, texte); b.type = 'button'; b.addEventListener('click', sur); return b; };
     while (cible.firstChild) cible.removeChild(cible.firstChild);
     var haut = page.haut = el('div', 'arr-haut'), image = el('img', 'arr-image');
+    // 30/12/2026 — en priorité haute : sinon elle arrive après tous les scripts. Se pose avant `src`, qui lance la demande.
+    image.fetchPriority = 'high';
     image.src = '/arrivee/film.webp'; image.alt = ''; image.addEventListener('error', function () { image.hidden = true; });
     haut.appendChild(image);
     haut.appendChild(bouton('arr-connexion', 'Se connecter', geste('surConnexion')));

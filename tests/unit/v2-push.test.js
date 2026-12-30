@@ -146,6 +146,23 @@ describe('push.js (le navigateur est passé)', () => {
     const refus = env('default'); refus.Notification.requestPermission = jest.fn(async () => 'denied');
     await expect(Push.abonner(refus, 'x', 'y')).rejects.toThrow('autorisation_refusee');
   });
+  test('⚠️ l’interrupteur : la question fermée sans répondre n’est pas un blocage ; refusée, si ; en panne, on le dit', async () => {
+    const code = lire('v2/js/app.js'), debut = code.indexOf('  async function basculerLesNotifications()');
+    const geste = code.slice(debut, code.indexOf('\n  }\n', debut) + 4);
+    const jouer = async (reponse, panne) => {
+      const e = env('default');
+      e.Notification.requestPermission = async () => { e.Notification.permission = reponse; return reponse; };
+      const ctx = { Push, envPush: () => e, racine: { THConfig: { PUSH_VAPID_PUBLIQUE: 'BPtJ0w' }, Intl }, etatNotifs: { abonne: false, occupe: false, message: 'avant' }, repeindreLesNotifs: () => {},
+        Donnees: { poserAppareilPush: async () => { if (panne) throw new Error('réseau'); }, lireReglagesNotifs: async () => ({}) } };
+      require('vm').createContext(ctx);
+      await require('vm').runInContext(geste + '\nbasculerLesNotifications()', ctx);
+      return [ctx.etatNotifs.message, ctx.etatNotifs.abonne, ctx.etatNotifs.occupe, Push.etat(e, true, ctx.etatNotifs.abonne)];
+    };
+    expect(await jouer('default')).toEqual(['', false, false, 'inactif']);
+    expect(await jouer('denied')).toEqual([Push.MOTS.refuse, false, false, 'refuse']);
+    expect(await jouer('granted', true)).toEqual([Push.MOTS.echec, false, false, 'inactif']);
+    expect(await jouer('granted')).toEqual(['', true, false, 'actif']);
+  });
   test('un abonnement existant est repris, jamais recréé ; se désabonner rend l’adresse', async () => {
     const s = sub('https://fcm.googleapis.com/fcm/send/ancien');
     const e = env('granted', s);

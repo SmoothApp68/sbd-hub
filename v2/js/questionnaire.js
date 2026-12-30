@@ -23,7 +23,7 @@
 // routine (QUESTIONNAIRE §3). Trois choix : « Garder ce que je fais » (seulement avec au moins
 // une séance en base — sans séance, il n'a rien à retrouver) ouvre, après « Commencer », la
 // feuille « Tes séances qui reviennent » (8a, ECRAN-SAISIE §7 quindecies.7) ; « Je crée mes
-// routines moi-même » mène à la bibliothèque ; « Construis-le-moi » (60-4) ouvre l'écran 8b
+// routines moi-même » mène à la bibliothèque ; « Construis-le-moi » (60-4) mène aux questions du programme
 // (les jours) puis, après « Commencer », l'aperçu du programme construit
 // (QUESTIONNAIRE §5 bis). L'écran 8 a donc toujours deux choix au moins : il n'est plus
 // caché sans séance (60-3b le cachait).
@@ -46,7 +46,6 @@
   var SALLE = 'salle', RAIDES = 'raides', RECENTE = 'recente';   // 194-1 : RAIDES, les zones raides (facultatif)
   //   // 187 : où tu t'entraînes, une série récente (la zone à ménager n'existe plus, décision d'Aurélien du 11/12/2026)
   var TOI = 'toi', BUT = 'but', PRIORITES = 'priorites', TEMPS = 'temps', PROGRAMME = 'programme';
-  var CONSTRUIT = 'construit';   // l'écran 8b (60-4) : « Construis-le-moi »
   var COACH = 'coach', RECAP = 'recap';
   var SEXE = 'sexe';   // 24/12/2026 : la question seule, pour la carte « J'ai une question de plus » (`REPOSER`) ; dans le questionnaire, elle est sur « Qui es-tu ? »
   var SUPERSETS = 'supersets';   // 23/12/2026 : « Enchaîner des exercices ? » — facultatif, juste après les exercices en plus
@@ -58,7 +57,7 @@
   var DEPART = 'depart';   // 195 : « Où tu en es » — quatre chiffres, seulement en objectif Calisthénie
   // 14/12/2026 (décision d'Aurélien du 11/12 : « l'objectif avant la salle ») : qui tu es et ce que tu veux (TOI, BUT, DEPART) se demandent AVANT
   // la salle et ses détails ; le reste suit dans l'ordre d'avant.
-  var ECRANS = [ANCIENNETE, SAIT, TOI, BUT, DEPART, SALLE, RAIDES, RECENTE, PRIORITES, TEMPS, PROGRAMME, CONSTRUIT,
+  var ECRANS = [ANCIENNETE, SAIT, TOI, BUT, DEPART, SALLE, RAIDES, RECENTE, PRIORITES, TEMPS, PROGRAMME,
                 TRACTIONS, VOLUME, ISOLATIONS, SUPERSETS, COACH, RECAP];
 
   // L'écran 3a (« Ce que je sais ») ET l'écran 3b (« Sans historique ») : l'un
@@ -72,7 +71,7 @@
   // lui donne toujours deux choix). Les routines vivent en ligne : tant qu'on ne les a pas lues
   // (`null`, hors ligne), l'écran n'existe pas — qui a déjà ses routines ne se voit jamais
   // proposer ses anciennes séances, et la ligne de Routines sert à tout le monde.
-  // L'écran 8b (« Construis-le-moi », 60-4) suit l'écran 8 quand ce choix est fait
+  // La suite de « Construis-le-moi » (60-4) vient après l'écran 8 quand ce choix est fait
   // (`contexte.programme === 'construis'`) : la barre de progression le compte alors.
   function aUnHistorique(contexte) {
     var c = contexte || {};
@@ -212,7 +211,6 @@
       if (id === TRACTIONS) return tractionsVisibles(contexte);
       if (id === RECENTE) return aUneAnnee(contexte) && !(contexte && contexte.aDesSeances);
       if (id === PROGRAMME) return !!contexte && contexte.aDesRoutines === false;
-      if (id === CONSTRUIT) return false;   // les jours se répondent sur l'écran du temps ; l'écran 8b ne sert plus qu'à « Refaire mon programme »
       if (id === VOLUME) return volumeVisible(contexte);
       if (id === ISOLATIONS) return isolationsVisibles(contexte);
       if (id === SUPERSETS) return supersetsVisibles(contexte);
@@ -375,7 +373,7 @@
   }
 
   // 116 (audit du 16/10/2026, 03 #10) — UNE VALEUR DÉCLARÉE N'EST PAS RÉÉCRITE PAR SA PRÉ-COCHE. Le Profil permet 1 à
-  // 14 séances par semaine (`profiles_rythme_borne`), l'écran 8b 2 à 6 (le générateur) : 7 déclarées arrivaient
+  // 14 séances par semaine (`profiles_rythme_borne`), le générateur en construit 2 à 6 : 7 déclarées arrivaient
   // pré-cochées à 6, et « Continuer » (ou « Voir mon programme », « Refaire ») ÉCRIVAIT 6 à la place du 7. Le brouillon
   // garde donc la marque de la pré-coche bornée (`joursBornes`) : tant que la personne ne touche pas les puces, la
   // colonne n'est pas écrite (le programme se construit sur la valeur bornée, `Generateur.bornerJours`). Une copie.
@@ -395,7 +393,7 @@
 
   // « Continuer » : actif partout, SAUF aux écrans qui ont une réponse
   // obligatoire — 2 (l'historique), 5 (l'objectif ET la phase), 8 (le chemin du
-  // programme, §1.3 : « tout est facultatif sauf le chemin du programme »), 8b (les jours de
+  // programme, §1.3 : « tout est facultatif sauf le chemin du programme »), les jours (« Temps », pour
   // « Construis-le-moi ») et 9 (le coach). Tout le reste est facultatif : sans réponse, rien n'est écrit.
   // `court` (l'inscription) : ce qu'un écran demande est exigé (delta du 25/12/2026) — « Ne pas le dire » et « Ne pas la donner » sont des réponses —,
   // sauf « Où tu en es » (Calisthénie) et le bloc « Sur mesure ».
@@ -406,7 +404,6 @@
     if (id === SALLE) return !court || !!r.materiel;
     if (id === BUT) return court ? !!r.carnet || !!r.objectif : !!r.objectif && !!r.phase;
     if (id === PROGRAMME) return !!r.programme;
-    if (id === CONSTRUIT) return joursValides(r.seances);
     if (id === TEMPS) return (!joursAuTemps(r) || joursValides(r.seances)) && (!court || dureeValide(r.duree));
     if (id === COACH) return !!r.coach;
     if (id === SPORT) return AutreSport().carteDuBrouillon(r, null, null) !== null;
@@ -503,8 +500,8 @@
       entrees = { temps_reponse: r.temps,
                   duree_seance_min: r.temps === 'moins' && r.dureeMoins ? r.dureeMoins : r.duree };
       // L'inscription : la durée choisie est une vraie limite (« C'est mon maximum »), sinon `Moteur.cibleDuProgramme` n'aurait pas de cible.
-      if (c.court) entrees.temps_reponse = r.temps || 'max';
-      if (joursAuTemps(r) && joursValides(r.seances)) entrees.seances_par_semaine = seancesAEcrire(r);   // les jours, la même écriture que l'écran 8b
+      if (c.court || c.refaire) entrees.temps_reponse = r.temps || 'max';
+      if ((c.refaire || joursAuTemps(r)) && joursValides(r.seances)) entrees.seances_par_semaine = seancesAEcrire(r);   // les jours, une seule écriture, à l'inscription comme dans « Refaire mon programme »
     } else if (id === PROGRAMME && !c.court) entrees = { programme_choix: r.programme };
     else if (id === SALLE) {
       entrees = { materiel: r.materiel };
@@ -512,14 +509,13 @@
       if (salle !== undefined) extra.ma_salle = salle;
     } else if (id === RAIDES) entrees = Array.isArray(r.raides) ? { zones_raides: r.raides } : null;
     else if (id === RECENTE) entrees = null;   // rien en base : les séries partent au programme construit (`seriesRecentes`)
-    else if (id === CONSTRUIT) entrees = { seances_par_semaine: seancesAEcrire(r) };
     else if (id === VOLUME) entrees = Profil().volumeDe({ volume_programme: r.volume }) ? { volume_programme: r.volume } : null;
     else if (id === SUPERSETS) entrees = r.supersets === 'oui' || r.supersets === 'non' ? { supersets: { choix: r.supersets, refus: Profil().refusDesSupersets(profil) } } : null;   // 23/12/2026 : les paires déjà séparées restent
     else if (id === ISOLATIONS) entrees = Array.isArray(r.isolations) ? { isolations_en_plus: r.isolations } : null;   // 23/12/2026 : la liste elle-même ([] = aucun)
     else if (id === COACH) entrees = coachEnChamps(r.coach);
     else if (id === RECAP) entrees = { fait: true };
     // L'inscription : le chemin du programme ne s'écrit qu'à la fin de son bloc. Fermée avant, rien ne dit qu'un programme est choisi.
-    if (id === SPORT || (id === TEMPS && c.court && r.sport_principal === 'oui')) {
+    if (id === SPORT || (id === TEMPS && c.court && !c.refaire && r.sport_principal === 'oui')) {
       var cartes = (profil && profil.cartes_semaine) || {}, sport = AutreSport().carteDuBrouillon(r, cartes, c.jour);
       if (sport) { extra.cartes_semaine = Object.assign({}, cartes); extra.cartes_semaine[AutreSport().CARTE] = sport; }
     }
@@ -1060,10 +1056,16 @@
     for (var n = G.JOURS_MIN; n <= G.JOURS_MAX; n++) jours.push({ cle: n, libelle: String(n) });
     return { type: 'puces', cle: 'seances', valeur: rep.seances, options: jours, reco: recoDe('seances', rep, rep.seances) };
   }
+  var TITRE_JOURS_ET_TEMPS = 'Combien de jours, combien de temps ?';
   function ecranTemps(etat) {
     var rep = etat.rep;
+    // « Refaire mon programme » (30/12/2026) : le même écran, déjà rempli. Le sport principal a sa ligne au Profil : il ne s'y redemande pas.
+    if (etat.refaire) {
+      return { id: TEMPS, etape: 'Ton programme', titre: TITRE_JOURS_ET_TEMPS, voix: joursValides(rep.seances) && dureeValide(rep.duree) ? 'Tes réponses actuelles sont déjà là.' : null,
+               blocs: [Object.assign(pucesDesJours(rep), { titre: 'Jours par semaine' })].concat(etat.pre ? [{ type: 'voix', texte: etat.pre }] : [], blocsDeLaDuree(etat, 'Temps par séance')) };
+    }
     if (etat.court) {
-      return { id: TEMPS, titre: 'Combien de jours, combien de temps ?', voix: 'Réalistement : tu pourras changer.',
+      return { id: TEMPS, titre: TITRE_JOURS_ET_TEMPS, voix: 'Réalistement : tu pourras changer.',
                blocs: [Object.assign(pucesDesJours(rep), { titre: 'Jours par semaine' })].concat(blocsDeLaDuree(etat, 'Temps par séance'),
                  // Facultative : rien de coché, « Continuer » n'attend pas (une réponse que personne n'a donnée ne s'écrit pas).
                  [{ type: 'puces', cle: 'sport_principal', valeur: rep.sport_principal, titre: 'La muscu est ton sport principal ?', options: [{ cle: 'oui', libelle: 'Oui' }, { cle: 'non', libelle: 'Non' }] }]) };
@@ -1074,7 +1076,7 @@
     // 187 (A6) — la durée n'est plus rendue comme un fait : le titre est la question. Sans durée connue (ni
     // séances ni réponse), les puces de la durée la demandent d'abord.
     var titre = 'Combien de temps pour t’entraîner, en ce moment ?';
-    // 15/12/2026 — les jours d'abord, la durée ensuite, sur le même écran (la même puce `seances` que l'écran 8b).
+    // 15/12/2026 — les jours d'abord, la durée ensuite, sur le même écran (aussi le premier écran de « Refaire mon programme »).
     if (joursAuTemps(rep)) {
       titre = 'Combien de jours par semaine, réalistement, et combien de temps ?';
       blocs.push(pucesDesJours(rep));
@@ -1134,19 +1136,6 @@
       titre: 'Comment veux-tu t’entraîner ?',
       voix: null,
       blocs: [{ type: 'options', cle: 'programme', valeur: etat.rep.programme, options: options, reco: reco }]
-    };
-  }
-
-  // L'écran 8b (60-4, QUESTIONNAIRE §3 et §5 bis) : « Construis-le-moi ». Une question : les jours (2 à 6,
-  // pré-cochés). La voix dit ce que le coach en fait.
-  function ecranConstruit(etat) {
-    return {
-      id: CONSTRUIT, etape: 'Ton programme',
-      titre: 'Combien de jours par semaine, réalistement ?',
-      voix: null,
-      blocs: [
-        pucesDesJours(etat.rep)
-      ].concat(etat.pre ? [{ type: 'voix', texte: etat.pre }] : [])   // « Pré-rempli d'après ta phrase. » (Parler au coach)
     };
   }
 
@@ -1248,8 +1237,8 @@
     var visibles = etat.visibles || ecransVisibles({ aDesSeances: etat.aDesSeances, historique: rep.historique,
                                                     programme: rep.programme, depuis: rep.depuis });
     var choixProgramme = (rep.programme && P.libelleDe(P.PROGRAMMES, rep.programme)) || tiret;
-    // « Construis-le-moi · 4 jours » : les jours de l'écran 8b suivent le choix.
-    if (rep.programme === 'construis' && (visibles.indexOf(CONSTRUIT) >= 0 || visibles.indexOf(TEMPS) >= 0) && joursValides(rep.seances)) {
+    // « Construis-le-moi · 4 jours » : les jours suivent le choix.
+    if (rep.programme === 'construis' && visibles.indexOf(TEMPS) >= 0 && joursValides(rep.seances)) {
       choixProgramme += ' · ' + en(rep.seances, 'jours');
     }
     // 195 — « Où tu en es » : seulement si l'écran est du parcours (objectif Calisthénie) ; « — » pour ce qui n'est pas dit.
@@ -1334,7 +1323,6 @@
   FABRIQUES[PRIORITES] = ecranPriorites;
   FABRIQUES[TEMPS] = ecranTemps;
   FABRIQUES[PROGRAMME] = ecranProgramme;
-  FABRIQUES[CONSTRUIT] = ecranConstruit;
   FABRIQUES[VOLUME] = ecranVolume;
   FABRIQUES[ISOLATIONS] = ecranIsolations;
   FABRIQUES[SUPERSETS] = ecranSupersets;
@@ -1366,15 +1354,15 @@
         : id === ANCIENNETE && versLImport(id, e.rep) ? 'Importer mon fichier' : 'Continuer',
       actif: ecranPret(id, e.rep)
     };
-    // 60-4 — « Refaire mon programme » (Profil) rejoue l'écran 8b SEUL : pas de barre, pas de « Plus tard », un
+    // « Refaire mon programme » (Profil) rejoue les écrans du programme de l'inscription : pas de barre, pas de « Plus tard », un
     // retour qui ramène au Profil, et un bouton qui dit où il mène (le même que sur la maquette de l'écran).
     // 13/12/2026 — la question du volume (Muscle, sans historique) suit les jours : « Continuer » sur les jours, « Voir mon programme » sur la dernière.
-    if (e.refaire && (id === BUT || id === ANCIENNETE || id === SALLE || id === CONSTRUIT || id === TRACTIONS || id === VOLUME || id === ISOLATIONS || id === SUPERSETS)) {
+    if (e.refaire && (id === BUT || id === ANCIENNETE || id === SALLE || id === TEMPS || id === TRACTIONS || id === VOLUME || id === ISOLATIONS || id === SUPERSETS)) {
       vue.progression = null;
       vue.sansPlusTard = true;
       vue.retour = true;
       vue.bouton.libelle = rang === visibles.length - 1 ? 'Voir mon programme' : 'Continuer';
-      vue.bouton.actif = ecranPret(id, e.rep, id === BUT || id === ANCIENNETE || id === SALLE);
+      vue.bouton.actif = ecranPret(id, e.rep, true);
     }
     return vue;
   }
@@ -1425,7 +1413,6 @@
     if (id === VOLUME) return !!r.volume;
     if (id === ISOLATIONS) return Array.isArray(r.isolations);
     if (id === SUPERSETS) return r.supersets === 'oui' || r.supersets === 'non';
-    if (id === CONSTRUIT) return joursValides(r.seances);
     if (id === SPORT) return ecranPret(SPORT, r);
     return false;                                                   // le récapitulatif : toujours à faire
   }
@@ -1599,7 +1586,7 @@
     QUESTIONS_NOTEES: QUESTIONS_NOTEES, REFUS_NOTE: REFUS_NOTE, QUESTIONS_ECARTEES: QUESTIONS_ECARTEES, reponsesAReposer: reponsesAReposer, reponsesDeLaCarte: reponsesDeLaCarte, garderSesSeries: garderSesSeries, apresSaisie: apresSaisie,
     ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, depuisDe: depuisDe, SALLE: SALLE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,
     seriesRecentes: seriesRecentes, phraseDeLaSalle: phraseDeLaSalle, phraseDeLaPremiereSeance: phraseDeLaPremiereSeance,
-    TOI: TOI, BUT: BUT, DEPART: DEPART, TRACTIONS: TRACTIONS, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT, VOLUME: VOLUME, ISOLATIONS: ISOLATIONS, SUPERSETS: SUPERSETS,
+    TOI: TOI, BUT: BUT, DEPART: DEPART, TRACTIONS: TRACTIONS, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, VOLUME: VOLUME, ISOLATIONS: ISOLATIONS, SUPERSETS: SUPERSETS,
     COACH: COACH, RECAP: RECAP,
     BARRES: BARRES, get PUCES_DUREES() { return pucesDeDuree(); }, DUREE_PLUS_MIN: DUREE_PLUS_MIN, plusChoisie: plusChoisie,
     aUnHistorique: aUnHistorique,

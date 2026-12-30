@@ -61,9 +61,9 @@
   // LES MODÈLES D'UNE MÊME MACHINE : au catalogue, ce sont des exercices différents (leurs charges ne se comparent pas). Le premier est celui que les salles conseillent d'abord.
   var FAMILLES = {
     presse: { question: 'Laquelle ressemble à la tienne ?', modeles: [
-      { slug: 'presse_a_cuisses_horizontal', nom: 'Assise', detail: 'Tu pousses devant toi. La plus simple pour commencer.' },
-      { slug: 'presse_a_cuisses', nom: 'Inclinée', detail: 'Le plateau monte en biais.' },
-      { slug: 'presse_cuisses_verticale_machine', nom: 'Verticale', detail: 'Sur le dos, tu pousses vers le haut.' }
+      { slug: 'presse_a_cuisses_horizontal', nom: 'Assise', dit: 'presse horizontale', la: 'l’horizontale', detail: 'Tu pousses devant toi. La plus simple pour commencer.' },
+      { slug: 'presse_a_cuisses', nom: 'Inclinée', dit: 'presse inclinée', la: 'l’inclinée', detail: 'Le plateau monte en biais.' },
+      { slug: 'presse_cuisses_verticale_machine', nom: 'Verticale', dit: 'presse verticale', la: 'la verticale', detail: 'Sur le dos, tu pousses vers le haut.' }
     ] }
   };
 
@@ -205,6 +205,13 @@
     return r && typeof r.r === 'string' && familleDe(r.r) === familleDe(slug) ? r.r : null;
   }
 
+  // L'aperçu d'un programme neuf garde le modèle de machine déjà choisi, et le dit (30/12/2026). `de` : ce que le programme mettait ; `vers` : la machine de la personne.
+  function motsDuChoixGarde(de, vers) {
+    var m = function (slug) { return FAMILLES[familleDe(slug)].modeles.filter(function (x) { return x.slug === slug; })[0]; };
+    var mien = m(vers).dit;
+    return { texte: mien.charAt(0).toUpperCase() + mien.slice(1) + ', à la place de la ' + m(de).dit, remettre: 'Remettre ' + m(de).la };
+  }
+
   // « TA PREMIÈRE SÉANCE, COMMENT ÇA SE PASSE » (25/12/2026, delta 2026-12-25-ta-premiere-seance.md) : à lire chez soi, avant d'y aller. Ce que la personne va voir et faire, en une
   // ligne par exercice ; un exercice sans ligne ici se montre par son nom et son image. Ni masculin ni féminin, ni muscle, ni promesse.
   var GESTES = {
@@ -307,7 +314,7 @@
     AIDE: AIDE, REGLAGE_MAX: REGLAGE_MAX, FICHES: FICHES,
     aLaPlace: aLaPlace, memesMachines: memesMachines, sorties: sorties, motsDuProgramme: motsDuProgramme, gesteEnMots: gesteEnMots, NE_VA_PAS: NE_VA_PAS, A_LA_PLACE: A_LA_PLACE,
     ficheDe: ficheDe, choixDuModele: choixDuModele, plusieursModeles: plusieursModeles, piedsDe: piedsDe, imageDe: imageDe, etapesDe: etapesDe, etat: etat, exerciceQuiAttend: exerciceQuiAttend,
-    cleDuReglage: cleDuReglage, reglageNote: reglageNote, reglageAEcrire: reglageAEcrire, motsDuReglage: motsDuReglage, cleDuModele: cleDuModele, modeleRepondu: modeleRepondu
+    cleDuReglage: cleDuReglage, reglageNote: reglageNote, reglageAEcrire: reglageAEcrire, motsDuReglage: motsDuReglage, cleDuModele: cleDuModele, modeleRepondu: modeleRepondu, motsDuChoixGarde: motsDuChoixGarde
   };
   racine.THFichesMachines = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

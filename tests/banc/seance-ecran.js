@@ -18377,7 +18377,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // fréquence) s'ajoutent après la première phrase. Plus aucune zone à ménager : le soulevé est dit « lourd », et aucune phrase de zone ne vient.
     ok('[R60] G — la voix du coach (lot 5, n° 5 : sans historique, la phrase du récapitulatif, pas « Je te propose tes charges »), puis la famille de force (squat 2 fois, couché 3 fois…), puis aucune phrase de zone',
       ap.voix[0] === 'À ta première séance, on trouve ta charge ensemble. Tu peux toujours taper autre chose.' &&
-        ap.voix[1] === 'Touche un exercice pour le changer.' &&
+        ap.voix[1] === 'Touche un nom pour changer l’exercice, l’image pour voir le geste.' &&
         ap.construction[0] === 'Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd.' &&
         ap.construction[1] === 'Chaque jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie.' &&
         ap.construction[2] === 'Une décharge toutes les 5 semaines : moins de séries, des barres un peu plus légères.' &&
@@ -18628,8 +18628,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       jours: Array.from(document.querySelectorAll('#questionnaire-corps .q-puces:first-of-type .q-puce'))
         .filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.cle) }));
     let hb = await huit();
-    ok('[R60] H — « Refaire mon programme » rejoue l’écran 8b : pas de barre, pas de « Plus tard », un retour, « Continuer » (la question des supersets suit), les 4 jours déjà dits cochés',
-      hb.ecran === 'construit' && !hb.barre && !hb.plusTard && hb.retour && hb.bouton === 'Continuer' && hb.actif &&
+    ok('[R60] H — « Refaire mon programme » pose les questions du programme, jours et temps d’abord : pas de barre, pas de « Plus tard », un retour, « Continuer » (la question des supersets suit), les 4 jours déjà dits cochés',
+      hb.ecran === 'temps' && !hb.barre && !hb.plusTard && hb.retour && hb.bouton === 'Continuer' && hb.actif &&
         hb.jours.join('|') === '4', JSON.stringify(hb));
     await page.click('#questionnaire-corps .q-retour');
     await attendre(700);
@@ -18655,11 +18655,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await continuerR();
     await attendre(2000);
     ap = await apercuR();
-    ok('[R60] H — « Voir mon programme » : 3 jours écrits, aucune zone, puis l’aperçu de 3 séances par-dessus Saisie',
-      profilBase().seances_par_semaine === 3 && !profilBase().zones_a_menager &&
+    ok('[R60] H — ⚠️ DISCRIMINANT — « Voir mon programme » : l’aperçu de 3 séances par-dessus Saisie, et RIEN d’écrit (les jours restent à 4, les supersets sans réponse : 30/12/2026)',
+      profilBase().seances_par_semaine === 4 && !profilBase().zones_a_menager && !profilBase().supersets &&
         ap.ouverte && ap.titre === 'Ton programme de départ : 3 séances par semaine.' && ap.cartes.length === 3 && !ap.voix.some((v) => /^Tu ménages/.test(v)),
       JSON.stringify([profilBase().seances_par_semaine, ap.titre, ap.cartes.length]));
-    ok('[R60] H — et la réponse est en base (`profiles.supersets`)', !!profilBase().supersets && profilBase().supersets.choix === 'non', JSON.stringify(profilBase().supersets));
     await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
     for (let n = 0; n < 60 && (await apercuR()).ouverte; n++) await attendre(250);
     await attendre(1800);
@@ -18667,6 +18666,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ROUTINES.forEach((r) => { parDossier[r.dossier] = (parDossier[r.dossier] || 0) + 1; });
     ok('[R60] H — « Créer » : un NOUVEAU dossier « Mon programme (2) » (3 routines), l’ancien « Mon programme » reste (4)',
       JSON.stringify(parDossier) === '{"Mon programme":4,"Mon programme (2)":3}', JSON.stringify(parDossier));
+    ok('[R60] H — « Créer » écrit les réponses : 3 jours, « Non » aux supersets', profilBase().seances_par_semaine === 3 && !!profilBase().supersets && profilBase().supersets.choix === 'non',
+      JSON.stringify([profilBase().seances_par_semaine, profilBase().supersets]));
     ok('[R60] H — `programme_construit_*` pointent le NOUVEAU dossier',
       profilBase().programme_construit_dossier === 'Mon programme (2)' &&
         Math.abs(Date.now() - new Date(profilBase().programme_construit_le).getTime()) < 300000,
@@ -18854,7 +18855,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     };
     const fermerApercu = async () => {
       await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button'))
-        .filter((b) => b.textContent === 'Pas maintenant')[0].click());
+        .filter((b) => /^(Pas maintenant|Garder mon programme actuel)$/.test(b.textContent))[0].click());
       await attendre(500);
     };
     const tousLesNoms = (a) => [].concat.apply([], a.cartes.map((k) => k.exos.map((x) => x.nom)));
@@ -22546,7 +22547,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // « Combien de tractions ? » d'abord, facultative elle aussi (jamais si des tractions sont dans l'historique).
     const passerSupersets66D = async () => {
       await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
-        !!document.querySelector('#questionnaire-corps .q-corps:not([data-ecran="construit"])'), null, { timeout: 10000 });
+        !!document.querySelector('#questionnaire-corps .q-corps:not([data-ecran="temps"])'), null, { timeout: 10000 });
       if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) await page.click('#questionnaire-corps .q-continuer');
       await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
         !!document.querySelector('#questionnaire-corps .q-corps[data-ecran="supersets"]'), null, { timeout: 10000 });

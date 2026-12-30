@@ -2100,6 +2100,16 @@
     return { titre: nomDe ? 'Tu passes de ' + nomDe + ' à ' + nomVers + '.' : 'Ton but devient ' + nomVers + '.',
              lignes: lignes, options: x.sansRefaire ? [garder] : x.duCoach ? [refaire, garder] : [garder, refaire] };
   }
+  // 30/12/2026 — « MA SEMAINE » CHANGÉE, LE PROGRAMME NON : la question qui suit l'écriture. `n` : les séances du programme suivi. `null` : le programme suit déjà, ou rien n'est à refaire.
+  function semaineChangee(v, n) {
+    var G = racine.THGenerateur;
+    if (!(v >= G.JOURS_MIN && v <= G.JOURS_MAX) || !(n >= 1) || v === n) return null;
+    return { titre: 'Tu vises maintenant ' + v + ' séances', aide: 'Ton programme, lui, en a toujours ' + n + '. Le refaire pour ' + v + ' séances\u00a0?' };
+  }
+  function dureeChangee(v, avant) {
+    if (!(v >= 1) || v === avant) return null;
+    return { titre: 'Tu vises maintenant ' + v + '\u00a0min', aide: (avant ? 'Ton programme, lui, est toujours fait pour ' + avant + '\u00a0min.' : 'Ton programme, lui, n’a pas changé.') + ' Le refaire pour ' + v + '\u00a0min\u00a0?' };
+  }
   // 225 — ce que le coach fait d'un objectif en entretien (une phrase sous le titre de la feuille ; la voix : un fait, au tu).
   // Le nombre de la phrase se LIT (`ENTRETIEN_MAX`), jamais écrit : changer la borne change la phrase.
   // 25/12/2026 — elle dit ce qui est VRAI : `entreeDuProgramme` ne passe pas ces objectifs au générateur, aucune série ne s'ajoute (elle promettait « une à trois séries dures par semaine »).
@@ -3232,7 +3242,7 @@
     musclesPrioritaires: musclesPrioritaires, prioritesValides: prioritesValides,
     preparerChamps: preparerChamps,
     basculerPriorite: basculerPriorite, estUnExercicePrioritaire: estUnExercicePrioritaire, avecPriorite: avecPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
-    aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, optionsTemps: optionsTemps,
+    aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, semaineChangee: semaineChangee, dureeChangee: dureeChangee, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
     PHRASE_REFAIRE: PHRASE_REFAIRE,

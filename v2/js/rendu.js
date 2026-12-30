@@ -10804,6 +10804,20 @@
       cible.appendChild(pl);
       v.limite(function (t) { pl.textContent = t; });
     }
+    // 30/12/2026 — les choix de la personne que le programme neuf garde, et le geste qui les rend.
+    if ((v.gardes || []).length) {
+      var garde = el('section', 'ap-garde');
+      garde.appendChild(el('h2', 'ap-garde-titre', v.gardes.length > 1 ? 'J’ai gardé tes choix' : 'J’ai gardé ton choix'));
+      v.gardes.forEach(function (g) {
+        var lg = el('div', 'ap-garde-ligne'), rg = el('button', 'ap-garde-geste', g.remettre);
+        lg.appendChild(el('span', '', g.texte));
+        rg.type = 'button';
+        rg.addEventListener('click', g.surRemettre);
+        lg.appendChild(rg);
+        garde.appendChild(lg);
+      });
+      cible.appendChild(garde);
+    }
     // 23/12/2026 — « Changer de format » : le format qui construit ces séances, et la porte vers les autres.
     if (v.format) {
       var lf = el('div', 'ap-format');
@@ -10895,11 +10909,15 @@
         b.appendChild(corps);
         b.appendChild(el('span', 'ap-ex-series', x.series));
         b.addEventListener('click', function () { if (v.surExercice) v.surExercice(i, k); });
+        // L'image montre le geste, le nom choisit : deux boutons, comme au catalogue.
+        var rang = el('div', 'ap-ligne' + (x.neuf ? ' neuf' : ''));
+        if (v.voir && x.exo) rang.appendChild(vignetteDuGeste(x.exo, v.voir));
+        rang.appendChild(b);
         var suivant = (r.exercices || [])[k + 1];
         var groupe = x.paire === null || x.paire === undefined ? null : x.paire;
         if (groupe === null || (groupe !== valeur && !(suivant && suivant.paire === groupe))) {
           paire = null; valeur = null;
-          carte.appendChild(b);
+          carte.appendChild(rang);
           return;
         }
         if (groupe !== valeur) {
@@ -10908,7 +10926,7 @@
           carte.appendChild(paire);
           valeur = groupe;
         }
-        paire.appendChild(b);
+        paire.appendChild(rang);
         // 266 — la carte du coach sous un superset que la personne fait déjà : sa phrase, son compte, « Les séparer ».
         if (x.habituel) {
           var coach = el('div', 'ap-habituel');
@@ -10933,7 +10951,7 @@
       classe: 'principal apercu-creer', desactive: !!v.enCours, surClic: v.surCreer
     });
     if (v.bascule) entreeMenu(pied, v.bascule.libelle, { surClic: v.bascule.surClic });
-    entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant, refus: true });
+    entreeMenu(pied, v.libelleRefus || 'Pas maintenant', { surClic: v.surPasMaintenant, refus: true });
     cible.appendChild(pied);
     return cible;
   }
@@ -11979,7 +11997,7 @@
   //   vue : { exo, nom, mentions, image, sexe, muscles: [[mot, muscles, classe]], aussi: [{ exo, libelle }], comment, choisir, surChoisir, surVoir(exo), surRetour }
   function rendreGeste(cible, vue) {
     vider(cible);
-    var e = vue.exo, tete = el('div', 'fiche-exo-tete'), r = el('button', 'fiche-exo-retour', '\u2039 Retour');
+    var e = vue.exo, tete = el('div', 'fiche-exo-tete'), r = el('button', 'fiche-exo-retour' + (vue.parDessus ? ' refus-feuille' : ''), '\u2039 Retour');   // `parDessus` : une autre vue attend dans la feuille, « Fermer » la perdrait
     r.type = 'button';
     r.addEventListener('click', vue.surRetour);
     tete.appendChild(r);

@@ -170,7 +170,7 @@ describe('le second téléphone', () => {
   const vidange = async (o) => {
     const x = bac(o), partis = [];
     Object.assign(x.ctx, { envoyerLesErreurs: () => {}, envoyerLesMedias: () => {}, vidangeEnCours: false, vidangeARelancer: false, sessionActive: {}, generation: 1, generationValide: () => true, fileLue: true,
-      executer: async (op) => { partis.push(op.cle); }, refermerSeancesSauf: null, envoisDeSeries: 0, issueSociale: () => null, sessionExpiree: () => false, noterGesteSocial: () => {}, gestesEnVol: {}, profilAEnvoyer: false });
+      executer: async (op) => { partis.push(op.cle); }, refermerSeancesSauf: null, envoisDeSeries: 0, rafraichirSocial: async () => {}, issueSociale: () => null, sessionExpiree: () => false, noterGesteSocial: () => {}, gestesEnVol: {}, profilAEnvoyer: false });
     x.ctx.Cache.peutEnvoyer = () => true;
     vm.runInContext(extraire('vidanger'), x.ctx);
     if (o.pendant) o.pendant(x);

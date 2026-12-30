@@ -1004,7 +1004,7 @@
     servirLeRepereBas: servirLeRepereBas, ordonnerLesSeances: ordonnerLesSeances,
     remplir: remplir,
     servirLesPriorites: servirLesPriorites, clesServies: clesServies, refusDeLaBarre: refusDeLaBarre, travaille: travaille, servirLAssistance: servirLAssistance, choisisPar: choisisPar,
-    unExerciceExiste: unExerciceExiste, seriesDirectes: seriesDirectes,
+    unExerciceExiste: unExerciceExiste, manqueDesRapports: manqueDesRapports, seriesDirectes: seriesDirectes,
     degatDeLaCoupe: degatDeLaCoupe,
     ecartsDe: ecartsDe, seriesParGroupe: seriesParGroupe,
     tableauDeLaSemaine: tableauDeLaSemaine,

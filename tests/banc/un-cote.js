@@ -111,6 +111,16 @@ const DECOR = { profilTenu: true, routine: [{ slug: SLUG, series: 3, reps: 10, r
     verifier(!/ou les deux \?|Soit /.test(t) && a.reponses.length === 1 && a.reponses[0].r === 'sans', '« Passer » : la question s’en va, rien n’est supposé', t + JSON.stringify(a.reponses));
     await a.fermer();
 
+    a = await ouvrir('J’ai changé en route, pas refait depuis', 360);
+    await a.toucher('J’ai changé en route');
+    const jour = new Date(Date.now() - 86400000 + (Horloge.DECALAGE || 0)).toISOString().slice(0, 10);
+    await a.bloc.locator('input[type="date"]').fill(jour);
+    await a.toucher('Valider');
+    t = await a.ecran('la date donnée');
+    verifier(a.reponses.length === 1 && a.reponses[0].r === 'periode' && a.reponses[0].avant === jour, 'la date est rangée', JSON.stringify(a.reponses));
+    verifier(/les deux/.test(t) && !/un seul bras|Soit |ou les deux \?/.test(t) && !/64 kg × 11/.test(t), 'aucune charge tirée de l’ancienne façon de noter : on cherche, les deux ensemble', t);
+    await a.fermer();
+
     a = await ouvrir('La toute première fois', 360, { seances: 0 });
     t = await a.ecran('avant la série');
     verifier(!/ou les deux \?/.test(t) && /les deux/.test(t), 'aucune question sur un passé qui n’existe pas, l’aide dit de noter les deux', t);

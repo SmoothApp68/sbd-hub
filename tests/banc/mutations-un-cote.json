@@ -22,8 +22,8 @@
   {
     "nom": "un-cote-moteur-lit-les-deux-unites",
     "fichier": "v2/js/un-cote.js",
-    "ancien": "apres.length && c.exos[exo.slug] !== SEUL ? apres : seances",
-    "nouveau": "seances",
+    "ancien": "c.r === PERIODE && c.exos[exo.slug] !== SEUL ? seances.filter",
+    "nouveau": "c.r === UN && c.exos[exo.slug] !== SEUL ? seances.filter",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-un-cote.test.js"

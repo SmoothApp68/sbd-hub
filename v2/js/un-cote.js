@@ -30,7 +30,7 @@
 
   // La question se pose-t-elle ailleurs ? Aux haltères la paire est déjà la règle, et une réponse sur les câbles vaut la sienne (`Modele.noteDUnCote`).
   function aCompleter(exo) { return !!Modele().coteDeLExercice(exo) && exo.equipement !== 'haltere' && Modele().gabaritDe(exo).mesure === 'charge_reps'; }
-  function jourDe(g) { return String((g && g.seance && g.seance.debut) || '').slice(0, 10); }
+  function jourDe(g) { return String((g && (g.seance ? g.seance.debut : g.debut)) || '').slice(0, 10); }
   function aDesKilos(x) { return !!x && Modele().estTravail(x) && Modele().nombreFini(x.charge_kg) > 0; }
   // Les séances de l'exercice qui ont pu être comptées d'un seul côté, ou autrement.
   function anciennes(seances) { return (seances || []).filter(function (g) { return jourDe(g) < DEPUIS && (g.series || []).some(aDesKilos); }); }
@@ -40,10 +40,8 @@
     if (possede(c.exos, exo.slug)) return c.exos[exo.slug];
     if (reglage && (reglage.cables === 1 || reglage.cables === 2)) return Modele().noteDUnCote(exo, reglage);
     if (c.r === UN) return SEUL;                                       // sa façon de noter vaut aussi pour un exercice qu'elle n'a jamais fait
-    if (c.r === DEUX) return DOUBLE;
-    var avant = anciennes(seances());
-    if (!avant.length) return DOUBLE;
-    return c.r === PERIODE ? (seances().some(function (g) { return jourDe(g) >= c.avant; }) ? DOUBLE : SEUL) : null;
+    if (c.r === DEUX || c.r === PERIODE) return DOUBLE;                // « J'ai changé en route » : elle note les deux aujourd'hui, même un exercice pas refait depuis
+    return anciennes(seances()).length ? null : DOUBLE;
   }
   // `seances` : une fonction (les séances de l'exercice ne se lisent que s'il le faut).
   function completer(exo, reglage, cartes, seances) {
@@ -53,11 +51,11 @@
   }
 
   // Les séances que le moteur peut comparer entre elles : toutes, sauf pour qui a changé de façon de noter (celles d'avant sont dans l'autre unité ; les doubler inventerait
-  // des reps, beaucoup notaient alors celles des deux bras).
+  // des reps, beaucoup notaient alors celles des deux bras). Aucune depuis la date : aucune à lire, le moteur cherche la charge comme pour un exercice neuf.
   function dansLUnite(exo, cartes, seances) {
     if (!exo || !aCompleter(exo)) return seances;
-    var c = reponse(cartes), apres = c.r === PERIODE ? seances.filter(function (g) { return jourDe(g) >= c.avant; }) : [];
-    return apres.length && c.exos[exo.slug] !== SEUL ? apres : seances;
+    var c = reponse(cartes);
+    return c.r === PERIODE && c.exos[exo.slug] !== SEUL ? seances.filter(function (g) { return jourDe(g) >= c.avant; }) : seances;
   }
 
   // La série à montrer : la plus lourde de sa dernière séance.

@@ -42,10 +42,10 @@ describe('l’état : double, seul, ou inconnu', () => {
     expect(['deux', 'un', 'sans'].map((r) => cote(TIRAGE, U.repondre({}, r, '2027-01-03'), l))).toEqual(['double', 'seul', null]);
     expect(cote(TIRAGE, U.repondre({}, 'un', '2027-01-03'), [])).toBe('seul');
   });
-  test('« J’ai changé en route » : double si l’exercice a été refait depuis, seul sinon ; sans date, rien ne s’écrit', () => {
+  test('« J’ai changé en route » : toujours double, même pas refait depuis ; sans date, rien ne s’écrit', () => {
     const c = U.repondre({}, 'periode', '2027-01-03', '2026-08-10');
     expect(cote(TIRAGE, c, [g('2026-07-01', [27, 20]), g('2026-08-20', [64, 12])])).toBe('double');
-    expect(cote(TIRAGE, c, [g('2026-07-01', [27, 20])])).toBe('seul');
+    expect(cote(TIRAGE, c, [g('2026-07-01', [27, 20])])).toBe('double');
     expect(U.repondre({}, 'periode', '2027-01-03', '')).toBeNull();
   });
   test('un seul exercice : sa réponse passe devant celle de tous, et s’efface', () => {
@@ -100,7 +100,9 @@ describe('ce que l’app en fait', () => {
     expect(U.dansLUnite(TIRAGE, c, l)).toEqual([l[1]]);
     expect(U.dansLUnite(TIRAGE, U.repondre({}, 'deux', '2027-01-03'), l)).toBe(l);
     expect(U.dansLUnite(PUSHDOWN, c, l)).toBe(l);
-    expect(U.dansLUnite(TIRAGE, c, [l[0]])).toEqual([l[0]]);
+    // Pas refait depuis la date : rien à lire, et toujours « les deux » (sinon le coach demanderait 32, relu ensuite 16 par bras).
+    expect(U.dansLUnite(TIRAGE, c, [l[0]])).toEqual([]);
+    expect(U.completer(TIRAGE, null, c, () => [l[0]]).cote).toBe('double');
   });
 });
 

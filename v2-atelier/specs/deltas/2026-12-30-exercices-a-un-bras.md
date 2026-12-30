@@ -22,11 +22,11 @@ Décision d'Aurélien, 30/12/2026, puis son accord sur la maquette. Un exercice 
 
 | État | Quand | Effet |
 |---|---|---|
-| Les deux | aucune séance d'avant, ou elle l'a dit | « Soit … par bras », crans doublés, aide « les deux bras » |
+| Les deux | aucune séance d'avant, ou elle l'a dit (« J'ai changé en route » compris, même pour un exercice pas refait depuis la date) | « Soit … par bras », crans doublés, aide « les deux bras » |
 | Un seul | elle l'a dit | rien n'est divisé, aide « un seul bras » |
 | Inconnu | des séances d'avant, pas encore de réponse, ou « Passer » | comme avant ce delta, la question se pose une fois |
 
-**Aucune série passée n'est réécrite, ni doublée à la lecture.** Beaucoup notaient avant les reps des DEUX bras (27 kg × 20) : doubler inventerait des records. Qui répond « J'ai changé en route » donne une date ; le moteur ne lit alors que les séances d'après cette date pour cet exercice, l'historique reste entier.
+**Aucune série passée n'est réécrite, ni doublée à la lecture.** Beaucoup notaient avant les reps des DEUX bras (27 kg × 20) : doubler inventerait des records. Qui répond « J'ai changé en route » donne une date ; le moteur ne lit alors que les séances d'après cette date pour cet exercice, l'historique reste entier. Aucune séance depuis la date : il cherche la charge, comme pour un exercice neuf.
 
 ## L'oubli de doubler
 
@@ -40,6 +40,7 @@ Un cran de chaque côté en fait deux sur la charge notée : matériels `poulie_
 
 - Une charge écrite dans une routine AVANT la réponse reste dans l'ancienne unité.
 - Cinq variantes « un bras » aux haltères (développés, élévation latérale, extension triceps, Kroc) passent de l'haltère tenu à la paire. Aucune série n'existait en base le 30/12/2026 : rien n'est relu autrement. Qui note un seul haltère le dit dans « Ton matériel ».
+- Après « J'ai changé en route », les records de l'historique mêlent les deux façons de noter : rien n'y est retouché.
 - La pile d'une machine, dans les films, monte à la charge notée (les deux côtés).
 - `THUnCote.DEPUIS` est le jour de la mise en ligne : au-delà, l'aide sous la case dit déjà « les deux », la question ne porte plus sur ces séances.
 

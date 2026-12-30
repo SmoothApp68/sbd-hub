@@ -11720,7 +11720,7 @@
     var slug = exo.exercise_slug;
     var debut = String(seance.debut || '');
     // Lu par le mémo des records (`historiqueDesRecords`, hors séance en cours) : un seul calcul par validation.
-    var passees = faits.historiqueDesRecords(corpus(), seance, slug).filter(function (g) { return String(g.debut || '') < debut; });
+    var passees = UnCote.dansLUnite(catalogueIndexe()[slug], reponsesDesCartes(), faits.historiqueDesRecords(corpus(), seance, slug).filter(function (g) { return String(g.debut || '') < debut; }));
     var historique = passees.map(function (g) { return { series: g.series }; });
     var duJour = (exo.series || []).filter(function (x, k) { return k !== iSerie && Seance.partEnBase(x); });
     var ligne = (planDeLExercice(iExo) || { lignes: [] }).lignes[iSerie];
@@ -13587,7 +13587,7 @@
   // Sous la toute première série de l'exercice : ce que l'app a compris (« 16 kg notés, soit 8 par bras. »), quand aucune séance d'avant ne permet de voir un oubli.
   function noteUnCote(i, k) {
     var e = seance && !enEdition() && (seance.exercices || [])[i], exo = e && catalogueIndexe()[e.exercise_slug], cote = exo ? Modele.coteDouble(exo, reglageDe(e.exercise_slug)) : null;
-    if (!cote || faits.seancesDeLExercice(corpus(), e.exercise_slug).length) return null;
+    if (!cote || UnCote.dansLUnite(exo, reponsesDesCartes(), faits.seancesDeLExercice(corpus(), e.exercise_slug)).length) return null;
     var faites = (e.series || []).filter(function (s) { return Seance.partEnBase(s) && Modele.estTravail(s); });
     return faites[0] && faites[0] === e.series[k] ? Modele.notesSoitParCote(faites[0].charge_kg, cote) : null;
   }

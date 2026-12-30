@@ -10,7 +10,7 @@ Tant que l'inscription est fermée, la page d'arrivée propose « Rejoindre la l
 | Invitation morte ou pas lue | son mot d'abord, la liste en second |
 | Invitation valable, ou inscription ouverte | « Créer un compte », pas de liste |
 
-- Demandé : téléphone, e-mail, ancienneté (les choix du questionnaire), séances par semaine, outil de notes, 18 ans ou plus (jamais coché d'avance). Rien sur le poids ni la santé.
+- Demandé : téléphone, e-mail, objectif (30/12, `2026-12-30-liste-attente-objectif.md`), ancienneté (les choix du questionnaire), séances par semaine, outil de notes, 18 ans ou plus (jamais coché d'avance). Rien sur le poids ni la santé.
 - La promesse, la même partout (27/12, oui d'Aurélien) : un message si la personne est invitée, un à l'ouverture à tous ; les textes : formulaire, écran « Tu es sur la liste », Confidentialité (app et page publique).
 - Aucun e-mail de confirmation : le quota d'envoi est celui des codes d'inscription. L'adresse se relit et se corrige à l'écran.
 - Une adresse déjà inscrite donne le même écran qu'une neuve.

@@ -1,5 +1,5 @@
 // LA LISTE D'ATTENTE (26/12/2026, deltas/2026-12-26-liste-attente.md) — sur la page d'arrivée, tant que l'inscription est fermée : qui veut
-// entrer laisse son adresse et cinq réponses, pour que les testeurs se choisissent. Aucun compte, aucune session, aucun e-mail envoyé.
+// entrer laisse son adresse et six réponses, pour que les testeurs se choisissent. Aucun compte, aucune session, aucun e-mail envoyé.
 //
 // Le module dessine et tient la saisie EN MÉMOIRE ; le réseau passe par les gestes reçus. `cle`, tiré à l'ouverture, est la seule clé qui
 // permet de corriger ou de retirer l'inscription depuis cet écran (la base ne rend jamais une ligne).
@@ -9,6 +9,8 @@
   var TELEPHONES = [{ cle: 'android', libelle: 'Android' }, { cle: 'iphone', libelle: 'iPhone' }];
   var FREQUENCES = [{ cle: '1', libelle: '1' }, { cle: '2', libelle: '2' }, { cle: '3', libelle: '3' }, { cle: '4_et_plus', libelle: '4 et plus' }];
   var OUTILS = [{ cle: 'aucun', libelle: 'Nulle part' }, { cle: 'papier', libelle: 'Papier ou notes' }, { cle: 'hevy_strong', libelle: 'Hevy ou Strong' }, { cle: 'autre', libelle: 'Autre appli' }];
+  // Les clés sont celles de l'app (`Profil.OBJECTIFS`), pour comparer ; les mots sont ceux de quelqu'un qui arrive d'Instagram (30/12, delta 2026-12-30-liste-attente-objectif).
+  var OBJECTIFS = [{ cle: 'muscle', libelle: 'Prendre du muscle' }, { cle: 'force', libelle: 'Gagner en force' }, { cle: 'les_deux', libelle: 'Les deux' }, { cle: 'forme', libelle: 'Être en forme' }, { cle: 'calisthenie', libelle: 'Poids du corps, figures' }];
   var USAGE = 'Ton e-mail et tes réponses servent seulement à choisir les testeurs, à t’inviter et à te prévenir à l’ouverture à tous. Effacés après ce message, au plus tard dans 12 mois.';
 
   function libelleEmail(telephone) { return telephone === 'android' ? 'Ton adresse Gmail, celle du Play Store' : 'Ton e-mail'; }
@@ -26,6 +28,7 @@
     var m = {}, email = String(r.email || '').trim();
     if (!r.telephone) m.telephone = 'Choisis ton téléphone.';
     if (!racine.THProfil.emailComplet(email)) m.email = email ? 'Cette adresse n’est pas complète.' : 'Écris ton e-mail.';
+    if (!r.objectif) m.objectif = 'Choisis une réponse.';
     if (!r.depuis) m.depuis = 'Choisis une réponse.';
     if (!r.frequence) m.frequence = 'Choisis une réponse.';
     if (!r.outil) m.outil = 'Choisis une réponse.';
@@ -47,7 +50,7 @@
   // `gestes` : { verifier(zone) : l'anti-robot se prépare dans `zone`, inscrire(cle, reponses, zone) → promesse, retirer(cle) → promesse, retour() }.
   function ouvrir(cible, gestes) {
     var doc = racine.document, cle = racine.crypto.randomUUID();
-    var r = { telephone: null, email: '', depuis: null, frequence: null, outil: null, majeur: false, piege: '' };
+    var r = { telephone: null, email: '', objectif: null, depuis: null, frequence: null, outil: null, majeur: false, piege: '' };
     var el = function (nom, classe, texte) { var n = doc.createElement(nom); if (classe) n.className = classe; if (texte) n.textContent = texte; return n; };
     var bouton = function (classe, texte, sur) { var b = el('button', classe, texte); b.type = 'button'; if (sur) b.addEventListener('click', sur); return b; };
     var vider = function () { while (cible.firstChild) cible.removeChild(cible.firstChild); };
@@ -111,6 +114,7 @@
       var email = champEmail();
       cible.appendChild(question('telephone', 'Ton téléphone', TELEPHONES, email.redire));
       cible.appendChild(email.bloc);
+      cible.appendChild(question('objectif', 'Ton objectif principal ?', OBJECTIFS));
       cible.appendChild(question('depuis', 'Depuis quand tu t’entraînes ?', racine.THQuestionnaire.DEPUIS));
       cible.appendChild(question('frequence', 'Combien de fois par semaine ?', FREQUENCES));
       cible.appendChild(question('outil', 'Où tu notes tes séances ?', OUTILS));
@@ -188,7 +192,7 @@
     formulaire();
   }
 
-  var api = { ouvrir: ouvrir, manques: manques, noteEmail: noteEmail, libelleEmail: libelleEmail, phraseDErreur: phraseDErreur, TELEPHONES: TELEPHONES, FREQUENCES: FREQUENCES, OUTILS: OUTILS };
+  var api = { ouvrir: ouvrir, manques: manques, noteEmail: noteEmail, libelleEmail: libelleEmail, phraseDErreur: phraseDErreur, TELEPHONES: TELEPHONES, OBJECTIFS: OBJECTIFS, FREQUENCES: FREQUENCES, OUTILS: OUTILS };
   racine.THListeAttente = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

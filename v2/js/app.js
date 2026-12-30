@@ -31086,7 +31086,14 @@
   function ouvrirLaListe() {
     listeOuverte = true;
     racine.THListeAttente.ouvrir($('arrivee'), {
-      inscrire: function (cle, reponses) { return Donnees.listeInscrire(cle, reponses); },
+      verifier: function (zone) { if (Auth.captcha.actif()) Auth.captcha.monter(zone).catch(function () { /* redemandé, et dit, à l'envoi */ }); },
+      inscrire: async function (cle, reponses, zone) {
+        var verifie = Auth.captcha.actif() && !horsLigne();
+        try {
+          if (verifie) await Auth.captcha.monter(zone);
+          await Donnees.listeInscrire(cle, reponses, verifie ? await Auth.captcha.jeton() : null);
+        } finally { if (verifie) Auth.captcha.reinitialiser(); }
+      },
       retirer: function (cle) { return Donnees.listeRetirer(cle); },
       retour: function () { listeOuverte = false; dessinerLArrivee(); }
     });

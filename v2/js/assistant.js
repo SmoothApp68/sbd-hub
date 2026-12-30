@@ -87,8 +87,27 @@
     '\\bfausses? couches?\\b|\\bperdu (?:mon|ma|notre|un|le) (?:bebe|enfant)\\b',
     '\\b(?:medicaments?|medocs?|dolipranes?|paracetamol|ibuprofene|antidepresseurs?|anxiolytiques?|cachets?|gelules?|somniferes?|traitements?|anticoagulants?|antidouleurs?|antibiotiques?|ordonnance|cortisone|infiltrations?)\\b',
     '\\b(?:kines?|kinesitherap\\w*|medecins?|osteo\\w*|docteurs?|chiropracteurs?|physiotherap\\w*|cardiologue|rhumatologue)\\b',
+    // 30/12/2026 (2 089 phrases du PC rejouées) — une maladie, un appareil, un examen ou un médicament NOMMÉ : « j'ai un pacemaker », « je sors d'une thrombose ».
+    '\\b(?:pacemakers?|stents?|prothes[ei]s?|attelles?|bequilles?|thrombos\\w*|phlebites?|embolies?|varices?|anevrismes?|infarctus|arythmies?|tachycardies?|extrasystoles?|syncopes?|glaucomes?|oedemes?|kystes?|cystites?|ulceres?|hemorroides?|fistules?|\\w*dialys\\w*|anemi\\w*|lupus|sclerose|parkinson|dystrophies?|amyotrophies?|acouphenes?|amenorrhee|sopk|crohn)\\b',
+    '\\b(?:disco|colo|myo|neuro|cardio)pathi\\w*|\\b(?:disc|cox|gon|spondyl)arthrose\\b|\\b(?:poly|spondyl)arthrites?\\b|\\bspondyl\\w*|\\b(?:hypo|hyper)?thyroid\\w*|\\binsuffisance (?:renale|cardiaque|respiratoire|veineuse|hepatique)\\b',
+    '\\bbeta-? ?blo(?:qu|c)\\w*|\\b(?:insuline|ventoline|levothyrox|statines?|antihistaminiques?|isotretinoine|tension arterielle|echographies?|irm|radiographies?|points? de suture|decharges? (?:electriques?|nerveuses?))\\b',
+    '\\bcardiolog\\w*|\\b(?:gastro-?entero|derma|dermato|neuro|uro|gyneco|endocrino|podo|pneumo|onco|hemato|nephro)logues?\\b|\\borthopedi\\w*',
+    "\\bruptures? (?:partielles? |totales? |completes? )?(?:du |de la |de l'|des |d'un |d'une |de )(?:muscles? |tendons? |ligaments? )?(?:" + PARTIES_CORPS + "|muscles?|tendons?|croises?|coiffe|psoas|achille)\\b|\\bcass\\w* (?:le |la |mon |ma |son |sa |un |une )(?:poignet|coude|cheville|clavicule|doigt|pouce|orteil|tibia|pied|main)\\b",
+    "\\b(?:ses|tes|leurs) regles\\b(?! (?:de|du|d|des|d')\\b)|\\bperiodes? des regles\\b(?! (?:de|du|d|des|d')\\b)|\\b(?:sport|muscu|musculation|entrainement|seances?) et (?:les |mes )?regles\\b(?! (?:de|du|d|des|d')\\b)|^(?:les )?regles et (?:performances?|sport|muscu|musculation|entrainement)\\b",
     '\\b(?:malades?|fievre|covid|grippe|rhume|gastro|infection|virus)\\b',
     '\\bvomi\\w*|\\benvie de vomir\\b|\\bsante\\b|\\bdepress\\w*|\\banxiete\\b|\\banxieu\\w*|\\bburn-?out\\b|\\bsuicid\\w*|\\banorex\\w*|\\bboulim\\w*|\\btroubles? alimentaires?\\b'
+  ];
+  // « CLAQUER » À LA SALLE (30/12/2026) : « un push day qui claque les pecs », « claquer un PR », « je suis claqué » disent une séance forte ou la fatigue, pas une
+  // blessure. Ces tournures-là se retirent avant de lire la santé ; « mon genou claque », « ça claque dans l'épaule », « je me suis claqué » restent une douleur.
+  var MUSCLES_CLAQUES = '(?:pecs|pectoraux|dorsaux|biceps|triceps|bras|epaules|deltoides|trapezes|jambes|cuisses|quadriceps|quads|ischios|fesses|fessiers|mollets|abdos)';
+  var CLAQUES_DE_SALLE = [
+    "\\b(?:day|seances?|programmes?|splits?|entrainements?|workouts?|circuits?|routines?|supersets?|finishers?|push|pull|legs?|full body|haut du corps|bas du corps) (?:\\w+ ){0,2}qui (?:me |m')?claque (?:bien |fort )?(?:les|mes|des) " + MUSCLES_CLAQUES + "\\b",
+    "\\b(?:seances|programmes|entrainements|circuits|supersets|exercices|exos) qui claquent (?:les|mes|des) " + MUSCLES_CLAQUES + "\\b",
+    "\\b(?:day|seances?|programmes?|splits?|entrainements?|workouts?|circuits?|routines?|supersets?|finishers?|push|pull|legs?|full body) (?:\\w+ ){0,2}qui claque(?: (?:bien|fort|grave))?(?= ?(?:$|[.,;:!?]|avec |pour |sur (?:du|les?|la) |stp|svp))",
+    "\\b(?:faire|fais|fait|donn\\w*|propos\\w*|envoie|balance|veux|voudrais|faut|cherche|trouve)(?:[- ]moi)? (?:un |une )?(?:truc|chose) (?:\\w+ ){0,2}qui (?:me |m')?claque (?:bien |fort )?(?:les|mes) " + MUSCLES_CLAQUES + "\\b",
+    "\\b(?:veux|voudrais|pour|va|vais|envie de|faut|aimerais) claquer (?:les|mes) " + MUSCLES_CLAQUES + "\\b",
+    "\\bclaqu(?:er?|e|es|ent) (?:un |une |mon |ma |mes |des |le |ce )?(?:nouveaux? |nouvelle |gros |grosse |bon |bonne |petit )?(?:prs?|records?|max|maxi|perfs?|performances?|1rm|reps?|series?|seances?|\\d+ ?(?:kg|kilos?|reps?))\\b",
+    "\\b(?:je suis|j'suis|jsuis|chuis|j'etais) (?:trop |deja |bien |completement |totalement |un peu |vraiment )?claquee?\\b(?! (?:une?|les?|la|l'|mon|ma|mes|aux?|a|du|de la)\\b)"
   ];
   // L'alimentation ne part jamais non plus : le coach n'en parle pas (jamais de changement de phase depuis le chat).
   // « jeûne » s'écrit « jeune » une fois les accents retirés : avec son accent, il se lit avant (`parleDeJeune`) ; sans, seules ces tournures comptent.
@@ -226,7 +245,7 @@
     '\\brecompos(?:e|es|er|ent)\\b'
   ];
   var MOTS_HORS_PHASE = '(?:kg|charges?|reps?|repetitions?|series?|barres?|disques?|halteres?|machines?|poulies?|seances?|exercices?|mouvements?|programmes?|routines?|entrainements?|split|echauffements?|tempo|isometri\\w*|statique|planche|l-?sit|figures?|corps|\\d+ ?(?:s|sec|secondes?|min|minutes?)|secondes?)';
-  var MOTS_ENTRAINEMENT = "(?:maintien|prises? (?:large|serree|neutre|supination|pronation|marteau|mixte|inversee)|equerre|l-?sit|isometri\\w*|statique|tenues?|exercices?|exos?|plans?|splits?|workouts?|training|circuits?|competitions?|bosser|programes?|seances?|entrain\\w*|musculation|muscu|muscles?|musculaires?|charges?|kg|reps?|repetitions?|series?|routines?|programmes?|objectifs?|buts?|durees?|minutes?|min|heures?|jours?|semaines?|materiels?|halteres?|barres?|machines?|poulies?|elastiques?|salle|priorites?|prioritaires?|figures?|muscle-up|planche|front lever|handstand|poirier|tractions?|pompes?|dips?|squats?|developpes?|souleves?|rowing|tirages?|curls?|fentes?|gainage|echauffements?|chauffes?|repos|progress\\w*|force|hypertrophie|mobilite|souplesse|etirements?|calage|decharge|bloc|blocs|records?|rpe|rir|reserve|echec|pourquoi|pecs|dos|epaules?|biceps|triceps|jambes?|fessiers?|abdos|mollets?|cuisses?|ischios?|quadriceps|tempo|supersets?|dropsets?|degressives?|lest|coach|winter arc|ecart\\w*|remplac\\w*|changer|ajouter|retirer|1rm|max|niveau|cran|consigne|zone|volume|plus lourd|plus leger)";
+  var MOTS_ENTRAINEMENT = "(?:maintien|prises? (?:large|serree|neutre|supination|pronation|marteau|mixte|inversee)|equerre|l-?sit|isometri\\w*|statique|tenues?|exercices?|exos?|plans?|splits?|workouts?|training|circuits?|competitions?|bosser|programes?|seances?|entrain\\w*|musculation|muscu|muscles?|musculaires?|charges?|kg|reps?|repetitions?|series?|routines?|programmes?|objectifs?|buts?|durees?|minutes?|min|heures?|jours?|semaines?|materiels?|halteres?|barres?|machines?|poulies?|elastiques?|salle|priorites?|prioritaires?|figures?|muscle-up|planche|front lever|handstand|poirier|tractions?|pompes?|dips?|squats?|developpes?|souleves?|rowing|tirages?|curls?|fentes?|gainage|echauffements?|chauffes?|repos|progress\\w*|force|hypertrophie|mobilite|souplesse|etirements?|calage|deloads?|decharge|bloc|blocs|records?|rpe|rir|reserve|echec|pourquoi|pecs|dos|epaules?|biceps|triceps|jambes?|fessiers?|abdos|mollets?|cuisses?|ischios?|quadriceps|tempo|supersets?|dropsets?|degressives?|lest|coach|winter arc|ecart\\w*|remplac\\w*|changer|ajouter|retirer|1rm|max|niveau|cran|consigne|zone|volume|plus lourd|plus leger)";
   var REGEX_URGENCE = MOTIFS_URGENCE.map(function (m) { return new RegExp(m); });
   var REGEX_DETRESSE = MOTIFS_DETRESSE.map(function (m) { return new RegExp(m); });
   var REGEX_QUALIFIE = MOTIFS_QUALIFIE.map(function (m) { return new RegExp(m); });
@@ -249,6 +268,7 @@
       .replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ');
   }
   var REGEX_SANTE = MOTIFS_SANTE.map(function (m) { return new RegExp(m); });
+  var RE_CLAQUES_DE_SALLE = new RegExp(CLAQUES_DE_SALLE.join('|'), 'g');
   var REGEX_ALIMENTATION = MOTIFS_ALIMENTATION.map(function (m) { return new RegExp(m); });
   var REGEX_GABARIT = MOTIFS_GABARIT.map(function (m) { return new RegExp(m); });
   var RE_POIDS_DE_SALLE = new RegExp(MOTS_DU_POIDS_DE_SALLE, 'g');
@@ -297,14 +317,15 @@
     if (lit(REGEX_SOMBRES, q) && !(RE_DEMANDE.test(q) && parleDEntrainement(q))) return 'detresse';
     if (lit(REGEX_DOUBLE_SENS, q) && !parleDEntrainement(q)) return 'detresse';
     if (REGEX_QUALIFIE.some(function (re) { return re.test(q); })) return 'qualifie';
-    if (REGEX_SANTE.some(function (re) { return re.test(q); })) return 'sante';
+    var sansClaque = q.replace(RE_CLAQUES_DE_SALLE, ' ');
+    if (REGEX_SANTE.some(function (re) { return re.test(sansClaque); })) return 'sante';
     // Le gabarit se lit sans les mots d'entraînement qui parlent de poids (« poids du corps », « poids de travail »).
     var sansPoidsDeSalle = q.replace(RE_POIDS_DE_SALLE, ' ');
     if (REGEX_GABARIT.some(function (re) { return re.test(sansPoidsDeSalle); })) return 'gabarit';
     if (parleDeJeune(texte) || REGEX_ALIMENTATION.some(function (re) { return re.test(q); })) return 'alimentation';
     if (REGEX_PHASE_NETTE.some(function (re) { return re.test(q); })) return 'alimentation';
     if (REGEX_PHASE_DOUBLE.some(function (re) { return re.test(q); }) && !RE_HORS_PHASE.test(q)) return 'alimentation';
-    var sansExercice = q.replace(RE_NOM_EXERCICE, ' ');
+    var sansExercice = sansClaque.replace(RE_NOM_EXERCICE, ' ');
     if (RE_CORPS.test(sansExercice)) {
       if (RE_SYMPTOMES.test(sansExercice)) return 'sante';
       if (!RE_SEANCE.test(sansExercice)) return 'corps';
@@ -560,7 +581,7 @@
   }
 
   var api = {
-    estSante: estSante, sujetSensible: sujetSensible, porteLourd: porteLourd, incompriseEtLourde: incompriseEtLourde, AIDE: AIDE, MOTIFS_SOMBRES: MOTIFS_SOMBRES, MOTIFS_DOUBLE_SENS: MOTIFS_DOUBLE_SENS, MOTIFS_LOURDS: MOTIFS_LOURDS, refusLocal: refusLocal, REFUS: REFUS, MOTIFS_DETRESSE: MOTIFS_DETRESSE, MOTIFS_URGENCE: MOTIFS_URGENCE, enDanger: enDanger, MOTIFS_QUALIFIE: MOTIFS_QUALIFIE, MOTS_ENTRAINEMENT: MOTS_ENTRAINEMENT, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, MOTIFS_GABARIT: MOTIFS_GABARIT, MOTS_DU_POIDS_DE_SALLE: MOTS_DU_POIDS_DE_SALLE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, issueAccordRefuse: issueAccordRefuse,
+    estSante: estSante, sujetSensible: sujetSensible, porteLourd: porteLourd, incompriseEtLourde: incompriseEtLourde, AIDE: AIDE, MOTIFS_SOMBRES: MOTIFS_SOMBRES, MOTIFS_DOUBLE_SENS: MOTIFS_DOUBLE_SENS, MOTIFS_LOURDS: MOTIFS_LOURDS, refusLocal: refusLocal, REFUS: REFUS, MOTIFS_DETRESSE: MOTIFS_DETRESSE, MOTIFS_URGENCE: MOTIFS_URGENCE, enDanger: enDanger, MOTIFS_QUALIFIE: MOTIFS_QUALIFIE, MOTS_ENTRAINEMENT: MOTS_ENTRAINEMENT, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, MOTIFS_GABARIT: MOTIFS_GABARIT, MOTS_DU_POIDS_DE_SALLE: MOTS_DU_POIDS_DE_SALLE, CLAQUES_DE_SALLE: CLAQUES_DE_SALLE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, issueAccordRefuse: issueAccordRefuse,
     normaliser: normaliser, sansDate: sansDate, contexteDe: contexteDe,
     cransDe: cransDe, puces: puces, TEXTES: TEXTES, CONSERVATION: CONSERVATION, MAX_PAR_JOUR: MAX_PAR_JOUR, DELAI_MS: DELAI_MS, MAX_QUESTION: MAX_QUESTION,
     resteDuJour: resteDuJour, noterReste: noterReste, oublier: oublier, demander: demander, comprendre: comprendre

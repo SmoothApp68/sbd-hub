@@ -1,6 +1,6 @@
-Complète : ECRAN-SAISIE-V1.md
+# La fin de séance et l'éditeur, quand tout ne se passe pas bien
 
-# La fin de séance et l'éditeur, quand tout ne se passe pas bien (30/12/2026)
+Complète : ECRAN-SAISIE-V1.md
 
 **Le téléphone plein à « Enregistrer la séance ».** La file des photos et des vidéos a UN lecteur et UNE écriture (`lireLesMedias`, `rangerLesMedias`,
 `sortirLesMedias`) : le magasin `medias`, et en mémoire ce que le disque a refusé (`mediasSansPlace`). Un média en mémoire part dès qu'il y a du réseau

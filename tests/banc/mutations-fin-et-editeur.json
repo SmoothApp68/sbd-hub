@@ -1,0 +1,5 @@
+[
+  { "nom": "page-de-fin-effacee-quand-meme", "fichier": "v2/js/app.js", "ancien": "if (mediasSansPlace.length && !(await rangerLesMedias(mediasSansPlace))) return ceQuiNEstPasEcrit(video);", "nouveau": "", "unitaires": ["tests/unit/v2-une-porte-pour-quitter.test.js"] },
+  { "nom": "suite-repart-de-la-version-d-avant", "fichier": "v2/js/routines.js", "ancien": "{ id: id, existantes: envoye.exercices, envoyees", "nouveau": "{ id: id, envoyees", "unitaires": ["tests/unit/v2-fin-et-editeur.test.js"] },
+  { "nom": "l-envoi-n-est-plus-une-copie", "fichier": "v2/js/app.js", "ancien": "var envoye = Modele.copieProfonde(b);", "nouveau": "var envoye = b;", "unitaires": ["tests/unit/v2-fin-et-editeur.test.js"] }
+]

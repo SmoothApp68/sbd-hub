@@ -45,7 +45,8 @@ function banc() {
     mesuresDuRemplacement: () => ({}),
     poserRoutineVoulue: (r, v) => {
       journal.push('routine:' + v.length);
-      return new Promise((ok, ko) => attentes.routine.push({ ok: () => { r.exercices = v; ok(); }, ko }));
+      r.exercices = v;   // posée à l'écran tout de suite, comme la vraie ; seul l'envoi attend
+      return new Promise((ok, ko) => attentes.routine.push({ ok: () => ok(), ko }));
     },
     poserProfil: () => {
       journal.push('profil');
@@ -55,7 +56,7 @@ function banc() {
   };
   vm.createContext(ctx);
   vm.runInContext(['var gesteRoutineEnCours = false;', extraire('suiviDesReponses'), extraire('repondreAuGesteDeLaRoutine'), extraire('repondreAuGesteUneFois'),
-    extraire('ecrireDesRoutines'), extraire('direLeGesteDesRoutines'), extraire('direLEchecDeLaCarte')].join('\n'), ctx);
+    extraire('routineVive'), extraire('ecrireDesRoutines'), extraire('direLeGesteDesRoutines'), extraire('direLEchecDeLaCarte')].join('\n'), ctx);
   const p = { type: 'geste_retirer', slug: 'b', routine_id: 'r1', routines: ['r1'], groupe: 'travail',
     fait: 'C’est fait : « Bas A » sans B.' };
   const carte = { cle: 'geste|b|travail' };

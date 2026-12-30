@@ -303,14 +303,15 @@ function bacModifier(incompletes) {
     // 83 — les séries chargées de la séance deviennent connues de l'appareil.
     seriesDe: () => [{ id: 'x1' }, { id: 'x2' }],
     connaitre: (sid, ids) => { journal.connues = { sid, ids }; return ids; },
+    // 30/12/2026 — la séance et ses blocs se relisent dans le cache, pas sur l'écran.
+    local: { seances: [{ id: 's1' }], exercices: [] }, Modele: { construireBlocs: (series) => series.map((x) => x.id) },
     seance: null,
     chrono: { cible: 90 }
   };
   vm.createContext(ctx);
   vm.runInContext(extraire('modifierSeance'), ctx);
   ctx.__ligne = { id: 's1' };
-  ctx.__blocs = [];
-  vm.runInContext('modifierSeance(__ligne, __blocs)', ctx);
+  vm.runInContext('modifierSeance(__ligne)', ctx);
   return { journal, ctx };
 }
 

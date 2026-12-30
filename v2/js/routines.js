@@ -601,12 +601,13 @@
   // Une transaction en base (`routine_enregistrer`, v2_182) : la routine entière, ou rien. Lire l'état, fusionner, écrire en disant quelle
   // version on a lue ; la base a bougé entre les deux, on refait la fusion sur le nouvel état. L'éditeur, la file et les créations passent
   // tous ici.
-  //   `d` : { id, champs, etapes, voulues, creer }. `voulues` absente : les exercices ne changent pas.
+  //   `d` : { id, champs, etapes, voulues, creer, dejaEnvoyee }. `dejaEnvoyee` : cette création est peut-être arrivée, la réponse perdue ; la
+  // routine se lit d'abord, pour se fondre avec ce qu'un autre appareil y a mis depuis au lieu de l'écraser. `voulues` absente : les exercices ne changent pas.
   // Rend `{ routine }` (telle que la base la porte, brute) ou `{ absente: true }`. Une erreur remonte telle quelle.
   var ESSAIS_MAX = 3;
   async function ecrire(d, ecrivain) {
     var champs = ligneRoutine(d.champs || {});
-    var etat = d.creer ? null : await ecrivain.etatDeRoutine(d.id);
+    var etat = d.creer && !d.dejaEnvoyee ? null : await ecrivain.etatDeRoutine(d.id);
     if (!etat && !d.creer) return { absente: true };
     for (var essai = 0; essai < ESSAIS_MAX; essai++) {
       var lignes = null;
@@ -2395,6 +2396,17 @@
     return { equipements: ordonner(eq, Profil.EQUIPEMENTS), muscles: ordonner(mu, radar) };
   }
 
+  // APRÈS L'ENVOI d'une copie (`envoye`) : la personne a-t-elle changé quelque chose entre-temps ? `false` : le brouillon a fini son travail.
+  // `true` : il repart de ce qui vient d'être écrit, la suite est ce qu'elle a changé depuis. Le point de départ est la version ENVOYÉE, jamais la
+  // routine relue : ce qu'un autre appareil y a ajouté se lirait comme un exercice retiré ici.
+  function suiteDeLEnvoi(brouillon, envoye, id) {
+    var lu = function (b) { return JSON.stringify([nomPropre(b.nom), dossierPropre(b.dossier), empreinteDesExercices(b.exercices), b.refus || []]); };
+    if (lu(brouillon) === lu(envoye)) return false;
+    Object.assign(brouillon, { id: id, existantes: envoye.exercices, envoyees: [], nomDepart: envoye.nom, nomChange: false, dossierDepart: dossierPropre(envoye.dossier), dossierChange: false });
+    delete brouillon.idNeuf;
+    return true;
+  }
+
   // ── Enregistrer un brouillon (l'éditeur, une copie, « En faire une routine », un programme) ──
   //
   // `ecrivain` est injecté : en production c'est `THDonnees`, au banc c'est une base de papier.
@@ -2410,6 +2422,8 @@
   }
 
   async function enregistrer(brouillon, ecrivain, contexte) {
+    // 30/12/2026 — un identifiant posé par un envoi d'avant : la création a pu arriver.
+    var dejaEnvoyee = !!(brouillon && !brouillon.id && (brouillon.envoyees || []).length);
     var b = identifier(brouillon, contexte.uuid), champs = {};
     if (!b.id || b.nomChange) champs.nom = nomPropre(b.nom);
     if (b.id ? b.dossierChange : dossierPropre(b.dossier) !== null) champs.dossier = dossierPropre(b.dossier);
@@ -2418,7 +2432,7 @@
     if (!b.id && Array.isArray(b.jours) && b.jours.length) champs.jours = b.jours.slice();
     var etapes = [b.existantes || []].concat(b.envoyees || []);
     try {
-      var r = await ecrire({ id: b.id || b.idNeuf, champs: champs, etapes: etapes, voulues: b.exercices, creer: !b.id }, ecrivain);
+      var r = await ecrire({ id: b.id || b.idNeuf, champs: champs, etapes: etapes, voulues: b.exercices, creer: !b.id, dejaEnvoyee: dejaEnvoyee }, ecrivain);
       if (r.absente) return { ok: false, erreur: 'absente' };
       return { ok: true, routine: r.routine };
     } catch (e) {
@@ -2561,6 +2575,7 @@
     MESSAGES: MESSAGES,
     brouillonsASignaler: brouillonsASignaler,
     garderLeBrouillon: garderLeBrouillon,
+    suiteDeLEnvoi: suiteDeLEnvoi,
     retirerLeBrouillon: retirerLeBrouillon,
     brouillonReprenable: brouillonReprenable,
     visibles: visibles,

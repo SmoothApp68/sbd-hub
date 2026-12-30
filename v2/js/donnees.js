@@ -1393,11 +1393,13 @@
     if (r.error) throw r.error;
   }
   // La liste d'attente (`liste-attente.js`, v2_200) : sans session. La base ne rend jamais une ligne ; le cle de l'écran permet seul de
-  // corriger ou de retirer.
-  async function listeInscrire(cle, r) {
-    var x = await client().rpc('liste_attente_inscrire', { p_cle: cle, p_email: r.email, p_telephone: r.telephone, p_depuis: r.depuis,
-      p_frequence: r.frequence, p_outil: r.outil, p_majeur: r.majeur === true, p_piege: r.piege || '' });
-    if (x.error) throw x.error;
+  // corriger ou de retirer. L'inscription passe par `functions/api/liste.js`, qui fait vérifier `jeton` (anti-robot) avant d'écrire (v2_206).
+  async function listeInscrire(cle, r, jeton) {
+    var x = await racine.fetch('/api/liste', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({}, r, { cle: cle, jeton: jeton })) });
+    if (x.status === 204) return;
+    var corps = await x.json().catch(function () { return null; });
+    throw new Error((corps && corps.erreur) || 'indisponible');
   }
   async function listeRetirer(cle) {
     var x = await client().rpc('liste_attente_retirer', { p_cle: cle });

@@ -334,7 +334,6 @@
       duree: nul(p.duree_seance_min),
       sexe: nul(p.sexe),
       naissance: nul(p.date_naissance),
-      taille: nul(p.taille_cm),
       poids: nul(c.poids),
       objectif: nul(p.objectif),
       entretien: Profil().objectifsDe(p),     // 225 — les objectifs en entretien déjà écrits (`[]` : aucun)
@@ -489,10 +488,10 @@
     // L'inscription : l'import est facultatif, ne pas le choisir vaut « rien de noté ailleurs ».
     if (id === ANCIENNETE) entrees = { anciennete: r.anciennete, historique_declare: r.historique || (c.court ? 'non_note' : null) };
     else if (id === TOI && c.court) {
-      entrees = { sexe: r.sexe, date_naissance: r.sansDate ? undefined : r.naissance };   // ni la taille ni une pesée : l'écran ne les montre pas
+      entrees = { sexe: r.sexe, date_naissance: r.sansDate ? undefined : r.naissance };   // pas de pesée : l'écran ne la montre pas
       if (r.sansDate && profil && profil.date_naissance) extra.date_naissance = null;       // « Ne pas la donner » retire celle qui était donnée
     } else if (id === TOI) {
-      entrees = { sexe: r.sexe, date_naissance: r.naissance, taille_cm: r.taille };
+      entrees = { sexe: r.sexe, date_naissance: r.naissance };
       pesee = Poids().peseeAEcrire(c.pesees, r.poids, c.jour);
     } else if (id === SEXE) {
       entrees = { sexe: r.sexe };
@@ -623,7 +622,7 @@
     return r;
   }
 
-  // Un champ tapé (la date de naissance, la taille, le poids) lu en nombre. `lireNombre` est
+  // Un champ tapé (la date de naissance, le poids) lu en nombre. `lireNombre` est
   // passée (le lecteur unique des nombres tapés, `modele.js`, vit chez l'écran) ;
   // `aujourdhui` borne la date. Rend `{ valeur, erreur }` : un champ vide n'est
   // pas une erreur (tout est facultatif), un nombre hors bornes n'est pas une
@@ -657,10 +656,6 @@
       if (/^\d{0,4}-\d{0,2}-\d{0,2}$/.test(t) && !/^\d{4}-\d{2}-\d{2}$/.test(t)) return { valeur: null, erreur: null };
       // La date COMPLÈTE (le champ date rend AAAA-MM-JJ) : la même validation que la feuille du Profil, jamais un jour inventé.
       return { valeur: P.naissanceValide(t, aujourdhui), erreur: P.refusDeNaissance(t, aujourdhui) };
-    }
-    if (cle === 'taille') {
-      var taille = n === null ? null : P.tailleValide(n);
-      return { valeur: taille, erreur: taille === null ? 'Une taille entre ' + P.TAILLE_MIN + ' et ' + P.TAILLE_MAX + ' cm.' : null };
     }
     if (cle === 'duree') {
       // 137 — « Plus » : de 95 min à la borne de la base. Hors bornes : la phrase, rien n'est écrit.
@@ -990,7 +985,7 @@
       id: TOI, etape: 'Toi · facultatif',
       titre: 'Qui es-tu ?',
       // L39 (24/12/2026) — dit seulement si quelque chose est rempli : un compte neuf arrive ici sans avoir rien donné.
-      voix: [rep.sexe, rep.naissance, rep.taille, rep.poids].some(function (v) { return v !== null && v !== undefined && v !== ''; })
+      voix: [rep.sexe, rep.naissance, rep.poids].some(function (v) { return v !== null && v !== undefined && v !== ''; })
         ? 'Ce que tu m’as déjà donné est rempli : vérifie seulement.' : null,
       blocs: [
         { type: 'puces', cle: 'sexe', valeur: rep.sexe, options: Profil().SEXES },
@@ -1000,9 +995,6 @@
             // 116 (audit du 16/10/2026, 03 #9), puis 191 (30/10/2026) : la date a un lecteur — la prudence de montée
             // (`THMoteur.prudenceDeMontee`, QUESTIONNAIRE §1.3). Elle ne change JAMAIS la charge de départ : la phrase le dit.
             aide: AIDE_NAISSANCE },
-          { cle: 'taille', libelle: 'Taille', unite: 'cm', mode: 'numeric',
-            valeur: texteDe(etat, 'taille', rep.taille), erreur: erreurs.taille || null,
-            aide: 'Je ne m’en sers pas pour l’instant.' },
           { cle: 'poids', libelle: 'Poids', unite: 'kg', mode: 'decimal',
             valeur: texteDe(etat, 'poids', rep.poids, true), erreur: erreurs.poids || null,
             aide: 'Tractions, dips et pompes, et ta force rapportée à ton poids.' }
@@ -1518,7 +1510,6 @@
     dep_pistol: { quand: 'jamais', pourquoi: 'Le départ d’un programme de Calisthénie, posé avec ce but.' },
     recente: { quand: 'jamais', pourquoi: 'Une charge de départ : l’historique la remplace.' },
     raide: { quand: 'jamais', pourquoi: 'Proche de la santé : on n’y revient pas.' },
-    taille: { quand: 'jamais', pourquoi: 'Aucun lecteur.' },
     poids: { quand: 'jamais', pourquoi: 'Une pesée, pas une réponse : elle a ses propres écrans.' }
   };
   // Conventions, aucune source : dites comme telles dans la spec.

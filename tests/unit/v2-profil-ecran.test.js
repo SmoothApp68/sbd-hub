@@ -420,10 +420,10 @@ describe('la feuille de saisie', () => {
     const c = cible();
     let valide = 0;
     R().rendreFeuilleSaisie(c, {
-      titre: 'Taille', etiquette: 'En centimètres', valeur: 182,
+      titre: 'Mensuration', etiquette: 'En centimètres', valeur: 182,
       surValider: (v) => {
         valide++;
-        return Profil.tailleValide(v) === null ? 'Une taille entre 100 et 250 cm.' : null;
+        return Number(v) < 100 ? 'Entre 100 et 250 cm.' : null;
       },
       surAnnuler: () => {}
     });
@@ -433,7 +433,7 @@ describe('la feuille de saisie', () => {
 
     champ.value = '3';
     valider.click();
-    expect(c.querySelector('.feuille-err').textContent).toContain('entre 100 et 250');
+    expect(c.querySelector('.feuille-err').textContent).toContain('Entre 100 et 250');
 
     champ.value = '184';
     valider.click();

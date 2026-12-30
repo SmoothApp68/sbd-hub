@@ -186,7 +186,7 @@ describe('l’écriture : une puce écrit `duree_seance_min` avec `temps_reponse
     const rep = Q.appliquerChoix(Q.reponsesInitiales({}, {}), 'dureeMoins', 60);
     expect(rep.dureeMoins).toBe(60);
     // L'état de départ n'a pas de clé de plus (14 réponses, `programme` depuis 60-3, `menager` depuis 60-4).
-    expect(Object.keys(Q.reponsesInitiales({}, {})).length).toBe(38);   // 30/12/2026 : + « Tu t'entraînes en ce moment ? » ; + son plus gros jour ; 26/12/2026 : + les cinq réponses de « Mon sport principal »
+    expect(Object.keys(Q.reponsesInitiales({}, {})).length).toBe(37);   // 30/12/2026 : - la taille ; + « Tu t'entraînes en ce moment ? » ; + son plus gros jour ; 26/12/2026 : + les cinq réponses de « Mon sport principal »
     //   // 23/12/2026 : + debutantFin (lu, jamais écrit) ; + supersets ; 13/12/2026 : + volume ; retrait de la zone : − menager ; 225 : + entretien ; 245 : − halteresMax, − halteresPas (une seule unité, la paire)
     //   // 195 : + 4 dep ; 194-1 : + raides ; + dep_tractions, dep_pompes, dep_dips, dep_pistol ; 187 : + depuis, notees, halteresMax, halteresPas ; 190 : + plusPetitDisque, barreTraction
     expect('dureeMoins' in Q.reponsesInitiales({}, {})).toBe(false);
@@ -263,13 +263,13 @@ describe('le rendu : les puces s’ouvrent juste sous la réponse, dans la même
   test('questionnaire « Toi » : la date de naissance est un champ date (jour, mois, année), le poids reste un champ texte', () => {
     const c = cible();
     const saisies = [];
-    const v = Q.vueDe('toi', { rep: Object.assign(Q.reponsesInitiales({}, {}), { naissance: '1997-10-28', taille: 182 }), aDesSeances: true });
+    const v = Q.vueDe('toi', { rep: Object.assign(Q.reponsesInitiales({}, {}), { naissance: '1997-10-28' }), aDesSeances: true });
     R().rendreQuestionnaire(c, v, { surChoix: () => {}, surContinuer: () => {}, surRetour: () => {}, surPlusTard: () => {}, surLigne: () => {},
       surChanger: () => {}, surSaisie: (cle, t) => { saisies.push([cle, t]); return null; } });
     const naissance = c.querySelector('#q-champ-naissance');
     expect(naissance.type).toBe('date');
     expect(naissance.value).toBe('1997-10-28');
-    expect(c.querySelector('#q-champ-taille').type).toBe('text');
+    expect(c.querySelector('#q-champ-poids').type).toBe('text');
     naissance.value = '1990-05-12';
     naissance.dispatchEvent(new window.Event('input'));
     expect(saisies).toEqual([['naissance', '1990-05-12']]);

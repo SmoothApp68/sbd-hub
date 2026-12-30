@@ -14,6 +14,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 ## L'index
 
 - `a-fond-et-reprise-au-depart` : une série « à fond », la question de la reprise posée au départ d'une séance
+- `accord-pour-les-mesures` : le poids, la masse grasse, une mensuration : l'accord, « Pas maintenant », le retrait
 - `accueil-une-place` : une carte de l'accueil, son rang, son retour (`CARTES`)
 - `android-et-widget` : le widget, les raccourcis de l'icône, le repos sur l'écran verrouillé
 - `annuler-une-reponse` : un « Annuler » sous une carte, `cartes_semaine`

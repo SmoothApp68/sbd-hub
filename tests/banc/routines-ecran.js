@@ -2535,38 +2535,37 @@ const direLException = async (e) => {
   ok('[60-1] 60 min part en base sous `duree_seance_min`',
     base.profil && base.profil.duree_seance_min === 60, 'base.duree_seance_min = ' + (base.profil && base.profil.duree_seance_min));
 
-  // ⚠️ UNE BORNE REFUSÉE RESTE DANS LA FEUILLE. Le CHECK `profiles_taille_ok`
-  // refuse hors 100–250 en 23514 — code DÉFINITIF. On refuse AVANT, avec une
-  // phrase, plutôt qu'après, avec une file morte.
+  // ⚠️ UNE BORNE REFUSÉE RESTE DANS LA FEUILLE. On refuse AVANT, avec une
+  // phrase, plutôt qu'après, avec une file morte. (30/12/2026 : la taille n'est plus demandée, c'est la date de naissance qui le prouve.)
   await page3.click('#btn-retour-profil');   // de la page « Mon programme »
-  await page3.click('#btn-reglages');   // Navigation PR 2 : « Taille » est dans « Moi », derrière la roue ⚙
-  await jusqua('Réglages ouvert (taille)', () => vueVisible(page3, 'vue-reglages'));
+  await page3.click('#btn-reglages');   // Navigation PR 2 : « Date de naissance » est dans « Moi », derrière la roue ⚙
+  await jusqua('Réglages ouvert (date)', () => vueVisible(page3, 'vue-reglages'));
   await page3.evaluate(() =>
     Array.from(document.querySelectorAll('#reglages-corps .p-ligne'))
-      .find((l) => /^Taille/.test(l.textContent)).click());
-  await jusqua('feuille de la taille', () => page3.evaluate(() => !!document.querySelector('#feuille-contenu .champ-texte input')));
-  await page3.fill('#feuille-contenu .champ-texte input', '3');
+      .find((l) => /^Date de naissance/.test(l.textContent)).click());
+  await jusqua('feuille de la date', () => page3.evaluate(() => !!document.querySelector('#feuille-contenu .champ-texte input')));
+  await page3.fill('#feuille-contenu .champ-texte input', '2020-01-01');
   await page3.click('#feuille-contenu .feuille-pied .pri');
   // 135 — le refus est local et synchrone : la phrase est là, ou la feuille s'est refermée (le défaut).
-  await jusqua('taille refusée', () => page3.evaluate(() =>
+  await jusqua('date refusée', () => page3.evaluate(() =>
     !!(document.querySelector('#feuille-contenu .feuille-err') || {}).textContent || document.getElementById('feuille-seance').hidden));
-  await calme('taille refusée : rien ne part');
-  ok('[46 §2] une taille impossible est refusée DANS la feuille, avec une phrase',
-    /entre 100 et 250/.test(await txt3('#feuille-contenu .feuille-err')) &&
+  await calme('date refusée : rien ne part');
+  ok('[46 §2] une date de naissance de moins de 18 ans est refusée DANS la feuille, avec une phrase',
+    /18 ans/.test(await txt3('#feuille-contenu .feuille-err')) &&
     await page3.evaluate(() => !document.querySelector('#feuille-seance').hidden),
     await txt3('#feuille-contenu .feuille-err'));
-  await page3.fill('#feuille-contenu .champ-texte input', '182');
+  await page3.fill('#feuille-contenu .champ-texte input', '1990-05-12');
   await page3.click('#feuille-contenu .feuille-pied .pri');
-  await jusqua('taille reçue en base', () => !!base.profil && base.profil.taille_cm === 182);
-  await jusqua('feuille de la taille refermée', () => feuilleFermee(page3));
-  await calme('après la taille');
+  await jusqua('date reçue en base', () => !!base.profil && base.profil.date_naissance === '1990-05-12');
+  await jusqua('feuille de la date refermée', () => feuilleFermee(page3));
+  await calme('après la date');
   await rendu(page3);
   await page3.click('#btn-retour-reglages');
-  await jusqua('retour au Profil (taille)', () => vueVisible(page3, 'vue-profil'));
-  ok('[46 §2] …et une taille valide ferme la feuille et remonte au bandeau',
-    base.profil && base.profil.taille_cm === 182 &&
-    /182 cm/.test(await txt3('#profil-sous')),
-    'base.taille_cm = ' + (base.profil && base.profil.taille_cm) + ' · « ' + (await txt3('#profil-sous')) + ' »');
+  await jusqua('retour au Profil (date)', () => vueVisible(page3, 'vue-profil'));
+  ok('[46 §2] …et une date valide ferme la feuille et remonte au bandeau',
+    base.profil && base.profil.date_naissance === '1990-05-12' &&
+    / \d\d ans/.test(await txt3('#profil-sous')),
+    'base.date_naissance = ' + (base.profil && base.profil.date_naissance) + ' · « ' + (await txt3('#profil-sous')) + ' »');
 
   // ⚠️ LA LISTE BLANCHE. Le trigger `protect_privileged_profile_columns`
   // REMETTRAIT `is_admin` et `tier` en place sans rien dire — le banc, lui,

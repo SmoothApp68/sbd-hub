@@ -80,7 +80,7 @@ function bacFile(options) {
     sessionActive: { user: { id: 'A' }, expires_at: 9999999999 }, compteEnMemoire: 'A', entreeFaitePour: 'A', finsDeSession: 0, entreeEnCoursDepuis: 0,
     local: { seances: [] }, routines: [],
     envoyerLesErreurs: () => {}, rendreEtatSync: () => {}, texteErreur: (e) => String(e && e.message),
-    stockageSur: () => null, semerSeance: () => {}, demanderPersistance: () => {}, suppressionDifferee: null, fileEnvoyable: (f) => f,
+    stockageSur: () => null, semerSeance: () => {}, demanderPersistance: () => {}, suppressionDifferee: null, fileEnvoyable: (f) => f, MESURES: () => [], mesureEnVol: null,
     executer: () => Promise.resolve(), refermerSeancesSauf: () => Promise.resolve()
   };
   const ctx = contexte(base, ['nouvelleGeneration', 'viderEtatDuCompte', 'oublierLaMemoireDuCompte', 'localVide',

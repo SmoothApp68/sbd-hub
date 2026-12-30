@@ -546,7 +546,7 @@ const ROUTINE_TERRE_LIBRE = {
 // questionnaire (`null` = jamais rempli, la section « questionnaire » le pose
 // pour ses scénarios), et il vaut `null` à la création d'un profil neuf.
 const PROFIL_BANC = {
-  id: 'u-banc', username: 'banc', bio: null, sexe: null, taille_cm: null,
+  id: 'u-banc', username: 'banc', bio: null, sexe: null, mesures_accord_a: '2026-01-01T08:00:00.000Z', mesures_question_a: null, mesures_retrait_a: null,   // 30/12/2026 — l'accord pour les mesures, donné
   // 23/12/2026 — l'IA est fermée aux comptes `member` (`Profil.accesALIA`) : le compte du banc y a accès, comme Aurélien.
   tier: 'premium',
   date_naissance: null, anciennete: null,

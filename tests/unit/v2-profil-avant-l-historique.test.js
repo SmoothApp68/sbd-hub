@@ -22,7 +22,7 @@ function telephone(o) {
     userId: () => 'u1', idDeSession: (s) => (s && s.user && s.user.id) || null,
     Auth: { sessionCourante: async () => ({ user: { id: 'u1' } }) },
     Donnees: { monProfil: async () => { ctx.lectures++; return ctx.reponse(); } }, reponse: () => Object.assign({}, LIGNE),
-    sauverProfilLocal: async () => { ctx.gardes.push(ctx.profil); }
+    mesuresSuiventLeProfil: async () => {}, accordMesuresLu: false, vidanger: () => {}, sauverProfilLocal: async () => { ctx.gardes.push(ctx.profil); }
   }, o || {});
   vm.createContext(ctx);
   ['generationValide', 'compteDuMoment'].forEach((n) => vm.runInContext((APP.match(new RegExp('^  function ' + n + '\\(.*$', 'm')) || [''])[0], ctx));

@@ -30,7 +30,7 @@ describe('un compte qui a déjà une date de moins de 18 ans', () => {
   const p = { id: 'u1', date_naissance: '2010-05-12' };
   test('elle se lit comme avant, et le questionnaire ne la réécrit ni ne l’efface', () => {
     expect(Profil.age(p.date_naissance, JOUR)).toBe(16);
-    expect(Profil.preparerChamps(p, { date_naissance: p.date_naissance, taille_cm: 170 }, JOUR)).toEqual({ taille_cm: 170 });
+    expect(Profil.preparerChamps(p, { date_naissance: p.date_naissance, sexe: 'homme' }, JOUR)).toEqual({ sexe: 'homme' });
   });
   test('la feuille du Profil garde une date pas touchée', () => {
     expect(lire('js/app.js')).toMatch(/gardee \? null : Profil\.refusDeNaissance/);

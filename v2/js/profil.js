@@ -791,7 +791,6 @@
   // se règle pas à la minute.
   var SEANCES_MIN = 1, SEANCES_MAX = 14;
   var DUREES = [30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];
-  var TAILLE_MIN = 100, TAILLE_MAX = 250;
 
   function libelleDe(liste, cle) {
     if (cle === null || cle === undefined || cle === '') return null;
@@ -831,7 +830,6 @@
     if (poidsKg !== null && poidsKg !== undefined && isFinite(poidsKg)) {
       bouts.push(racine.THModele.kgTexte(poidsKg));
     }
-    if (p.taille_cm) bouts.push(p.taille_cm + ' cm');
     var a = age(p.date_naissance, aujourdhui);
     if (a !== null) bouts.push(a + ' ans');
     return bouts.join(' · ');
@@ -929,7 +927,7 @@
     return {
       'Mon coach': coach || 'À régler',
       'Mon programme': n === null ? '' : n ? n + (n > 1 ? ' routines' : ' routine') : 'Aucune routine',
-      'Moi': lie([p.username, c.poids, p.taille_cm ? p.taille_cm + ' cm' : null, age_ !== null ? age_ + ' ans' : null]) || 'À renseigner',
+      'Moi': lie([p.username, c.poids, age_ !== null ? age_ + ' ans' : null]) || 'À renseigner',
       'Mon compte': c.email || 'Connexion, suppression',
       'Mes données': 'Importer de Hevy ou Strong \u00B7 Exporter',
       'À propos': (c.pages || []).join(' \u00B7 ')
@@ -1018,7 +1016,7 @@
   // ignorées — mais envoyer une colonne qu'on sait refusée est une écriture qui
   // ment sur son effet. Elle porte aussi `xp_high_water_mark`, `friend_code` et
   // les six réglages de visibilité : c'est du social, et rien ici ne les touche.
-  var CHAMPS_ECRITS = ['username', 'bio', 'sexe', 'taille_cm', 'date_naissance',
+  var CHAMPS_ECRITS = ['username', 'bio', 'sexe', 'date_naissance',
                        'anciennete', 'intention',
                        // 272 (v2_143) — `debutant_fin` (date, posée UNE fois : la sortie précoce du statut débutant) et `anciennete_choisie_le` (date : le dernier choix explicite de l'ancienneté).
                        'debutant_fin', 'anciennete_choisie_le',
@@ -1078,6 +1076,8 @@
                        // 11/12/2026 — « Parler au coach » : l'accord (timestamptz NULL, NULL = pas d'accord). FACULTATIVE (`COLONNES_FACULTATIVES`) :
                        // absente en base tant que la migration (Claude.ai) n'est pas passée, le profil se lit et s'écrit sans elle.
                        'coach_parler_accord_a',
+                       // 30/12/2026 (`v2_212`) — l'accord pour les mesures du corps ; `mesures_retrait_a` n'y est pas : la base seule l'écrit.
+                       'mesures_accord_a', 'mesures_question_a',
                        // 12/12/2026 — le contrat Winter Arc (jsonb NULL, v2_159) : `{ debut, mouvements, phrase }` ; NULL = pas de défi.
                        // FACULTATIVE (`COLONNES_FACULTATIVES`). Écrite par la file du profil seulement (`poserProfil`).
                        'winter_arc',
@@ -1311,7 +1311,7 @@
       }
       // 160, 250 — Un accord à l'IA (« Demander au coach », « Parler au coach », « Lire mes notes » et sa question) : un instant (texte) OU `null`
       // (accord retiré, 23/12/2026 pour les deux premiers) ; jamais un autre type.
-      if (c === 'assistant_accord_a' || c === 'coach_parler_accord_a' || c === 'notes_ia_accord_a' || c === 'notes_ia_question_a') {
+      if (c === 'assistant_accord_a' || c === 'coach_parler_accord_a' || c === 'notes_ia_accord_a' || c === 'notes_ia_question_a' || c === 'mesures_accord_a' || c === 'mesures_question_a') {
         if (src[c] === null || (typeof src[c] === 'string' && !isNaN(Date.parse(src[c])))) sortie[c] = src[c];
         return;
       }
@@ -1451,13 +1451,13 @@
   }
   // Le nom d'une colonne, comme le Profil la montre ; une colonne sans ligne au Profil : « un réglage ».
   var LIBELLES_COLONNES = {
-    username: 'Pseudo', bio: 'Bio', sexe: 'Sexe', taille_cm: 'Taille', date_naissance: 'Date de naissance',
+    username: 'Pseudo', bio: 'Bio', sexe: 'Sexe', date_naissance: 'Date de naissance',
     anciennete: 'Ancienneté', intention: 'Progresser ou carnet', rythme_progression: 'Mon rythme', phase: 'Ma phase',
     phase_depuis: 'Ma phase', lest_reponse: 'Lest', materiel: 'Matériel', seances_par_semaine: 'Séances par semaine',
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Ma priorité', temps_reponse: 'Mon temps',
     historique_declare: 'Historique', programme_choix: 'Mon programme', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle', reglages_exercices: 'Mon matériel par exercice',
-    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à mes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ma semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Mes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Mon Winter Arc', bilan_corps: 'Mon corps dans le bilan', volume_programme: 'Ma façon de travailler', apercu_inconnus: 'Ce que voient les inconnus', format_semaine: 'Mon format de semaine', isolations_en_plus: 'Des exercices en plus', supersets: 'Enchaîner des exercices', figure_visee: 'Ma figure visée'
+    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à mes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ma semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Mes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', mesures_accord_a: 'Accord pour mes mesures', mesures_question_a: 'Accord pour mes mesures', winter_arc: 'Mon Winter Arc', bilan_corps: 'Mon corps dans le bilan', volume_programme: 'Ma façon de travailler', apercu_inconnus: 'Ce que voient les inconnus', format_semaine: 'Mon format de semaine', isolations_en_plus: 'Des exercices en plus', supersets: 'Enchaîner des exercices', figure_visee: 'Ma figure visée'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
   function phraseRefusProfil(colonnes) {
@@ -1521,10 +1521,6 @@
   // règle : un refus côté serveur arrive en 23514, un code que la file classe
   // DÉFINITIF (attente.js) — la ligne partirait et ne reviendrait jamais. On
   // refuse donc AVANT, avec une phrase, plutôt qu'après, avec un blocage.
-  function tailleValide(v) {
-    var n = Number(v);
-    return isFinite(n) && n >= TAILLE_MIN && n <= TAILLE_MAX ? Math.round(n) : null;
-  }
 
   // 24/12/2026 (M71) — l'âge minimum : UN nombre, lu par la page Santé (`mentions.js`), par la saisie ci-dessous et par la case de
   // l'inscription (`index.html`, comparée par un test). Il ne juge que ce qu'on SAISIT : une date déjà enregistrée se lit telle quelle,
@@ -1929,7 +1925,7 @@
   //   · `fait: true` pose `questionnaire_fait_le`.
   //
   // `entrees` : `{ historique_declare, anciennete, seances_par_semaine,
-  // duree_seance_min, sexe, date_naissance, taille_cm, objectif, phase,
+  // duree_seance_min, sexe, date_naissance, objectif, phase,
   // priorites, temps_reponse, materiel, rythme_progression, intention, fait }`,
   // tous facultatifs. `maintenant` : l'horloge, passée pour les tests.
   function preparerChamps(profil, entrees, maintenant) {
@@ -1968,8 +1964,6 @@
     if (seances !== null && differe('seances_par_semaine', seances)) sortie.seances_par_semaine = seances;
     var duree = entierDans(e.duree_seance_min, racine.THModele.BORNES_DE_DUREE_DE_SEANCE.min, racine.THModele.BORNES_DE_DUREE_DE_SEANCE.max);
     if (duree !== null && differe('duree_seance_min', duree)) sortie.duree_seance_min = duree;
-    var taille = present(e.taille_cm) ? tailleValide(e.taille_cm) : null;
-    if (taille !== null && differe('taille_cm', taille)) sortie.taille_cm = taille;
 
     if (present(e.date_naissance)) {
       var jour = naissanceValide(String(e.date_naissance), maintenant instanceof Date ? maintenant : new Date());
@@ -3246,7 +3240,6 @@
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, choixDe: choixDe, choixRepondu: choixRepondu, champsDuChoix: champsDuChoix, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,
-    TAILLE_MIN: TAILLE_MIN, TAILLE_MAX: TAILLE_MAX,
     comptePrive: comptePrive,
     BILANS_ANNONCES_MAX: BILANS_ANNONCES_MAX, bilansAnnonces: bilansAnnonces, ajouterBilansAnnonces: ajouterBilansAnnonces,
     PSEUDO_MIN: PSEUDO_MIN, PSEUDO_MAX: PSEUDO_MAX, MDP_MIN: MDP_MIN, AIDE_MDP: AIDE_MDP,
@@ -3284,7 +3277,6 @@
     lireEnAttente: lireEnAttente,
     estRefusDefinitif: estRefusDefinitif, phraseRefusProfil: phraseRefusProfil,
     jeuActif: jeuActif,
-    tailleValide: tailleValide,
     naissanceValide: naissanceValide, refusDeNaissance: refusDeNaissance, AGE_MINIMUM: AGE_MINIMUM, PHRASE_AGE_MINIMUM: PHRASE_AGE_MINIMUM,
     normaliserPseudo: normaliserPseudo,
     alternatives: alternatives,

@@ -97,7 +97,7 @@ function bacEnvoi(o) {
     ecranCourant: 'profil', rendreProfilEcran: () => { etat.rendus = (etat.rendus || 0) + 1; }, objectifsSuiventLeProfil: () => {},
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1',
     identifiantDuProfil: async () => 'u1',
-    sauverProfilLocal: async () => {},
+    mesuresSuiventLeProfil: async () => {}, accordMesuresLu: false, vidanger: () => {}, sauverProfilLocal: async () => {},
     userEmail: () => null,
     pseudoAInscrire: null, metadonneesDuCompte: async () => null,
     rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {},
@@ -491,12 +491,10 @@ describe('la feuille « Pseudo » du Profil', () => {
     } finally { jest.useRealTimers(); }
   });
 
-  test('non-régression — la taille, la bio : validation SYNCHRONE, écriture immédiate, aucune question à la base', () => {
+  test('non-régression — la bio : validation SYNCHRONE, écriture immédiate, aucune question à la base', () => {
     const b = bacFeuille({ pris: true });
-    expect(b.ouvrir('taille_cm').surValider('182')).toBe(null);
-    expect(b.etat.ecrits).toEqual([{ taille_cm: 182 }]);
     expect(b.ouvrir('bio').surValider(' salut ')).toBe(null);
-    expect(b.etat.ecrits[1]).toEqual({ bio: 'salut' });
+    expect(b.etat.ecrits[0]).toEqual({ bio: 'salut' });
     expect(b.etat.questions).toEqual([]);
   });
 });

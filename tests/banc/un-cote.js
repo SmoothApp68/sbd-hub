@@ -121,6 +121,9 @@ const DECOR = { profilTenu: true, routine: [{ slug: SLUG, series: 3, reps: 10, r
     const gris = await a.bloc.locator('.ligne-serie input').evaluateAll((l) => l.map((x) => x.value || x.placeholder).filter((x) => /64/.test(x)));
     verifier(!gris.length, 'aucune case ne porte l’ancienne charge', JSON.stringify(gris));
     verifier(/les deux/.test(t) && !/un seul bras|Soit |ou les deux \?/.test(t) && !/64 kg × 11/.test(t), 'aucune charge tirée de l’ancienne façon de noter : on cherche, les deux ensemble', t);
+    await a.serie(60, 10);
+    t = await a.ecran('la première série de la recherche');
+    verifier(/60 kg notés, soit 30 par bras\./.test(t) && !/un seul bras|sûr/.test(t), 'la recherche part de ce qui vient d’être noté, sans rien reprocher', t);
     await a.fermer();
 
     a = await ouvrir('La toute première fois', 360, { seances: 0 });

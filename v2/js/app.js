@@ -26537,6 +26537,8 @@
     // ligne, la lecture échoue vite et ne bloque rien : si une séance naît
     // quand même face à une autre ouverte, la vidange résout le conflit.
     verificationSeance = resoudreSeanceEnCoursDistante().catch(function () {});
+    // 30/12/2026 — LE PROFIL AUSSI, À CÔTÉ : le coach ne prépare pas une séance sans savoir pour qui (`lirePremierProfil`). Pas attendu non plus.
+    lirePremierProfil().catch(function () {});
 
     // Un lien d'invitation ouvert avant l'inscription : c'est la raison de la venue, elle passe AVANT le questionnaire (une
     // seule entrée pour tous les chemins : inscription, connexion, code reçu). Elle rend la main par `sortirDeLInvitation`.
@@ -26826,6 +26828,20 @@
     var tenu = profil && profil.username ? 'p:' + profil.username : '1';
     try { return racine.localStorage.getItem(CLE_PSEUDO_PRIS + id) === tenu; }
     catch (e) { return false; }
+  }
+
+  // 30/12/2026 (specs/deltas/2026-12-30-profil-avant-l-historique.md) — LA PREMIÈRE LECTURE DU PROFIL, quand le téléphone n'en a aucune copie (téléphone neuf, première connexion).
+  // `chargerProfil` attend l'historique entier : une séance commencée avant lui prenait des consignes sans but ni niveau, qui changeaient pendant la séance, et le téléphone figeait
+  // le temps de tout refaire. Elle remplit seulement ce que le coach lit : pas de ligne, pas de réseau, un geste entre-temps, un autre compte, elle ne fait rien ; `chargerProfil`
+  // reste seul à créer la ligne, à ouvrir le questionnaire et à évaluer le niveau (il lui faut l'historique).
+  async function lirePremierProfil() {
+    if (profil || profilAEnvoyer || !profilEnvoiLu) return;
+    var encoreLui = compteDuMoment(), version = versionProfil, id = userId();
+    if (!id || idDeSession(await Auth.sessionCourante()) !== id || !encoreLui()) return;
+    var ligne = await Donnees.monProfil(id);
+    if (!ligne || profil || !encoreLui() || version !== versionProfil) return;
+    profil = ligne;
+    await sauverProfilLocal();
   }
 
   async function chargerProfil() {

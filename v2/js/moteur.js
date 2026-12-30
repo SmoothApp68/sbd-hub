@@ -9234,23 +9234,42 @@
   // 23/12/2026 — CHAQUE SÉANCE NE SE JUGE QUE SUR CELLES D'AVANT : quand l'histoire s'allonge ou que la séance du jour change (chaque série validée, chaque séance imaginée par
   // l'annonce), les verdicts du début restent vrais. Ils se gardent par SUITE, la clé étant le contenu de tout ce que le verdict lit (`enteteDesJugements`, puis chaque séance dans l'ordre) :
   // une donnée ancienne qui change fait rejuger tout ce qui la suit. Un verdict `null` : la séance est restée telle quelle.
+  // 30/12/2026 (specs/deltas/2026-12-30-profil-avant-l-historique.md) — UNE SUITE PAR HISTOIRE, PAS UNE PAR GESTE. Six suites pour tout le monde : une séance de six exercices en demande
+  // davantage, la suite du premier exercice était sortie avant sa dernière série, et le coach rejugeait des centaines de séances pendant le toucher. Une suite qui en prolonge une autre
+  // (ou n'en change que la dernière séance) prend sa place ; quand il n'y a plus de place, c'est celle qui n'a pas servi depuis le plus longtemps qui sort.
   var memoJugements = [];
-  var MEMO_JUGEMENTS_MAX = 6;
+  var MEMO_JUGEMENTS_MAX = 40;
   function enteteDesJugements(opts) {
     try {
       return JSON.stringify([opts, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, prudenceEnCours, familleEnCours, plus65EnCours, grosseEnCours, corpsEnCours, plateauLourdEnCours]);
     } catch (e) { return null; }
   }
-  // La suite gardée qui partage le plus long début avec `cles`.
+  function debutCommun(a, b) {
+    var k = 0;
+    while (k < a.length && k < b.length && a[k] === b[k]) k++;
+    return k;
+  }
+  // La suite gardée qui partage le plus long début avec `cles`. Elle vient de servir : elle passe en dernier dans l'ordre de sortie.
   function jugementsConnus(entete, cles) {
     var mieux = null, n = 0;
     memoJugements.forEach(function (m) {
       if (m.entete !== entete) return;
-      var k = 0;
-      while (k < cles.length && k < m.cles.length && m.cles[k] === cles[k]) k++;
+      var k = debutCommun(m.cles, cles);
       if (k > n) { n = k; mieux = m; }
     });
-    return mieux ? mieux.verdicts.slice(0, n) : [];
+    if (!mieux) return [];
+    memoJugements.splice(memoJugements.indexOf(mieux), 1);
+    memoJugements.push(mieux);
+    return mieux.verdicts.slice(0, n);
+  }
+  function garderLesJugements(suite) {
+    memoJugements = memoJugements.filter(function (m) {
+      if (m.entete !== suite.entete) return true;
+      var k = debutCommun(m.cles, suite.cles);
+      return !k || k < m.cles.length - 1;
+    });
+    memoJugements.push(suite);
+    if (memoJugements.length > MEMO_JUGEMENTS_MAX) memoJugements.shift();
   }
 
   // 24/12/2026 — UNE SÉANCE RATÉE N'EST PAS UNE SÉANCE ABSENTE (I321 : une séance se juge sur ce qui a été demandé). Aucune série dans la zone, mais une série de travail à la charge que le coach
@@ -9392,8 +9411,7 @@
       empiler(se, i);
     });
     if (entete !== null && connus.length < ordre.length) {
-      memoJugements.push({ entete: entete, cles: cles, verdicts: ordre.map(function (i) { return sortie[i] === liste[i] ? null : sortie[i]; }) });
-      if (memoJugements.length > MEMO_JUGEMENTS_MAX) memoJugements.shift();
+      garderLesJugements({ entete: entete, cles: cles, verdicts: ordre.map(function (i) { return sortie[i] === liste[i] ? null : sortie[i]; }) });
     }
     return sortie;
   }

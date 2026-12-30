@@ -6363,7 +6363,7 @@
     if (info233) ligne.appendChild(chronoDeTenue(info233, vue, iExo, iSerie));
     // 152 — le mot d'une série `echec` : « à l'échec » (ambre) à 1 rep et plus, « manquée » à 0.
     // Une série passée « À l'échec » dont les reps sont encore vides n'est pas faite : elle dit son type (« E »), « manquée » attend le 0.
-    var motLigne = s.type_serie === 'echec' && !s.horsCalcul && M().lireNombre(s.reps) === null ? 'à l\u2019échec' : s.motEchec;
+    var motLigne = !s.horsCalcul && M().estEchecPrevu(s) ? 'à l’échec' : s.motEchec;
     // 256 (D14) — UNE LIGNE DE RECUL S'ANNONCE DÈS LE PLAN : avant la validation la série est encore `travail` en base (le type s'écrit à
     // « ✓ », `typerSelonLePlan`) ; le plan, lui, sait déjà que c'est un recul (`vue.reculDuPlan`, lu sur `lignes[i].type`).
     if (!vue.programme && !s.faite && typeof vue.reculDuPlan === 'function' && !/^plus légère/.test(motLigne || '') && vue.reculDuPlan(iExo, iSerie)) {

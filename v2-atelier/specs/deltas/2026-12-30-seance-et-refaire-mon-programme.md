@@ -6,7 +6,7 @@ Validé par Aurélien le 30/12/2026, d'après deux séances d'essai d'une début
 
 ## En séance
 
-- **Une lettre par type de série, à la place du numéro** : C chauffe, D dégressive, E échec, T test, L plus légère. Une tentative à 0 rep garde ✕. Les
+- **Une lettre par type de série, à la place du numéro** : C chauffe, D dégressive, E échec, T test, L plus légère. Une tentative à 0 rep garde ✕. Une série « À l'échec » pas encore faite (reps vides) dit E et « à l'échec », jamais « manquée ». Les
   séries de travail gardent leur numéro. Une seule source : `Rendu.etiquetteDuType` ; le nom complet reste lu par un lecteur d'écran et dans la feuille du type.
 - **L'effort est un chiffre seul** (« 2 », jamais « −2 »), sous un titre de colonne « Effort », toujours écrit, même quand la ligne « Jeudi : … »
   remplace les autres titres.

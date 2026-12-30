@@ -4,9 +4,8 @@
 //   · deux lignes dans la section du matériel : « Exercices écartés »
 //     (la liste, « Reprendre » sur chacun ; vide : la ligne ne s'affiche pas), « Refaire mon programme » ;
 //     leurs phrases, au mot près ;
-//   · « Refaire mon programme » : les DEUX questions de l'écran 8b seules (pas de barre, pas de « Plus tard », un
-//     retour qui ramène au Profil, « Voir mon programme »), les mêmes écritures, puis l'aperçu ; rien n'est écrit
-//     avant le bouton, et un retour n'écrit rien.
+//   · « Refaire mon programme » : les questions du programme (jours et temps d'abord ; pas de barre, pas de « Plus tard », un
+//     retour qui ramène au Profil, « Voir mon programme »), puis l'aperçu ; les réponses ne s'écrivent qu'à « Créer ce programme » (30/12/2026).
 //
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
 
@@ -21,6 +20,7 @@ require('../../v2/js/moteur.js');   // `Profil.phraseRaides` lit `Moteur.MOBILIT
 const Profil = require('../../v2/js/profil.js');
 const Generateur = require('../../v2/js/generateur.js');
 require('../../v2/js/autre-sport.js');
+require('../../v2/js/reco.js');
 require('../../v2/js/ma-priorite.js');
 const Questionnaire = require('../../v2/js/questionnaire.js');
 require('../../v2/js/rendu.js');
@@ -89,7 +89,7 @@ describe('l’écran Profil : la section du matériel porte le programme constru
 
 // ═══ LE RENDU ═══════════════════════════════════════════════════════════════
 describe('le rendu : le questionnaire sans barre', () => {
-  const vueQ = (extra) => Object.assign({ id: 'construit', etape: 'Ton programme', titre: 'Combien de jours par semaine, réalistement ?',
+  const vueQ = (extra) => Object.assign({ id: 'temps', etape: 'Ton programme', titre: 'Combien de jours par semaine, réalistement ?',
     voix: null, blocs: [], progression: { total: 11, rang: 9, pourcent: 90 }, retour: true, bouton: { libelle: 'Continuer', actif: true } }, extra);
 
   test('le questionnaire sans progression : pas de barre, pas de « Plus tard », le retour reste', () => {
@@ -109,25 +109,28 @@ describe('le rendu : le questionnaire sans barre', () => {
   });
 });
 
-describe('l’écran 8b rejoué seul (`vueDe` avec `refaire`)', () => {
-  const etat = (extra) => Object.assign({ rep: { seances: 4 }, faits: null, aDesSeances: true,
-    textes: {}, erreurs: {}, visibles: [Questionnaire.CONSTRUIT] }, extra);
+describe('l’écran des jours et du temps, rejoué (`vueDe` avec `refaire`)', () => {
+  const etat = (extra) => Object.assign({ rep: { seances: 4, duree: 60 }, faits: null, aDesSeances: true,
+    textes: {}, erreurs: {}, visibles: [Questionnaire.TEMPS] }, extra);
 
   test('⚠️ DISCRIMINANT — refaire : pas de progression, pas de « Plus tard », un retour, « Voir mon programme »', () => {
-    const v = Questionnaire.vueDe(Questionnaire.CONSTRUIT, etat({ refaire: true }));
+    const v = Questionnaire.vueDe(Questionnaire.TEMPS, etat({ refaire: true }));
     expect(v.progression).toBeNull();
     expect(v.sansPlusTard).toBe(true);
     expect(v.retour).toBe(true);
     expect(v.bouton).toEqual({ libelle: 'Voir mon programme', actif: true });
-    expect(v.titre).toBe('Combien de jours par semaine, réalistement ?');
+    expect(v.titre).toBe('Combien de jours, combien de temps ?');
+    expect(v.voix).toBe('Tes réponses actuelles sont déjà là.');
+    expect(v.blocs.map((b) => b.cle)).toEqual(['seances', 'duree']);        // le même écran que l'inscription, sans le sport principal
   });
 
   test('sans jours valides : « Voir mon programme » attend', () => {
-    expect(Questionnaire.vueDe(Questionnaire.CONSTRUIT, etat({ refaire: true, rep: { seances: null } })).bouton.actif).toBe(false);
+    expect(Questionnaire.vueDe(Questionnaire.TEMPS, etat({ refaire: true, rep: { seances: null, duree: 60 } })).bouton.actif).toBe(false);
+    expect(Questionnaire.vueDe(Questionnaire.TEMPS, etat({ refaire: true, rep: { seances: 4, duree: null } }))).toMatchObject({ voix: null, bouton: { actif: false } });
   });
 
-  test('non-régression : sans `refaire`, l’écran 8b du parcours est celui d’avant', () => {
-    const v = Questionnaire.vueDe(Questionnaire.CONSTRUIT, etat({ visibles: [Questionnaire.PROGRAMME, Questionnaire.CONSTRUIT, Questionnaire.COACH] }));
+  test('non-régression : sans `refaire`, l’écran du parcours garde sa barre', () => {
+    const v = Questionnaire.vueDe(Questionnaire.TEMPS, etat({ visibles: [Questionnaire.PROGRAMME, Questionnaire.TEMPS, Questionnaire.COACH] }));
     expect(v.progression).not.toBeNull();
     expect(v.sansPlusTard).toBeUndefined();
     expect(v.bouton.libelle).toBe('Continuer');
@@ -141,7 +144,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['contexteDuQuestionnaire', 'ouvrirProgrammeProfil', 'ecrireReponse',
+const FONCTIONS = ['champsEnAttente', 'profilDuProgramme', 'butPlusRecentQueLeProgramme', 'contexteDuQuestionnaire', 'ouvrirProgrammeProfil', 'ecrireReponse',
   'ouvrirFeuilleProfil', 'refaireMonProgramme', 'validerRefaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
   'continuerQuestionnaire', 'noterLesQuestionsPassees', 'reculerQuestionnaire', 'finirLaFrappe', 'vueDuQuestionnaire', 'gestesDuQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'actualiserFaitsDuQuestionnaire'];
 
@@ -157,7 +160,7 @@ function bac(options) {
                     ordre: [], gardes: 0, vus: 0 };
   const ctx = {
     Profil, Modele, Questionnaire, Generateur, catalogueIndexe: () => Modele.indexerExercices(CATALOGUE),
-    profil: Object.assign({ id: 'u1', seances_par_semaine: null, exercices_ecartes: null,
+    profil: Object.assign({ id: 'u1', seances_par_semaine: null, duree_seance_min: 60, temps_reponse: 'max', exercices_ecartes: null,
       objectif: 'muscle', anciennete: '1_a_3_ans', historique_declare: 'non_note', materiel: 'salle_complete' }, o.profil || {}),
     local: { exercices: CATALOGUE, pesees: [], seances: o.seances || [{ id: 's1' }] },
     Poids: { resume: () => null },
@@ -165,7 +168,7 @@ function bac(options) {
     corpus: () => ({}),
     jourDuJour: () => '2026-10-08',
     reponsesDesCartes: () => ctx.profil.cartes_semaine || {},
-    questionnaire: null, minuteurDeFrappe: null,
+    reponsesEnAttente: null, compteDuMoment: () => () => true, questionnaire: null, minuteurDeFrappe: null,
     gardeQuestionnaire: null,
     feuilleProfil: null,
     seance: null,
@@ -187,7 +190,7 @@ function bac(options) {
     ecrireProfil: (champs) => { journal.ecrits.push(clone(champs)); Object.assign(ctx.profil, champs); journal.profilRendu++; return Promise.resolve(); },
     rendreProfilEcran: () => { journal.profilRendu++; journal.ordre.push('profil'); },
     afficherSaisie: () => { journal.saisie++; journal.ordre.push('saisie'); return Promise.resolve(); },
-    ouvrirApercuProgramme: () => { journal.apercus++; journal.ordre.push('apercu'); return Promise.resolve(); },
+    ouvrirApercuProgramme: (a, but, sport, attente) => { journal.attente = attente; journal.apercus++; journal.ordre.push('apercu'); return Promise.resolve(); },
     habitudesDuProgramme: () => o.habitudes || null,
     minutesDesIsolations: () => null, aDesRoutinesActivesConnu: () => true, gesteDInscription: () => {},
     plusTardQuestionnaire: () => {}, saisirDansQuestionnaire: () => {},
@@ -200,12 +203,12 @@ function bac(options) {
 }
 
 describe('les gestes : « Refaire mon programme »', () => {
-  test('ouvre l’écran 8b SEUL : les jours déjà dits, rien d’écrit', () => {
+  test('ouvre l’écran des jours et du temps, déjà rempli, rien d’écrit', () => {
     const b = bac({ profil: { seances_par_semaine: 5, objectif: 'force' } });
     b.appel('ouvrirProgrammeProfil("refaire")');
     const q = b.ctx.questionnaire;
     expect(q.refaire).toBe(true);
-    expect(q.ecran).toBe('construit');
+    expect(q.ecran).toBe('temps');
     expect(q.rep.seances).toBe(5);
     expect(q.rep.menager).toBeUndefined();
     expect(b.journal.poses).toEqual([]);
@@ -219,15 +222,16 @@ describe('les gestes : « Refaire mon programme »', () => {
   test('⚠️ 25/12/2026 — le but, l’ancienneté et le lieu jamais dits se demandent d’abord, sans « Passer » ; dits, plus jamais', () => {
     const b = bac({ profil: { objectif: null, anciennete: null, historique_declare: null, materiel: null } });
     b.appel('refaireMonProgramme()');
-    expect(b.appel('ecransDuQuestionnaire()').slice(0, 4)).toEqual(['but', 'anciennete', 'salle', 'construit']);
+    expect(b.appel('ecransDuQuestionnaire()').slice(0, 4)).toEqual(['but', 'anciennete', 'salle', 'temps']);
     expect(b.ctx.__q.bouton.actif).toBe(false);
     b.ctx.__actions.surChoix('objectif', 'force'); b.ctx.continuerQuestionnaire();
     b.ctx.__actions.surChoix('depuis', '1_a_3_ans'); b.ctx.continuerQuestionnaire();
     b.ctx.__actions.surChoix('materiel', 'maison_minimal');
     expect(b.ctx.__q.bouton.actif).toBe(false);                             // 30/12/2026 : la barre de traction se demande avec le lieu, hors d'une salle
     b.ctx.__actions.surChoix('barre_traction', 'oui'); b.ctx.continuerQuestionnaire();
-    expect(b.ctx.questionnaire.ecran).toBe('construit');
-    expect(Object.assign({}, ...b.journal.poses)).toMatchObject({ objectif: 'force', anciennete: '1_a_3_ans', materiel: 'maison_minimal', ma_salle: { barre_traction: true } });
+    expect(b.ctx.questionnaire.ecran).toBe('temps');
+    expect(b.journal.poses).toEqual([]);
+    expect(b.appel('profilDuProgramme()')).toMatchObject({ objectif: 'force', anciennete: '1_a_3_ans', materiel: 'maison_minimal', ma_salle: { barre_traction: true } });
   });
 
   test('les jours sans réponse : pré-cochés par le rythme des séances (arrondi, borné)', () => {
@@ -236,7 +240,7 @@ describe('les gestes : « Refaire mon programme »', () => {
     expect(b.ctx.questionnaire.rep.seances).toBe(3);                       // 3,4 → 3
   });
 
-  test('« Voir mon programme » : écrit les jours (chemin du profil), ferme, Saisie, puis l’aperçu — dans cet ordre', async () => {
+  test('⚠️ DISCRIMINANT — « Voir mon programme » : ferme, Saisie, puis l’aperçu avec les réponses ; RIEN n’est écrit', async () => {
     const b = bac({ profil: { seances_par_semaine: 3, objectif: 'force' } });
     b.appel('refaireMonProgramme()');
     b.ctx.questionnaire.rep.seances = 5;
@@ -248,13 +252,14 @@ describe('les gestes : « Refaire mon programme »', () => {
     expect(b.ctx.__q.bouton).toEqual({ libelle: 'Voir mon programme', actif: true });
     b.ctx.continuerQuestionnaire();                                          // sans réponse : rien ne s'écrit
     await new Promise((r) => setTimeout(r, 0));
-    expect(b.journal.poses).toEqual([{ seances_par_semaine: 5 }, { cartes_semaine: { 'question:supersets': { vu: '2026-10-08' } } }]);   // 24/12/2026 — « Enchaîner ? » laissée sans réponse : vue, la carte de l’accueil ne la reposera pas
+    expect(b.journal.poses).toEqual([]);
+    expect(b.journal.attente.champs).toEqual({ seances_par_semaine: 5, cartes_semaine: { 'question:supersets': { vu: '2026-10-08' } } });   // 24/12/2026 — « Enchaîner ? » laissée sans réponse : vue, la carte de l’accueil ne la reposera pas
     expect(b.ctx.questionnaire).toBeNull();
     expect(b.journal.ordre.filter((x) => x === 'saisie' || x === 'apercu')).toEqual(['saisie', 'apercu']);
     expect(b.journal.apercus).toBe(1);
   });
 
-  test('13/12/2026 — Muscle sans historique : les jours, puis « Comment veux-tu travailler tes muscles ? », puis l’aperçu ; le choix s’écrit', async () => {
+  test('13/12/2026 — Muscle sans historique : les jours, puis « Comment veux-tu travailler tes muscles ? », puis l’aperçu ; le choix attend « Créer »', async () => {
     require('../../v2/js/construction-par-cibles.js');
     const b = bac({ profil: { seances_par_semaine: 3, objectif: 'muscle' } });
     b.appel('refaireMonProgramme()');
@@ -274,7 +279,8 @@ describe('les gestes : « Refaire mon programme »', () => {
     q.rep.supersets = 'oui';
     b.ctx.continuerQuestionnaire();
     await new Promise((r) => setTimeout(r, 0));
-    expect(b.journal.poses).toEqual([{ volume_programme: 'charge' }, { supersets: { choix: 'oui', refus: [] } }]);
+    expect(b.journal.poses).toEqual([]);
+    expect(b.journal.attente.champs).toEqual({ volume_programme: 'charge', supersets: { choix: 'oui', refus: [] } });
     expect(b.ctx.questionnaire).toBeNull();
     expect(b.journal.apercus).toBe(1);
   });
@@ -287,8 +293,8 @@ describe('les gestes : « Refaire mon programme »', () => {
       Object.assign(b.ctx.questionnaire.rep, { objectif: 'muscle', seances });
       return b.appel('ecransDuQuestionnaire()');
     };
-    expect(ecransPour(5)).toEqual(['construit', 'tractions', 'volume', 'isolations', 'supersets']);
-    expect(ecransPour(2)).toEqual(['construit', 'tractions', 'supersets']);
+    expect(ecransPour(5)).toEqual(['temps', 'tractions', 'volume', 'isolations', 'supersets']);
+    expect(ecransPour(2)).toEqual(['temps', 'tractions', 'supersets']);
   });
 
   test('13/12/2026 — « Retour » depuis la question ramène aux jours, sans rien écrire', () => {
@@ -298,7 +304,7 @@ describe('les gestes : « Refaire mon programme »', () => {
     b.ctx.questionnaire.rep.objectif = 'muscle';
     b.ctx.continuerQuestionnaire();
     b.ctx.reculerQuestionnaire();
-    expect(b.ctx.questionnaire.ecran).toBe('construit');
+    expect(b.ctx.questionnaire.ecran).toBe('temps');
     expect(b.journal.poses).toEqual([]);
   });
 
@@ -309,7 +315,8 @@ describe('les gestes : « Refaire mon programme »', () => {
     b.ctx.continuerQuestionnaire();                                          // « Combien de tractions ? », sans réponse
     b.ctx.continuerQuestionnaire();                                          // « Enchaîner des exercices ? », sans réponse
     await new Promise((r) => setTimeout(r, 0));
-    expect(b.journal.poses).toEqual([{ cartes_semaine: { 'question:supersets': { vu: '2026-10-08' } } }]);   // aucune réponse écrite : seulement « cette question a été vue »
+    expect(b.journal.poses).toEqual([]);
+    expect(b.journal.attente.champs).toEqual({ cartes_semaine: { 'question:supersets': { vu: '2026-10-08' } } });   // aucune réponse écrite : seulement « cette question a été vue »
     expect(b.journal.apercus).toBe(1);
   });
 
@@ -331,6 +338,18 @@ describe('les gestes : « Refaire mon programme »', () => {
     b.ctx.continuerQuestionnaire();
     expect(b.journal.poses).toEqual([]);
     expect(b.ctx.questionnaire).not.toBeNull();
+  });
+
+  test('⚠️ revenir sur ses pas : la réponse d’avant remise, elle ne part plus', () => {
+    const b = bac({ profil: { seances_par_semaine: 3, objectif: 'force' } });
+    b.appel('refaireMonProgramme()');
+    b.ctx.questionnaire.rep.seances = 5; b.ctx.continuerQuestionnaire();
+    expect(b.appel('profilDuProgramme()').seances_par_semaine).toBe(5);
+    b.ctx.reculerQuestionnaire();
+    b.ctx.questionnaire.rep.seances = 3; b.ctx.continuerQuestionnaire();
+    expect(b.ctx.reponsesEnAttente.champs).toEqual({});
+    b.ctx.fermerQuestionnaire();
+    expect(b.ctx.reponsesEnAttente).toBeNull();
   });
 
   test('pas pendant une séance ni quand un voile est ouvert', () => {

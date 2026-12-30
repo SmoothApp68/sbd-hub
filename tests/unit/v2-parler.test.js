@@ -190,7 +190,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
   test('DISCRIMINANT — avec `pre`, le choix ne s’écrit pas : seul « Valider » écrit', () => {
     const r = corps('ouvrirRythmeProfil');
     expect(r).toMatch(/surChoix: pre \? function \(v\) \{ brouillon = v; redessiner\(\); \}/);
-    expect(r).toMatch(/surValider: pre \? function \(\) \{ fermerVoile\(\); ecrireProfil\(defObjet\(cle, brouillon\)\); \}/);
+    expect(r).toMatch(/surValider: pre \? function \(\) \{ ecrire\(brouillon\); \} : null/);
     const c = corps('ouvrirChoixProfil');
     expect(c).toMatch(/surChoix: pre \? function \(v\) \{ brouillon = v; redessiner\(\); \}/);
     expect(c).toMatch(/surValider: pre \? function \(\) \{ fermerVoile\(\); ecrireProfil\(champsDuChoixProfil\(cle, brouillon\)\); \}/);
@@ -209,7 +209,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     expect(ob.slice(0, ob.indexOf('surValider'))).not.toMatch(/poserObjectif\(/);
   });
   test('sans `pre`, le comportement est celui d’avant (le choix écrit et ferme, aucun « Valider » ajouté)', () => {
-    expect(corps('ouvrirRythmeProfil')).toMatch(/: function \(v\) \{ fermerVoile\(\); ecrireProfil\(defObjet\(cle, v\)\); \},/);
+    expect(corps('ouvrirRythmeProfil')).toMatch(/redessiner\(\); \} : ecrire,/);   // 30/12/2026 : écrit, puis « Refaire mon programme » si le programme suit un autre nombre
     expect(corps('ouvrirChoixProfil')).toMatch(/: function \(v\) \{ fermerVoile\(\); ecrireProfil\(champsDuChoixProfil\(cle, v\)\); \},/);
     expect(corps('ouvrirChoixProfil')).toMatch(/pre: pre \? Parler\.PHRASE_PRE : null/);
   });

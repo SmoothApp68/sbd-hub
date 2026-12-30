@@ -423,11 +423,6 @@
     if (reste > 0) dits.push(M.enLettres(reste) + ' ' + M.pluriel(reste, 'autre'));
     return M.enumerer(dits) + ' : aucune hausse depuis ' + Math.round(PLATEAU_JOURS / 7) + ' semaines.';
   }
-  // 18/12/2026 (décision d'Aurélien du 17/12, T02 Q1, M07 §6) — la phrase des premiers gains, dite UNE fois : au récap de la PREMIÈRE séance
-  // d'un débutant (« une fois » se lit dans les faits, jamais dans une colonne : la première séance ne se refait pas). Un fait et sa suite,
-  // aucune promesse (Škarabot 2021 : « thought to be primarily » nerveux ; rien sur le miroir ni sur la masse). Qui n'est pas débutant : rien.
-  var PHRASE_PREMIERS_GAINS = 'Au début, tes gains de force viennent en grande partie du système nerveux : tu apprends le geste.';
-  function phraseDesPremiersGains(profil) { return estDebutant(profil) ? PHRASE_PREMIERS_GAINS : null; }
   var PHRASE_DEBUTANT_FIN = 'Le coach monte maintenant selon ta zone et ta réserve.';
   // 23/12/2026 (Q63) — ce qui attend la personne à la sortie du statut débutant, avant un an ou à un an, dit UNE fois : sur cette carte, nulle
   // part ailleurs. Un fait, puis où regarder ; aucun reproche.
@@ -817,7 +812,7 @@
     return bouts.join(' · ');
   }
 
-  // ── Navigation PR 2 (20/12/2026) — le graphique de « Mes chiffres · privé » ─────────────────────────────────────────────────────────
+  // ── Navigation PR 2 (20/12/2026) — le graphique de « Mes chiffres » ─────────────────────────────────────────────────────────
   //
   // Barres par semaine, comme Hevy : la DURÉE ou le VOLUME des dernières semaines, une bascule. Les chiffres viennent de
   // `faits.chiffresParSemaine` (rien ne se calcule dans l'écran) ; ici on ne fait que les mettre en mots, par les formateurs uniques
@@ -2112,6 +2107,16 @@
     return { titre: nomDe ? 'Tu passes de ' + nomDe + ' à ' + nomVers + '.' : 'Ton but devient ' + nomVers + '.',
              lignes: lignes, options: x.sansRefaire ? [garder] : x.duCoach ? [refaire, garder] : [garder, refaire] };
   }
+  // 30/12/2026 — « MA SEMAINE » CHANGÉE, LE PROGRAMME NON : la question qui suit l'écriture. `n` : les séances du programme suivi. `null` : le programme suit déjà, ou rien n'est à refaire.
+  function semaineChangee(v, n) {
+    var G = racine.THGenerateur;
+    if (!(v >= G.JOURS_MIN && v <= G.JOURS_MAX) || !(n >= 1) || v === n) return null;
+    return { titre: 'Tu vises maintenant ' + v + ' séances', aide: 'Ton programme, lui, en a toujours ' + n + '. Le refaire pour ' + v + ' séances\u00a0?' };
+  }
+  function dureeChangee(v, avant) {
+    if (!(v >= 1) || v === avant) return null;
+    return { titre: 'Tu vises maintenant ' + v + '\u00a0min', aide: (avant ? 'Ton programme, lui, est toujours fait pour ' + avant + '\u00a0min.' : 'Ton programme, lui, n’a pas changé.') + ' Le refaire pour ' + v + '\u00a0min\u00a0?' };
+  }
   // 225 — ce que le coach fait d'un objectif en entretien (une phrase sous le titre de la feuille ; la voix : un fait, au tu).
   // Le nombre de la phrase se LIT (`ENTRETIEN_MAX`), jamais écrit : changer la borne change la phrase.
   // 25/12/2026 — elle dit ce qui est VRAI : `entreeDuProgramme` ne passe pas ces objectifs au générateur, aucune série ne s'ajoute (elle promettait « une à trois séries dures par semaine »).
@@ -3214,7 +3219,7 @@
     rythmeDe: rythmeDe, figureMuette: figureMuette, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
-    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, quiPourLeCoach: quiPourLeCoach, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
+    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, quiPourLeCoach: quiPourLeCoach, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, choixDe: choixDe, choixRepondu: choixRepondu, champsDuChoix: champsDuChoix, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,
@@ -3244,7 +3249,7 @@
     musclesPrioritaires: musclesPrioritaires, prioritesValides: prioritesValides,
     preparerChamps: preparerChamps,
     basculerPriorite: basculerPriorite, estUnExercicePrioritaire: estUnExercicePrioritaire, avecPriorite: avecPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
-    aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, optionsTemps: optionsTemps,
+    aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, semaineChangee: semaineChangee, dureeChangee: dureeChangee, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
     PHRASE_REFAIRE: PHRASE_REFAIRE,

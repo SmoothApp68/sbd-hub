@@ -1116,3 +1116,13 @@ describe('lot 5 — la reprise (n° 3)', () => {
     expect(b.ctx.questionnaire.dejaRepondus).toEqual([]);
   });
 });
+
+// Codex, PR 1445 (30/12/2026) — « Refaire mon programme » : « Plus » vide la durée et éteint « Continuer » ; les minutes tapées doivent le rallumer.
+test('DISCRIMINANT — « Refaire mon programme », « Plus » puis 100 minutes : « Continuer » se rallume pendant la frappe ; 5 minutes : il reste éteint', () => {
+  const b = bac();
+  b.ctx.questionnaire = { refaire: true, court: false, ecran: 'temps', rep: { programme: 'construis', seances: 3, duree: null, dureePlus: true }, textes: {}, erreurs: {} };
+  b.appel("saisirDansQuestionnaire('duree', '100')");
+  expect([b.ctx.questionnaire.rep.duree, b.journal.allume]).toEqual([100, true]);
+  b.appel("saisirDansQuestionnaire('duree', '5')");
+  expect(b.journal.allume).toBe(false);
+});

@@ -330,10 +330,10 @@ describe('« Enregistrer » écrit les refus, et lui seul', () => {
     const o = options || {}, ecrits = [], questions = [];
     const noeuds = {}, noeud = (id) => (noeuds[id] = noeuds[id] || { id, value: 'Push', textContent: '', disabled: false });
     const ctx = {
-      Profil, profil: { id: 'u1', exercices_ecartes: o.ecartes || null }, brouillon, routines: [], attente: [], enregistrementEnCours: false, uuid: () => 'n1',
+      Profil, profil: { id: 'u1', exercices_ecartes: o.ecartes || null }, brouillon, Modele, ecranCourant: 'routine', routines: [], attente: [], enregistrementEnCours: false, uuid: () => 'n1',
       Attente: { ROUTINE_EXOS: 'x', PLAN: 'p' }, Donnees: {}, Routeur: { SAISIE: 's' }, $: noeud, Date, Object, Promise,
       Routines: { nomPropre: (x) => x, dossierPropre: (x) => x || null, valider: () => ({ valide: true }), identifier: () => {},
-                  enregistrer: async () => (o.panne ? { ok: false, erreur: 'reseau' } : { ok: true, routine: { id: 'r1' } }), messageErreur: () => 'Pas de réseau.' },
+                  enregistrer: async () => (o.panne ? { ok: false, erreur: 'reseau' } : { ok: true, routine: { id: 'r1' } }), messageErreur: () => 'Pas de réseau.', suiteDeLEnvoi: () => false },
       messageVerdict: () => '', sauverBrouillon: async () => {}, oublierBrouillon: async () => {}, adopterLaRoutineEcrite: async () => {}, chargerRoutines: async () => {}, allerA: () => {}, rendreSaisie: () => {},
       poserProfil: async (c) => { ecrits.push(JSON.parse(JSON.stringify(c))); }, proposerLeRefusAilleurs: (refuses, id) => { questions.push([Array.from(refuses), id]); }
     };

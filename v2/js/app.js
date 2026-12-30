@@ -222,7 +222,7 @@
   function oublierLaMemoireDuCompte() {
     compteEnMemoire = null;
     viderPhotosFin();   // les photos et la vidéo de la page de fin, pas encore enregistrées
-    mediasDits = []; partageLisible = false;
+    mediasDits = []; mediasSansPlace = []; partageLisible = false;
     reposNatif.toutRetirer();   // ni sa charge, ni son repos ne restent sur l'écran verrouillé
     reposExplique = null;
     oublierLePouls();   // la montre se déconnecte ; le pouls déjà rangé reste dans SA base
@@ -9998,7 +9998,7 @@
     await poserSeries(seance);   // la séance, NOMMÉE : terminée, elle ressemble à une « Modification », où un geste n'envoie rien
     await poserSeance(false);
     await finirLePouls();
-    envoyerPhotosFin(seance.id).then(oublierLaPageDeFin);   // volontairement PAS attendu : la fin de séance ne dépend ni du réseau ni des photos
+    envoyerPhotosFin(seance.id).then(function (rangees) { if (rangees) return oublierLaPageDeFin(); });   // volontairement PAS attendu : la fin de séance ne dépend ni du réseau ni des photos
     // 58-2 — les records de la séance, ceux que la feuille vient d'afficher :
     // dans la file, derrière la séance et ses séries.
     await ecrireJournalDeSeance(seance, null);
@@ -10068,8 +10068,10 @@
   function rendreToastRecap() {
     var noeud = $('toast-recap');
     if (!noeud) return;
+    var enMemoire = toastRecap && phraseDesMediasEnMemoire(toastRecap.seance.id);
     Rendu.rendreToastAnnuler(noeud, toastRecap
       ? { texte: !toastRecap.gardee ? PHRASE_SAUVEGARDE_IMPOSSIBLE
+            : enMemoire ? 'Séance enregistrée. ' + enMemoire
             : toastRecap.gains.length && jeuVisible() ? 'Séance enregistrée. Une carte t’attend.' : 'Séance enregistrée',
           libelle: 'Voir le récap', surAnnuler: voirLeRecap }
       : null);
@@ -17882,7 +17884,10 @@
   function abandonnerLOrdre() {
     var q = surfaceReorg();
     if (q === 'seance' && reorgDepart) seance = reorgDepart;
-    else if (q === 'routine' && reorgDepart && brouillon) brouillon.exercices = reorgDepart;
+    else if (q === 'routine' && brouillon && ordreDeplace()) {
+      brouillon.exercices = reorgDepart;
+      sauverBrouillon();   // chaque déplacement s'est écrit : l'ordre rendu aussi, sinon l'app rouverte ramène l'ordre annulé
+    }
     fermerReorganisation();
   }
   function annulerReorganisation() { abandonnerLOrdre(); rendreSurfaceCourante(); }
@@ -19483,9 +19488,11 @@
   // `video` : elle peut peser lourd, elle n'est écrite qu'au départ (« Quitter »), jamais à chaque photo.
   // Rend ce que le téléphone n'a PAS pu garder (`{ photos, videos }`) : « Quitter » ne promet que ce qui est écrit (C47-2).
   async function garderLaPageDeFin(video) {
+    // Elle porte encore les photos d'une séance finie que `medias` n'a pas pu prendre : l'écrire maintenant effacerait leur seule copie.
+    if (mediasSansPlace.length && !(await rangerLesMedias(mediasSansPlace))) return ceQuiNEstPasEcrit(video);
     var id = seance ? seance.id : null, v = video && videoFin && videoFin.seance === id && videoFin.etape !== 'erreur' ? videoFin : null;
     var photos = photosFin.filter(function (p) { return p.seance === id && !p.illisible; })
-      .map(function (p) { return { fichier: p.blob ? null : p.fichier, blob: p.blob, selfie: p.selfie }; });
+      .map(function (p) { return { id: p.id, fichier: p.blob ? null : p.fichier, blob: p.blob, selfie: p.selfie }; });
     var page = id && (photos.length || v) ? { seance: id, photos: photos,
       video: v ? { fichier: v.fichier, blob: v.blob || null, secondes: v.secondes || null, duree: v.duree, debut: v.debut, fin: v.fin } : null } : null;
     try { await Cache.ecrireBrouillon(CLE_PAGE_DE_FIN, page); return { photos: 0, videos: 0 }; }
@@ -19496,15 +19503,77 @@
     var gardees = avant && avant.seance === id ? (avant.photos || []).length : 0;
     return { photos: Math.max(0, photos.length - gardees), videos: 0 };
   }
-  function oublierLaPageDeFin() { return Cache.ecrireBrouillon(CLE_PAGE_DE_FIN, null).catch(function () { /* elle porte sa séance : aucune autre ne la reprend */ }); }
+  // Ce que « Quitter » perdrait : ce qui n'est qu'en mémoire.
+  function ceQuiNEstPasEcrit(video) {
+    var seuls = mediasSansPlace.filter(function (m) { return !m.copie_gardee; }), n = { photos: 0, videos: 0 };
+    seuls.forEach(function (m) { n[m.genre === 'video' ? 'videos' : 'photos']++; });
+    n.photos += photosFin.filter(function (p) { return !p.illisible; }).length;
+    if (video && videoFin && videoFin.etape !== 'erreur') n.videos++;
+    return n;
+  }
+  // Tant qu'elle garde la seule copie des photos d'une séance finie, la fin ou l'abandon d'une autre ne l'efface pas.
+  function oublierLaPageDeFin() { return mediasSansPlace.length ? Promise.resolve() : Cache.ecrireBrouillon(CLE_PAGE_DE_FIN, null).catch(function () { /* elle porte sa séance : aucune autre ne la reprend */ }); }
   async function reprendreLaPageDeFin() {
-    if (!seance || photosFin.length || videoFin) return;
+    if (photosFin.length || videoFin) return;
     var page = null, g = generation;
     try { page = await Cache.lireBrouillon(CLE_PAGE_DE_FIN); } catch (e) { return; }
-    if (!page || !generationValide(g) || !seance || page.seance !== seance.id) return;
-    (page.photos || []).forEach(function (p) { poserPhotoFin(p.fichier, p.selfie, p.blob); });
+    if (!page || !generationValide(g)) return;
+    if (!seance || page.seance !== seance.id) return rangerLaPageRestee(page);
+    (page.photos || []).forEach(function (p) { poserPhotoFin(p.fichier, p.selfie, p.blob, p.id); });
     var v = page.video;
     if (v) videoFin = Object.assign({}, v, { etape: v.blob ? 'prete' : 'choix', url: URL.createObjectURL(v.blob || v.fichier), seance: seance.id });
+  }
+  // 30/12/2026 — la page d'une séance FINIE : le téléphone était plein à « Enregistrer », ses photos n'ont pas pu entrer dans `medias`. Elles y
+  // entrent maintenant. Une photo déjà en ligne garde son identifiant : l'envoi la reconnaît, il n'en fait pas une seconde.
+  async function rangerLaPageRestee(page) {
+    if (!(local.seances || []).some(function (s) { return s && s.id === page.seance && s.statut === Seance.TERMINEE; })) return;
+    var entrees = (page.photos || []).filter(function (p) { return p.id; }).map(function (p, i) { return entreeDePhoto(p, page.seance, i); });
+    entrees.forEach(function (m) { m.copie_gardee = true; });
+    if (!entrees.length || await rangerLesMedias(entrees)) await oublierLaPageDeFin();
+  }
+  function entreeDePhoto(p, sessionId, i) {
+    // PER-2 — pas encore réduite, elle est gardée telle quelle et se réduit ensuite, comme une vidéo.
+    return Object.assign({ id: p.id, session_id: sessionId, user_id: userId(), genre: 'photo', selfie: !!p.selfie, ordre: i, cree: Date.now() },
+      p.blob ? { blob: p.blob } : { a_reduire: { fichier: p.fichier, essais: 0 } });
+  }
+  // LA FILE DES MÉDIAS (30/12/2026) : le magasin `medias`, et EN MÉMOIRE ce que le téléphone plein a refusé. Un seul lecteur, une seule écriture,
+  // une seule sortie : un média refusé par le disque part quand même s'il y a du réseau, et retente sa place à chaque envoi.
+  // Le même média des deux côtés : la mémoire est la plus récente (réduit, et le disque n'en a que l'original).
+  // `copie_gardee` : la page de fin ou `medias` en garde une copie sur le téléphone, fermer l'app ne le perd pas.
+  var mediasSansPlace = [];
+  async function lireLesMedias() {
+    var gardes = await Cache.lireTout('medias');
+    return gardes.filter(function (g) { return g && !mediasSansPlace.some(function (m) { return m.id === g.id; }); }).concat(mediasSansPlace);
+  }
+  async function rangerLesMedias(entrees) {
+    var encoreLui = compteDuMoment(), ids = entrees.map(function (m) { return m.id; }), ecrits = true;
+    try { await Cache.ecrireLot('medias', entrees); }
+    catch (e) { ecrits = false; console.warn('Médias non gardés sur le téléphone :', texteErreur(e)); }
+    var gardes = ecrits ? [] : (await Cache.lireTout('medias').catch(function () { return []; })).map(function (m) { return m && m.id; });
+    if (!encoreLui()) return ecrits;
+    entrees.forEach(function (m) { if (gardes.indexOf(m.id) >= 0) m.copie_gardee = true; });
+    var autres = mediasSansPlace.filter(function (m) { return ids.indexOf(m.id) < 0; });
+    await poserLesMediasSansPlace(ecrits ? autres : autres.concat(entrees));
+    return ecrits;
+  }
+  function sortirLesMedias(ids) {
+    return Promise.all([Cache.supprimer('medias', ids),
+      poserLesMediasSansPlace(mediasSansPlace.filter(function (m) { return ids.indexOf(m.id) < 0; }))]);
+  }
+  // Le dernier est parti : la page de fin n'a plus rien d'une séance finie, elle redevient celle de la séance en cours (ou s'efface).
+  async function poserLesMediasSansPlace(liste) {
+    var avant = mediasSansPlace.length;
+    mediasSansPlace = liste;
+    if (toastRecap) rendreToastRecap();
+    if (avant && !liste.length) await garderLaPageDeFin();
+  }
+  // Ce qui n'est QUE dans l'app ouverte, dit au toast de fin de sa séance ; `null` quand tout est gardé ou parti.
+  function phraseDesMediasEnMemoire(sessionId) {
+    var seuls = mediasSansPlace.filter(function (m) { return m.session_id === sessionId && !m.copie_gardee && !m.echec; });
+    var photos = seuls.filter(function (m) { return m.genre !== 'video'; }).length, video = seuls.length > photos;
+    if (!seuls.length) return null;
+    var quoi = Modele.enumerer((photos ? [photos > 1 ? 'tes photos' : 'ta photo'] : []).concat(video ? ['ta vidéo'] : []));
+    return Modele.majuscule(quoi) + (seuls.length > 1 ? ' ne sont pas encore parties' : ' n\u2019est pas encore partie') + '\u00a0: ne ferme pas l\u2019app.';
   }
   // La vidéo de la page de fin (une au plus) : { etape: 'choix' | 'prepare' | 'prete' | 'erreur' | 'plafond', fichier, url, duree, debut, fin,
   // avance (0 à 100), blob, secondes, message, liste, seance, session }. `seance` : celle où elle a été choisie. `session` posée = « Enregistrer » a été touché : dès qu'elle est prête, elle part.
@@ -19558,12 +19627,12 @@
   function entreeDeVideo(v, plus) {
     return Object.assign({ id: v.id, session_id: v.session, user_id: v.compte, genre: 'video', selfie: false, ordre: Video().LIMITES.ordre, cree: Date.now() }, plus);
   }
-  async function mediaGarde(id) { return (await Cache.lireTout('medias')).filter(function (m) { return m && m.id === id; })[0] || null; }
+  async function mediaGarde(id) { return (await lireLesMedias()).filter(function (m) { return m && m.id === id; })[0] || null; }
   async function garderLaVideo(v) {
     URL.revokeObjectURL(v.url);
     try {
       // L'original était gardé et ne l'est plus : la séance a été supprimée pendant la réduction, sa vidéo part avec elle.
-      if (!(await v.originalGarde) || (await mediaGarde(v.id))) await Cache.ecrireLot('medias', [entreeDeVideo(v, { duree_s: v.secondes, blob: v.blob })]);
+      if (!(await v.originalGarde) || (await mediaGarde(v.id))) await rangerLesMedias([entreeDeVideo(v, { duree_s: v.secondes, blob: v.blob })]);
     } catch (e) { console.warn('Vidéo non gardée sur le téléphone :', texteErreur(e)); }
     delete enReduction[v.id];
     envoyerLesMedias(true);
@@ -19572,7 +19641,7 @@
     delete enReduction[id];
     if (e && e.cle === 'chargement') return;   // l'outil n'a pas pu se charger (réseau) : on réessaiera
     var m = await mediaGarde(id);
-    if (m) await Cache.ecrireLot('medias', [Object.assign({}, m, { a_reduire: null, echec: m.genre === 'photo' ? 'Ton téléphone n’arrive pas à la lire.' : Video().phraseDe(e) })]);
+    if (m) await rangerLesMedias([Object.assign({}, m, { a_reduire: null, echec: m.genre === 'photo' ? 'Ton téléphone n’arrive pas à la lire.' : Video().phraseDe(e) })]);
     envoyerLesMedias(false);
   }
   // Ce qui reste à réduire (« Enregistrer » touché trop tôt, ou l'app fermée), un à la fois, les photos d'abord ; une vidéo jamais pendant une
@@ -19586,18 +19655,18 @@
       enReduction[m.id] = true;
       try {
         if (a.essais >= REDUCTIONS_MAX) throw { cle: 'interrompue' };
-        await Cache.ecrireLot('medias', [Object.assign({}, m, { a_reduire: Object.assign({}, a, { essais: a.essais + 1 }) })]);
+        await rangerLesMedias([Object.assign({}, m, { a_reduire: Object.assign({}, a, { essais: a.essais + 1 }) })]);
         var plus;
         if (m.genre === 'video') {
           var r = await Video().preparer(a.fichier, { debut: a.debut, fin: a.fin });
           plus = { a_reduire: null, duree_s: r.secondes, blob: r.blob };
         } else plus = { a_reduire: null, blob: await Donnees.reduirePhoto(a.fichier) };
-        if (await mediaGarde(m.id)) await Cache.ecrireLot('medias', [Object.assign({}, m, plus)]);
+        if (await mediaGarde(m.id)) await rangerLesMedias([Object.assign({}, m, plus)]);
         delete enReduction[m.id];
         envoyerLesMedias(apresEnregistrer);
       } catch (e) {
         // Le réseau a manqué pour l'outil : la vidéo n'a pas été essayée, l'essai ne compte pas.
-        if (e && e.cle === 'chargement' && (await mediaGarde(m.id))) await Cache.ecrireLot('medias', [m]);
+        if (e && e.cle === 'chargement' && (await mediaGarde(m.id))) await rangerLesMedias([m]);
         await mediaNonReduit(m.id, e);
       }
     }
@@ -19667,8 +19736,8 @@
   }
   function redessinerLaFin() { if (feuille && feuille.quoi === 'fin') rendreFeuille(); }
   // `blob` : la photo déjà réduite, relue du téléphone.
-  async function poserPhotoFin(fichier, selfie, blob) {
-    var p = { fichier: fichier, blob: null, url: null, selfie: !!selfie, seance: seance.id };
+  async function poserPhotoFin(fichier, selfie, blob, id) {
+    var p = { id: id || uuid(), fichier: fichier, blob: null, url: null, selfie: !!selfie, seance: seance.id };
     photosFin.push(p);
     var encoreLui = compteDuMoment();
     try {
@@ -19686,16 +19755,14 @@
     envoyerVideoFin(sessionId);
     var aEnvoyer = photosFin.filter(function (p) { return !p.illisible; });   // la page de fin l'a dit
     photosFin = [];
-    if (!aEnvoyer.length || !userId()) return;
-    try {
-      await Cache.ecrireLot('medias', aEnvoyer.map(function (p, i) {
-        // PER-2 — pas encore réduite, elle est gardée telle quelle et se réduit ensuite, comme une vidéo.
-        return Object.assign({ id: uuid(), session_id: sessionId, user_id: userId(), genre: 'photo', selfie: !!p.selfie, ordre: i, cree: Date.now() },
-          p.blob ? { blob: p.blob } : { a_reduire: { fichier: p.fichier, essais: 0 } });
-      }));
-    } catch (e) { console.warn('Photos non gardées sur le téléphone :', texteErreur(e)); }
+    if (!aEnvoyer.length || !userId()) return true;
+    var encoreLui = compteDuMoment();
+    var page = await Cache.lireBrouillon(CLE_PAGE_DE_FIN).catch(function () { return null; });
+    var dessus = page && page.seance === sessionId ? (page.photos || []).map(function (p) { return p.id; }) : [];
+    var rangees = await rangerLesMedias(aEnvoyer.map(function (p, i) { return Object.assign(entreeDePhoto(p, sessionId, i), { copie_gardee: dessus.indexOf(p.id) >= 0 }); }));
     aEnvoyer.forEach(retirerPhotoFin);
-    envoyerLesMedias(true);
+    if (encoreLui()) envoyerLesMedias(true);
+    return rangees;   // sinon la page de fin garde ses photos
   }
   // `mediasEnCours` : la promesse de l'envoi en cours. Un appel reçu pendant ce temps (la vidéo vient d'être prête) demande une passe de plus.
   var mediasEnCours = null, mediasARelancer = false;
@@ -19717,7 +19784,7 @@
     var moi = userId(), n = { photos: 0, videos: 0, ailleurs: 0 };
     n.photos = photosFin.filter(function (p) { return !p.illisible; }).length;   // celles de la page de fin, pas encore enregistrées
     if (videoFin && !videoFin.session && videoFin.etape !== 'erreur') n.videos = 1;
-    (await Cache.lireTout('medias')).forEach(function (m) {
+    (await lireLesMedias()).forEach(function (m) {
       if (m) n[m.user_id !== moi ? 'ailleurs' : m.genre === 'video' ? 'videos' : 'photos']++;
     });
     return n;
@@ -19727,7 +19794,8 @@
     function plein(quoi, mo) { if (!dits.some(function (d) { return d.quoi === quoi; })) dits.push({ quoi: quoi, mo: mo }); }
     try {
       var moi = userId();
-      var tous = (await Cache.lireTout('medias')).filter(function (m) { return m && m.user_id === moi; });
+      if (mediasSansPlace.length) await rangerLesMedias(mediasSansPlace);   // la place est peut-être revenue
+      var tous = (await lireLesMedias()).filter(function (m) { return m && m.user_id === moi; });
       tous.forEach(function (m) { if (m.echec) dits.push({ quoi: 'echec', id: m.id, texte: (m.genre === 'video' ? 'Ta vidéo' : 'Ta photo') + ' n’est pas partie. ' + m.echec }); });
       var aReduire = tous.filter(function (m) { return m.a_reduire; });
       if (aReduire.length) reprendreLesReductions(aReduire, apresEnregistrer).catch(function (e) { console.warn('Médias à reprendre :', texteErreur(e)); });
@@ -19760,7 +19828,7 @@
         try {
           if (!(await Donnees.seanceEnLigne(ids[i], apresEnregistrer ? 20 : 1))) continue;
           var lot = parSeance[ids[i]].sort(function (a, b) { return a.ordre - b.ordre; }).map(function (m) {
-            return { id: m.id, genre: m.genre, duree_s: m.duree_s, blob: m.blob, selfie: m.selfie, ordre: m.ordre, apres: function () { return Cache.supprimer('medias', [m.id]); } };
+            return { id: m.id, genre: m.genre, duree_s: m.duree_s, blob: m.blob, selfie: m.selfie, ordre: m.ordre, apres: function () { return sortirLesMedias([m.id]); } };
           });
           await Donnees.envoyerPhotosSeance(ids[i], moi, lot);
         } catch (e) { if (Donnees.plafondDeVideos(e)) plein('videos'); console.warn('Médias non envoyés (ils attendent) :', texteErreur(e)); }
@@ -19777,7 +19845,7 @@
         bouton: 'Choisir quoi retirer', sur: function () { ouvrirFeuilleMesMedias(null); } };
       if (d.quoi === 'tous') return { texte: 'Tes photos et vidéos attendent sur ton téléphone\u00a0: il n’y a plus de place en ligne pour l’instant. Elles partiront dès qu’il y en aura.' };
       return { texte: d.texte, bouton: 'J’ai compris', sur: async function () {
-        await Cache.supprimer('medias', [d.id]);
+        await sortirLesMedias([d.id]);
         mediasDits = mediasDits.filter(function (x) { return x.id !== d.id; });
         dessinerFil();
       } };
@@ -21954,10 +22022,12 @@
   // ⚠️ ON N'ÉCRIT QU'À LA MODIFICATION, JAMAIS À L'OUVERTURE. Sans cette règle,
   // ouvrir une routine pour la REGARDER effacerait le brouillon d'une autre —
   // et le bandeau qu'on vient d'ignorer aurait menti.
-  async function sauverBrouillon() {
-    if (!brouillon) return;
-    if ($('champ-nom-routine')) brouillon.nom = $('champ-nom-routine').value;
-    brouillonLocal = Routines.garderLeBrouillon(brouillonLocal, { modifie_a: new Date().toISOString(), nom: brouillon.nom, brouillon: brouillon });
+  // `lequel` : celui d'un envoi en cours, que l'éditeur ne montre peut-être plus.
+  async function sauverBrouillon(lequel) {
+    var b = lequel || brouillon;
+    if (!b) return;
+    if (b === brouillon && $('champ-nom-routine')) b.nom = $('champ-nom-routine').value;
+    brouillonLocal = Routines.garderLeBrouillon(brouillonLocal, { modifie_a: new Date().toISOString(), nom: b.nom, brouillon: b });
     try {
       await Cache.ecrireBrouillon(CLE_BROUILLON, brouillonLocal);
     } catch (e) {
@@ -22530,27 +22600,39 @@
           await ecrireLaFile().catch(function () {});
         } catch (e) { r = { ok: false, erreur: Routines.classerErreur(e) }; }
       }
-      if (!r) r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
+      // 30/12/2026 — CE QUI PART EST UNE COPIE : la personne peut continuer à écrire pendant l'envoi. Ce qu'elle a changé entre-temps reste
+      // un brouillon, sous ses yeux, avec « Enregistrer ».
+      var envoye = Modele.copieProfonde(b);
+      if (!r) r = await Routines.enregistrer(envoye, Donnees, { uuid: uuid });
       if (!r.ok) {
+        b.envoyees = envoye.envoyees;
         // Le brouillon reste À L'ÉCRAN, intact. Rien n'est vidé, rien n'est
         // perdu — c'est la première question de quelqu'un dont l'enregistrement
         // vient d'échouer, et la réponse doit être visible.
         // Supprimée ailleurs : le même brouillon redevient une routine à créer, sous le même identifiant.
         if (r.erreur === 'absente') { b.idNeuf = b.id; b.id = null; }
-        await sauverBrouillon();
+        await sauverBrouillon(b);
         erreur.textContent = Routines.messageErreur(r);
         return;
       }
       await adopterLaRoutineEcrite(r.routine);
-      var refus = Profil.preparerChamps(profil, champsDesRefus(b.refus, b.exercices.map(function (e) { return e.exercise_slug; })), new Date());
+      var refus = Profil.preparerChamps(profil, champsDesRefus(envoye.refus, envoye.exercices.map(function (e) { return e.exercise_slug; })), new Date());
       if (Object.keys(refus).length) poserProfil(refus).catch(function () {});
-      var refuses = (b.refus || []).filter(function (s) { return b.exercices.every(function (e) { return e.exercise_slug !== s; }); });
+      var devant = brouillon === b && ecranCourant === 'routine';
+      if (brouillon === b) b.nom = $('champ-nom-routine').value;
+      if (Routines.suiteDeLEnvoi(b, envoye, r.routine.id)) {
+        await sauverBrouillon(b);
+        if (devant && brouillon === b) { allerA(Routeur.ROUTINE, { id: b.id }, true); $('btn-menu-routine').hidden = false; }
+        return;
+      }
+      var refuses = (envoye.refus || []).filter(function (s) { return envoye.exercices.every(function (e) { return e.exercise_slug !== s; }); });
       // ⚠️ LE BROUILLON EST CONSOMMÉ, PAS LAISSÉ DERRIÈRE. Il n'existait que
       // pour protéger du départ accidentel ; la routine est en base, donc il
       // n'a plus rien à protéger — et un bandeau qui proposerait de « reprendre »
       // ce qui vient d'être enregistré ferait douter de l'enregistrement.
       await oublierBrouillon(b);
       await chargerRoutines();
+      if (!devant || brouillon !== b || ecranCourant !== 'routine') return;   // partie voir autre chose pendant l'envoi : on ne la ramène pas
       allerA(Routeur.SAISIE, {}, true);
       rendreSaisie();
       proposerLeRefusAilleurs(refuses, r.routine.id);
@@ -25981,9 +26063,9 @@
       await oublierConnues(id);
     }
     // Ses photos encore en attente d'envoi n'ont plus de séance où aller : elles partent aussi.
-    var mediasPartants = (await Cache.lireTout('medias').catch(function () { return []; }))
+    var mediasPartants = (await lireLesMedias().catch(function () { return []; }))
       .filter(function (m) { return m && m.session_id === id; }).map(function (m) { return m.id; });
-    if (mediasPartants.length) await Cache.supprimer('medias', mediasPartants).catch(function () {});
+    if (mediasPartants.length) await sortirLesMedias(mediasPartants).catch(function () {});
     // 58-2 — ses records partent avec elle (la cascade, en base) : la copie
     // locale, et l'entrée du journal qui attendait encore.
     var recordsPartants = (local.records || []).filter(function (l) { return l && l.session_id === id; });

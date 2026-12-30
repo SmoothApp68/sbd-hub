@@ -3005,7 +3005,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   const rappel = (await texte('#resume-semaine .resume-top')).replace(/\s+/g, ' ').trim();
   // 17/12/2026 : le relevé nomme les huit groupes (« Quadriceps », plus « Jambes »). 13/12/2026 : l'ancienne lecture (`textContent` sans séparateur, « Jambes 4Bras 2 ») ne pouvait pas voir « 4 » ; le décor porte 4 séries de jambes,
   // la séance en cours 2 de plus : 6 si elle comptait.
-  ok('le relevé par zone ne double pas les jambes', /Quadriceps 4(\D|$)/.test(rappel) && !/Quadriceps 6/.test(rappel),
+  // 30/12/2026 : la ligne dit d'abord ce qu'elle compte (« Séries par muscle : quadriceps 4 ») ; le nom y passe en minuscule.
+  ok('le relevé par zone ne double pas les jambes', /: quadriceps 4(\D|$)/.test(rappel) && !/quadriceps 6/i.test(rappel),
     rappel.slice(0, 70));
 
   // Et le cache : la séance en cours n'y entre pas non plus. C'est la même

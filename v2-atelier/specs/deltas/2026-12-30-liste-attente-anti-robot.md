@@ -1,6 +1,6 @@
 # Delta du 30/12/2026 : la liste d'attente vérifie qu'une personne est là
 
-Complète : 2026-12-26-liste-attente.md. Oui d'Aurélien le 30/12/2026.
+Complète : ECRAN-PROFIL-V1.md, et le delta 2026-12-26-liste-attente.md. Oui d’Aurélien le 30/12/2026.
 
 - L'inscription et la correction de l'adresse passent par `POST /api/liste` (`functions/api/liste.js`). Le pont fait vérifier le jeton Turnstile, puis inscrit par `liste_attente_inscrire_verifiee` (v2_206). Le retrait reste direct : il demande la clé de l'écran.
 - L'écran prépare la vérification à son ouverture (`THAuth.captcha`, le même outil que la connexion). Elle ne se montre que s'il faut un geste.

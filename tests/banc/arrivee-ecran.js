@@ -49,7 +49,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
       });
       // La porte de la liste (`functions/api/liste.js`) et l'anti-robot : un faux Cloudflare, dont chaque jeton ne sert qu'une fois.
       await ctx.route(/\/api\/liste$/, (route) => {
-        const args = JSON.parse(route.request().postData()), erreur = b.refus || (!args.jeton || b.liste.some((x) => x.args.jeton === args.jeton) ? 'robot' : null);
+        const args = JSON.parse(route.request().postData()), erreur = b.refus || (!args.preuve || b.liste.some((x) => x.args.preuve === args.preuve) ? 'robot' : null);
         b.liste.push({ f: 'api/liste', args });
         return route.fulfill(erreur ? { status: 429, contentType: 'application/json', body: JSON.stringify({ erreur }) } : { status: 204 });
       });
@@ -136,7 +136,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await page.click('#arrivee .principal');
     await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, 'l’écran d’après, avec l’adresse');
     const envoi = b.liste[b.liste.length - 1];
-    verifier(envoi.f === 'api/liste' && /^jeton-/.test(envoi.args.jeton) && envoi.args.email === 'neuf@exemple.fr' && envoi.args.telephone === 'android' && envoi.args.depuis === 'moins_1_an' && envoi.args.frequence === '3' && envoi.args.outil === 'papier' && envoi.args.majeur === true && envoi.args.piege === '', 'ce qui part', JSON.stringify(envoi));
+    verifier(envoi.f === 'api/liste' && /^jeton-/.test(envoi.args.preuve) && envoi.args.email === 'neuf@exemple.fr' && envoi.args.telephone === 'android' && envoi.args.depuis === 'moins_1_an' && envoi.args.frequence === '3' && envoi.args.outil === 'papier' && envoi.args.majeur === true && envoi.args.piege === '', 'ce qui part', JSON.stringify(envoi));
     await b.photo('liste-merci');
     await page.click('.la-corriger'); await page.fill('#la-email', 'pas-envoyee@gmail.com'); await page.click('#arrivee .la-retour');
     await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, '« Retour » de la correction : l’adresse envoyée reste');

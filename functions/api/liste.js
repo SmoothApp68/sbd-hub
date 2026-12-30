@@ -1,6 +1,6 @@
 // functions/api/liste.js — la porte de la LISTE D'ATTENTE (30/12/2026, Cloudflare Pages Function).
 //
-// POST /api/liste { cle, email, telephone, depuis, frequence, outil, majeur, piege, jeton } → 204, ou { erreur }. Elle fait vérifier le jeton
+// POST /api/liste { cle, email, telephone, depuis, frequence, outil, majeur, piege, preuve } → 204, ou { erreur }. Elle fait vérifier le jeton
 // anti-robot (Turnstile) par Cloudflare, puis inscrit par `liste_attente_inscrire_verifiee`, que la base n'ouvre qu'à qui porte le secret des
 // ponts (le même que `push.js` : `push_config.secret`). Elle ne juge aucune réponse, ne garde rien, n'écrit aucune adresse dans un journal.
 //
@@ -34,10 +34,10 @@ export async function onRequestPost(contexte) {
   if (!env.TURNSTILE_SECRET || !env.PUSH_SECRET) return reponse('indisponible', 503);
   const r = await lire(contexte.request);
   if (!r) return reponse('illisible', 400);
-  if (typeof r.jeton !== 'string' || !r.jeton) return reponse('robot', 403);
+  if (typeof r.preuve !== 'string' || !r.preuve) return reponse('robot', 403);
 
   try {
-    const verdict = await (await poster(VERIFICATION, {}, { secret: env.TURNSTILE_SECRET, response: r.jeton })).json();
+    const verdict = await (await poster(VERIFICATION, {}, { secret: env.TURNSTILE_SECRET, response: r.preuve })).json();
     if (verdict.success !== true) {
       // Un secret faux ou une panne de Cloudflare n'est pas la faute de la personne : ce n'est pas « robot ».
       const panne = (verdict['error-codes'] || []).some((c) => /-secret$|^internal-error$/.test(c));

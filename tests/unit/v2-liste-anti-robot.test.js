@@ -8,7 +8,7 @@ const lire = (f) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
 describe('/api/liste', () => {
   let pont, fetchAvant;
   const ENV = { TURNSTILE_SECRET: 'secret-turnstile', PUSH_SECRET: 'secret-des-ponts', SUPABASE_URL: 'https://base.exemple', SUPABASE_CLE_PUBLIQUE: 'cle-x' };
-  const R = { cle: 'c', email: 'a@exemple.fr', telephone: 'android', depuis: 'commence', frequence: '1', outil: 'aucun', majeur: true, piege: '', jeton: 'j' };
+  const R = { cle: 'c', email: 'a@exemple.fr', telephone: 'android', depuis: 'commence', frequence: '1', outil: 'aucun', majeur: true, piege: '', preuve: 'j' };
   beforeAll(() => { pont = require('../../functions/api/liste.js'); });
   beforeEach(() => { fetchAvant = global.fetch; });
   afterEach(() => { global.fetch = fetchAvant; });
@@ -34,7 +34,7 @@ describe('/api/liste', () => {
     expect(JSON.parse(x.appels[1][1].body)).toEqual({ p_secret: 'secret-des-ponts', p_cle: 'c', p_email: 'a@exemple.fr', p_telephone: 'android', p_depuis: 'commence', p_frequence: '1', p_outil: 'aucun', p_majeur: true, p_piege: '' });
   });
   test.each([
-    ['sans jeton', Object.assign({}, R, { jeton: null }), ENV, OUI, 403, 'robot', 0],
+    ['sans jeton', Object.assign({}, R, { preuve: null }), ENV, OUI, 403, 'robot', 0],
     ['jeton refusé ou déjà servi', R, ENV, non('timeout-or-duplicate'), 403, 'robot', 1],
     ['secret Turnstile faux : une panne, pas un robot', R, ENV, non('invalid-input-secret'), 503, 'indisponible', 1],
     ['Cloudflare muet', R, ENV, new Error('secret délai'), 502, 'indisponible', 1],

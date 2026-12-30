@@ -1396,7 +1396,7 @@
   // corriger ou de retirer. L'inscription passe par `functions/api/liste.js`, qui fait vérifier `jeton` (anti-robot) avant d'écrire (v2_206).
   async function listeInscrire(cle, r, jeton) {
     var x = await racine.fetch('/api/liste', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.assign({}, r, { cle: cle, jeton: jeton })) });
+      body: JSON.stringify(Object.assign({}, r, { cle: cle, preuve: jeton })) });
     if (x.status === 204) return;
     var corps = await x.json().catch(function () { return null; });
     throw new Error((corps && corps.erreur) || 'indisponible');

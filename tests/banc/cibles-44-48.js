@@ -202,7 +202,7 @@ const LIGNES = [{ nom: 'ligne d\'exercice (ouvre la fiche)', sel: '.exo-ligne', 
 const MUSCLES = [{ nom: 'ligne de muscle (ouvre la fiche)', sel: '.muscle-ligne', seuil: LIGNE, max: 3 }];
 
 // Le banc du pouls (`pouls.js`) joue sur le même décor.
-module.exports = { U, fauxSupabase, fiche, calme };
+module.exports = { U, CATALOGUE, fauxSupabase, fiche, calme };
 if (require.main === module) (async () => {
   const rendre = await Verrou.prendre();
   const serveur = creer({ racine: RACINE, gzip: true });

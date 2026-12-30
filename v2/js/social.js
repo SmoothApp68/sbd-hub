@@ -234,7 +234,8 @@
   }
 
   // Un exercice « à la barre » (seul classé à poids de corps égal) : l'équipement du catalogue.
-  function aLaBarre(exo) { return !!exo && exo.equipement === 'barre' && (exo.mesure || 'charge_reps') === 'charge_reps'; }
+  // Un exercice personnel n'entre jamais au classement : personne d'autre ne sait ce que c'est.
+  function aLaBarre(exo) { return !!exo && !racine.THModele.estPersonnel(exo) && exo.equipement === 'barre' && (exo.mesure || 'charge_reps') === 'charge_reps'; }
 
   // La meilleure charge de chaque exercice, sur des séries comptées.
   function meilleuresCharges(lignes) {

@@ -68,8 +68,8 @@
     cible.appendChild(el('h1', 'arr-titre', v.titre));
     var liste = el('ul', 'arr-lignes');
     v.lignes.forEach(function (l) { liste.appendChild(el('li', null, l)); });
-    cible.appendChild(liste);
-    if (v.creer) { cible.appendChild(bouton('principal', 'Créer un compte', geste('surCreer'))); return; }
+    // 30/12/2026 — LE BOUTON AVANT LES LIGNES : dessous, il passait sous le bas d'un petit écran, ou d'un texte agrandi.
+    if (v.creer) { cible.appendChild(bouton('principal', 'Créer un compte', geste('surCreer'))); cible.appendChild(liste); return; }
     if (v.mot) {
       var mot = el('div', 'arr-mot'); mot.setAttribute('role', 'status');
       mot.appendChild(el('b', null, v.mot.titre));
@@ -79,6 +79,7 @@
     }
     cible.appendChild(bouton(v.mot ? 'arr-liste' : 'principal arr-liste-seule', 'Rejoindre la liste', geste('surListe')));
     if (v.sous) cible.appendChild(el('p', 'arr-sous', v.sous));
+    cible.appendChild(liste);
   }
 
   var api = { vue: vue, peutCreer: peutCreer, souvre: souvre, installee: installee, rendre: rendre, LECTURE: LECTURE, PROMESSE: PROMESSE };

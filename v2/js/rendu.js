@@ -1392,8 +1392,15 @@
     vider(cible);
     if (vue.seanceEnCours) cible.appendChild(bandeauExoSeance(vue));
 
-    var tete = el('div', 'exo-tete');
+    var tete = el('div', 'exo-tete' + (vue.surMenuPerso ? ' a-moi' : ''));
     tete.appendChild(el('h2', null, vue.nom));
+    if (vue.surMenuPerso) {   // un exercice ajouté par la personne : le renommer, le corriger, le supprimer
+      var pts = el('button', 'menu-pts menu-mon-exercice', '\u22ef');
+      pts.type = 'button';
+      pts.setAttribute('aria-label', 'Modifier mon exercice');
+      pts.addEventListener('click', vue.surMenuPerso);
+      tete.appendChild(pts);
+    }
     // §7 quater — LA MÊME ÉTIQUETTE QU'EN SÉANCE, et pour la même raison : la
     // zone appartient à l'exercice, pas à la séance où on le croise.
     if (vue.etiquette) {
@@ -12170,6 +12177,89 @@
     });
   }
 
+  // 30/12/2026 (delta `2026-12-30-mon-exercice.md`) — sous les résultats d'une recherche tapée : « Pas dans la liste ? Ajouter mon exercice ».
+  function rendreLienMonExercice(cible, surClic) {
+    var b = el('button', 'regroupement-tout ajouter-mon-exercice', 'Pas dans la liste\u00a0? Ajouter mon exercice');
+    b.type = 'button';
+    b.addEventListener('click', surClic);
+    cible.appendChild(b);
+  }
+  // « Aucun nom exact. Peut-être : », puis les exercices, comme d'habitude ; sans aucun, la phrase d'avant.
+  function rendrePeutEtre(cible, vue) {
+    if (!vue.exercices.length) return rendreResultatsExo(cible, []);
+    rendreResultatsExo(cible, vue.exercices, vue.surChoix, vue.ecartes, vue.decrire, vue.mentions, vue.voir);
+    cible.insertBefore(el('p', 'resultats-groupe', 'Aucun nom exact. Peut-être\u00a0:'), cible.firstChild);
+  }
+  // « Mon exercice » : son nom, celui qui lui ressemble (jamais choisi d'avance), ce qui en est repris.
+  //   vue : { nom, max, voisin: nom | null, resume, bouton, verdict(nom) -> texte du refus ou null, surNom, surVoisin, surAjouter, surAnnuler }
+  function rendreMonExercice(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('h3', 'fiche-exo-nom', 'Mon exercice'));
+    var saisi = vue.nom;
+    cible.appendChild(champTexte('Nom', vue.nom, { max: vue.max, garde: true }, function (v) { saisi = v; vue.surNom(v); maj(); }));
+    var refus = el('p', 'erreur', '');
+    refus.setAttribute('role', 'status');
+    cible.appendChild(refus);
+    cible.appendChild(el('p', 'mon-exercice-etiquette', 'Il ressemble à'));
+    cible.appendChild(el('p', 'mon-exercice-aide', 'Celui qui fait travailler les mêmes muscles.'));
+    var v = el('button', 'mon-exercice-voisin');
+    v.type = 'button';
+    v.appendChild(el('span', '', vue.voisin || 'Aucun pour l\u2019instant'));
+    v.appendChild(el('b', '', vue.voisin ? 'Changer' : 'Choisir'));
+    v.addEventListener('click', vue.surVoisin);
+    cible.appendChild(v);
+    if (vue.resume) cible.appendChild(el('p', 'mon-exercice-aide', vue.resume));
+    var b = el('button', 'principal', vue.bouton);
+    b.type = 'button';
+    b.addEventListener('click', function () { if (!b.disabled) { b.disabled = true; vue.surAjouter(saisi); } });
+    cible.appendChild(b);
+    var a = el('button', 'btn-sec mon-exercice-annuler', 'Annuler');
+    a.type = 'button';
+    a.addEventListener('click', vue.surAnnuler);
+    cible.appendChild(a);
+    cible.appendChild(el('p', 'mon-exercice-aide', 'Les autres ne voient pas son nom. Nous, on lit le nom, le matériel et les muscles pour compléter la liste. N\u2019y mets rien de personnel.'));
+    function maj() {
+      var r = vue.verdict(saisi);
+      refus.textContent = saisi ? r || '' : '';
+      refus.hidden = !refus.textContent;
+      b.disabled = !!r || !vue.voisin;
+    }
+    maj();
+  }
+  // « Renommer » un exercice à soi.
+  function rendreFeuilleRenommerExercice(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Renommer'));
+    var saisi = vue.nom, champs = el('div', 'champs-fin');
+    champs.appendChild(champTexte('Nom', vue.nom, { max: vue.max }, function (v) { saisi = v; maj(); }));
+    cible.appendChild(champs);
+    var err = el('p', 'erreur', '');
+    err.setAttribute('role', 'alert');
+    cible.appendChild(err);
+    var menu = el('div', 'feuille-menu');
+    var b = el('button', 'principal', 'Renommer');
+    b.type = 'button';
+    b.addEventListener('click', function () { if (!b.disabled) vue.surRenommer(saisi); });
+    menu.appendChild(b);
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
+    cible.appendChild(menu);
+    function maj() { var r = vue.verdict(saisi); err.textContent = r || ''; b.disabled = !!r; }
+    maj();
+  }
+  // Le « ⋯ » de la fiche d'un exercice à soi : une ligne éteinte dit pourquoi.
+  function rendreMenuMonExercice(cible, vue) {
+    vider(cible);
+    var t = el('div', 'feuille-t', 'Mon exercice');
+    t.appendChild(el('em', '', vue.nom));
+    cible.appendChild(t);
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, 'Renommer', { surClic: vue.surRenommer });
+    entreeMenu(menu, 'Changer l\u2019exercice qui lui ressemble', { surClic: vue.surVoisin }).appendChild(el('small', 'mon-exercice-sous', vue.sousVoisin));
+    var s = entreeMenu(menu, 'Supprimer', vue.impossible ? { desactive: true } : { classe: 'danger', surClic: vue.surSupprimer });
+    if (vue.impossible) s.appendChild(el('small', 'mon-exercice-sous', vue.impossible));
+    cible.appendChild(menu);
+  }
+
   // LA FICHE D'UN EXERCICE, dans la même fenêtre : « ‹ Retour », son nom, puis ses sections — des puces (« Tes
   // variantes »), ou des lignes de variante (une ligne d'un seul exercice est un `.resultat` ; sinon son titre et ses
   // puces de matériel). Une échelle se lit en lignes numérotées (« Marche 2 sur 5 », écrit). Rien n'est calculé ici.
@@ -16498,7 +16588,8 @@
     rendreFeuilleAjoutElastiques: rendreFeuilleAjoutElastiques,
     rendreFeuilleBlocEnCours: rendreFeuilleBlocEnCours,
     rendreFeuilleDupliquer: rendreFeuilleDupliquer,
-    rendreFeuilleRenommerDossier: rendreFeuilleRenommerDossier,
+    rendreFeuilleRenommerDossier: rendreFeuilleRenommerDossier, rendreFeuilleRenommerExercice: rendreFeuilleRenommerExercice,
+    rendreLienMonExercice: rendreLienMonExercice, rendrePeutEtre: rendrePeutEtre, rendreMonExercice: rendreMonExercice, rendreMenuMonExercice: rendreMenuMonExercice,
     champDossier: champDossier,
     resumeStructure: resumeStructure,
     texteChangementSeries: texteChangementSeries,

@@ -1084,7 +1084,7 @@
   // dans la séance reste proposé, à la fin (`rang`, facultatif : parmi les jamais faits, le matériel que la fiche du but préfère passe d'abord) : il y serait une seconde
   // occurrence, libre (§9.13 bis).
   function freresProposes(slug, catalogue, faits, presents, horsMateriel, choisis, rang) {
-    return exercicesProposes(racine.THModele.freresDe(catalogue || {}, slug), catalogue, faits, presents, horsMateriel, choisis, rang);
+    return exercicesProposes(racine.THModele.freresPourRemplacer(catalogue || {}, slug), catalogue, faits, presents, horsMateriel, choisis, rang);
   }
 
   // MOTEUR §13.6 bis (67A) — AU PLUS 5 EXERCICES DE LA MÊME FAMILLE sous les frères : assez pour trouver une machine

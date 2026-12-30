@@ -22,6 +22,10 @@ const VERITE = {
   'programme.seriesPrincipal': [4, 3, 4, 3, 3, 3],
   'programme.pause': [true, false, false, false, false, false],
   'programme.cycles': [true, false, true, false, false, false],
+  // 30/12/2026 : ce qui reste et ce qui part d'abord quand la limite de temps fait retirer des exercices.
+  'programme.jourDeBarre.squat_barre': [2, null, 2, null, null, null],
+  'programme.jourDeBarre.developpe_couche_barre': [2, null, 2, null, null, null],
+  'programme.petitsSiPresse': [['deltoide_lateral', 'deltoide_posterieur', 'mollets', 'biceps'], undefined, undefined, undefined, undefined, undefined],
   'programme.ratios': [true, false, true, false, false, false],
   'programme.entretienForce': [false, true, false, false, true, true],
   'blocs.menu': ['force', 'complet', 'complet', 'force', 'force', 'complet'],

@@ -3,6 +3,7 @@
 //
 //   A  le lien général : la page dit ce qu'est l'app et « on entre sur invitation » ; elle reste après l'annonce du SDK et au rechargement ; « Se connecter »,
 //      puis « On entre sur invitation » y ramène ; /inscription tapée à la main aussi ;
+//      A ter : « Rejoindre la liste » entier à l'écran sans descendre, sur six tailles, texte agrandi compris (30/12/2026) ;
 //   B  une invitation bonne : qui invite, « Créer un compte », et le compte part avec la clé ;
 //   C  une invitation déjà servie : aucun compte à créer ;  D  la base ne répond pas : « Réessayer » ;
 //   E  l'app installée, et l'adresse d'un écran de l'app : la connexion, comme avant ;
@@ -106,6 +107,28 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await b.attendre(/Rejoindre la liste/i, '« On entre sur invitation » ramène à la page');
     await page.goto(base + '/inscription', { waitUntil: 'load' });
     await b.attendre(/Rejoindre la liste/i, '/inscription tapée à la main : la page aussi');
+  });
+  // 30/12/2026 — le bouton entier à l'écran sans descendre, petit écran et texte agrandi compris ; et rien ne défile dans le vide.
+  await scenario('A ter — le bouton se voit sans descendre', { adresse: '/' }, async (b, page) => {
+    await b.attendre(/Rejoindre la liste/i, 'la page');
+    const lire = () => page.evaluate(() => {
+      const r = (q) => document.querySelector(q).getBoundingClientRect(), i = r('.arr-image'), c = r('.arr-connexion');
+      const lignes = r('.arr-lignes').bottom + scrollY, plein = document.documentElement.scrollHeight;
+      return { bouton: Math.round((document.querySelector('.arr-liste-seule') || document.querySelector('.arr-liste')).getBoundingClientRect().bottom), haut: innerHeight, vide: Math.round(plein - Math.max(innerHeight, lignes)), libre: i.right <= c.left || i.top >= c.bottom, image: Math.round(i.height) };
+    });
+    const TAILLES = [[360, 510], [360, 640], [360, 670], [390, 670], [360, 800], [390, 844]];
+    for (const [width, height] of TAILLES) {
+      await page.setViewportSize({ width, height }); await page.waitForTimeout(60);
+      const m = await lire();
+      verifier(m.bouton <= m.haut && m.vide <= 24 && m.libre, width + ' × ' + height + ' : le bouton entier, l’image libre, aucun vide à défiler', JSON.stringify(m));
+      await b.photo('bouton-' + width + 'x' + height);
+    }
+    const grossir = () => page.evaluate(() => Array.from(document.querySelectorAll('#arrivee *')).map((e) => [e, parseFloat(getComputedStyle(e).fontSize)]).forEach((x) => { x[0].style.fontSize = x[1] * 1.3 + 'px'; }));
+    const grand = async (quoi) => { for (const [width, height] of TAILLES) { await page.setViewportSize({ width, height }); await page.waitForTimeout(60); const m = await lire(); verifier(m.bouton <= m.haut, width + ' × ' + height + ', ' + quoi + ' : le bouton entier', JSON.stringify(m)); } };
+    await grossir(); await grand('texte agrandi');
+    await page.evaluate(() => { const A = window.THArrivee; A.rendre(document.getElementById('arrivee'), A.vue(false, { etat: 'morte' }), {}); });
+    await grand('invitation déjà servie');
+    await grossir(); await grand('invitation déjà servie, texte agrandi');
   });
   await scenario('A bis — la liste d’attente', { adresse: '/', antiRobot: true }, async (b, page) => {
     b.cloudflare = 'coupé';

@@ -233,12 +233,14 @@
     appui_reduit: function (q) { return q.plus65 === true; },
     appui_reduit_charge: function (q) { return q.plus65 === true || q.debutant === true; },
     descente: function (q) { return q.plus65 === true; },
+    personnel: function () { return true; },   // ajouté par la personne : c'est elle qui le met, jamais le coach
     tete_en_bas: function (q) { return q.plus65 === true; }   // convention prudente, sans source ; jamais dite à l'écran
   });
   function proprietesDe(slug, fiche) {
     var p = Object.keys(PROPRIETES).filter(function (k) { return PROPRIETES[k].indexOf(slug) >= 0; });
     if (estUneNegative(slug) || /^leg_curl_nordique/.test(slug)) p.push('descente');   // le nordique est presque toute une descente, sans être une « négative » (ses reps ne se bornent pas)
     if (fiche && fiche.habilete) p.push('habilete');
+    if (estPersonnel(fiche || { slug: slug })) p.push('personnel');
     return p;
   }
   // La raison (une clé, jamais dite à l'écran) pour laquelle le coach ne met pas `slug` d'office, ou `null`. `connu` : la personne l'a déjà fait, choisi ou déclaré ; il passe toujours.
@@ -289,6 +291,9 @@
   var MOUVEMENTS_DU_PROGRAMME = Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre', 'jambes_tendues']);
   function estUneBarreDuProgramme(fiche) { return !!fiche && fiche.equipement === 'barre' && MOUVEMENTS_DU_PROGRAMME.indexOf(fiche.mouvement) >= 0; }
   var NEUTRE = { changerAuPoint: true, seanceSeule: SEULE_MUSCLE, mots: { deForce: false }, annee: SERIE_APRES_SERIE, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
+  // `programme.jourDeBarre` (30/12/2026) : les jours par semaine qu'une grande barre garde quand la limite de temps fait retirer des exercices (coachs de force : le squat et le couché
+  // deux fois, le soulevé une fois suffit souvent). `programme.petitsSiPresse` : les groupes dont ce but se passe d'abord quand le temps manque.
+  var JOURS_DE_BARRE = Object.freeze({ squat_barre: 2, developpe_couche_barre: 2 });
   // `programme.volume` (23/12/2026) : comment la construction règle les séries de la semaine. 'cibles' : une plage par muscle, au choix de la personne
   // (`THCibles`) ; 'socle' : la table du gabarit est un MINIMUM, les séries montent ensuite vers les mêmes plages jusqu'au temps déclaré ; absent : la table seule.
   // `programme.equilibre` : le tirage et la poussée (I303) sont exigés de la construction, pas seulement affichés.
@@ -306,7 +311,8 @@
       effortAuFilDuBloc: true,   // 25/12/2026 — l'effort monte sur le bloc, en option, dans ses phases comprises
       // 20/12/2026 (Aurélien, après recherche : Haugen 2023, Dave Tate) — en Force, « Remplacer » un squat, un couché ou un soulevé propose la barre avant l'haltère, puis le reste.
       remplacerParLeMateriel: Object.freeze({ mouvements: Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre']), ordre: Object.freeze(['barre', 'haltere']) }),
-      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true },
+      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true,
+        jourDeBarre: JOURS_DE_BARRE, petitsSiPresse: Object.freeze(['deltoide_lateral', 'deltoide_posterieur', 'mollets', 'biceps']) },
       blocs: { menu: 'force', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       // 17/12/2026 (Q22, décision d'Aurélien) — le débutant en Force monte d'un cran à chaque séance réussie (Rippetoe, Helms), au lieu du test d'une série.
       debutantParSeance: true,
@@ -340,7 +346,7 @@
       seanceSeule: seuleAvecBarres('programme'),
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
-      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true, volume: 'socle', equilibre: true },
+      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true, volume: 'socle', equilibre: true, jourDeBarre: JOURS_DE_BARRE },
       blocs: { menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       reculs: 'conseille', effortAuFilDuBloc: true, famillesDePriorite: ['exercice', 'muscle', 'figure'],
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
@@ -1233,6 +1239,7 @@
   // militaire — les bilans, le parcours, la relecture de la semaine), et leur nom court. L'ordre de « Ce que je sais »
   // (écran 3a du questionnaire, et le jeu qui lit les mêmes maximums) met le couché d'abord : les mêmes slugs, rangés.
   var BARRES = Object.freeze(['squat_barre', 'developpe_couche_barre', 'souleve_de_terre_barre', 'developpe_militaire_barre']);
+  var GRANDES_BARRES = Object.freeze(BARRES.slice(0, 3));   // celles qu'un programme garde quand le temps manque (30/12/2026)
   var BARRES_DE_CE_QUE_JE_SAIS = Object.freeze([BARRES[1], BARRES[0], BARRES[2], BARRES[3]]);
   var NOM_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
                                      souleve_de_terre_barre: 'soulevé', developpe_militaire_barre: 'militaire' });
@@ -2149,7 +2156,27 @@
 
   function nommer(index, slug) {
     var e = index && index[slug];
-    return (e && e.nom) || slug || '(exercice inconnu)';
+    return (e && e.nom) || (estPersonnel({ slug: slug }) ? 'Exercice personnel' : slug) || '(exercice inconnu)';
+  }
+  // 30/12/2026 (`THMonExercice`) — L'EXERCICE QU'UNE PERSONNE A AJOUTÉ. Son identifiant le dit même quand sa fiche n'est pas lisible : celui d'un
+  // autre se lit « Exercice personnel », jamais son nom ni son identifiant.
+  var PREFIXE_PERSONNEL = 'perso_';
+  function estPersonnel(fiche) { return !!fiche && (!!fiche.proprietaire || String(fiche.slug || '').indexOf(PREFIXE_PERSONNEL) === 0); }
+
+  // Dans « Remplacer », un exercice ajouté par la personne est représenté par celui du catalogue qui lui ressemble (`ressemble_a`), choisi par elle :
+  // `repereDe` ; ses remplaçants directs sont ce voisin et ses frères (`freresPourRemplacer`). Aucune charge n'y passe : c'est `freresDe` que le moteur lit.
+  function repereDe(index, slug) {
+    var f = index && index[slug];
+    return estPersonnel(f) && index[f.ressemble_a] ? f.ressemble_a : slug;
+  }
+  function freresPourRemplacer(index, slug) {
+    var r = repereDe(index, slug), l = freresDe(index, r);
+    return r === slug ? l : [r].concat(l);
+  }
+  // Et dans l'autre sens : ceux qu'elle a ajoutés et qui ressemblent à `slug` ou à un de ses frères.
+  function ajoutesQuiRessemblent(index, slug) {
+    var proches = freresPourRemplacer(index, slug).concat(slug);
+    return Object.keys(index || {}).filter(function (s) { return s !== slug && estPersonnel(index[s]) && proches.indexOf(index[s].ressemble_a) >= 0; }).sort();
   }
 
   // MOTEUR §13.6 (49-U20) — LES FRÈRES d'un exercice : les exercices de même
@@ -2250,7 +2277,7 @@
     freresDe(index, slug).forEach(function (s) { freres[s] = true; });
     return Object.keys(index).filter(function (s) {
       var x = index[s];
-      return s !== slug && !freres[s] && x && !x.habilete && x.schema_mouvement === f;
+      return s !== slug && !freres[s] && x && !x.habilete && !estPersonnel(x) && x.schema_mouvement === f;
     }).sort();
   }
 
@@ -5320,6 +5347,8 @@
     SPECIALITES: SPECIALITES, estUneBarreDuProgramme: estUneBarreDuProgramme,
     specialiteDe: specialiteDe,
     suiteDeLAnnee: suiteDeLAnnee,
+    freresPourRemplacer: freresPourRemplacer, repereDe: repereDe, ajoutesQuiRessemblent: ajoutesQuiRessemblent,
+    estPersonnel: estPersonnel, PREFIXE_PERSONNEL: PREFIXE_PERSONNEL,
     REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, PROPRIETES: PROPRIETES, RELAIS: RELAIS, proprietesDe: proprietesDe, pasDOffice: pasDOffice, listePourElle: listePourElle, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS,
     categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
@@ -5376,7 +5405,7 @@
     INITIALES_JOURS: INITIALES_JOURS,
     BARRES: BARRES,
     BARRES_DE_CE_QUE_JE_SAIS: BARRES_DE_CE_QUE_JE_SAIS,
-    NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
+    GRANDES_BARRES: GRANDES_BARRES, NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
     JOURS_NOMMES: JOURS_NOMMES,
     anciennete: anciennete,
     formatDuree: formatDuree,

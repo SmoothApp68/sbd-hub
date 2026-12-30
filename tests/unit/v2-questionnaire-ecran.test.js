@@ -83,7 +83,7 @@ function bac(options) {
     montrer: (nom) => { journal.montres.push(nom); }, poserLaPosition: (px) => { (journal.positions = journal.positions || []).push(px); }, attendreUnNouveauToucher: () => { journal.touchers = (journal.touchers || 0) + 1; },
     $: (id) => ({ id }),
     allerA: (r) => { journal.adresses = (journal.adresses || []).concat([r]); }, Routeur: { RACINE: 'racine' }, rendreSemaine: () => { journal.accueil = (journal.accueil || 0) + 1; },
-    texteErreur: String, minutesDesIsolations: () => null, importDuQuestionnaire: null, importHevy: null, importAGarder: () => false, importNeuf: () => ({ etape: 'choix' }),
+    texteErreur: String, minutesDesIsolations: () => null, desExercicesEnPlus: (rep) => require('../../v2/js/questionnaire.js').isolationsProposees(rep).length > 0, importDuQuestionnaire: null, importHevy: null, importAGarder: () => false, importNeuf: () => ({ etape: 'choix' }),
     rendreImportEcran: () => { journal.imports = (journal.imports || 0) + 1; }, lireLeFichierRecu: () => {},
     Rendu: {
       allumerContinuer: (c, actif) => { journal.allume = actif; },

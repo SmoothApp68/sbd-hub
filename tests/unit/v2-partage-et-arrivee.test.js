@@ -44,6 +44,16 @@ describe('la page d’arrivée', () => {
   });
 });
 
+// 30/12/2026 — dessous, le bouton passait sous le bas d'un petit écran. Les tailles se vérifient dans tests/banc/arrivee-ecran.js (A ter).
+describe('le bouton avant les trois lignes', () => {
+  const ordre = (ouverte, invitation) => { const c = document.createElement('div'); Arrivee.rendre(c, Arrivee.vue(ouverte, invitation), {}); return Array.from(c.children).map((e) => e.className); };
+  test('sans invitation, invitation bonne, déjà servie, pas lue', () => {
+    expect(ordre(false, null)).toEqual(['arr-haut', 'entree-marque', 'arr-titre', 'principal arr-liste-seule', 'arr-sous', 'arr-lignes']);
+    expect(ordre(false, { etat: 'valide', pseudo: 'nage' })).toEqual(['arr-haut', 'entree-marque', 'arr-titre', 'principal', 'arr-lignes']);
+    ['morte', 'panne'].forEach((etat) => expect(ordre(false, { etat })).toEqual(['arr-haut', 'entree-marque', 'arr-titre', 'arr-mot', 'arr-liste', 'arr-lignes']));
+  });
+});
+
 describe('ce qui part avec le fichier', () => {
   const blob = new Blob(['x'], { type: 'video/mp4' });
   let partages, reponses, demandes, parties;

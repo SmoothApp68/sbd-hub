@@ -882,7 +882,7 @@ const NOTIONS = [
       'de série (`rendu.js`, `champSerie` : au-delà de 400 km, le chiffre n’entre pas).' },
   { notion: 'les frères d’un exercice (même `mouvement` au catalogue, MOTEUR §13.6)', pr: '49-U20',
     module: 'modele.js', fonction: 'freresDe', lecteurs: ['ou-ca-lache.js', 'app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js', 'priorite.js'],
-    parAilleurs: { 'app.js': ['freresPourLeMoteur', 'faitsDesFreres'], 'seance.js': ['freresProposes'],
+    parAilleurs: { 'app.js': ['freresPourLeMoteur'],
                    'faits.js': ['barresDuBilan'], 'generateur.js': ['familleDeBarre'], 'parcours.js': ['parcours'] },
     interditAilleurs: { motif: /\.\s*mouvement\b|\[\s*(['"`])mouvement\1\s*\]/,
                         raison: '`mouvement` lu ailleurs que dans `freresDe` : une seconde définition des frères' },
@@ -893,9 +893,16 @@ const NOTIONS = [
       '75 : le relais d’un exercice moins pratiqué (« Ton parcours », ECRAN-SAISIE §7 bis.14 ter) est un frère ou ' +
       'un exercice de la même famille (`parcours.js`). 126 : « Les mêmes muscles » de « Remplacer » (ECRAN-SAISIE ' +
       '§7 quindecies.11) sont d’un AUTRE mouvement — `routines.js` retire les frères, sans relire `mouvement`.' },
+  // 30/12/2026 (delta 2026-12-30-mon-exercice) — ce que « Remplacer » lit : les frères, ou, pour un exercice ajouté par la personne, son voisin et les frères du voisin.
+  { notion: 'les remplaçants directs d’un exercice (« Remplacer »), exercice ajouté compris', pr: 'correctif 30/12/2026',
+    module: 'modele.js', fonction: 'freresPourRemplacer', lecteurs: ['app.js', 'seance.js'],
+    parAilleurs: { 'app.js': ['faitsDesFreres'], 'seance.js': ['freresProposes'] },
+    raison: 'un exercice ajouté n’a pas de `mouvement` : il n’est le frère de personne et aucune charge ne passe par lui (`freresDe`, le moteur) ; ' +
+      'pour le remplacer, on montre celui du catalogue qui lui ressemble (`ressemble_a`) et ses frères.' },
   // 67B — les libellés des équipements : une table, à côté de la liste du profil.
   { notion: 'le libellé d’un équipement (« Machine », « Haltère »… ; ECRAN-SAISIE §7 quindecies.10)', pr: '67-U2',
-    module: 'profil.js', fonction: 'libelleEquipement', lecteurs: ['app.js'],
+    module: 'profil.js', fonction: 'libelleEquipement', lecteurs: ['app.js', 'routines.js'],
+    raisonsDesLecteurs: { 'routines.js': '30/12/2026 : « Peut-être » (`peutEtre`) cherche les mots tapés dans le matériel aussi (« machine ischios »), avec les mots que l’écran montre' },
     parAilleurs: { 'app.js': ['descriptionExo'] },
     interditAilleurs: { motif: /['"`]Sans matériel['"`]/,
                         raison: 'un libellé d’équipement écrit ailleurs que dans `LIBELLES_EQUIPEMENT` : une seconde table' },
@@ -1021,7 +1028,7 @@ const NOTIONS = [
     raison: 'une routine NEUVE que `enregistrer` crée comme les autres (rang suivant, annulation) ; ' +
       'aucun identifiant partagé : l’originale ne peut pas être touchée.' },
   { notion: 'un polyarticulaire (au moins 3 muscles) : le raccourci et les repos par défaut', pr: '52-U1',
-    module: 'moteur.js', fonction: 'estPolyarticulaire', lecteurs: ['generateur.js', 'plan.js', 'app.js', 'equilibres.js', 'faits.js', 'autre-sport.js', 'routines.js'],
+    module: 'moteur.js', fonction: 'estPolyarticulaire', lecteurs: ['generateur.js', 'plan.js', 'app.js', 'equilibres.js', 'faits.js', 'autre-sport.js', 'routines.js', 'construction.js'],
     par: ['raccourcirRoutine', 'estIsolation', 'familleDeRepos'],
     parAilleurs: { 'generateur.js': ['relecture'],
                    'plan.js': ['polyarticulaireDe'], 'app.js': ['degressiveDeDemo'],
@@ -2494,7 +2501,7 @@ const NOTIONS = [
     module: 'generateur.js', fonction: 'estPoussee', lecteurs: ['equilibres.js', 'construction.js'],
     raison: 'La relecture de la semaine (66A) et les cartes d’équilibre (188-1) comptent la poussée par la même définition.' },
   { notion: 'la barre d’un exercice (elle-même, ou une variante à la barre)', pr: '188-U1',
-    module: 'generateur.js', fonction: 'familleDeBarre', lecteurs: ['equilibres.js', 'faits.js', 'plan.js', 'app.js', 'construction-par-cibles.js', 'ou-ca-lache.js'],
+    module: 'generateur.js', fonction: 'familleDeBarre', lecteurs: ['equilibres.js', 'faits.js', 'plan.js', 'app.js', 'construction-par-cibles.js', 'ou-ca-lache.js', 'construction.js'],
     parAilleurs: { 'app.js': ['famillesDeBlocs'] },
     raison: 'La carte « Tes priorités, faites ou non » compte les séries d’une barre (et de ses variantes à la barre) par la ' +
       'définition de la relecture (66A), pas par une seconde liste. Lot F (I241) : le plan lit la même famille pour le plancher de ' +
@@ -4161,6 +4168,8 @@ const REGISTRE_ECRITURES = [
 
   { fn: 'enregistrerObjectif', chemin: 'file' },
   { fn: 'retirerObjectif', chemin: 'file' },
+  { fn: 'enregistrerExercice', chemin: 'file' },
+  { fn: 'supprimerExercice', chemin: 'file' },
   // ── En liste blanche : des appelants exacts, une raison.
   { fn: 'retirerMesures', chemin: 'liste-blanche', appelants: ['app.js:retirerLAccord'],
     raison: '30/12/2026 — le retrait de l’accord efface en base, d’un seul tenant, et l’app attend sa réponse avant de le dire : une file le promettrait sans le tenir' },

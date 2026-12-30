@@ -1,0 +1,5 @@
+[
+ {"nom":"un-refus-vaut-pour-toute-version","fichier":"v2/js/attente.js","ancien":"if (marquee && marquee.bloquee && (marquee.version || 1) !== (op.version || 1)) return { file: file, suite: 'attend' };","nouveau":"","banc":"aucun","unitaires":["tests/unit/v2-deux-appareils.test.js"]},
+ {"nom":"creation-renvoyee-sans-lire","fichier":"v2/js/routines.js","ancien":"d.creer && !d.dejaEnvoyee ? null","nouveau":"d.creer ? null","banc":"aucun","unitaires":["tests/unit/v2-deux-appareils.test.js"]},
+ {"nom":"le-oui-oublie-son-depart","fichier":"v2/js/app.js","ancien":"Modele.copieProfonde(departLu || routine.exercices || [])","nouveau":"Modele.copieProfonde(routineVive(routine).exercices || [])","banc":"aucun","unitaires":["tests/unit/v2-deux-appareils.test.js"]}
+]

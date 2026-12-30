@@ -345,6 +345,8 @@ describe('inchangés : les figures en secondes, la variante du lest', () => {
     };
     vm.createContext(ctx);
     vm.runInContext(extraire('rangDeLOccurrence'), ctx);
+    vm.runInContext(extraire('marcheReponsesDe'), ctx);
+    vm.runInContext(extraire('poserLaReponseDeMarche'), ctx);
     vm.runInContext(extraire('repondreMarche'), ctx);
     await vm.runInContext('repondreMarche(1, "oui", { cible: "pompes_declinees", aide: false })', ctx);
     expect(ctx.seance.exercices.map((x) => x.exercise_slug)).toEqual(['rowing_haltere', 'pompes_declinees', 'pompes']);

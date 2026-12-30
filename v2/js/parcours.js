@@ -420,7 +420,7 @@
       // rapport / repère le plus petit (l'ordre du tableau à égalité) : q.n / (q.d × ref), comparés en croix.
       if (plusLoin === null || r.q.n * plusLoin.q.d * BigInt(plusLoin.ref) < plusLoin.q.n * r.q.d * BigInt(r.ref)) plusLoin = r;
     });
-    if (plusLoin) phrases.push('Ton ' + NOM_COURT[plusLoin.den] + ' tire devant ton ' + NOM_COURT[plusLoin.num] + '.');
+    if (plusLoin) phrases.push('Ton ' + racine.THModele.nomDeBarre(plusLoin.den, 'entier') + ' est en avance sur ton ' + racine.THModele.nomDeBarre(plusLoin.num, 'entier') + '.');
 
     return {
       exercices: slugs.map(function (s) { return ex[s]; }),

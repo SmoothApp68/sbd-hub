@@ -113,7 +113,7 @@ test('une vidéo prête pendant l’envoi d’une photo part dans la foulée (SO
       if (m.id === 'photo') { file.push({ id: 'video', genre: 'video', user_id: 'moi', session_id: 's', ordre: 4 }); relancer(true); }
       file.splice(file.findIndex((x) => x.id === m.id), 1); } } };
   relancer = jouer({ Donnees, Cache: { peutEnvoyer: () => true, lireTout: async () => file.slice() }, Video: () => ({ LIMITES: { parPersonne: 20 } }), mediasEnCours: null, mediasARelancer: false,
-    mediasDits: [], sessionActive: true, userId: () => 'moi', dessinerFil() {}, texteErreur: String }, ['envoyerLesMedias', 'envoyerLaFileDesMedias'], 'envoyerLesMedias');
+    mediasDits: [], sessionActive: true, userId: () => 'moi', dessinerFil() {}, texteErreur: String, mediasSansPlace: [] }, ['lireLesMedias', 'envoyerLesMedias', 'envoyerLaFileDesMedias'], 'envoyerLesMedias');
   await relancer(true);
   expect(envoyes).toEqual(['photo', 'video']);
 });

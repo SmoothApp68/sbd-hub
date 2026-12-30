@@ -11,8 +11,8 @@ ZONES = [('jambes','Jambes',['quadriceps','ischio_jambiers','fessiers','mollets'
 ZONE_DE = {m: z for z, _, ms in ZONES for m in ms}
 LIBELLE = {z: l for z, l, _ in ZONES}
 GRANDS = ['squat_barre', 'developpe_couche_barre', 'souleve_de_terre_barre', 'developpe_militaire_barre']
-NOM_COURT = {'squat_barre': 'squat', 'developpe_couche_barre': 'couché',
-             'souleve_de_terre_barre': 'soulevé', 'developpe_militaire_barre': 'militaire'}
+NOM_COURT = {'squat_barre': 'squat', 'developpe_couche_barre': 'développé couché',
+             'souleve_de_terre_barre': 'soulevé de terre', 'developpe_militaire_barre': 'développé militaire'}
 RAPPORTS = [('squat_barre', 'developpe_couche_barre'),
             ('developpe_militaire_barre', 'developpe_couche_barre'),
             ('souleve_de_terre_barre', 'squat_barre')]
@@ -197,6 +197,6 @@ def parcours(entree):
     dessous = [r for r in rapports if r['lecture'] == 'en dessous']
     if dessous:
         r = min(dessous, key=lambda r: (Fraction(r['rapport']) / Fraction(r['repere']), RAPPORTS.index((r['num'], r['den']))))
-        phrases.append('Ton %s tire devant ton %s.' % (NOM_COURT[r['den']], NOM_COURT[r['num']]))
+        phrases.append('Ton %s est en avance sur ton %s.' % (NOM_COURT[r['den']], NOM_COURT[r['num']]))
     return {'exercices': [ex[s] for s in sorted(ex)], 'zones': zones, 'levier': levier and levier['zone'],
             'rapports': rapports, 'courbes': courbes, 'phrase': ' '.join(phrases)}

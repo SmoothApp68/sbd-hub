@@ -1237,11 +1237,14 @@
   var NOM_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
                                      souleve_de_terre_barre: 'soulevé', developpe_militaire_barre: 'militaire' });
   // La forme LONGUE du nom (« soulevé de terre ») : les écrans qui ont la place (le parcours, les courbes) ; la courte reste `NOM_DE_BARRE`.
-  // Les deux tables se lisent par `nomDeBarre(slug, 'long' | 'court', majuscule)` : aucun écran ne recopie un nom de barre.
+  // 30/12/2026 — le nom ENTIER, dans une phrase lue seule (« ton couché tire devant ton militaire » ne se comprenait pas).
+  var NOM_ENTIER_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'développé couché',
+                                            souleve_de_terre_barre: 'soulevé de terre', developpe_militaire_barre: 'développé militaire' });
+  // Les tables se lisent par `nomDeBarre(slug, 'entier' | 'long' | 'court', majuscule)` : aucun écran ne recopie un nom de barre.
   var NOM_LONG_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
                                           souleve_de_terre_barre: 'soulevé de terre', developpe_militaire_barre: 'militaire' });
   function nomDeBarre(slug, forme, majuscule) {
-    var t = (forme === 'long' ? NOM_LONG_DE_BARRE : NOM_DE_BARRE)[slug];
+    var t = (forme === 'entier' ? NOM_ENTIER_DE_BARRE : forme === 'long' ? NOM_LONG_DE_BARRE : NOM_DE_BARRE)[slug];
     if (!t) return null;
     return majuscule === true ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
@@ -2374,6 +2377,29 @@
       return s !== slug && x && x.parent === slug && x.charge === 'ajoutee';
     }).sort();
     return versions.length ? versions[0] : null;
+  }
+
+  // 30/12/2026 (specs/deltas/2026-12-30-ou-se-met-le-lest.md) — OÙ SE MET LE POIDS d'une version lestée. La carte disait « une ceinture ou un gilet » partout : au relevé de jambes, à la taille,
+  // il ne charge pas les jambes. Une table de DONNÉES par version lestée (le catalogue ne porte pas l'endroit), relue par le test sur tout le catalogue ; une version absente : aucun endroit dit.
+  // `ou` : la ceinture et le gilet se possèdent une fois pour toutes, « Pas de lest » y vaut pour tous (`commun`) ; un disque, un haltère ou des poids de chevilles, pour cet exercice seulement.
+  var LESTS = {
+    ceinture: { dit: 'Avec une ceinture ou un gilet', commun: true },
+    dos: { dit: 'Avec un gilet, ou un disque posé sur le haut du dos', commun: true },
+    cuisses: { dit: 'Avec un disque posé sur les cuisses' },
+    poitrine: { dit: 'Avec un disque tenu contre la poitrine' },
+    mains: { dit: 'Avec un poids tenu devant toi' },
+    chevilles: { dit: 'Avec des poids aux chevilles' }
+  };
+  var PLACES_DU_LEST = {
+    tractions_leste: 'ceinture', tractions_prise_neutre_lestees: 'ceinture', tractions_supination_lestees: 'ceinture', dips_torse_lestes: 'ceinture', dips_triceps_lestes: 'ceinture', muscle_up_leste: 'ceinture',
+    pompes_lestees: 'dos', dips_banc_lestes: 'cuisses',
+    crunch_leste: 'poitrine', crunch_decline_disque: 'poitrine', sit_up_decline_leste_disque: 'poitrine', extension_dos_hyperextension_lestee: 'poitrine',
+    pistol_squat_leste: 'mains', rotation_russe_leste: 'mains',
+    releve_jambes_suspendu_leste_lest_cheville: 'chevilles', kickback_fessier_quatre_pattes_lest_cheville: 'chevilles'
+  };
+  function lestDe(slug) {
+    var ou = Object.prototype.hasOwnProperty.call(PLACES_DU_LEST, slug) ? PLACES_DU_LEST[slug] : null;
+    return ou === null ? null : { ou: ou, dit: LESTS[ou].dit, commun: LESTS[ou].commun === true };
   }
 
   // L'exercice dont celui-ci est une VARIANTE (le couché aux haltères pour le décliné) : `parent`, quand la charge n'est pas un lest. `null` sinon. Il dit un
@@ -5181,7 +5207,7 @@
     AIDE_DES_DEUX_CABLES: AIDE_DES_DEUX_CABLES,
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
     EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
-    natureDeCharge: natureDeCharge, estALElastique: estALElastique,
+    natureDeCharge: natureDeCharge, lestDe: lestDe, estALElastique: estALElastique,
     placeDuGeste: placeDuGeste, valeurDeSerie: valeurDeSerie, repsQuiComptent: repsQuiComptent, chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
     phraseNonComptees: phraseNonComptees,
     phraseDeLaPesee: phraseDeLaPesee,

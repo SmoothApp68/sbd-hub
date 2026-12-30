@@ -245,16 +245,21 @@ describe('71 — les faits du récap, sur une séance d’exemple', () => {
   });
 
   // 211 — les premières minutes : le coach dit son mécanisme au bon moment, sans rien prévoir.
-  test('211 — la séance 1 : « Point de départ », et pas de bloc des paris ; la séance 2, non', () => {
+  test('211 — la séance 1 est la première du compte ; la séance 2, non', () => {
     const seule = () => Object.assign(corpus(), { seances: [SEANCE] });
-    const x = faits.recapDeLaSeance(seule(), SEANCE, []);
-    expect(x.pointDeDepart).toBe(Bilan.PHRASE_POINT_DE_DEPART);
-    expect(x.pointDeDepart).toMatch(/^Cette séance me sert de point de départ\./);
+    expect(faits.recapDeLaSeance(seule(), SEANCE, []).premiere).toBe(true);
     // Une séance terminée avant (AVANT) : ce n'est plus la première. Une séance en cours ne compte pas.
     expect(faits.estLaPremiereSeance(corpus(), SEANCE)).toBe(false);
-    expect(r().pointDeDepart).toBeNull();
+    expect(r().premiere).toBe(false);
     const enCours = Object.assign({}, AVANT, { statut: 'en_cours' });
     expect(faits.estLaPremiereSeance(Object.assign(corpus(), { seances: [SEANCE, enCours] }), SEANCE)).toBe(true);
+  });
+
+  test('30/12/2026 — « Point de départ » dit le résultat du jour : combien de charges trouvées, rien quand aucune n’était cherchée', () => {
+    expect(Bilan.phrasePointDeDepart(0, 0)).toBeNull();
+    expect(Bilan.phrasePointDeDepart(3, 0)).toBe('Aujourd’hui, on cherchait tes poids de départ. La prochaine fois, on continue.');
+    expect(Bilan.phrasePointDeDepart(4, 1)).toBe('Aujourd’hui, on cherchait tes poids de départ\u00a0: c’est fait pour 1 exercice. La prochaine fois, je pars de là.');
+    expect(Bilan.phrasePointDeDepart(6, 6)).toMatch(/pour 6 exercices\. /);
   });
 
   test('211 — le premier pari du compte : la séance la plus ancienne qui en porte un ; aucun, null', () => {

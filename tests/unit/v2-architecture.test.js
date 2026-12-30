@@ -730,11 +730,12 @@ const NOTIONS = [
     raison: '185 : une série marquée « Non, ne compte pas » reste en base mais sort de tout calcul ; 245 (D-S1) : quatre lectures directes ' +
       'dans `faits.js` (bilans de reps, cardio) recopiaient la définition — une seule lecture, ici.' },
   { notion: 'la série PRÉVUE à l’échec (ses reps sont vides, elle n’est pas validée)', pr: 'correctif 24/12/2026',
-    module: 'modele.js', fonction: 'estEchecPrevu', lecteurs: ['semaine.js'],
+    module: 'modele.js', fonction: 'estEchecPrevu', lecteurs: ['semaine.js', 'rendu.js'],
     par: ['estTravailPrevu', 'estTravailPrevuAvecReculs'],
     parAilleurs: { 'semaine.js': ['estSerieDeMusculationPrevue'] },
     raison: '24/12/2026 : une routine de deux séries de travail et une à l’échec disait 2 sur sa carte, 3 sur sa fiche, et « 1 au lieu de 3 » le jour d’une reprise pour ' +
-      'une séance de 2. « Combien sont prévues ? » passe par ici, « combien sont faites ? » par `estTravail`.' },
+      'une séance de 2. « Combien sont prévues ? » passe par ici, « combien sont faites ? » par `estTravail`. ' +
+      '30/12/2026 : la ligne de la séance la lit aussi, pour ne pas dire « manquée » avant que la série soit faite.' },
   { notion: 'le compte des séries de travail PRÉVUES (une routine, une séance en cours)', pr: 'correctif 24/12/2026',
     module: 'semaine.js', fonction: 'compteSeriesPrevues', lecteurs: ['routines.js', 'seance.js', 'app.js'],
     parAilleurs: { 'routines.js': ['apercu'], 'seance.js': ['compter'], 'app.js': ['rendreCarteSemaine'] },
@@ -4153,7 +4154,7 @@ const REGISTRE_ECRITURES = [
   { fn: 'socialActiviteVue', chemin: 'liste-blanche', appelants: ['app.js:vueActivite'],
     raison: '« Tout lu » pose la date de lecture de l’Activité côté serveur (le point non lu se lit sur tous mes appareils) ; sans réseau, rien n’est marqué (v2_165)' },
   { fn: 'listeInscrire', chemin: 'liste-blanche', appelants: ['app.js:ouvrirLaListe'],
-    raison: 'sans compte : la liste d’attente n’a ni session ni file ; un échec se dit et la saisie reste à l’écran (v2_200)' },
+    raison: 'sans compte : la liste d’attente n’a ni session ni file ; un échec se dit et la saisie reste à l’écran (v2_200) ; le pont vérifie l’anti-robot (v2_206)' },
   { fn: 'listeRetirer', chemin: 'liste-blanche', appelants: ['app.js:ouvrirLaListe'],
     raison: 'sans compte : se retirer exige le serveur, la personne attend la confirmation (v2_200)' },
   { fn: 'invitationCreer', chemin: 'liste-blanche', appelants: ['app.js:inviterUnAmi', 'app.js:liensDuPartage'],
@@ -4381,7 +4382,11 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
     'bilan-socle.js': 'lit /fonts/archivo-variable.woff2, un fichier statique du site, en GET : la police embarquée dans le texte de la photo et de la vidéo (17/12/2026)',
     'secours.js': 'demande /service-worker.js?reparer=…, un fichier statique du site, en GET : le réseau répond-il avant de vider le cache des fichiers (23/12/2026)',
     'salles.js': 'lit /salles/france.json, un fichier statique du site, en GET : la liste officielle des salles (24/12/2026)',
-    'client.js': 'n’écrit AUCUNE adresse : `fetchBorne` enveloppe le fetch du SDK Supabase (global.fetch) pour couper une LECTURE qui pend au bout de 20 s ; elle rend la requête du SDK telle quelle (17/12/2026)' };
+    'client.js': 'n’écrit AUCUNE adresse : `fetchBorne` enveloppe le fetch du SDK Supabase (global.fetch) pour couper une LECTURE qui pend au bout de 20 s ; elle rend la requête du SDK telle quelle (17/12/2026)',
+    'donnees.js': 'UN envoi, POST /api/liste : la liste d’attente passe par le pont qui vérifie l’anti-robot (30/12/2026) ; un `fetch` de donnees.js compte comme une écriture' };
+  test('30/12 — le seul `fetch` de donnees.js est celui de la liste d’attente', () => {
+    expect(parNom['donnees.js'].codeChaines.match(/\bfetch\s*\([^,]*/g)).toEqual(["fetch('/api/liste'"]);
+  });
   test('17/12 — l’exception `fetch` de client.js ne fait que transmettre la requête du SDK, sans adresse écrite', () => {
     const src = parNom['client.js'].code;
     expect((src.match(/\bfetch\s*\(/g) || []).length).toBe(2);
@@ -4432,7 +4437,7 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
     const d = parNom['donnees.js'];
     const corps = {};
     FONCTIONS['donnees.js'].forEach((g) => { corps[g.nom] = d.code.slice(g.debut, g.fin); });
-    const ecrivains = new Set(Object.keys(corps).filter((n) => ECRITURE.test(corps[n])));
+    const ecrivains = new Set(Object.keys(corps).filter((n) => ECRITURE.test(corps[n]) || /\bfetch\s*\(/.test(corps[n])));
     let change = true;
     while (change) {
       change = false;

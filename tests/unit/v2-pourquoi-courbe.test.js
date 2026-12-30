@@ -52,6 +52,17 @@ describe('1 — ce que le calcul lit', () => {
     expect(JSON.stringify(jouer(passe).k)).toBe(a);
     expect(JSON.stringify(passe)).toBe(avant);
   });
+  // 30/12/2026 — après UNE séance, le calcul rejoué supposait 7 jours d'écart : la suite se lisait comme une reprise, et disait « on refait pareil » là où la fin de séance dit « une rep de plus ».
+  test('⚠️ une seule séance avant : la suite promise est celle que la vraie séance d’après donne', () => {
+    [1, 2, 3].forEach((ecart) => {
+      const { lecture, groupes, o, k, f } = jouer([seance('a', jour(ecart), [[5, 9, 'reste_3_plus'], [10, 9, 'reste_2'], [10, 9, 'reste_1']])], { equipement: 'poulie', debutant: true, protegee: true });
+      expect([k.ligne.charge, k.ligne.vise]).toEqual([10, 10]);
+      const vraie = M.consigneDExercice([seance('b', AVANT, [[10, 10], [10, 10], [10, 10]])].concat(groupes), undefined, jour(-ecart), o).consigne.ligne;
+      expect([lecture.faite.charge, lecture.faite.vise]).toEqual([vraie.charge, vraie.vise]);
+      expect(lecture.faite.vise).toBe(11);
+      expect(n(f.suite)).not.toMatch(/on refait pareil/);
+    });
+  });
   test('au poids du corps : aucune lecture, la feuille garde le paragraphe du calcul', () => {
     expect(M.lectureDuPourquoi([], undefined, AVANT, OPTIONS, null, null)).toBeNull();
   });
@@ -149,6 +160,11 @@ describe('2 — les mots', () => {
 });
 
 describe('la courbe tient dans sa place', () => {
+  test('trois séances le même jour : « Auj. » s’écrit une fois', () => {
+    const h = (n) => new Date(new Date(AVANT).getTime() - n * 3600000).toISOString();
+    const f = jouer([seance('a', h(3), [[60, 9], [60, 9], [60, 9]]), seance('b', h(2), [[60, 10], [60, 10], [60, 10]])]).f;
+    expect(f.courbe.points.map((p) => p.jour)).toEqual(['Auj.', '', '', 'Ensuite']);
+  });
   test('rien ne sort de l’image, un jour de la semaine s’abrège à l’écran et se dit en entier au lecteur d’écran', () => {
     const { f } = jouer([seance('a', jour(6), [[60, 9], [60, 9], [60, 9]]), seance('b', jour(3), [[60, 10], [60, 10], [60, 10]])]);
     expect(f.courbe.points.slice(0, 2).map((p) => p.jour)).toEqual(['Sam.', 'Mar.']);

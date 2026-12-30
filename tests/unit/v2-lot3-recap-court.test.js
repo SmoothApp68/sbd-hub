@@ -26,7 +26,6 @@ const RECAP = {
     { nom: 'Développé couché', mesure: '100 kg × 5', phrase: ['Record à 5 reps : 100 kg.', 'Avant : 97,5 kg, le 3 nov.'] },
     { nom: 'Tractions', mesure: '8 reps', phrase: ['Record au poids du corps : 8 reps.', 'Avant : 7 reps, le 12 nov.'] },
     { nom: 'Rowing barre', mesure: '80 kg × 8', phrase: ['Record à 8 reps : 80 kg.', 'Avant : 77,5 kg, le 9 nov.'] }],
-  pointDeDepart: null,
   note: 'Épaule gauche un peu raide sur le militaire.'
 };
 const JEU = { apport: { xp: 420, niveau: { de: 13, a: 14 }, muscles: [], succes: [], points: 0 }, succes: [], caps: [] };
@@ -99,11 +98,10 @@ describe('lot 3 — le récap court', () => {
     expect(c.querySelector('.recap-groupe')).toBeNull();
   });
 
-  test('le cardio et « Point de départ » restent visibles ; les boutons suivent le corps', () => {
-    const cardio = Object.assign({}, RECAP, { cardio: [{ nom: 'Tapis roulant', fait: '20 min' }], pointDeDepart: 'Cette séance me sert de point de départ.' });
+  test('le cardio reste visible ; les boutons suivent le corps', () => {
+    const cardio = Object.assign({}, RECAP, { cardio: [{ nom: 'Tapis roulant', fait: '20 min' }] });
     const c = rendre(cardio, null);
     expect(visible(c)).toMatch(/Tapis roulant20 min/);
-    expect(visible(c)).toMatch(/Cette séance me sert de point de départ\./);
     const boutons = Array.from(c.children).filter((n) => n.tagName === 'BUTTON').map((b) => b.textContent);
     expect(boutons).toEqual([c.querySelector('.recap-plus').textContent, 'Fermer', 'Voir la séance', 'Partager']);
     expect(c.querySelector('.recap-plus').compareDocumentPosition(c.querySelector('.recap-fermer')) & 4).toBeTruthy();

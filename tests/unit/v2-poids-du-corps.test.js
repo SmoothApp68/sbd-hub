@@ -118,7 +118,7 @@ const AVANT_AIDE = '2026-10-04T10:00:00Z';
 describe('le fichier de cas', () => {
   test('son empreinte est celle du fichier reçu de Claude.ai (zones du 13/12/2026 : B007 rejoué ; carte du lest : titre du 23/12/2026, M52, détail du 26/12/2026 ; le départ lesté retiré le 26/12/2026)', () => {
     const h = crypto.createHash('sha256').update(fs.readFileSync(CHEMIN)).digest('hex');
-    expect(h).toBe('ac7f33fec06ca0ea2539888f45584cb94ace2cd1f2fe985a776b282cc1cecc2f');
+    expect(h).toBe('f6dcef586a4b7879f1b135097f937d1e7c1307bc087ca7c09d4f1923fc0e4d11');
   });
   test('treize cas, les trois listes', () => {
     expect(F.cas).toHaveLength(13);

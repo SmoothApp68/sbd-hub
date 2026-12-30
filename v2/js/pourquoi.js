@@ -182,10 +182,12 @@
   function courbeDe(e) {
     var lu = e.lecture;
     if (!lu || !lu.jour || !lu.passe.length) return null;
-    var pts = lu.passe.map(function (p) { return { charge: p.charge, reps: p.reps, jour: jourDuPoint(p.date, e.debut).replace(/^(\S{3})(?:di|edi|dredi|credi|anche)$/, '$1.'), entier: jourDuPoint(p.date, e.debut), quoi: 'passe', approchee: false }; });
+    var pts = lu.passe.map(function (p) { return { charge: p.charge, reps: p.reps, jour: jourDuPoint(p.date, e.debut).replace(/^(\S{3})(?:di|edi|dredi|credi|anche)$/, '$1.').replace(/^Aujourd.*$/, 'Auj.'), entier: jourDuPoint(p.date, e.debut), quoi: 'passe', approchee: false }; });
+    // 30/12/2026 — plusieurs séances le même jour : le jour s'écrit une fois, sous la première (trois « Aujourd'hui » se chevauchaient).
     pts.push({ charge: lu.jour.charge, reps: lu.jour.vise, jour: 'Auj.', quoi: 'jour', approchee: lu.jour.approchee });
     var apres = ensuiteDe(e);
     if (apres) pts.push({ charge: apres.charge, reps: apres.vise, jour: 'Ensuite', quoi: 'ensuite', approchee: apres.approchee });
+    pts.map(function (p) { return p.jour; }).forEach(function (j, i, tous) { if (i > 0 && j === tous[i - 1]) pts[i].jour = ''; });
     var h = 0;
     pts.forEach(function (p, i) {
       var q = pts[i - 1];

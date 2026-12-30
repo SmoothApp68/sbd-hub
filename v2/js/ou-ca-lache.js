@@ -132,7 +132,7 @@
     Journal().retirerUneLigne(reste, x.i, op);
     op.plus.push(c.vers);
     return { de: x.l.exercise_slug, vers: c.vers, routine: x.rt.id, nom: x.rt.nom, ailleurs: !x.tient, series: n, moins: n < x.n, op: op,
-             voulues: placer(reste, neuve, rangDeLaVariante(cat, x.rt.exercices, x.i)) };
+             depart: x.rt.exercices, voulues: placer(reste, neuve, rangDeLaVariante(cat, x.rt.exercices, x.i)) };
   }
   // CE QUE DEVIENT UNE RÉPONSE : `{ quoi: 'conseil' }`, `{ quoi: 'deja' }` (la variante est déjà au programme), `{ quoi: 'echange', echange }`, ou `null` : elle ne mènerait à rien.
   function issue(e) {

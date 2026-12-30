@@ -1736,7 +1736,6 @@
     // plus, ses réglages d'appareil partent, sa mémoire aussi, et les magasins changent de compte — sa file et ce qui
     // attend hors d'elle lui sont gardés. Le pseudo à inscrire (60-2c) est celui du compte QUI ENTRE : il reste.
     await viderEtatDuCompte('changement', meta && meta.userId, userId);
-    await Cache.ecrireMeta('proprietaire', { userId: userId });
   }
 
   // Un cache construit par une version défaillante est incomplet ET se croit à
@@ -2610,12 +2609,17 @@
   // `liste` : [{ rt, voulues }], déjà calculées et vérifiées. Rend `{ ecriture, annuler }` : `ecriture` part tout de suite (la carte se
   // dessine sans l'attendre) ; `annuler` attend qu'elle finisse, puis rend les routines d'avant.
   // I219 — une routine modifiée depuis le geste (un autre appareil, l'éditeur) n'est jamais écrasée : on la laisse, et la phrase rendue le dit.
+  // `depart` (facultatif) : les exercices sur lesquels `voulues` a été calculé, quand la question a pu rester ouverte entre-temps.
   function ecrireDesRoutines(liste) {
     var ecrites = liste.map(function (x) {
-      return { id: x.rt.id, avant: Modele.copieProfonde(x.rt.exercices), signature: Routines.signatureDesExercices(x.voulues), faite: false };
+      return { id: x.rt.id, avant: Modele.copieProfonde(routineVive(x.rt).exercices), signature: null, faite: false };
     });
     var ecriture = (async function () {
-      for (var i = 0; i < liste.length; i++) { await poserRoutineVoulue(liste[i].rt, liste[i].voulues); ecrites[i].faite = true; }
+      for (var i = 0; i < liste.length; i++) {
+        var geste = poserRoutineVoulue(liste[i].rt, liste[i].voulues, liste[i].depart);
+        ecrites[i].signature = Routines.signatureDesExercices(routineVive(liste[i].rt).exercices);   // posée à l'écran avant l'envoi : ce que « Annuler » doit retrouver
+        await geste; ecrites[i].faite = true;
+      }
     })();
     return {
       ecriture: ecriture,
@@ -3158,7 +3162,7 @@
     var quoi = { r: 'oui', de: e.de, vers: e.vers, depuis: jour };
     var repere = OuCaLache.repere(seriesHorsAllege(piste.slug), jour);
     if (repere) quoi.avant = repere;
-    return ecrireLaPiste([{ rt: routine, voulues: e.voulues }], JournalSeances.poser(avecLaPiste(reponsesDesCartes(), piste.slug, quoi), OuCaLache.qui(piste.slug), [e.op]),
+    return ecrireLaPiste([{ rt: routine, voulues: e.voulues, depart: e.depart }], JournalSeances.poser(avecLaPiste(reponsesDesCartes(), piste.slug, quoi), OuCaLache.qui(piste.slug), [e.op]),
       'Fait\u00a0: ' + OuCaLache.auCas(piste.choix) + ' remplace ' + nomDuCatalogueAvecArticle(e.de) + ' dans «\u00a0' + routine.nom + '\u00a0».');
   }
   function conclureLEssai(piste, cle) {
@@ -3839,7 +3843,7 @@
     });
   }
   function ecrituresDe(seances) {
-    return seances.map(function (s) { return { rt: routines.filter(function (r) { return r.id === s.routine_id; })[0], voulues: s.voulues }; });
+    return seances.map(function (s) { return { rt: routines.filter(function (r) { return r.id === s.routine_id; })[0], voulues: s.voulues, depart: s.avant }; });
   }
   // L'AVANT / APRÈS, puis « Changer ces séances ». `dit` : le nombre d'affilée que la personne vient de donner (demandé seulement si aucune séance ne le montre).
   // `liste` : les priorités que la personne vient de choisir (au Profil) ; les muscles qui entrent ou sortent changent ses séances du même « oui ».
@@ -4576,7 +4580,7 @@
   function seancesDuPoint(prop) {
     return prop.routines.map(function (id) {
       var rt = routines.filter(function (r) { return r.id === id; })[0];
-      return rt ? { routine_id: id, voulues: rt.exercices.map(function (x) { return x.exercise_slug === prop.slug ? Routines.exerciceRemplace(x, prop.vers, mesuresDuRemplacement(prop.slug, prop.vers)) : x; }) } : null;
+      return rt ? { routine_id: id, avant: rt.exercices, voulues: rt.exercices.map(function (x) { return x.exercise_slug === prop.slug ? Routines.exerciceRemplace(x, prop.vers, mesuresDuRemplacement(prop.slug, prop.vers)) : x; }) } : null;
     }).filter(Boolean);
   }
   function ouvrirLePoint(tout) {
@@ -9573,7 +9577,8 @@
   async function reprendreDistante(distante, deja, g) {
     try {
       var series = Attente.seriesAvecLaFile(attente, distante.id, deja || await Donnees.seriesDeSeance(distante.id));
-      if (!generationValide(g)) return;
+      // 30/12/2026 — une séance ouverte ici pendant la lecture reste la sienne : ce qui arrive ne prend jamais sa place.
+      if (!generationValide(g) || seance) return;
       // 83 — les séries chargées depuis la base sont connues de cet appareil.
       connaitre(distante.id, (series || []).map(function (x) { return x.id; }));
       seance = Seance.reprendre(distante, Modele.construireBlocs(series, local.exercices));
@@ -9707,6 +9712,11 @@
     var r = await Cache.lireLeLocal(Seance.marquerLeBrouillonDAvant);
     if (!generationValide(g)) return;
     adopterLaLecture(r);
+    var avecLaFile = Attente.historiqueAvecLaFile(attente, local.seances, local.series);
+    if (avecLaFile) {
+      local.seances = avecLaFile.seances; local.series = avecLaFile.series;
+      rangerSeances(); indexerParSeance(); recalculerEtats();
+    }
     await reprendreLaPageDeFin();
     if (!generationValide(g)) return;
     // 21/11/2026 (I253) — la passerelle d'un brouillon d'avant la marque de la série de mesure : si elle lève, le brouillon brut est gardé.
@@ -20401,16 +20411,22 @@
   // ⚠️ DEUX APPELANTS, UN CHEMIN (chantier 52) : la question de fin de séance,
   // et « Mettre à jour une routine » depuis une séance passée (§7 quindecies.4),
   // qui passe la routine choisie. Même intention, même file, même vidange.
-  async function reporterSurRoutine(verdict, routineChoisie) {
+  async function reporterSurRoutine(verdict, routineChoisie, depart) {
     var routine = routineChoisie || routineDeLaSeance();
     if (!routine || !verdict || !verdict.voulues.length) return;
-    await poserRoutineVoulue(routine, verdict.voulues);
+    await poserRoutineVoulue(routine, verdict.voulues, depart);
   }
 
   // ⚠️ LE CHEMIN D'ÉCRITURE D'UNE ROUTINE PAR LA FILE, UNE FOIS (66B). Le report de fin de séance et les gestes de
   // « Le coach relit ta semaine » (§5 ter.4 bis) posent la même intention — la liste VOULUE complète — par la même
   // file et la même vidange (`appliquerReportRoutine`) : hors ligne, elle part au retour du réseau.
-  async function poserRoutineVoulue(routine, vouluesDonnees) {
+  // La routine telle que la mémoire la porte aujourd'hui : une lecture arrivée depuis remplace l'objet qu'une carte ou une feuille tenait.
+  function routineVive(routine) {
+    return routines.filter(function (r) { return r.id === routine.id; })[0] || routine;
+  }
+  // `departLu` : les exercices sur lesquels la liste voulue a été calculée ; sinon ceux de la routine reçue. La routine a changé depuis (un autre
+  // appareil) : le geste se fond avec elle, il ne ramène pas l'ancienne.
+  async function poserRoutineVoulue(routine, vouluesDonnees, departLu) {
     // ⚠️ CHAQUE LIGNE NEUVE PART AVEC SON IDENTIFIANT, FABRIQUÉ ICI.
     // `routine_exercises.id` a `gen_random_uuid()` en défaut : l'app peut donc
     // choisir le sien, et c'est ce qui rend le report IDEMPOTENT. Sans ça, une
@@ -20422,8 +20438,9 @@
 
     // La bibliothèque en mémoire suit tout de suite, AVANT la file (dont l'envoi attend le serveur) : rouvrir la routine juste après ne doit
     // pas montrer la structure d'avant.
-    var depart = Modele.copieProfonde(routine.exercices || []);
-    poserLesExercices(routine, voulues);
+    var depart = Modele.copieProfonde(departLu || routine.exercices || []), vive = routineVive(routine);
+    poserLesExercices(vive, Routines.empreinteDesExercices(vive.exercices || []) === Routines.empreinteDesExercices(depart) ? voulues
+      : Routines.fusionnerDepuis([depart], vive.exercices || [], voulues));
     generationRoutines++;   // une lecture partie avant ce geste ne l'efface pas de l'écran
     await poser({
       table: Attente.ROUTINE_EXOS, op: Attente.PLAN,
@@ -23717,7 +23734,7 @@
       surExercice: function (slug) { afficherExercice(slug); },
       surSupprimer: ligne ? function () { demanderSuppressionSeance(ligne); } : null,
       surMenu: ligne ? function () { ouvrirMenuSeance(ligne.id); } : null,
-      surModifier: ligne ? function () { modifierSeance(ligne, blocs); } : null,
+      surModifier: ligne ? function () { modifierSeance(ligne); } : null,
       surRefaire: ligne ? function () { refaireSeance(ligne, blocs); } : null,
       surEnFaireUneRoutine: ligne ? function () { enFaireUneRoutine(ligne); } : null,
       surPartagerImage: ligne && ligne.statut !== 'en_cours' ? function () { return partagerEnImage(ecranDeSeanceDeLHistorique(ligne)); } : null,
@@ -24304,7 +24321,7 @@
       titre: ligne.titre,
       surRefaire: function () { fermerVoile(); refaireSeance(ligne, blocs); },
       surEnFaireUneRoutine: function () { enFaireUneRoutine(ligne); },
-      surModifier: function () { fermerVoile(); modifierSeance(ligne, blocs); },
+      surModifier: function () { fermerVoile(); modifierSeance(ligne); },
       surSupprimer: function () { fermerVoile(); demanderSuppressionSeance(ligne); }
     });
     ouvrirVoile($('feuille-seance'));
@@ -25956,7 +25973,7 @@
     if (!routine) { fermerVoile(); return; }
     var index = catalogueIndexe();
     var st = structureDeLaSeance(ligne);
-    var verdict = Seance.ecartsRoutine(Routines.seanceSurRoutine(st, routine), routine, { series: true });
+    var verdict = Seance.ecartsRoutine(Routines.seanceSurRoutine(st, routine), routine, { series: true }), depart = routine.exercices;
     var touchees = {};
     var ecarts = verdict.ecarts.map(function (e) {
       if (e.type === 'series') touchees[e.i] = true;
@@ -25974,7 +25991,7 @@
       ecarts: ecarts,
       inchanges: inchanges,
       surMettreAJour: async function () {
-        await reporterSurRoutine(verdict, routine);
+        await reporterSurRoutine(verdict, routine, depart);
         Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
           titre: 'Routine mise à jour',
           sujet: routine.nom,
@@ -26236,15 +26253,15 @@
         var c = Modele.champDeMesure(plus[i]);
         if (s[c.cle] === null || s[c.cle] === undefined || s[c.cle] === '') {
           return { texte: 'Ajouter ' + c.manque, sur: (function (nom) {
-            return function () { ouvrirPourAjouter(ligne, blocs, s.id, nom); };
+            return function () { ouvrirPourAjouter(ligne, s.id, nom); };
           })(plus[i]) };
         }
       }
       return null;
     };
   }
-  function ouvrirPourAjouter(ligne, blocs, serieId, nom) {
-    modifierSeance(ligne, blocs);
+  function ouvrirPourAjouter(ligne, serieId, nom) {
+    modifierSeance(ligne);
     if (!seance || seance.id !== ligne.id) return;
     seance.exercices.forEach(function (e, iExo) {
       (e.series || []).forEach(function (x, iSerie) {
@@ -26263,9 +26280,12 @@
     return !editionAuDepart || editionAuDepart.id !== seance.id || Object.keys(correctionsRetenues).length > 0 ||
       editionAuDepart.contenu !== JSON.stringify(seance);
   }
-  function modifierSeance(ligne, blocs) {
+  // 30/12/2026 — ce qui s'ouvre est relu ICI, pas repris de l'écran : une série arrivée d'un autre appareil depuis qu'il est dessiné était
+  // « connue » sans être dans la séance, et « Enregistrer » la retirait de la base.
+  function modifierSeance(affichee) {
     if (demanderLaMain()) return;
     if (seanceEnCoursBloque()) return;
+    var ligne = (local.seances || []).filter(function (x) { return x && x.id === affichee.id; })[0] || affichee;
     if (seriesIncompletes(ligne.id)) {
       Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
         titre: 'Séance pas encore complète',
@@ -26281,7 +26301,7 @@
     // 83 — les séries de la séance, lues dans le cache (la base, à la
     // dernière synchronisation) : connues de cet appareil, il peut les retirer.
     connaitre(ligne.id, seriesDe(ligne.id).map(function (x) { return x.id; }));
-    seance = Seance.reprendre(ligne, blocs);
+    seance = Seance.reprendre(ligne, Modele.construireBlocs(seriesDe(ligne.id), local.exercices));
     chrono = null;
     sauverSeance();
     editionAuDepart = { id: seance.id, contenu: JSON.stringify(seance) };

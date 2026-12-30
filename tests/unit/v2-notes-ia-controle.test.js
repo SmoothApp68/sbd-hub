@@ -287,7 +287,7 @@ describe('250 · demander-coach ne bouge pas', () => {
     // 24/12/2026, la détresse dite autrement (`MOTIFS_SOMBRES`, `MOTIFS_URGENCE`, `AIDE`), les douleurs au pluriel, le jeûne et « pas compris » y entrent.
     // 30/12/2026, « claquer » à la salle (`CLAQUES_DE_SALLE`), « deload » et les maladies nommées (pacemaker, thrombose…) y entrent.
     // Un changement de `controle.js` reste un geste conscient : il met la somme à jour dans le même commit, avec sa raison ici.
-    expect({ c: h('controle.js') }).toEqual({ c: 'ff34f772a3e0da1b' });
+    expect({ c: h('controle.js') }).toEqual({ c: '1759e7d715be967b' });
   });
 });
 

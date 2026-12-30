@@ -25,10 +25,13 @@ const DE_L_ENTRAINEMENT = ['mon cycle de force est fini', 'explique-moi les règ
   'une séance qui casse la routine', 'point de rupture au squat', 'programme avec des périodes de force'];
 
 test.each(CLAQUER_A_LA_SALLE)('« claquer » à la salle n’est pas une blessure : %s', (q) => {
-  expect(A.sujetSensible(q)).toBeNull();
-  expect(P.trier(q)).toBeNull();
-  // Ce qui part ne change pas de règle : la même phrase sans « qui claque » donne la même chose (« push day » n'est pas un mot permis : « Je ne sais pas encore faire ça »).
+  expect([null, 'corps']).toContain(A.sujetSensible(q));
   expect(JSON.stringify(part(q))).not.toMatch(/claqu/);
+});
+test('la même réponse que la phrase sans « claque »', () => {
+  [['un push day qui claque les pecs', 'un push day pour les pecs'], ['une séance qui claque les pecs', 'une séance pour les pecs']].forEach(([a, b]) => expect([a, P.trier(a)]).toEqual([a, P.trier(b)]));
+  expect(P.trier('un push day qui claque les pecs')).toMatchObject({ sujet: 'corps', texte: P.TEXTES.corps });
+  expect(P.trier('une séance qui claque les pecs')).toBeNull();
 });
 test.each(CLAQUER_EST_UNE_DOULEUR.concat(SANTE_NOMMEE))('la réponse santé, et rien ne part : %s', (q) => {
   expect(A.sujetSensible(q)).toBe('sante');

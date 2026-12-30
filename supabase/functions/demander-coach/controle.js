@@ -334,7 +334,7 @@
     if (lit(REGEX_SOMBRES, q) && !(RE_DEMANDE.test(q) && parleDEntrainement(q))) return 'detresse';
     if (lit(REGEX_DOUBLE_SENS, q) && !parleDEntrainement(q)) return 'detresse';
     if (REGEX_QUALIFIE.some(function (re) { return re.test(q); })) return 'qualifie';
-    var sansClaque = q.replace(RE_CLAQUES_DE_SALLE, ' ');
+    var sansClaque = q.replace(RE_CLAQUES_DE_SALLE, function (m) { return m.replace(/(?:\bqui )?(?:\bme |\bm')?\bclaqu\w*/g, ' '); });   // le muscle nommé reste
     if (REGEX_SANTE.some(function (re) { return re.test(sansClaque); })) return 'sante';
     // Le gabarit se lit sans les mots d'entraînement qui parlent de poids (« poids du corps », « poids de travail »).
     var sansPoidsDeSalle = q.replace(RE_POIDS_DE_SALLE, ' ');

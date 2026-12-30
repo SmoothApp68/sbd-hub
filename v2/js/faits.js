@@ -1835,7 +1835,7 @@
       out.volume_texte = Modele.tonnesTexte(out.volume_kg);
       return out;
     }
-    // Navigation PR 2 (20/12/2026) — « Mes chiffres · privé » : la durée et le volume de CHAQUE semaine, les `n` dernières (la semaine de
+    // Navigation PR 2 (20/12/2026) — « Mes chiffres » : la durée et le volume de CHAQUE semaine, les `n` dernières (la semaine de
     // `aujourdhui` comprise, la plus ancienne d'abord), pour le graphique du Profil. Aucun calcul propre : la durée d'une séance est
     // `Modele.dureeDeSeanceMin`, son volume `Bilan.volumeDetail` (la charge effective, une seule), les mêmes que `detailDeLaSeance` ; les
     // records, eux, ne sont pas lus (le graphique ne les montre pas). Une séance en cours n'y est pas ; une semaine sans séance vaut 0.

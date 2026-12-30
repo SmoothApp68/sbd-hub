@@ -810,7 +810,7 @@
     return bouts.join(' · ');
   }
 
-  // ── Navigation PR 2 (20/12/2026) — le graphique de « Mes chiffres · privé » ─────────────────────────────────────────────────────────
+  // ── Navigation PR 2 (20/12/2026) — le graphique de « Mes chiffres » ─────────────────────────────────────────────────────────
   //
   // Barres par semaine, comme Hevy : la DURÉE ou le VOLUME des dernières semaines, une bascule. Les chiffres viennent de
   // `faits.chiffresParSemaine` (rien ne se calcule dans l'écran) ; ici on ne fait que les mettre en mots, par les formateurs uniques

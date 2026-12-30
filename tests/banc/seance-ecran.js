@@ -24171,7 +24171,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     seances75('p75-lat-h', P, [[12, 12]]); seances75('p75-lat-h', [20], [[12, 12]]);
     seances75('p75-lat-p', [300], [[12, 9]]); seances75('p75-lat-p', [10, 40, 70, 100, 130, 160], [[12, 13.6]]);
     const PHRASE = 'Tes 6 derniers mois : les deux groupes que tu suis progressent. Pectoraux : ce qui avance le plus ' +
-      'lentement. Ton couché tire devant ton squat.';
+      'lentement. Ton développé couché est en avance sur ton squat.';
     const ecritures = () => base.journal.filter((j) => j.op !== 'refus').length;
     const file = () => page.evaluate(() => (window.THCache ? window.THCache.lireAttente() : Promise.resolve([])))
       .then((l) => JSON.stringify(l));

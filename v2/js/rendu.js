@@ -1745,10 +1745,10 @@
     carte.appendChild(grille);
     var tete = (vue.zones || []).filter(function (z) { return z.series > 0; }).slice(0, 3);
     if (tete.length) {
-      var top = el('span', 'resume-top', 'Le plus travaillé : ');
+      var top = el('span', 'resume-top', 'Séries par muscle\u00a0: ');
       tete.forEach(function (z, i) {
         if (i) top.appendChild(doc.createTextNode(' \u00b7 '));
-        top.appendChild(el('b', null, z.libelle + ' ' + nombreFr(z.series)));
+        top.appendChild(el('b', null, z.libelle.toLowerCase() + ' ' + nombreFr(z.series)));
       });
       top.appendChild(el('span', 'rappel-fl', ' \u203a'));
       carte.appendChild(top);
@@ -2055,7 +2055,7 @@
     var r = v.resume, rang = el('div', 'som-poids');
     rang.appendChild(ligneQuiMene('Poids de corps',
       !r ? 'Aucune pesée enregistrée.' : r.variation
-        ? M().kgTexte(r.variation.valeur, { plus: true }) + ' depuis le ' + jour(r.variation.depuis, r.date.getFullYear()) : 'le ' + jour(r.date),
+        ? (r.variation.valeur === 0 ? 'Poids stable' : M().kgTexte(r.variation.valeur, { plus: true })) + ' depuis le ' + jour(r.variation.depuis, r.date.getFullYear()) : 'le ' + jour(r.date),
       r ? M().kgTexte(r.poids) : null, v.surChoix));
     if (v.surPeser) {
       var pe = el('button', 'som-peser', 'Peser');
@@ -11718,7 +11718,7 @@
   // faire n'y est dite : le coach la donne le jour même. `vue` : { nom, apercu, temps, telleQuePrevue, lignes: [{ nom, superset, series, repos,
   // derniere, jour, prevision }], enPlus: [{ nom, series, faites }], surDemarrer, surModifier, surPeuDeTemps } ; `prevision` ({ series, prevues }) : avant de démarrer, les
   // séries que le coach gardera aujourd'hui (une reprise), pour que les lignes disent le même compte que l'en-tête ; `jour` : ce que la ligne est
-  // devenue dans la séance (`THSeance.routineEtSeance`, `suite` en toutes lettres). Sans geste (`sur…` absents), la fiche se ferme, c'est tout.
+  // devenue dans la séance (`THSeance.routineEtSeance`, `suite` en toutes lettres) ; `exo` : sa ligne du catalogue, pour l'ouvrir. Sans geste (`sur…` absents), la fiche se ferme, c'est tout.
   function rendreFicheRoutine(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'fiche-eti', vue.telleQuePrevue ? 'La routine, telle que prévue' : 'Routine'));
@@ -11729,7 +11729,7 @@
     var liste = el('div', 'fiche-liste');
     vue.lignes.forEach(function (x) {
       var j = x.jour;
-      var g = ligneDeFiche(liste, x.nom, (x.superset ? 'Superset ' + x.superset + ' \u00b7 ' : '') + resumeStructure(x.series, x.repos),
+      var g = ligneDeFiche(liste, x, vue, (x.superset ? 'Superset ' + x.superset + ' \u00b7 ' : '') + resumeStructure(x.series, x.repos),
         j && !j.retire ? j : null, j && j.retire ? ' retire' : '');
       var ecart = j || x.prevision ? texteEcartDuJour(j || x.prevision) : null;
       if (x.derniere) g.appendChild(el('div', 'fiche-sous', texteDerniereFois(x.derniere)));
@@ -11739,7 +11739,7 @@
     if (vue.enPlus && vue.enPlus.length) {
       cible.appendChild(el('div', 'fiche-eti fiche-plus', 'En plus aujourd\u2019hui'));
       var plus = el('div', 'fiche-liste');
-      vue.enPlus.forEach(function (x) { ligneDeFiche(plus, x.nom, pluriel(x.series, 'série'), x, ''); });
+      vue.enPlus.forEach(function (x) { ligneDeFiche(plus, x, vue, pluriel(x.series, 'série'), x, ''); });
       cible.appendChild(plus);
     }
     if (!vue.surDemarrer) return cible;
@@ -11755,12 +11755,16 @@
     cible.appendChild(pied);
     return cible;
   }
-  // Une ligne : le nom, sa structure, et l'avancement à droite (« 2/4 », « ✓ » quand tout est fait). Rend la colonne de gauche.
-  function ligneDeFiche(liste, nom, structure, compte, classe) {
+  // Une ligne : l'image du geste (`vue.voir`, hors séance seulement), le nom, sa structure, et l'avancement à droite (« 2/4 », « ✓ » quand tout est fait). Rend la colonne de gauche.
+  // 30/12/2026 (maquette validée) — le nom SOULIGNÉ ouvre la page de l'exercice (`vue.surExercice`), l'image montre le geste : ici on lit, rien ne se choisit.
+  function ligneDeFiche(liste, x, vue, structure, compte, classe) {
     var fini = !!compte && compte.series > 0 && compte.faites >= compte.series;
     var r = el('div', 'fiche-ligne' + classe + (fini ? ' fait' : ''));
-    var g = el('div', 'fiche-g');
-    g.appendChild(el('div', 'fiche-exo', nom));
+    var g = el('div', 'fiche-g'), ouvre = !!x.exo && typeof vue.surExercice === 'function';
+    if (vue.voir && x.exo) r.appendChild(vignetteDuGeste(x.exo, vue.voir));
+    var nom = el(ouvre ? 'button' : 'div', 'fiche-exo' + (ouvre ? ' ouvre' : ''), x.nom);
+    if (ouvre) { nom.type = 'button'; nom.addEventListener('click', function () { vue.surExercice(x.exo.slug); }); }
+    g.appendChild(nom);
     g.appendChild(el('div', 'fiche-sous', structure));
     r.appendChild(g);
     if (compte && compte.series) {
@@ -12301,7 +12305,7 @@
     return barre;
   }
 
-  // Navigation PR 2 — le graphique de « Mes chiffres · privé » : des barres par semaine (`v.barres[i].part`, 0 à 1), le chiffre de la semaine en
+  // Navigation PR 2 — le graphique de « Mes chiffres » : des barres par semaine (`v.barres[i].part`, 0 à 1), le chiffre de la semaine en
   // cours au-dessus, la bascule Durée | Volume dessous. `v` vient de `Profil.vueDesChiffres` ; rien ne se calcule ici. Sans semaine non vide,
   // une phrase à la place des barres. Chaque barre porte son chiffre en `title` / `aria-label` (lisible sans la voir).
   function graphiqueDesChiffres(v, totaux) {
@@ -12478,13 +12482,12 @@
       ((sec && sec.lignes) || []).forEach(function (l) { if (aRenseigner(l)) acompleter.push(l); });
     });
 
-    // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes des écrans qui étaient l'onglet Progression et l'accueil du jeu, AVANT les groupes de réglages. `vue.mesChiffres` : `[{ cle, libelle, sous, surChoix }]` ; rien n'est
+    // Navigation PR 1 — « MES CHIFFRES » : les portes des écrans qui étaient l'onglet Progression et l'accueil du jeu, AVANT les groupes de réglages. `vue.mesChiffres` : `[{ cle, libelle, sous, surChoix }]` ; rien n'est
     // calculé ici.
     if (vue.mesChiffres && vue.mesChiffres.length) {
       var mc = el('div', 'p-mes-chiffres');
       var tm = el('div', 'p-sect');
       tm.appendChild(doc.createTextNode('MES CHIFFRES'));
-      tm.appendChild(el('span', 'p-mc-prive', ' \u00b7 privé'));
       mc.appendChild(tm);
       // Navigation PR 2 — le graphique Durée / Volume, en tête du bloc (`vue.graphique`, mots de `Profil.vueDesChiffres`).
       if (vue.graphique) mc.appendChild(graphiqueDesChiffres(vue.graphique, vue.kpis));

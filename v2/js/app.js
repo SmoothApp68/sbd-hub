@@ -246,7 +246,7 @@
     suivreLEcran();   // #762 — plus de séance : l'écran n'est plus tenu allumé
     oublierSuppressionDifferee();
     // Un « Annuler » prêt à réécrire les routines du compte qui part.
-    faitVariation = null; faitEquilibre = null; pageRetenu = pageRetenuNeuve();
+    faitVariation = null; faitEquilibre = null; ficheQuittee = null; pageRetenu = pageRetenuNeuve();
     // 106 / 121 — le groupe, ses messages gardés hors ligne, et le social (liens, badge, guilde, gestes confirmés).
     oublierGroupe();
     oublierSocial();
@@ -464,6 +464,7 @@
     if (nom !== 'exercice') ongletDeLaFiche = null;
     // PR 3 — « N autres à faire › » ne vaut que sous les yeux : quitter Programme le referme.
     if (nom !== 'saisie') aFaireTout = false;
+    if (nom !== 'exercice' && nom !== 'saisie') ficheQuittee = null;
     var onglet = nom === 'exercice' && ongletDeLaFiche ? ongletDeLaFiche : Routeur.ongletDe(vue || nom);
     ongletAffiche = onglet;
     if (onglet !== Routeur.PROFIL) groupeProfilOuvert = null;   // 213 — tout fermé à l'arrivée sur le Profil
@@ -21387,20 +21388,36 @@
     var lignes = (face ? face.lignes : Seance.routineEtSeance(null, r).lignes).map(function (x) {
       var g = x.ligne.groupe_superset;
       if (g !== null && g !== undefined && !lettres[g]) lettres[g] = String.fromCharCode(65 + n++);
-      return { nom: nomme(x.ligne.exercise_slug), superset: lettres[g] || null, series: x.ligne.series, repos: x.ligne.repos_cible_s,
+      return { nom: nomme(x.ligne.exercise_slug), exo: index[x.ligne.exercise_slug] || null, superset: lettres[g] || null, series: x.ligne.series, repos: x.ligne.repos_cible_s,
                derniere: enSeance ? null : derniereSeanceDe(x.ligne.exercise_slug),
                jour: face ? Object.assign({}, x, { suite: x.suite && nomme(x.suite) }) : null, prevision: (t && t.lignes && t.lignes[r.exercices.indexOf(x.ligne)]) || null };
     });
     Rendu.rendreFicheRoutine($('feuille-contenu'), {
       nom: r.nom || 'Sans nom', apercu: Routines.apercu(r.exercices, local.exercices), temps: t,
       telleQuePrevue: enSeance && !!seance.routine_depart, lignes: lignes,
-      enPlus: face ? face.enPlus.map(function (x) { return Object.assign({}, x, { nom: nomme(x.slug) }); }) : [],
+      enPlus: face ? face.enPlus.map(function (x) { return Object.assign({}, x, { nom: nomme(x.slug), exo: index[x.slug] || null }); }) : [],
+      // 30/12/2026 (maquette validée) — le nom ouvre la page de l'exercice ; l'image, hors séance seulement (décision du 26/12), montre le geste. « Retour » rend la fiche.
+      surExercice: function (slug) { quitterPourLExercice(id, slug); },
+      voir: libre ? { sexe: lireSilhouette(), image: function (slug) { return imageDuGeste(slug, 'vignettes'); }, surVoir: function (exo) { quitterPourLExercice(id, exo.slug, Routeur.EXO_COMMENT); } } : null,
       surDemarrer: libre ? function () { fermerVoile(); demarrerRoutineParId(id); } : null,
       surModifier: libre ? function () { fermerVoile(); ouvrirRoutine(id); } : null,
       surPeuDeTemps: libre && t && t.peuDeTemps ? function () { ouvrirPeuDeTemps(r); } : null,
       pasEnregistree: libre && pasEnregistree(r)
     });
     ouvrirVoile($('feuille-seance'));
+  }
+
+  // La fiche quittée pour la page d'un exercice : le retour du téléphone (ou « ← Retour ») la rend ; aller ailleurs l'oublie (`montrer`).
+  var ficheQuittee = null;
+  function quitterPourLExercice(id, slug, onglet) {
+    fermerVoile();
+    afficherExercice(slug, onglet);
+    ficheQuittee = id;
+  }
+  function rouvrirLaFicheQuittee() {
+    var id = ficheQuittee;
+    ficheQuittee = null;
+    if (id && ecranCourant === 'saisie') ouvrirFicheRoutine(id);
   }
 
   // La routine de la séance en cours : sa copie du départ, sinon (séance reprise d'un autre appareil) la routine d'aujourd'hui. `null` pour une
@@ -27471,7 +27488,7 @@
       // La voie est celle de l'aperçu (`construitDuNeuf`), avec les jours qu'on vient de choisir, pas l'existence d'un historique (PRG-8).
       var butRefaire = Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif });
       var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !construitDuNeuf(habitudesDuProgramme(butRefaire), questionnaire.rep.seances, false, questionnaire.nouveauBut || butPlusRecentQueLeProgramme()), objectif: butRefaire, refaire: true,
-        materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
+        materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions, isolations: Questionnaire.isolationsProposees(questionnaire.rep).length > 0,
         anciennete: Profil.ancienneteDuCoach(profil) });
       // 23/12/2026 : « Enchaîner des exercices ? » se rejoue aussi ici (le choix reste réversible).
       // 25/12/2026 : d'abord ce qui n'a jamais été dit (`manque`, figé à l'ouverture) — sans la salle, qui est chez soi recevrait un programme de salle.
@@ -27486,6 +27503,7 @@
                                           depuis: questionnaire.rep.depuis,
                                           objectif: questionnaire.rep.objectif,
                                           anciennete: Reco.profilDesReponses(questionnaire.rep).anciennete,   // le niveau que le coach lit, comme « Refaire »
+                                          isolations: Questionnaire.isolationsProposees(questionnaire.rep).length > 0,
                                           court: !!questionnaire.court, carnet: !!questionnaire.rep.carnet, affiner: !!questionnaire.rep.affiner,
                                           materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
                                           sportPrincipal: questionnaire.rep.sport_principal,
@@ -29340,7 +29358,7 @@
       ouvrirFeuilleProfil();
     });
   }
-  // Le graphique Durée | Volume de « Mes chiffres · privé » : un réglage de la vue, jamais écrit (comme `filtreMesExos`).
+  // Le graphique Durée | Volume de « Mes chiffres » : un réglage de la vue, jamais écrit (comme `filtreMesExos`).
   var modeDuGraphique = 'duree';
 
   // Les notes posées EN TÊTE de l'écran de réglages affiché (mot de passe changé, colonne refusée) : sur le Profil comme sur Réglages.
@@ -29377,7 +29395,7 @@
     }
 
     return {
-      // Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : les portes de l'ancien onglet Progression et de l'accueil du jeu. Les écrans ne
+      // Navigation PR 1 — « MES CHIFFRES » : les portes de l'ancien onglet Progression et de l'accueil du jeu. Les écrans ne
       // changent pas ; chacun s'ouvre d'ici et son « ← Retour » revient au Profil.
       mesChiffres: [
         { cle: 'statistiques', libelle: 'Statistiques', sous: 'Exercices, records, volume',
@@ -29450,7 +29468,7 @@
             ligneQuestion('supersets', 'Enchaîner des exercices'),
             ligneDuSportAuProfil()
           ].filter(Boolean).concat(ligneFormatDeSemaine() || [], Profil.lignesProgramme(p, ouvrirProgrammeProfil)) },
-          // Navigation PR 2 — « Tous mes exercices » n'est plus une ligne d'ici : la tuile « Exercices » de « Mes chiffres · privé » ouvre le
+          // Navigation PR 2 — « Tous mes exercices » n'est plus une ligne d'ici : la tuile « Exercices » de « Mes chiffres » ouvre le
           // MÊME écran, du même geste (une porte par notion).
         ]),
         dansLeGroupe('Moi', [
@@ -29564,7 +29582,7 @@
     };
   }
 
-  // Le Profil : le bandeau, ce que les autres voient, « Mes chiffres · privé », puis « À compléter » (les réglages vides des DEUX écrans),
+  // Le Profil : le bandeau, ce que les autres voient, « Mes chiffres », puis « À compléter » (les réglages vides des DEUX écrans),
   // « Mon coach » et « Mon programme », qui s'ouvrent en page.
   // `retour` : vrai quand on revient de Réglages (l'écran courant est encore `reglages` : sans lui, le rafraîchissement le redessinerait).
   function rendreProfilEcran(retour) {
@@ -31588,7 +31606,7 @@
       etatHistorique: function () { return racine.history.state; },
       gardes: function () { return gardes; },
       defilement: { lire: positionDeLaPage, poser: poserLaPosition },
-      rendre: rendreRoute
+      rendre: function (route) { rendreRoute(route); rouvrirLaFicheQuittee(); }
     });
     ajouterGarde(gardeDesModes);
     $('form-connexion').addEventListener('submit', soumettreEntree);

@@ -167,9 +167,13 @@
   function programmeAConstruire(c) { return c.refaire === true || (c.aDesRoutines === false && c.programme === 'construis'); }
   function construisVisible(c) { return !aUnHistorique(c) && programmeAConstruire(c); }
   // « Des exercices en plus ? » : un but dont la fiche porte l'écran (`isolationsEnPlus`), jamais un nom de but comparé ici.
+  // 30/12/2026 — et seulement quand il y a un exercice à proposer (`contexte.isolations`, `isolationsProposees`) : l'écran s'affichait vide chez qui débute.
   function isolationsVisibles(contexte) {
     var c = contexte || {};
-    return !!c.objectif && !!Modele().specialiteDe(c.objectif).isolationsEnPlus && construisVisible(c);
+    return !!c.objectif && !!Modele().specialiteDe(c.objectif).isolationsEnPlus && construisVisible(c) && c.isolations !== false;
+  }
+  function isolationsProposees(rep) {
+    return ((Reco() && Reco().lignesDesIsolations(Reco().profilDesReponses(rep), { aujourdhui: new Date() })) || []).filter(function (l) { return l.etat !== 'pas_utile'; });
   }
   // « Enchaîner des exercices ? » : un but dont la fiche porte la question (`supersetsAuProgramme`), un programme à construire, AVEC ou SANS
   // historique (`Generateur.associer` lit le choix sur les deux voies ; l'exclure privait de la question qui a déjà des séances), jamais pour une
@@ -1186,8 +1190,7 @@
   // propose à CE profil est une puce ; la ligne de dessous dit pourquoi (utile ou facultatif) ; la reco du coach (`THReco`) marque ceux qu'elle juge
   // utiles. Rien ne se calcule ici : tout vient de `Reco().lignesDesIsolations`.
   function ecranIsolations(etat) {
-    var lignes = (Reco() && Reco().lignesDesIsolations(Reco().profilDesReponses(etat.rep), { aujourdhui: new Date() })) || [];
-    var proposees = lignes.filter(function (l) { return l.etat !== 'pas_utile'; });
+    var proposees = isolationsProposees(etat.rep);
     var blocs = proposees.map(function (l) {
       return { type: 'voix', texte: l.libelle + ' · ' + (l.etat === 'utile' ? 'utile' : 'facultatif') + ', jusqu\u2019à ' + Modele().nombre(l.seriesMax, 0) + ' séries de plus par semaine' +
         (etat.minutes && etat.minutes[l.cle] ? ', ' + Modele().dureeEnMinutes(etat.minutes[l.cle]) + ' de plus dans la séance qui le reçoit' : '') + '. ' + l.texte };
@@ -1604,7 +1607,7 @@
     ouEnEstLInscription: ouEnEstLInscription, premierSansReponse: premierSansReponse, reponsesDInscription: reponsesDInscription, cartesApresLeCarnet: cartesApresLeCarnet,
     programmeDeLInscription: programmeDeLInscription, motsDuProgramme: motsDuProgramme, PROGRAMME_REMIS: PROGRAMME_REMIS, PRET: PRET,
     joursValides: joursValides, joursAuTemps: joursAuTemps, voieTot: voieTot, joursPrecoches: joursPrecoches, precocherJours: precocherJours,
-    ecransVisibles: ecransVisibles,
+    ecransVisibles: ecransVisibles, isolationsProposees: isolationsProposees,
     progression: progression,
     ecranSuivant: ecranSuivant,
     questionnaireAAchever: questionnaireAAchever, programmeAFinir: programmeAFinir, reprise: reprise, ecranRepondu: ecranRepondu,

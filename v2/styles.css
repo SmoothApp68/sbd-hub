@@ -2372,7 +2372,6 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .p-groupe{background:var(--panneau);border-radius:var(--r-grand);overflow:hidden}
 /* Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : des tuiles, deux par rangée, sous le bandeau et « À compléter ». */
 .p-mes-chiffres{margin-top:var(--e3)}
-.p-mc-prive{font-weight:400}
 /* Navigation PR 2 — la roue ⚙ du bandeau, le graphique Durée / Volume, « Voir comme les autres me voient » et sa feuille. */
 .p-roue{flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--texte-3);cursor:pointer}
 .p-roue svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
@@ -4643,6 +4642,8 @@ main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-l
 .fiche-liste{margin-top:var(--e3)}
 .fiche-ligne{display:flex;gap:var(--e3);align-items:flex-start;padding:11px 0;border-top:1px solid var(--trait)}
 .fiche-g{flex:1;min-width:0}
+.fiche-ligne .geste-vignette{margin:-6px -12px -6px 0;align-self:flex-start}
+button.fiche-exo{display:block;width:100%;min-height:44px;margin:-10px 0 -8px;padding:0;border:0;background:none;color:inherit;font-family:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--texte-3);text-underline-offset:3px;cursor:pointer}
 .fiche-exo{font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .fiche-sous{font-size:14px;color:var(--texte-2);margin-top:2px;font-variant-numeric:tabular-nums}
 .fiche-ecart{font-size:14px;color:var(--donnees);margin-top:3px}

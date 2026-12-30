@@ -6,7 +6,7 @@
 //   · « Social » ne change JAMAIS de libellé : `appliquerJeu` ne renomme plus rien (fini « Jeu & amis » / « Amis »),
 //     et l'en-tête social porte toujours le titre « Social », jeu allumé ou éteint ;
 //   · le toucher de « Social » ouvre le FIL, jeu allumé ou non ;
-//   · le Profil porte « Mes chiffres · privé » (Statistiques, Records, Mesures, Exercices, Niveau si le jeu est visible).
+//   · le Profil porte « Mes chiffres » (Statistiques, Records, Mesures, Exercices, Niveau si le jeu est visible).
 // Environnement jsdom : `rendu.js` se pose sur `window`.
 
 require('../../v2/js/routeur.js');
@@ -112,7 +112,7 @@ describe('« Social » : un libellé constant', () => {
   });
 });
 
-describe('le Profil : « Mes chiffres · privé »', () => {
+describe('le Profil : « Mes chiffres »', () => {
   const profil = (mesChiffres) => {
     const c = document.createElement('div');
     Rendu().rendreProfil(c, { kpis: [], sections: [], mesChiffres });
@@ -123,7 +123,7 @@ describe('le Profil : « Mes chiffres · privé »', () => {
   test('le bloc, son titre, ses tuiles et leur geste', () => {
     const t = ['statistiques', 'records', 'mesures', 'exercices'].map(tuile);
     const c = profil(t);
-    expect(c.querySelector('.p-mes-chiffres .p-sect').textContent).toBe('MES CHIFFRES · privé');
+    expect(c.querySelector('.p-mes-chiffres .p-sect').textContent).toBe('MES CHIFFRES');
     expect(Array.from(c.querySelectorAll('.p-mc-tuile')).map((b) => b.getAttribute('data-tuile')))
       .toEqual(['statistiques', 'records', 'mesures', 'exercices']);
     c.querySelector('[data-tuile="records"]').click();
@@ -190,6 +190,6 @@ describe('S’entraîner et Programme', () => {
     const i = HTML.indexOf('<section id="vue-progression"');
     const bloc = HTML.slice(i, HTML.indexOf('</section>', i));
     expect(bloc).toContain('id="btn-retour-progression"');
-    expect(bloc).toContain('<h1>Statistiques</h1>');
+    expect(bloc).toContain('<h1 class="titre-vue">Statistiques</h1>');
   });
 });

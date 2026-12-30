@@ -160,7 +160,13 @@ function planifier(fichiers, diffDeLaSeance, o) {
 }
 function codesDesBancs() {
   const codes = {};
-  git(['ls-files', 'tests/banc', 'v2-atelier/banc']).split('\n').filter((f) => /\.js$/.test(f)).forEach((f) => { codes[f] = lire(f).replace(/^\s*\/\/.*$/gm, ''); });   // un nom dans un commentaire n'est pas une lecture
+  const voir = (d) => fs.readdirSync(path.join(RACINE, d), { withFileTypes: true }).forEach((e) => {
+    const f = d + '/' + e.name;
+    if (e.isDirectory()) { if (e.name !== 'node_modules') voir(f); return; }
+    if (!/\.js$/.test(f)) return;
+    codes[f] = lire(f).replace(/^\s*\/\/.*$/gm, '');   // un nom dans un commentaire n'est pas une lecture
+  });
+  ['tests/banc', 'v2-atelier/banc'].forEach(voir);
   return codes;
 }
 function planDeLaPR(base) {

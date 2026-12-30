@@ -116,7 +116,11 @@ const uneRoutine = (slugs) => ({ id: RT, user_id: U, nom: 'Haut A', note: null, 
       const vraies = errs.filter((x) => !/plus de place/.test(x));
       verifier(vraies.length === 0, 'aucune erreur de page', vraies.join(' | '));
     } catch (e) {
-      verifier(false, '[exception] ' + nom, String(e && e.stack || e).slice(0, 900));
+      // 30/12/2026 — ce qui était à l'écran, et les erreurs de la page : un délai dépassé seul ne dit pas si l'app a échoué ou si la page était figée (`bancs-a-tour-de-role.md`).
+      const vu = await Promise.race([
+        ctx.pages()[0].evaluate(() => ({ adresse: location.pathname, vues: [...document.querySelectorAll('main > section')].filter((x) => !x.hidden).map((x) => x.id), semaine: document.getElementById('barre-seances').textContent, liste: document.getElementById('liste-seances').textContent.slice(0, 120) })).catch((x) => String(x).slice(0, 120)),
+        new Promise((r) => setTimeout(() => r('page figée : aucune réponse en 5 s'), 5000)) ]);
+      verifier(false, '[exception] ' + nom, String(e && e.message || e).slice(0, 500) + ' | à l’écran : ' + JSON.stringify(vu) + ' | erreurs de la page : ' + JSON.stringify(errs) + ' | ' + String(e && e.stack || '').split('\n').filter((l) => /deux-appareils/.test(l)).slice(0, 3).join(' '));
       if (process.env.CAPTURES) await ctx.pages()[0].screenshot({ path: path.join(process.env.CAPTURES, nom.charAt(0) + '.png') }).catch(() => {});
     } finally { await ctx.close(); }
   };

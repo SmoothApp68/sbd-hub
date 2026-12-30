@@ -631,10 +631,12 @@
   // de séance (`publier`, ses exercices et son XP, nul jeu éteint) et mon départ à l'abandon (`quitter`). Ils partaient
   // une fois, sans retour : hors ligne, l'XP manquait au récap du groupe, et le départ n'arrivait jamais. Ils
   // attendent désormais ici, comme un message — gardés sur l'appareil, relus au démarrage, comptés par « Quitter ».
-  var GESTES_DU_GROUPE = ['publier', 'quitter'];
+  // 30/12/2026 — `effacer` : un message retiré alors que son envoi était peut-être arrivé (`message_id`). Il attend le réseau comme le reste.
+  var GESTES_DU_GROUPE = ['publier', 'quitter', 'effacer'];
   function gesteDuGroupeValide(m) {
     if (GESTES_DU_GROUPE.indexOf(m.geste) < 0) return false;
     if (m.geste === 'quitter') return true;
+    if (m.geste === 'effacer') return typeof m.message_id === 'string' && !!m.message_id;
     var exOk = m.exercices === null || (Array.isArray(m.exercices) && m.exercices.every(function (x) { return typeof x === 'string' && !!x; }));
     var xpOk = m.xp === null || (typeof m.xp === 'number' && isFinite(m.xp) && m.xp >= 0 && Math.round(m.xp) === m.xp);
     return exOk && xpOk;

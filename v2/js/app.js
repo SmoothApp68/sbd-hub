@@ -5809,12 +5809,14 @@
     chargerCommentaires();
   }
   async function envoyerCommentaire(texte) {
-    var c = comm;
+    var c = comm, reponse = c.reponseA;
     try {
-      await Donnees.commenter(c.l.session_id, texte, c.reponseA ? c.reponseA.id : null);
-      c.reponseA = null; c.erreur = null;
+      await Donnees.commenter(c.l.session_id, texte, reponse ? reponse.id : null);
+      c.erreur = null;
+      if (c.reponseA === reponse) c.reponseA = null;
+      // Parti : le champ se vide ici, un simple redessin garde ce qui est tapé. Un autre texte commencé pendant l'envoi reste.
       var champ = comm === c ? $('commentaire-texte') : null;
-      if (champ) champ.value = '';   // parti : le champ se vide ici, un simple redessin garde ce qui est tapé
+      if (champ && champ.value.trim() === texte) champ.value = '';
     } catch (e) {
       c.erreur = Social.phraseDeRefusDeCommentaire(e) || phraseDEchec(e, 'envoyer ton commentaire', 'les commentaires');
       console.warn('Commentaire :', texteErreur(e));
@@ -6991,7 +6993,7 @@
     var l = await Donnees.groupeMessages();
     if (!generationValide(g) || rang < grp.derniere) return;
     grp.derniere = rang;
-    grp.messages = l;
+    grp.messages = l.filter(function (m) { return !messageRetire(m.id); });
     grp.partis = grp.partis.filter(function (m) { return m.n > n0; });
   }
 
@@ -7073,6 +7075,8 @@
   // Les messages partent dans l'ordre, UN envoi à la fois (deux envois parallèles enverraient la tête deux fois et
   // en retireraient deux). Un REFUS de la base (groupe fini, quitté, texte refusé) retire le message et se dit ; le
   // réseau absent, il attend — la file s'arrête là, rien n'est perdu.
+  // Un message que j'ai retiré, dont la suppression attend encore dans la file : aucun écran ne le remontre.
+  function messageRetire(id) { return grp.file.some(function (x) { return x.geste === 'effacer' && x.message_id === id; }); }
   function envoyerFileGroupe() {
     if (grp.envoi) return grp.envoi;
     var g = generation;
@@ -7089,7 +7093,7 @@
         }
         if (!generationValide(g)) return;
         grp.file = grp.file.filter(function (x) { return x.id !== m.id; });
-        if (parti) grp.partis = grp.partis.concat([Object.assign({}, m, { n: ++grp.horloge })]);
+        if (parti && !messageRetire(m.id)) grp.partis = grp.partis.concat([Object.assign({}, m, { n: ++grp.horloge })]);
         await garderFileGroupe(g);
       }
     })();
@@ -7105,6 +7109,7 @@
   // ne doit jamais toucher un AUTRE groupe. On relit donc mon groupe d'abord ; s'il a changé (ou si je n'y suis plus),
   // le geste n'a plus d'objet et sort de la file, sans rien écrire.
   async function envoyerGesteDuGroupe(m) {
+    if (m.geste === 'effacer') { await Donnees.groupeSupprimerMessage(m.message_id); return; }   // un message porte son identifiant : quel que soit mon groupe
     var encoreLui = compteDuMoment();
     var moi = await Donnees.groupeMoi();
     if (!encoreLui() || !moi || moi.id !== m.groupe_id) return;
@@ -7240,16 +7245,19 @@
       rapides: Social.MESSAGES_RAPIDES.concat(Social.EMOJIS_GROUPE), max: Social.MESSAGE_MAX, surEnvoyer: envoyerMessageGroupe
     };
   }
-  // Supprimer le mien : hors de la file s'il attend encore, puis de la base (il a pu partir sans que la réponse revienne).
+  // Supprimer le mien. S'il attend encore, sa suppression part par la même file ; sinon, tout de suite dans la base.
   async function supprimerMonMessage(m) {
     var encoreLui = compteDuMoment();
     try {
       if (m.attente) {
-        grp.file = grp.file.filter(function (x) { return x.id !== m.id; });
+        // Son envoi est peut-être arrivé sans que la réponse revienne : sa suppression prend sa place dans la file, gardée comme lui.
+        grp.file = grp.file.filter(function (x) { return x.id !== m.id; })
+          .concat([{ id: uuid(), geste: 'effacer', message_id: m.id, groupe_id: grp.moi.id, le: new Date().toISOString() }]);
         await garderFileGroupe();
         if (!encoreLui()) return;
         redessinerGroupe();
-        if (horsLigne()) return;
+        await envoyerFileGroupe();
+        return;
       }
       await Donnees.groupeSupprimerMessage(m.id);
       if (!encoreLui()) return;
@@ -7624,9 +7632,9 @@
       if (v) { v.message = messageGroupe(e, 'fermer le récap du groupe'); dessinerVueGroupe(); }
       return;
     }
-    // 106 — les messages encore gardés pour ce groupe ne partiront plus (je l'ai fermé).
+    // 106 — les messages encore gardés pour ce groupe ne partiront plus (je l'ai fermé) ; un message à retirer, si.
     var fini = grp.moi && grp.moi.id;
-    grp.file = grp.file.filter(function (m) { return m.groupe_id !== fini; });
+    grp.file = grp.file.filter(function (m) { return m.groupe_id !== fini || m.geste === 'effacer'; });
     garderFileGroupe();
     grp.moi = null; grp.etat = []; grp.direct = []; grp.messages = []; grp.envoyees = []; grp.publie = null;
     fermerVueGroupe();
@@ -8364,6 +8372,14 @@
   }
   if (Cache.surPerteDuVerrou) Cache.surPerteDuVerrou(function () { priseDeMainEnCours = false; rendreEtatSync(); });
   if (Cache.surRefusDEcriture) Cache.surRefusDEcriture(signalerLecture);
+  // 30/12/2026 — une écriture qui ne serait gardée nulle part ne se fait pas : elle paraissait faite, puis disparaissait. `true` : elle s'arrête là. La feuille
+  // ne se montre qu'après un geste de la personne (une écriture que l'app fait seule se tait, l'autre fenêtre la fera), et une fois la sienne refermée.
+  function ecritureSansLaMain() {
+    if (Cache.peutEnvoyer()) return false;
+    var geste = racine.navigator && racine.navigator.userActivation;
+    if (!geste || geste.isActive) racine.setTimeout(demanderLaMain, 0);
+    return true;
+  }
   // L'autre fenêtre demande la main : la séance en mémoire s'enregistre AVANT que le verrou soit rendu. Elle la demande toute seule (`sansForcer`,
   // un fichier partagé) : cette fenêtre la garde si quelque chose y est en train de se taper ou de s'importer, ou si le disque a refusé.
   if (Cache.avantDeRendre) Cache.avantDeRendre(async function (sansForcer) {
@@ -19843,7 +19859,8 @@
         try {
           if (!(await Donnees.seanceEnLigne(ids[i], apresEnregistrer ? 20 : 1))) continue;
           var lot = parSeance[ids[i]].sort(function (a, b) { return a.ordre - b.ordre; }).map(function (m) {
-            return { id: m.id, genre: m.genre, duree_s: m.duree_s, blob: m.blob, selfie: m.selfie, ordre: m.ordre, apres: function () { return sortirLesMedias([m.id]); } };
+            return { id: m.id, genre: m.genre, duree_s: m.duree_s, blob: m.blob, selfie: m.selfie, ordre: m.ordre, depose: m.depose === true,
+                     noterDepot: function (oui) { m.depose = oui; return rangerLesMedias([m]); }, apres: function () { return sortirLesMedias([m.id]); } };
           });
           await Donnees.envoyerPhotosSeance(ids[i], moi, lot);
         } catch (e) { if (Donnees.plafondDeVideos(e)) plein('videos'); console.warn('Médias non envoyés (ils attendent) :', texteErreur(e)); }
@@ -22077,6 +22094,7 @@
   }
 
   async function ouvrirRoutine(id) {
+    if (demanderLaMain()) return;
     allerA(Routeur.ROUTINE, id ? { id: id } : { neuve: true });
     await prepererEditeur(id);
   }
@@ -22585,7 +22603,7 @@
   }
 
   async function enregistrerBrouillon() {
-    if (enregistrementEnCours) return;
+    if (enregistrementEnCours || demanderLaMain()) return;
     var bouton = $('btn-enregistrer-routine'), erreur = $('erreur-routine');
     brouillon.nom = $('champ-nom-routine').value;
 
@@ -25448,7 +25466,7 @@
   async function remplacerMesSeances() {
     var f = formatDuProfil;
     if (!f || f.enCours || enregistrementEnCours || !f.prevues || !f.prevues.length) return;
-    if (!Cache.peutEnvoyer()) { f.erreur = 'Ouvert dans une autre fenêtre : ici, tu peux lire, pas modifier.'; return rendreAvantApres(); }
+    if (!Cache.peutEnvoyer()) { f.erreur = Routines.MESSAGES.lecture; return rendreAvantApres(); }
     f.enCours = true; f.erreur = ''; f.compte = userId(); rendreAvantApres();
     // Toujours relu : un autre appareil, ou la personne depuis le dernier essai, a pu écrire dans ces séances.
     await chargerRoutines();
@@ -25736,6 +25754,8 @@
     // Les écartés VIVANTS du profil d'abord (un autre appareil a pu en ajouter depuis l'ouverture de l'aperçu) : le remplaçant ne les reprend pas.
     Profil.ecartesDe(profil).forEach(function (sl) { if (c.entree.ecartes.indexOf(sl) < 0) c.entree.ecartes.push(sl); });
     c.refus = (c.refus || []).concat([slug]);
+    // Une séance déjà écrite (création coupée) le garde : ce n'est pas la personne qui l'a repris, le refus tient (`gardesDuProgramme`).
+    (c.ecritesAvant = c.ecritesAvant || {})[slug] = c.routines.filter(function (x, r) { return c.faites[r]; }).map(function (x) { return x.nom; });
     // Toutes ses places, celle du geste d'abord. Une séance déjà écrite (création coupée) ne se retouche pas ; une place qui ne bouge pas arrête la suite.
     var places = function () {
       return [].concat.apply([], c.routines.map(function (x, r) { return c.faites[r] ? [] : x.exercices.map(function (l, n) { return l.exercise_slug === slug ? [r, n] : null; }).filter(Boolean); }));
@@ -25879,6 +25899,12 @@
   // milieu garde le MÊME dossier et ne recrée pas ce qui l'est déjà (`faites`, posé routine par routine). Le nom RÉEL
   // du dossier et la date s'écrivent au profil dès la PREMIÈRE routine créée (la carte « Passer en cycles » les lit) :
   // un programme à moitié écrit, abandonné, garde sa trace. Puis la bibliothèque s'ouvre sur le dossier.
+  function gardesDuProgramme(c) {
+    var avant = c.ecritesAvant || {};
+    return [].concat.apply([], c.routines.map(function (r) {
+      return r.exercices.map(function (l) { return l.exercise_slug; }).filter(function (s) { return !avant[s] || avant[s].indexOf(r.nom) < 0; });
+    }));
+  }
   async function creerLeProgramme() {
     var c = construit;
     if (!c || c.enCours || enregistrementEnCours) return;
@@ -25894,9 +25920,8 @@
         if (!premiere && refus === c.refusEcrits) return;
         c.profilEcrit = true;
         c.refusEcrits = refus;
-        var gardes = [].concat.apply([], c.routines.map(function (r) { return r.exercices.map(function (l) { return l.exercise_slug; }); }));
         var champs = Profil.preparerChamps(profil, Object.assign(premiere ? { programme_construit_dossier: c.dossier, programme_construit_le: new Date() } : {},
-          champsDesRefus(c.refus, gardes)), new Date());
+          champsDesRefus(c.refus, gardesDuProgramme(c))), new Date());
         if (premiere) Object.assign(champs, cartesSansLeJournal(null));
         if (premiere && c.sport) noterLesDeuxSeances(c, champs);
         if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
@@ -27224,6 +27249,7 @@
   // 189 — la fin d'une « série de moins » (la phase quitte la sèche) se dit à l'écran de la phase, jusqu'à ce qu'on le quitte.
   var seriesRevenues = false;
   async function poserProfil(champs) {
+    if (ecritureSansLaMain()) return;
     var ecrits = Profil.champsEcrits(champs);
     // 189 — la phase quitte la sèche : la « série de moins » s'arrête, par un geste visible (la phrase de l'écran de la phase),
     // jamais en silence. La réponse part dans la MÊME écriture que la phase.
@@ -27415,7 +27441,7 @@
   // L'OUVERTURE D'ELLE-MÊME (25/12/2026, delta « l'inscription en blocs ») : tant qu'il manque une réponse de l'essentiel à un compte neuf. La marque est
   // en base (`Questionnaire.ouEnEstLInscription`) : elle rouvre à la question en cours, sur tous les téléphones, et ne vise jamais un compte d'avant.
   function ouvrirQuestionnaireSiDu() {
-    if (questionnaire || !userId()) return false;
+    if (questionnaire || !userId() || !Cache.peutEnvoyer()) return false;   // une fenêtre qui lit seulement ne garderait aucune réponse
     // La page d'invitation tient l'écran jusqu'à ce que la personne l'ait quittée (`sortirDeLInvitation`).
     if (ecranCourant === 'invitation' && invitation) return false;
     if (seance || voileOuvert) return false;
@@ -27490,7 +27516,7 @@
   }
 
   function ouvrirQuestionnaire(options) {
-    if (questionnaire) return;
+    if (questionnaire || demanderLaMain()) return;
     var reprise = options && options.ecran ? options : null;
     // 60-4 — « Refaire mon programme » (Profil) rejoue l'écran 8b SEUL : le même écran, les mêmes écritures, puis
     // l'aperçu. Ce n'est pas le questionnaire : il ne se marque pas « vu ici ».
@@ -29280,6 +29306,7 @@
 
   function ouvrirFeuilleProfil(apres) {
     if (!feuilleProfil) return;
+    if (demanderLaMain()) { feuilleProfil = null; return; }   // avant de laisser écrire, jamais après
     feuilleProfil($('feuille-contenu'));
     ouvrirVoile($('feuille-seance'), function () { feuilleProfil = null; if (apres) apres(); });
   }
@@ -31274,6 +31301,13 @@
     try { racine.localStorage.removeItem(Auth.CLE_CODE_ATTENTE); } catch (e) { /* rien à retirer */ }
   }
 
+  // Le code a servi : ni lui ni l'adresse ne reviennent à l'écran, même si la session se termine plus tard dans cette fenêtre.
+  function codeUtilise() {
+    oublierCodeEnAttente();
+    codeEtat = null;
+    $('champ-code').value = '';
+  }
+
   function fermerCode() {
     if (minuteurCode) { racine.clearTimeout(minuteurCode); minuteurCode = null; }
     codeEtat = null;
@@ -31820,12 +31854,12 @@
       // s'ouvre d'elle-même, dès que l'entrée a posé son premier écran.
       if (session && evenement === 'PASSWORD_RECOVERY') {
         recuperation = 'due';
-        oublierCodeEnAttente();
+        codeUtilise();
         entrer(session);
         ouvrirRecuperationSiDue();
         return;
       }
-      if (session) { oublierCodeEnAttente(); entrer(session); return; }   // 27/11/2026 : une session ouverte, l'adresse en attente n'attend plus personne
+      if (session) { codeUtilise(); entrer(session); return; }   // 27/11/2026 : une session ouverte, l'adresse en attente n'attend plus personne
       if (Auth.sessionPersistee()) return;
       sessionTerminee();
     });

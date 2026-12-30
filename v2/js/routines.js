@@ -2462,6 +2462,7 @@
     if (code === '23505') {
       return /routines_user_nom_actif_uniq/.test(texte) ? 'doublon' : 'collision';
     }
+    if (code === 'LECTEUR') return 'lecture';
     if (code === '40001') return 'conflit';
     if (code === '42501' || /row-level security/i.test(texte)) return 'refuse';
     if (racine.THModele.estErreurReseau(texte)) return 'reseau';
@@ -2478,9 +2479,10 @@
     'refuse': 'Écriture refusée par le serveur.',
     'reseau': 'Le serveur n\u2019a pas répondu : l\u2019enregistrement n\u2019est pas confirmé. Réessaie, rien ne sera en double.',
     'hors-ligne': 'Pas de réseau : rien n\u2019a été enregistré.',
+    'lecture': 'Ouvert dans une autre fenêtre : ici, tu peux lire, pas modifier.',
     'inconnue': 'Enregistrement impossible.'
   };
-  var SE_SUFFISENT = ['reseau', 'hors-ligne', 'absente'];
+  var SE_SUFFISENT = ['reseau', 'hors-ligne', 'absente', 'lecture'];
 
   function messageErreur(resultat) {
     var cause = (resultat || {}).erreur;

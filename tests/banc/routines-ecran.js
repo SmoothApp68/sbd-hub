@@ -2564,7 +2564,7 @@ const direLException = async (e) => {
   await jusqua('retour au Profil (date)', () => vueVisible(page3, 'vue-profil'));
   ok('[46 §2] …et une date valide ferme la feuille et remonte au bandeau',
     base.profil && base.profil.date_naissance === '1990-05-12' &&
-    / \d\d ans/.test(await txt3('#profil-sous')),
+    /\d\d ans/.test(await txt3('#profil-sous')),
     'base.date_naissance = ' + (base.profil && base.profil.date_naissance) + ' · « ' + (await txt3('#profil-sous')) + ' »');
 
   // ⚠️ LA LISTE BLANCHE. Le trigger `protect_privileged_profile_columns`

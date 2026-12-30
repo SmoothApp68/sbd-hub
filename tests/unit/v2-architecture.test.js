@@ -1021,7 +1021,7 @@ const NOTIONS = [
     raison: 'une routine NEUVE que `enregistrer` crée comme les autres (rang suivant, annulation) ; ' +
       'aucun identifiant partagé : l’originale ne peut pas être touchée.' },
   { notion: 'un polyarticulaire (au moins 3 muscles) : le raccourci et les repos par défaut', pr: '52-U1',
-    module: 'moteur.js', fonction: 'estPolyarticulaire', lecteurs: ['generateur.js', 'plan.js', 'app.js', 'equilibres.js', 'faits.js', 'autre-sport.js', 'routines.js'],
+    module: 'moteur.js', fonction: 'estPolyarticulaire', lecteurs: ['generateur.js', 'plan.js', 'app.js', 'equilibres.js', 'faits.js', 'autre-sport.js', 'routines.js', 'construction.js'],
     par: ['raccourcirRoutine', 'estIsolation', 'familleDeRepos'],
     parAilleurs: { 'generateur.js': ['relecture'],
                    'plan.js': ['polyarticulaireDe'], 'app.js': ['degressiveDeDemo'],
@@ -2494,7 +2494,7 @@ const NOTIONS = [
     module: 'generateur.js', fonction: 'estPoussee', lecteurs: ['equilibres.js', 'construction.js'],
     raison: 'La relecture de la semaine (66A) et les cartes d’équilibre (188-1) comptent la poussée par la même définition.' },
   { notion: 'la barre d’un exercice (elle-même, ou une variante à la barre)', pr: '188-U1',
-    module: 'generateur.js', fonction: 'familleDeBarre', lecteurs: ['equilibres.js', 'faits.js', 'plan.js', 'app.js', 'construction-par-cibles.js', 'ou-ca-lache.js'],
+    module: 'generateur.js', fonction: 'familleDeBarre', lecteurs: ['equilibres.js', 'faits.js', 'plan.js', 'app.js', 'construction-par-cibles.js', 'ou-ca-lache.js', 'construction.js'],
     parAilleurs: { 'app.js': ['famillesDeBlocs'] },
     raison: 'La carte « Tes priorités, faites ou non » compte les séries d’une barre (et de ses variantes à la barre) par la ' +
       'définition de la relecture (66A), pas par une seconde liste. Lot F (I241) : le plan lit la même famille pour le plancher de ' +

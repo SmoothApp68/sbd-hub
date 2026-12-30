@@ -207,6 +207,137 @@
     return directes(a) > directes(b) && auxBarres(a) >= auxBarres(b) &&
       Object.keys(parA).every(function (g) { return parA[g] >= Math.min(parB[g], racine.THModele.PLANCHER_DE_SERIES) - EPS; });
   }
+  // 30/12/2026 (accord d'Aurélien, remplace le 23/12 « il ne coupe pas les grands mouvements ») — LA LIMITE DE TEMPS TIENT. Quand la coupe des petits exercices
+  // (`raccourcirLeProgramme`) ne suffit pas, le coach retire dans cet ordre : 1. du repos aux séries qui ne sont pas lourdes (`REPOS_SERRE_S`) ; 2. des séries (jamais sous
+  // `SERIES_LOURDES_MIN` en lourd, `SERIES_MIN` ailleurs) ; 3. un exercice, celui qui coûte le moins à la semaine par minute gagnée. Restent toujours : le premier de la séance,
+  // chaque grande barre au moins un jour, un exercice pour chaque gros groupe (`THCibles.PLAGES[…].gros`), et les jours que la fiche du but demande (`programme.jourDeBarre`).
+  // Seulement pour un programme que le coach construit : les séances d'une personne ne perdent jamais un exercice ainsi.
+  // Coachs (Barbell Logic, Tony Gentilcore, Jeremy Ethier) ; repos : 2 min ou plus chez l'entraîné (Iversen 2021, avis d'experts). L'ordre exact est une convention.
+  var REPOS_SERRE_S = 120, SERIES_LOURDES_MIN = 3, SERIES_MIN = 2;
+  function joursParBarre(rts, ctx) {
+    var G = ctx.Generateur || racine.THGenerateur, n = {};
+    rts.forEach(function (rt) { racine.THModele.GRANDES_BARRES.forEach(function (b) {
+      if (rt.exercices.some(function (l) { return G.familleDeBarre(l.exercise_slug, ctx.catalogue) === b; })) n[b] = (n[b] || 0) + 1;
+    }); });
+    return n;
+  }
+  function resserrerLaSemaine(depart, entree, ctx, exemptes) {
+    var M = racine.THModele, Cibles = racine.THCibles, Moteur = ctx.Moteur || racine.THMoteur, cat = ctx.catalogue, plancher = M.PLANCHER_DE_SERIES;
+    var fiche = M.specialiteDe(entree.objectif).programme, demandes = fiche.jourDeBarre || {}, oublies = liste(fiche.petitsSiPresse);
+    var minutes = function (rt) { return Math.round(Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) / 60); };
+    var secondes = function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); };
+    if (!depart.some(function (rt) { return minutes(rt) > ctx.cible; })) return depart;
+    var rts = M.copieProfonde(depart), groupes = {}, joursAvant = joursParBarre(depart, ctx);
+    var porte = function (l, g) { return Cibles.PLAGES[g].muscles.some(function (m) { return contient(liste((cat[l.exercise_slug] || {}).muscles_primaires), m); }); };
+    var servi = function (R, g) { return R.some(function (rt) { return rt.exercices.some(function (l) { return porte(l, g); }); }); };
+    Object.keys(Cibles.PLAGES).forEach(function (g) {
+      if (Cibles.PLAGES[g].lo > 0 && !contient(oublies, g)) groupes[g] = { muscles: Cibles.PLAGES[g].muscles, min: 0, max: 0 };
+    });
+    var gros = Object.keys(groupes).filter(function (g) { return Cibles.PLAGES[g].gros && servi(depart, g); });
+    // Ce qui manque à la semaine : les séries sous le repère bas, deux fois plus sous la moitié du repère, deux fois plus pour un gros groupe ; un jour de barre demandé coûte plus que tout.
+    var manque = function (R) {
+      var v = Cibles.seriesParGroupe(R, { groupes: groupes }, cat), jours = joursParBarre(R, ctx);
+      return Object.keys(groupes).reduce(function (a, g) {
+        return a + (Cibles.PLAGES[g].gros ? 2 : 1) * (Math.max(0, plancher - v[g]) + 2 * Math.max(0, plancher / 2 - v[g]));
+      }, 0) + 1000 * Object.keys(demandes).filter(function (b) { return (jours[b] || 0) < Math.min(demandes[b], joursAvant[b] || 0); }).length;
+    };
+    // En plus de `manque` : ce qu'une priorité choisie perd, et l'équilibre tirage / poussée quand la fiche l'exige (`programme.equilibre`, I303).
+    var prix = function (R) {
+      return manque(R) + 2 * liste(entree.priorites).reduce(function (a, z) { return a + Math.max(0, Cibles.seriesDirectes(depart, z, cat) - Cibles.seriesDirectes(R, z, cat)); }, 0) +
+        (fiche.equilibre ? 50 * Cibles.manqueDesRapports(R, cat) : 0);
+    };
+    var garde = function (R) { var j = joursParBarre(R, ctx); return Object.keys(joursAvant).every(function (b) { return j[b] > 0; }); };
+    var avec = function (k, lignes) { return rts.map(function (rt, i) { return i === k ? Object.assign({}, rt, { exercices: sansOrphelin(lignes) }) : rt; }); };
+    var ligneA = function (k, i, plus) { return rts[k].exercices.map(function (l, j) { return j === i ? Object.assign({}, l, plus) : l; }); };
+    var moinsBon = function (a, b) { for (var i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > EPS) return a[i] > b[i]; return false; };
+    rts.forEach(function (_, k) {
+      if (minutes(rts[k]) <= ctx.cible) return;
+      ctx.structureDe(rts[k]).forEach(function (x, i) {
+        var l = rts[k].exercices[i];
+        if (l && x.slug === l.exercise_slug && !l.lourd && x.groupe == null && x.repos > REPOS_SERRE_S) rts = avec(k, ligneA(k, i, { repos_raccourci_s: REPOS_SERRE_S }));
+      });
+      while (minutes(rts[k]) > ctx.cible) {
+        var mieux = null, base = prix(rts), t0 = secondes(rts[k]);
+        var essayer = function (lignes, i, retire) {
+          var R = avec(k, lignes), gain = (t0 - secondes(R[k])) / 60, l = rts[k].exercices[i];
+          if (gain <= 0 || !garde(R)) return;
+          var note = [Math.round((prix(R) - base) / gain * 100) / 100, retire, -M.seriesDeLaLigne(l), -i];
+          if (!mieux || moinsBon(mieux.note, note)) mieux = { note: note, rts: R };
+        };
+        rts[k].exercices.forEach(function (l, i) {
+          if (contient(exemptes, l.exercise_slug)) return;
+          if (l.reculs > 0) {
+            var sans = Object.assign({}, l, { reculs: l.reculs - 1, raccourcie: true });
+            if (!sans.reculs) { delete sans.reculs; delete sans.reps_recul; }
+            essayer(rts[k].exercices.map(function (x, j) { return j === i ? sans : x; }), i, 0);
+          } else if (l.series > (l.lourd ? SERIES_LOURDES_MIN : SERIES_MIN)) essayer(ligneA(k, i, { series: l.series - 1, raccourcie: true }), i, 0);
+          if (i > 0 && rts[k].exercices.length > 2) essayer(rts[k].exercices.filter(function (x, j) { return j !== i; }), i, 1);
+        });
+        if (!mieux) break;
+        rts = mieux.rts;
+      }
+    });
+    // Un gros groupe a tout perdu, séance après séance : son exercice reprend la place la moins utile de la semaine. Une priorité peut céder UN de ses exercices, jamais le dernier.
+    var priorites = liste(entree.priorites).filter(function (z) { return Cibles.seriesDirectes(rts, z, cat) > 0; });
+    var debout = (ctx.Generateur || racine.THGenerateur).exercicesDEquilibre(rts.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []));
+    gros.forEach(function (g) {
+      if (servi(rts, g)) return;
+      var mieux = null;
+      depart.forEach(function (rt) { rt.exercices.forEach(function (l0) {
+        if (!porte(l0, g)) return;
+        var l = Object.assign({}, l0, { groupe_superset: null, series: Math.min(l0.series, SERIES_MIN) });
+        if (!l.lourd) l.repos_raccourci_s = Math.min(l.repos_raccourci_s || REPOS_SERRE_S, REPOS_SERRE_S);
+        rts.forEach(function (rt2, k) {
+          var jours = joursParBarre(rts, ctx), dejaAilleurs = function (y) { return jours[(ctx.Generateur || racine.THGenerateur).familleDeBarre(y.exercise_slug, cat)] > 1; };
+          // À la fin, sans rien retirer ; à la fin, une barre qui a un autre jour dans la semaine descendue à `SERIES_MIN` ; ou à la place d'un exercice, jamais du premier.
+          [rt2.exercices.concat(l), rt2.exercices.map(function (y) { return dejaAilleurs(y) && y.series > SERIES_MIN ? Object.assign({}, y, { series: SERIES_MIN, raccourcie: true }) : y; }).concat(l)]
+            .concat(rt2.exercices.map(function (x, i) { return i === 0 || contient(debout, x.exercise_slug) ? null : rt2.exercices.map(function (y, j) { return j === i ? l : y; }); }).filter(Boolean))
+            .forEach(function (lignes) {
+              var R = avec(k, lignes);
+              if (minutes(R[k]) > Math.max(ctx.cible, minutes(rt2)) || !garde(R) || !priorites.every(function (z) { return Cibles.seriesDirectes(R, z, cat) > 0; }) || gros.some(function (h) { return servi(rts, h) && !servi(R, h); })) return;
+              var m = prix(R);
+              if (!mieux || m < mieux.m - EPS) mieux = { m: m, rts: R };
+            });
+        });
+      }); });
+      if (mieux) rts = mieux.rts;
+    });
+    // Ce qui a été retiré en trop revient : une série, puis le repos.
+    rts.forEach(function (rt, k) {
+      for (;;) {
+        var mieux = null;
+        rts[k].exercices.forEach(function (l, i) {
+          var o = depart[k].exercices.filter(function (x) { return x.exercise_slug === l.exercise_slug; })[0];
+          if (!o || l.series >= o.series) return;
+          var R = avec(k, ligneA(k, i, { series: l.series + 1 }));
+          if (minutes(R[k]) > ctx.cible) return;
+          var note = [prix(R), l.lourd ? 0 : 1, l.series, i];
+          if (!mieux || moinsBon(mieux.note, note)) mieux = { note: note, rts: R };
+        });
+        if (!mieux) break;
+        rts = mieux.rts;
+      }
+      var reposees = rts[k].exercices.map(function (l) {
+        var o = depart[k].exercices.filter(function (x) { return x.exercise_slug === l.exercise_slug; })[0], n = Object.assign({}, l);
+        if (o && o.repos_raccourci_s === undefined) delete n.repos_raccourci_s;
+        if (o && n.series === o.series && !o.raccourcie) delete n.raccourcie;
+        return n;
+      });
+      if (minutes(avec(k, reposees)[k]) <= ctx.cible) rts = avec(k, reposees);
+    });
+    return rts;
+  }
+  // Ce que `resserrerLaSemaine` a fait, pour l'aperçu : les exercices partis de la semaine, et les zones qui n'ont plus d'exercice direct. `null` : rien n'est parti.
+  function faitsDuResserrement(avant, apres, ctx) {
+    var slugs = function (rts) { return rts.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []); };
+    var restent = slugs(apres), partis = slugs(avant).filter(function (x, i, t) { return t.indexOf(x) === i && !contient(restent, x); });
+    var vides = zonesSansExercice(avant, ctx.catalogue, []);
+    return { cible: ctx.cible, partis: partis, sans: zonesSansExercice(apres, ctx.catalogue, []).filter(function (z) { return !contient(vides, z); }),
+      moins: seriesDeLaSemaine(apres) < seriesDeLaSemaine(avant) };
+  }
+  function seriesDeLaSemaine(rts) {
+    return rts.reduce(function (t, rt) { return t + rt.exercices.reduce(function (n, l) { return n + (l.facultatif || l.role === 'cardio' ? 0 : racine.THModele.seriesDeLaLigne(l)); }, 0); }, 0);
+  }
   function construireDansLOrdre(catalogue, entree, ctx, prioriteDabord) {
     var Generateur = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles, e = entree || {};
     var routines = Generateur.generer(catalogue, entree), faits = null, tableDepart = routines;
@@ -249,6 +380,21 @@
     if (prioriteDabord) finie = fondreLesVoisins(enchainerLesOpposes(finie, ctx, true));
     finie = Cibles.ordonnerLesSeances(finie, regard);
     finie = finie.map(function (rt) { return Object.assign({}, rt, { exercices: sansOrphelin(rt.exercices) }); });
+    if (cible !== null) {
+      var avantDeResserrer = finie, equilibre = Generateur.exercicesDEquilibre(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []));
+      finie = resserrerLaSemaine(finie, e, ctx, regard.exemptes.concat(equilibre));
+      // La limite gagne aussi sur une priorité, en dernier (la même règle que `raccourcirLeProgramme`).
+      if (regard.exemptes.length) finie = resserrerLaSemaine(finie, e, ctx, equilibre);
+      if (finie !== avantDeResserrer) {
+        finie = Cibles.ordonnerLesSeances(finie, regard).map(function (rt) { return Object.assign({}, rt, { exercices: sansOrphelin(rt.exercices) }); });
+        var perdues = liste(e.priorites).filter(function (z) { return Cibles.seriesDirectes(finie, z, catalogue) < Cibles.seriesDirectes(avantDeResserrer, z, catalogue); });
+        if (perdues.length) {
+          perdues = perdues.concat(liste(faits && faits.priorites && faits.priorites.coupees)).filter(function (z, i, t) { return t.indexOf(z) === i; });
+          faits = Object.assign({}, faits, { priorites: Object.assign({ servies: {}, manques: [] }, faits && faits.priorites, { coupees: perdues, minutes: cible }) });
+        }
+        faits = Object.assign({}, faits, { limite: faitsDuResserrement(avantDeResserrer, finie, ctx) });
+      }
+    }
     s.manques.forEach(function (x) { if (x.cause === 'plein') x.series = Cibles.seriesDirectes(finie, x.zone, catalogue); });
     // Une zone que la suite a fini par servir (repère bas) a reçu des séries : rien à dire.
     if (faits && faits.priorites) faits.priorites.manques = faits.priorites.manques.filter(function (x) {
@@ -404,7 +550,8 @@
   // La limite de temps déclarée, dépassée par la plus longue séance de l'aperçu : la durée vraie, ce que le raccourci ne coupe pas (`Moteur.raccourcirRoutine`, étapes 6 et 7),
   // et ce qui la ferait tenir. `null` : tout tient.
   // `seances` : [{ nom, sec }] ; `cible` en minutes (`Moteur.cibleDuProgramme`, `null` sans limite) ; `remede` : `{ cle, valeur }`, le premier des essais (`remedesAEssayer`, `dureesAEssayer`) qui tient, ou `null`.
-  function phraseDuDepassement(seances, cible, remede) {
+  // `construit` : un programme que le coach a bâti (`resserrerLaSemaine` a déjà tout retiré) ; sinon, les séances de la personne, dont aucun exercice ne part ainsi.
+  function phraseDuDepassement(seances, cible, remede, construit) {
     var M = racine.THModele, enMin = M.dureeEnMinutes;
     if (typeof cible !== 'number') return null;
     var pire = null;
@@ -413,7 +560,50 @@
     var r = remede, quoi = !r ? '' : r.cle === 'minutes' ? ' Avec ' + enMin(r.valeur) + ' par séance, tout tient : règle-le dans Profil › Mon coach, puis refais ton programme.'
       : ' Avec ' + r.valeur + ' séances par semaine, tout tient en ' + enMin(cible) + ' : ça se choisit dans « Refaire mon programme ».';
     return 'Tu as dit ' + enMin(cible) + ' au maximum, mais ' + pire.nom + ' prend environ ' + enMin(pire.sec / 60) +
-      ', échauffements compris. Je n\u2019ai pas coupé plus : je garde les grands mouvements et un exercice par muscle.' + quoi;
+      ', échauffements compris. ' + (construit ? 'Je ne peux pas retirer plus.' : 'Je n\u2019ai pas coupé plus : je garde les grands mouvements et un exercice par muscle.') + quoi;
+  }
+  // 30/12/2026 (maquette validée par Aurélien) — ce que la limite de temps a coûté, dit devant : les exercices partis, une zone restée sans exercice direct, les jours des grandes barres
+  // quand la fiche du but les demande, les séries, et ce que donnerait la durée du dessus (`plus` : `{ minutes, series }`, compté en construisant, ou `null`). `null` : rien n'est parti.
+  // `x` : { limite (`faits.limite`), routines (l'aperçu tel qu'il est), objectif, catalogue, nommer, plus }.
+  var NOMS_DITS = 2;
+  function phraseDeLaLimite(x) {
+    var f = x.limite, M = racine.THModele, Moteur = racine.THMoteur, enMin = M.dureeEnMinutes;
+    if (!f || !(f.moins || f.partis.length)) return null;
+    var la = {}; x.routines.forEach(function (rt) { rt.exercices.forEach(function (l) { la[l.exercise_slug] = true; }); });
+    var partis = f.partis.filter(function (sl) { return !la[sl]; }), gros = partis, petits = 0;
+    if (partis.length > NOMS_DITS) {
+      gros = partis.filter(function (sl) { var e = x.catalogue[sl] || {}; return Moteur.estPolyarticulaire({ slug: sl, prim: liste(e.muscles_primaires), sec: liste(e.muscles_secondaires), stab: liste(e.muscles_stabilisateurs) }); }).slice(0, NOMS_DITS);
+      petits = partis.length - gros.length;
+    }
+    var noms = gros.map(x.nommer);
+    if (petits) noms.push(petits + (gros.length ? ' autre' + (petits > 1 ? 's' : '') : ' exercices'));
+    var sans = f.sans.filter(function (z) { return contient(zonesSansExercice(x.routines, x.catalogue, []), z); });
+    var phrases = ['Pour tenir en ' + enMin(f.cible) + ', j\u2019ai retiré ' + (noms.length ? M.enumerer(noms) : 'des séries') +
+      (sans.length ? '\u00a0: il ne reste rien de direct pour ' + M.enumerer(sans.map(function (z) { return (z === 'dos' ? 'le ' : 'les ') + nommerLesZones([z]); })) : '') + '.'];
+    if (M.specialiteDe(x.objectif).programme.jourDeBarre) {
+      var jours = joursParBarre(x.routines, { catalogue: x.catalogue }), parNombre = {};
+      racine.THModele.GRANDES_BARRES.forEach(function (b) { if (jours[b]) (parNombre[jours[b]] = parNombre[jours[b]] || []).push('le ' + M.NOM_DE_BARRE[b]); });
+      var dits = Object.keys(parNombre).sort().reverse().map(function (n) { return M.enumerer(parNombre[n]) + ' ' + n + '\u00a0fois'; });
+      if (dits.length) phrases.push('Par semaine, je garde ' + dits.join(', ') + '.');
+    }
+    var series = seriesDeLaSemaine(x.routines);
+    phrases.push('Tu fais ' + series + '\u00a0séries par semaine.' + (x.plus && x.plus.series > series ? ' En ' + enMin(x.plus.minutes) + ', tu en ferais ' + x.plus.series + '.' : ''));
+    return phrases.join(' ');
+  }
+  // La durée du Profil juste au-dessus de la limite, et les séries du programme qu'elle donnerait ; `null` au-delà de la dernière. Construit UN programme.
+  function enPlusDeTemps(catalogue, entree, ctx) {
+    var minutes = racine.THProfil.DUREES.filter(function (m) { return m > ctx.cible; })[0];
+    if (!minutes) return null;
+    return { minutes: minutes, series: seriesDeLaSemaine(construireLeProgramme(catalogue, entree, Object.assign({}, ctx, { cible: minutes, declaree: minutes }))) };
+  }
+  // 30/12/2026 — « Des exercices en plus ? » : la semaine construite avec le plus court d'entre eux tient-elle dans la limite sans que le coach retire autre chose
+  // (`faits.limite`) ? `minutes` : `dureesDesIsolations`, par clé. Sans limite, toujours. Construit UN programme.
+  function placeDansLaLimite(catalogue, entree, ctx, minutes) {
+    if (typeof ctx.cible !== 'number') return true;
+    var m = minutes || {}, court = Object.keys(m).filter(function (k) { return m[k] > 0; }).sort(function (a, b) { return m[a] - m[b]; })[0];
+    if (!court) return true;
+    var faits = construireAvecFaits(catalogue, Object.assign({}, entree, { isolations: [court] }), ctx).faits;
+    return !(faits && faits.limite);
   }
   // 24/12/2026 — CE QUI FERAIT TENIR LA LIMITE, vérifié en reconstruisant, comme `repereBas` et `reglageSansEffet` : un remède qui ne suffit pas ne se dit pas. D'abord ce qui
   // garde sa limite : une séance de plus ; sinon, la première durée du Profil où tout tient. Enchaîner des exercices n'en est pas un (25/12/2026) : quand le temps manque, le coach
@@ -727,7 +917,7 @@
 
   var api = {
     fondreLesVoisins: fondreLesVoisins,
-    raccourcirLeProgramme: raccourcirLeProgramme,
+    raccourcirLeProgramme: raccourcirLeProgramme, phraseDeLaLimite: phraseDeLaLimite, enPlusDeTemps: enPlusDeTemps, placeDansLaLimite: placeDansLaLimite,
     enchainerPuisRaccourcir: enchainerPuisRaccourcir,
     construireLeProgramme: construireLeProgramme,
     sertMieuxLaPriorite: sertMieuxLaPriorite,

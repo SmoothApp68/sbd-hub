@@ -169,6 +169,7 @@
   var MUSCLES_DES_JAMBES = ['quadriceps', 'ischio_jambiers', 'fessiers', 'adducteurs', 'abducteurs'];   // les mollets seuls ne font pas une séance de jambes
   var SERIES_MIN = 3;      // en dessous, la séance ne « charge » pas la zone (convention) ; trois séries lourdes d'un soulevé la chargent
   var JOURS_MAX = 3;       // quatre jours de sport et plus : décaler n'écarte plus rien (essai, delta)
+  var TOURS_COMPTES = 3;   // celle qui passe devant : une fois de plus au plus que celle qui attend, sur trois tours (essai, delta)
   function musclesDe(zone) {
     if (chargeLesJambes(zone)) return MUSCLES_DES_JAMBES;
     return zone === HAUT ? [].concat.apply([], racine.THSemaine.ZONES.filter(function (z) { return z.etage === 'haut'; }).map(function (z) { return z.muscles; })) : [];
@@ -180,7 +181,11 @@
   }
   function seriesEnTout(routines) { return liste(routines).reduce(function (n, r) { return n + liste(r.exercices).reduce(function (t, e) { return t + deTravail(e).length; }, 0); }, 0); }
   function seriesParSemaine(routines, zone, cat) { return liste(routines).reduce(function (n, r) { return n + seriesPour(r, musclesDe(zone), cat); }, 0); }
-  function seancesChargees(routines, zone, cat) { return liste(routines).filter(function (r) { return seriesPour(r, musclesDe(zone), cat) >= SERIES_MIN; }); }
+  // Un sport du haut ne se gêne pas du bas du dos : sans ça, le soulevé de terre ferait d'une séance de jambes une séance du haut.
+  function chargeLaZone(routine, zone, cat) {
+    return seriesPour(routine, musclesDe(zone).filter(function (m) { return zone !== HAUT || m !== 'bas_du_dos'; }), cat) >= SERIES_MIN;
+  }
+  function seancesChargees(routines, zone, cat) { return liste(routines).filter(function (r) { return chargeLaZone(r, zone, cat); }); }
 
   // Le sport peut-il décaler une séance de ce programme ? Des jours connus, trois au plus, une séance qui charge la zone et une qui ne la charge pas ; des jours prévus par la
   // personne passent d'abord : le coach ne les déplace pas, la page dit ceux qui tombent mal.
@@ -193,7 +198,8 @@
 
   // LA SÉANCE DU JOUR : la moins récemment faite du programme suivi (elle suit l'ordre du programme quand rien n'est décalé, et retrouve une séance décalée au lieu de la perdre). Si
   // elle charge ce que le sport fatigue et que le sport est aujourd'hui ou demain, ou que la même zone a été chargée hier, la plus ancienne qui ne la charge pas passe devant. UNE
-  // FOIS : une séance déjà passée par une autre ne se décale plus (sinon des gens n'auraient plus jamais de séance de jambes).
+  // FOIS : une séance déjà passée par une autre ne se décale plus (sinon des gens n'auraient plus jamais de séance de jambes). Et celle qui passe devant
+  // a été faite au plus une fois de plus que celle qui attend sur les derniers tours : sinon, quand une seule séance est libre, c'est toujours elle.
   // `f` : `{ sport, catalogue, jour: 'AAAA-MM-JJ', suivante: l'identifiant de celle qui suit la dernière faite, seances: [{ routine_id, debut }] terminées, dans n'importe quel ordre }`.
   // Rend `{ routine, attend: la séance décalée | null, cause: 'demain' | 'aujourdhui' | 'hier' }`, ou `null` : la règle ne joue pas.
   function seanceDuJour(routines, f) {
@@ -210,12 +216,13 @@
     if (due === undefined) return null;
     var rien = { routine: rts[due], attend: null, cause: null }, derniere = faites[faites.length - 1] || null, jourDe = function (x) { return x ? M.jourCivil(new Date(x.t)) : null; };
     if (jourDe(derniere) === f.jour) return rien;   // la séance du jour est faite : c'est la suivante, un jour qu'on ne connaît pas
-    var muscles = musclesDe(f.sport.zone), charge = function (i) { return seriesPour(rts[i], muscles, cat) >= SERIES_MIN; };
+    var charge = function (i) { return chargeLaZone(rts[i], f.sport.zone, cat); };
     if (!charge(due)) return rien;
     var j = Modele().rangDansLaSemaine(new Date(f.jour + 'T12:00:00')) + 1, hier = jourDe(derniere) === M.ajouterJours(f.jour, -1);
     var cause = f.sport.jours.indexOf(j) >= 0 ? 'aujourdhui' : f.sport.jours.indexOf(j % 7 + 1) >= 0 ? 'demain' : hier && charge(derniere.i) ? 'hier' : null;
     if (cause === null || dejaDecalee(rts, faites, due)) return rien;
-    var autre = ordre.filter(function (i) { return !charge(i) && !(hier && i === derniere.i) && !oubliee(i, faites, rts.length); })[0];
+    var recentes = faites.slice(-TOURS_COMPTES * rts.length), fois = function (i) { return recentes.filter(function (x) { return x.i === i; }).length; };
+    var autre = ordre.filter(function (i) { return !charge(i) && fois(i) <= fois(due) + 1 && !(hier && i === derniere.i) && !oubliee(i, faites, rts.length); })[0];
     return autre === undefined ? rien : { routine: rts[autre], attend: rts[due], cause: cause };
   }
   // De la moins récemment faite à la plus récente ; jamais faites : d'abord, dans l'ordre du programme.
@@ -273,8 +280,12 @@
   function sertDans(routines, besoin) {
     return [].concat.apply([], liste(routines).map(function (r) { return liste(r.exercices || r.ex).map(function (e) { return e.exercise_slug; }); })).filter(function (x) { return FAMILLES[besoin.cle].dedans.test(x); })[0] || null;
   }
-  // Pose ce qui manque dans `plans` (changés sur place). Jamais plus de séries ni de temps qu'il n'y en avait : la place vient des petits exercices partis. `f.limite` (secondes) : un
-  // programme neuf n'a pas d'avant, il a une durée ; `f.avant` : les séries de jambes qu'il remplace.
+  // Une séance prévue le jour du sport ou la veille.
+  function presDuSport(r, sport) {
+    return joursPrevus(r).some(function (j) { return sport.jours !== CHANGE && (sport.jours.indexOf(j) >= 0 || sport.jours.indexOf(j % 7 + 1) >= 0); });
+  }
+  // Pose ce qui manque dans `plans` (changés sur place). D'abord la place des petits exercices de jambes partis, sans plus de séries ni de temps ; sinon l'échange avec un
+  // doublon. `f.limite` (secondes) : un programme neuf n'a pas d'avant, il a une durée.
   function poserLeRenfort(plans, rts, f) {
     if (!f.peut) return [];
     var cat = f.catalogue, duree = f.duree, poses = [], series = function (ex) { return ex.reduce(function (n, e) { return n + deTravail(e).length; }, 0); };
@@ -288,22 +299,26 @@
         ex.splice(ou, 0, ligne);
         var limite = f.limite || duree(rts[i].exercices), d = duree(ex);
         return { p: p, i: i, ex: ex, libre: limite - d, tient: d <= limite && (!!f.limite || series(ex) <= series(rts[i].exercices)), jambes: seriesPour(rts[i], MUSCLES_DES_JAMBES, cat) > 0,
-                 pres: joursPrevus(rts[i]).some(function (j) { return f.sport.jours !== CHANGE && (f.sport.jours.indexOf(j) >= 0 || f.sport.jours.indexOf(j % 7 + 1) >= 0); }) };
+                 pres: presDuSport(rts[i], f.sport) };
       }).filter(function (x) { return x.tient && x.jambes; }).sort(function (x, y) { return x.pres - y.pres || y.libre - x.libre; });
-      if (!essais.length && f.limite) essais = prendreLaPlaceDUnDoublon(plans, rts, b, ligne, f);
+      if (!essais.length) essais = prendreLaPlaceDUnDoublon(plans, rts, b, ligne, f);
       if (!essais.length) return;
+      if (possede(essais[0], 'part')) JournalSeances().retirerUneLigne(essais[0].p.ex.slice(), essais[0].part, essais[0].p.op);   // la ligne partie se garde : elle revient avec la muscu
       essais[0].p.ex = essais[0].ex;
       essais[0].p.op.plus.push(slug);
       poses.push(slug);
     });
     return poses;
   }
-  // Un programme NEUF déjà plein : le coach choisit, il ne retire rien à personne. Le sport passe d'abord : le renfort prend la place d'un petit exercice dont chaque muscle reste
+  // Les séances sont pleines : le renfort échange sa place. Le sport passe d'abord : le renfort prend la place d'un petit exercice dont chaque muscle reste
   // travaillé (un autre exercice direct ; pour le haut du corps, un gros mouvement qui le fait travailler aussi suffit : coachs, peu d'isolation), sinon du second squat, soulevé ou
-  // exercice à une jambe. Jamais le premier de la séance, une priorité, ni ce qui sert déjà un geste de ce sport. Son voisin de superset, resté seul, se fait à part.
+  // exercice à une jambe. Jamais le premier de la séance, le hip thrust, une priorité, ni ce qui sert déjà un geste de ce sport. Son voisin de superset, resté seul, se fait à part.
+  // Des séances GARDÉES (pas de `f.limite`, 26/12/2026) : la même règle, mais seuls partent les petits exercices que le coach a lui-même écrits (`chauffes_du_coach`, sans note de la
+  // personne), dans une séance qui a déjà des jambes et d'abord loin du sport, et les séries de jambes de la semaine ne montent pas, ni ne baissent de plus d'un tiers.
   function prendreLaPlaceDUnDoublon(plans, rts, b, ligne, f) {
     var cat = f.catalogue, duree = f.duree, besoins = liste(f.sport.besoins), exemptes = racine.THGenerateur.exemptsDesPriorites(Object.keys(cat), f.priorites, cat), l = [];
-    var tous = [].concat.apply([], plans.map(function (p) { return p.ex; })), duHaut = musclesDe(HAUT);
+    var tous = [].concat.apply([], plans.map(function (p) { return p.ex; })), duHaut = musclesDe(HAUT), garde = !f.limite;
+    var deJambes = function (l) { return l.reduce(function (t, ex) { return t + seriesPour({ exercices: ex }, MUSCLES_DES_JAMBES, cat); }, 0); }, jambesAvant = deJambes(rts.map(function (r) { return r.exercices; }));
     var reste = function (m, slug, autres) {
       return autres.some(function (y) {
         var fy = cat[y.exercise_slug] || {};
@@ -312,20 +327,24 @@
       });
     };
     plans.forEach(function (p, k) {
-      var auDepart = duree(rts[k].exercices);
+      var auDepart = duree(rts[k].exercices), pres = presDuSport(rts[k], f.sport);
+      if (garde && !seriesPour(rts[k], MUSCLES_DES_JAMBES, cat)) return;
       p.ex.forEach(function (e, i) {
         var slug = e.exercise_slug, fiche = cat[slug] || {}, autres = tous.filter(function (x) { return x !== e; }), gros = estGros(slug, fiche), n = deTravail(e).length;
         var sert = besoins.some(function (x) { return FAMILLES[x.cle].dedans.test(slug) && !autres.some(function (y) { return FAMILLES[x.cle].dedans.test(y.exercise_slug); }); });
-        if (i === 0 || sert || exemptes.indexOf(slug) >= 0 || sertSaFigure(slug, f) || !liste(fiche.muscles_primaires).length) return;
+        if (i === 0 || sert || INTACTS.test(slug) || exemptes.indexOf(slug) >= 0 || sertSaFigure(slug, f) || !liste(fiche.muscles_primaires).length) return;
+        if (garde && (gros || e.chauffes_du_coach !== true || e.note)) return;
         var double = gros ? DOUBLES.some(function (re) { return re.test(slug) && (autres.some(function (y) { return re.test(y.exercise_slug); }) || b.cle === 'cote' && re === DOUBLES[2]); })
           : fiche.muscles_primaires.every(function (m) { return reste(m, slug, autres); });
         if (!double) return;
         var ex = sansSonSuperset(p.ex, i);
         ex.splice(placeApresLesJambes(ex, cat), 0, ligne);
-        if (duree(ex) <= Math.max(f.limite, auDepart) + MARGE_S) l.push({ p: p, ex: ex, gros: gros, n: n });
+        var jambes = garde ? deJambes(plans.map(function (q) { return q === p ? ex : q.ex; })) : 0;
+        if (duree(ex) > Math.max(f.limite || 0, auDepart) + MARGE_S || garde && (jambes > jambesAvant + 0.01 || jambes < jambesAvant * PART_GARDEE - 0.01)) return;
+        l.push({ p: p, ex: ex, part: i, gros: gros, n: n, pres: garde && pres });
       });
     });
-    return l.sort(function (x, y) { return x.gros - y.gros || x.n - y.n; });
+    return l.sort(function (x, y) { return x.gros - y.gros || x.pres - y.pres || x.n - y.n; });
   }
   // Une étape de la figure en priorité, ou sa base (tractions, dips) : `exemptsDesPriorites` ne lit que les muscles et les barres.
   function sertSaFigure(slug, f) {

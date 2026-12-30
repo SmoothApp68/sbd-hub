@@ -99,6 +99,8 @@ if (require.main === module) (async () => {
     () => lancer('banc de la fin de séance et de l’éditeur', [path.join(__dirname, 'fin-et-editeur.js')]),
     () => lancer('banc des deux appareils', [path.join(__dirname, 'deux-appareils.js')]),
     () => lancer('banc de la séance proposée', [path.join(__dirname, 'seance-proposee.js')]),
+    // 30/12/2026 — un côté après l'autre : la question, « soit 32 par bras », l'oubli de doubler
+    () => lancer('banc d’un côté après l’autre', [path.join(__dirname, 'un-cote.js')]),
     () => lancer('banc des étirements', [path.join(__dirname, 'etirements.js')]),
     () => lancer('banc de la fiche des machines', [path.join(__dirname, 'fiche-machines.js')]),
     // 215 / 225 — deux bancs écrits puis jamais joués : feuilles (un seul « Fermer », la barre des disques) et activités ; les captures vont hors du dépôt

@@ -714,7 +714,7 @@
   // I184, `Moteur.referenceDesChauffes`) : la première charge SAISIE de la
   // première ligne de travail ; à défaut la charge de la consigne FIGÉE (la
   // ligne, pas le test) ; à défaut rien. Une chauffe faite reste figée (§9.15.7).
-  var MATERIELS_DE_CHAUFFE = ['barre', 'machine', 'machine_smith', 'poulie', 'haltere', 'haltere_seul'];   // 16/11/2026 : haltere_seul = un seul haltère tenu
+  var MATERIELS_DE_CHAUFFE = ['barre', 'machine', 'machine_smith', 'poulie', 'haltere', 'haltere_seul', 'poulie_un_cote', 'machine_un_cote'];   // `haltere_seul` : un seul haltère tenu ; `…_un_cote` : un côté après l'autre, noté pour les deux
 
   // 237 (§9.41) — pose la proposition du moteur dans la sortie de l'étape : la phrase et le Pourquoi sont citées.
   function proposerChauffes(sortie, cap, reference) {
@@ -965,7 +965,7 @@
     // §9.17 — PAS DE CHAUFFES AU POIDS DU CORPS (0) NI SUR UNE AIDE (négative) : la référence d'une chauffe est une charge qu'on monte (I30).
     if (reference !== null && reference > 0) {
       var commun = {
-        equipement: materiel.equipement, reference: reference,
+        equipement: materiel.equipement, reference: reference, cote: materiel.cote || null,
         deja_sollicite: !!materiel.deja_sollicite, sol: !!materiel.sol, cran: materiel.pas,
         // §10 bis (108) — la salle déclarée pour l'exercice, ou `null`.
         salle: materiel.salle || null,
@@ -1382,13 +1382,16 @@
     if (r.demandeHabituelle) { r.suivante = null; r.iSerie = null; r.libelles = Object.assign({}, r.libelles, { titre: 'On trouve ta charge', consigne: null, pourquoi: null,
       // 256 — aux haltères la charge notée est la PAIRE (`THModele.chargeEstLaPaire`, MOTEUR §10.1) : la question le dit, le calcul ne change pas.
       // 16/11/2026 — un seul haltère (`haltere_seul`, le matériel effectif du catalogue du plan) : l'haltère tenu, un seul.
-      question: racine.THModele.chargeEstLaPaire(cat) ? 'Ta charge habituelle, les deux haltères ensemble ?'
+      // 30/12/2026 — un côté après l'autre : les deux ensemble.
+      question: cat.cote ? 'Ta charge habituelle, les deux ' + cat.cote + (cat.cote === 'jambe' ? 's' : '') + ' ensemble ?' : racine.THModele.chargeEstLaPaire(cat) ? 'Ta charge habituelle, les deux haltères ensemble ?'
         : (cat.equipement === Moteur().EQUIPEMENT_HALTERE_SEUL ? 'Ta charge habituelle, avec un haltère ?' : cat.charge === 'assistance' ? 'Ton aide habituelle ?' : 'Ta charge habituelle ?'), pour: 'Pour ' + racine.THModele.repsTexte(r.n) + ' environ' + (cat.charge === 'assistance' ? (r.saisieEnLigne ? '. Tape-la dans la case KG.' : '') : '. Jamais fait ? Mets une charge facile.' + (r.saisieEnLigne ? ' Tape-la dans la case KG.' : '')),
-      passer: 'Je ne sais pas' + (cat.charge === 'assistance' ? '' : '\u00a0: ' + racine.THModele.kgTexte(r.plancher) + (racine.THModele.chargeEstLaPaire(cat) ? ' les deux' : '')) }); }
+      passer: 'Je ne sais pas' + (cat.charge === 'assistance' ? '' : '\u00a0: ' + racine.THModele.kgTexte(r.plancher) + (cat.cote || racine.THModele.chargeEstLaPaire(cat) ? ' les deux' : '')) }); }
     if (r.demandeFacile) {
-      var paire = racine.THModele.chargeEstLaPaire(cat);
-      Object.assign(r.libelles, { titre: 'Essai 1 : ' + racine.THModele.repsTexte(r.n) + ' faciles', question: paire ? 'Prends deux haltères qui te semblent faciles.' : 'Prends une charge qui te semble facile.',
-        pour: 'Dans le doute, plus ' + (paire ? 'légers. Tape le poids des deux ensemble' : 'légère. Tape-la') + (r.saisieEnLigne ? ' dans la case KG' : '') + ', je pars de là.' });
+      var paire = !cat.cote && racine.THModele.chargeEstLaPaire(cat), dansLaCase = r.saisieEnLigne ? ' dans la case KG' : '';
+      if (cat.cote) Object.assign(r.libelles, { titre: 'Essai 1 : ' + racine.THModele.repsTexte(r.n) + ' faciles', question: 'Prends une charge qui te semble facile.',
+        pour: 'Dans le doute, plus légère. Tape le double' + dansLaCase + '\u00a0: 8 par ' + cat.cote + ', tu notes 16.' });
+      else Object.assign(r.libelles, { titre: 'Essai 1 : ' + racine.THModele.repsTexte(r.n) + ' faciles', question: paire ? 'Prends deux haltères qui te semblent faciles.' : 'Prends une charge qui te semble facile.',
+        pour: 'Dans le doute, plus ' + (paire ? 'légers. Tape le poids des deux ensemble' : 'légère. Tape-la') + dansLaCase + ', je pars de là.' });
     }
     return r;
   }
@@ -2759,7 +2762,7 @@
       place: place, marques: marques,
       habitude: M.habitudeDesGestes(marques),
       muscle: miens.length && Semaine() ? String(Semaine().libelleMuscle(miens[0])).toLowerCase() : null,
-      equipement: cat.equipement || null,
+      equipement: cat.equipement || null, cote: cat.cote || null,   // `cote` : 'bras' ou 'jambe' quand la charge notée compte les deux côtés (30/12/2026)
       // 119 (E6) — la mesure, pour que `chauffesEtDegressive` se taise sur une mesure sans charge.
       mesure: cat.mesure || null,
       sol: Moteur().SOULEVES_AU_SOL.indexOf(slug) >= 0,
@@ -7929,7 +7932,7 @@
   var NATURES_I26 = { cible_du_jour: true, fait_passe: true, cible_suivante: true, regle: true };
   // Des citations de même clé qui disent des choses DIFFÉRENTES par nature :
   // chaque série du jour, chaque chauffe, les deux bornes d'une visée.
-  var SANS_CROISEMENT = { 'fait_passe|du_jour': true, 'regle|chauffe': true, 'regle|chauffe.reps': true,
+  var SANS_CROISEMENT = { 'fait_passe|du_jour': true, 'regle|chauffe': true, 'regle|chauffe.reps': true, 'regle|chauffe.cote': true,
                           'regle|degressive.vise': true, 'regle|degressive': true, 'regle|degressive.enleve': true, 'fait_passe|seance': true, 'regle|constante': true,
                           // Les nombres de séries de chaque segment (PR 7) : « sur les 2
                           // dernières » et « sur les 3 d'avant » disent deux segments.
@@ -8232,6 +8235,8 @@
       'suite.corps.vise': suite && suite.auCorps && suite.ligne ? { valeur: suite.ligne.vise } : null,
       chauffe: { charge: undefined, valeurs: chauffes },
       'chauffe.reps': { valeurs: chauffesReps },
+      // 30/12/2026 — un côté après l'autre : la moitié de chaque chauffe, recalculée ici depuis ses charges.
+      'chauffe.cote': { valeurs: chauffes.map(function (c) { return racine.THModele.chargeDUnCote(c); }) },
       // 20/11/2026 — la part de la dernière chauffe proposée, recalculée ici depuis ses charges (jamais lue sur la phrase).
       'chauffe.part': { valeurs: chauffesParts },
       reference: x.chauffesReference ? { charge: x.chauffesReference.charge } : x.chauffes ? { charge: x.chauffes.reference } : x.proposition && x.proposition.reference !== null ? { charge: x.proposition.reference } : null,

@@ -1858,19 +1858,17 @@
   // n'a pas de colonne pour eux.
   // 245 — AUX HALTÈRES, la charge est la PAIRE (MOTEUR §10.1) : une ligne d'aide sous le champ de charge le dit (jamais sur une barre).
   var AIDE_DES_HALTERES = 'kg, les deux haltères';
-  // 16/11/2026 — À UN BRAS (et, depuis le 23/12/2026, chaque fois qu'on n'en tient qu'un), la charge notée est L'HALTÈRE TENU (un seul), jamais la paire (MOTEUR §10.1, décision d'Aurélien).
+  // 16/11/2026, 23/12/2026 — quand on ne tient qu'UN haltère pour les deux côtés à la fois (goblet, pull-over), la charge notée est L'HALTÈRE TENU (MOTEUR §10.1).
   var AIDE_DE_L_HALTERE = 'kg, l\u2019haltère';
-  // 16/11/2026 — UNE SEULE NOTION pour « un exercice où l'on ne tient qu'UN haltère » (à un bras, ou à deux mains) : une liste NOMMÉE de slugs. Aucune colonne du
-  // catalogue ne le porte (MOTEUR l. 782 : le côté est une variante du catalogue, jamais une case) ; le nom (« … Un Bras ») est du
-  // texte libre, jamais lu. Les cinq variantes à un bras (vérifiées le 16/11/2026) : le « Rowing Un Bras (Haltère) »
-  // a le slug `rowing_haltere`, RETIRÉ de la liste le 14/12/2026 (décision d'Aurélien : il note les DEUX haltères, comme partout ; son historique est en paire). Les « Une Jambe » aux haltères ne sont PAS ici : on y tient un ou deux haltères, la paire reste notée.
+  // 16/11/2026 — UNE SEULE NOTION pour « un exercice où l'on ne tient qu'UN haltère » : une liste NOMMÉE de slugs. Aucune colonne du
+  // catalogue ne le porte (MOTEUR l. 782 : le côté est une variante du catalogue, jamais une case) ; le nom est du texte libre, jamais lu.
+  // Les « Une Jambe » aux haltères ne sont PAS ici : on y tient un ou deux haltères, la paire reste notée.
   // 23/12/2026 (revue des écrans, M30) — et ceux où UN SEUL haltère se tient à deux mains, se pose sur le corps ou pend d'un côté : le squat goblet
   // demandait « les deux haltères » à un débutant qui n'en tient qu'un. Lus sur NOS fiches de mouvement (`v2/mouvements`), jamais devinés : le test
   // `v2-un-bras-un-haltere` relit chaque fiche et refuse celle qui montre un seul haltère sans être ici ou parmi ses exceptions, avec leur raison.
   // Un exercice ajouté au catalogue avec un seul haltère s'inscrit ICI, une fois ; `Moteur.equipementEffectif` en tire le matériel `haltere_seul`.
-  var EXERCICES_A_UN_SEUL_HALTERE = ['developpe_couche_un_bras_haltere', 'developpe_militaire_un_bras_haltere',
-    'elevation_laterale_un_bras_haltere', 'extension_triceps_dessus_tete_un_bras_haltere', 'rowing_kroc_haltere',   // le Kroc : un bras par définition
-    'squat_goblet_haltere', 'squat_talons_sureleves_haltere', 'sumo_squat_haltere', 'souleve_terre_sumo_haltere',   // tenu à deux mains
+  // 30/12/2026 (décision d'Aurélien) — les variantes « un bras » (et le Kroc) en sont SORTIES : on y note les deux bras ensemble, comme au rowing (`EXERCICES_D_UN_COTE`).
+  var EXERCICES_A_UN_SEUL_HALTERE = ['squat_goblet_haltere', 'squat_talons_sureleves_haltere', 'sumo_squat_haltere', 'souleve_terre_sumo_haltere',   // tenu à deux mains
     'extension_triceps_haltere', 'pull_over',
     'hip_thrust_haltere', 'leg_curl_haltere',                                                                        // posé sur le bassin, serré entre les pieds
     'flexion_laterale_haltere', 'extension_mollets_debout_haltere'];                                                 // dans une main, d'un seul côté
@@ -1901,6 +1899,48 @@
     if (reglage && (reglage.cables === 1 || reglage.cables === 2)) return reglage.cables === 2;   // 15/12/2026 : ce que la personne a dit l'emporte
     return typeof exo.slug === 'string' && EXERCICES_A_DEUX_CABLES.indexOf(exo.slug) >= 0;
   }
+  // 30/12/2026 (décision d'Aurélien, delta `2026-12-30-exercices-a-un-bras.md`) — UN CÔTÉ APRÈS L'AUTRE : la charge notée est celle des DEUX côtés ensemble, les reps
+  // celles d'un seul (32 kg sur la pile, 11 de chaque côté : 64 × 11). Une liste NOMMÉE, et le côté qui travaille. `exercises.unilateral` ne suffit pas : il dit aussi
+  // vrai d'une fente, d'un squat bulgare ou d'un curl alterné, où l'on tient DÉJÀ les deux haltères. Les « une jambe » aux haltères, la barre d'un côté, le kettlebell,
+  // l'élastique et le poids du corps n'y sont pas : rien ne s'y double.
+  var EXERCICES_D_UN_COTE = {
+    developpe_couche_un_bras_haltere: 'bras', developpe_militaire_un_bras_haltere: 'bras', elevation_laterale_un_bras_haltere: 'bras',
+    extension_triceps_dessus_tete_un_bras_haltere: 'bras', rowing_kroc_haltere: 'bras', rowing_haltere: 'bras', curl_concentre_haltere: 'bras',
+    kickback_triceps_haltere: 'bras', oiseau_allonge_cote_haltere: 'bras',
+    chest_press_un_bras_machine: 'bras', rowing_convergent_un_bras_machine: 'bras', rowing_divergent_un_bras_machine: 'bras', tirage_poitrine_un_bras_machine: 'bras',
+    extension_mollets_une_jambe: 'jambe', extensions_une_jambe: 'jambe', leg_curl_allonge_une_jambe: 'jambe', leg_curl_assis_une_jambe: 'jambe',
+    presse_a_cuisses_une_jambe: 'jambe', rear_kick_machine: 'jambe',
+    curl_biceps_un_bras_poulie: 'bras', ecarte_un_bras_poulie: 'bras', elevation_laterale_un_bras_poulie: 'bras', extension_triceps_dessus_tete_un_bras_poulie: 'bras',
+    extension_triceps_un_bras_poulie: 'bras', kickback_triceps_poulie: 'bras', oiseau_un_bras_poulie: 'bras', rowing_poulie_un_bras: 'bras',
+    tirage_poitrine_un_bras: 'bras', tirage_poitrine_un_bras_genoux_poulie: 'bras', kickbacks_poulie: 'jambe'
+  };
+  // 'bras', 'jambe', ou `null` : l'exercice se fait-il un côté après l'autre, avec une charge qui se note en kilos ?
+  function coteDeLExercice(exo) {
+    return exo && typeof exo.slug === 'string' && Object.prototype.hasOwnProperty.call(EXERCICES_D_UN_COTE, exo.slug) ? EXERCICES_D_UN_COTE[exo.slug] : null;
+  }
+  // COMMENT ELLE LE NOTE : 'double' (les deux côtés ensemble), 'seul' (un seul), ou `null` : ce n'est pas un exercice d'un côté, ou d'anciennes séances existent et
+  // elle n'a pas dit comment elle les notait (rien ne se devine : 64 lu à tort annoncerait 32). Aux haltères, la réponse existe déjà (`reglage.halteres`) et la paire
+  // est la règle. Ailleurs, `reglage.cote` vient de `THUnCote`, et une réponse d'avant sur les câbles la vaut (une pile = un côté, le total = les deux).
+  function noteDUnCote(exo, reglage) {
+    if (!coteDeLExercice(exo)) return null;
+    if (exo.equipement === 'haltere') return unSeulHaltere(exo, reglage) ? 'seul' : 'double';
+    if (reglage && (reglage.cote === 'double' || reglage.cote === 'seul')) return reglage.cote;
+    return reglage && reglage.cables === 2 ? 'double' : reglage && reglage.cables === 1 ? 'seul' : null;
+  }
+  // Le côté à dire quand la charge notée en compte deux : 'bras', 'jambe', ou `null`.
+  function coteDouble(exo, reglage) { return noteDUnCote(exo, reglage) === 'double' ? coteDeLExercice(exo) : null; }
+  // Ce qu'on met d'un côté, d'après la charge notée : la SEULE division par deux de l'app. Elle ne sert qu'à l'écran.
+  function chargeDUnCote(charge) { var c = nombreFini(charge); return c === null ? null : Math.round(c * 50) / 100; }
+  // « Soit 32 kg × 11 par bras. »
+  function soitParCote(charge, reps, cote) {
+    var c = chargeDUnCote(charge);
+    return cote && c !== null && c > 0 && nombreFini(reps) !== null ? 'Soit ' + kgTexte(c) + '\u00a0×\u00a0' + nombreTexte(reps) + ' par ' + cote + '.' : null;
+  }
+  // « 16 kg notés, soit 8 par bras. » — sous la toute première série, quand rien d'avant ne permet de voir un oubli.
+  function notesSoitParCote(charge, cote) {
+    var c = chargeDUnCote(charge);
+    return cote && c !== null && c > 0 ? kgTexte(charge) + ' notés, soit ' + nombreTexte(c) + ' par ' + cote + '.' : null;
+  }
   // 268 (C) — la charge d'un portage ou d'une poussée dit ce qu'on tape, sous les en-têtes : aux haltères la paire (la marche du fermier) ;
   // sinon, sur une distance, ce qui est POSÉ sur le traîneau (jamais le traîneau) ; sur une durée, TOUT ce qu'on tient (le pincé de disques).
   var AIDE_DU_TRAINEAU = 'kg posés dessus';
@@ -1908,6 +1948,8 @@
   function avecAideDeLUnite(g, exo, reglage) {
     var aide = null;
     var halteres = chargeEstLaPaire(exo, reglage) ? AIDE_DES_HALTERES : (unSeulHaltere(exo, reglage) ? AIDE_DE_L_HALTERE : null);
+    var cote = coteDeLExercice(exo), note = noteDUnCote(exo, reglage);
+    if (g.mesure === 'charge_reps' && note) return Object.assign({}, g, { aide: note === 'double' ? 'kg, les deux ' + cote + (cote === 'jambe' ? 's' : '') : 'kg, un' + (cote === 'jambe' ? 'e seule jambe' : ' seul bras'), cote: note === 'double' ? cote : null });
     if (g.mesure === 'charge_reps') aide = halteres || (deuxCables(exo, reglage) ? AIDE_DES_DEUX_CABLES : (exo && exo.equipement === 'poulie' ? AIDE_D_UNE_PILE : null));
     else if (g.mesure === 'charge_distance') aide = halteres || AIDE_DU_TRAINEAU;
     else if (g.mesure === 'charge_temps') aide = halteres || AIDE_DE_CE_QU_ON_TIENT;
@@ -1918,6 +1960,17 @@
   // aujourd'hui (le réglage dit, sinon le catalogue), `choisi` = la clé DITE (ou `null`) : « Revenir au réglage d'origine » n'existe que si elle l'a été.
   function materielDeLExercice(exo, reglage) {
     if (!exo) return null;
+    // 30/12/2026 — un côté après l'autre, à la poulie ou à la machine : les deux ensemble, ou un seul. Sans réponse, la ligne le dit (`actuel` nul).
+    var cote = coteDeLExercice(exo);
+    if (cote && exo.equipement !== 'haltere' && gabaritDe(exo).mesure === 'charge_reps') {
+      var note = noteDUnCote(exo, reglage), un = cote === 'jambe' ? 'Une seule jambe' : 'Un seul bras', les2 = cote === 'jambe' ? 'Les deux jambes ensemble' : 'Les deux bras ensemble';
+      return { champ: 'cote', choisi: reglage && reglage.coteDit === true ? note : null, actuel: note,
+        question: 'Comment tu notes la charge ?',
+        options: [
+          { cle: 'double', libelle: les2, sous: 'Tu mets 32 kg de chaque côté, tu notes 64.' },
+          { cle: 'seul', libelle: un, sous: 'Tu mets 32 kg de chaque côté, tu notes 32.' }],
+        resume: note === 'double' ? les2.toLowerCase() : note === 'seul' ? un.toLowerCase() : 'à préciser' };
+    }
     if (exo.equipement === 'haltere' && exo.charge !== 'assistance' && exo.charge !== 'elastique') {
       var dit = reglage && (reglage.halteres === 'paire' || reglage.halteres === 'un') ? reglage.halteres : null;
       var a = unSeulHaltere(exo, reglage) ? 'un' : 'paire';
@@ -5203,6 +5256,8 @@
     unSeulHaltere: unSeulHaltere,
     chargeEstLaPaire: chargeEstLaPaire,
     deuxCables: deuxCables,
+    EXERCICES_D_UN_COTE: EXERCICES_D_UN_COTE, coteDeLExercice: coteDeLExercice, noteDUnCote: noteDUnCote, coteDouble: coteDouble,
+    chargeDUnCote: chargeDUnCote, soitParCote: soitParCote, notesSoitParCote: notesSoitParCote,
     materielDeLExercice: materielDeLExercice,
     AIDE_DES_DEUX_CABLES: AIDE_DES_DEUX_CABLES,
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,

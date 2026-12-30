@@ -1,0 +1,42 @@
+[
+  {
+    "nom": "un-cote-question-reposee",
+    "fichier": "v2/js/un-cote.js",
+    "ancien": "reponse(cartes).r !== null || ",
+    "nouveau": "",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-un-cote.test.js"
+    ]
+  },
+  {
+    "nom": "un-cote-serie-longue-prise-pour-un-oubli",
+    "fichier": "v2/js/un-cote.js",
+    "ancien": " || Math.abs(reps - visees) > REPS_PROCHES",
+    "nouveau": "",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-un-cote.test.js"
+    ]
+  },
+  {
+    "nom": "un-cote-moteur-lit-les-deux-unites",
+    "fichier": "v2/js/un-cote.js",
+    "ancien": "apres.length && c.exos[exo.slug] !== SEUL ? apres : seances",
+    "nouveau": "seances",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-un-cote.test.js"
+    ]
+  },
+  {
+    "nom": "un-cote-cran-d-un-seul-cote",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "{ pas: 2 * REPLI_MATERIEL[m].pas }",
+    "nouveau": "{ pas: REPLI_MATERIEL[m].pas }",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-un-cote.test.js"
+    ]
+  }
+]

@@ -689,6 +689,20 @@ const NOTIONS = [
     par: ['avecAideDeLUnite'], parAilleurs: { 'plan.js': ['calageDuPlan'], 'profil.js': ['chargesDHalteres'], 'importhevy.js': ['constatDesHalteres'] },   // 26/12/2026 : l’import demande combien la personne tenait dans chaque main   // 23/12/2026 : la liste des haltères de la salle   // 256 : la question du calage dit « les deux haltères »
     raison: 'décision d’Aurélien du 05/11/2026 : la charge notée est le total des deux haltères (l’import demande ce que portait l’autre appli, 26/12/2026) ; bilans et image de l’année ' +
       'écrivent la charge notée (« 40 kg », 06/11/2026, plus de « 2 × moitié »), aide sous le champ de charge et questions de vraisemblance lisent la même unité, jamais « par haltère ».' },
+  { notion: 'un côté après l’autre : la charge notée compte-t-elle les deux côtés ?', pr: 'correctif 30/12/2026',
+    module: 'modele.js', fonction: 'coteDouble', lecteurs: ['moteur.js', 'app.js'],
+    par: [], parAilleurs: { 'moteur.js': ['equipementEffectif'], 'app.js': ['noteUnCote', 'contexteDeVraisemblance', 'entreesDuPlan', 'libellesDe'] },
+    raison: 'décision d’Aurélien du 30/12/2026 : 32 kg sur la pile, 11 reps de chaque côté, se note 64 × 11. L’état (double, seul, inconnu) se lit ici, jamais sur le nom ni sur `unilateral`.' },
+  { notion: 'ce qu’on met d’un seul côté (la seule division par deux de la charge notée)', pr: 'correctif 30/12/2026',
+    module: 'modele.js', fonction: 'chargeDUnCote', lecteurs: ['moteur.js', 'plan.js'],
+    par: ['soitParCote', 'notesSoitParCote'], parAilleurs: { 'moteur.js': ['propositionDeChauffes'] },
+    raison: 'elle ne sert qu’à l’écran : le moteur, les records et le volume lisent la charge notée.' },
+  { notion: '« À toutes tes séries. », et rien d’autre (la ligne « Soit … par bras » prend sa place)', pr: 'correctif 30/12/2026',
+    module: 'moteur.js', fonction: 'neDitQuePartout', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['libellesDe'] },
+    raison: 'la phrase vient du moteur ; l’écran ne la reconnaît pas par une copie du texte.' },
+  { notion: 'le plus grand pas du matériel', pr: 'correctif 30/12/2026',
+    module: 'moteur.js', fonction: 'pasMaxDuMateriel', lecteurs: ['faits.js'], parAilleurs: { 'faits.js': ['vraisemblanceDeLaSerie'] },
+    raison: 'la question « c’est pour un seul bras ? » accepte la moitié de la charge demandée, à un cran près : le cran du moteur, jamais une copie.' },
   { notion: 'la dernière séance d’un exercice (la meilleure série du jour)', pr: 'PR 5',
     module: 'modele.js', fonction: 'meilleureSerieDe', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['derniereSeanceDe'] },
@@ -710,7 +724,7 @@ const NOTIONS = [
     raison: 'aucun écran ne lit le palier brut : les faits passent par `Modele`, les mots du ' +
       'coach par la consigne. La page et Progression l’appelaient chacune à part.' },
   { notion: 'la série de travail (le type, `travail` quand il manque)', pr: 'PR 6',
-    module: 'modele.js', fonction: 'estTravail', lecteurs: ['tenues.js', 'figure.js', 'journal-seances.js', 'seance.js', 'semaine.js', 'plan.js', 'app.js', 'bilan.js', 'faits.js', 'routines.js', 'jeu.js', 'generateur.js', 'reserve.js', 'bilans.js', 'deraille.js', 'objectif.js', 'moteur.js', 'equilibres.js', 'tours.js', 'partage-image.js', 'priorite.js'],
+    module: 'modele.js', fonction: 'estTravail', lecteurs: ['un-cote.js', 'tenues.js', 'figure.js', 'journal-seances.js', 'seance.js', 'semaine.js', 'plan.js', 'app.js', 'bilan.js', 'faits.js', 'routines.js', 'jeu.js', 'generateur.js', 'reserve.js', 'bilans.js', 'deraille.js', 'objectif.js', 'moteur.js', 'equilibres.js', 'tours.js', 'partage-image.js', 'priorite.js'],
     motif: /\.\s*estTravail\s*\(/g,
     par: ['exercicesFaits', 'tableParReps', 'construireBlocs'],
     interditAilleurs: { motif: /type_serie\s*[!=]==?\s*(['"])travail\1|typeDe\([^()]*\)\s*[!=]==?\s*(['"])travail\2|\|\|\s*(['"])travail\3\s*\)\s*[!=]==?/,
@@ -797,7 +811,7 @@ const NOTIONS = [
       '17/12/2026 : `faits.corpsDeLAnnee` arrondit la moyenne d’un mois de poids et un écart de mesure au dixième.' },
   // « UN SEUL FORMATEUR » (MOTEUR §9.51 quater, 15/11/2026, I201) — un nombre, un volume, un jour, une durée s'écrivent par UNE fonction.
   { notion: 'une charge, un poids, un écart en kilos : « 127,25 kg » (la virgule, au plus 2 décimales, l’espace insécable, le vrai signe moins)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-charge.js', 'faits.js', 'importhevy.js', 'parler.js', 'partage-image.js', 'plan.js', 'poids.js', 'priorite.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['un-cote.js', 'annee.js', 'annee-film.js', 'app.js', 'bilan-charge.js', 'faits.js', 'importhevy.js', 'parler.js', 'partage-image.js', 'plan.js', 'poids.js', 'priorite.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
     motif: /\.\s*kgTexte\s*\(/g,
     par: ['chargeTexte', 'chargeDuJournal', 'chargeDeLaMedaille', 'libelleDeForce', 'kg'],
     interditAilleurs: {
@@ -3199,13 +3213,14 @@ describe('architecture — un seul coach, un seul câblage', () => {
     poserZone: 1,           // la personne change sa zone : la consigne se recalcule dans la séance en cours
     poserLignesDeZone: 1,   // une correction de zone datée arrive à échéance
     poserMode: 1,           // la personne change le mode d'un exercice
+    poserUnCote: 1,         // 30/12/2026 : la personne dit comment elle note un exercice fait un côté après l'autre : ces consignes se recalculent
     poserReglageExercice: 1,   // 15/12/2026 (v2_164) : la personne dit son matériel (paire ou un haltère, une pile ou deux câbles) : la consigne de CET exercice se recalcule
     poserZoneDePlanDe: 1,   // 193-3 : la personne change la zone du jour (routine ou « juste pour aujourd'hui »)
     consigneDe: 5,          // 29/12/2026 : + la barre trop lourde, quand « Ma salle » en a une plus légère (`fondement.barreLourde`)
     //          // la réponse au lest (`carte_lest`), la salle qui change le plafond (`salle_max`), « Retenter » posé ou annulé sur un gros cran (Q4, I293 : le geste de la séance change la ligne haute), et l'essai de « Ta priorité » posé ou annulé (25/12/2026 : le geste change la première série)
     calculerRejeu: 1        // le rejeu d'une séance reprise
   };
-  test('⚠️ B-M3 — les dégels de consigne d’app.js sont onze, tous inscrits : un douzième échoue', () => {
+  test('⚠️ B-M3 — les dégels de consigne d’app.js sont douze, tous inscrits : un treizième échoue', () => {
     const app = FICHIERS.filter((f) => f.nom === 'app.js')[0];
     const code = nettoyer(app.src, false);
     const re = /delete\s+[\w.]*parSlug\s*\[/g;
@@ -3215,7 +3230,7 @@ describe('architecture — un seul coach, un seul câblage', () => {
     const vus = {};
     idx.forEach((i) => { const n = dans[i] || '(hors fonction)'; vus[n] = (vus[n] || 0) + 1; });
     expect(vus).toEqual(DEGELS);
-    expect(idx).toHaveLength(11);
+    expect(idx).toHaveLength(12);
     // aucun autre fichier servi ne dégèle une consigne
     FICHIERS.filter((f) => f.nom !== 'app.js').forEach((f) =>
       expect([f.nom, /delete\s+[\w.]*parSlug\s*\[/.test(nettoyer(f.src, false))]).toEqual([f.nom, false]));

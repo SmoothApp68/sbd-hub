@@ -1,6 +1,7 @@
 /** @jest-environment node */
 //
-// 16/11/2026 (décision d'Aurélien) — À UN BRAS, LA CHARGE NOTÉE EST L'HALTÈRE TENU, pas la paire (MOTEUR §10.1).
+// 16/11/2026 — QUAND ON NE TIENT QU'UN HALTÈRE pour les deux côtés, la charge notée est cet haltère, pas la paire (MOTEUR §10.1).
+// 30/12/2026 (décision d'Aurélien) : les exercices à un bras, un côté après l'autre, n'en sont plus : ils se notent en paire (`v2-un-cote`).
 // Une notion (`Modele.unSeulHaltere`, une liste NOMMÉE de slugs), un matériel effectif du moteur (`haltere_seul`), ses lecteurs :
 // l'aide sous le champ de charge, le cran (la moitié de la paire), les chauffes, la phrase « ton haltère », la saisie vérifiée.
 // Les exercices « Une Jambe » aux haltères et les exercices à deux bras gardent la paire.
@@ -26,9 +27,10 @@ const UN_HALTERE = ['squat_goblet_haltere', 'squat_talons_sureleves_haltere', 's
 const haltere = (slug, nom) => ({ slug, nom: nom || slug, equipement: 'haltere', mesure: 'charge_reps' });
 
 describe('la notion : un exercice aux haltères fait à un bras', () => {
-  test('les variantes à un bras et les exercices à un seul haltère, par leur slug', () => {
-    expect(M.EXERCICES_A_UN_SEUL_HALTERE).toEqual(UN_BRAS.concat(UN_HALTERE));
-    UN_BRAS.concat(UN_HALTERE).forEach((s) => expect(M.unSeulHaltere(haltere(s))).toBe(true));
+  test('les exercices à un seul haltère, par leur slug ; à un bras, la paire', () => {
+    expect(M.EXERCICES_A_UN_SEUL_HALTERE).toEqual(UN_HALTERE);
+    UN_HALTERE.forEach((s) => expect(M.unSeulHaltere(haltere(s))).toBe(true));
+    UN_BRAS.forEach((s) => expect(M.unSeulHaltere(haltere(s))).toBe(false));
   });
   test('« Une Jambe » aux haltères, les deux bras et l’absence d’exercice : non', () => {
     ['hip_thrust_une_jambe_haltere', 'souleve_de_terre_une_jambe_haltere', 'extension_mollets_une_jambe_haltere', 'curl_biceps_haltere',
@@ -40,6 +42,7 @@ describe('la notion : un exercice aux haltères fait à un bras', () => {
   // pluriel) est dans la liste, ou ici avec sa raison.
   const EN_PAIRE_QUAND_MEME = {
     rowing_haltere: 'décision d’Aurélien du 14/12/2026 : son historique est en paire',
+    ...Object.fromEntries(UN_BRAS.map((s) => [s, 'décision d’Aurélien du 30/12/2026 : un bras après l’autre, noté pour les deux'])),
     hip_thrust_une_jambe_haltere: 'décision du 16/11/2026 : une jambe, un ou deux haltères',
     souleve_de_terre_une_jambe_haltere: 'décision du 16/11/2026 : une jambe, un ou deux haltères',
     extension_mollets_une_jambe_haltere: 'décision du 16/11/2026 : une jambe, un ou deux haltères',
@@ -67,8 +70,8 @@ describe('la notion : un exercice aux haltères fait à un bras', () => {
   test('le nom ne décide rien : « Un Bras » dans un nom sans le slug ne suffit pas', () => {
     expect(M.unSeulHaltere(haltere('curl_x', 'Curl Un Bras (Haltère)'))).toBe(false);
   });
-  test('chargeEstLaPaire : faux à un bras, vrai pour une jambe et deux bras', () => {
-    expect(M.chargeEstLaPaire(haltere('developpe_couche_un_bras_haltere'))).toBe(false);
+  test('chargeEstLaPaire : faux pour un seul haltère, vrai à un bras, pour une jambe et deux bras', () => {
+    expect(M.chargeEstLaPaire(haltere('squat_goblet_haltere'))).toBe(false);
     // 14/12/2026 : le rowing haltère se note en PAIRE (décision d'Aurélien : son historique est en paire)
     expect(M.chargeEstLaPaire(haltere('rowing_haltere'))).toBe(true);
     expect(M.chargeEstLaPaire(haltere('hip_thrust_une_jambe_haltere'))).toBe(true);
@@ -79,8 +82,8 @@ describe('la notion : un exercice aux haltères fait à un bras', () => {
 
 describe('l’aide sous le champ de charge', () => {
   const aide = (e) => M.grilleDe(e, false).aide;
-  test('à un bras : « kg, l’haltère »', () => {
-    UN_BRAS.concat(UN_HALTERE).forEach((s) => expect(aide(haltere(s))).toBe('kg, l’haltère'));
+  test('un seul haltère : « kg, l’haltère »', () => {
+    UN_HALTERE.forEach((s) => expect(aide(haltere(s))).toBe('kg, l’haltère'));
     expect(M.AIDE_DE_L_HALTERE).toBe('kg, l’haltère');
   });
   test('une jambe, deux bras : « kg, les deux haltères » inchangé ; une barre : rien', () => {
@@ -91,8 +94,8 @@ describe('l’aide sous le champ de charge', () => {
 });
 
 describe('le matériel effectif du moteur et le cran (la moitié de la paire)', () => {
-  test('equipementEffectif : haltere_seul à un bras, haltere sinon', () => {
-    expect(Mo.equipementEffectif(haltere('developpe_couche_un_bras_haltere'))).toBe(Mo.EQUIPEMENT_HALTERE_SEUL);
+  test('equipementEffectif : haltere_seul pour un seul haltère, haltere sinon', () => {
+    expect(Mo.equipementEffectif(haltere('squat_goblet_haltere'))).toBe(Mo.EQUIPEMENT_HALTERE_SEUL);
     expect(Mo.equipementEffectif(haltere('rowing_haltere'))).toBe('haltere');
     expect(Mo.equipementEffectif(haltere('curl_biceps_haltere'))).toBe('haltere');
     expect(Mo.equipementEffectif(haltere('hip_thrust_une_jambe_haltere'))).toBe('haltere');

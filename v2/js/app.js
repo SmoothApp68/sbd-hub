@@ -4268,7 +4268,7 @@
     var peutRegler = AutreSport.changeLesSeances(s) && prog.length > 0 && !seancesProtegees();
     var cartes = [{ lignes: [{ libelle: 'Mes jours', valeur: Modele.majuscule(AutreSport.joursDits(s.jours)) }]
       .concat(peutRegler ? [{ libelle: 'Mes séances', valeur: prog.length + (deux ? ', tout le corps' : change ? ', jambes allégées' : ', telles quelles') }] : []), lien: { libelle: 'Modifier', surClic: modifierLeSport } }];
-    cartes.push({ titre: 'Mes jours de muscu', textes: [AutreSport.phraseDesJours(s, prog, cat), prog.length ? AutreSport.phraseDuProgramme(prog, s, cat) : null, prog.length ? AutreSport.phraseDuLourd(s) : null].filter(Boolean),
+    cartes.push({ titre: 'Mes jours de muscu', textes: [AutreSport.phraseDesJours(s, prog, cat), prog.length ? AutreSport.phraseDuProgramme(prog, s, cat) : null, prog.length && !regle ? AutreSport.phraseDuLourd(s) : null].filter(Boolean),
       lien: regle && !AutreSport.changeLesSeances(s) ? { libelle: 'Reprendre mes séances d’avant', surClic: function () { ouvrirLeRetourDuSport(true); } }
         : change ? { libelle: 'Voir ce qui a changé', surClic: function () { ouvrirLeDetailDuSport(s); } } : peutRegler && !regle ? { libelle: 'Régler mes séances', surClic: function () { reglerLesSeancesDuSport(s); } } : null });
     var renfort = regle ? AutreSport.renfortDe(prog, s, deux ? deux.plus : [].concat.apply([], JournalSeances.lire(reponsesDesCartes(), AutreSport.JOURNAL).map(function (o) { return o.plus || []; }))) : null;

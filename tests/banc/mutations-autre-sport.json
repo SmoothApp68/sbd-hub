@@ -1,6 +1,6 @@
 [
- { "nom": "as-une-fois", "fichier": "v2/js/autre-sport.js", "ancien": "if (cause === null || dejaDecalee(rts, faites, due)) return rien;", "nouveau": "if (cause === null) return rien;", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
- { "nom": "as-toujours-la-meme", "fichier": "v2/js/autre-sport.js", "ancien": " && fois(i) <= fois(due) + 1", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
+ { "nom": "as-une-fois", "fichier": "v2/js/autre-sport.js", "ancien": "if (cause === null || (!fort && dejaDecalee(rts, faites, due))) return rien;", "nouveau": "if (cause === null) return rien;", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
+ { "nom": "as-toujours-la-meme", "fichier": "v2/js/autre-sport.js", "ancien": " && fois(i) <= fois(due) + marge", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
 { "nom": "as-souleve-du-haut", "fichier": "v2/js/autre-sport.js", "ancien": "return zone !== HAUT || m !== 'bas_du_dos';", "nouveau": "return true;", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
  { "nom": "as-reponse-perdue", "fichier": "v2/js/questionnaire.js", "ancien": "champs: Object.assign(entrees ? Profil().preparerChamps(profil, entrees, c.maintenant) : {}, extra),", "nouveau": "champs: entrees ? Object.assign(Profil().preparerChamps(profil, entrees, c.maintenant), extra) : {},", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport-ecran.test.js"] },
  { "nom": "as-autres-journaux", "fichier": "v2/js/journal-seances.js", "ancien": "var autres = proprietaires(cartes).filter(function (q) { return q !== qui; }),", "nouveau": "var autres = [],", "banc": "aucun", "unitaires": ["tests/unit/v2-journal-seances.test.js"] },
@@ -20,5 +20,6 @@
  {"nom": "as-gros-orphelin", "fichier": "v2/js/questionnaire.js", "ancien": "if (r.as_jours.length < 2 || r.as_jours.indexOf(r.as_gros) < 0) r.as_gros = null;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport-ecran.test.js"]},
  {"nom": "as-maximum-sans-plancher", "fichier": "v2/js/autre-sport.js", "ancien": " || jambesDe() - 1 < plancher - 0.01) continue;", "nouveau": ") continue;", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
  {"nom": "as-maximum-oublie", "fichier": "v2/js/autre-sport.js", "ancien": "if (f.maximum > 0) tenirSonMaximum(", "nouveau": "if (false) tenirSonMaximum(", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
- {"nom": "as-crossfit-regle", "fichier": "v2/js/autre-sport.js", "ancien": "if (f.sport.dejaLourd) return", "nouveau": "if (false) return", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]}
+ {"nom": "as-crossfit-regle", "fichier": "v2/js/autre-sport.js", "ancien": "if (f.sport.dejaLourd) return", "nouveau": "if (false) return", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
+ {"nom": "as-gros-une-seule-fois", "fichier": "v2/js/autre-sport.js", "ancien": "(!fort && dejaDecalee(", "nouveau": "(dejaDecalee(", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]}
 ]

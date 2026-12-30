@@ -156,6 +156,24 @@ describe('son plus gros jour', () => {
     }
     expect(vus).toEqual({ '1 haut': 6, '3 bas': 6, '5 bas': 6, '6 haut': 6 });
   });
+  test('⚠️ DISCRIMINANT — une séance décalée la veille par un autre jour de sport attend encore la veille du plus gros jour', () => {
+    const s = FOOT({ jours: [2, 4], gros_jour: 4 }), rts = PROG(), fait = (id, d) => ({ routine_id: id, debut: new Date(2026, 11, d, 18).toISOString() });
+    // Mardi 8 (sport) : Bas A a laissé passer Haut B. Mercredi 9 : la veille de jeudi.
+    const x = (gros) => A.seanceDuJour(rts, { sport: gros ? s : FOOT({ jours: [2, 4], gros_jour: undefined }), catalogue: cat, jour: '2026-12-09', suivante: 'Bas B', seances: [fait('Bas A', 1), fait('Haut B', 2), fait('Bas B', 4), fait('Haut A', 7), fait('Haut B', 8)] });
+    expect([x(true).routine.nom, x(true).attend.nom, x(true).cause, x(false).routine.nom]).toEqual(['Haut A', 'Bas A', 'demain', 'Bas A']);
+    const faites = []; let veille = 0, bas = 0;
+    for (let d = 0; d < 84; d++) {
+      const j = d % 7 + 1; if (![1, 2, 3, 5, 6].includes(j)) continue;
+      const dt = new Date(2026, 8, 7 + d, 18), id = A.seanceDuJour(rts, { sport: s, catalogue: cat, jour: Mo.jourCivil(dt), suivante: R.routineSuivante(rts, faites, ['Prog']).routine.id, seances: faites }).routine.id;
+      faites.push({ routine_id: id, debut: dt.toISOString() });
+      if (d >= 14 && /^Bas/.test(id)) { bas++; if (j === 3) veille++; }
+    }
+    expect([veille <= 1, bas >= 20]).toEqual([true, true]);
+  });
+  test('la muscu redevient le sport principal, puis « non » : son plus gros jour revient avec ses jours', () => {
+    expect(A.brouillon({ autre_sport: { non: true, sport: 'equipe', jours: [2, 4, 7], gros_jour: 7 } })).toMatchObject({ as_jours: [2, 4, 7], as_gros: 7 });
+    expect(A.brouillon({ autre_sport: { non: true, sport: 'equipe', jours: [2, 4], gros_jour: 7 } }).as_gros).toBeNull();
+  });
   test('le lendemain se dit sur l’accueil, sans se confondre avec des jambes faites hier', () => {
     const attend = { nom: 'Bas A' };
     expect(['demain', 'aujourdhui', 'lendemain', 'hier'].map((cause) => A.phraseDuDecalage({ attend, cause }, FOOT()))).toEqual(['Sport d’équipe demain', 'Sport d’équipe aujourd’hui', 'Sport d’équipe hier', 'Jambes hier'].map((t) => t + '\u00a0: Bas A attend la prochaine fois.'));
@@ -164,6 +182,9 @@ describe('son plus gros jour', () => {
     const page = (s, rts) => [A.phraseDesJours(s, rts, cat), A.phraseDuProgramme(rts, s, cat)], corps = ['A', 'B', 'C'].map((id) => routine(id, [ligne('squat_barre', 3, 8), ligne('developpe_couche_barre', 3, 8)]));
     expect(page(FOOT(), PROG())).toEqual(['Pour les jambes\u00a0: mercredi ou vendredi.', 'Autour de dimanche, ton plus gros jour, le coach propose d’abord le haut du corps.']);
     expect(page(FOOT(), corps)).toEqual(['Les meilleurs jours\u00a0: mercredi et vendredi, puis lundi.', 'Samedi, c’est la veille de ton plus gros jour. Le coach ne décale pas tes séances.']);
+    const poses = (l) => corps.map((r, i) => Object.assign({}, r, { jours: [l[i]] }));
+    expect(page(FOOT(), poses([1, 3, 5]))[1]).not.toMatch(/tombe/);   // lundi est conseillé : il ne peut pas tomber mal
+    expect(page(FOOT(), poses([6, 3, 5]))[1]).toMatch(/^A tombe/);
     expect(page(FOOT({ jours: [6, 7] }), corps)[1]).toBe('Le coach ne décale pas tes séances\u00a0: choisis plutôt ces jours.');   // la veille est un jour de foot
     expect(page(FOOT({ sport: 'escalade' }), PROG())).toEqual(['Pour le haut du corps\u00a0: mercredi ou vendredi.', 'Autour de dimanche, ton plus gros jour, le coach propose d’abord les jambes.']);
     expect(page(FOOT(), PROG().map((r, i) => Object.assign(r, { jours: [[3], [6], [5], [1]][i] })))[1]).toBe('Bas A et Bas B tombent un jour de sport ou autour de dimanche, ton plus gros jour\u00a0: à toi de voir si tu changes de jour.');

@@ -4,6 +4,9 @@ Complète : 2026-12-26-mon-sport-principal.md, MOTEUR-PROGRESSION-V2.md.
 
 1. **« Mon plus gros jour »** (maquette validée par Aurélien le 26/12), facultatif, dès deux jours fixes : `cartes_semaine.autre_sport.gros_jour`, un des jours fixes. S'il est dit, seuls sa veille et son lendemain écartent la zone fatiguée, plus le jour même de tout sport ; sinon chaque jour de sport garde sa veille, comme avant.
    - Une seule liste de jours protégés, `pourquoiEviter(sport, jour)`, lue par la séance du jour, les jours conseillés, la phrase du programme et la place du renfort.
+   - Une séance ne se décale qu'une fois, SAUF la veille et le jour du plus gros jour, où elle attend encore ; et un jour de sport ordinaire ne prend plus d'avance sur elle. Sans ça, l'autre jour de sport la poussait justement sur cette veille (trouvé par le contradicteur). Rejoué sur 13 890 semaines types, douze semaines chacune : séances de jambes la veille ou le jour du plus gros jour, 25 101 sans le dire, 4 587 en le disant ; autant de séances de jambes en tout. Avec cinq séances par semaine, quelques emplois du temps y perdent encore (420 sur 13 890).
+   - Séances corps entier : le lendemain est un second choix, jamais dit « mal placé ».
+   - La création d'un programme évite toujours tous les jours de sport, plus gros jour dit ou non.
    - Un seul jour ; un autre le remplace ; le retoucher l'enlève ; retiré des jours fixes, il tombe avant « Enregistrer ». Rangée absente si le sport ne fatigue rien.
    - Séances corps entier, ou jours déjà prévus : des jours conseillés, aucune promesse de décalage.
    - Rejoué : foot mardi, jeudi, dimanche, quatre séances le lundi, mercredi, vendredi et samedi. Passé les deux premières semaines, les jambes tombent mercredi et vendredi, le haut lundi et samedi, chaque semaine.

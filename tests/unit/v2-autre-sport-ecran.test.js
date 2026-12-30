@@ -56,7 +56,7 @@ describe('la question', () => {
     const un = repondre(ouvrir(p), ['as_sport', 'equipe'], ['as_jour', 2]), trois = repondre(un, ['as_jour', 7], ['as_jour', 4]), dim = repondre(trois, ['as_gros', 7]);
     expect(rangee(un)).toBeUndefined();
     expect(rangee(trois)).toMatchObject({ valeur: null, jours: true, options: [{ cle: 2, libelle: 'Mar' }, { cle: 4, libelle: 'Jeu' }, { cle: 7, libelle: 'Dim' }] });
-    expect(vue(trois).find((b) => b.titre === 'Mon plus gros jour').texte).toBe('Match ou sortie longue\u00a0: le coach garde tes jambes fraîches autour. Facultatif.');
+    expect(vue(trois).find((b) => b.titre === 'Mon plus gros jour').texte).toBe('Match ou sortie longue\u00a0: le coach garde tes jambes fraîches autour, quand il peut. Facultatif.');
     const gros = (rep) => ecrit(rep, p).cartes_semaine.autre_sport.gros_jour;
     expect([trois, dim, repondre(dim, ['as_gros', 4]), repondre(dim, ['as_gros', 7]), repondre(dim, ['as_jour', 7]), repondre(dim, ['as_jour', 7], ['as_jour', 7]), repondre(dim, ['as_jour', 2])].map(gros)).toEqual([undefined, 7, 4, undefined, undefined, undefined, 7]);
     const yoga = repondre(dim, ['as_sport', 'autre']); yoga.as_nom = 'yoga';

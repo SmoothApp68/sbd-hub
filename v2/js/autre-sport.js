@@ -144,7 +144,7 @@
   function brouillon(cartes) {
     var c = possede(cartes, CARTE) && cartes[CARTE] ? cartes[CARTE] : {}, r = reponse(cartes), s = trouver(SPORTS, c.sport), jours = joursValides(c.jours);
     return { sport_principal: r === null || r.aConfirmer ? null : r.non ? OUI : NON, as_sport: s ? c.sport : null, as_nom: s && c.nom ? c.nom : null, as_zone: s && c.zone ? c.zone : null,
-             as_jours: s && Array.isArray(jours) ? jours : [], as_gros: (r && r.gros) || null };
+             as_jours: s && Array.isArray(jours) ? jours : [], as_gros: s && Array.isArray(jours) && jours.length > 1 && jours.indexOf(c.gros_jour) >= 0 ? c.gros_jour : null };
   }
   // Ce que le brouillon dit déjà : `{ mots, zone }`, `zone` à `null` quand le sport tapé est inconnu ; `null` sans sport.
   function sportDuBrouillon(b) {
@@ -217,10 +217,13 @@
     return sport.gros && sport.gros % 7 + 1 === j ? 'lendemain' : null;
   }
 
+  // Son plus gros jour et sa veille : une séance déjà décalée y attend encore. Les autres jours protégés ne la décalent qu'une fois ; sans ça, ils la pousseraient justement sur cette veille.
+  function lePlusFort(sport, j) { return !!sport.gros && (j === sport.gros || j % 7 + 1 === sport.gros); }
+
   // LA SÉANCE DU JOUR : la moins récemment faite du programme suivi (elle suit l'ordre du programme quand rien n'est décalé, et retrouve une séance décalée au lieu de la perdre). Si
   // elle charge ce que le sport fatigue et que le jour est protégé (`pourquoiEviter`), ou que la même zone a été chargée hier, la plus ancienne qui ne la charge pas passe devant. UNE
-  // FOIS : une séance déjà passée par une autre ne se décale plus (sinon des gens n'auraient plus jamais de séance de jambes). Et celle qui passe devant
-  // a été faite au plus une fois de plus que celle qui attend sur les derniers tours : sinon, quand une seule séance est libre, c'est toujours elle.
+  // FOIS : une séance déjà passée par une autre ne se décale plus, sauf autour du plus gros jour (sinon des gens n'auraient plus jamais de séance de jambes). Et celle qui passe devant
+  // a été faite au plus une fois de plus que celle qui attend sur les derniers tours (pas une de plus un jour ordinaire quand il y a un plus gros jour : cette avance lui est gardée) : sinon, quand une seule séance est libre, c'est toujours elle.
   // `f` : `{ sport, catalogue, jour: 'AAAA-MM-JJ', suivante: l'identifiant de celle qui suit la dernière faite, seances: [{ routine_id, debut }] terminées, dans n'importe quel ordre }`.
   // Rend `{ routine, attend: la séance décalée | null, cause: 'demain' | 'aujourdhui' | 'lendemain' | 'hier' (la même zone, hier) }`, ou `null` : la règle ne joue pas.
   function seanceDuJour(routines, f) {
@@ -241,9 +244,10 @@
     if (!charge(due)) return rien;
     var j = Modele().rangDansLaSemaine(new Date(f.jour + 'T12:00:00')) + 1, hier = jourDe(derniere) === M.ajouterJours(f.jour, -1);
     var cause = pourquoiEviter(f.sport, j) || (hier && charge(derniere.i) ? 'hier' : null);
-    if (cause === null || dejaDecalee(rts, faites, due)) return rien;
+    var fort = lePlusFort(f.sport, j), marge = f.sport.gros && !fort && cause !== 'lendemain' ? 0 : 1;
+    if (cause === null || (!fort && dejaDecalee(rts, faites, due))) return rien;
     var recentes = faites.slice(-TOURS_COMPTES * rts.length), fois = function (i) { return recentes.filter(function (x) { return x.i === i; }).length; };
-    var autre = ordre.filter(function (i) { return !charge(i) && fois(i) <= fois(due) + 1 && !(hier && i === derniere.i) && !oubliee(i, faites, rts.length); })[0];
+    var autre = ordre.filter(function (i) { return !charge(i) && fois(i) <= fois(due) + marge && !(hier && i === derniere.i) && !oubliee(i, faites, rts.length); })[0];
     return autre === undefined ? rien : { routine: rts[autre], attend: rts[due], cause: cause };
   }
   // De la moins récemment faite à la plus récente ; jamais faites : d'abord, dans l'ordre du programme.
@@ -565,7 +569,8 @@
     if (peutDecaler(rts, sport, cat)) {
       return (gros || 'La veille et le jour même, ') + (sport.zone === TOUT ? 'tes séances de jambes attendent.' : 'le coach propose d’abord ' + (sport.zone === HAUT ? 'les jambes' : 'le haut du corps') + '.');
     }
-    var mal = seancesChargees(rts, sport.zone, cat).filter(function (r) { return presDuSport(r, sport); });
+    var chargees = seancesChargees(rts, sport.zone, cat), corpsEntier = chargees.length === rts.length;   // tout le corps à chaque séance : le lendemain est conseillé, il ne tombe donc pas mal
+    var mal = chargees.filter(function (r) { return joursPrevus(r).some(function (j) { var q = pourquoiEviter(sport, j); return q !== null && !(corpsEntier && q === 'lendemain'); }); });
     if (mal.length) {
       return Modele().enumerer(mal.map(function (r) { return r.nom; })) + (mal.length > 1 ? ' tombent' : ' tombe') + (sport.gros ? ' un jour de sport ou autour de ' + nomDuJour(sport.gros) + ', ton plus gros jour' : ' ce jour-là ou la veille') +
         NB + ': à toi de voir si tu changes de jour.';
@@ -578,7 +583,7 @@
   function phraseDuLourd(sport) { return sport.dejaLourd ? MANQUES.lourd : null; }
   // « Mon plus gros jour », sous le titre de la rangée.
   function aideDuGrosJour(zone) {
-    return (zone === HAUT ? 'Ta plus grosse séance' + NB + ': le coach garde le haut de ton corps frais autour.' : 'Match ou sortie longue' + NB + ': le coach garde tes jambes fraîches autour.') + ' Facultatif.';
+    return (zone === HAUT ? 'Ta plus grosse séance' + NB + ': le coach garde le haut de ton corps frais autour, quand il peut.' : 'Match ou sortie longue' + NB + ': le coach garde tes jambes fraîches autour, quand il peut.') + ' Facultatif.';
   }
   function phraseDeLaFeuille(c, sport) {
     var renfort = c.poses.length ? (c.poses.length > 1 ? 'deux exercices' : 'un exercice') + ' de renfort' : null, tete = c.seances.length === 1 ? 'Une séance change' : c.seances.length === 2 ? 'Deux séances changent' : c.seances.length + ' séances changent';

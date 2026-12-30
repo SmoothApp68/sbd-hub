@@ -83,6 +83,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `reculs` : les séries plus légères après la grosse série
 - `refaire-mon-programme` : « Refaire mon programme », l'aperçu avant « Créer ce programme », les lettres des séries
 - `repos-conseille` : le repos court, le repos conseillé, le minuteur
+- `reprise-declaree` : qui reprend sans carnet, « Tu t'entraînes en ce moment ? »
 - `reprise-des-figures` : la reprise d'une figure après un arrêt
 - `reprise-des-quatre-semaines` : la reprise des charges après un arrêt
 - `reserve-zones-prudence` : la réserve visée, les zones de reps, le plafond de saut, 65 ans, « Me ménager », la dégressive

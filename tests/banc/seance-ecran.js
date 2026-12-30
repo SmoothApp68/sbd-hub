@@ -32293,6 +32293,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const phApres = await placeholders193();
     ok('[RM193] …et l’écran montre la nouvelle charge sur les lignes de recul', String(phApres[1]).replace(/\s/g, '') === String(apres193.charge).replace('.', ','),
       nb193([phApres, apres193.charge]));
+    // 30/12/2026 — le gros chiffre a baissé : la barre à charger, sans « ≈ », et UNE ligne qui dit pourquoi, avec la série lourde faite.
+    const tete193 = await page.evaluate(() => { const l = Array.from(document.querySelectorAll('.legende-exo')).filter((e) => e.querySelector('.consigne-heros') && e.offsetParent)[0];
+      return l ? { gros: l.querySelector('.consigne-heros').textContent, dits: Array.from(l.querySelectorAll('.consigne-dit')).map((e) => [e.textContent, e.classList.contains('explique')]) } : null; });
+    ok('[RM193] le gros chiffre dit la série plus légère, et une seule ligne dit pourquoi il a baissé : « Série plus légère, après tes 140 kg × 4. »',
+      !!tete193 && sp193(tete193.gros).replace(/\s/g, '').indexOf(String(apres193.charge).replace('.', ',') + 'kg×8') === 0 && tete193.dits.length === 1 &&
+      sp193(tete193.dits[0][0]) === 'Série plus légère, après tes 140 kg × 4.' && tete193.dits[0][1] === true, nb193(tete193));
     // 251 (D3) — le 1er recul VALIDÉ à la charge affichée : le 2e recul ne bouge pas, et le recul écrit garde sa visée de 8. ⚠️ TÉMOIN, non
     // discriminant pour D3 : cette routine porte DÉJÀ des `recul` × 8 (la visée écrite est celle de la routine, bonne). Le contrôle discriminant
     // (routine 3 × 5 `travail`, bloc × 8) est dans `cycles` (234). `reps_visees` est une intention : aucune colonne `sets`, elle se lit sur l'appareil.

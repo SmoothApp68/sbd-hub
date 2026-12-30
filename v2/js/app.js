@@ -14481,6 +14481,11 @@
     // 21/11/2026 (« Simplifier », pilote 3+1) — la tête lit le plan : la phrase grise est sa forme COURTE quand le moteur en a écrit une (`demande.court`) ; le troisième élément est UN seul
     // (`x.tete.tiers` : le compteur, sinon « Pendant ce temps ») ; la phrase du « ≈ » ne reste dans la tête que s'il n'y a pas de feuille pour la dire (`x.tete.approchee`).
     var tete = x && x.tete ? x.tete : null;
+    // 30/12/2026 — pendant les séries plus légères : le chiffre à charger, et une seule ligne qui dit pourquoi il a baissé (`x.demande.legere`).
+    if (x && x.demande && x.demande.legere) {
+      return { jaune: x.demande.jaune, gris: x.demande.legere, explique: true, compteur: null, frere: null, plus: x.entete.plus || null, moins: x.entete.moins || null, alleger: x.entete.alleger || null,
+               tempo: x.entete.tempo || null, approchee: null };
+    }
     // 29/12/2026 — le titre est la demande du moment (`x.demande`) : la série à faire, comme sa case.
     return x ? { jaune: x.demande.jaune, gris: grisDeLaBarre || (tete && tete.tue ? null : x.demande.court || x.demande.gris), retrait: x.retrait || null, compteur: x.entete.compteur && (!tete || tete.tiers === 'compteur') ? x.entete.compteur : null,
                  frere: x.entete.frere && (!tete || tete.tiers === 'frere') ? x.entete.frere : null, plus: x.entete.plus || null, moins: x.entete.moins || null, alleger: x.entete.alleger || null,

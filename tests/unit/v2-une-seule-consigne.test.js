@@ -89,8 +89,32 @@ test.each(Object.keys(PROFILS))('⚠️ %s : à chaque série, le titre dit la p
 test('⚠️ la grosse série faite, le titre passe à la série plus légère, avec la charge de sa case', () => {
   const [, apres] = jouer(PROFILS['des séries plus légères'], [[102.5, 3]]);
   expect(apres.x.demande.nature).toBe('legere');
-  expect(apres.titre).toEqual(['≈ 85 kg × 8']);
+  expect(apres.titre).toEqual(['85 kg × 8']);   // sans « ≈ » : la barre à charger (30/12/2026)
+  expect(apres.donc).toBe('Donc 85 kg × 8.');
   expect(apres.x.lignes[1].prerempli).toMatchObject({ charge_kg: 85, reps: 8 });
+});
+
+// 30/12/2026 (specs/deltas/2026-12-30-gros-chiffre-series-legeres.md) — le chiffre baisse, une ligne dit pourquoi, avec ce qui a été FAIT.
+test('⚠️ les séries plus légères : « Série plus légère, après tes 102,5 kg × 3. », jusqu’à la dernière', () => {
+  const v = jouer(PROFILS['des séries plus légères'], [[102.5, 3], [85, 8]]);
+  expect(v.map((q) => sp(q.x.demande.legere || null))).toEqual([null, 'Série plus légère, après tes 102,5 kg × 3.', 'Série plus légère, après tes 102,5 kg × 3.']);
+  expect(v[1].x.demande.gris).toBeNull();
+  v.forEach((q) => expect(q.ecarts).toEqual([]));
+  // deux séries lourdes : la plus lourde des deux ; à 0 rep, rien n'est dit de la série lourde
+  const deux = jouer(Object.assign({}, PROFILS['des séries plus légères'], { n: 4, types: ['travail', 'travail', 'recul', 'recul'] }), [[102.5, 3], [100, 4]]).pop();
+  expect(sp(deux.x.demande.legere)).toBe('Série plus légère, après tes 102,5 kg × 3.');
+  const zero = jouer(PROFILS['des séries plus légères'], [[102.5, 0]]).pop();
+  expect(sp(zero.x.demande.legere)).toBe('Série plus légère.');
+  [deux, zero].forEach((q) => expect(q.ecarts).toEqual([]));
+});
+
+test('⚠️ I328 voit un chiffre qui baisse sans dire pourquoi, et une série lourde mal dite', () => {
+  const dits = (legere) => {
+    const v = jouer(PROFILS['des séries plus légères'], [[102.5, 3]])[1];
+    v.x.demande = Object.assign({}, v.x.demande, { legere });
+    return T.verifierPlan(v.plan, v.e).erreurs.filter((m) => /^I328/.test(m)).length;
+  };
+  expect([dits(null), dits('Série plus légère, après tes 100 kg × 3.')]).toEqual([1, 1]);
 });
 
 test('⚠️ I328 voit un titre qui ne dit plus la case, et une phrase du départ restée dessous', () => {

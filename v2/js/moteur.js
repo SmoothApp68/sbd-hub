@@ -6654,6 +6654,10 @@
         (k === 1 ? ', à la série que tu veux' : ' sur ' + nombreFr(k, regle('series')) + ' séries, celles que tu veux') + '.'
     ];
   }
+  // 30/12/2026 — LE GROS CHIFFRE BAISSE, ET IL DIT POURQUOI : « Série plus légère, après tes 140 kg × 5. ». `faite` : la série lourde telle qu'elle a été faite, ou `null` (sautée, à 0 rep, sans kilos).
+  function phraseDeLaSerieLegere(faite) {
+    return 'Série plus légère' + (faite ? ', après tes ' + chargeFois(faite.charge, faite.reps, cite(FAIT, { quoi: 'du_jour' })) : '') + '.';
+  }
   function enteteDeDisposition(c, roles, pourLaFeuille) {
     if (!c || c.etat === 'silence') return { jaune: [], segments: [] };
     var liste = (roles || []).map(function (r) { return r === 'haut' ? 'haut' : 'ligne'; });
@@ -20108,7 +20112,7 @@
     sautsDeMontee: sautsDeMontee,
     contexteReaction: contexteReaction,
     revisionsDuPlan: revisionsDuPlan,
-    enteteDeDisposition: enteteDeDisposition, titreDeLaSerie: titreDeLaSerie,
+    enteteDeDisposition: enteteDeDisposition, titreDeLaSerie: titreDeLaSerie, phraseDeLaSerieLegere: phraseDeLaSerieLegere,
     lignesDePari: lignesDePari,
     planDeCouverture: planDeCouverture,
     phraseReaction: phraseReaction,

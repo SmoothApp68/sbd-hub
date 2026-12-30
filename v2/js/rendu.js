@@ -4908,7 +4908,7 @@
       if (lib) {
         // 27/12/2026 — en mots simples, l'effort du jour se dit en phrase, après ce que le coach change (« Une rep de plus : 10 kg × 11. À la fin, tu pourrais encore en faire 2. »).
         var effort = typeof vue.effortEnMots === 'function' ? vue.effortEnMots(x.slug, x._iExo) : null, dite = lib.gris || effort;
-        var avecLEffort = function (n) { if (lib.gris && effort) n.appendChild(doc.createTextNode(' ' + effort)); return n; };
+        var avecLEffort = function (n) { if (lib.explique) n.classList.add('explique'); if (lib.gris && effort) n.appendChild(doc.createTextNode(' ' + effort)); return n; };
         // §3.10 — TOUCHER LA CONSIGNE OUVRE LE CALCUL. Les lignes jaunes comme
         // la phrase grise, et le silence compris : « pourquoi rien ? » est la
         // question qu'on se pose le plus. Chaque ligne porte le geste plutôt

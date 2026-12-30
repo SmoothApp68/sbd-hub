@@ -292,6 +292,25 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     verifier(await page.evaluate(() => !!document.querySelector('#questionnaire-corps .on[data-cle="homme"]')), 'revenue en arrière puis en avant : la réponse est toujours là');
   });
 
+  // 30/12/2026 — qui reprend sans carnet (delta « la reprise déclarée ») : la question. Sa première séance se joue dans `essais-guides.js`.
+  scenario('R. En pause depuis des mois, sans carnet', async (b, page) => {
+    const verifier = b.verifier, corps = () => page.evaluate(() => document.getElementById('questionnaire-corps').innerText.replace(/\s+/g, ' '));
+    await b.ecran('but'); await b.choix('muscle'); await b.continuer(); await b.ecran('toi'); await b.choix('homme'); await b.date('12', '5', '1990'); await b.continuer();
+    await b.ecran('anciennete'); await b.choix('commence');
+    verifier(!/en ce moment/i.test(await corps()), '« Je commence » : la question ne se pose pas');
+    await b.choix('3_a_5_ans');
+    let e = await b.tient('anciennete');
+    verifier(/en ce moment/i.test(await corps()) && e.actif, 'à partir d’un an, elle se pose, et « Continuer » ne l’attend pas', e);
+    await b.choix('non');
+    verifier(/Je te ferai partir de facile, puis on montera ensemble\./.test(await corps()), '« Non » dit ce qui suit');
+    e = await b.etat(); await b.photo('anciennete-non');
+    verifier(e.tient && e.visible, 'rien ne déborde, « Continuer » se voit', e);
+    await b.continuer(); await b.ecran('salle');
+    await b.des(() => !!(b.ecrits.cartes_semaine || {}).en_ce_moment);
+    verifier((b.ecrits.cartes_semaine || {}).en_ce_moment.r === 'non' && b.ecrits.cartes_semaine.inscription.ou === 'programme', 'la réponse est en base, à côté de la marque de l’inscription', b.ecrits.cartes_semaine);
+    await b.choix('salle_complete'); await b.continuer(); await b.ecran('temps'); await b.choix('3'); await b.choix('60'); await b.continuer(); await b.ecran('pret');
+  });
+
   // Chaque scénario a son contexte et sa fausse base : trois à la fois.
   await Promise.all([0, 1, 2].map(async () => { while (attente.length) await attente.shift()(); }));
   await nav.close(); serveur.close(); rendre();

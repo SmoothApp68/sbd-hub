@@ -21117,27 +21117,31 @@
   }
 
   // 27/11/2026 (MOTEUR §9.24, §9.18) — UNE SEULE NOTION, « LA SÉANCE D'AUJOURD'HUI » : la routine que le planning décalé place aujourd'hui
-  // (« Jambes aujourd'hui · la suite se décale », `Deraille.routineDuJour`), sinon la routine qui suit la dernière faite
+  // (« Jambes aujourd'hui · la suite se décale », `Deraille.routineDuJour`), sinon la première qui reste à faire dans le tour
   // dans le dossier que le coach suit (`Routines.routineSuivante`, `dossierSuivi` ; sans séance faite, sa première). Rend `{ routine, derniere }` ou null. Lue par « Prochaine séance » ; « Démarrer » et « J'ai peu de temps »
   // reçoivent son identifiant. Le coach se tait en « Juste un carnet » : aucun planning n'est lu.
   // Le widget la lit aussi pour les jours qui viennent : `laSeanceDuJour(date)` est la même règle, `laSeanceDAujourdhui` l'applique à maintenant.
   function laSeanceDAujourdhui() { return laSeanceDuJour(new Date()); }
   // `seances` : celles de l'appareil, ou elles et une de plus (« Copier la séance » demande ce qui suivrait).
   function laSeanceDuJour(date, seances) {
-    var faites = seances || faits.seancesDEntrainement(corpus());
-    if (!Moteur.coachSeTait(profil && profil.intention)) {
+    var faites = seances || faits.seancesDEntrainement(corpus()), tenues = seances || faits.seancesTenues(corpus()), muet = Moteur.coachSeTait(profil && profil.intention);
+    if (!muet) {
       var jour = Moteur.jourCivil(date);
       var id = Deraille.routineDuJour(Deraille.etatDepuisLignes(local.semaineChoix || [], jour), Routines.enService(routines), faites, jour);
       if (!id && !seances) id = routineDeLaQuestion(jour);
       var r = id ? routines.filter(function (x) { return x.id === id; })[0] : null;
       if (r) return { routine: r, derniere: null };
     }
-    var suivi = dossierSuivi(), suivante = Routines.routineSuivante(suivi.choisi ? suivi.routines : routines, faites, [suivi.dossier], function () { return faits.signaturesDesSeances(corpus()); });
+    var suivi = dossierSuivi(), suivante = Routines.routineSuivante(suivi.choisi ? suivi.routines : routines, tenues, [suivi.dossier], function () { return faits.signaturesDesSeances(corpus()); },
+      muet ? null : { jour: Moteur.jourCivil(date), marques: marquesDuDebutDeSemaine });
     // 26/12/2026 — « Mon sport principal » : ce qui charge les jambes attend quand le sport est ce jour-là ou le lendemain (`AutreSport.seanceDuJour`), jamais deux fois de suite.
     var sport = suivante && !suivi.question ? sportDeLaPersonne() : null;
     var x = sport ? AutreSport.seanceDuJour(suivi.routines, { sport: sport, catalogue: catalogueIndexe(), jour: Moteur.jourCivil(date), suivante: suivante.routine.id,
-      seances: (faites || []).filter(function (s) { return s.statut !== 'en_cours'; }) }) : null;
+      seances: tenues.filter(function (s) { return s.statut !== 'en_cours'; }) }) : null;
     return x ? { routine: x.routine, derniere: suivante.derniere, attend: x.attend, cause: x.cause } : suivante;
+  }
+  function marquesDuDebutDeSemaine() {
+    return Routines.marquesDuDebutDeSemaine(routines, faits.seancesTenues(corpus()).filter(function (s) { return s.statut !== 'en_cours'; }), Retenu.oublisDe(reponsesDesCartes()).semaine);
   }
   // M57 — une question de la semaine encore ouverte : ce qu'elle met en avant aujourd'hui (jamais un autre jour, ni une fois la séance du jour commencée).
   function routineDeLaQuestion(jour) {
@@ -24492,7 +24496,7 @@
     var suivante = laSeanceDAujourdhui();
     if (!suivante) return null;
     var maintenant = new Date();
-    var apres = laSeanceDuJour(maintenant, faits.seancesDEntrainement(corpus()).concat([{ routine_id: suivante.routine.id, debut: maintenant.toISOString() }]));
+    var apres = laSeanceDuJour(maintenant, faits.seancesTenues(corpus()).concat([{ routine_id: suivante.routine.id, debut: maintenant.toISOString() }]));
     return Deraille.questionDeLaCopie({ copie: copie.exercices, suivante: suivante.routine,
       ensuite: apres && apres.routine.id !== suivante.routine.id ? apres.routine : null,
       volume: faits.semaineDuProgramme(corpus(), jourDuJour(), null).volume, catalogue: catalogueIndexe() });
@@ -29171,6 +29175,7 @@
       nomDeLaRoutine: function (id) { var r = routines.filter(function (x) { return x && x.id === id; })[0]; return r ? r.nom : null; },
       joursVises: function () { var c = ((equilibres() || {}).constats || []).filter(function (x) { return x.cle === 'jours'; })[0]; return c ? c.vers : null; },
       marquesChauffes: carnet ? {} : faits.marquesDesChauffes(corpus(), faits.exercicesAuxChauffesDites(corpus()), jour, oublis),
+      marquesDebutDeSemaine: carnet ? [] : marquesDuDebutDeSemaine(),
       marquesMobilite: faits.marquesDeLaMobilite(corpus(), jour, oublis), zonesRaides: !!raides && raides.length > 0,
       cartesArretees: Equilibres.cartesArretees(contexteDesReponses()), changementsArretes: Generateur.changementsArretes(variationsRepondues()),
       paires: Profil.choixDesSupersets(p) === 'non' ? [] : Profil.refusDesSupersets(p), ecartes: Profil.ecartesDe(p)

@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "M-un-tour-clos-se-rattrape",
+  "fichier": "v2/js/routines.js",
+  "ancien": "if (!prises[p] && !ouvre &&",
+  "nouveau": "if (!prises[p] &&",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-prochaine-seance.test.js"
+  ]
+ },
+ {
+  "nom": "M-une-seance-a-peine-commencee-compte",
+  "fichier": "v2/js/faits.js",
+  "ancien": "return total < prevu[0].n &&",
+  "nouveau": "return false &&",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-prochaine-seance.test.js"
+  ]
+ },
+ {
+  "nom": "M-l-habitude-joue-toute-la-semaine",
+  "fichier": "v2/js/routines.js",
+  "ancien": "racine.THModele.lundiDuJour(semaine.jour) > lundiDe(fin.t)",
+  "nouveau": "true",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-prochaine-seance.test.js"
+  ]
+ }
+]

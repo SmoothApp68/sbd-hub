@@ -91,10 +91,10 @@ describe('la séance du jour (la vraie fonction d’app.js)', () => {
   const FAITE = [{ id: 's', routine_id: 'Haut A', debut: '2026-12-23T18:00:00+01:00', statut: 'terminee' }];
   const bac = (cartes, de) => {
     const ctx = Object.assign({ AutreSport: A, JournalSeances, Moteur, Modele, Routines, Deraille, profil: PROFIL({ cartes_semaine: cartes }), routines: ROUTINES, local: { seances: FAITE, semaineChoix: [] },
-      faits: { seancesDEntrainement: (c) => c.seances }, corpus: () => ({ seances: FAITE }), catalogueIndexe: () => CAT, routineDeLaQuestion: () => null, reponsesDesCartes: () => ctx.profil.cartes_semaine,
+      faits: { seancesDEntrainement: (c) => c.seances, seancesTenues: (c) => c.seances }, corpus: () => ({ seances: FAITE }), catalogueIndexe: () => CAT, routineDeLaQuestion: () => null, reponsesDesCartes: () => ctx.profil.cartes_semaine,
       dossierSuivi: () => ({ dossier: 'Prog', routines: ROUTINES, choisi: true, question: null }) }, de);
     vm.createContext(ctx);
-    ['reponseDuSport', 'sportDeLaPersonne', 'laSeanceDuJour'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['reponseDuSport', 'sportDeLaPersonne', 'marquesDuDebutDeSemaine', 'laSeanceDuJour'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return ctx;
   };
   const quoi = (ctx, jour) => { const x = ctx.laSeanceDuJour(new Date(jour + 'T12:00:00')); return [x.routine.id, x.attend ? x.attend.id : null, x.cause || null]; };

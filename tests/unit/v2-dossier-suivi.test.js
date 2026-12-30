@@ -106,9 +106,9 @@ describe('l’accueil et le coach lisent la même réponse (le code de l’app)'
     const o = Object.assign({ Object, Array, Date, Moteur, Profil, Routines, Deraille: { etatDepuisLignes: () => null, routineDuJour: () => null }, routineDeLaQuestion: () => null,
       AutreSport: require('../../v2/js/autre-sport.js'), catalogueIndexe: () => ({}),
       Modele: window.THModele, routines: LISTE, profil: { programme_construit_dossier: 'Neuf', programme_construit_le: il(20), cartes_semaine: {} }, local: { seances: [], blocs: [] },
-      faits: { seancesDEntrainement: (c) => c.seances, signaturesDesSeances: () => [] }, corpus: () => o.local,
+      faits: { seancesDEntrainement: (c) => c.seances, seancesTenues: (c) => c.seances, signaturesDesSeances: () => [] }, corpus: () => o.local,
       premiereLecture: () => false, niveauSeancesCompletes: true, etatRoutines: { code: 'ok' }, seance: null, jourDuJour: () => Moteur.jourCivil(new Date()) }, plus);
-    return Object.assign(o, bac(o, ['reponsesDesCartes', 'dossierSuivi', 'questionDuDossier', 'choixDuDossier', 'dossierSuiviMontre', 'routinesDuProgramme', 'laSeanceDuJour', 'sportDeLaPersonne']));
+    return Object.assign(o, bac(o, ['reponsesDesCartes', 'dossierSuivi', 'questionDuDossier', 'choixDuDossier', 'dossierSuiviMontre', 'routinesDuProgramme', 'marquesDuDebutDeSemaine', 'laSeanceDuJour', 'sportDeLaPersonne']));
   }
   const s = (id, j) => ({ routine_id: id, debut: il(j), statut: 'terminee' });
   test('programme neuf jamais fait : l’accueil propose sa première séance, le coach règle ce programme-là', () => {

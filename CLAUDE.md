@@ -91,12 +91,13 @@ contradicteur ni la vérif device sur les sujets de coaching. (Décision d'Auré
 
 ## 4. CHECKS OBLIGATOIRES AVANT DE LIVRER
 
-0. **Ne jamais pousser sur `main`.** Un ruleset GitHub « protect main » est actif (PR obligatoire, pas de force-push, pas de suppression) et, depuis le 23/12/2026, il exige les coches `banc-seance` et `unit` vertes (`.claude/rules/bancs-au-passage-a-prete.md`). Toute livraison passe par une PR, ouverte en brouillon ; seul Aurélien fusionne.
+0. **Ne jamais pousser sur `main`.** Un ruleset GitHub « protect main » est actif (PR obligatoire, pas de force-push, pas de suppression) et, depuis le 23/12/2026, il exige les coches `banc-seance` et `unit` vertes (`.claude/rules/bancs-au-passage-a-prete.md`). Toute livraison passe par une PR, ouverte en brouillon ; qui fusionne, et quand : point 4.
 1. `node -c` sur les fichiers JS touchés.
 2. **`npm test` vert.** Ajoute/inverse les tests dans le **même commit** que le fix ; vérifie que la fixture déclenche vraiment le chemin visé (un test qui ne teste pas ce qu'il prétend est pire qu'aucun test).
 3. **Ne plus incrémenter `CACHE_V2` à la main** (178, 28/10/2026) : le numéro est **estampé au déploiement** par `v2-atelier/outils/estamper-sw.js` (empreinte du contenu de la coquille, §4 bis). Le littéral du dépôt n'est que la valeur de repli (local, bancs, tests) : on ne le touche plus.
-4. **Livre en PR — NE MERGE JAMAIS.** Aurélien vérifie sur **device** sur vraies données avant de merger. **Non optionnel** : un lot mergé sur CI verte seule a déjà laissé passer des bugs que les tests ne voyaient pas (facteur calorique volatile, e1RM affiché au lieu du PR).
-5. **La PR s'ouvre EN BROUILLON, et ne passe « prête » qu'avec le message final** (règle du 01/10/2026, 49-U14). Deux PR ont été fusionnées avant leur dernier commit : une PR prête se lit comme « à fusionner ». Tant qu'un commit ou un écart reste à venir, elle reste en brouillon ; le passage à « prête » lance les bancs (23/12/2026), la fusion attend `banc-seance` verte, et la vérification sur la prévisualisation fait foi avant la fusion.
+4. **Claude fusionne lui-même** (accord durable d'Aurélien du 12/12/2026, redit le 30/12/2026 ; remplace « ne merge jamais »), en squash, une PR à la fois, quand les deux sont là pour le DERNIER commit : `unit` et `banc-seance` vertes, et l'accord écrit de la relecture (le fil « Relire tout le code et la sécurité »). Un commit de plus : l'accord est à redemander. Sans l'un des deux, on ne fusionne pas.
+   **Puis il vérifie en ligne**, à l'écran, avec le compte de test. **Non optionnel** : un lot mergé sur CI verte seule a déjà laissé passer des bugs que les tests ne voyaient pas (facteur calorique volatile, e1RM affiché au lieu du PR). Le téléphone d'Aurélien reste le dernier juge : ce qu'il y voit se corrige.
+5. **La PR s'ouvre EN BROUILLON, et ne passe « prête » qu'avec le message final** (règle du 01/10/2026, 49-U14). Deux PR ont été fusionnées avant leur dernier commit : une PR prête se lit comme « à fusionner ». Tant qu'un commit ou un écart reste à venir, elle reste en brouillon ; le passage à « prête » lance les bancs (23/12/2026), la fusion suit le point 4.
 
 ---
 
@@ -152,5 +153,5 @@ Les règles de chaque sujet (charge, décharge, réserve, générateur, bilans, 
   **Claude.ai** (§2) ; ses données de référence se lisent dans la base, pas ici.
 - Il délègue l'architecture et le coaching (« c'est toi le coach ») **mais** attend une **recommandation claire, avec
   son raisonnement**, pas des questions ouvertes. Il valide maquettes et specs avant l'implémentation.
-- **Un chantier à la fois. Pas de prompt ni de PR non demandés. On ne fusionne jamais à sa place** : il vérifie sur
-  son téléphone, sur la prévisualisation de la PR, avant de fusionner.
+- **Un chantier à la fois. Pas de prompt ni de PR non demandés.** Claude fusionne et vérifie en ligne (§4, point 4) ; ce
+  n'est jamais à Aurélien de le faire à sa place. Une maquette et un changement de la base attendent toujours son oui.

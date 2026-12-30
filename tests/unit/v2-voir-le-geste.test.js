@@ -121,6 +121,7 @@ describe('les gestes de l’app', () => {
       racine: { navigator: { connection: { saveData: !!o.eco } } }
     });
     vm.runInContext('var gesteOuvert = null, mouvementDejaCharge = false, HAUTEUR_DU_GESTE = 232;', ctx);
+    vm.runInContext('var monExo = null; function quitterMonExo() {} function exercicesDuCatalogue() { return local.exercices; } function ouvrirMonExo() {}', ctx);   // 30/12/2026 : « Mon exercice » a son test (v2-mon-exercice)
     ['imageDuGeste', 'voirDuCatalogue', 'memeGesteAilleurs', 'ouvrirLeGeste', 'faireBougerLeGeste', 'monterLeGeste', 'quitterLeGeste'].forEach((n) => vm.runInContext(extraire(n), ctx));
     ctx.monte = monte;
     ctx.choisir = jest.fn();

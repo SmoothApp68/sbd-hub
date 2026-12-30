@@ -40,6 +40,31 @@ test('chaque delta : un nom daté, un titre, et la spec qu\'il complète, qui ex
   });
   expect(fautes).toEqual([]);
 });
+// 30/12/2026 — CLAUDE.md et 55 fiches se lisaient en entier à chaque session (171 000 caractères) : les consignes se noyaient. Une fiche se
+// charge avec les fichiers que son `paths:` vise ; l'index (README.md) les nomme toutes, et ce qui se lit toujours est plafonné.
+const REGLES = path.join(R, '.claude/rules');
+const fiches = () => fs.readdirSync(REGLES).filter((n) => !DU_DOSSIER[n]).map((n) => {
+  const t = fs.readFileSync(path.join(REGLES, n), 'utf8'), m = t.match(/^---\npaths:\n((?: {2}- "[^"\n]+"\n)+)---\n\n(?=# )/);
+  return { nom: n.replace(/\.md$/, ''), texte: t, vise: m ? m[1].match(/"[^"]+"/g).map((x) => x.slice(1, -1)) : null };
+});
+const LIGNE = /^- `([a-z0-9-]+)` : \S.*$/;
+const index = () => fs.readFileSync(path.join(REGLES, 'README.md'), 'utf8').split('\n').map((l) => (l.match(LIGNE) || [])[1]).filter(Boolean);
+test('chaque fiche qui vise des fichiers a sa ligne dans l\'index, à sa place dans l\'alphabet', () => {
+  expect(index()).toEqual(fiches().filter((f) => f.vise).map((f) => f.nom).sort());
+});
+test('un `paths:` est bien écrit, et vise des fichiers qui existent', () => {
+  const fautes = [];
+  fiches().forEach((f) => {
+    if (!f.vise && /^---/.test(f.texte)) fautes.push(f.nom + ' : en-tête illisible, la fiche se chargerait toujours');
+    (f.vise || []).filter((v) => !fs.existsSync(path.join(R, v.replace(/\/\*\*$/, '')))).forEach((v) => fautes.push(f.nom + ' : ' + v + ' n\'existe pas'));
+  });
+  expect(fautes).toEqual([]);
+});
+test('ce qui se lit à chaque session reste court : CLAUDE.md sous 200 lignes, le tout sous 35 000 caractères', () => {
+  const claude = fs.readFileSync(path.join(R, 'CLAUDE.md'), 'utf8'), readme = fs.readFileSync(path.join(REGLES, 'README.md'), 'utf8');
+  expect(claude.split('\n').length).toBeLessThan(200);
+  expect(fiches().filter((f) => !f.vise).reduce((n, f) => n + f.texte.length, claude.length + readme.length)).toBeLessThan(35000);
+});
 test('chaque règle : un nom simple, .md', () => {
   expect(fs.readdirSync(path.join(R, '.claude/rules')).filter((n) => !DU_DOSSIER[n] && !/^[a-z0-9]+(-[a-z0-9]+)*\.md$/.test(n))).toEqual([]);
 });

@@ -1,3 +1,11 @@
+---
+paths:
+  - "v2/js/moteur.js"
+  - "v2/js/plan.js"
+  - "tests/unit/v2-effort-sur-un-bloc.test.js"
+  - "v2-atelier/specs/deltas/2026-12-25-effort-sur-un-bloc.md"
+---
+
 # L'effort monte sur le bloc : une option, jamais le défaut (25/12/2026)
 
 Décision d'Aurélien, remplace celle du 18/12/2026. Règle complète : `v2-atelier/specs/deltas/2026-12-25-effort-sur-un-bloc.md`.

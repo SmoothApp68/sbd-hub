@@ -1,3 +1,12 @@
+---
+paths:
+  - "v2/js/moteur.js"
+  - "v2/js/plan.js"
+  - "tests/unit/v2-poids-du-corps-bornes.test.js"
+  - "v2-atelier/specs/deltas/2026-12-23-poids-du-corps.md"
+  - "v2-atelier/specs/deltas/2026-12-24-au-poids-du-corps-dire-quoi-viser.md"
+---
+
 # Les reps au poids du corps
 
 **Des bornes, et la première série décide** (23/12/2026, `v2-atelier/specs/deltas/2026-12-23-poids-du-corps.md`) : les bornes (bas, haut,

@@ -1,3 +1,12 @@
+---
+paths:
+  - "v2/js/questionnaire.js"
+  - "v2/js/profil.js"
+  - "tests/unit/v2-programme-construit-apercu.test.js"
+  - "tests/unit/v2-ma-semaine-changee.test.js"
+  - "v2-atelier/specs/deltas/2026-12-30-seance-et-refaire-mon-programme.md"
+---
+
 # Refaire mon programme
 
 (30/12/2026, demande d'Aurélien, `v2-atelier/specs/deltas/2026-12-30-seance-et-refaire-mon-programme.md`.)

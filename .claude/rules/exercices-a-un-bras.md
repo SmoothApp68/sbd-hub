@@ -1,3 +1,15 @@
+---
+paths:
+  - "v2/js/un-cote.js"
+  - "v2/js/modele.js"
+  - "v2/js/moteur.js"
+  - "v2/js/plan.js"
+  - "v2/js/importhevy.js"
+  - "tests/banc/un-cote.js"
+  - "tests/unit/v2-un-cote.test.js"
+  - "v2-atelier/specs/deltas/2026-12-30-exercices-a-un-bras.md"
+---
+
 # Un côté après l'autre : le poids des deux, les reps d'un seul
 
 (30/12/2026, `v2-atelier/specs/deltas/2026-12-30-exercices-a-un-bras.md`.)

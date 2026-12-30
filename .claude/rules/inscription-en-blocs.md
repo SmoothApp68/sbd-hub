@@ -1,3 +1,12 @@
+---
+paths:
+  - "v2/js/questionnaire.js"
+  - "tests/banc/inscription-ecran.js"
+  - "tests/unit/v2-inscription-en-blocs.test.js"
+  - "v2-atelier/specs/deltas/2026-12-25-inscription-en-blocs.md"
+  - "v2-atelier/specs/deltas/2026-12-30-inscription-trois-retouches.md"
+---
+
 # L'inscription en trois blocs
 
 **L'essentiel ne se passe pas, le reste se passe par groupe** (25/12/2026, `v2-atelier/specs/deltas/2026-12-25-inscription-en-blocs.md`) : UNE liste, `Questionnaire.blocsDInscription` ;

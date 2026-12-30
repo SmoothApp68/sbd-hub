@@ -1,3 +1,11 @@
+---
+paths:
+  - "v2/js/moteur.js"
+  - "v2/js/plan.js"
+  - "tests/unit/v2-serie-qui-debloque.test.js"
+  - "v2-atelier/specs/deltas/2026-12-25-serie-qui-debloque.md"
+---
+
 # La série ajoutée quand un exercice cale
 
 **Un essai, une seule vie** (25/12/2026, `v2-atelier/specs/deltas/2026-12-25-serie-qui-debloque.md`) : la série de plus, la dégressive proposée et le repos plus long restent tant que l'exercice avance, partent au

@@ -1,3 +1,12 @@
+---
+paths:
+  - "v2/js/generateur.js"
+  - "tests/unit/v2-exercices-selon-le-profil.test.js"
+  - "tests/unit/v2-table-de-depart.test.js"
+  - "v2-atelier/specs/deltas/2026-12-26-exercices-selon-le-profil.md"
+  - "v2-atelier/specs/deltas/2026-12-26-table-de-depart-au-poids-du-corps.md"
+---
+
 # Les exercices que le coach propose d'office
 
 **UNE source** (26/12/2026, `v2-atelier/specs/deltas/2026-12-26-exercices-selon-le-profil.md`) : partout où le COACH choisit un exercice, `Modele.pasDOffice` dit s'il peut

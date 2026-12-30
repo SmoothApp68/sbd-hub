@@ -1,3 +1,14 @@
+---
+paths:
+  - "v2/js/retenu.js"
+  - "v2/js/seance.js"
+  - "v2/js/moteur.js"
+  - "tests/unit/v2-ce-que-le-coach-a-retenu.test.js"
+  - "tests/unit/v2-chauffes-habitudes.test.js"
+  - "v2-atelier/specs/deltas/2026-12-26-ce-que-le-coach-a-retenu.md"
+  - "v2-atelier/specs/deltas/2026-12-26-chauffes-et-habitudes.md"
+---
+
 # Ce que la personne fait d'habitude : un seul compte
 
 (26/12/2026, `v2-atelier/specs/deltas/2026-12-26-chauffes-et-habitudes.md` et `2026-12-26-ce-que-le-coach-a-retenu.md`.)

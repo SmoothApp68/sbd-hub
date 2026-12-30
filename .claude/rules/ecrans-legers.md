@@ -1,3 +1,17 @@
+---
+paths:
+  - "v2/js/rendu.js"
+  - "v2/styles.css"
+  - "tests/unit/v2-debutant-allege.test.js"
+  - "tests/unit/v2-ecrans-legers-quatre.test.js"
+  - "tests/unit/v2-ecrans-legers-suite.test.js"
+  - "tests/unit/v2-ecrans-legers.test.js"
+  - "v2-atelier/specs/deltas/2026-12-26-ecrans-legers-quatre.md"
+  - "v2-atelier/specs/deltas/2026-12-26-ecrans-legers-suite.md"
+  - "v2-atelier/specs/deltas/2026-12-26-ecrans-legers.md"
+  - "v2-atelier/specs/deltas/2026-12-27-debutant-allege.md"
+---
+
 # Des écrans légers
 
 (26/12/2026, demande d'Aurélien, `v2-atelier/specs/deltas/2026-12-26-ecrans-legers.md`.) Pour tout écran neuf ou retouché :

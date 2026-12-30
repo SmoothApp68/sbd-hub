@@ -1,3 +1,11 @@
+---
+paths:
+  - "tests/banc/**"
+  - ".github/**"
+  - "tests/unit/ci-repeter.test.js"
+  - "tests/unit/ci-bancs-workflows.test.js"
+---
+
 # Une PR de banc : un seul passage, et ce qu'elle change rejoué vingt fois
 
 (30/12/2026, demande d'Aurélien.) Remplace « trois exécutions vertes de suite » d'une PR qui change un banc. `tests/banc/repeter.js` lit ce que la PR change et répond, dans le job « passages » :

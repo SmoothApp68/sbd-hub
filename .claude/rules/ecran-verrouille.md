@@ -1,3 +1,17 @@
+---
+paths:
+  - "v2/js/repos-natif.js"
+  - "v2/js/fichier-recu.js"
+  - "android/**"
+  - "tests/banc/partage.js"
+  - "tests/banc/pouls.js"
+  - "tests/unit/v2-fichier-recu.test.js"
+  - "tests/unit/v2-repos-natif.test.js"
+  - "v2-atelier/specs/deltas/2026-12-23-ecran-verrouille-et-partage.md"
+  - "v2-atelier/specs/deltas/2026-12-24-repos-par-la-conversation-directe.md"
+  - "v2-atelier/specs/deltas/2026-12-25-carte-du-repos-un-seul-decompte.md"
+---
+
 # L'écran verrouillé et le partage (app Android)
 
 **UNE carte à la fois** (23/12/2026, `v2-atelier/specs/deltas/2026-12-23-ecran-verrouille-et-partage.md`) : la série à faire, le repos ou sa fin ;

@@ -1,3 +1,11 @@
+---
+paths:
+  - "v2/js/moteur.js"
+  - "v2/js/plan.js"
+  - "tests/unit/v2-chauffes-une-regle.test.js"
+  - "v2-atelier/specs/deltas/2026-12-27-chauffes-une-regle.md"
+---
+
 # Les chauffes : une règle, deux réglages
 
 (27/12/2026, `v2-atelier/specs/deltas/2026-12-27-chauffes-une-regle.md`.)

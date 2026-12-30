@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/js/generateur.js"
+  - "tests/unit/v2-combien-de-tractions.test.js"
+  - "v2-atelier/specs/deltas/2026-12-23-combien-de-tractions.md"
+---
+
 # Le tirage vertical suit le nombre de tractions
 
 **UNE réponse, UN lecteur** (23/12/2026, `v2-atelier/specs/deltas/2026-12-23-combien-de-tractions.md`) : `profiles.depart_calisthenie.tractions` se demande à

@@ -1,3 +1,17 @@
+---
+paths:
+  - "v2/js/pouls.js"
+  - "v2/js/pouls-fin.js"
+  - "v2/js/montre-native.js"
+  - "android/**"
+  - "tests/banc/pouls.js"
+  - "tests/unit/v2-montre-native.test.js"
+  - "tests/unit/v2-pouls-fin.test.js"
+  - "tests/unit/v2-pouls.test.js"
+  - "v2-atelier/specs/deltas/2026-12-23-montre-retrouvee-seule.md"
+  - "v2-atelier/specs/deltas/2026-12-23-pouls-en-direct.md"
+---
+
 # Le pouls reste sur le téléphone
 
 Le pouls lu sur une montre n'est JAMAIS envoyé : ni colonne, ni file, ni export, ni partage, ni IA. Il se range dans SA base locale

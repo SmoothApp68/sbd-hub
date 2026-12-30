@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/js/generateur.js"
+  - "tests/unit/v2-calisthenie-semaine-par-seances.test.js"
+  - "v2-atelier/specs/deltas/2026-12-24-calisthenie-semaine-par-seances.md"
+---
+
 # La semaine de calisthénie
 
 **Une séance de plus répartit le travail, elle n'en retire pas** (24/12/2026, `v2-atelier/specs/deltas/2026-12-24-calisthenie-semaine-par-seances.md`) : UNE

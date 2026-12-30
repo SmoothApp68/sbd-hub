@@ -1,3 +1,11 @@
+---
+paths:
+  - "v2/js/etirements.js"
+  - "tests/banc/etirements.js"
+  - "tests/unit/v2-etirements.test.js"
+  - "v2-atelier/specs/deltas/2026-12-26-tu-t-etires.md"
+---
+
 # « Tu t'étires »
 
 **Le coach ne propose que ce qu'il peut montrer** (26/12/2026, `v2-atelier/specs/deltas/2026-12-26-tu-t-etires.md`) : un étirement de plus = son image dans `v2/widget/`, sa ligne dans

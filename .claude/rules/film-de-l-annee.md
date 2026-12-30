@@ -1,3 +1,20 @@
+---
+paths:
+  - "v2/js/annee-film.js"
+  - "v2/js/annee.js"
+  - "v2/annee/**"
+  - "tests/unit/v2-film-de-l-annee.test.js"
+  - "tests/unit/v2-film-du-winter-arc.test.js"
+  - "tests/unit/v2-film-fin-et-detail.test.js"
+  - "v2-atelier/specs/deltas/2026-12-24-film-de-l-annee.md"
+  - "v2-atelier/specs/deltas/2026-12-24-film-du-winter-arc.md"
+  - "v2-atelier/specs/deltas/2026-12-24-film-page-cardio.md"
+  - "v2-atelier/specs/deltas/2026-12-24-la-montee-des-tractions.md"
+  - "v2-atelier/specs/deltas/2026-12-24-le-film-finit-sur-sa-fin.md"
+  - "v2-atelier/specs/deltas/2026-12-24-le-film-suit-l-annee.md"
+  - "v2-atelier/specs/deltas/2026-12-25-la-montagne-de-l-annee.md"
+---
+
 # Le film de l'année
 
 **Le film ne calcule rien, et les écrans d'avant sont son secours** (24/12/2026, `v2-atelier/specs/deltas/2026-12-24-film-de-l-annee.md`) : `THAnneeFilm.faits`

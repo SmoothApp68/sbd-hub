@@ -1,3 +1,14 @@
+---
+paths:
+  - "v2/js/app.js"
+  - "v2/js/donnees.js"
+  - "v2/js/attente.js"
+  - "v2/js/sync.js"
+  - "v2/js/social.js"
+  - "tests/unit/v2-gestes-jusqu-au-bout.test.js"
+  - "v2-atelier/specs/deltas/2026-12-30-un-geste-va-jusqu-au-bout.md"
+---
+
 # Un geste va jusqu'au bout, ou l'app le dit
 
 (30/12/2026, `v2-atelier/specs/deltas/2026-12-30-un-geste-va-jusqu-au-bout.md`.)

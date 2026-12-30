@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/filmer/**"
+  - "tests/unit/v2-filmer.test.js"
+  - "v2-atelier/specs/deltas/2026-12-23-onglet-filmer.md"
+---
+
 # L'essai « Filmer »
 
 `v2/filmer/` (23/12/2026, `v2-atelier/specs/deltas/2026-12-23-onglet-filmer.md`) est une page À PART et un ESSAI, visible seulement sur le téléphone

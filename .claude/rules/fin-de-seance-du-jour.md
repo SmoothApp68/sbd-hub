@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/js/seance.js"
+  - "tests/unit/v2-fin-de-seance-du-jour.test.js"
+  - "v2-atelier/specs/deltas/2026-12-24-fin-de-seance-machine-prise-et-seance-relue.md"
+---
+
 # La fin de séance ne propose que ce que la personne a voulu
 
 (24/12/2026, `v2-atelier/specs/deltas/2026-12-24-fin-de-seance-machine-prise-et-seance-relue.md`.)

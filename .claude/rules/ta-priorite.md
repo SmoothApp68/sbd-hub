@@ -1,3 +1,18 @@
+---
+paths:
+  - "v2/js/priorite.js"
+  - "v2/js/ma-priorite.js"
+  - "v2/js/figure.js"
+  - "tests/unit/v2-ta-priorite-suivi.test.js"
+  - "tests/unit/v2-ta-priorite.test.js"
+  - "v2-atelier/specs/deltas/2026-12-25-ta-priorite-creation.md"
+  - "v2-atelier/specs/deltas/2026-12-25-ta-priorite-muscles.md"
+  - "v2-atelier/specs/deltas/2026-12-25-ta-priorite-suivi.md"
+  - "v2-atelier/specs/deltas/2026-12-25-ta-priorite.md"
+  - "v2-atelier/specs/deltas/2026-12-26-figure-en-priorite.md"
+  - "v2-atelier/specs/deltas/2026-12-26-ma-priorite.md"
+---
+
 # « Ma priorité » : un chemin, ses séances, son journal
 
 **UN module décide** (25/12/2026, `v2-atelier/specs/deltas/2026-12-25-ta-priorite.md`) : `v2/js/priorite.js` (pur) dit ce qui change dans les séances, l'inverse, les reps du jour et les mots. `app.js` lui passe les faits et écrit.

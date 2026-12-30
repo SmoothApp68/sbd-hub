@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/js/questionnaire.js"
+  - "tests/unit/v2-questions-a-reposer.test.js"
+  - "v2-atelier/specs/deltas/2026-12-24-questions-a-reposer.md"
+---
+
 # Une question ajoutée au questionnaire
 
 **Toute question neuve a sa fiche dans `Questionnaire.REPOSER`** (24/12/2026, `v2-atelier/specs/deltas/2026-12-24-questions-a-reposer.md`) : `accueil` (la réponse change tout de

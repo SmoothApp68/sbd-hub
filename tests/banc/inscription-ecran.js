@@ -259,12 +259,17 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     if (await construire.count()) { await construire.click(); await b.ecran('salle'); verifier(true, 'il pose les questions passées'); }
   });
 
-  scenario('E. Calisthénie, puis l’affiner', async (b) => {
+  scenario('E. Calisthénie, puis l’affiner', async (b, page) => {
     const verifier = b.verifier;
     await b.essentiel('calisthenie', '1_a_3_ans');
-    await b.ecran('salle'); await b.choix('maison_minimal'); await b.continuer();
+    await b.ecran('salle'); await b.choix('maison_minimal');
+    let s = await b.tient('salle');
+    const barre = await page.evaluate(() => { const n = document.querySelector('#questionnaire-corps [data-cle="non"]'); if (!n) return null; const r = n.getBoundingClientRect(), bas = document.querySelector('#questionnaire-corps .q-bas').getBoundingClientRect(); return r.top >= 0 && r.bottom <= bas.top; });
+    verifier(!s.actif && barre === true, 'hors d’une salle : la barre de traction se demande, visible sans défiler, et « Continuer » attend', { s, barre });
+    await b.choix('non'); s = await b.etat(); await b.photo('salle-barre');
+    verifier(s.actif, 'répondue : « Continuer » s’allume', s); await b.continuer();
     await b.tient('depart'); await b.continuer();
-    await b.tient('temps'); await b.choix('3'); await b.choix('45'); await b.continuer();
+    await b.tient('temps'); await b.choix('3'); await b.choix('30'); await b.continuer();
     await b.ecran('pret'); await b.geste('affiner');
     const vus = [];
     for (let k = 0; k < 8; k++) { const e = await b.etat(); if (!e.ecran) break; vus.push(e.ecran); verifier(e.tient && e.visible && e.haut === 0, 'affiner, « ' + e.titre + ' »', e); await b.photo('affiner-' + e.ecran); await b.continuer(); await b.des(async () => (await b.etat()).ecran !== e.ecran); }

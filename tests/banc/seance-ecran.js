@@ -17491,7 +17491,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     e = await ecranQ();
     ok('[Q60] écran 7 — « Temps et matériel »', e.ecran === 'temps' && e.etape === 'Ton temps', JSON.stringify(e));
     const dureeAvant = profilBase().duree_seance_min;
-    // ── 60-2c : « Moins en ce moment » DEMANDE COMBIEN — quatre durées JUSTE DESSOUS, rien d'écrit en les touchant.
+    // ── 60-2c : « Moins en ce moment » DEMANDE COMBIEN — ses durées JUSTE DESSOUS, rien d'écrit en les touchant.
     const colonneQ = () => page.evaluate(() => Array.from(document.querySelectorAll('#questionnaire-corps .q-options > *'))
       .map((n) => n.className.split(' ')[0] + (n.dataset.cle ? ':' + n.dataset.cle : '')));
     const dureesQ = () => page.evaluate(() => ({
@@ -17506,10 +17506,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const colMoins = await colonneQ();
     const dMoins = await dureesQ();
     e = await ecranQ();
-    ok('[Q60c] DISCRIMINANT — « Moins en ce moment » fait apparaître JUSTE DESSOUS sa question et ses quatre durées (45 · 60 · 75 · 90 min) ; la ligne « Durée visée » s’efface ; « Continuer » reste actif',
+    ok('[Q60c] DISCRIMINANT — « Moins en ce moment » fait apparaître JUSTE DESSOUS sa question et ses durées (30 · 45 · 60 · 75 · 90 min) ; la ligne « Durée visée » s’efface ; « Continuer » reste actif',
       JSON.stringify(colAvant) === '["q-opt:max","q-opt:marge","q-opt:moins","q-opt:varie"]' &&
         JSON.stringify(colMoins) === '["q-opt:max","q-opt:marge","q-opt:moins","q-sous-titre","q-puces","q-opt:varie"]' &&
-        JSON.stringify(dMoins.libelles) === '["45 min","60 min","75 min","90 min"]' &&
+        JSON.stringify(dMoins.libelles) === '["30 min","45 min","60 min","75 min","90 min"]' &&
         dMoins.question === 'Combien de temps par séance ?' && dMoins.ligneDuree === false && e.actif === true,
       JSON.stringify([colAvant, colMoins, dMoins, e.actif]));
     await cliquerQ('.q-options .q-puce[data-cle="45"]');
@@ -17713,9 +17713,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       question: (document.querySelector('#feuille-contenu .choix-puces .choix-groupe') || {}).textContent || null,
       horsMenu: document.querySelectorAll('#feuille-contenu .feuille-menu .q-puce').length === 0
     }));
-    ok('[Q60c] DISCRIMINANT — « Moins » dans « Mon temps » : la feuille RESTE ouverte, rien n’est écrit, les quatre durées s’ouvrent sous « Moins » (hors du menu), « Annuler · Valider »',
+    ok('[Q60c] DISCRIMINANT — « Moins » dans « Mon temps » : la feuille RESTE ouverte, rien n’est écrit, les durées s’ouvrent sous « Moins » (hors du menu), « Annuler · Valider »',
       fp.ouverte && ecritsProfil() === ecritsT0 && profilBase().temps_reponse === 'varie' &&
-        JSON.stringify(pucesFeuille.libelles) === '["45 min","60 min","75 min","90 min"]' && pucesFeuille.horsMenu &&
+        JSON.stringify(pucesFeuille.libelles) === '["30 min","45 min","60 min","75 min","90 min"]' && pucesFeuille.horsMenu &&
         pucesFeuille.question === 'Combien de temps par séance ?' && JSON.stringify(fp.options) === '["max","marge","moins","varie"]' &&
         JSON.stringify(fp.coches) === '["moins"]' && JSON.stringify(fp.pied) === '["Annuler","Valider"]',
       JSON.stringify([fp, pucesFeuille, ecritsProfil() - ecritsT0, profilBase().temps_reponse]));

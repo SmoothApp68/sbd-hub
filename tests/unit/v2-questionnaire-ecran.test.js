@@ -979,7 +979,10 @@ describe('25/12/2026 — l’inscription en trois blocs, jouée', () => {
     expect(b.journal.profil[1]).toEqual({ sexe: 'femme', date_naissance: '1990-05-12' });
     expect(b.journal.profil[2]).toEqual({ anciennete: 'moins_1_an', historique_declare: 'debutant', cartes_semaine: { inscription: { ou: 'programme' } } });
     expect(b.ecran()).toBe('salle');
-    choix(b, 'materiel', 'maison_minimal'); cont(b);
+    choix(b, 'materiel', 'maison_minimal');
+    expect(b.vueCourante().bouton.actif).toBe(false);                              // 30/12/2026 : la barre de traction, hors d'une salle
+    choix(b, 'barre_traction', 'non'); cont(b);
+    expect(b.journal.profil[3]).toMatchObject({ materiel: 'maison_minimal', ma_salle: { barre_traction: false } });
     expect(b.ctx.profil.programme_choix).toBeUndefined();                          // fermée ici : rien ne dit qu'un programme est choisi
     choix(b, 'seances', 3);
     expect(b.vueCourante().bouton.actif).toBe(false);

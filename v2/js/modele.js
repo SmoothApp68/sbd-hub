@@ -3655,10 +3655,10 @@
 
   // 251-U1 — L'ÉNUMÉRATION « A », « A et B », « A, B et C » : UNE fonction, lue partout où une liste de noms se joint par « et »
   // (une notion, une fonction ; la garde d'architecture refuse tout autre `join(' et ')` dans `v2/js/`). Une liste vide rend ''.
-  function enumerer(noms) {
+  function enumerer(noms, mot) {   // `mot` : « et » sauf s'il est dit (« ou »)
     var l = (noms || []).map(String);
     if (l.length < 2) return l.join('');
-    return l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
+    return l.slice(0, -1).join(', ') + ' ' + (mot || 'et') + ' ' + l[l.length - 1];
   }
 
   // 13/12/2026 (câblage P8) — TROIS petites notions qui s'écrivaient en copie : UNE fonction chacune, lue partout.

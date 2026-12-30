@@ -42,10 +42,12 @@
   // Le classement est une CONVENTION (seuls la course et le vélo sont étayés). La réponse de la personne passe devant.
   var CONNUS = {
     jambes: 'course|course à pied|running|footing|jogging|marathon|semi marathon|trail|ultra trail|vélo|cyclisme|VTT|gravel|spinning|BMX|triathlon|duathlon|randonnée|rando|marche|marche nordique|foot|football|futsal|basket|basketball|rugby|handball|hand|hockey|ski|ski de fond|ski de rando|snowboard|patinage|roller|skate|danse|zumba|step|badminton|squash|tennis|padel|volley|volleyball|ultimate|athlétisme|sprint|équitation|cheval|escrime|surf|wingfoil|parkour',
-    haut: 'escalade|bloc|grimpe|via ferrata|natation|piscine|crawl|kayak|canoë|paddle|judo|JJB|jiu jitsu|ju jitsu|lutte|grappling|baseball|kitesurf|planche à voile|water polo|pole dance|gymnastique|lancer',
-    tout: 'crossfit|hyrox|boxe|boxe thaï|muay thaï|kick boxing|MMA|karaté|taekwondo|krav maga|aviron|rameur|circuit training|HIIT',
+    haut: 'escalade|bloc|grimpe|via ferrata|natation|piscine|crawl|kayak|canoë|paddle|baseball|kitesurf|planche à voile|water polo|pole dance|gymnastique|lancer',
+    tout: 'crossfit|hyrox|boxe|boxe thaï|muay thaï|kick boxing|MMA|karaté|taekwondo|krav maga|aviron|rameur|circuit training|HIIT|judo|JJB|jiu jitsu|ju jitsu|lutte|grappling',
     peu: 'yoga|pilates|aquagym|golf|tir à l’arc|tennis de table|ping pong|pétanque|pêche'
   };
+  // Un sport qui fait déjà travailler lourd : le coach place ses séances, il ne les règle pas (delta 2026-12-30-mon-plus-gros-jour.md). Reconnu par son nom, quelle que soit la zone dite.
+  var DEJA_LOURDS = ['crossfit'];
   var NOM_MAX = 30;
   function normaliser(s) {
     return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ')
@@ -86,8 +88,9 @@
 
   // ── La réponse ───────────────────────────────────────────────────────────
   // `cartes_semaine.autre_sport` : `{ non: true, le }` (la muscu est son sport principal ; son sport d'avant peut y rester, pour ne pas le retaper), ou
-  // `{ sport, nom, zone, jours, dabord: 'sport', le, ops, garde, depuis, deux }`.
+  // `{ sport, nom, zone, jours, gros_jour, dabord: 'sport', le, ops, garde, depuis, deux }`.
   //   `nom`, `zone` : pour « Autre » seulement (`zone` : dite par la personne, elle passe devant la liste) ; `jours` : [1…7] (lundi = 1), ou 'change' (aucun jour fixe) ;
+  //   `gros_jour` : le jour du match ou de la sortie longue, un de ses jours fixes ; facultatif ;
   //   `dabord` : 'sport' ; 'muscu' (une réponse d'avant) se lit « la muscu est mon sport principal » ; absent, ce sport a été dit avant la question : il compte, et elle se pose ;
   //   `ops` : ce qui a changé dans ses séances (`depuis` : ce jour-là) ; `garde` : le dossier dont elle a gardé les séances ;
   //   `deux` : le programme de deux séances construit pour ce sport : `{ neuf: son dossier, dossier: celui d'avant, jours: son nombre de séances d'avant, plus: [exercices de renfort posés],
@@ -97,6 +100,9 @@
     var l = liste(j).filter(function (x, i, t) { return x >= 1 && x <= 7 && x % 1 === 0 && t.indexOf(x) === i; }).sort();
     return l.length ? l : null;
   }
+  // « Mon plus gros jour » : un des jours fixes, quand il y en a au moins deux et que le sport fatigue quelque chose. Sinon il ne veut rien dire : `null`.
+  function grosJour(j, jours, zone) { return demandeLeGrosJour(jours, zone) && jours.indexOf(j) >= 0 ? j : null; }
+  function demandeLeGrosJour(jours, zone) { return Array.isArray(jours) && jours.length > 1 && !!zone && zone !== PEU; }
   // `null` : jamais répondu (ou une forme qu'on ne sait pas lire). La zone rendue est celle qui compte : dite, sinon reconnue.
   function reponse(cartes) {
     var c = possede(cartes, CARTE) ? cartes[CARTE] : null;
@@ -107,8 +113,9 @@
     var lu = s.cle === AUTRE ? lire(c.nom) : null, dite = trouver(FATIGUES, c.zone);
     var zone = s.zone || (dite && dite.cle) || (lu && lu.zone) || null;
     if (!zone) return null;
-    return Object.assign({}, c, { mots: motsDe(s, c.nom, lu), jours: jours, zone: zone, besoins: besoinsDe(s, c.nom), aConfirmer: c.dabord !== SPORT });
+    return Object.assign({}, c, { mots: motsDe(s, c.nom, lu), jours: jours, gros: grosJour(c.gros_jour, jours, zone), zone: zone, dejaLourd: dejaLourd(s, c.nom), besoins: besoinsDe(s, c.nom), aConfirmer: c.dabord !== SPORT });
   }
+  function dejaLourd(s, texte) { var x = s.cle === AUTRE ? reconnaitre(texte) : null; return !!x && DEJA_LOURDS.indexOf(x.cle) >= 0; }
   // `pour` : « Mon renfort pour le trail » ; `titre` : « Mon sport principal : le trail ».
   function motsDe(s, texte, lu) {
     var nom = s.cle !== AUTRE ? s.nom : lu ? lu.nom : nomPropre(texte) || s.nom;
@@ -133,17 +140,17 @@
       d.construit && d.construit.dossier === ancien ? { construit: Object.assign({}, d.construit, { dossier: nouveau }) } : {}) });
     return c && c.garde === ancien ? Object.assign({}, c, { garde: nouveau }) : c;
   }
-  // LE BROUILLON DE L'ÉCRAN (`Questionnaire`) : les réponses en cours, une clé par question. `sport_principal` : 'oui', c'est la muscu ; 'non', un autre sport. `as_jours` : une liste.
+  // LE BROUILLON DE L'ÉCRAN (`Questionnaire`) : les réponses en cours, une clé par question. `sport_principal` : 'oui', c'est la muscu ; 'non', un autre sport. `as_jours` : une liste. `as_gros` : son plus gros jour.
   function brouillon(cartes) {
     var c = possede(cartes, CARTE) && cartes[CARTE] ? cartes[CARTE] : {}, r = reponse(cartes), s = trouver(SPORTS, c.sport), jours = joursValides(c.jours);
     return { sport_principal: r === null || r.aConfirmer ? null : r.non ? OUI : NON, as_sport: s ? c.sport : null, as_nom: s && c.nom ? c.nom : null, as_zone: s && c.zone ? c.zone : null,
-             as_jours: s && Array.isArray(jours) ? jours : [] };
+             as_jours: s && Array.isArray(jours) ? jours : [], as_gros: (r && r.gros) || null };
   }
   // Ce que le brouillon dit déjà : `{ mots, zone }`, `zone` à `null` quand le sport tapé est inconnu ; `null` sans sport.
   function sportDuBrouillon(b) {
     var s = trouver(SPORTS, b.as_sport), lu = s && s.cle === AUTRE ? lire(b.as_nom) : null;
     if (!s || (s.cle === AUTRE && !b.as_nom)) return null;
-    return { mots: motsDe(s, b.as_nom, lu), zone: s.zone || b.as_zone || (lu && lu.zone) || null, reconnu: !!lu };
+    return { mots: motsDe(s, b.as_nom, lu), zone: s.zone || b.as_zone || (lu && lu.zone) || null, reconnu: !!lu, dejaLourd: dejaLourd(s, b.as_nom) };
   }
   // La carte à écrire, ou `null` : il manque une réponse. Aucun jour touché : aucun jour fixe. « Oui » garde ce qui était dit et le journal des séances déjà changées : c'est lui qui les rendra.
   function carteDuBrouillon(b, cartes, jour) {
@@ -153,6 +160,8 @@
     if (b.sport_principal !== NON || !x || !x.zone) return null;
     c = { sport: b.as_sport, jours: joursValides(b.as_jours) || CHANGE, dabord: SPORT, le: jour };
     if (b.as_sport === AUTRE) { c.nom = nomPropre(b.as_nom); if (b.as_zone) c.zone = b.as_zone; }
+    var gros = grosJour(b.as_gros, c.jours, x.zone);
+    if (gros) c.gros_jour = gros;
     ['ops', 'depuis', 'garde', 'deux'].forEach(function (k) { if (possede(avant, k)) c[k] = avant[k]; });
     return c;
   }
@@ -161,8 +170,10 @@
     var l = liste(jours);
     return l.indexOf(j) >= 0 ? l.filter(function (x) { return x !== j; }) : l.concat(j).sort();
   }
+  // Son plus gros jour : un seul ; le retoucher l'enlève.
+  function basculerLeGrosJour(gros, j) { return gros === j ? null : j; }
   // « Tout le corps » se traite comme les jambes : ses séances sont les plus longues à récupérer (convention).
-  function changeLesSeances(sport) { return !!sport && chargeLesJambes(sport.zone); }
+  function changeLesSeances(sport) { return !!sport && chargeLesJambes(sport.zone) && !sport.dejaLourd; }
   function chargeLesJambes(zone) { return zone === JAMBES || zone === TOUT; }
 
   // ── Les séances que ça concerne ──────────────────────────────────────────
@@ -196,12 +207,22 @@
   }
   function joursPrevus(r) { return liste(racine.THDeraille.joursValides(r.jours)); }
 
+  // LES JOURS PROTÉGÉS, une seule liste pour la séance du jour, les jours conseillés et la phrase du programme. Ce que le jour `j` (lundi = 1) est pour ce sport :
+  // 'aujourdhui' (jour de sport), 'demain' (la veille), 'lendemain', ou `null`. Son plus gros jour dit : lui seul a une veille et un lendemain (30/12/2026) ; sinon chaque jour a sa veille.
+  function pourquoiEviter(sport, j) {
+    var suivant = j % 7 + 1;
+    if (!Array.isArray(sport.jours)) return null;
+    if (sport.jours.indexOf(j) >= 0) return 'aujourdhui';
+    if (sport.gros ? suivant === sport.gros : sport.jours.indexOf(suivant) >= 0) return 'demain';
+    return sport.gros && sport.gros % 7 + 1 === j ? 'lendemain' : null;
+  }
+
   // LA SÉANCE DU JOUR : la moins récemment faite du programme suivi (elle suit l'ordre du programme quand rien n'est décalé, et retrouve une séance décalée au lieu de la perdre). Si
-  // elle charge ce que le sport fatigue et que le sport est aujourd'hui ou demain, ou que la même zone a été chargée hier, la plus ancienne qui ne la charge pas passe devant. UNE
+  // elle charge ce que le sport fatigue et que le jour est protégé (`pourquoiEviter`), ou que la même zone a été chargée hier, la plus ancienne qui ne la charge pas passe devant. UNE
   // FOIS : une séance déjà passée par une autre ne se décale plus (sinon des gens n'auraient plus jamais de séance de jambes). Et celle qui passe devant
   // a été faite au plus une fois de plus que celle qui attend sur les derniers tours : sinon, quand une seule séance est libre, c'est toujours elle.
   // `f` : `{ sport, catalogue, jour: 'AAAA-MM-JJ', suivante: l'identifiant de celle qui suit la dernière faite, seances: [{ routine_id, debut }] terminées, dans n'importe quel ordre }`.
-  // Rend `{ routine, attend: la séance décalée | null, cause: 'demain' | 'aujourdhui' | 'hier' }`, ou `null` : la règle ne joue pas.
+  // Rend `{ routine, attend: la séance décalée | null, cause: 'demain' | 'aujourdhui' | 'lendemain' | 'hier' (la même zone, hier) }`, ou `null` : la règle ne joue pas.
   function seanceDuJour(routines, f) {
     var rts = liste(routines), M = racine.THMoteur, cat = f.catalogue;
     if (!peutDecaler(rts, f.sport, cat)) return null;
@@ -219,7 +240,7 @@
     var charge = function (i) { return chargeLaZone(rts[i], f.sport.zone, cat); };
     if (!charge(due)) return rien;
     var j = Modele().rangDansLaSemaine(new Date(f.jour + 'T12:00:00')) + 1, hier = jourDe(derniere) === M.ajouterJours(f.jour, -1);
-    var cause = f.sport.jours.indexOf(j) >= 0 ? 'aujourdhui' : f.sport.jours.indexOf(j % 7 + 1) >= 0 ? 'demain' : hier && charge(derniere.i) ? 'hier' : null;
+    var cause = pourquoiEviter(f.sport, j) || (hier && charge(derniere.i) ? 'hier' : null);
     if (cause === null || dejaDecalee(rts, faites, due)) return rien;
     var recentes = faites.slice(-TOURS_COMPTES * rts.length), fois = function (i) { return recentes.filter(function (x) { return x.i === i; }).length; };
     var autre = ordre.filter(function (i) { return !charge(i) && fois(i) <= fois(due) + 1 && !(hier && i === derniere.i) && !oubliee(i, faites, rts.length); })[0];
@@ -243,11 +264,15 @@
     return avant.indexOf(due) < avant.indexOf(faites[faites.length - 1].i);
   }
 
-  // Les jours, pour la page : `{ mieux, vont, veille }` (lundi = 1). Le lendemain du sport va ; le jour même et la veille, non.
-  function joursPourLaMuscu(jours) {
-    var est = function (j) { return jours.indexOf(j < 1 ? 7 : j > 7 ? 1 : j) >= 0; }, s = { mieux: [], vont: [], veille: [] };
-    if (!liste(jours).length) return s;
-    for (var j = 1; j <= 7; j++) if (!est(j)) (est(j + 1) ? s.veille : est(j - 1) ? s.vont : s.mieux).push(j);
+  // Les jours, pour la page : `{ mieux, vont, veille }` (lundi = 1). Le lendemain du sport va ; le jour même et la veille, non. Son plus gros jour dit, les lendemains des autres jours sont bons.
+  function joursPourLaMuscu(sport) {
+    var s = { mieux: [], vont: [], veille: [] };
+    if (!Array.isArray(sport.jours)) return s;
+    for (var j = 1; j <= 7; j++) {
+      var quoi = pourquoiEviter(sport, j);
+      if (quoi === 'aujourdhui') continue;
+      (quoi === 'demain' ? s.veille : quoi === 'lendemain' || (!sport.gros && sport.jours.indexOf(j > 1 ? j - 1 : 7) >= 0) ? s.vont : s.mieux).push(j);
+    }
     return s;
   }
 
@@ -262,10 +287,10 @@
       liste: ['leg_curl_assis', 'leg_curl_allonge_machine', 'leg_curl_elastique', 'leg_curl_glisse'], mots: 'L’arrière de la cuisse, genou qui plie.' },
     cote: { nom: 'le pas de côté', dedans: /^fente_laterale(?!_profonde)/, reps: 8, cote: true, liste: ['fente_laterale_haltere', 'fente_laterale'], mots: 'Un grand pas de côté, puis reviens.' }
   };
-  var BESOINS = { course: ['mollets', 'une_jambe'], trail: ['une_jambe', 'mollets'], randonnee: ['une_jambe', 'mollets'], velo: ['une_jambe', 'mollets'], equipe: ['genou', 'cote'], raquette: ['cote', 'une_jambe'], ski: ['une_jambe'] };
+  var BESOINS = { course: ['mollets', 'une_jambe'], trail: ['une_jambe', 'mollets'], randonnee: ['une_jambe', 'mollets'], velo: ['une_jambe', 'mollets'], equipe: ['genou', 'cote'], raquette: ['cote', 'une_jambe'], ski: ['une_jambe'], volley: ['une_jambe'], escrime: ['une_jambe'] };
   // Un sport tapé rejoint sa famille ; les autres (combat, danse…) n'ont pas de renfort écrit : rien ne s'invente.
   var FAMILLE_DU_SPORT = { course: 'running|footing|jogging|marathon|semi marathon|course|course à pied|athlétisme|triathlon|duathlon', trail: 'trail|ultra trail', randonnee: 'randonnée|rando|marche|marche nordique',
-    velo: 'vélo|cyclisme|VTT|gravel|spinning|BMX', equipe: 'foot|football|futsal|basket|basketball|rugby|handball|hand|hockey', raquette: 'badminton|squash|tennis|padel', ski: 'ski|ski de fond|ski de rando|snowboard' };
+    velo: 'vélo|cyclisme|VTT|gravel|spinning|BMX', equipe: 'foot|football|futsal|basket|basketball|rugby|handball|hand|hockey', raquette: 'badminton|squash|tennis|padel', ski: 'ski|ski de fond|ski de rando|snowboard', volley: 'volley|volleyball', escrime: 'escrime' };
   function besoinsDe(s, texte) {
     var x = s.cle === AUTRE ? reconnaitre(texte) : null;
     var famille = x ? Object.keys(FAMILLE_DU_SPORT).filter(function (k) { return FAMILLE_DU_SPORT[k].split('|').some(function (n) { return normaliser(n) === x.cle; }); })[0] : s.cle;
@@ -280,9 +305,9 @@
   function sertDans(routines, besoin) {
     return [].concat.apply([], liste(routines).map(function (r) { return liste(r.exercices || r.ex).map(function (e) { return e.exercise_slug; }); })).filter(function (x) { return FAMILLES[besoin.cle].dedans.test(x); })[0] || null;
   }
-  // Une séance prévue le jour du sport ou la veille.
+  // Une séance prévue un jour protégé.
   function presDuSport(r, sport) {
-    return joursPrevus(r).some(function (j) { return sport.jours !== CHANGE && (sport.jours.indexOf(j) >= 0 || sport.jours.indexOf(j % 7 + 1) >= 0); });
+    return joursPrevus(r).some(function (j) { return pourquoiEviter(sport, j) !== null; });
   }
   // Pose ce qui manque dans `plans` (changés sur place). D'abord la place des petits exercices de jambes partis, sans plus de séries ni de temps ; sinon l'échange avec un
   // doublon. `f.limite` (secondes) : un programme neuf n'a pas d'avant, il a une durée.
@@ -379,7 +404,7 @@
   // Coachs : lourd, peu, sans aller au bout. Les gros mouvements de jambes gardent leurs séries et passent à 5 reps (barre, presse) ou 6 (le reste) ; des petits exercices de jambes partent,
   // en commençant par la fin de la semaine. Jamais plus d'un tiers des séries de jambes en moins, jamais le dernier exercice direct d'un muscle ni le dernier leg curl (un soulevé ne plie pas le genou), jamais sous trois exercices dans une
   // séance. Le haut, les mollets, le hip thrust et les exercices en priorité ne bougent pas. 5, 6, un tiers et trois sont des CONVENTIONS.
-  var REPS_LOURDES = 5, REPS_AUTRES = 6, PART_GARDEE = 2 / 3, EXERCICES_MIN = 3;
+  var REPS_LOURDES = 5, REPS_AUTRES = 6, PART_GARDEE = 2 / 3, EXERCICES_MIN = 3, MARGE_MAXIMUM_S = 60;
   // Squats, soulevés, presse, fentes : gros par nature, même là où le catalogue ne leur donne qu'un muscle. Le hip thrust ne bouge pas : le gros exercice des fessiers, qui ne se fait
   // pas en séries de 5 (maquette validée).
   var GROS = /squat|souleve_de_terre|presse_a_cuisses|fente|step_up/, INTACTS = /hip_thrust/, CURL = /leg_curl/;
@@ -389,12 +414,13 @@
   function repsVisees(slug, fiche) { return fiche.equipement === 'barre' || /presse_a_cuisses/.test(slug) ? REPS_LOURDES : REPS_AUTRES; }
   function seCharge(fiche) { return ['absolue', 'machine', 'ajoutee'].indexOf(fiche.charge) >= 0; }   // sans charge, « plus lourd » ne veut rien dire : ses reps restent
 
-  // `f` : `{ sport, catalogue, protegee: débutant ou 65 ans et plus, priorites, rang, peut(slug) : le coach peut-il lui proposer cet exercice ?, duree(exercices) : en secondes }`. Rend
-  // `{ manque: null | 'sport' | 'protegee' | 'seances' | 'rien', seances: [{ routine_id, voulues, op }], avant, apres, gardees, poses: [exercices de renfort] }`,
+  // `f` : `{ sport, catalogue, protegee: débutant ou 65 ans et plus, priorites, rang, peut(slug) : le coach peut-il lui proposer cet exercice ?, duree(exercices) : en secondes, maximum: le temps qu'elle a dit être son maximum, en secondes, sinon rien }`. Rend
+  // `{ manque: null | 'sport' | 'lourd' | 'protegee' | 'seances' | 'rien', seances: [{ routine_id, voulues, op }], avant, apres, gardees, poses: [exercices de renfort] }`,
   // `avant` et `apres` : les séries de jambes par semaine ; `gardees` : les priorités de la personne dont les exercices de jambes restent tels quels.
   function changements(routines, f) {
     var cat = f.catalogue, J = JournalSeances(), rts = liste(routines), n = seriesParSemaine(rts, JAMBES, cat), sortie = { manque: null, seances: [], avant: n, apres: n, poses: [] };
-    if (!chargeLesJambes(f.sport.zone)) return Object.assign(sortie, { manque: 'sport' });   // le haut du corps : pas assez de preuves pour changer ses séances
+    if (f.sport.dejaLourd) return Object.assign(sortie, { manque: 'lourd' });
+    if (!changeLesSeances(f.sport)) return Object.assign(sortie, { manque: 'sport' });   // le haut du corps : pas assez de preuves pour changer ses séances
     if (f.protegee === true) return Object.assign(sortie, { manque: 'protegee' });
     if (!n) return Object.assign(sortie, { manque: 'seances' });
     var exemptes = racine.THGenerateur.exemptsDesPriorites(Object.keys(cat), f.priorites, cat);
@@ -420,7 +446,9 @@
       });
     });
     sortie.poses = poserLeRenfort(plans, rts, f);
-    sortie.apres = plans.reduce(function (t, p) { return t + seriesPour({ exercices: p.ex }, MUSCLES_DES_JAMBES, cat); }, 0);
+    var jambesDe = function () { return plans.reduce(function (t, p) { return t + seriesPour({ exercices: p.ex }, MUSCLES_DES_JAMBES, cat); }, 0); };
+    if (f.maximum > 0) tenirSonMaximum(plans, rts, f, jambesDe, n * PART_GARDEE);
+    sortie.apres = jambesDe();
     plans.forEach(function (p) {
       if (p.op.avant.length || p.op.reps.length || p.op.plus.length) sortie.seances.push({ routine_id: p.id, voulues: racine.THRoutines.renumeroter(p.ex), op: p.op });
     });
@@ -428,6 +456,19 @@
     var slugs = [].concat.apply([], rts.map(function (r) { return liste(r.exercices).filter(deJambes).map(function (e) { return e.exercise_slug; }); }));
     sortie.gardees = liste(f.priorites).filter(function (p) { return racine.THGenerateur.exemptsDesPriorites(slugs, [p], cat).length > 0; });
     return sortie;
+  }
+  // « C'EST MON MAXIMUM » (30/12/2026) : moins de reps, plus de repos ; une séance réglée peut dépasser son temps. Une série en moins (trois ou plus) aux gros mouvements de jambes dont les
+  // reps viennent de changer, en partant de la fin, tant qu'elle dépasse le plus long de sa durée d'avant et de ce maximum, à une minute près. Jamais sous les deux tiers des séries de jambes.
+  function tenirSonMaximum(plans, rts, f, jambesDe, plancher) {
+    plans.forEach(function (p, k) {
+      var limite = Math.max(f.duree(rts[k].exercices), f.maximum) + MARGE_MAXIMUM_S, s = { voulues: p.ex, op: p.op }, enlevees = {};
+      for (var i = p.ex.length - 1; i >= 0 && f.duree(s.voulues) > limite; i--) {
+        var e = s.voulues[i], alourdi = p.op.reps.some(function (x) { return x.s === e.exercise_slug; });
+        if (!alourdi || deTravail(e).filter(Modele().estTravailHorsRecul).length < 3 || deTravail(e).some(function (x) { return !Modele().estTravailHorsRecul(x); }) || jambesDe() - 1 < plancher - 0.01) continue;
+        racine.THPriorite.couperUneSerie(s, i, enlevees);
+        p.ex = s.voulues;
+      }
+    });
   }
   // LE PROGRAMME QUE LE COACH CONSTRUIT POUR LUI : la même règle, sur les séances du générateur (`{ nom, exercices: [{ exercise_slug, series: 3, reps: 8, … }] }`), avant de les écrire.
   // Rend `{ routines, poses, jambes, series: par semaine, de jambes et en tout }`. `f.limite` : la durée visée, en secondes ; `f.duree` lit ici une séance du générateur, comme l'aperçu la dira.
@@ -443,7 +484,7 @@
       return exercices.map(function (e) {
         var s0 = e.series[0];
         if (!e.ligne) return { exercise_slug: e.exercise_slug, series: e.series.length, reps: s0.reps, chauffes_du_coach: true, groupe_superset: null };
-        return Object.assign({}, e.ligne, { groupe_superset: e.groupe_superset }, e.ligne.reps > 0 && s0 ? { reps: Number(s0.reps) } : {}, e.ligne.zone ? { zone: e.zone } : {});
+        return Object.assign({}, e.ligne, { groupe_superset: e.groupe_superset }, e.ligne.reps > 0 && s0 ? { reps: Number(s0.reps), series: e.series.length - (e.ligne.reculs || 0) } : {}, e.ligne.zone ? { zone: e.zone } : {});
       });
     };
     var c = changements(prevues, Object.assign({}, f, { duree: function (ex) { return f.duree({ nom: null, exercices: enLignes(ex) }); } })), routines = liste(rts).map(function (r, i) {
@@ -456,7 +497,7 @@
   // DEUX SÉANCES POUR TOUT LE CORPS : proposées à qui en a quatre ou plus, quand son sport prend les jambes. `conseille` : pas avec un seul jour de sport, ni une priorité (un muscle, une barre, une figure).
   var SEANCES_CONSEILLEES = 2, MINUTES_CONSEILLEES = 45, SEANCES_POUR_CHOISIR = 4;
   function choixDesSeances(sport, f) {
-    if (!sport || sport.non || f.protegee || !f.dossier || !chargeLesJambes(sport.zone) || f.nombre < SEANCES_POUR_CHOISIR) return null;
+    if (!sport || sport.non || f.protegee || !f.dossier || !changeLesSeances(sport) || f.nombre < SEANCES_POUR_CHOISIR) return null;
     return { conseille: !(Array.isArray(sport.jours) && sport.jours.length === 1) && !liste(f.priorites).length };
   }
   // Ce que la réponse demande de faire aux séances : 'poser' (rien n'a encore changé), 'rendre' (des séances sont encore réglées, et la muscu est son sport principal, ou son nouveau sport ne change pas les séances), ou `null`.
@@ -488,7 +529,7 @@
   var PHRASE_INCONNU = 'Le coach ne connaît pas ce sport. Qu’est-ce qu’il te fatigue le plus' + NB + '?';
   // La carte de l'accueil, quand la séance du jour a été décalée.
   function phraseDuDecalage(x, sport) {
-    var quoi = x.cause === 'hier' ? (sport.zone === HAUT ? 'Haut du corps' : 'Jambes') + ' hier' : Modele().majuscule(sport.mots.nom) + (x.cause === 'demain' ? ' demain' : ' aujourd’hui');
+    var quoi = x.cause === 'hier' ? (sport.zone === HAUT ? 'Haut du corps' : 'Jambes') + ' hier' : Modele().majuscule(sport.mots.nom) + { demain: ' demain', lendemain: ' hier', aujourdhui: ' aujourd’hui' }[x.cause];
     return quoi + NB + ': ' + x.attend.nom + ' attend la prochaine fois.';
   }
   // Ce que la construction du programme lit à la place du cardio vu dans les séances : `{ jours (lundi = 0), semaines, mots }`, ou `null` (pas de jours dits, ou un sport qui ne charge pas les jambes).
@@ -499,27 +540,45 @@
   function lienDuDecalage(x) { return 'Faire ' + x.attend.nom + ' quand même' + NB + '\u203a'; }
   // Ce que le coach fait de la réponse, dit dans l'écran et sur la page.
   function phraseDeLaVeille(zone, jours) {
+    if (zone === TOUT && jours === CHANGE) return 'Sans jour fixe' + NB + ': fais ta muscu un jour sans ce sport, quand tu peux.';
     if (zone !== PEU && jours === CHANGE) return 'Sans jour fixe' + NB + ': évite ' + zoneDite(zone) + ' la veille, quand tu la connais.';
     return zone === PEU ? 'Ça ne change rien à tes séances.' : 'Le coach évite ' + zoneDite(zone) + ' la veille, quand il peut.';
   }
-  function phraseDesJours(sport) {
-    var x = joursPourLaMuscu(sport.jours === CHANGE ? [] : sport.jours), M = Modele(), t = [];
+  // `routines`, `cat` : son programme. S'il a des séances à placer autour de son plus gros jour, la phrase dit les jours de celles-là ; sinon, les jours de toutes.
+  function phraseDesJours(sport, routines, cat) {
+    var x = joursPourLaMuscu(sport), M = Modele(), t = [];
     if (sport.zone === PEU || sport.jours === CHANGE) return phraseDeLaVeille(sport.zone, sport.jours);
     if (!x.mieux.length && !x.vont.length) return 'Ton sport prend toute la semaine' + NB + ': le coach ne décale rien.';
-    var pluriel = function (l) { return l.length > 1; }, meilleurs = x.mieux.length ? x.mieux : x.vont, dits = M.enumerer(meilleurs.map(nomDuJour));
-    t.push((pluriel(meilleurs) ? 'Les meilleurs jours' : 'Le meilleur jour') + NB + ': ' + dits + '.');
-    if (x.mieux.length && x.vont.length) t.push(M.majuscule(M.enumerer(x.vont.map(nomDuJour))) + (pluriel(x.vont) ? ' vont' : ' va') + ' aussi.');
+    if (sport.gros && sport.zone !== TOUT && x.mieux.length && peutDecaler(liste(routines), sport, cat)) return 'Pour ' + zoneDite(sport.zone) + NB + ': ' + M.enumerer(x.mieux.map(nomDuJour), 'ou') + '.';
+    var pluriel = function (l) { return l.length > 1; }, meilleurs = x.mieux.length ? x.mieux : x.vont, dits = M.enumerer(meilleurs.map(nomDuJour)), puis = x.mieux.length ? x.vont : [];
+    var tete = (pluriel(meilleurs) ? 'Les meilleurs jours' : 'Le meilleur jour') + NB + ': ' + dits;
+    if (sport.gros) return tete + (puis.length ? ', puis ' + M.enumerer(puis.map(nomDuJour)) : '') + '.';   // sa veille se dit avec ce que le coach en fait (`phraseDuProgramme`)
+    t.push(tete + '.');
+    if (puis.length) t.push(M.majuscule(M.enumerer(puis.map(nomDuJour))) + (pluriel(puis) ? ' vont' : ' va') + ' aussi.');
     if (x.veille.length) t.push(M.majuscule(M.enumerer(x.veille.map(nomDuJour))) + ', c’est la veille.');
     return t.join(' ');
   }
-  // La suite de la phrase des jours : ce que le coach fait vraiment de ce programme.
+  // La suite de la phrase des jours : ce que le coach fait vraiment de ce programme. Un sport de tout le corps ne laisse pas de zone à conseiller : seules les jambes attendent.
   function phraseDuProgramme(routines, sport, cat) {
     if (sport.zone === PEU || sport.jours === CHANGE) return null;
-    var rts = liste(routines), autre = sport.zone === HAUT ? 'les jambes' : 'le haut du corps';
-    if (peutDecaler(rts, sport, cat)) return 'La veille et le jour même, le coach propose d’abord ' + autre + '.';
-    var mal = seancesChargees(rts, sport.zone, cat).filter(function (r) { return joursPrevus(r).some(function (j) { return sport.jours.indexOf(j) >= 0 || sport.jours.indexOf(j % 7 + 1) >= 0; }); });
-    if (mal.length) return Modele().enumerer(mal.map(function (r) { return r.nom; })) + (mal.length > 1 ? ' tombent' : ' tombe') + ' ce jour-là ou la veille' + NB + ': à toi de voir si tu changes de jour.';
+    var rts = liste(routines), gros = sport.gros ? 'Autour de ' + nomDuJour(sport.gros) + ', ton plus gros jour, ' : null;
+    if (peutDecaler(rts, sport, cat)) {
+      return (gros || 'La veille et le jour même, ') + (sport.zone === TOUT ? 'tes séances de jambes attendent.' : 'le coach propose d’abord ' + (sport.zone === HAUT ? 'les jambes' : 'le haut du corps') + '.');
+    }
+    var mal = seancesChargees(rts, sport.zone, cat).filter(function (r) { return presDuSport(r, sport); });
+    if (mal.length) {
+      return Modele().enumerer(mal.map(function (r) { return r.nom; })) + (mal.length > 1 ? ' tombent' : ' tombe') + (sport.gros ? ' un jour de sport ou autour de ' + nomDuJour(sport.gros) + ', ton plus gros jour' : ' ce jour-là ou la veille') +
+        NB + ': à toi de voir si tu changes de jour.';
+    }
+    var veille = sport.gros ? joursPourLaMuscu(sport).veille : [];
+    if (veille.length) return Modele().majuscule(nomDuJour(veille[0])) + ', c’est la veille de ton plus gros jour. Le coach ne décale pas tes séances.';
     return 'Le coach ne décale pas tes séances' + NB + ': choisis plutôt ces jours.';
+  }
+  // Un sport qui fait déjà travailler lourd : pourquoi ses séances ne changent pas. `null` pour les autres.
+  function phraseDuLourd(sport) { return sport.dejaLourd ? MANQUES.lourd : null; }
+  // « Mon plus gros jour », sous le titre de la rangée.
+  function aideDuGrosJour(zone) {
+    return (zone === HAUT ? 'Ta plus grosse séance' + NB + ': le coach garde le haut de ton corps frais autour.' : 'Match ou sortie longue' + NB + ': le coach garde tes jambes fraîches autour.') + ' Facultatif.';
   }
   function phraseDeLaFeuille(c, sport) {
     var renfort = c.poses.length ? (c.poses.length > 1 ? 'deux exercices' : 'un exercice') + ' de renfort' : null, tete = c.seances.length === 1 ? 'Une séance change' : c.seances.length === 2 ? 'Deux séances changent' : c.seances.length + ' séances changent';
@@ -528,6 +587,7 @@
   }
   var MANQUES = {
     sport: 'Ton sport ne charge pas surtout les jambes' + NB + ': tes séances ne changent pas.',
+    lourd: 'Ton sport te fait déjà travailler lourd' + NB + ': le coach place tes séances, il ne les change pas.',
     protegee: 'Le coach garde tes séances comme elles sont' + NB + ': tu as besoin de toutes tes séries pour l’instant.',
     seances: 'Il n’y a pas d’exercice de jambes dans ton programme' + NB + ': rien à changer.',
     rien: 'Tes séances de jambes sont déjà courtes et lourdes' + NB + ': rien à changer.'
@@ -544,7 +604,7 @@
     brouillon: brouillon, sportDuBrouillon: sportDuBrouillon, carteDuBrouillon: carteDuBrouillon, basculerJour: basculerJour,
     lire: lire, nomPropre: nomPropre, reponse: reponse, joursValides: joursValides, changeLesSeances: changeLesSeances, renfortDe: renfortDe, motsDuRenfort: motsDuRenfort, programme: programme, choixDesSeances: choixDesSeances, deuxSeances: deuxSeances, muscuPrincipale: muscuPrincipale, sansReglage: sansReglage, dossierRenomme: dossierRenomme, seriesEnTout: seriesEnTout, seanceDuJour: seanceDuJour, joursPourLaMuscu: joursPourLaMuscu, changements: changements,
     commeCardio: commeCardio, phraseDesGardees: phraseDesGardees, aFaire: aFaire, dernierChangement: dernierChangement, musclesAlleges: musclesAlleges, seriesParSemaine: seriesParSemaine, joursDits: joursDits, phraseDuSport: phraseDuSport, phraseDuDecalage: phraseDuDecalage, lienDuDecalage: lienDuDecalage,
-    phraseDeLaVeille: phraseDeLaVeille, phraseDesJours: phraseDesJours, phraseDuProgramme: phraseDuProgramme, phraseDeLaFeuille: phraseDeLaFeuille, ligneDuProgramme: ligneDuProgramme, questionDuPoint: questionDuPoint
+    phraseDeLaVeille: phraseDeLaVeille, phraseDesJours: phraseDesJours, phraseDuProgramme: phraseDuProgramme, phraseDuLourd: phraseDuLourd, aideDuGrosJour: aideDuGrosJour, demandeLeGrosJour: demandeLeGrosJour, basculerLeGrosJour: basculerLeGrosJour, phraseDeLaFeuille: phraseDeLaFeuille, ligneDuProgramme: ligneDuProgramme, questionDuPoint: questionDuPoint
   };
   racine.THAutreSport = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

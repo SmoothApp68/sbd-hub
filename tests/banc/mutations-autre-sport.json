@@ -14,5 +14,11 @@
  { "nom": "as-garde-jambes", "fichier": "v2/js/autre-sport.js", "ancien": "(jambes > jambesAvant + 0.01 || ", "nouveau": "(", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
  { "nom": "as-garde-tiers", "fichier": "v2/js/autre-sport.js", "ancien": " || jambes < jambesAvant * PART_GARDEE - 0.01)", "nouveau": ")", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
  { "nom": "as-garde-rendre", "fichier": "v2/js/autre-sport.js", "ancien": "if (possede(essais[0], 'part')) JournalSeances()", "nouveau": "if (false) JournalSeances()", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
- { "nom": "as-garde-hip-thrust", "fichier": "v2/js/autre-sport.js", "ancien": "sert || INTACTS.test(slug) || ", "nouveau": "sert || ", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] }
+ { "nom": "as-garde-hip-thrust", "fichier": "v2/js/autre-sport.js", "ancien": "sert || INTACTS.test(slug) || ", "nouveau": "sert || ", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"] },
+ {"nom": "as-gros-veille", "fichier": "v2/js/autre-sport.js", "ancien": "if (sport.gros ? suivant === sport.gros : sport.jours.indexOf(suivant) >= 0)", "nouveau": "if (sport.jours.indexOf(suivant) >= 0)", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
+ {"nom": "as-gros-lendemain", "fichier": "v2/js/autre-sport.js", "ancien": "return sport.gros && sport.gros % 7 + 1 === j ? 'lendemain' : null;", "nouveau": "return null;", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
+ {"nom": "as-gros-orphelin", "fichier": "v2/js/questionnaire.js", "ancien": "if (r.as_jours.length < 2 || r.as_jours.indexOf(r.as_gros) < 0) r.as_gros = null;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport-ecran.test.js"]},
+ {"nom": "as-maximum-sans-plancher", "fichier": "v2/js/autre-sport.js", "ancien": " || jambesDe() - 1 < plancher - 0.01) continue;", "nouveau": ") continue;", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
+ {"nom": "as-maximum-oublie", "fichier": "v2/js/autre-sport.js", "ancien": "if (f.maximum > 0) tenirSonMaximum(", "nouveau": "if (false) tenirSonMaximum(", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]},
+ {"nom": "as-crossfit-regle", "fichier": "v2/js/autre-sport.js", "ancien": "if (f.sport.dejaLourd) return", "nouveau": "if (false) return", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-sport.test.js"]}
 ]

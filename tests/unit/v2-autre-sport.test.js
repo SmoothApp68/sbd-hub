@@ -24,13 +24,13 @@ const poser = (rts, c) => rts.map((r) => { const s = c.seances.find((x) => x.rou
 const faits = (o) => Object.assign({ sport: sport(), catalogue: cat, protegee: false, priorites: [], rang: 1 }, o);
 
 describe('le sport tapé', () => {
-  test.each([['Judo', 'judo', 'haut'], ['je fais du judo', 'judo', 'haut'], ['Badmington', 'badminton', 'jambes'], ['jjb', 'JJB', 'haut'], ['Jiu-jitsu brésilien', 'jiu-jitsu brésilien', 'haut'],
+  test.each([['Judo', 'judo', 'tout'], ['je fais du judo', 'judo', 'tout'], ['Badmington', 'badminton', 'jambes'], ['jjb', 'JJB', 'tout'], ['lutte', 'lutte', 'tout'], ['Jiu-jitsu brésilien', 'jiu-jitsu brésilien', 'tout'],
     ['boxe thaïlandaise', 'boxe thaïlandaise', 'tout'], ['VTT', 'VTT', 'jambes'], ['tenis', 'tennis', 'jambes'], ['pêche', 'pêche', 'peu'], ['tennis de table', 'tennis de table', 'peu'], ['Escalade en salle', 'escalade', 'haut']])('%s', (t, nom, zone) => {
     expect(A.lire(t)).toEqual({ nom, zone });
   });
   test('« Autre » rejoint le renfort de sa famille ; un sport sans renfort écrit n’en a pas', () => {
     const b = (nom) => sport({ sport: 'autre', nom }).besoins.map((x) => x.cle);
-    expect([b('Marathon'), b('tennis'), b('hockey'), b('VTT'), b('judo'), b('danse')]).toEqual([['mollets', 'une_jambe'], ['cote', 'une_jambe'], ['genou', 'cote'], ['une_jambe', 'mollets'], [], []]);
+    expect([b('Marathon'), b('tennis'), b('hockey'), b('VTT'), b('volley'), b('escrime'), b('judo'), b('danse')]).toEqual([['mollets', 'une_jambe'], ['cote', 'une_jambe'], ['genou', 'cote'], ['une_jambe', 'mollets'], ['une_jambe'], ['une_jambe'], [], []]);
   });
   test.each(['capoeira', 'plongée', 'salsa', 'spéléo', '', '  ', '12', '<b>', null])('« %s » : inconnu, jamais deviné', (t) => expect(A.lire(t)).toBeNull());
 });
@@ -48,8 +48,8 @@ describe('la réponse', () => {
     expect(sport({ jours: [7, 3, 3, 9, 1.5] }).jours).toEqual([3, 7]);
   });
   test('« Autre » : la réponse de la personne passe devant la liste', () => {
-    expect(sport({ sport: 'autre', nom: 'judo' })).toMatchObject({ zone: 'haut', besoins: [], mots: { nom: 'judo', titre: 'judo', pour: 'mon sport', ton: 'ton sport' } });
-    expect(sport({ sport: 'autre', nom: 'judo', zone: 'tout' })).toMatchObject({ zone: 'tout' });
+    expect(sport({ sport: 'autre', nom: 'judo' })).toMatchObject({ zone: 'tout', besoins: [], mots: { nom: 'judo', titre: 'judo', pour: 'mon sport', ton: 'ton sport' } });
+    expect(sport({ sport: 'autre', nom: 'judo', zone: 'haut' })).toMatchObject({ zone: 'haut' });
   });
 });
 
@@ -134,9 +134,94 @@ describe('la séance du jour', () => {
   });
 });
 
+describe('son plus gros jour', () => {
+  const FOOT = (o) => sport(Object.assign({ sport: 'equipe', jours: [2, 4, 7], gros_jour: 7 }, o));
+  test('un de ses jours fixes, dès deux jours, si le sport fatigue quelque chose ; sinon il ne veut rien dire', () => {
+    expect([FOOT(), FOOT({ gros_jour: 3 }), FOOT({ jours: [7] }), FOOT({ jours: 'change' }), FOOT({ sport: 'autre', nom: 'yoga' }), FOOT({ gros_jour: '7' }), sport()].map((s) => s.gros)).toEqual([7, null, null, null, null, null, null]);
+  });
+  test('⚠️ DISCRIMINANT — foot mardi, jeudi, dimanche : seuls samedi et lundi s’évitent, plus les jours de foot ; sans lui, chaque jour garde sa veille', () => {
+    expect(A.joursPourLaMuscu(FOOT())).toEqual({ mieux: [3, 5], vont: [1], veille: [6] });
+    expect(A.joursPourLaMuscu(FOOT({ gros_jour: undefined }))).toEqual({ mieux: [], vont: [5], veille: [1, 3, 6] });
+    expect(A.joursPourLaMuscu(FOOT({ gros_jour: 2 }))).toEqual({ mieux: [5, 6], vont: [3], veille: [1] });   // la semaine tourne : lundi est la veille de mardi
+  });
+  // Les deux premières semaines servent à retrouver l’ordre.
+  test('⚠️ huit semaines, quatre séances : les jambes tombent mercredi et vendredi, le haut lundi et samedi', () => {
+    const rts = PROG(), faites = [], vus = {};
+    for (let d = 0; d < 56; d++) {
+      const j = d % 7 + 1; if (![1, 3, 5, 6].includes(j)) continue;
+      const dt = new Date(2026, 8, 7 + d, 18), suivante = R.routineSuivante(rts, faites, ['Prog']).routine.id;
+      const id = A.seanceDuJour(rts, { sport: FOOT(), catalogue: cat, jour: Mo.jourCivil(dt), suivante, seances: faites }).routine.id;
+      faites.push({ routine_id: id, debut: dt.toISOString() });
+      if (d >= 14) vus[j + (/^Bas/.test(id) ? ' bas' : ' haut')] = (vus[j + (/^Bas/.test(id) ? ' bas' : ' haut')] || 0) + 1;
+    }
+    expect(vus).toEqual({ '1 haut': 6, '3 bas': 6, '5 bas': 6, '6 haut': 6 });
+  });
+  test('le lendemain se dit sur l’accueil, sans se confondre avec des jambes faites hier', () => {
+    const attend = { nom: 'Bas A' };
+    expect(['demain', 'aujourdhui', 'lendemain', 'hier'].map((cause) => A.phraseDuDecalage({ attend, cause }, FOOT()))).toEqual(['Sport d’équipe demain', 'Sport d’équipe aujourd’hui', 'Sport d’équipe hier', 'Jambes hier'].map((t) => t + '\u00a0: Bas A attend la prochaine fois.'));
+  });
+  test('la page : les textes validés, jamais une promesse de décalage à des séances corps entier', () => {
+    const page = (s, rts) => [A.phraseDesJours(s, rts, cat), A.phraseDuProgramme(rts, s, cat)], corps = ['A', 'B', 'C'].map((id) => routine(id, [ligne('squat_barre', 3, 8), ligne('developpe_couche_barre', 3, 8)]));
+    expect(page(FOOT(), PROG())).toEqual(['Pour les jambes\u00a0: mercredi ou vendredi.', 'Autour de dimanche, ton plus gros jour, le coach propose d’abord le haut du corps.']);
+    expect(page(FOOT(), corps)).toEqual(['Les meilleurs jours\u00a0: mercredi et vendredi, puis lundi.', 'Samedi, c’est la veille de ton plus gros jour. Le coach ne décale pas tes séances.']);
+    expect(page(FOOT({ jours: [6, 7] }), corps)[1]).toBe('Le coach ne décale pas tes séances\u00a0: choisis plutôt ces jours.');   // la veille est un jour de foot
+    expect(page(FOOT({ sport: 'escalade' }), PROG())).toEqual(['Pour le haut du corps\u00a0: mercredi ou vendredi.', 'Autour de dimanche, ton plus gros jour, le coach propose d’abord les jambes.']);
+    expect(page(FOOT(), PROG().map((r, i) => Object.assign(r, { jours: [[3], [6], [5], [1]][i] })))[1]).toBe('Bas A et Bas B tombent un jour de sport ou autour de dimanche, ton plus gros jour\u00a0: à toi de voir si tu changes de jour.');
+  });
+});
+
+describe('un sport de tout le corps', () => {
+  test('⚠️ les jambes attendent, mais aucune zone n’est conseillée ; sans jour fixe, un jour sans ce sport', () => {
+    const judo = (o) => sport(Object.assign({ sport: 'autre', nom: 'judo' }, o));
+    expect(A.phraseDuProgramme(PROG(), judo(), cat)).toBe('La veille et le jour même, tes séances de jambes attendent.');
+    expect(A.phraseDuProgramme(PROG(), judo({ gros_jour: 7 }), cat)).toBe('Autour de dimanche, ton plus gros jour, tes séances de jambes attendent.');
+    expect(A.phraseDesJours(judo({ gros_jour: 7 }), PROG(), cat)).toBe('Les meilleurs jours\u00a0: jeudi et vendredi, puis lundi.'.replace('jeudi et vendredi', 'mardi, jeudi et vendredi'));
+    expect(A.phraseDesJours(judo({ jours: 'change' }))).toMatch(/un jour sans ce sport/);
+  });
+  test('⚠️ DISCRIMINANT — le CrossFit : placé, jamais réglé, ni dans ses séances ni dans un programme neuf ; la boxe, elle, l’est', () => {
+    const s = (nom, zone) => sport({ sport: 'autre', nom, zone }), rts = [{ exercices: [{ exercise_slug: 'squat_barre', series: 3, reps: 8 }] }];
+    const neuf = (x) => A.programme(rts, faits({ sport: x, peut: () => true, limite: 3600, duree: () => 100 }));
+    ['CrossFit', 'cross fit', 'crossfitt'].slice(0, 1).concat('je fais du crossfit').forEach((nom) => {
+      expect([A.changeLesSeances(s(nom)), A.changements(PROG(), faits({ sport: s(nom) })).manque, A.changements(PROG(), faits({ sport: s(nom, 'jambes') })).manque]).toEqual([false, 'lourd', 'lourd']);
+      expect([neuf(s(nom)).routines, neuf(s(nom)).poses, A.choixDesSeances(s(nom), { protegee: false, dossier: 'P', nombre: 4, priorites: [] })]).toEqual([rts, [], null]);
+    });
+    expect(A.phraseDuLourd(s('crossfit'))).toMatch(/il ne les change pas/);
+    expect(A.seanceDuJour(PROG(), { sport: s('crossfit'), catalogue: cat, jour: '2026-12-08', suivante: 'Bas A', seances: [{ routine_id: 'Haut A', debut: new Date(2026, 11, 7, 18).toISOString() }] }).cause).toBe('demain');
+    expect([A.changeLesSeances(s('boxe')), neuf(s('boxe')).routines[0].exercices[0].reps, A.phraseDuLourd(s('boxe'))]).toEqual([true, 5, null]);
+    expect(A.aFaire(s('crossfit'), true, 'Prog', null)).toBe('rendre');   // déjà réglé avant : ses séances d'avant se proposent
+  });
+});
+
+describe('« C’est mon maximum »', () => {
+  // Une minute par rep économisée devient deux minutes de repos : une séance alourdie s'allonge.
+  const duree = (ex) => ex.reduce((t, e) => t + e.series.length * (Number(e.series[0].reps) <= 6 ? 400 : 200), 0);
+  const jouer = (o) => { const rts = PROG(), c = A.changements(rts, faits(Object.assign({ peut: () => false, duree }, o))); return { rts, c, apres: poser(rts, c) }; };
+  test('⚠️ DISCRIMINANT — la séance réglée trop longue perd une série, par la fin ; sans ce mot, rien ; et « la muscu redevient » rend tout', () => {
+    const libre = jouer(), max = jouer({ maximum: 60 }), reglees = ['squat_barre', 'presse_a_cuisses', 'split_squat_bulgare'];
+    const compte = (x, id, s) => x.apres.find((r) => r.id === id).exercices.find((e) => e.exercise_slug === s).series.length;
+    expect(reglees.map((s, i) => compte(libre, i === 2 ? 'Bas B' : 'Bas A', s))).toEqual([3, 3, 3]);
+    expect(compte(max, 'Bas A', 'presse_a_cuisses')).toBe(2);
+    expect(max.c.apres).toBeLessThan(libre.c.apres);
+    expect(max.c.apres).toBeGreaterThanOrEqual(max.c.avant * 2 / 3 - 0.01);
+    expect(J.defaire(max.apres, max.c.seances.map((x) => x.op), []).routines.map((r) => R.signatureDesExercices(r.exercices))).toEqual(max.rts.map((r) => R.signatureDesExercices(r.exercices)));
+    expect(jouer({ maximum: 36000 }).c).toEqual(libre.c);   // elle tient dans son temps
+  });
+  test('⚠️ jamais sous les deux tiers des séries de jambes, jamais une série de moins qu’une paire, jamais ce qui n’a pas été alourdi', () => {
+    const rts = [routine('A', [ligne('squat_barre', 3, 8), ligne('split_squat_bulgare', 3, 8)])], c = A.changements(rts, faits({ peut: () => false, duree: (ex) => duree(ex) * 10, maximum: 60 }));
+    expect([c.avant, c.apres]).toEqual([6, 4]);
+    const deux = A.changements([routine('A', [ligne('squat_barre', 2, 8), ligne('split_squat_bulgare', 2, 8), ligne('developpe_couche_barre', 4, 8)])], faits({ peut: () => false, duree: (ex) => duree(ex) * 10, maximum: 60 }));
+    expect(deux.seances[0].voulues.map((e) => e.series.length)).toEqual([2, 2, 4]);
+  });
+  test('un programme neuf : la série en moins s’écrit aussi', () => {
+    const rts = [{ exercices: [{ exercise_slug: 'squat_barre', series: 3, reps: 8 }, { exercise_slug: 'split_squat_bulgare', series: 3, reps: 8 }] }], d = (rt) => rt.exercices.reduce((t, l) => t + l.series * (l.reps <= 6 ? 3000 : 2000), 0);
+    expect(A.programme(rts, faits({ peut: () => false, duree: d, limite: 60, maximum: 60 })).routines[0].exercices.map((l) => l.series)).toEqual([2, 2]);
+    expect(A.programme(rts, faits({ peut: () => false, duree: d, limite: 60 })).routines[0].exercices.map((l) => l.series)).toEqual([3, 3]);
+  });
+});
+
 describe('les jours à préférer', () => {
   test('mercredi et dimanche : vendredi, puis lundi et jeudi ; mardi et samedi sont la veille', () => {
-    expect(A.joursPourLaMuscu([3, 7])).toEqual({ mieux: [5], vont: [1, 4], veille: [2, 6] });
+    expect(A.joursPourLaMuscu(sport())).toEqual({ mieux: [5], vont: [1, 4], veille: [2, 6] });
     expect(A.phraseDesJours(sport())).toBe('Le meilleur jour\u00a0: vendredi. Lundi et jeudi vont aussi. Mardi et samedi, c’est la veille.');
   });
   test('tous les jours, un jour sur deux, « ça change » : la phrase ne ment pas', () => {

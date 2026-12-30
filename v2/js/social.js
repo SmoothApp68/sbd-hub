@@ -925,6 +925,8 @@
   // Les gestes de guilde qui écrivent : les seules fonctions de la base qu'une entrée de la file peut appeler.
   var GESTES_DE_GUILDE = ['guilde_creer', 'guilde_modifier', 'guilde_inviter', 'guilde_repondre', 'guilde_quitter',
     'guilde_retirer_membre', 'guilde_transmettre', 'guilde_choisir_defi', 'guilde_choisir_rang'];
+  // Ceux que la base applique à « ma guilde du moment » : tous, sauf entrer dans une guilde.
+  function agitSurMaGuilde(fn) { return GESTES_DE_GUILDE.indexOf(fn) >= 0 && fn !== 'guilde_creer' && fn !== 'guilde_repondre'; }
   var EN_ATTENTE = 'en attente du réseau';
 
   // La clé d'un geste dans la file : la même pour deux gestes sur le même état (le dernier gagne, en fin de file), `null`
@@ -1317,7 +1319,7 @@
     GESTES: GESTES,
     GESTES_DE_GUILDE: GESTES_DE_GUILDE,
     EN_ATTENTE: EN_ATTENTE,
-    gesteValide: gesteValide,
+    gesteValide: gesteValide, agitSurMaGuilde: agitSurMaGuilde,
     cleDuGeste: cleDuGeste,
     liensAvecGestes: liensAvecGestes,
     profilAvecGestes: profilAvecGestes,

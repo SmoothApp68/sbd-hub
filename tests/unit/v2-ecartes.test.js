@@ -16,6 +16,7 @@ const { brancherRegroupements } = require('./aide-regroupements.js');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/palier.js');
@@ -177,7 +178,7 @@ function bac(options) {
     ouvrirCatalogue: () => {},
     Date, Object
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   FONCTIONS.forEach((f) => vm.runInContext(extraire(f), ctx));
   return { ctx, journal, noeud: noeuds['voix-routine'], appel: (code) => vm.runInContext(code, ctx),
            slugs: () => ctx.brouillon.exercices.map((e) => e.exercise_slug) };
@@ -231,7 +232,7 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
     const choix = (slug, freres, coach, objectif) => {
       const ctx = { Modele, Object, profil: { objectif }, catalogueIndexe: () => Modele.indexerExercices(cat), ecartesALEcran: () => [], entreeDuProgramme: () => ({}),
         freresDe: () => freres.map(([sl, fait]) => ({ slug: sl, fait: !!fait })), Generateur: { remplacantDuCoach: () => coach } };
-      vm.createContext(ctx); vm.runInContext(extraire('remplacantDuRefus'), ctx);
+      vm.createContext(mainLibre(ctx)); vm.runInContext(extraire('remplacantDuRefus'), ctx);
       return vm.runInContext('remplacantDuRefus([], ' + JSON.stringify(slug) + ')', ctx);
     };
     expect(Modele.memePoste(Modele.indexerExercices(cat), 'presse', 'presse-h')).toBe(true);
@@ -337,7 +338,7 @@ describe('« Enregistrer » écrit les refus, et lui seul', () => {
       messageVerdict: () => '', sauverBrouillon: async () => {}, oublierBrouillon: async () => {}, adopterLaRoutineEcrite: async () => {}, chargerRoutines: async () => {}, allerA: () => {}, rendreSaisie: () => {},
       poserProfil: async (c) => { ecrits.push(JSON.parse(JSON.stringify(c))); }, proposerLeRefusAilleurs: (refuses, id) => { questions.push([Array.from(refuses), id]); }
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['champsDesRefus', 'enregistrerBrouillon'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ecrits, questions, enregistrer: () => vm.runInContext('enregistrerBrouillon()', ctx) };
   }
@@ -381,7 +382,7 @@ describe('« Changer aussi les autres séances ? »', () => {
       faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), derniereSeanceDe: () => null, entreeDuProgramme: () => ({ objectif: 'muscle', materiel: null, faits: {} }), catalogueIndexe: () => Modele.indexerExercices((o && o.catalogue) || PECS),
       Rendu: { rendreFeuilleConfirmer: (c, v) => { j.feuille = v; } }, $: (id) => id, ouvrirVoile: () => { j.voile++; }, fermerVoile: () => {}, rendreSaisie: () => { j.rendus++; }, routineDeLaSeance: () => null, uuid: () => 'u' + (++n),
       ecrireDesRoutines: (l) => { j.ecrites.push(l); return { ecriture: Promise.resolve() }; }, texteErreur: String, console, Object, Date };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['ecartesALEcran', 'freresDe', 'faitsDesFreres', 'sansBarresParalleles', 'horsDuMateriel', 'mesuresDuRemplacement', 'remplacantDuRefus', 'routinesQuiPortent', 'remplacantsDans', 'remplacerDansLesRoutines', 'nomsEnPhrase', 'entreGuillemets', 'proposerLeRefusAilleurs'].forEach((f) => vm.runInContext(extraire(f), ctx));
     vm.runInContext(/^ {2}var slugsDeLaRoutine = .*$/m.exec(APP)[0], ctx);
     return { j, ctx, demander: (refuses, id) => vm.runInContext('proposerLeRefusAilleurs(' + JSON.stringify(refuses) + ',' + JSON.stringify(id) + ')', ctx) };
@@ -440,7 +441,7 @@ describe('les gestes : le catalogue et « Machine prise » rangent les écartés
   function bacCatalogue(profil) {
     const ctx = { Profil, profil, faitsDuCatalogue: null, faits: { seancesParExercice: () => ({}), remplacementsDe: () => ({}) }, corpus: () => ({}), construit: null, brouillon: null, vues: { routine: { hidden: true } },
                   local: { alias: [] } };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['ecartesALEcran', 'optionsDuCatalogue'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return ctx;
   }
@@ -472,7 +473,7 @@ describe('les gestes : le catalogue et « Machine prise » rangent les écartés
       seance: { exercices: [{ exercise_slug: 'dc-barre', series: [] }] },
       faitsDesFreres: () => ({}), poserCran: () => {}, fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {}, construit: null, brouillon: null, vues: { routine: { hidden: true } }
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['ecartesALEcran', 'sansBarresParalleles', 'horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
     ctx.blocs = [{ exercices: [{ slug: 'dc-barre', nom: 'Développé couché (barre)', series: [] }] }];
     const v = vm.runInContext('vueMachinePrise(blocs, 0, 0)', ctx);
@@ -551,7 +552,7 @@ describe('revue adverse — le catalogue : la mention, la limite de 30, la remis
       intentionCatalogue: { apres: null, remplace: null, apercu: null, rattacher: null }, rendus,
       indiceOuNul: (v) => (v === undefined || v === null ? null : v)
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['ecartesALEcran', 'optionsDuCatalogue', 'contexteCatalogue', 'slugsDesLignes', 'mentionsExo', 'rendreCatalogue', 'ouvrirCatalogue']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     brancherRegroupements(ctx, vm, extraire);

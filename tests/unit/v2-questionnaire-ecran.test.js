@@ -16,6 +16,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/periode.js');
@@ -99,7 +100,7 @@ function bac(options) {
     fermerVoile: () => {},
     Date
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   FONCTIONS.forEach((f) => vm.runInContext(extraire(f), ctx));
   const appel = (code) => vm.runInContext(code, ctx);
   const ecran = () => ctx.questionnaire && ctx.questionnaire.ecran;
@@ -561,7 +562,7 @@ describe('60-2a — la décision se reprend quand la ligne de profil ARRIVE', ()
       // 60-3b — la création de la ligne lit les données du compte (`metadonneesDuCompte`) ; « pris entre-temps » est retenu en local.
       racine: { localStorage: { getItem: () => null, setItem: () => {} } }, CLE_PSEUDO_PRIS: 'th-v2-pseudo-pris-'
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['idDeSession', 'identifiantDuProfil', 'metadonneesDuCompte', 'retenirPseudoPris', 'chargerProfil']
       .forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, ouvertures };
@@ -617,7 +618,7 @@ describe('60-2a — l’envoi du profil : UN SEUL À LA FOIS, et une réponse n�
       sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, envoiProfil: null, versionProfil: 0, ligneACreer: false,
       rendreBandeauQuestionnaire: () => {}, ouvrirQuestionnaireSiDu: () => false, Questionnaire
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['idDeSession', 'identifiantDuProfil', 'poserProfil', 'envoyerProfil', 'envoyerProfilMaintenant']
       .forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, departs, attentes };
@@ -691,7 +692,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
         $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null }, Ouverture: { finir: () => {} },
         seance: null, poserLaPremiereLecture: () => {}, mesurerBarres: () => {}, marquerProfilVu: () => {}, toastRecap: null, cacherToastRecap: () => {}, arreterDuree: () => {}, arreterMouvement: () => {}, montrerBandeauMaj: () => {}
       };
-      vm.createContext(ctx);
+      vm.createContext(mainLibre(ctx));
       vm.runInContext(extraire('montrer'), ctx);
       return { ctx, fermes };
     }

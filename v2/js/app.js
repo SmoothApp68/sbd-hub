@@ -5527,7 +5527,10 @@
   function poserGuilde(fn, args, extra) {
     var g = social.guilde;
     if (g) { g.message = null; g.edition = false; g.quitter = false; g.couleurEdition = null; }
-    return poserGesteSocial(Object.assign({ geste: Social.GESTES.GUILDE, fn: fn, args: args || {},
+    // 30/12/2026 — la guilde où le geste est fait : hors ligne, il peut partir quand on est déjà dans une autre.
+    // Celle de l'écran, gestes en attente compris : une guilde créée hors ligne n'a pas encore d'identifiant.
+    var ici = g && g.g && Social.agitSurMaGuilde(fn) ? (Social.guildeAvecGestes({ g: g.g }, gestesDepuis(g.n), userId()).g || {}).id : null;
+    return poserGesteSocial(Object.assign({ geste: Social.GESTES.GUILDE, fn: fn, args: args || {}, guilde: ici || null,
       monPseudo: profil && profil.username ? profil.username : null }, extra || {}));
   }
 
@@ -5551,7 +5554,14 @@
     if (d.geste === G.DEBLOQUER) return Donnees.debloquer(moi, d.autre);
     if (d.geste === G.REAGIR) return Donnees.reagir(d.session, moi);
     if (d.geste === G.RETIRER_REACTION) return Donnees.retirerReaction(d.session, moi);
-    if (d.geste === G.GUILDE) return Donnees.gesteDeGuilde(d.fn, d.args || {});
+    if (d.geste === G.GUILDE) {
+      if (d.guilde) {
+        var laMienne = await Donnees.guildeMoi();
+        if (userId() !== moi) throw { code: 'LECTEUR', message: 'compte changé pendant l’envoi' };
+        if (!laMienne || laMienne.id !== d.guilde) return true;   // elle n'y est plus : le geste n'a plus d'objet, et ne touche jamais une autre guilde
+      }
+      return Donnees.gesteDeGuilde(d.fn, d.args || {});
+    }
     if (d.geste === G.SCORES_GUILDE) return publierScoresGuildeDeLaFile(d);
     console.warn('Geste social inconnu, retiré de la file :', d.geste);
     return true;
@@ -26083,7 +26093,7 @@
   var creationGardee = null;
   function garderLaCreation(c) {
     c.routines.forEach(function (rt) { var x = c.aCreer[rt.nom] = c.aCreer[rt.nom] || {}; x.idNeuf = x.idNeuf || uuid(); });
-    try { creationGardee = JSON.parse(JSON.stringify({ compte: c.compte, construit: Object.assign({}, c, { essais: null }) })); }
+    try { creationGardee = Modele.copieProfonde({ compte: c.compte, construit: Object.assign({}, c, { essais: null }) }); }
     catch (e) { console.error('Programme non gardé :', texteErreur(e)); return Promise.resolve(); }
     return Cache.ecrireBrouillon(CLE_CREATION, creationGardee).catch(function (e) { console.error('Programme non gardé :', texteErreur(e)); });
   }

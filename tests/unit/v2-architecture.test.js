@@ -730,11 +730,12 @@ const NOTIONS = [
     raison: '185 : une série marquée « Non, ne compte pas » reste en base mais sort de tout calcul ; 245 (D-S1) : quatre lectures directes ' +
       'dans `faits.js` (bilans de reps, cardio) recopiaient la définition — une seule lecture, ici.' },
   { notion: 'la série PRÉVUE à l’échec (ses reps sont vides, elle n’est pas validée)', pr: 'correctif 24/12/2026',
-    module: 'modele.js', fonction: 'estEchecPrevu', lecteurs: ['semaine.js'],
+    module: 'modele.js', fonction: 'estEchecPrevu', lecteurs: ['semaine.js', 'rendu.js'],
     par: ['estTravailPrevu', 'estTravailPrevuAvecReculs'],
     parAilleurs: { 'semaine.js': ['estSerieDeMusculationPrevue'] },
     raison: '24/12/2026 : une routine de deux séries de travail et une à l’échec disait 2 sur sa carte, 3 sur sa fiche, et « 1 au lieu de 3 » le jour d’une reprise pour ' +
-      'une séance de 2. « Combien sont prévues ? » passe par ici, « combien sont faites ? » par `estTravail`.' },
+      'une séance de 2. « Combien sont prévues ? » passe par ici, « combien sont faites ? » par `estTravail`. ' +
+      '30/12/2026 : la ligne de la séance la lit aussi, pour ne pas dire « manquée » avant que la série soit faite.' },
   { notion: 'le compte des séries de travail PRÉVUES (une routine, une séance en cours)', pr: 'correctif 24/12/2026',
     module: 'semaine.js', fonction: 'compteSeriesPrevues', lecteurs: ['routines.js', 'seance.js', 'app.js'],
     parAilleurs: { 'routines.js': ['apercu'], 'seance.js': ['compter'], 'app.js': ['rendreCarteSemaine'] },

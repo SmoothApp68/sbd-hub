@@ -1,0 +1,34 @@
+[
+  {
+    "nom": "refaire-apercu-sans-les-reponses",
+    "fichier": "v2/js/app.js",
+    "ancien": "function profilDuProgramme() { return reponsesEnAttente ? Object.assign({}, profil, reponsesEnAttente.champs, reponsesEnAttente.gestes) : profil; }",
+    "nouveau": "function profilDuProgramme() { return profil; }",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-programme-construit-apercu.test.js",
+      "tests/unit/v2-profil-programme-ecran.test.js"
+    ]
+  },
+  {
+    "nom": "refaire-reponses-jamais-ecrites",
+    "fichier": "v2/js/app.js",
+    "ancien": "    if (Object.keys(champs).length) poserProfil(champs).catch(function () {});   // `profil` est",
+    "nouveau": "    // `profil` est",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-programme-construit-apercu.test.js",
+      "tests/unit/v2-profil-programme-ecran.test.js"
+    ]
+  },
+  {
+    "nom": "mon-coach-se-tait",
+    "fichier": "v2/js/app.js",
+    "ancien": ": seances ? Profil.semaineChangee(v, suivi.routines.length)",
+    "nouveau": ": seances ? null",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-ma-semaine-changee.test.js"
+    ]
+  }
+]

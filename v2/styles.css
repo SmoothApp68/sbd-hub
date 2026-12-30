@@ -1359,6 +1359,9 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .bande.bande-repos .bande-texte{flex:1 1 auto;min-width:0}
 .bande.bande-repos .repos-entete{flex:0 0 auto;margin:-12px 0 -12px auto;white-space:nowrap;min-width:44px;height:44px;padding:0 2px;background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:12px;font-weight:600;letter-spacing:0}
 .bande.bande-repos .repos-entete:active{color:var(--texte)}
+/* 30/12/2026 — « EFFORT » au-dessus de sa colonne : les largeurs de la grille (44 px d'effort, 48 px de coche, 4 px entre elles). */
+.bande.bande-repos .bande-effort{flex:0 0 44px;text-align:center;font-size:12px;font-weight:600;color:var(--texte-3)}
+.bande.bande-repos .bande-effort + .repos-entete{flex:0 0 48px;margin-left:-6px;padding:0}
 .ligne-gris.ligne-heros{flex-wrap:nowrap;align-items:center;margin-top:8px}
 .ligne-gris.ligne-heros .consigne-heros{margin-top:0;flex:0 1 auto;min-width:0}
 .ligne-gris.ligne-heros .lien-pourquoi{margin-left:auto}
@@ -1622,7 +1625,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   font-family:var(--pile-c);display:grid;place-items:center}
 .eff-serie.plein{border-style:solid;background:var(--panneau-2);
   color:var(--texte-2);font-weight:700}
-.eff-serie.longue{font-size:14px;padding:0}   /* « −3 à 5 » tient dans les 44 px */
+.eff-serie.longue{font-size:14px;padding:0}   /* « 3 à 5 » tient dans les 44 px */
 
 .ok-serie{height:44px;border-radius:var(--r-bouton);border:1px solid var(--trait);
   background:transparent;color:var(--texte-3);display:grid;place-items:center}
@@ -2369,7 +2372,6 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .p-groupe{background:var(--panneau);border-radius:var(--r-grand);overflow:hidden}
 /* Navigation PR 1 — « MES CHIFFRES · PRIVÉ » : des tuiles, deux par rangée, sous le bandeau et « À compléter ». */
 .p-mes-chiffres{margin-top:var(--e3)}
-.p-mc-prive{font-weight:400}
 /* Navigation PR 2 — la roue ⚙ du bandeau, le graphique Durée / Volume, « Voir comme les autres me voient » et sa feuille. */
 .p-roue{flex:0 0 auto;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--texte-3);cursor:pointer}
 .p-roue svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
@@ -2662,10 +2664,17 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .ap-nom{font-weight:700;font-size:15px;overflow-wrap:anywhere}
 .ap-duree{color:var(--texte-2);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ap-pourquoi{margin:0;padding:0 12px 6px;font-size:13px;color:var(--texte-2)}
-.ap-ex{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--e2);width:100%;
-  padding:9px 12px;background:none;border:0;border-top:1px solid var(--trait);color:var(--texte);
+.ap-ligne{display:flex;border-top:1px solid var(--trait)}
+.ap-ligne.neuf{background:var(--accent-10)}
+.ap-ligne .geste-vignette{box-sizing:content-box;margin:0 -18px 0 12px}
+.ap-ex{display:flex;justify-content:space-between;align-items:center;gap:var(--e2);flex:1;min-width:0;min-height:48px;
+  padding:9px 12px;background:none;border:0;color:var(--texte);
   font:inherit;font-size:14px;text-align:left;cursor:pointer}
-.ap-ex.neuf{background:var(--accent-10)}
+.ap-garde{background:var(--panneau-2);border-radius:var(--r-petit);padding:12px 14px;margin:0 0 var(--e3)}
+.ap-garde-titre{margin:0 0 4px;font:600 15px var(--pile);color:var(--texte)}
+.ap-garde-ligne{display:flex;align-items:center;gap:var(--e2);font-size:14px}
+.ap-garde-ligne span{flex:1;min-width:0}
+.ap-garde-geste{flex:none;min-height:44px;padding:0;border:0;background:none;color:var(--texte-2);font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .ap-ex-corps{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .ap-ex-nom{overflow-wrap:anywhere}
 .ap-ex-mention{font-size:12px;color:var(--texte-2)}
@@ -2693,7 +2702,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
   background:var(--accent);transform:rotate(45deg);margin-right:7px;vertical-align:1px}
 .ap-paire{border-left:2px solid var(--accent)}
 .ap-paire-t{padding:6px 12px 0;border-top:1px solid var(--trait);font-size:12px;color:var(--accent)}
-.ap-paire .ap-ex:first-of-type{border-top:0}
+.ap-paire-t + .ap-ligne{border-top:0}
 .ap-habituel{padding:8px 12px 10px;border-top:1px solid var(--trait)}
 .ap-habituel-t{margin:0;font-size:14px;color:var(--texte)}
 .ap-habituel-d{margin:2px 0 0;font-size:13px;color:var(--texte-2)}
@@ -4640,6 +4649,8 @@ main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-l
 .fiche-liste{margin-top:var(--e3)}
 .fiche-ligne{display:flex;gap:var(--e3);align-items:flex-start;padding:11px 0;border-top:1px solid var(--trait)}
 .fiche-g{flex:1;min-width:0}
+.fiche-ligne .geste-vignette{margin:-6px -12px -6px 0;align-self:flex-start}
+button.fiche-exo{display:block;width:100%;min-height:44px;margin:-10px 0 -8px;padding:0;border:0;background:none;color:inherit;font-family:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--texte-3);text-underline-offset:3px;cursor:pointer}
 .fiche-exo{font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .fiche-sous{font-size:14px;color:var(--texte-2);margin-top:2px;font-variant-numeric:tabular-nums}
 .fiche-ecart{font-size:14px;color:var(--donnees);margin-top:3px}

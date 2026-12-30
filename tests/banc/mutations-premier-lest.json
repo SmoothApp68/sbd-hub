@@ -2,7 +2,7 @@
  {
   "nom": "lest-saut-sans-le-corps",
   "fichier": "v2/js/moteur.js",
-  "ancien": "    if (o.equipement === EQUIPEMENT_LEST) return sautDuLest(o, charge, capacite, bande, bornee);\n",
+  "ancien": "    if (estLest(o.equipement)) return sautDuLest(o, charge, capacite, bande, bornee);\n",
   "nouveau": "",
   "banc": "aucun",
   "unitaires": [

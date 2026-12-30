@@ -105,3 +105,19 @@ test('les écrans lisent la demande du moment, jamais celle du départ', () => {
   const lecteurs = fs.readdirSync(dir).filter((f) => /\.js$/.test(f) && /entete\.(jaune|gris|court)\b/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
   expect(lecteurs.sort()).toEqual(['plan.js', 'rejeu.js']);   // le rejeu montre les deux, exprès
 });
+
+// 30/12/2026 (specs/deltas/2026-12-30-ou-se-met-le-lest.md) — la charge plus légère est proposée, pas prise : la case ne redemande pas plus que la série qu'on vient de manquer.
+test('⚠️ « Prendre 85 kg » pas encore touché : la visée ne remonte pas, et la phrase du départ ne revient pas', () => {
+  // 87,5 kg pris la dernière fois : 6 reps partout, 7 demandées aujourd'hui.
+  const v = jouer({ hist: [H(85, 8), H(85, 8), H(87.5, 6)], n: 4, reglage: 'franc' }, [[87.5, 5], [87.5, 4]]);
+  expect(v[0].x.lignes[0].vise).toBe(7);
+  expect(v[1].x.lignes[1].vise).toBe(6);
+  expect(sp(v[2].x.rate.phrase)).toMatch(/On finit à 77,5 kg/);
+  expect(v[2].x.lignes.slice(2).map((l) => [l.charge, l.vise])).toEqual([[87.5, 6], [87.5, 6]]);
+  expect(v[2].x.demande.gris).toBeNull();
+  // la même demande qu'au départ (6 reps), et plus léger proposé : le gris se tait aussi
+  const w = jouer({ hist: [H(85, 8), H(85, 8)], n: 4 }, [[87.5, 5]]);
+  expect(sp(w[1].x.rate.phrase)).toMatch(/On finit à 85 kg/);
+  expect([sp(w[0].x.demande.gris), w[1].x.demande.gris]).toEqual([expect.stringMatching(/Un cran de plus/), null]);
+  v.concat(w).forEach((q) => expect(q.ecarts).toEqual([]));
+});

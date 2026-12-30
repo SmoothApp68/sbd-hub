@@ -933,7 +933,7 @@
     // il a des CHAUFFES — l'ancienne raison (« la montée se fait sur l'exercice libre, qui est une chauffe en soi ») ne tient plus depuis que
     // le lesté REMPLACE l'exercice libre (« J'ai du lest ») : une traction à +20 kg démarrait à froid. La série du mouvement au poids du corps
     // (lest 0), puis, dès 20 kg de lest, la moitié du lest × 2 — la moitié reste à 10 kg et plus, loin des « 0 kg » d'un petit lest.
-    if (materiel.lest === true || materiel.equipement === M.EQUIPEMENT_LEST) {
+    if (materiel.lest === true || M.estLest(materiel.equipement)) {
       var refL = M.referenceDesChauffes({ saisie: premiereChargeSaisie(lignes, liste), plan: refPlan });
       var lest = refL.charge !== null ? refL.charge : (refPlan === 0 ? 0 : null);
       if (lest === null) return sortie;
@@ -1314,6 +1314,8 @@
       return carte && Object.assign(carte, { tete: M.teteDeLaBarreLourde(f.barreLourde) });
     }
     var prise = dernier(['barre_halteres', 'barre_routine', 'barre_aujourdhui'], 'vers');
+    // 30/12/2026 — « changer ma routine » ne se demande que si une routine en service porte la barre sans ces haltères (`barres.aChanger`, lu par l'app ; absent : routines pas encore lues).
+    if (prise && prise.geste === 'barre_halteres' && (((e.barres || {}).aChanger) || {})[prise.slug] === false) return null;
     if (prise && prise.geste === 'barre_halteres') return Object.assign(M.carteDeLaSuiteDeLaBarre(M.barreDesChauffes()), { barre: prise.slug });
     var a = (e.barres && e.barres.enAttente || {})[slug], z = k ? M.zoneParCle(k.zone) : null, fiche = (e.catalogue || {})[slug];
     if (!a || !z || !fiche || commence || prise || dernier(['barre_refusee'], 'slug') || (seance.exercices || []).some(function (q) { return q && q.exercise_slug === a.barre; })) return null;
@@ -1366,7 +1368,7 @@
     // « Ta charge habituelle ? » : posée d'abord à qui n'est pas débutant, tant qu'il n'a ni répondu ni dit « je ne sais pas »
     // (`habituelles[slug] = 0`). En attendant, rien n'est proposé : on ne devine pas.
     var declinee = habEcartee || (Object.prototype.hasOwnProperty.call(habs, slug) && habs[slug] === 0);
-    r.demandeHabituelle = e.debutant !== true && r.faites === 0 && r.habituelle === null && !declinee && !lu.entree.depart && cat.equipement !== M.EQUIPEMENT_LEST;   // une dernière charge connue est déjà la réponse ; un premier lest part du plus petit (la raison dit qu'on peut taper le sien)
+    r.demandeHabituelle = e.debutant !== true && r.faites === 0 && r.habituelle === null && !declinee && !lu.entree.depart && !M.estLest(cat.equipement) && !((c.consigne || {}).fondement || {}).barreRevenue;   // une dernière charge connue est déjà la réponse, « Repasser à la barre » aussi (la barre vide) ; un premier lest part du plus petit (la raison dit qu'on peut taper le sien)
     // 27/12/2026 (maquette validée le 26/12, delta « le premier essai ») — UN DÉBUTANT, sur un exercice jamais fait à la machine, à la poulie ou aux haltères, CHOISIT une charge facile ; le plus petit cran
     // n'est plus que le secours (« Je ne sais pas : 2,5 kg »). À la barre et sur une machine qui pèse déjà sans disque, rien ne change : on commence à vide.
     r.demandeFacile = e.debutant === true && r.faites === 0 && r.habituelle === null && lu.tapee === null && !declinee && !lu.entree.depart && cat.equipement !== 'barre' && cat.charge !== 'assistance' && !!r.suivante && r.suivante.pourquoi === 'plancher';
@@ -3434,7 +3436,7 @@
           // 175 — la variante sans matériel (le catalogue la lit, `Modele.marcheSuivante`) : la carte propose les deux.
           var varianteLest = cat && cat.variante && cat.variante.slug ? cat.variante : null;
           var corpsL = M2.corpsDe(kl);
-          var entreeLest = { corps: corpsL !== null, uneSeance: corpsL !== null && corpsL.uneSeance === true, niveau: Math.min.apply(null, fl.niveaux), reglage: reglagePlan === 'franc' ? 'franc' : null,
+          var entreeLest = { leste: cat && cat.leste || null, corps: corpsL !== null, notee: corpsL !== null && corpsL.notee === true, uneSeance: corpsL !== null && corpsL.uneSeance === true, niveau: Math.min.apply(null, fl.niveaux), reglage: reglagePlan === 'franc' ? 'franc' : null,
                              variante: varianteLest ? (varianteLest.nom || varianteLest.slug) : null };
           var capLT = V2.capturer(function () { return M2.carteLestTitre(entreeLest); });
           var capLD = V2.capturer(function () { return M2.carteLestDetail(entreeLest); });
@@ -3477,7 +3479,7 @@
           // séance ou dans la routine.
           var faitsEssai = faitsDeLEssai(e, seance, exo, slug, ech);
           var corpsM = M4.corpsDe(kl);
-          var dM = M4.carteMarcheDecidee({ corps: corpsM !== null, uneSeance: corpsM !== null && corpsM.uneSeance === true,
+          var dM = M4.carteMarcheDecidee({ corps: corpsM !== null, notee: corpsM !== null && corpsM.notee === true, uneSeance: corpsM !== null && corpsM.uneSeance === true,
             marche: ech.marche, nomCible: ech.nomCible, aide: ech.aide === true,
             haut: M4.hautDeLaMarche(kl), seances: ds, reponse: reponseM, cibleFaiteLe: ech.cibleFaiteLe || null,
             aujourdHui: seance.debut, coachActif: true, reglage: reglagePlan,
@@ -4444,6 +4446,12 @@
         poserSurLaLigne(x, t, { vise: vise, fourchette: d.fourchette, charge: prend ? chargePrise(gs, x.slug, iSerie, d.charge.kg) : undefined });
       });
     }
+    // 30/12/2026 — la charge proposée n'est pas encore prise : la ligne garde sa charge, et ne redemande pas plus que la série qu'on vient de manquer (6 reps après 4, puis 3 : le titre remontait à 7).
+    else if (dernier.l.type === 'travail' && nombre(dernier.l.vise) !== null) {
+      travail.filter(function (l) { return !l.validee && l.iSerie > iSerie && l.type === 'travail' && l.role !== 'test' && memeChargeOuVides(l.charge, dernier.l.charge); }).forEach(function (t) {
+        poserSurLaLigne(x, t, { vise: dernier.l.vise });
+      });
+    }
   }
 
   // La carte « un cran dessous » : deux séances de suite où le pari n'a pas tenu (`entrees.parisRates[slug]` = `{ n, charge, reps }`, un
@@ -4639,8 +4647,9 @@
     var essais = l.role === 'test' ? [] : reste.filter(function (q) { return q.role === 'test' && !pareil(ditDeLaLigne(q), n); });
     var essai = essais.length ? ditDeLaLigne(essais[0]) : null;
     if (essai) essai.approchee = approche(essai);
+    var plusLeger = repsDUneAutreCharge(x.rate);   // « On finit à 85 kg », pas encore pris : « Un cran de plus : 87,5 kg » ne se redit pas à côté
     var nature = l.type === 'recul' ? 'legere' : pareil(n, bas) ? 'depart' : pareil(n, haut) ? 'essai' : 'changee';
-    if (nature === 'depart' && (haut && !pareil(haut, bas) ? pareil(essai, haut) : essai === null)) return Object.assign(depart, { iSerie: l.iSerie, charge: n.charge, vise: n.vise });
+    if (nature === 'depart' && (haut && !pareil(haut, bas) ? pareil(essai, haut) : essai === null)) return Object.assign(depart, { iSerie: l.iSerie, charge: n.charge, vise: n.vise }, plusLeger ? { gris: null, court: null } : null);
     var cap = Voix().capturer(function () { return Moteur().titreDeLaSerie(n, essai, essais.length); });
     x.phrases.push({ ou: 'demande', texte: cap.texte.join(', '), citations: cap.citations });
     // « Donc … » (la feuille, l'assistant) dit la même série que le titre.
@@ -4649,8 +4658,8 @@
       x.donc = x.pourquoi.donc = capD.texte;
       x.phrases.forEach(function (p) { if (p.ou === 'donc') { p.texte = capD.texte; p.citations = capD.citations; } });
     }
-    // La phrase grise explique la demande du départ : elle se tait dès que la suite est une autre série.
-    var parle = nature === 'depart' || nature === 'essai';
+    // La phrase grise explique la demande du départ : elle se tait dès que la suite est une autre série, ou que le coach propose plus léger.
+    var parle = !plusLeger && (nature === 'depart' || nature === 'essai');
     return { nature: nature, iSerie: l.iSerie, charge: n.charge, vise: n.vise, approchee: n.approchee, jaune: cap.texte, gris: parle ? en.gris : null, court: parle ? en.court || null : null,
              raison: nature === 'legere' ? (x.pourquoi && x.pourquoi.recul) || null
                : nature === 'changee' ? (x.rate && !(x.rate.boutons || []).some(function (b) { return b.cause; }) ? x.rate.phrase : x.message ? x.message.phrase : null) : null };
@@ -4685,6 +4694,7 @@
         });
       });
       if ((d.nature === 'changee' || d.nature === 'legere') && (d.gris || d.court)) err('la phrase du départ reste sous une demande changée : ' + d.gris);
+      if (repsDUneAutreCharge(x.rate) && (d.gris || d.court)) err('la phrase du départ reste à côté d’une charge plus légère proposée : ' + d.gris);
     });
   }
 
@@ -8269,7 +8279,7 @@
       // et le saut de lest que le moteur seul écrit.
       'lest.niveau': f.carteLest && Array.isArray(f.carteLest.niveaux)
         ? { valeur: Math.min.apply(null, f.carteLest.niveaux) } : null,
-      'lest.saut': { charge: M.SAUT_LEST },
+      'lest.saut': { charge: M.premierPoidsDuLest(x.carteLest ? x.carteLest.leste : null) },
       // §9.17 bis (127) — la carte « marche suivante » : le niveau et l'aide de la dernière des deux séances.
       'marche.niveau': x.carteMarche ? { valeur: x.carteMarche.niveau } : null,
       'marche.aide': x.carteMarche ? { charge: x.carteMarche.charge } : null,
@@ -9022,7 +9032,7 @@
       if (!z || ch === null || vise === null) return;
       if (!marque) {
         var cat = (entrees && entrees.catalogue && entrees.catalogue[x.slug]) || {};
-        var exempt = P === null || !(P > 0) || ch <= 0 || !cat.equipement || cat.equipement === M.EQUIPEMENT_LEST || cat.equipement === 'elastique' ||
+        var exempt = P === null || !(P > 0) || ch <= 0 || !cat.equipement || M.estLest(cat.equipement) || cat.equipement === 'elastique' ||
           !!(c.fondement && (c.fondement.salle || c.fondement.elastique)) || racine.THModele.modeDeReps(c.niveau) !== 'projection' ||
           auPlusLegerDuMateriel(entrees, x.slug, P);   // rien de plus léger que la charge de travail (23/12/2026)
         if (vise < z.bas && !exempt) erreurs.push('I204' + nom + 'la reprise longue vise ' + vise + ' reps, sous le bas de la zone (' + z.bas + '), sans la marque du plancher');

@@ -64,7 +64,7 @@ describe('les bornes viennent du but', () => {
     expect(esp(r.libelles.gris)).toBe('Première série : 12 reps propres, et tu t\'arrêtes là, même s\'il t\'en reste. La dernière fois : 12, 12 et 12.');
     // au plafond juste : la réserve tient encore
     const pile = consigne([[12, 12, 12]], { objectif: 'calisthenie' });
-    expect(esp(pile.libelles.gris)).toMatch(/autant que tu peux proprement, jusqu'à 12 reps, avec \d en réserve/);
+    expect(esp(pile.libelles.gris)).toMatch(/autant que tu peux proprement, jusqu'à 12 reps\. Garde \d rep/);
   });
   test('la première fois : autant que possible, jusqu’au haut, avec sa réserve', () => {
     expect(gris([])).toBe('Première fois ici : autant que tu peux proprement, jusqu\'à 12 reps, avec 2 en réserve.');

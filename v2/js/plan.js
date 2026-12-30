@@ -1253,6 +1253,8 @@
       chauffes: series.filter(function (sr) { return S.typeDe(sr) === 'echauffement'; }).length,   // les lignes posées, faites ou non : la phrase les compte
       // 23/12/2026 — la recherche rouverte (`fondement.rouvert`) : la 1re série part de la dernière charge connue, jamais du plus petit cran.
       depart: cs.fondement && cs.fondement.rouvert ? cs.fondement.rouvert : null,
+      // 30/12/2026 — la première fois de l'exercice chez qui a dit reprendre (`Moteur.premierRetour`).
+      retour: !!(cs.fondement && cs.fondement.premierRetour),
       // 25/12/2026 — la presse inclinée : son plateau vide pèse déjà 50 à 75 kg, le débutant commence sans disque.
       departVide: racine.THModele.plateauDejaLourd(slug),
       // PR 3 (B5-03) — la charge restée à 0 rep à la séance d'avant : le calage ne la reprend ni ne la dépasse (I153).
@@ -1346,7 +1348,7 @@
     if (r.finie) {
       var s0 = r.suivante, essaye = geste('essai_de_plus');
       r.prochaineFois = departDeLaSuite(exo, c, e, slug);
-      if (r.issue && r.issue.etat === 'pas_encore' && r.issue.reps > 0 && s0 && !M.memeCharge(s0.charge, r.issue.charge) && (s0.charge > r.issue.charge) === (r.issue.reps >= r.issue.bande.bas) && !tempsCompte(e, gestes)
+      if (r.issue && r.issue.etat === 'pas_encore' && r.issue.reps > 0 && s0 && !lu.entree.retour && !M.memeCharge(s0.charge, r.issue.charge) && (s0.charge > r.issue.charge) === (r.issue.reps >= r.issue.bande.bas) && !tempsCompte(e, gestes)
           && !geste('essai_refus') && !(essaye && series.some(function (sr) { return sr.id === essaye.serie; }))) {
         r.essaiPropose = Object.assign({ charge: s0.charge, reps: s0.reps }, M.carteEssaiDePlus(s0, r.prochaineFois));
       }
@@ -1371,7 +1373,8 @@
     r.demandeHabituelle = e.debutant !== true && r.faites === 0 && r.habituelle === null && !declinee && !lu.entree.depart && !M.estLest(cat.equipement) && !((c.consigne || {}).fondement || {}).barreRevenue;   // une dernière charge connue est déjà la réponse, « Repasser à la barre » aussi (la barre vide) ; un premier lest part du plus petit (la raison dit qu'on peut taper le sien)
     // 27/12/2026 (maquette validée le 26/12, delta « le premier essai ») — UN DÉBUTANT, sur un exercice jamais fait à la machine, à la poulie ou aux haltères, CHOISIT une charge facile ; le plus petit cran
     // n'est plus que le secours (« Je ne sais pas : 2,5 kg »). À la barre et sur une machine qui pèse déjà sans disque, rien ne change : on commence à vide.
-    r.demandeFacile = e.debutant === true && r.faites === 0 && r.habituelle === null && lu.tapee === null && !declinee && !lu.entree.depart && cat.equipement !== 'barre' && cat.charge !== 'assistance' && !!r.suivante && r.suivante.pourquoi === 'plancher';
+    // 30/12/2026 — ET QUI REPREND SANS CARNET (`retour`), à la barre aussi : sa charge d'avant n'est plus un repère, il en choisit une facile. Il n'est pas traité en débutant pour autant.
+    r.demandeFacile = (e.debutant === true || lu.entree.retour) && r.faites === 0 && r.habituelle === null && lu.tapee === null && !declinee && !lu.entree.depart && (cat.equipement !== 'barre' || lu.entree.retour) && cat.charge !== 'assistance' && !!r.suivante && r.suivante.pourquoi === 'plancher';
     r.demandeHabituelle = r.demandeHabituelle || r.demandeFacile;
     // 26/11/2026 (lot 5 n° 6, MOTEUR §9.42 delta) — où se tape la réponse : dans la case de charge de la LIGNE 1 (la première ligne non validée), SEULEMENT si c'est une série de travail ;
     // si c'est une chauffe (la routine en porte déjà), la ✓ validerait une approche, pas la charge de travail : la carte garde son champ et « Partir de là ».
@@ -3219,6 +3222,11 @@
         // PR 4b (R-A) — « TENTER » : le plafond après un zéro mord (consigne `tenue_apres_zero`) ; le bouton se lit sur `sans`, et le geste, pris, rend à la séance la
         // consigne d'avant plafond (jamais une série passée).
         var tenueZ = c && c.consigne && coachee && !sansCoachX && !seance.edition ? Moteur().boutonsDeLaTenue(c.consigne) : null;
+        // 30/12/2026 — LA PREMIÈRE FOIS DE L'EXERCICE CHEZ QUI A DIT REPRENDRE (`entrees.premiersRetours` : `{ exercice: true }`, un fait de l'app) : la consigne le porte, les séries et la recherche le lisent là.
+        if (c && c.consigne && (e.premiersRetours || {})[slug] === true && !seance.edition && !jourDeTest) {
+          var ficheR = (e.catalogue || {})[slug] || {};
+          c = Object.assign({}, c, { consigne: Moteur().premierRetour(c.consigne, !ficheR.mesure || ficheR.mesure === 'charge_reps') });
+        }
         var tenteZ = !!tenueZ && zeroTenteDe(seance.gestes, slug);
         if (tenteZ) c = Object.assign({}, c, { consigne: Moteur().tenterApresUnZero(c.consigne), libelles: c.libellesTentee || c.libelles });
         // 253 (X2, MOTEUR §9.40) — « PLUS LÉGER AUJOURD'HUI » (la veille d'une activité dure) : la ligne de la consigne descend (× 0,95, au cran, mêmes
@@ -4973,7 +4981,8 @@
       var garderUne = function () { if (restantAGarder > 0) { restantAGarder -= 1; return true; } return false; };
       lignesX.filter(function (l) { return !ligneAEchecPrevue(l); }).concat(restantAGarder === null ? [] : lignesX.filter(ligneAEchecPrevue)).filter(function (l) {
         if (l.validee) return false;
-        if (l.role === 'hors' && l.type === 'travail') return true;
+        // 30/12/2026 — la consigne qui se tait (la première fois de qui reprend) ne couvre aucune ligne : les premières restent, jusqu'au compte.
+        if (l.role === 'hors' && l.type === 'travail') return x.consigne.etat === 'silence' ? !garderUne() : true;
         if ((semaine && l.type === 'recul') || l.type === 'echec') return !garderUne();
         return alleger && l.type === 'degressive';
       }).map(function (l) { return l.iSerie; }).sort(function (a, b) { return b - a; })
@@ -7736,24 +7745,29 @@
     var M = Moteur();
     (plan.exercices || []).forEach(function (x) {
       var k = x && x.consigne;
-      if (!k || k.etat === 'silence') return;
-      var nom = 'exercice ' + x.iExo + ' (' + x.slug + ')';
+      if (!k) return;
+      var nom = 'exercice ' + x.iExo + ' (' + x.slug + ')', premier = (k.fondement && k.fondement.premierRetour) || null, muette = k.etat === 'silence';
+      var attendu = function (base) { return Math.max(M.seriesAllegees(base), premier ? premier.plancher : 1); };
       var err = function (texte) { erreurs.push('I19 — ' + nom + ' : ' + texte); };
       var r = k.retourSeries;
       if (!r) {
         if (!(k.fondement && k.fondement.retourEnSeries === true) || k.allegee || k.alleger) return;
         var esc = (entrees && entrees.escalier) || {}, sr = esc.seriesRoutine || {};
         var base = Object.prototype.hasOwnProperty.call(sr, x.slug) ? baseDeDecharge(sr[x.slug], (esc.reculsRoutine || {})[x.slug]) : null;
-        if (base !== null && base >= 1 && M.seriesAllegees(base) < base) err('la reprise devait garder ' + M.seriesAllegees(base) + ' série(s) sur ' + base + ', la consigne ne le dit pas');
+        if (base !== null && base >= 1 && attendu(base) < base) err('la reprise devait garder ' + attendu(base) + ' série(s) sur ' + base + ', la consigne ne le dit pas');
         return;
       }
       if (!(k.fondement && k.fondement.retourEnSeries === true)) err('moins de séries pour une reprise, sans le fait sur la consigne');
-      if (entrees && entrees.prudence && !M.doucesDe(entrees.prudence).length) err('moins de séries pour une reprise, sans « Oui » à la reprise en douceur');
+      // 30/12/2026 — sans carnet, c'est la réponse à « Tu t'entraînes en ce moment ? » qui le dit, pour cet exercice, et seulement sa première fois.
+      if (premier && entrees && (entrees.premiersRetours || {})[x.slug] !== true) err('moins de séries à la première fois, sans reprise déclarée');
+      if (premier && (k.fondement.rouvert || k.fondement.dejaFait)) err('moins de séries pour une reprise, l’exercice a déjà été fait');
+      if (muette && !premier) err('moins de séries sur une consigne qui se tait');
+      if (!premier && entrees && entrees.prudence && !M.doucesDe(entrees.prudence).length) err('moins de séries pour une reprise, sans « Oui » à la reprise en douceur');
       if (k.allegee || k.alleger || k.serieDePlus || k.serieDeMoins) err('moins de séries pour une reprise ET une autre règle de séries sur la même consigne');
-      if (r.series !== M.seriesAllegees(r.routine) || !(r.series < r.routine) || !(r.series >= 1)) {
-        err('une reprise à ' + r.series + ' série(s), pour ' + M.seriesAllegees(r.routine) + ' attendue(s) sur ' + r.routine);
+      if (r.series !== attendu(r.routine) || !(r.series < r.routine) || !(r.series >= 1)) {
+        err('une reprise à ' + r.series + ' série(s), pour ' + attendu(r.routine) + ' attendue(s) sur ' + r.routine);
       }
-      if (k.n !== r.series || k.couvre !== r.series) err('la consigne couvre ' + k.couvre + ' série(s), la reprise en annonce ' + r.series);
+      if (!muette && (k.n !== r.series || k.couvre !== r.series)) err('la consigne couvre ' + k.couvre + ' série(s), la reprise en annonce ' + r.series);
       if (k.haut) err('une ligne haute à la séance de reprise');
       (x.lignes || []).forEach(function (l) { if (l.role === 'test') err('la série ' + l.iSerie + ' est une ligne de test à la séance de reprise'); });
       var posables = (x.lignes || []).filter(function (l) { return ligneDeTravailPrevue(l) || l.type === 'recul'; });

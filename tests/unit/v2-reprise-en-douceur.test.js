@@ -485,8 +485,8 @@ describe('l’écran', () => {
     expect(M.sansHistorique([], new Date())).toBe(true);
     expect(M.sansHistorique([ilYA(27), ilYA(3)], new Date())).toBe(true);
     expect(M.sansHistorique([ilYA(28), ilYA(3)], new Date())).toBe(false);
-    const carte = (debutsCarte) => {
-      const ctx = { habituelleTapee: null, Modele: window.THModele, Moteur: M, Date, faits: { debutsDesSeances: () => debutsCarte }, corpus: () => ({}), carteEnAttente: () => false,
+    const carte = (debutsCarte, cartes) => {
+      const ctx = { habituelleTapee: null, Profil: window.THProfil, profil: { cartes_semaine: cartes || null }, Modele: window.THModele, Moteur: M, Date, faits: { debutsDesSeances: () => debutsCarte }, corpus: () => ({}), carteEnAttente: () => false,
         planDeLExercice: () => ({ slug: 'x', calage: { demandeHabituelle: true, saisieEnLigne: true, libelles: { question: 'Ta charge habituelle ?', pour: 'Pour 8 reps environ', passer: 'Je ne sais pas' } } }) };
       vm.createContext(ctx);
       vm.runInContext(f('habituelleDe'), ctx);
@@ -494,6 +494,8 @@ describe('l’écran', () => {
     };
     expect(carte([]).reprise).toBe('Tu reprends après une longue pause ? Prends nettement moins qu’avant : je m’ajuste à ce que tu fais.');
     expect(carte([ilYA(40)]).reprise).toBeNull();
+    // 30/12/2026 — qui a répondu à « Tu t'entraînes en ce moment ? » ne la lit plus.
+    expect(['oui', 'non'].map((r) => carte([], { en_ce_moment: { r, le: '2027-01-02' } }).reprise)).toEqual([null, null]);
     const RENDU = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
     expect(RENDU).toMatch(/if \(hab\.reprise\) b\.appendChild\(el\('div', 'consigne-dit habituelle-pour habituelle-reprise', hab\.reprise\)\);/);
   });

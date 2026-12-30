@@ -545,6 +545,25 @@
   function aDitOuiALaReprise(profil, aujourdhui) {
     return reponsesDeLaReprise(profil, aujourdhui).some(function (x) { return x.r === 'oui'; });
   }
+  // 30/12/2026 (delta « la reprise déclarée ») — « TU T'ENTRAÎNES EN CE MOMENT ? », à l'inscription, un an de salle et plus : `{ r: 'oui' | 'non', le }` dans `cartes_semaine`. Une clé à elle :
+  // elle ne dit pas QUAND la personne s'est arrêtée, elle ne se range donc jamais avec les réponses par coupure. `r` nul : la réponse retirée. `null` : pas répondu.
+  var CLE_EN_CE_MOMENT = 'en_ce_moment';
+  function enCeMomentDe(profil) {
+    var c = profil && profil.cartes_semaine, r = c && typeof c === 'object' ? c[CLE_EN_CE_MOMENT] : null;
+    return estReponseDeReprise(r) ? { r: r.r, le: r.le } : null;
+  }
+  // Les cartes à écrire avec cette réponse (`null` : retirée), ou `undefined` quand rien ne change.
+  function cartesEnCeMoment(profil, r, jour) {
+    var avant = enCeMomentDe(profil), c = {};
+    if ((avant ? avant.r : null) === (r || null)) return undefined;
+    c[CLE_EN_CE_MOMENT] = { r: r || null, le: jour };
+    return Object.assign({}, profil && profil.cartes_semaine, c);
+  }
+  // La séance de ce jour-là est-elle celle de quelqu'un qui a dit reprendre sans que l'app ait son histoire ? `debuts` : `faits.debutsDesSeances` (un import passe devant). Jamais un débutant.
+  function reprendSansHistoire(profil, debuts, jour) {
+    var rep = enCeMomentDe(profil), M = racine.THMoteur;
+    return !!rep && rep.r === 'non' && M.jourCivil(jour) >= rep.le && !estDebutant(profil) && !M.coachSeTait(profil.intention) && M.sansHistorique(debuts, jour);
+  }
   // 23/12/2026 (second lot) — LA CARTE DES FIGURES : la réponse de la personne, datée, dans `cartes_semaine` (`{ r, le, figures }` ; `r` : une des `Moteur.REPONSES_DE_FIGURE`,
   // `figures` : les figures que la carte nommait, la réponse ne vaut que pour elles). Même durée de vie que la carte des charges : elle vaut pour la coupure qu'elle suit.
   // Elle vient APRÈS la carte des charges (`aUneCharge` : la personne a une charge à reprendre) : seulement une fois celle-ci répondue « Oui » ; un « Non, comme
@@ -3223,7 +3242,7 @@
     rythmeDe: rythmeDe, figureMuette: figureMuette, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
-    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, quiPourLeCoach: quiPourLeCoach, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
+    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, enCeMomentDe: enCeMomentDe, cartesEnCeMoment: cartesEnCeMoment, reprendSansHistoire: reprendSansHistoire, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, quiPourLeCoach: quiPourLeCoach, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, choixDe: choixDe, choixRepondu: choixRepondu, champsDuChoix: champsDuChoix, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,

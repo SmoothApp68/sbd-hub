@@ -10330,16 +10330,29 @@
   // haute ce jour-là (rien ne se teste à la séance de retour). La charge et les reps restent ceux de la consigne : c'est la dose de la table qui les a déjà fixés.
   // UNE SEULE RÉDUCTION : en semaine allégée (`allegee`) ou sous « alléger » (`alleger`), la consigne a déjà son compte de séries, elle ne change pas.
   // `seriesRoutine` : la base de la décharge (séries de travail de la routine, reculs compris). Hors routine (base inconnue), rien ne part.
+  // 30/12/2026 (delta « la reprise déclarée ») — LA MÊME PART POUR QUI REPREND SANS CARNET : la première fois de chaque exercice (`premierRetour`). La consigne se tait encore : elle n'a ni
+  // ligne ni `couvre`, seul le compte est dit (`retourSeries`) et la coupe garde les premières lignes. `fondement.premierRetour.plancher` : 2 quand la charge se cherche (la première série est un essai).
   function consigneDuRetourEnSeries(consigne, seriesRoutine) {
     var c = consigne || null;
-    if (!c || c.etat === 'silence' || c.allegee || c.alleger || !(c.fondement && c.fondement.retourEnSeries === true)) return c;
+    if (!c || c.allegee || c.alleger || !(c.fondement && c.fondement.retourEnSeries === true)) return c;
+    var premier = c.fondement.premierRetour || null;
+    if (c.etat === 'silence' && !premier) return c;
     var src = c.ligne || c.haut, routine = nombre(seriesRoutine);
-    if (!src || routine === null || routine < 1) return c;
-    var series = seriesAllegees(routine);
+    if ((!src && c.etat !== 'silence') || routine === null || routine < 1) return c;
+    var series = Math.max(seriesAllegees(routine), premier ? premier.plancher : 1);
     if (series >= routine) return c;
+    if (!src) return Object.assign({}, c, { retourSeries: { series: series, routine: routine } });
     var ligne = c.ligne ? c.ligne : Object.assign({ charge: src.charge, vise: src.vise }, src.approchee === true ? { approchee: true } : {});
     return Object.assign({}, c, { ligne: ligne, haut: null, fondement: fondementApproche(c, ligne.approchee === true), n: series, couvre: series,
       retourSeries: { series: series, routine: routine } });
+  }
+
+  // La consigne de la PREMIÈRE fois d'un exercice chez qui a dit reprendre, marquée (`fondement.retourEnSeries`, `premierRetour`), ou telle quelle : déjà fait, une recherche rouverte ou une
+  // première séance à 0 rep ne sont plus une première fois. `cherche` : l'exercice se charge et sa charge est inconnue.
+  function premierRetour(consigne, cherche) {
+    var c = consigne, f = (c && c.fondement) || {};
+    var premiere = !!c && (c.etat === 'depart_routine' || (c.etat === 'silence' && c.raison === 'premiere_fois')) && !f.rouvert && !f.dejaFait && !f.zeroRep && !f.barreRevenue;
+    return premiere ? copieDeConsigne(c, { fondement: Object.assign({}, f, { retourEnSeries: true, premierRetour: { plancher: cherche === true && c.etat === 'silence' ? 2 : 1 } }) }) : c;
   }
 
   // « 125 kg × 3 » par le FORMATEUR UNIQUE (`chargeFois`), exactement comme
@@ -15032,7 +15045,8 @@
     if (!travaillees.length && (k === 0 || departConnu)) {
       // La première série : la charge habituelle donnée (série de travail), sinon le plus petit cran du matériel.
       // 22/12/2026 — une charge déclarée au jugé est reprise UN cran plus bas à la barre (non-débutant : la charge annoncée est trop haute 30 à 40 % du temps, simulation du 22/12) ; la 2e série corrige par les reps.
-      var habPose = hab !== null && o.equipement === 'barre' ? descenteDuCalage(o, hab, 1) : null;
+      // 30/12/2026 — la charge FACILE de qui reprend (`o.retour`) n'est pas une charge d'habitude gonflée : elle se prend telle quelle.
+      var habPose = hab !== null && o.equipement === 'barre' && o.retour !== true ? descenteDuCalage(o, hab, 1) : null;
       if (hab !== null) r.suivante = habPose && habPose.crans === 1
         ? { charge: habPose.charge, reps: reps, role: CALAGE_ROLE_HABITUELLE, pourquoi: 'habituelle_bas', declaree: hab }
         : { charge: hab, reps: reps, role: CALAGE_ROLE_HABITUELLE, pourquoi: 'habituelle' };
@@ -15085,6 +15099,8 @@
     var lecture = lectureDesRepsDuCalage(repsFaites, n, reserve);
     var m, pq = lecture.quoi;
     // Décision d'Aurélien (22/12) : le saut de recherche (+25 %, deux crans au moins) vaut pour tous les profils.
+    // 30/12/2026 — le jour où la personne revient (`o.retour`), 5 reps gardées ou moins (réponse donnée), les reps faites : c'est assez pour aujourd'hui, la charge se garde. « 2 » ne monte donc jamais plus que « 3 à 5 ».
+    if ((pq === 'tres_haut' || pq === 'haut') && o.retour === true && resteFin !== null && resteFin <= Palier().resteFinDeSerie({ ressenti: 'reste_3_5' }) && repsFaites - lecture.bande.haut < 3) pq = 'dans';
     if (pq === 'tres_haut') { m = sautApres(o, charge, repsFaites, resteFin, lecture.bande); pq = 'facile'; }
     else if (pq === 'haut') { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
     else if (pq === 'trop_lourd') {
@@ -19902,7 +19918,7 @@
     repliDeReprise: repliDeReprise,
     fondementApproche: fondementApproche,
     SEUIL_EXERCICE_RETROUVE: SEUIL_EXERCICE_RETROUVE, JOURS_DU_RETOUR: JOURS_DU_RETOUR, coupureDuRetour: coupureDuRetour, arretDuOui: arretDuOui, doucesDe: doucesDe, repriseSurOui: repriseSurOui, sansHistorique: sansHistorique, PHRASE_LONGUE_PAUSE: PHRASE_LONGUE_PAUSE,
-    DOSES_DE_REPRISE: DOSES_DE_REPRISE, consigneDuRetourEnSeries: consigneDuRetourEnSeries, moinsDeSeriesAuRetour: moinsDeSeriesAuRetour, enReprise: enReprise, invitationDeReprise: invitationDeReprise, MOTS_DE_LA_REPRISE: MOTS_DE_LA_REPRISE, SEUIL_DE_LA_COUPURE: SEUIL_DE_LA_COUPURE, doseDeReprise: doseDeReprise, partsDeReprise: partsDeReprise,
+    DOSES_DE_REPRISE: DOSES_DE_REPRISE, consigneDuRetourEnSeries: consigneDuRetourEnSeries, premierRetour: premierRetour, moinsDeSeriesAuRetour: moinsDeSeriesAuRetour, enReprise: enReprise, invitationDeReprise: invitationDeReprise, MOTS_DE_LA_REPRISE: MOTS_DE_LA_REPRISE, SEUIL_DE_LA_COUPURE: SEUIL_DE_LA_COUPURE, doseDeReprise: doseDeReprise, partsDeReprise: partsDeReprise,
     consigneRepli: consigneRepli,
     phraseRepli: phraseRepli,
     marchesDesParis: marchesDesParis,

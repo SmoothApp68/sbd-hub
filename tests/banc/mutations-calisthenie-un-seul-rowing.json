@@ -1,0 +1,5 @@
+[
+ {"nom": "depart-d-une-autre-echelle", "fichier": "v2/js/generateur.js", "ancien": "return sienne === null || sienne === echelle;", "nouveau": "return true;", "banc": "aucun", "unitaires": ["tests/unit/v2-calisthenie-un-seul-rowing.test.js"]},
+ {"nom": "remplacant-de-l-autre-sens", "fichier": "v2/js/generateur.js", "ancien": "return horsEchelle(slug) && !contient(MOTIFS[VOISIN[motif]], slug);", "nouveau": "return horsEchelle(slug);", "banc": "aucun", "unitaires": ["tests/unit/v2-calisthenie-un-seul-rowing.test.js"]},
+ {"nom": "descente-seule-d-office", "fichier": "v2/js/generateur.js", "ancien": "if (!mc && m[0] !== 'cal_tirage') mc =", "nouveau": "if (!mc) mc =", "banc": "aucun", "unitaires": ["tests/unit/v2-calisthenie-un-seul-rowing.test.js"]}
+]

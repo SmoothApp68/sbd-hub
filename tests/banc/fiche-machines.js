@@ -10,6 +10,7 @@ const fs = require('fs');
 const R = path.join(__dirname, '../..');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require('./garde-reseau.js');
+const { FINI } = require('./premier-chargement.js');
 const Verrou = require('./verrou.js');
 const Horloge = require('./horloge.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
@@ -74,7 +75,7 @@ const secondeSeance = (r, qui) => {
     page.on('console', (m) => { if (/\bI\d{1,3} — |invariant|non écrit/i.test(m.text())) erreurs.push(m.text().slice(0, 300)); });
     page.on('request', (r) => { const u = /widget\/(.+)\.webp/.exec(r.url()); if (u) images.push(u[1]); });
     await page.goto(base + '/', { waitUntil: 'load' });
-    await page.waitForFunction(() => window.THCache && window.THCache.lireMeta('profil').then((p) => !!p), null, { timeout: 60000 });
+    await page.waitForFunction(FINI, null, { timeout: 60000 });
     if (accueil) await accueil(page, '[' + qui + ' ' + largeur + '] ');
     await page.goto(base + '/saisie', { waitUntil: 'load' });
     await page.locator('button.demarrer').first().click({ timeout: 60000 });

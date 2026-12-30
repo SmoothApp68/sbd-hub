@@ -463,8 +463,10 @@
       });
     }
 
-    // Un jeton ne sert qu'UNE fois : après CHAQUE tentative, réussie ou non.
+    // Un jeton ne sert qu'UNE fois : après CHAQUE tentative, réussie ou non. Sans jeton ni refus, le contrôle est encore en cours
+    // (réseau lent, case pas cochée) : le relancer le ferait repartir de zéro à chaque essai, sans jamais finir.
     function reinitialiser() {
+      if (!jetonCourant && !echec) return;
       jetonCourant = null;
       echec = null;
       if (idWidget !== null && moteurPret() && typeof racine.turnstile.reset === 'function') {

@@ -17,6 +17,7 @@ const fs = require('fs');
 const R = path.join(__dirname, '../..');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require('./garde-reseau.js');
+const { FINI } = require('./premier-chargement.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const Verrou = require('./verrou.js');
 const Horloge = require('./horloge.js');
@@ -95,7 +96,7 @@ const uneRoutine = (slugs) => ({ id: RT, user_id: U, nom: 'Haut A', note: null, 
   const finirAvecUnSelfie = async ({ page, m, jusqua, aller, photo }, nom, plein, avantLaPhoto) => {
     const remplir = () => page.evaluate((l) => { window.__plein = l; }, plein);
     await aller('/', '#vue-liste');
-    await jusqua(() => window.THCache.lireMeta('profil').then((p) => !!p));
+    await jusqua(FINI);
     await aller('/saisie', '#vue-saisie');
     await page.waitForSelector('button.demarrer', { timeout: 30000 });
     await page.evaluate(() => document.querySelector('button.demarrer').click());

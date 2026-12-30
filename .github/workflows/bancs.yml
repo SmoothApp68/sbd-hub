@@ -12,12 +12,13 @@ name: Bancs
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  # Les « trois verts de suite » d'une PR de banc (CLAUDE.md §4 quater) : le bouton « Run workflow » sur la branche,
-  # avec le nombre de passages. Les passages jouent en même temps, sur des machines séparées ; chacun rend sa coche.
+  # Le bouton « Run workflow » sur la branche, avec le nombre de passages : ils jouent en même temps, sur des machines séparées ; chacun rend
+  # sa coche. Une PR de banc n'en a plus besoin (30/12/2026) : son passage rejoue vingt fois ce qu'elle change (job « répétition »), ou joue
+  # trois fois tous les bancs quand elle change ce qu'ils partagent (tests/banc/repeter.js décide, et dit pourquoi).
   workflow_dispatch:
     inputs:
       passages:
-        description: 'Nombre de passages indépendants (3 pour la règle des trois verts)'
+        description: 'Nombre de passages indépendants'
         required: true
         default: '3'
         type: choice
@@ -51,9 +52,10 @@ jobs:
   # « bancs-courts » et « banc-seance » quand il n'y a qu'un passage (la coche de la PR ne change pas de nom).
   passages:
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 5
     outputs:
       liste: ${{ steps.liste.outputs.liste }}
+      repeter: ${{ steps.repeter.outputs.mode }}
       n: ${{ steps.liste.outputs.n }}
       bancs: ${{ steps.bancs.outputs.bancs }}
     steps:
@@ -74,12 +76,41 @@ jobs:
         run: |
           reponse=$(node .github/bancs-decision.js)
           echo "bancs=$reponse" >> "$GITHUB_OUTPUT"
+      # Ce que la PR change dans les bancs (30/12/2026) : « rien », « repeter » ou « trois ». Un doute, une erreur, une réponse inconnue : trois.
+      # L'installation ne se fait que si un banc change : les autres PR n'attendent pas.
+      - id: change
+        if: ${{ steps.bancs.outputs.bancs == 'oui' && github.event_name == 'pull_request' }}
+        shell: bash
+        run: |
+          fichiers=$(git diff --name-only --no-renames HEAD^1 HEAD) || fichiers=tests/banc/illisible
+          if grep -qE '^(tests/banc/|v2-atelier/banc/|\.github/)' <<< "$fichiers"; then echo "bancs=oui" >> "$GITHUB_OUTPUT"; else echo "bancs=non" >> "$GITHUB_OUTPUT"; fi
+      - if: ${{ steps.change.outputs.bancs == 'oui' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - if: ${{ steps.change.outputs.bancs == 'oui' }}
+        run: npm ci
+      - id: repeter
+        shell: bash
+        env:
+          CHANGE: ${{ steps.change.outputs.bancs }}
+        run: |
+          mode=rien
+          if [ "$CHANGE" = oui ]; then
+            mode=$(node tests/banc/repeter.js --plan 2> repeter.txt) || mode=trois
+            case "$mode" in rien|repeter|trois) ;; *) mode=trois ;; esac
+            cat repeter.txt; echo "::notice title=Bancs changés par la PR::$(head -c 3000 repeter.txt | tr '\n' ' ')"
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
       - id: liste
         shell: bash
         env:
           DEMANDE: ${{ github.event.inputs.passages }}
+          MODE: ${{ steps.repeter.outputs.mode }}
         run: |
           n="${DEMANDE:-1}"
+          if [ "$MODE" = trois ]; then n=3; fi
           case "$n" in 1|2|3|4|5) ;; *) n=1 ;; esac
           echo "n=$n" >> "$GITHUB_OUTPUT"
           echo "liste=$(node -e "console.log(JSON.stringify(Array.from({length:$n},(_, i)=>i+1)))")" >> "$GITHUB_OUTPUT"
@@ -177,16 +208,55 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # LA coche à lire avant une fusion : elle réunit les parties de la séance ET les bancs courts. `!cancelled()` : une partie rouge ou
-  # morte n'empêche pas l'assemblage, il la nomme et échoue. Sur un brouillon, le job porte un AUTRE nom (voir l'en-tête).
-  banc-seance:
-    needs: [passages, seance, bancs-courts]
-    if: ${{ !cancelled() }}
-    name: ${{ needs.passages.outputs.bancs == 'brouillon' && 'bancs pas joués (brouillon)' || needs.passages.outputs.bancs == 'remplace' && 'bancs joués par un passage plus récent' || 'banc-seance' }}${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
+  # Ce que la PR change dans les bancs, rejoué vingt fois : quatre machines, cinq fois chacune (30/12/2026). Remplace les trois passages verts à la file :
+  # un contrôle neuf qui échoue une fois sur dix leur échappait 73 fois sur 100, il échappe à vingt exécutions 12 fois sur 100. Aucune relance : un rouge suffit.
+  repetition:
+    needs: passages
+    if: ${{ needs.passages.outputs.bancs == 'oui' && needs.passages.outputs.repeter == 'repeter' }}
+    name: répétition ${{ matrix.part }}
     strategy:
       fail-fast: false
       matrix:
-        essai: ${{ fromJSON(needs.passages.outputs.liste) }}
+        part: ['1/4', '2/4', '3/4', '4/4']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # le commit de fusion et sa base : ce que la PR change
+      - uses: ./.github/actions/preparer-banc
+      - name: Les bancs changés, rejoués
+        shell: bash
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          echo "NUMERO=${PART%/*}" >> "$GITHUB_ENV"
+          node tests/banc/repeter.js --part "$PART" 2>&1 | tee repetition.txt
+      - name: Annotations (lisibles par l'API REST)
+        if: always()
+        run: node .github/annoter.js "Répétition $NUMERO" repetition.txt $(grep -oP "code [1-9] .*journal \K\S+" repetition.txt | head -3)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: repetition-${{ env.NUMERO }}
+          path: |
+            repetition.txt
+            /tmp/tout-*
+            /tmp/banc-groupe-*/journal.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # LA coche à lire avant une fusion : elle réunit les parties de la séance, les bancs courts ET la répétition (UNE coche pour une PR, même à trois passages). `!cancelled()` : une partie rouge ou
+  # morte n'empêche pas l'assemblage, il la nomme et échoue. Sur un brouillon, le job porte un AUTRE nom (voir l'en-tête).
+  banc-seance:
+    needs: [passages, seance, bancs-courts, repetition]
+    if: ${{ !cancelled() }}
+    name: ${{ needs.passages.outputs.bancs == 'brouillon' && 'bancs pas joués (brouillon)' || needs.passages.outputs.bancs == 'remplace' && 'bancs joués par un passage plus récent' || 'banc-seance' }}${{ github.event_name == 'workflow_dispatch' && needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Le bouton rend une coche par passage ; une PR n'en a qu'UNE, qui assemble tous les siens (GitHub exige « banc-seance », sans suffixe).
+        essai: ${{ fromJSON(github.event_name == 'workflow_dispatch' && needs.passages.outputs.liste || '[1]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -198,13 +268,16 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
-          pattern: seance-${{ matrix.essai }}-partie-*
+          pattern: seance-*-partie-*
           path: parties
       - name: Le verdict du banc de séance
         shell: bash
         env:
           BANCS: ${{ needs.passages.outputs.bancs }}
           COURTS: ${{ needs.bancs-courts.result }}
+          REPETER: ${{ needs.passages.outputs.repeter }}
+          REPETITION: ${{ needs.repetition.result }}
+          ESSAIS: ${{ github.event_name == 'workflow_dispatch' && matrix.essai || needs.passages.outputs.liste }}
         run: |
           if [ "$BANCS" = brouillon ]; then
             echo "PR en brouillon : les bancs ne sont PAS joués. Ils se jouent au passage à « prête »." | tee banc-seance.txt
@@ -218,11 +291,26 @@ jobs:
             echo "Aucun fichier de l'app ni des bancs n'a changé : aucun banc à jouer (.github/bancs-necessaires.js)." | tee banc-seance.txt
             exit 0
           fi
-          node tests/banc/seance-rapide.js --assembler parties --rapport seance.json 2>&1 | tee banc-seance.txt
+          : > banc-seance.txt
+          rouge=non; passages=0
+          for e in $(tr -dc '0-9 ' <<< "${ESSAIS//,/ }"); do
+            mkdir -p "parties-$e"; cp -r parties/seance-"$e"-partie-* "parties-$e/" || true   # une partie absente : `--assembler` la nomme et échoue
+            echo "── passage $e ──" | tee -a banc-seance.txt
+            node tests/banc/seance-rapide.js --assembler "parties-$e" --rapport "seance-$e.json" 2>&1 | tee -a banc-seance.txt || rouge=oui
+            passages=$((passages + 1))
+          done
+          if [ "$passages" = 0 ]; then echo "❌ Aucun passage à assembler." | tee -a banc-seance.txt; exit 1; fi
+          case "$REPETER" in
+            repeter) if [ "$REPETITION" != success ]; then echo "❌ Ce que la PR change dans les bancs ne tient pas vingt fois ($REPETITION) : lire les jobs « répétition »." | tee -a banc-seance.txt; rouge=oui; fi ;;
+            trois) if [ "$passages" != 3 ]; then echo "❌ La PR change ce que tous les bancs partagent : trois passages attendus, $passages joué(s)." | tee -a banc-seance.txt; rouge=oui; fi ;;
+            rien) ;;
+            *) echo "❌ Le job « passages » n'a pas dit quoi répéter ($REPETER)." | tee -a banc-seance.txt; rouge=oui ;;
+          esac
           if [ "$COURTS" != success ]; then
             echo "❌ Les bancs courts ne sont pas verts ($COURTS) : lire le job « bancs-courts »." | tee -a banc-seance.txt
             exit 1
           fi
+          [ "$rouge" = non ]
       - name: Résumé
         if: always()
         shell: bash
@@ -237,6 +325,6 @@ jobs:
           name: banc-seance-${{ matrix.essai }}
           path: |
             banc-seance.txt
-            seance.json
+            seance-*.json
           if-no-files-found: ignore
           retention-days: 7

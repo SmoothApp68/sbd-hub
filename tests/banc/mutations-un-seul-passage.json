@@ -1,0 +1,6 @@
+[
+ {"nom": "doute-lu-comme-rien", "fichier": "tests/banc/repeter.js", "ancien": "return trois('la liste des fichiers de la PR est vide ou illisible');", "nouveau": "return { mode: 'rien', raison: '', taches: [] };", "banc": "aucun", "unitaires": ["tests/unit/ci-repeter.test.js"]},
+ {"nom": "hors-section-ignore", "fichier": "tests/banc/repeter.js", "ancien": "    if (de < premiere || a >= finale) return null;", "nouveau": "    if (de < premiere || a >= finale) continue;", "banc": "aucun", "unitaires": ["tests/unit/ci-repeter.test.js"]},
+ {"nom": "un-rouge-pardonne", "fichier": "tests/banc/repeter.js", "ancien": "r.every((x) => x.code === 0) };", "nouveau": "r.some((x) => x.code === 0) };", "banc": "aucun", "unitaires": ["tests/unit/ci-repeter.test.js"]},
+ {"nom": "repetition-non-lue-par-la-coche", "fichier": ".github/workflows/bancs.yml", "ancien": "REPETITION: ${{ needs.repetition.result }}", "nouveau": "REPETITION: success", "banc": "aucun", "unitaires": ["tests/unit/ci-bancs-workflows.test.js"]}
+]

@@ -265,7 +265,7 @@
     apresVoile = null; quitterLeGeste(); lacherLaMedaille(); lacherLesEtirements(); fermerVoile(); feuille = null; feuilleProfil = null;
     fichierPret = null; etatExport = '';   // l'export préparé contient tout le compte qui part
     importHevy = null; importDuQuestionnaire = null; chargesDeDepartDuQuestionnaire = []; memoMinutesIsolations = null;
-    construit = null; reponsesEnAttente = null; retrouver = null; enRoutine = null; propose = null; duplication = null; renommage = null; brouillonLocal = null;
+    construit = null; reponsesEnAttente = null; retrouver = null; enRoutine = null; propose = null; duplication = null; renommage = null; brouillonLocal = null; creationGardee = null;
     programmeEnCours = null; effortsTouches = {}; relecture = null; profilDuParcours = null; semaineDecalee = null; heureDeFin = null;
     intentionCatalogue = intentionNeuve(); faitsDuCatalogue = null; contexteDuCatalogue = null; exoAffiche = null; origineMontree = null;
     manque = manqueNeuf(); manqueFin = null; salleFin = { proposee: null, effacee: false }; annuaireSalles = annuaireNeuf(); majRoutineVoulue = false;
@@ -1708,7 +1708,7 @@
             { magasin: 'brouillon', cle: 'seance', dit: 'seance' }, { magasin: 'brouillon', cle: CLE_CONNUES },
             { magasin: 'brouillon', cle: CLE_CONSIGNES }, { magasin: 'brouillon', cle: CLE_PAGE_DE_FIN },
             // 29/12/2026 — les routines modifiées sans « Enregistrer » ne sont que sur le téléphone, et l'appareil à retirer après un mot de passe changé aussi.
-            { magasin: 'brouillon', cle: CLE_BROUILLON, dit: 'changement' }, { magasin: 'meta', cle: CLE_APPAREILS_A_RETIRER, dit: 'changement' }];
+            { magasin: 'brouillon', cle: CLE_BROUILLON, dit: 'changement' }, { magasin: 'brouillon', cle: CLE_CREATION, dit: 'changement' }, { magasin: 'meta', cle: CLE_APPAREILS_A_RETIRER, dit: 'changement' }];
   }
   function preparerGardesDuCompte(v) {
     var envoi = Profil.lireEnAttente(v['meta:' + CLE_PROFIL_ENVOI]);
@@ -1722,6 +1722,7 @@
     });
     var routinesModifiees = v['brouillon:' + CLE_BROUILLON] || null;
     out['brouillon:' + CLE_BROUILLON] = Routines.brouillonsASignaler(routinesModifiees).length ? routinesModifiees : null;
+    out['brouillon:' + CLE_CREATION] = v['brouillon:' + CLE_CREATION] || null;
     out['meta:' + CLE_APPAREILS_A_RETIRER] = v['meta:' + CLE_APPAREILS_A_RETIRER] || null;
     return out;
   }
@@ -22115,6 +22116,8 @@
       console.warn('Brouillon local illisible :', texteErreur(e));
       brouillonLocal = null;
     }
+    try { creationGardee = await Cache.lireBrouillon(CLE_CREATION); }
+    catch (e) { console.warn('Programme gardé illisible :', texteErreur(e)); creationGardee = null; }
   }
 
   async function ouvrirRoutine(id) {
@@ -24770,6 +24773,7 @@
           x.envois = (x.envois || []).concat([voulu]);
           // Changement de format : ce qui part est noté avant de partir (`seancesDAvant`).
           if (f.ecrites) { (f.ecrites[b.idNeuf] = f.ecrites[b.idNeuf] || []).push(Routines.signatureDeRoutine(b)); noterLeChangement(f); }
+          if (typeof f.garder === 'function') { await f.garder(); if (userId() !== f.compte) { echec = true; break; } }   // ce qui reste à créer, gardé avant de partir
           var r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
           if (!r.ok) {
             await chargerRoutines();
@@ -25580,6 +25584,7 @@
     noterLeJournalDuProgramme(f.prevues.map(function (rt, i) { return { id: choisies[i].idNeuf, lignes: rt.exercices }; }));
     ecrireLeFormat(f.choisi);
     oublierLeChangement();
+    await oublierLaCreation();   // la semaine entière vient d'être réécrite
     var dossier = f.dossier, ouverte = formatDuProfil === f;
     await chargerRoutines();
     if (!ouverte) return;
@@ -25710,9 +25715,12 @@
       construit = null;
       reponsesEnAttente = null;
       // Le catalogue n'est pas arrivé (la place ne trouve rien) : on ne montre pas un programme vide.
+      // 30/12/2026 — le catalogue est là, et tout ce que le matériel permet a été écarté : le dire, et où revenir dessus.
+      var toutEcarte = local.exercices.length > 0 && entree.ecartes.length > 0;
       Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
-        titre: 'Le catalogue arrive',
-        aide: 'Il est enregistré sur l\u2019appareil à la première synchronisation. Réessaie dans un instant.',
+        titre: toutEcarte ? 'Aucun exercice possible' : 'Le catalogue arrive',
+        aide: toutEcarte ? 'Tu as écarté tous ceux que tu peux faire avec ton matériel. Tu peux en remettre dans Profil, « Mon coach », « Ce que le coach a retenu ».'
+          : 'Il est enregistré sur l\u2019appareil à la première synchronisation. Réessaie dans un instant.',
         libelle: 'Compris', surConfirmer: fermerVoile, surAnnuler: fermerVoile
       });
       ouvrirVoile($('feuille-seance'));
@@ -26036,6 +26044,7 @@
       } }));
     });
     if (!choisies.length) return;
+    c.garder = function () { return garderLaCreation(c); };
     ecrireLesReponsesEnAttente();
     // Ses séances d'avant se rangent entières : ce que le sport y avait changé est rendu d'abord.
     if (c.sport && sportAChange()) {
@@ -26055,7 +26064,8 @@
       for (var i = 0; i < arretes.length && chezLui(); i++) await arreterLeBloc(arretes[i]);
       if (chezLui()) await creerLaPhaseDuProgramme(c);
       if (chezLui() && c.sansCardio) await repondreALaCarte(CARDIO_FACULTATIF, 'non');
-    }
+      if (chezLui()) await oublierLaCreation();
+    } else if (creees && chezLui()) await garderLaCreation(c);
     var ouverte = construit === c;
     if (!ouverte) { if (!vues.saisie.hidden) rendreSaisie(); return; }
     if (c.erreur) {
@@ -26065,6 +26075,42 @@
     fermerVoile();
     await ouvrirBibliothequeSur(c.dossier);
     proposerLaSuiteDuProgramme();
+  }
+
+  // 30/12/2026 — UN PROGRAMME COUPÉ EN ROUTE (réseau perdu, app fermée) : ce qui restait à créer se garde sur le téléphone, avec les identifiants
+  // déjà choisis : repris, rien ne se double. Lu par le bandeau de Programme (`creationAFinir`), oublié une fois tout créé ou sur « Laisser comme ça ».
+  var CLE_CREATION = 'programme';
+  var creationGardee = null;
+  function garderLaCreation(c) {
+    c.routines.forEach(function (rt) { var x = c.aCreer[rt.nom] = c.aCreer[rt.nom] || {}; x.idNeuf = x.idNeuf || uuid(); });
+    try { creationGardee = JSON.parse(JSON.stringify({ compte: c.compte, construit: Object.assign({}, c, { essais: null }) })); }
+    catch (e) { console.error('Programme non gardé :', texteErreur(e)); return Promise.resolve(); }
+    return Cache.ecrireBrouillon(CLE_CREATION, creationGardee).catch(function (e) { console.error('Programme non gardé :', texteErreur(e)); });
+  }
+  function oublierLaCreation() {
+    if (!creationGardee) return Promise.resolve();
+    creationGardee = null;
+    return Cache.ecrireBrouillon(CLE_CREATION, null).catch(function (e) { console.warn('Programme gardé non effacé :', texteErreur(e)); });
+  }
+  // `{ dossier, manquent }` quand une partie seulement du programme existe ; `null` sinon : rien n'est arrivé, tout est là, ou un autre programme l'a remplacé.
+  function creationAFinir() {
+    var e = creationGardee;
+    if (!e || e.compte !== userId() || etatRoutines.code !== 'ok') return null;
+    var c = e.construit, idDe = function (rt) { return (c.aCreer[rt.nom] || {}).idNeuf; };
+    var ids = c.routines.map(idDe), la = Routines.enService(routines).filter(function (r) { return ids.indexOf(r.id) >= 0; });
+    var dossier = la.length ? Routines.dossierPropre(la[0].dossier) : null;   // celui d'aujourd'hui : il a pu être renommé
+    if (dossier === null || (c.profilEcrit && dossier !== (profil || {}).programme_construit_dossier)) return null;
+    var manquent = c.routines.filter(function (rt, i) { return !c.faites[i] && !routineArrivee(idDe(rt)); }).length;
+    return manquent ? { dossier: dossier, manquent: manquent } : null;
+  }
+  function finirLaCreation() {
+    var a = creationAFinir();
+    if (!a || seance || voileOuvert || demanderLaMain()) return;
+    reponsesEnAttente = null;
+    var c = construit = Object.assign(Modele.copieProfonde(creationGardee.construit), { dossier: a.dossier, enCours: false, erreur: '', versCatalogue: false, enService: false, essais: {} });
+    c.routines.forEach(function (rt, i) { if (routineArrivee((c.aCreer[rt.nom] || {}).idNeuf)) c.faites[i] = true; });
+    rendreApercuDuProgramme();
+    ouvrirVoile($('feuille-seance'), function () { if (construit === c && !c.versCatalogue) oublierLApercu(); });
   }
 
   // 193-2 — LA PHASE du programme construit : Force et Les deux, par les familles, hors débutant (ses barres restent en 3 × 5, sans reculs), sans
@@ -26166,7 +26212,7 @@
   // §7 octies.1 — rien de silencieux. Les séries partent avec la séance : la
   // cascade `sets_session_id_fkey ON DELETE CASCADE` s'en charge en base, et on
   // fait le même ménage en local pour que l'écran suive tout de suite.
-  function demanderSuppressionSeance(ligne) {
+  function demanderSuppressionSeance(ligne, videe) {
     // Des LIGNES, chauffes comprises : c'est ce qui part vraiment (C1).
     var toutes = seriesDe(ligne.id);
     var n = toutes.length;
@@ -26176,7 +26222,7 @@
       sujet: ligne.titre || 'Séance',
       danger: true,
       libelle: 'Supprimer',
-      aide: Rendu.phraseEffacement(n, nW) + ' avec elle. Rien ne la remet en place.',
+      aide: (videe ? 'Il ne reste aucune série. ' : '') + Rendu.phraseEffacement(n, nW) + ' avec elle. Rien ne la remet en place.',
       surConfirmer: async function () { fermerVoile(); await supprimerSeance(ligne.id); },
       surAnnuler: fermerVoile
     });
@@ -26508,6 +26554,8 @@
   async function enregistrerEdition() {
     if (demanderLaMain() || montrerLaCorrectionEnAttente()) return;
     var id = seance.id;
+    // 30/12/2026 — plus aucune série : une séance vide ne se rouvrirait plus. La suppression se demande, « Annuler » rend la correction.
+    if (!Seance.lignes(seance).length) return demanderSuppressionSeance((local.seances || []).filter(function (x) { return x && x.id === id; })[0] || seance, true);
     await enregistrerCorrection(seance);
     await quitterLaModification(id);
   }
@@ -28105,6 +28153,17 @@
         quoi: 'Ton programme n’est pas encore créé.',
         libelleReprendre: 'Voir mon programme',
         surReprendre: function () { if (!seance && !voileOuvert) ouvrirApercuProgramme(); }
+      });
+      return true;
+    }
+    var aFinir = creationAFinir();
+    if (aFinir) {
+      Rendu.rendreBandeauReprise(noeud, {
+        quoi: 'Il manque ' + aFinir.manquent + (aFinir.manquent > 1 ? ' séances' : ' séance') + ' à ton programme.',
+        libelleReprendre: aFinir.manquent > 1 ? 'Les créer' : 'La créer',
+        surReprendre: finirLaCreation,
+        libelleQuitter: 'Laisser comme ça',
+        surQuitter: function () { if (demanderLaMain()) return; oublierLaCreation(); rendreBandeauQuestionnaire(); }
       });
       return true;
     }
@@ -29877,7 +29936,7 @@
       profil: function () { return profilAEnvoyer; },
       // 118 (audit 06 #3, suite de 117) — les messages du groupe écrits hors ligne (`grp.file`, leur propre file)
       // comptent aussi : « Quitter » les effaçait sans les dire.
-      autres: function () { return grp.file.length + (appareilsARetirer ? 1 : 0); },
+      autres: function () { return grp.file.length + (appareilsARetirer ? 1 : 0) + (creationAFinir() ? 1 : 0); },
       // RJA-2, RJA-3, PER-3 — les photos et les vidéos pas encore en ligne, la séance en cours, une séance passée en cours de correction.
       medias: async function () {
         var n = await mediasEnAttente();

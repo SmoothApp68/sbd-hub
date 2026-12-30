@@ -895,6 +895,20 @@
     return mieux;
   }
 
+  // 30/12/2026 — le jour où des exercices se mettent à doubler, pour qui dit « j'ai changé en route » (`THUnCote`) : la même lecture que pour les haltères d'un import.
+  // `exos` : [{ slug, seances: [{ jour, series }] }]. `null` : aucun saut, la personne donne sa date.
+  function dateDuDoublement(exos) {
+    var lus = exos.map(function (e) {
+      var points = [];
+      e.seances.slice().sort(function (a, b) { return a.jour < b.jour ? -1 : 1; }).forEach(function (s) {
+        var m = meilleurDesSeries(s.series);
+        if (m) points.push({ jour: s.jour, numero: numero(s.jour), valeur: m.valeur });
+      });
+      return { slug: e.slug, sauts: sautsDe(points) };
+    });
+    return dateProposee({ changement: changementGroupe(lus, 1), exos: lus });
+  }
+
   // La paire est NETTE : aucun exercice ne double, et le couché aux haltères tient au moins 70 % du couché à la barre, au début comme à la fin. Une séance
   // sans barre proche se juge contre la plus proche qui en a une : une vieille période « un seul », sans barre, se voit là.
   function paireNette(exos, barre) {
@@ -1474,6 +1488,7 @@
     recalculer: recalculer, intouchable: intouchable,
     nomsARattacher: nomsARattacher,
     pretAImporter: pretAImporter,
+    dateDuDoublement: dateDuDoublement,
     constatDesHalteres: constatDesHalteres, etatDesHalteres: etatDesHalteres, planDesHalteres: planDesHalteres, facteurDesHalteres: facteurDesHalteres,
     halteresRepondus: halteresRepondus, reponseDesHalteres: reponseDesHalteres, dateDesHalteres: dateDesHalteres, vueDesHalteres: vueDesHalteres, finDesHalteres: finDesHalteres,
     seanceAEcrire: seanceAEcrire,

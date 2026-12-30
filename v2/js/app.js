@@ -68,6 +68,7 @@
   var Priorite = racine.THPriorite;   // 25/12/2026 — « Ta priorité » : ce qu'elle change dans les séances, et l'inverse
   var Figure = racine.THFigure;   // 26/12/2026 — une figure en priorité : ce qu'elle met dans les séances, et la suite
   var MaPriorite = racine.THMaPriorite;   // 26/12/2026 — l'écran « Ma priorité » : la liste et la recherche
+  var UnCote = racine.THUnCote;   // 30/12/2026 — un côté après l'autre : comment la personne le note
   var AutreSport = racine.THAutreSport;   // 26/12/2026 — « Mon sport principal », quand ce n'est pas la muscu : ce qu'il change à la séance du jour et aux séances de jambes
   var Equilibres = racine.THEquilibres;
   var Decide = racine.THDecide;
@@ -11712,7 +11713,7 @@
   function questionSurLigne(iExo, iSerie) {
     var e = questionDe(iExo, iSerie);
     if (!e) return null;
-    return { texte: e.q.texte, genre: e.q.genre, mode: e.mode, champ: e.champ, refus: e.q.refus === true,
+    return { texte: e.q.texte, detail: e.q.detail || null, genre: e.q.genre, mode: e.mode, champ: e.champ, refus: e.q.refus === true,
              boutons: e.q.boutons.map(function (b) { return { texte: b.texte, principal: b.principal === true }; }) };
   }
 
@@ -11736,12 +11737,18 @@
   }
 
   // L'historique de l'exercice AVANT cette séance, les séries déjà validées du jour, la consigne du jour.
+  // La plus lourde série de travail de la dernière séance de l'exercice, ou `null`.
+  function chargeDeLaDerniereFois(passees) {
+    var g = passees.reduce(function (a, b) { return a && String(a.debut) >= String(b.debut) ? a : b; }, null);
+    var kg = g ? g.series.filter(Modele.estTravail).map(function (x) { return Number(x.charge_kg) || 0; }) : [];
+    return kg.length ? Math.max.apply(null, kg) : null;
+  }
   function contexteDeVraisemblance(iExo, iSerie) {
     var exo = seance.exercices[iExo];
     var slug = exo.exercise_slug;
     var debut = String(seance.debut || '');
     // Lu par le mémo des records (`historiqueDesRecords`, hors séance en cours) : un seul calcul par validation.
-    var passees = faits.historiqueDesRecords(corpus(), seance, slug).filter(function (g) { return String(g.debut || '') < debut; });
+    var passees = UnCote.dansLUnite(catalogueIndexe()[slug], reponsesDesCartes(), faits.historiqueDesRecords(corpus(), seance, slug).filter(function (g) { return String(g.debut || '') < debut; }));
     var historique = passees.map(function (g) { return { series: g.series }; });
     var duJour = (exo.series || []).filter(function (x, k) { return k !== iSerie && Seance.partEnBase(x); });
     var ligne = (planDeLExercice(iExo) || { lignes: [] }).lignes[iSerie];
@@ -11753,6 +11760,7 @@
     var lourde = Modele.recordsDeLExercice(passees, seance.debut, Modele.optionsDeRecord(def)).lourde;
     return { historique: historique, seance: duJour, confirmations: confirmationsDe(slug),
              sansQuestionSous: ligne && prioriteEnCours() !== null && slug === Priorite.TRACTIONS ? Priorite.FIN : null,
+             cote: def ? Modele.coteDouble(def, reglageDe(slug)) : null, derniereCharge: chargeDeLaDerniereFois(passees),
              recordLourd: lourde && lourde.charge > 0 ? lourde.charge : null,
              chargeVisee: isFinite(charge) && ligne.charge !== null ? charge : null,
              cible: isFinite(cible) && ligne && ligne.vise !== null ? cible : null };
@@ -12158,6 +12166,11 @@
 
   function precedentDe(slug) {
     return Seance.precedent(slug, local.seances, seriesDe, seance ? seance.id : null);
+  }
+  // Celle qui remplit les cases : la même, dans l'unité d'aujourd'hui (30/12/2026, `THUnCote.dansLUnite`) ; sinon un 32 d'un seul bras se validerait pour les deux.
+  // La colonne PRÉC. et « Jeudi : … », elles, montrent ce qui a été fait.
+  function precedentARemplir(slug) {
+    return Seance.precedent(slug, UnCote.dansLUnite(catalogueIndexe()[slug], reponsesDesCartes(), local.seances), seriesDe, seance ? seance.id : null);
   }
 
   // ── §9.13 — LA CONSIGNE DE CHAQUE EXERCICE DE LA SÉANCE OUVERTE ────────────
@@ -12802,7 +12815,8 @@
   // mêmes séries. Tout le reste ne change pas. Sans salle d'élastiques : l'historique et l'état tels quels.
   function estSalleElastique(salle) { return !!salle && salle.materiel === 'elastique'; }
   function groupesDuMoteur(slug, salle) {
-    var g = faits.seancesDeLExercice(corpus(), slug);
+    // 30/12/2026 — « J'ai changé en route » : les séances d'avant sont dans une autre unité, le moteur part de celles d'après (rien n'est converti, rien n'est effacé).
+    var g = UnCote.dansLUnite(catalogueIndexe()[slug], reponsesDesCartes(), faits.seancesDeLExercice(corpus(), slug));
     return estSalleElastique(salle) ? Profil.seancesPourLeMoteur(salle, g) : g;
   }
   // 132 (ECRAN-SAISIE §3 ter.6) — LA GRILLE D'UN EXERCICE NOTÉ PAR NOM : sa salle d'élastiques (la liste, le sens, et de
@@ -13571,11 +13585,50 @@
     return sortie;
   }
   // 15/12/2026 (v2_164) — ce que la personne a dit du matériel de CET exercice (`profiles.reglages_exercices`), `null` sinon : lu par `Modele`, jamais déduit ici.
-  function reglageDe(slug) { return Profil.reglageDeLExercice(profil, slug); }
+  // 30/12/2026 — et comment elle le note, un côté après l'autre (`THUnCote`, `cartes_semaine.un_cote`) : `cote`, quand on le sait.
+  function reglageDe(slug) {
+    var r = Profil.reglageDeLExercice(profil, slug), exo = catalogueIndexe()[slug];
+    return exo && Modele.coteDeLExercice(exo) ? UnCote.completer(exo, r, reponsesDesCartes(), function () { return faits.seancesDeLExercice(corpus(), slug); }) : r;
+  }
+  // Sa réponse sur ses anciennes séances, ou sur un seul exercice : la consigne de chaque exercice concerné se recalcule, aucune série n'est réécrite.
+  async function poserUnCote(cartes) {
+    if (!cartes) return;
+    Object.keys(Modele.EXERCICES_D_UN_COTE).forEach(function (s) { if (consignes && consignes.parSlug) delete consignes.parSlug[s]; });
+    versionConsignes++; sauverConsignes();
+    await poserProfil({ cartes_semaine: cartes });
+  }
+  var coteAChoisir = null;   // { seance } — « J'ai changé en route » touché : la carte demande la date, dans cette séance
+  // La question, sur l'exercice `i` de la séance ; `null` : rien à demander, ou une autre carte du coach attend déjà.
+  function questionUnCote(i) {
+    var e = seance && !enEdition() && (seance.exercices || [])[i], slug = e && e.exercise_slug, exo = slug && catalogueIndexe()[slug];
+    if (!exo || !Modele.coteDeLExercice(exo)) return null;
+    var x = planDeLExercice(i), file = x && x.file;
+    if (file && file.carte && file.carte !== 'chauffes') return null;
+    var de = function (s) { return faits.seancesDeLExercice(corpus(), s); }, index = catalogueIndexe();
+    var concernes = Object.keys(Modele.EXERCICES_D_UN_COTE).filter(function (s) { return index[s] && UnCote.aCompleter(index[s]) && de(s).length > 0; });
+    var date = coteAChoisir === seance.id;
+    return UnCote.question(exo, reglageDe(slug), reponsesDesCartes(), de(slug), concernes.length, date ? 'date' : null, date ? racine.THImportHevy.dateDuDoublement(concernes.map(function (s) {
+      return { slug: s, seances: de(s).map(function (g) { return { jour: Moteur.jourCivil(g.seance.debut), series: g.series.filter(Modele.estTravail) }; }) };
+    })) : null);
+  }
+  async function repondreUnCote(cle, date) {
+    if (cle === UnCote.PERIODE && !date) { coteAChoisir = seance.id; return rendreSeance(); }
+    coteAChoisir = null;
+    if (cle) await poserUnCote(UnCote.repondre(reponsesDesCartes(), cle, Moteur.jourCivil(new Date().toISOString()), date));
+    rendreSeance();
+  }
+  // Sous la toute première série de l'exercice : ce que l'app a compris (« 16 kg notés, soit 8 par bras. »), quand aucune séance d'avant ne permet de voir un oubli.
+  function noteUnCote(i, k) {
+    var e = seance && !enEdition() && (seance.exercices || [])[i], exo = e && catalogueIndexe()[e.exercise_slug], cote = exo ? Modele.coteDouble(exo, reglageDe(e.exercise_slug)) : null;
+    if (!cote || UnCote.dansLUnite(exo, reponsesDesCartes(), faits.seancesDeLExercice(corpus(), e.exercise_slug)).length) return null;
+    var faites = (e.series || []).filter(function (s) { return Seance.partEnBase(s) && Modele.estTravail(s); });
+    return faites[0] && faites[0] === e.series[k] ? Modele.notesSoitParCote(faites[0].charge_kg, cote) : null;
+  }
   // La personne DIT le matériel d'un exercice (`champ` : 'halteres' ou 'cables' ; `valeur` `null` = revenir à celui du catalogue). Rien d'autre ne s'écrit : les autres
   // clés du réglage (pas, appoints) sont gardées telles quelles, et un réglage devenu vide s'efface. Comme la zone (49-U1), la consigne de CET exercice se recalcule
   // seule ; aucune série n'est réécrite : la lecture suit le réglage, l'historique reste tel que tapé.
   async function poserReglageExercice(slug, champ, valeur) {
+    if (champ === 'cote') return poserUnCote(UnCote.poserUnExercice(reponsesDesCartes(), slug, valeur, Moteur.jourCivil(new Date().toISOString())));
     var toutes = Object.assign({}, (profil && profil.reglages_exercices) || {});
     var r = Object.assign({}, toutes[slug] || {});
     if (valeur === null || valeur === undefined) delete r[champ]; else r[champ] = valeur;
@@ -13821,7 +13874,7 @@
         suites[slug] = cs[slug] ? suiteDe(slug) : null;
         // PR 3 (relevé du 01/10) — la dernière séance de l'exercice : le plan
         // pré-remplit TOUTES les lignes, celles qu'il ne couvre pas comprises.
-        precedents[slug] = precedentDe(slug);
+        precedents[slug] = precedentARemplir(slug);
       }
     });
     // §9.15 (49-U10) — le catalogue des exercices de la séance (matériel,
@@ -13833,7 +13886,7 @@
       var f = slug && index[slug];
       if (f && !catalogue[slug]) {
         var gc = Modele.gabaritDe(f);
-        catalogue[slug] = { equipement: Moteur.equipementEffectif(f, reglageDe(slug)) || null,
+        catalogue[slug] = { equipement: Moteur.equipementEffectif(f, reglageDe(slug)) || null, cote: Modele.coteDouble(f, reglageDe(slug)),
                             // §9.20 — le nom, pour la carte de reprise.
                             nom: f.nom || slug,
                             muscles_primaires: (f.muscles_primaires || []).slice(),
@@ -14520,7 +14573,11 @@
                tempo: x.entete.tempo || null, approchee: null };
     }
     // 29/12/2026 — le titre est la demande du moment (`x.demande`) : la série à faire, comme sa case.
-    return x ? { jaune: x.demande.jaune, gris: grisDeLaBarre || (tete && tete.tue ? null : x.demande.court || x.demande.gris), retrait: x.retrait || null, compteur: x.entete.compteur && (!tete || tete.tiers === 'compteur') ? x.entete.compteur : null,
+    // 30/12/2026 — un côté après l'autre : « Soit 32 kg × 11 par bras. », à la place d'« À toutes tes séries » (les cases, dessous, le montrent).
+    var fiche = catalogueIndexe()[slug], cote = x && fiche ? Modele.soitParCote(x.demande.charge, x.demande.vise, Modele.coteDouble(fiche, reglageDe(slug))) : null;
+    var dit = x ? x.demande.court || x.demande.gris : null;
+    if (cote && Moteur.neDitQuePartout(dit, x.demande.jaune)) dit = null;
+    return x ? { jaune: x.demande.jaune, cote: cote, gris: grisDeLaBarre || (tete && tete.tue ? null : dit), retrait: x.retrait || null, compteur: x.entete.compteur && (!tete || tete.tiers === 'compteur') ? x.entete.compteur : null,
                  frere: x.entete.frere && (!tete || tete.tiers === 'frere') ? x.entete.frere : null, plus: x.entete.plus || null, moins: x.entete.moins || null, alleger: x.entete.alleger || null,
                  tempo: x.entete.tempo || null,
                  approchee: x.approchee && (!tete || tete.approchee === 'tete') ? x.approchee.phrase : null,
@@ -17541,7 +17598,7 @@
       surAjoutChauffe: ajouterMaChauffe,
       // MOTEUR §9.15.2 (49-U10) — la proposition de chauffes, lue sur le plan.
       propositionChauffes: function (i) {
-        if (enEdition() || carteEnAttente(i, 'chauffes')) return null;
+        if (enEdition() || carteEnAttente(i, 'chauffes') || questionUnCote(i)) return null;
         var x = planDeLExercice(i);
         if (!x || !x.proposition) return null;
         // 21/11/2026 (« Simplifier », décision 3) — la raison de la chauffe est à la feuille du « Pourquoi » (`x.pourquoi.chauffe`) quand le plan l'y a mise : la carte n'a plus sa porte « Pourquoi cette chauffe ? ».
@@ -17688,6 +17745,8 @@
         return x && x.carteLest ? x.carteLest : null;
       },
       surLest: function (i, reponse) { return repondreLest(i, reponse); },
+      // 30/12/2026 — un côté après l'autre : la question sur ses anciennes séances, et ce que l'app a compris de sa toute première série.
+      questionUnCote: questionUnCote, surUnCote: function (cle, date) { return repondreUnCote(cle, date); }, noteUnCote: noteUnCote,
       // 24/12/2026 (les essais guidés) — les deux cartes de la recherche de charge, lues sur le plan (la famille `calage` de la file).
       essaiDePlus: function (i) {
         if (enEdition() || carteEnAttente(i, 'calage')) return null;
@@ -22980,7 +23039,7 @@
   function seriesDeDepartPour(slug) {
     if (enEdition()) return 1;
     var c = seance ? consigneDe(slug) : null;
-    return Plan.seriesDeDepart(c ? c.consigne : null, precedentDe(slug), intentionDeLExercice(slug));
+    return Plan.seriesDeDepart(c ? c.consigne : null, precedentARemplir(slug), intentionDeLExercice(slug));
   }
 
   // 24/12/2026 — `geste` : le geste noté avec un remplacement en séance (`machine_prise` quand le catalogue s'ouvre depuis « Machine prise »).

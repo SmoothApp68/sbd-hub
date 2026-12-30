@@ -16,7 +16,7 @@ describe('Modele.materielDeLExercice', () => {
   test('haltères : la paire par défaut, un seul pour la liste du catalogue ; ce qui est dit l\'emporte', () => {
     const paire = exo('developpe_incline_haltere', 'haltere');
     expect(Modele.materielDeLExercice(paire, null)).toMatchObject({ champ: 'halteres', actuel: 'paire', choisi: null, resume: 'les deux haltères ensemble' });
-    const un = exo('developpe_couche_un_bras_haltere', 'haltere');
+    const un = exo('squat_goblet_haltere', 'haltere');
     expect(Modele.materielDeLExercice(un, null)).toMatchObject({ actuel: 'un', choisi: null });
     expect(Modele.materielDeLExercice(un, { halteres: 'paire' })).toMatchObject({ actuel: 'paire', choisi: 'paire' });
     expect(Modele.materielDeLExercice(paire, { halteres: 'un' })).toMatchObject({ actuel: 'un', choisi: 'un', resume: 'un seul haltère' });
@@ -44,7 +44,7 @@ describe('Moteur.equipementEffectif lit le réglage', () => {
     const paire = exo('developpe_incline_haltere', 'haltere');
     expect(Moteur.equipementEffectif(paire)).toBe('haltere');
     expect(Moteur.equipementEffectif(paire, { halteres: 'un' })).toBe('haltere_seul');
-    const un = exo('developpe_couche_un_bras_haltere', 'haltere');
+    const un = exo('squat_goblet_haltere', 'haltere');
     expect(Moteur.equipementEffectif(un)).toBe('haltere_seul');
     expect(Moteur.equipementEffectif(un, { halteres: 'paire' })).toBe('haltere');
   });

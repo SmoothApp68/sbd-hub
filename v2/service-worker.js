@@ -99,6 +99,7 @@ const SHELL = [
   './js/figure.js',
   './js/tenues.js',
   './js/autre-sport.js',
+  './js/un-cote.js',
   './js/ma-priorite.js',
   './js/point.js',
   './js/retenu.js',

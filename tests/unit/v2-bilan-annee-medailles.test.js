@@ -245,8 +245,9 @@ describe('faits.salleDeLaScene — la salle d’une scène (barre, disques prés
     const s = f.salleDeLaScene(vide, { ma_salle: { halteres: { max: 20, pas: 5 } } }, 'curl_halteres', [30], AUJ);
     expect(s.crans).toEqual([10, 20, 30]);   // 5, 10, 15 par haltère → 10, 20, 30 la paire (jusqu'à 30)
   });
-  test('un exercice à un bras : l’haltère tenu, +1 jusqu’à 10 kg puis +2', () => {
-    const s = f.salleDeLaScene(vide, {}, 'developpe_couche_un_bras_haltere', [14], AUJ);
+  test('un seul haltère noté (elle l’a dit) : l’haltère tenu, +1 jusqu’à 10 kg puis +2 ; sinon, à un bras, les deux ensemble (30/12/2026)', () => {
+    expect(f.salleDeLaScene(vide, {}, 'developpe_couche_un_bras_haltere', [14], AUJ).paire).toBe(true);
+    const s = f.salleDeLaScene(vide, { reglages_exercices: { developpe_couche_un_bras_haltere: { halteres: 'un' } } }, 'developpe_couche_un_bras_haltere', [14], AUJ);
     expect(s.paire).toBe(false);
     expect(s.crans).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]);
   });

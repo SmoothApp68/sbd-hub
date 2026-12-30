@@ -51,10 +51,10 @@ describe('ce qui est dit l\'emporte sur la liste du catalogue', () => {
     expect(Modele.grilleDe(exo('triceps_poulie_haute', 'poulie'), false, { cables: 2 }).aide).toBe('kg, total des deux câbles');
     expect(Modele.grilleDe(exo('triceps_poulie_haute', 'poulie'), false, {}).aide).toBe('kg, une pile');
   });
-  test('haltères : un seul dit sur un curl, la paire dite sur un développé un bras', () => {
+  test('haltères : un seul dit sur un curl, la paire dite sur un goblet', () => {
     expect(Modele.grilleDe(exo('curl_biceps_haltere', 'haltere')).aide).toBe('kg, les deux haltères');
     expect(Modele.grilleDe(exo('curl_biceps_haltere', 'haltere'), false, { halteres: 'un' }).aide).toBe('kg, l’haltère');
-    expect(Modele.grilleDe(exo('developpe_couche_un_bras_haltere', 'haltere'), false, { halteres: 'paire' }).aide).toBe('kg, les deux haltères');
+    expect(Modele.grilleDe(exo('squat_goblet_haltere', 'haltere'), false, { halteres: 'paire' }).aide).toBe('kg, les deux haltères');
     expect(Modele.chargeEstLaPaire(exo('curl_biceps_haltere', 'haltere'), { halteres: 'un' })).toBe(false);
   });
   test('un réglage ne change jamais le matériel d\'un autre exercice ni une barre', () => {

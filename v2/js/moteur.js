@@ -197,7 +197,7 @@
   // machine Smith suit les machines (décidé le 02/10/2026) : sa barre guidée
   // a son propre poids, qui change d'une machine à l'autre.
   var FENETRE_VOISINE_MOIS = 12;
-  var FENETRE_VOISINE_MATERIELS = ['machine', 'machine_smith', 'poulie', 'haltere', 'haltere_seul'];
+  var FENETRE_VOISINE_MATERIELS = ['machine', 'machine_smith', 'poulie', 'haltere', 'haltere_seul', 'poulie_un_cote', 'machine_un_cote'];
   // Un écart isolé est du bruit, pas un plan de charges.
   var RECURRENCE_PAS = 3;
 
@@ -1143,6 +1143,10 @@
     poulie:        { pas: 2.5 },
     kettlebell:    { pas: 4 }
   };
+  // 30/12/2026 — un côté après l'autre, noté pour les deux : un cran de pile de chaque côté en fait deux sur la charge notée. Le pas est celui du matériel, doublé, jamais recopié.
+  var SUFFIXE_UN_COTE = '_un_cote';
+  var EQUIPEMENTS_UN_COTE = [];
+  ['machine', 'poulie'].forEach(function (m) { EQUIPEMENTS_UN_COTE.push(m + SUFFIXE_UN_COTE); REPLI_MATERIEL[m + SUFFIXE_UN_COTE] = { pas: 2 * REPLI_MATERIEL[m].pas }; });
   REPLI_MATERIEL[EQUIPEMENT_LEST] = { pas: SAUT_LEST };
   REPLI_MATERIEL[EQUIPEMENT_LEST_CHEVILLE] = { pas: SAUT_LEST_CHEVILLE };
 
@@ -1155,6 +1159,7 @@
     if (!exo) return null;
     if (exo.charge === 'ajoutee') return lestAuxChevilles(exo.slug) ? EQUIPEMENT_LEST_CHEVILLE : EQUIPEMENT_LEST;
     if (exo.equipement === 'haltere' && Modele() && typeof Modele().unSeulHaltere === 'function' && Modele().unSeulHaltere(exo, reglage)) return EQUIPEMENT_HALTERE_SEUL;
+    if (exo.equipement !== 'haltere' && Modele() && Modele().coteDouble(exo, reglage) && Object.prototype.hasOwnProperty.call(REPLI_MATERIEL, exo.equipement + SUFFIXE_UN_COTE)) return exo.equipement + SUFFIXE_UN_COTE;
     return exo.equipement === undefined ? null : exo.equipement;
   }
 
@@ -1738,6 +1743,8 @@
     poulie: 'vise la plaque au-dessus, ou un petit disque si ta poulie en a. Note ce que tu as mis.',
     kettlebell: 'vise le kettlebell au-dessus. Note ce que tu as mis.'
   };
+  // Un côté après l'autre : la plaque au-dessus, et ce qui se note.
+  PHRASES_APPROCHEE.poulie_un_cote = PHRASES_APPROCHEE.machine_un_cote = 'vise la plaque au-dessus, de chaque côté. Note les deux côtés ensemble.';
   var PHRASE_APPROCHEE_BARRE_CONNUE = 'vise la barre au-dessus, avec ton plus petit disque de chaque côté. Note ce que tu as mis.';
   // La phrase, avec la charge approchée en tête (« ≈ 35 kg : vise la charge la plus proche… ») quand la consigne est
   // donnée : les charges passent par le formateur de la voix (citations I26, mêmes rôles que l'en-tête).
@@ -6981,6 +6988,11 @@
   }
   // Ce que la ligne demande de plus : des reps, ou la cible déjà faite une fois, tenue à toutes les séries.
   var PARTOUT = 'à toutes tes séries';
+  // « À toutes tes séries : 70 kg × 11. » : la phrase ne fait que redire le titre (`jaune`).
+  function neDitQuePartout(texte, jaune) {
+    var nu = function (t) { return String(t).replace(/\s/g, ' '); };
+    return typeof texte === 'string' && !!jaune && nu(texte) === nu(dePlusDuVerbe({ partout: true }, true) + DEUX_POINTS + jaune[0] + '.');
+  }
   function dePlusDuVerbe(v, majuscule, seule) { return v.partout && seule ? (majuscule ? 'Ta cible' : 'ta cible') : v.partout ? (majuscule ? 'À' + PARTOUT.slice(1) : PARTOUT) : dePlus(v.plus, majuscule); }
   // « tu restes à 80 kg × 10 » : le verbe de la cible gardée (une seule écriture, dans cette région).
   function tuRestes(c, nature) { return 'tu restes à ' + ligneDeLaConsigne(c, nature); }
@@ -17297,7 +17309,9 @@
     if (!lignes.length) return rien;
     var texteLigne = function (x, i) {
       if (nature !== 'charge' && i === 0) return 'poids du corps × ' + nombreFr(x[1], regle('chauffe.reps'));
-      return (nature === 'lest' ? enKgDeLest(x[0]) : Modele().charge(x[0], undefined, regle('chauffe'))) + ' × ' + nombreFr(x[1], regle('chauffe.reps'));
+      // 30/12/2026 — un côté après l'autre : ce qu'on met de chaque côté se dit aussi (« 50 kg × 5 (25 par bras) »).
+      var parCote = e.cote ? ' (' + nombreFr(Modele().chargeDUnCote(x[0]), regle('chauffe.cote')) + ' par ' + e.cote + ')' : '';
+      return (nature === 'lest' ? enKgDeLest(x[0]) : Modele().charge(x[0], undefined, regle('chauffe'))) + ' × ' + nombreFr(x[1], regle('chauffe.reps')) + parCote;
     };
     var dites = lignes.map(texteLigne), phrase = 'Chauffe : ' + dites.join(' · ') + '.';
     var auto = !demande && (raison === 'programme' || toujours);
@@ -20252,8 +20266,8 @@
     coachSeTait: coachSeTait,
     SAUT_LEST: SAUT_LEST,
     EQUIPEMENT_LEST: EQUIPEMENT_LEST, EQUIPEMENT_LEST_CHEVILLE: EQUIPEMENT_LEST_CHEVILLE, estLest: estLest, premierPoidsDuLest: premierPoidsDuLest,
-    EQUIPEMENT_HALTERE_SEUL: EQUIPEMENT_HALTERE_SEUL,
-    equipementEffectif: equipementEffectif,
+    EQUIPEMENT_HALTERE_SEUL: EQUIPEMENT_HALTERE_SEUL, EQUIPEMENTS_UN_COTE: EQUIPEMENTS_UN_COTE,
+    equipementEffectif: equipementEffectif, neDitQuePartout: neDitQuePartout, pasMaxDuMateriel: pasMaxDuMateriel,
     carteLest: carteLest,
     carteLestTitre: carteLestTitre,
     carteLestDetail: carteLestDetail,

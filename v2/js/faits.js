@@ -3126,7 +3126,7 @@
     var RECORD_ECART_RELATIF = 0.20;          // la question du record : plus de 20 % au-dessus du meilleur
     var CONFIRMATIONS_POUR_APPRENDRE = 2;     // deux « Oui » au même genre sur le même exercice : on ne le demande plus
     var EPSILON = 1e-9;                       // 100 × 1,15 vaut 114,99999… : une borne PILE n'est pas dépassée
-    var GENRES_DE_QUESTION = ['hausse', 'baisse', 'zero', 'reps_haut', 'reps_bas'];
+    var GENRES_DE_QUESTION = ['hausse', 'baisse', 'zero', 'reps_haut', 'reps_bas', 'un_cote'];
 
     function nombreOuNul(v) { return Modele.nombreFini(v); }
     function bouton(texte, action, principal, valeur) {
@@ -3248,6 +3248,14 @@
 
       var seuilHaltere = seuilAbsoluDesHalteres(s.equipement);
       var meilleur = meilleurDeLExercice(historique, c.seance, c.recordLourd);
+
+      // 30/12/2026 — UN SEUL CÔTÉ TAPÉ, sur un exercice qui se note pour les deux (`THUnCote.oubli`) : avant la question de la baisse, qui dirait la même chose sans donner la réponse.
+      var refCote = nombreOuNul(c.chargeVisee), dejaCote = seriesDeReference(c.seance);
+      var oubli = c.cote ? racine.THUnCote.oubli({ cote: c.cote, charge: charge, reps: reps, type: type, demandee: refCote, repsDemandees: cible, pas: Moteur.pasMaxDuMateriel(s.equipement),
+        dejaNotee: dejaCote.some(function (x) { return Math.abs(Number(x.charge_kg) - charge) < 0.005; }) }) : null;
+      var qCote = oubli ? question('un_cote', Modele.charge(charge) + ', c’est pour un' + (c.cote === 'jambe' ? 'e seule jambe' : ' seul bras') + '\u00a0?', [
+        bouton('Oui, noter ' + Modele.nombreTexte(oubli.double), 'charge', true, oubli.double), bouton('Non, garder ' + Modele.nombreTexte(charge), 'garder')]) : null;
+      if (qCote) return Object.assign(qCote, { detail: (nombreOuNul(c.derniereCharge) === refCote ? 'La dernière fois, tu avais noté ' : 'Je te demande ') + Modele.nombreTexte(refCote) + ' pour les deux.' });
 
       if (charge !== null && charge > 0) {
         // 245 — AUX HALTÈRES, LA CHARGE EST LA PAIRE (les deux ensemble) : c'est ce que tout le monde tape. Plus de question « par

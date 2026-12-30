@@ -289,6 +289,9 @@
   var MOUVEMENTS_DU_PROGRAMME = Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre', 'jambes_tendues']);
   function estUneBarreDuProgramme(fiche) { return !!fiche && fiche.equipement === 'barre' && MOUVEMENTS_DU_PROGRAMME.indexOf(fiche.mouvement) >= 0; }
   var NEUTRE = { changerAuPoint: true, seanceSeule: SEULE_MUSCLE, mots: { deForce: false }, annee: SERIE_APRES_SERIE, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
+  // `programme.jourDeBarre` (30/12/2026) : les jours par semaine qu'une grande barre garde quand la limite de temps fait retirer des exercices (coachs de force : le squat et le couché
+  // deux fois, le soulevé une fois suffit souvent). `programme.petitsSiPresse` : les groupes dont ce but se passe d'abord quand le temps manque.
+  var JOURS_DE_BARRE = Object.freeze({ squat_barre: 2, developpe_couche_barre: 2 });
   // `programme.volume` (23/12/2026) : comment la construction règle les séries de la semaine. 'cibles' : une plage par muscle, au choix de la personne
   // (`THCibles`) ; 'socle' : la table du gabarit est un MINIMUM, les séries montent ensuite vers les mêmes plages jusqu'au temps déclaré ; absent : la table seule.
   // `programme.equilibre` : le tirage et la poussée (I303) sont exigés de la construction, pas seulement affichés.
@@ -306,7 +309,8 @@
       effortAuFilDuBloc: true,   // 25/12/2026 — l'effort monte sur le bloc, en option, dans ses phases comprises
       // 20/12/2026 (Aurélien, après recherche : Haugen 2023, Dave Tate) — en Force, « Remplacer » un squat, un couché ou un soulevé propose la barre avant l'haltère, puis le reste.
       remplacerParLeMateriel: Object.freeze({ mouvements: Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre']), ordre: Object.freeze(['barre', 'haltere']) }),
-      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true },
+      programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true,
+        jourDeBarre: JOURS_DE_BARRE, petitsSiPresse: Object.freeze(['deltoide_lateral', 'deltoide_posterieur', 'mollets', 'biceps']) },
       blocs: { menu: 'force', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       // 17/12/2026 (Q22, décision d'Aurélien) — le débutant en Force monte d'un cran à chaque séance réussie (Rippetoe, Helms), au lieu du test d'une série.
       debutantParSeance: true,
@@ -340,7 +344,7 @@
       seanceSeule: seuleAvecBarres('programme'),
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
-      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true, volume: 'socle', equilibre: true },
+      programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, barreEnPriorite: true, volume: 'socle', equilibre: true, jourDeBarre: JOURS_DE_BARRE },
       blocs: { menu: 'complet', premier: 'lourd', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       reculs: 'conseille', effortAuFilDuBloc: true, famillesDePriorite: ['exercice', 'muscle', 'figure'],
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
@@ -1233,6 +1237,7 @@
   // militaire — les bilans, le parcours, la relecture de la semaine), et leur nom court. L'ordre de « Ce que je sais »
   // (écran 3a du questionnaire, et le jeu qui lit les mêmes maximums) met le couché d'abord : les mêmes slugs, rangés.
   var BARRES = Object.freeze(['squat_barre', 'developpe_couche_barre', 'souleve_de_terre_barre', 'developpe_militaire_barre']);
+  var GRANDES_BARRES = Object.freeze(BARRES.slice(0, 3));   // celles qu'un programme garde quand le temps manque (30/12/2026)
   var BARRES_DE_CE_QUE_JE_SAIS = Object.freeze([BARRES[1], BARRES[0], BARRES[2], BARRES[3]]);
   var NOM_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
                                      souleve_de_terre_barre: 'soulevé', developpe_militaire_barre: 'militaire' });
@@ -5376,7 +5381,7 @@
     INITIALES_JOURS: INITIALES_JOURS,
     BARRES: BARRES,
     BARRES_DE_CE_QUE_JE_SAIS: BARRES_DE_CE_QUE_JE_SAIS,
-    NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
+    GRANDES_BARRES: GRANDES_BARRES, NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
     JOURS_NOMMES: JOURS_NOMMES,
     anciennete: anciennete,
     formatDuree: formatDuree,

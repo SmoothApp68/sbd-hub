@@ -3199,6 +3199,21 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .titre-catalogue{font-weight:600;margin:0 0 var(--e2)}
 .pied-rattacher{margin:var(--e2) 0}
 .lien-rattacher{background:none;border:0;color:var(--accent);font:inherit;font-size:14px;min-height:44px;padding:0}
+/* 30/12/2026 (delta `2026-12-30-mon-exercice.md`) — « Mon exercice », dans la fenêtre du catalogue. */
+.garder-mon-exercice,.mon-exercice-annuler{width:100%;min-height:44px;margin-top:var(--e2)}
+.mon-exercice-aide{color:var(--texte-3);font-size:13px;line-height:1.45;margin:4px 0 0}
+.mon-exercice-etiquette{margin:var(--e2) 0 0;font-size:12px;font-weight:600;color:var(--texte-3);letter-spacing:.04em;text-transform:uppercase}
+.mon-exercice .fiche-exo-nom{margin-bottom:var(--e3)}
+.mon-exercice-sous{display:block;margin-top:4px;font-size:12px;line-height:1.35;color:var(--texte-3)}
+.exo-tete.a-moi{position:relative}
+.exo-tete.a-moi h2{padding-right:52px}
+.exo-tete .menu-mon-exercice{position:absolute;top:0;right:0;margin:-6px 0 0;font-size:22px}
+.mon-exercice-voisin{display:flex;justify-content:space-between;align-items:center;gap:var(--e2);width:100%;min-height:48px;margin-top:var(--e2);
+  padding:8px var(--e3);text-align:left;font:inherit;font-size:16px;color:var(--texte);background:var(--panneau-2);border:1px solid var(--trait);border-radius:var(--r-bouton)}
+.mon-exercice-voisin b{flex:none;color:var(--texte-2);font-size:14px}
+.ajouter-mon-exercice{display:block;width:100%;text-align:center;text-decoration:underline;text-underline-offset:3px}
+.mon-exercice :is(#champ-recherche-exo,#onglets-exo,#filtres-exo,#compte-exo,#titre-catalogue,#pied-rattacher,.fermer){display:none}
+.mon-exercice .resultats{max-height:none;overflow:visible;margin-top:0}
 .aide-rattacher{color:var(--texte-3);font-size:13px;margin:2px 0 0}
 
 /* ── 71 — Le récap de fin de séance (ECRAN-SAISIE §7 septies.4 bis, maquette `maquette-recap-fin-v3.html`) ── */

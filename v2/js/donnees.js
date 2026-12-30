@@ -333,7 +333,7 @@
       return client().from('exercises')
         .select('slug, nom, mesure, charge, parent, equipement, muscles_primaires, muscles_secondaires, ' +
                 'muscles_stabilisateurs, mouvement, habilete, schema_mouvement, nature, description, actif, hors_salle, ' +
-                'echelle, echelle_rang, echelle_seuil_s, echelle_voie, barre_charge_fixe, champs_series, type_elastique, accent_allonge, coef_pdc, unilateral, famille');
+                'echelle, echelle_rang, echelle_seuil_s, echelle_voie, barre_charge_fixe, champs_series, type_elastique, accent_allonge, coef_pdc, proprietaire, ressemble_a, unilateral, famille');
     }, 'slug'), 'slug').then(function (lignes) {
       // ⚠️ `champs_series` DEPUIS 131 (v2_101, ECRAN §3 ter.5) — DANS LE `select` PRINCIPAL : la migration passe
       // avant la fusion (décision du prompt 131). Un tableau, `[]` par défaut : une ligne sans la colonne (cache
@@ -470,6 +470,7 @@
   // `{ etat }`, `{ conflit, etat }` (la base a bougé depuis `version`, rien n'est écrit) ou `{ absente }`.
   async function enregistrerRoutine(id, champs, exercices, version, creer) {
     exigerLaMain();
+    if (api.avantUneRoutine) await api.avantUneRoutine();   // les exercices que la personne vient d'ajouter montent avant la routine qui les cite
     return appelerRoutines('routine_enregistrer', { p_id: id, p_champs: champs, p_exercices: exercices, p_version: version, p_creer: creer });
   }
   async function rangerRoutines(ids) { exigerLaMain(); return appelerRoutines('routines_ranger', { p_ids: ids }); }
@@ -1108,6 +1109,17 @@
   // (la base le tire). `ligne` : `{ user_id, alias, exercise_slug }`.
   async function enregistrerAlias(ligne) {
     var r = await client().from('alias_exercice').upsert(ligne, { onConflict: 'user_id,alias_norme' });
+    if (r.error) throw r.error;
+  }
+
+  // 30/12/2026 (`THMonExercice`) — L'ÉCRIVAIN UNIQUE d'`exercises` : les exercices que la personne a ajoutés, jamais le catalogue (la règle d'accès
+  // refuse une ligne qui n'est pas à elle). La ligne entière, rejouable. Supprimer ce qui a déjà des séries est refusé par la base (23503).
+  async function enregistrerExercice(ligne) {
+    var r = await client().from('exercises').upsert(ligne, { onConflict: 'slug' });
+    if (r.error) throw r.error;
+  }
+  async function supprimerExercice(slug) {
+    var r = await client().from('exercises').delete().eq('slug', slug);
     if (r.error) throw r.error;
   }
 
@@ -1819,7 +1831,7 @@
     seriesParIds: seriesParIds,
     seriesDesSeances: seriesDesSeances,
     seancesDejaEnBase: seancesDejaEnBase,
-    tousLesExercices: tousLesExercices,
+    tousLesExercices: tousLesExercices, enregistrerExercice: enregistrerExercice, supprimerExercice: supprimerExercice,
     toutesLesPesees: toutesLesPesees,
     enregistrerPesee: enregistrerPesee,
     ajouterPesees: ajouterPesees,

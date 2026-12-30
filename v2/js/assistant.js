@@ -442,10 +442,25 @@
     return profilLocal && profilLocal.assistant_accord_a ? 'attente' : 'accord';
   }
 
+  // `THMonExercice` — LE NOM D'UN EXERCICE QUE LA PERSONNE A AJOUTÉ EST UN TEXTE LIBRE : il ne part pas. `noms` : ses exercices à elle ;
+  // partout où l'un d'eux est écrit, l'IA lit « cet exercice ».
+  function sansLesNoms(v, noms) {
+    if (!noms || !noms.length) return v;
+    if (typeof v === 'string') {
+      return noms.reduce(function (t, n) {
+        return n ? t.replace(new RegExp('(^|[^\\p{L}\\p{N}])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'giu'), '$1cet exercice') : t;
+      }, v);
+    }
+    if (Array.isArray(v)) return v.map(function (x) { return sansLesNoms(x, noms); });
+    if (v && typeof v === 'object') { var r = {}; Object.keys(v).forEach(function (k) { r[k] = sansLesNoms(v[k], noms); }); return r; }
+    return v;
+  }
+
   // ── Le contexte d'une ligne ─────────────────────────────────────────────
   // `e` : { nom, x, groupes, salle }
   //   · x : l'exercice du plan (`planDuSlug`) : `x.pourquoi` (paragraphes, « Donc », lignes), `x.demande` (le titre), `x.consigne` ;
   //   · groupes : les séances de l'exercice lues dans `faits.js` (la plus récente d'abord), `[{ seance, series }]` ;
+  //   · prives : les noms des exercices ajoutés par la personne, qui ne partent pas (`sansLesNoms`) ;
   //   · salle : n'est plus lue (179, B-B9 : les charges citables sont celles du plan).
   // Rend l'objet que la fonction revérifie (liste blanche) ; `null` si le plan ne dit rien de cet exercice.
   function contexteDe(e) {
@@ -484,7 +499,7 @@
     var repere = x.consigne.palier !== undefined ? x.consigne.palier : null;
     var crans = cransDe(x.lignes, repere);
     if (crans) ctx.crans = crans;
-    return ctx;
+    return sansLesNoms(ctx, e.prives);
   }
 
   // ── Les questions toutes prêtes, selon l'état de la ligne ───────────────

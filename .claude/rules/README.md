@@ -60,6 +60,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `le-compte-est-toujours-le-meme` : une fonction d'`app.js` qui attend puis écrit (`encoreLui`)
 - `le-passe-dit-vrai` : une phrase du coach sur le passé (« la dernière fois »)
 - `mesure-force-du-moment` : la semaine de mesure, proposer un max
+- `mon-exercice` : un exercice ajouté par la personne, le nom d'un exercice venu de quelqu'un d'autre, « Remplacer »
 - `mots-et-nombres` : écrire un poids, une date, un mois, un nombre en lettres, une reco
 - `muscle-up-deux-colonnes` : l'échelle du muscle-up, l'étape d'une figure
 - `niveau-et-debutant` : débutant, ancienneté, cycles, la carte « Changer un accessoire »

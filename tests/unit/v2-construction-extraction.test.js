@@ -123,9 +123,11 @@ describe('PR 1 — la première fusion change ce que le raccourci coupe', () => 
       // Référence : fusion à la main avant le raccourci.
       const fondu = [{ nom: 'A', exercices: [l('developpe_couche_barre', 6), ...rts[0].exercices.slice(2)] }];
       const ref = C.enchainerPuisRaccourcir(fondu, ctx);
-      expect(JSON.stringify(neuf)).toBe(JSON.stringify(ref));
+      // 30/12/2026 : la limite se tient ensuite (`resserrerLaSemaine`), pareil des deux côtés.
+      const dejaFondu = C.construireLeProgramme(cat, {}, Object.assign({}, ctx, { Generateur: Object.assign({}, G, { generer: () => clone(fondu) }) }));
+      expect(JSON.stringify(neuf)).toBe(JSON.stringify(dejaFondu));
       const sansFusion = C.fondreLesVoisins(C.raccourcirLeProgramme(rts, ctx));
-      if (JSON.stringify(sansFusion) !== JSON.stringify(neuf)) diff++;
+      if (JSON.stringify(sansFusion) !== JSON.stringify(ref)) diff++;
     });
     expect(diff).toBeGreaterThan(0);
   });

@@ -21,7 +21,7 @@ Une personne qui dit « 30 min au maximum » recevait des séances de 42 min en 
 - **Ce qui reste toujours** : chaque grande barre du programme au moins un jour ; un exercice pour les pectoraux, le dos et les quadriceps quand la semaine en avait un ; l'exercice d'équilibre à 65 ans et plus ; au moins un exercice pour une priorité choisie.
 - **Jours de barre** : la fiche du but les dit (`programme.jourDeBarre`). Force, et Force et muscle : le squat et le couché deux jours, quand le programme en avait deux.
 - **Petits groupes** : ceux que la fiche cite dans `programme.petitsSiPresse` partent sans compter comme un manque (Force : côtés et arrière des épaules, mollets, biceps).
-- **Priorité** : elle cède en dernier, et l'aperçu le dit (`phraseDesPriorites`). L'équilibre entre tirage et poussée tient quand la fiche l'exige (`programme.equilibre`, I303).
+- **Priorité** : elle cède en dernier, et l'aperçu le dit (`phraseDesPriorites`). L'équilibre entre tirage et poussée tient quand la fiche l'exige (`programme.equilibre`, I303). Un déséquilibre déjà présent ne se répare jamais en retirant un exercice.
 - Ce qui a été retiré en trop revient : une série, puis le repos.
 - **Jamais sur les séances de la personne** (programme déduit de son historique) : là, aucun exercice ne part, et l'ancienne phrase reste.
 

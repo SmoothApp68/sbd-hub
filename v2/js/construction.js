@@ -241,10 +241,20 @@
         return a + (Cibles.PLAGES[g].gros ? 2 : 1) * (Math.max(0, plancher - v[g]) + 2 * Math.max(0, plancher / 2 - v[g]));
       }, 0) + 1000 * Object.keys(demandes).filter(function (b) { return (jours[b] || 0) < Math.min(demandes[b], joursAvant[b] || 0); }).length;
     };
+    // Les muscles des priorités, comptés comme partout (la moitié pour un muscle qui aide) : retirer un développé enlève aussi aux triceps.
+    var choisis = {};
+    liste(entree.priorites).forEach(function (z) {
+      var zone = racine.THSemaine.ZONES.filter(function (x) { return x.cle === z; })[0];
+      Object.keys(Cibles.PLAGES).forEach(function (g) { if (zone && Cibles.PLAGES[g].muscles.some(function (m) { return contient(zone.muscles, m); })) choisis[g] = { muscles: Cibles.PLAGES[g].muscles, min: 0, max: 0 }; });
+    });
+    // Un déséquilibre déjà là ne se répare pas en retirant : seul celui que la coupe ajoute coûte (sinon un développé partait pour une minute de trop).
+    var desequilibre = fiche.equilibre ? Cibles.manqueDesRapports(depart, cat) : 0;
+    var volumeChoisi = Cibles.seriesParGroupe(depart, { groupes: choisis }, cat);
     // En plus de `manque` : ce qu'une priorité choisie perd, et l'équilibre tirage / poussée quand la fiche l'exige (`programme.equilibre`, I303).
     var prix = function (R) {
-      return manque(R) + 2 * liste(entree.priorites).reduce(function (a, z) { return a + Math.max(0, Cibles.seriesDirectes(depart, z, cat) - Cibles.seriesDirectes(R, z, cat)); }, 0) +
-        (fiche.equilibre ? 50 * Cibles.manqueDesRapports(R, cat) : 0);
+      var v = Cibles.seriesParGroupe(R, { groupes: choisis }, cat);
+      return manque(R) + 2 * Object.keys(choisis).reduce(function (a, g) { return a + Math.max(0, volumeChoisi[g] - v[g]); }, 0) + 2 * liste(entree.priorites).reduce(function (a, z) { return a + Math.max(0, Cibles.seriesDirectes(depart, z, cat) - Cibles.seriesDirectes(R, z, cat)); }, 0) +
+        (fiche.equilibre ? 50 * Math.max(0, Cibles.manqueDesRapports(R, cat) - desequilibre) : 0);
     };
     var garde = function (R) { var j = joursParBarre(R, ctx); return Object.keys(joursAvant).every(function (b) { return j[b] > 0; }); };
     var avec = function (k, lignes) { return rts.map(function (rt, i) { return i === k ? Object.assign({}, rt, { exercices: sansOrphelin(lignes) }) : rt; }); };

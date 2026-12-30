@@ -46,8 +46,8 @@ test('table fermée, et une adresse ne change que depuis l’écran qui l’a in
 test('la promesse est la même partout : invité, puis prévenu à l’ouverture, puis effacé', () => {
   const lis = (f) => fs.readFileSync(path.join(__dirname, '../../v2', f), 'utf8');
   const ecran = lis('js/liste-attente.js');
-  expect(ecran).toContain('On t’écrit à l’ouverture à tous, et avant si on te choisit comme testeur, d’après tes réponses.');
-  expect(ecran).toContain('tu recevras un message si on t’invite, et un à l’ouverture à tous.');
+  expect(ecran).toContain('On cherche des testeurs : tes réponses nous aident à les choisir. Et dans tous les cas, on t’écrit dès que l’app ouvre à tout le monde.');
+  expect(ecran).toContain('Surveille tes mails, indésirables compris : on t’écrit si on te choisit, et quand l’app ouvre à tout le monde.');
   expect(ecran).toContain('à t’inviter et à te prévenir à l’ouverture à tous. Effacés après ce message, au plus tard dans 12 mois.');
   expect(lis('confidentialite.html')).toMatch(/à t’inviter et à te prévenir à l’ouverture à tous[^<]*effacées après ce message d’ouverture, au plus tard dans 12 mois/);
 });

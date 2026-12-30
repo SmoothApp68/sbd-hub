@@ -10,6 +10,7 @@ const fs = require('fs');
 const R = path.join(__dirname, '../..');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require(path.join(R, 'tests/banc/garde-reseau.js'));
+const { FINI } = require('./premier-chargement.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const Verrou = require(path.join(R, 'tests/banc/verrou.js'));
 const Horloge = require(path.join(R, 'tests/banc/horloge.js'));
@@ -177,7 +178,7 @@ async function reposDirect(ctx, base) {
 
     await page.goto(base + '/?enveloppe=4', { waitUntil: 'load' });
     await page.waitForSelector('#vue-liste:not([hidden])', { timeout: 60000 }).catch(() => {});
-    await page.waitForFunction(() => window.THCache.lireMeta('profil').then((p) => !!p), null, { timeout: 30000 });
+    await page.waitForFunction(FINI, null, { timeout: 30000 });
     await page.goto(base + '/saisie', { waitUntil: 'load' });
     await page.waitForSelector('button.demarrer', { timeout: 60000 });
     await page.evaluate(() => document.querySelector('button.demarrer').click());

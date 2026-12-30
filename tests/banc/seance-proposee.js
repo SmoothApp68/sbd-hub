@@ -10,6 +10,7 @@ const fs = require('fs');
 const R = path.join(__dirname, '../..');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require('./garde-reseau.js');
+const { FINI } = require('./premier-chargement.js');
 const Verrou = require('./verrou.js');
 const Horloge = require('./horloge.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
@@ -49,7 +50,7 @@ const profil = (objectif, plus) => Object.assign({ objectif, anciennete: '3_a_5_
     page.on('request', (r) => { if (r.method() !== 'GET' && /\/sessions/.test(r.url())) { try { [].concat(r.postDataJSON()).forEach((l) => (l.gestes || []).forEach((g) => gestes.push(g.geste))); } catch (e) { /* sans corps */ } } });
     page.on('request', (r) => { if (r.method() !== 'GET' && /routine/.test(r.url())) routines.push(r.postData() || ''); });
     await page.goto(base + '/', { waitUntil: 'load' });
-    await page.waitForFunction(() => window.THCache && window.THCache.lireMeta('profil').then((p) => !!p), null, { timeout: 60000 });
+    await page.waitForFunction(FINI, null, { timeout: 60000 });
     await page.goto(base + '/saisie', { waitUntil: 'load' });
     if (!(decor && decor.proposees)) await page.locator('button', { hasText: 'Séance libre' }).first().click({ timeout: 60000 });
     let n = 0;

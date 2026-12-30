@@ -27,6 +27,8 @@ describe('le tour', () => {
     expect(suite('ABCDEABCEABCE')).toBe('A');
     expect(suite('ABCDEB')).toBe('A');
     expect(suite('ABCDEBA')).toBe('C');
+    expect(suite('ABCDEABCEADBC')).toBe('E');   // D faite dans le tour neuf : elle n'y est plus à faire
+    expect(suite('BDECA')).toBe('B');            // A, la dernière qui restait, ouvre le tour suivant
     expect(suite('BCDEBCDEB')).toBe('C');   // A n'est jamais faite : elle n'est pas redemandée après chaque séance
   });
   test('commencer au milieu : le premier tour part de là', () => {
@@ -84,6 +86,7 @@ describe('le début de semaine', () => {
     expect(suivante(rts, h, '2026-07-06')).toBe('A');
     expect(suivante(rts, h, '2026-07-04')).toBe('E');
     expect(suivante(rts, h.slice(0, 16), '2026-06-29')).toBe('E');   // trois fois : pas encore
+    expect(suivante(rts, h.concat(faites('A', [36])), '2026-07-13')).toBe('B');   // A vient d'être faite
   });
   test('qui étale ses séances garde le tour ; quatre contraires renversent', () => {
     const rts = programme('ABCDE'), J3 = [0, 1, 2, 3, 4, 5].flatMap((w) => [1, 3, 5].map((j) => w * 7 + j));

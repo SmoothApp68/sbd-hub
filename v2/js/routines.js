@@ -1897,27 +1897,32 @@
   // UN TOUR, C'EST CHAQUE SÉANCE DU DOSSIER UNE FOIS, dans l'ordre que la personne range (`visibles`). La prochaine est la première qui reste à faire dans le tour ; toutes faites,
   // ou un tour neuf commencé, on repart : rien à rattraper. Avant, c'était la suivante de la dernière faite : après A, B, C, E, D, l'app annonçait E, qui venait d'être faite.
   // `n` : combien de séances ; `faites` : leurs rangs (0 à n - 1), de la plus ancienne à la plus récente. Rend le rang de la prochaine. PURE.
-  // Chaque séance a une PLACE (tour × n + rang). Une séance faite prend sa place libre la plus proche de la dernière prise ; à égale distance, celle d'après.
+  // Chaque séance a une PLACE (tour × n + rang). Une séance faite prend sa place libre la plus proche de la dernière prise, à égale distance celle d'après, jamais dans un tour clos.
+  // La première séance, quand il ne restait qu'elle, ouvre le tour suivant.
   function prochaineDuTour(n, faites) {
     if (!faites.length) return 0;
     var prises = {}, pos = faites[0], premiere = pos, loin = pos;
     prises[pos] = true;
+    // Reste à faire : une place vide. Avant la dernière prise, c'est une séance laissée : elle reste à faire, sauf si elle l'était déjà au tour d'avant (une séance que la personne ne
+    // fait pas ne retient pas les autres, elle revient à son rang) ou si la personne a commencé le programme après elle.
+    var resteAFaire = function (q) { return !prises[q] && (q > loin || (q > premiere && !(q - n > premiere && !prises[q - n]))); };
+    // La première place du tour `t` qui reste à faire, à partir de `de` ; `null` : aucune.
+    var premierReste = function (t, de) {
+      for (var q = t * n + de; q < t * n + n; q++) if (resteAFaire(q)) return q;
+      return null;
+    };
     for (var i = 1; i < faites.length; i++) {
-      var tour = Math.floor(pos / n), choix = null;
-      for (var t = Math.max(0, tour - 1); choix === null || t <= tour + 1; t++) {
-        var p = t * n + faites[i];
-        if (!prises[p] && (choix === null || Math.abs(p - pos) <= Math.abs(choix - pos))) choix = p;
+      var tour = Math.floor(loin / n), choix = null;
+      for (var t = tour; choix === null || t <= tour + 1; t++) {
+        var p = t * n + faites[i], ouvre = faites[i] === 0 && n > 1 && premierReste(t, 1) === null;
+        if (!prises[p] && !ouvre && (choix === null || Math.abs(p - pos) <= Math.abs(choix - pos))) choix = p;
       }
       prises[choix] = true;
       pos = choix;
       loin = Math.max(loin, pos);
     }
-    // Les places du tour le plus avancé. Avant la dernière prise, une place vide est une séance laissée : elle reste à faire, sauf si elle l'était déjà au tour d'avant
-    // (une séance que la personne ne fait pas ne retient pas les autres, elle revient à son rang) ou si la personne a commencé le programme après elle.
-    for (var q = loin - loin % n; q < loin - loin % n + n; q++) {
-      if (!prises[q] && (q > loin || (q > premiere && !(q - n > premiere && !prises[q - n])))) return q % n;
-    }
-    return 0;
+    var reste = premierReste(Math.floor(loin / n), 0);
+    return reste === null ? 0 : reste % n;
   }
 
   // LE DÉBUT DE SEMAINE (30/12/2026, règle commune des habitudes) : la semaine commence et le tour n'est pas fini. Repartir sur la première séance ('+') ou faire celle qui reste
@@ -1966,7 +1971,7 @@
     }
     var derniere = parId[fin.id], groupe = duDossier(dossierPropre(derniere.dossier));
     var i = prochaineDuTour(groupe.length, faites.map(function (s) { return groupe.indexOf(parId[s.id]); }).filter(function (k) { return k >= 0; }));
-    if (i > 0 && semaine && racine.THModele.lundiDuJour(semaine.jour) > lundiDe(fin.t) && racine.THMoteur.habitudeDesGestes(semaine.marques()) === 'toujours') i = 0;
+    if (i > 0 && derniere !== groupe[0] && semaine && racine.THModele.lundiDuJour(semaine.jour) > lundiDe(fin.t) && racine.THMoteur.habitudeDesGestes(semaine.marques()) === 'toujours') i = 0;
     return { routine: groupe[i], derniere: derniere };
   }
 

@@ -223,9 +223,11 @@ describe('les gestes : « Refaire mon programme »', () => {
     expect(b.ctx.__q.bouton.actif).toBe(false);
     b.ctx.__actions.surChoix('objectif', 'force'); b.ctx.continuerQuestionnaire();
     b.ctx.__actions.surChoix('depuis', '1_a_3_ans'); b.ctx.continuerQuestionnaire();
-    b.ctx.__actions.surChoix('materiel', 'maison_minimal'); b.ctx.continuerQuestionnaire();
+    b.ctx.__actions.surChoix('materiel', 'maison_minimal');
+    expect(b.ctx.__q.bouton.actif).toBe(false);                             // 30/12/2026 : la barre de traction se demande avec le lieu, hors d'une salle
+    b.ctx.__actions.surChoix('barre_traction', 'oui'); b.ctx.continuerQuestionnaire();
     expect(b.ctx.questionnaire.ecran).toBe('construit');
-    expect(Object.assign({}, ...b.journal.poses)).toMatchObject({ objectif: 'force', anciennete: '1_a_3_ans', materiel: 'maison_minimal' });
+    expect(Object.assign({}, ...b.journal.poses)).toMatchObject({ objectif: 'force', anciennete: '1_a_3_ans', materiel: 'maison_minimal', ma_salle: { barre_traction: true } });
   });
 
   test('les jours sans réponse : pré-cochés par le rythme des séances (arrondi, borné)', () => {

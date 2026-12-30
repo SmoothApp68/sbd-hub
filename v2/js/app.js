@@ -28720,7 +28720,7 @@
     if (cle === 'entretien') return ouvrirEntretienProfil();
     var objectif = cle === 'objectif';
     // 60-2c — « Moins en ce moment » DEMANDE COMBIEN. Le toucher ne ferme pas la feuille : il ouvre
-    // juste dessous les quatre durées (`Profil.pucesDeMoins`, la fonction de l'écran 7 du
+    // juste dessous les durées (`Profil.pucesDeMoins`, la fonction de l'écran 7 du
     // questionnaire), et la feuille gagne un « Valider ». Rien ne s'écrit avant lui — « Annuler »
     // laisse tout comme c'était. Sans puce touchée, « Valider » n'écrit que la réponse de temps.
     var moinsOuvert = false, dureeChoisie = null, habituelle = null;

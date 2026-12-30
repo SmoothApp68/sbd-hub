@@ -1,7 +1,7 @@
 //
 // 60-2c — « MOINS EN CE MOMENT » DEMANDE COMBIEN (QUESTIONNAIRE-COACH-V2 §3, écran 7).
 //
-// Choisir « Moins en ce moment » fait apparaître JUSTE DESSOUS quatre durées, 45 · 60 · 75 · 90 min :
+// Choisir « Moins en ce moment » fait apparaître JUSTE DESSOUS les durées de `DUREES_DE_MOINS`, de 30 (30/12/2026) à 90 min :
 // sans durée, la réponse n'a pas de lecteur (`Moteur.reponseDeTemps` ne lit que `duree_seance_min`).
 // UNE SEULE fonction compose ces puces (`Profil.pucesDeMoins`) pour l'écran 7 du questionnaire ET pour
 // la feuille « Ton temps » du Profil ; l'écriture reste `Profil.preparerChamps` (`duree_seance_min`
@@ -38,15 +38,15 @@ const sp = (t) => String(t).replace(/[  ]/g, ' ');
 const cible = () => { const n = document.createElement('div'); document.body.appendChild(n); return n; };
 
 // ── 1. LA FONCTION UNIQUE ────────────────────────────────────────────────────
-describe('`Profil.pucesDeMoins` : quatre durées, une coche', () => {
-  test('les quatre durées, en minutes, dans l’ordre — la clé du choix est `dureeMoins`', () => {
+describe('`Profil.pucesDeMoins` : cinq durées, une coche', () => {
+  test('les cinq durées, en minutes, dans l’ordre — la clé du choix est `dureeMoins`', () => {
     const p = Profil.pucesDeMoins(null, 75, null);
     expect(p.cle).toBe('dureeMoins');
     expect(p.titre).toBe('Combien de temps par séance ?');
     expect(p.options).toEqual([
-      { cle: 45, libelle: '45 min' }, { cle: 60, libelle: '60 min' },
+      { cle: 30, libelle: '30 min' }, { cle: 45, libelle: '45 min' }, { cle: 60, libelle: '60 min' },
       { cle: 75, libelle: '75 min' }, { cle: 90, libelle: '90 min' }]);
-    expect(Profil.DUREES_DE_MOINS).toEqual([45, 60, 75, 90]);
+    expect(Profil.DUREES_DE_MOINS).toEqual([30, 45, 60, 75, 90]);
   });
 
   test('⚠️ DISCRIMINANT — pré-cochée sur la durée visée SI elle est dans la liste ET sous l’habituelle (75)', () => {
@@ -90,12 +90,12 @@ describe('l’écran 7 : les puces s’ouvrent juste sous « Moins en ce moment 
   const lignes = (v) => v.blocs.filter((b) => b.type === 'ligne');
   const puces = (v) => v.blocs.filter((b) => b.type === 'puces').map((b) => b.cle);
 
-  test('⚠️ DISCRIMINANT — « Moins » choisi : SA réponse porte les quatre puces (`apres`) ; aucune autre réponse n’en porte', () => {
+  test('⚠️ DISCRIMINANT — « Moins » choisi : SA réponse porte les cinq puces (`apres`) ; aucune autre réponse n’en porte', () => {
     const o = options(vue({ temps: 'moins' }));
     expect(o.filter((x) => x.apres).map((x) => x.cle)).toEqual(['moins']);
     const moins = o.find((x) => x.cle === 'moins');
     expect(moins.apres.cle).toBe('dureeMoins');
-    expect(moins.apres.options.map((x) => x.libelle)).toEqual(['45 min', '60 min', '75 min', '90 min']);
+    expect(moins.apres.options.map((x) => x.libelle)).toEqual(['30 min', '45 min', '60 min', '75 min', '90 min']);
     // La sous-ligne de « Moins » reste celle de 60-2b (chaîne figée par un autre test).
     expect(moins.sous).toBe('Je te proposerai des séances plus courtes');
   });
@@ -254,10 +254,10 @@ describe('le rendu : les puces s’ouvrent juste sous la réponse, dans la même
     expect(enfants).toEqual(['q-opt:max', 'q-opt:marge', 'q-opt:moins', 'q-sous-titre', 'q-puces', 'q-opt:varie']);
     expect(col.querySelector('.q-sous-titre').textContent).toBe('Combien de temps par séance ?');
     const pu = Array.from(col.querySelectorAll('.q-puces .q-puce'));
-    expect(pu.map((n) => n.textContent)).toEqual(['45 min', '60 min', '75 min', '90 min']);
+    expect(pu.map((n) => n.textContent)).toEqual(['30 min', '45 min', '60 min', '75 min', '90 min']);
     expect(pu.filter((n) => n.classList.contains('on')).map((n) => n.dataset.cle)).toEqual(['60']);
     pu[0].click();
-    expect(surChoix).toEqual([['dureeMoins', 45]]);
+    expect(surChoix).toEqual([['dureeMoins', 30]]);
   });
 
   test('questionnaire « Toi » : la date de naissance est un champ date (jour, mois, année), le poids reste un champ texte', () => {
@@ -297,10 +297,10 @@ describe('le rendu : les puces s’ouvrent juste sous la réponse, dans la même
     // Les puces ne sont dans aucun menu : le sélecteur des lignes (`.feuille-menu button[data-cle]`) ne les voit pas.
     expect(Array.from(c.querySelectorAll('.feuille-menu button[data-cle]')).map((b) => b.dataset.cle)).toEqual(['max', 'moins', 'varie']);
     const pu = Array.from(c.querySelectorAll('.choix-puces .q-puce'));
-    expect(pu.map((b) => b.textContent)).toEqual(['45 min', '60 min', '75 min', '90 min']);
+    expect(pu.map((b) => b.textContent)).toEqual(['30 min', '45 min', '60 min', '75 min', '90 min']);
     expect(pu.filter((b) => b.classList.contains('on')).map((b) => b.dataset.cle)).toEqual(['60']);
     pu[0].click();
-    expect(touches).toEqual([['puce', 45]]);
+    expect(touches).toEqual([['puce', 30]]);
     expect(Array.from(c.querySelectorAll('.feuille-pied button')).map((b) => b.textContent)).toEqual(['Annuler', 'Valider']);
     c.querySelector('.feuille-pied .pri').click();
     expect(touches[1]).toBe('valider');
@@ -343,7 +343,7 @@ describe('la feuille « Ton temps » du Profil : « Moins » ne ferme pas, deman
   }
   const moinsDe = (v) => v.options.find((o) => o.cle === 'moins');
 
-  test('⚠️ DISCRIMINANT — toucher « Moins » : la feuille RESTE ouverte, rien ne s’écrit, les quatre puces apparaissent sous « Moins »', () => {
+  test('⚠️ DISCRIMINANT — toucher « Moins » : la feuille RESTE ouverte, rien ne s’écrit, les cinq puces apparaissent sous « Moins »', () => {
     const b = bac({ id: 'u1', temps_reponse: 'marge', duree_seance_min: 60 });
     b.ouvrir('temps_reponse');
     expect(b.derniere().options.some((o) => o.apres)).toBe(false);       // à l'ouverture : la feuille d'avant
@@ -353,7 +353,7 @@ describe('la feuille « Ton temps » du Profil : « Moins » ne ferme pas, deman
     expect(b.ecrits).toEqual([]);
     const v = b.derniere();
     expect(v.valeur).toBe('moins');
-    expect(moinsDe(v).apres.options.map((o) => o.cle)).toEqual([45, 60, 75, 90]);
+    expect(moinsDe(v).apres.options.map((o) => o.cle)).toEqual([30, 45, 60, 75, 90]);
     expect(moinsDe(v).apres.valeur).toBe(60);                              // pré-cochée : 60 déclarée, sous l'habituelle (75)
     expect(typeof v.surValider).toBe('function');
     expect(v.options.filter((o) => o.apres).length).toBe(1);
@@ -443,7 +443,7 @@ describe('GARDES — une seule fonction, deux écrans', () => {
     const questionnaire = fs.readFileSync(path.join(__dirname, '../../v2/js/questionnaire.js'), 'utf8');
     expect(questionnaire).toMatch(/Profil\(\)\.pucesDeMoins\(/);
     expect(extraire('ouvrirReponseProfil')).toMatch(/Profil\.pucesDeMoins\(/);
-    expect(questionnaire).not.toMatch(/\[45,\s*60,\s*75,\s*90\]\s*\.map/);
+    expect(questionnaire).not.toMatch(/45,\s*60,\s*75,\s*90\]\s*\.map/);
     expect(extraire('ouvrirReponseProfil')).not.toMatch(/\b45\b/);
   });
 

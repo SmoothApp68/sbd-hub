@@ -62,5 +62,6 @@ test('l’app n’appelle plus l’inscription directe, que v2_207 ferme', () =>
 test('ce que lit la personne quand l’anti-robot ne passe pas', () => {
   const Liste = require('../../v2/js/liste-attente.js');
   expect(Liste.phraseDErreur({ captcha: 'script', message: 'x' })).toMatch(/Chrome ou Safari/);
-  [{ captcha: 'delai' }, { message: 'robot' }].forEach((e) => expect(Liste.phraseDErreur(e)).toMatch(/anti-robot[\s\S]*restent à l’écran/));
+  [{ captcha: 'refus' }, { message: 'robot' }].forEach((e) => expect(Liste.phraseDErreur(e)).toMatch(/anti-robot[\s\S]*restent à l’écran[\s\S]*Chrome ou Safari/));
+  expect(Liste.phraseDErreur({ captcha: 'delai' })).toMatch(/pas finie[\s\S]*case[\s\S]*coche-la[\s\S]*réessaie/);
 });

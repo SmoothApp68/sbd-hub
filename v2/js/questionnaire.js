@@ -401,7 +401,7 @@
     var r = rep || {};
     if (id === ANCIENNETE) return !!r.depuis && (court || r.depuis === COMMENCE || !!r.notees);
     if (id === TOI) return !court || (!!r.sexe && (!!r.sansDate || !!r.naissance));
-    if (id === SALLE) return !court || !!r.materiel;
+    if (id === SALLE) return !court || (!!r.materiel && (!demandeLaBarreDeTraction(r) || typeof r.barreTraction === 'boolean'));
     if (id === BUT) return court ? !!r.carnet || !!r.objectif : !!r.objectif && !!r.phase;
     if (id === PROGRAMME) return !!r.programme;
     if (id === TEMPS) return (!joursAuTemps(r) || joursValides(r.seances)) && (!court || dureeValide(r.duree));
@@ -504,7 +504,7 @@
       if ((c.refaire || joursAuTemps(r)) && joursValides(r.seances)) entrees.seances_par_semaine = seancesAEcrire(r);   // les jours, une seule écriture, à l'inscription comme dans « Refaire mon programme »
     } else if (id === PROGRAMME && !c.court) entrees = { programme_choix: r.programme };
     else if (id === SALLE) {
-      entrees = { materiel: r.materiel };
+      entrees = { materiel: r.materiel, barre_traction: r.barreTraction };
       var salle = salleAEcrire(r, profil);
       if (salle !== undefined) extra.ma_salle = salle;
     } else if (id === RAIDES) entrees = Array.isArray(r.raides) ? { zones_raides: r.raides } : null;
@@ -562,7 +562,7 @@
   // réponse que l'écran connaît, et rien d'autre — un geste qui vise une clé
   // inconnue est sans effet.
   var CHOIX = ['depuis', 'notees', 'seances', 'duree', 'dureeMoins', 'sexe', 'objectif', 'phase',
-               'temps', 'materiel', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol', 'supersets', 'affiner', 'sport_principal', 'as_zone'];
+               'temps', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol', 'supersets', 'affiner', 'sport_principal', 'as_zone'];
 
   function appliquerChoix(rep, cle, valeur) {
     var r = Object.assign({}, rep);
@@ -590,8 +590,12 @@
       r.disquesAbsents = b.disques_absents;
       r.barreKg = b.barre_kg;
       r.barreTraction = b.barre_traction;
+    } else if (cle === 'materiel') {
+      if (Profil().changeDeLieu(r.materiel, valeur)) r.barreTraction = null;   // la réponse était celle de l'autre lieu
+      r.materiel = valeur;
     } else if (cle === 'as_sport') { r.as_sport = valeur; r.as_zone = null; r.as_changer = false; }
-    else if (cle === 'as_jour') r.as_jours = AutreSport().basculerJour(r.as_jours, valeur);
+    else if (cle === 'as_jour') { r.as_jours = AutreSport().basculerJour(r.as_jours, valeur); if (r.as_jours.length < 2 || r.as_jours.indexOf(r.as_gros) < 0) r.as_gros = null; }   // son plus gros jour est un de ses jours fixes
+    else if (cle === 'as_gros') r.as_gros = AutreSport().basculerLeGrosJour(r.as_gros, valeur);
     else if (cle === 'as_changer') r.as_changer = true;
     else if (CHOIX.indexOf(cle) >= 0) {
       r[cle] = valeur;
@@ -711,7 +715,7 @@
   // juste dessous (un champ de 95 à `Profil.DUREE_MAX`, la borne de la base). 120 min aurait été inventé. Sans
   // minutes tapées, « Plus » n'écrit rien pour la durée.
   var DUREE_PLUS_MIN = 95;
-  // Les quatre durées sont celles de « Moins en ce moment » (`Profil.DUREES_DE_MOINS`) : une liste, un endroit.
+  // Les durées sont celles de « Moins en ce moment » (`Profil.DUREES_DE_MOINS`) : une liste, un endroit.
   function pucesDeDuree() {
     return Profil().DUREES_DE_MOINS.map(function (n) {
       return { cle: n, libelle: n + ' min' };
@@ -851,12 +855,20 @@
              barre_kg: typeof r.barreKg === 'number' ? r.barreKg : null,
              barre_traction: typeof r.barreTraction === 'boolean' ? r.barreTraction : null };
   }
+  // 30/12/2026 (maquette validée) — hors d'une salle, le programme dépend de la barre de traction (`Generateur.faisable`) : l'inscription la demande avec le lieu, et la réponse est exigée.
+  // Sans réponse, le coach la supposait absente à « Maison, minimum » et présente ailleurs.
+  function demandeLaBarreDeTraction(rep) { return !!rep.materiel && !Profil().enSalle(rep.materiel); }
+  function questionDeLaBarre(rep) {
+    var l = Profil().lignesMateriel(materielDe(rep)).filter(function (x) { return x.cle === 'barre_traction'; })[0];
+    return { type: 'puces', cle: l.cle, titre: 'Une barre de traction, chez toi ou dehors\u00a0?', valeur: l.valeur,
+             options: l.options.filter(function (o) { return o.cle === 'oui' || o.cle === 'non'; }) };
+  }
   function ecranSalle(etat) {
     var rep = etat.rep;
     var salles = { type: 'options', cle: 'materiel', valeur: rep.materiel, options: Profil().MATERIELS.map(function (m) { return { cle: m.cle, libelle: m.libelle, sous: m.sous }; }) };
     // « Refaire mon programme » la redemande à qui ne l'a jamais dite (`etat.refaire`) : le même écran, sans les réglages fins, qui sont dans « Ma salle ».
     if (etat.court || etat.refaire) {
-      return { id: SALLE, etape: 'Ton programme', titre: 'Où tu t’entraînes ?', blocs: [salles],
+      return { id: SALLE, etape: 'Ton programme', titre: 'Où tu t’entraînes ?', blocs: demandeLaBarreDeTraction(rep) ? [salles, questionDeLaBarre(rep)] : [salles],
                voix: etat.court ? 'Avec ça et tes jours, je te prépare des séances toutes prêtes.' : 'Ça choisit les exercices que je te propose.' };
     }
     var ajuster = [];
@@ -1099,7 +1111,7 @@
     return { id: TEMPS, etape: 'Ton temps', titre: titre, voix: null, blocs: blocs };
   }
 
-  // « MON SPORT PRINCIPAL » (delta `2026-12-26-mon-sport-principal.md`), quand ce n'est pas la muscu : lequel, et ses jours fixes s'il en a. Un sport tapé se reconnaît dans la liste du coach ; inconnu,
+  // « MON SPORT PRINCIPAL » (delta `2026-12-26-mon-sport-principal.md`), quand ce n'est pas la muscu : lequel, ses jours fixes s'il en a, et son plus gros jour dès qu'il en a deux. Un sport tapé se reconnaît dans la liste du coach ; inconnu,
   // l'écran demande ce qu'il fatigue. `etat.finDeFrappe` : la personne a fini d'écrire (avant, « Le coach ne connaît pas » clignoterait à chaque lettre).
   function ecranSport(etat) {
     var A = AutreSport(), rep = etat.rep, x = A.sportDuBrouillon(rep), autre = rep.as_sport === A.AUTRE, blocs = [{ type: 'note', texte: 'Celui que la muscu doit aider.' }];
@@ -1114,6 +1126,10 @@
     if (rep.as_sport) {
       blocs.push({ type: 'note', titre: 'Mes jours fixes', texte: 'Aucun jour fixe\u00a0? Ne touche rien.' });
       blocs.push({ type: 'puces', cle: 'as_jour', multiple: true, jours: true, valeurs: rep.as_jours, options: Modele().JOURS_COURTS.map(function (j, i) { return { cle: i + 1, libelle: j }; }) });
+      if (x && A.demandeLeGrosJour(rep.as_jours, x.zone)) {
+        blocs.push({ type: 'note', titre: 'Mon plus gros jour', texte: A.aideDuGrosJour(x.zone) });
+        blocs.push({ type: 'puces', cle: 'as_gros', jours: true, valeur: rep.as_gros, options: rep.as_jours.map(function (j) { return { cle: j, libelle: Modele().JOURS_COURTS[j - 1] }; }) });
+      }
     }
     return { id: SPORT, titre: 'Mon sport principal', voix: null, blocs: blocs };
   }
@@ -1455,7 +1471,7 @@
       concerne: function () { return true; },
       manque: function (p) { var r = AutreSport().reponse(p.cartes_semaine); return r === null || r.aConfirmer === true; } },
     as_sport: { quand: 'jamais', pourquoi: DU_SPORT }, as_nom: { quand: 'jamais', pourquoi: DU_SPORT }, as_zone: { quand: 'jamais', pourquoi: DU_SPORT },
-    as_jour: { quand: 'jamais', pourquoi: DU_SPORT }, as_changer: { quand: 'jamais', pourquoi: DU_SPORT },
+    as_jour: { quand: 'jamais', pourquoi: DU_SPORT }, as_gros: { quand: 'jamais', pourquoi: DU_SPORT }, as_changer: { quand: 'jamais', pourquoi: DU_SPORT },
     seances: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
     dep_tractions: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
     volume: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
@@ -1477,7 +1493,7 @@
     coach: { quand: 'jamais', pourquoi: 'Un défaut existe (« Normal ») ; le réglage est en tête du Profil.' },
     disques: { quand: 'jamais', pourquoi: 'Facultative, dans « Ma salle ».' },
     barre_kg: { quand: 'jamais', pourquoi: 'Facultative, dans « Ma salle ».' },
-    barre_traction: { quand: 'jamais', pourquoi: 'Facultative, dans « Ma salle ».' },
+    barre_traction: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
     dep_pompes: { quand: 'jamais', pourquoi: 'Le départ d’un programme de Calisthénie, posé avec ce but.' },
     dep_dips: { quand: 'jamais', pourquoi: 'Le départ d’un programme de Calisthénie, posé avec ce but.' },
     dep_pistol: { quand: 'jamais', pourquoi: 'Le départ d’un programme de Calisthénie, posé avec ce but.' },

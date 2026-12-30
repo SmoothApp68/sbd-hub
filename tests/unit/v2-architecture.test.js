@@ -1779,6 +1779,10 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'disaitMoinsDeTemps', lecteurs: ['deraille.js', 'plan.js'],
     raison: 'MOTEUR §9.18 et §9.24 (27/11/2026, décision 77) : une seule lecture de la réponse. `reponseDeTemps` ouvre la carte de ' +
       '« J’ai peu de temps » ; la semaine qui déraille n’ajoute rien (ni « Répartir » ni « Ajouter ») ; la recherche de charge ne propose pas « Un essai de plus » (24/12/2026). Aucun littéral « moins » ailleurs.' },
+  { notion: 'la déclaration « C’est mon maximum » (`temps_reponse = max`)', pr: 'correctif 30/12/2026',
+    module: 'moteur.js', fonction: 'disaitSonMaximumDeTemps', lecteurs: ['app.js', 'plan.js'],
+    parAilleurs: { 'app.js': ['faitsDuSport'] },
+    raison: 'Une seule lecture de la réponse : « Mon sport principal » n’allonge pas une séance au-delà du temps que la personne ne peut pas dépasser (delta 2026-12-30-mon-plus-gros-jour).' },
   { notion: 'le temps déclaré qu’un programme peut remplir (« J’ai de la marge » compris ; muet quand le coach se tait)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'dureeARemplir', lecteurs: ['app.js'],
     par: ['cibleDuProgramme'],

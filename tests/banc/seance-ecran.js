@@ -10597,16 +10597,22 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       no: (l.querySelector('.no-serie') || {}).textContent, etq: (l.querySelector('.etq-ligne') || {}).textContent || null,
       ambre: !!l.querySelector('.etq-ligne.fond') })));
     const l152 = await lignes152();
-    ok('[TY] 152 DISCRIMINANT — 125 × 5 passée en « À l’échec » : étiquette « à l’échec » en ambre, et le numéro 1 (du travail), pas ✕',
-      !!l152[0] && l152[0].etq === 'à l’échec' && l152[0].ambre === true && l152[0].no === '1', JSON.stringify(l152.slice(0, 2)));
+    ok('[TY] 152 DISCRIMINANT — 125 × 5 passée en « À l’échec » : étiquette « à l’échec » en ambre, et la lettre E, pas ✕',
+      !!l152[0] && l152[0].etq === 'à l’échec' && l152[0].ambre === true && l152[0].no === 'E', JSON.stringify(l152.slice(0, 2)));
     await toucher(2, '.no-serie');
     const menu152 = await page.evaluate(() => (document.querySelector('#feuille-contenu .feuille-menu button:nth-child(4)') || {}).textContent);
     ok('[TY] 152 — le quatrième choix de la feuille dit « À l’échec » et sa règle',
       /^À l’échec/.test(menu152 || '') && /À 0 rep : une tentative manquée\./.test(menu152 || ''), JSON.stringify(menu152));
     await page.click('#feuille-contenu .feuille-menu button:nth-child(4)');
+    // 30/12/2026 — tant que ses reps sont vides, elle est à faire : la lettre de son type, jamais « manquée ».
+    await jusqua(async () => ((await lignes152())[2] || {}).no === 'E', 6000);
+    const l152a = await lignes152();
+    ok('[TY] 30/12 DISCRIMINANT — une série pas encore faite passée en « À l’échec » : badge E et « à l’échec », ni ✕ ni « manquée »',
+      !!l152a[2] && l152a[2].no === 'E' && l152a[2].etq === 'à l’échec' && l152a[2].ambre === false, JSON.stringify(l152a));
+    await saisirSerie(2, 130, 0);
     await jusqua(async () => (await lignes152()).some((x) => x.etq === 'manquée'), 6000);
     const l152b = await lignes152();
-    ok('[TY] 152 DISCRIMINANT — une série sans rep passée en « À l’échec » : « manquée », pas en ambre, badge ✕',
+    ok('[TY] 152 DISCRIMINANT — la même, notée 0 rep : « manquée », pas en ambre, badge ✕',
       !!l152b[2] && l152b[2].etq === 'manquée' && l152b[2].ambre === false && l152b[2].no === '✕', JSON.stringify(l152b));
     // La dégressive, sur la série 2.
     await saisirSerie(1, 125, 5);

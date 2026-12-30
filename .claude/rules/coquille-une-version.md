@@ -1,3 +1,14 @@
+---
+paths:
+  - "v2/js/secours.js"
+  - "v2/service-worker.js"
+  - "v2-atelier/outils/estamper-sw.js"
+  - "tests/banc/sw-navigation.js"
+  - "tests/unit/v2-coquille-concordante.test.js"
+  - "tests/unit/v2-estamper-sw.test.js"
+  - "v2-atelier/specs/deltas/2026-12-25-le-navigateur-garde-quatre-heures.md"
+---
+
 # Une coquille, une seule version (23/12/2026)
 
 Pendant une publication, Cloudflare sert quelques secondes d'anciens fichiers avec le nouveau service worker. L'installation les rangeait

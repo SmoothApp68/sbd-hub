@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/js/point.js"
+  - "tests/unit/v2-point-huit-semaines.test.js"
+  - "v2-atelier/specs/deltas/2026-12-25-point-des-huit-semaines.md"
+---
+
 # Le point des 8 semaines : au plus un changement, hors bloc
 
 **UN module décide** (25/12/2026, `v2-atelier/specs/deltas/2026-12-25-point-des-huit-semaines.md`) : `v2/js/point.js` (pur) dit quand le point tombe, ce qui avance et quels exercices peuvent changer ; `Generateur.changementAuPoint` choisit le remplaçant. `app.js` passe les faits et écrit.

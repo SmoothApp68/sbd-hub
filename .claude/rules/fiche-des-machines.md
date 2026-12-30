@@ -1,3 +1,18 @@
+---
+paths:
+  - "v2/js/fiches-machines.js"
+  - "tests/banc/fiche-machines.js"
+  - "tests/unit/v2-ca-ne-va-pas.test.js"
+  - "tests/unit/v2-fiche-machines.test.js"
+  - "tests/unit/v2-recap-souvenir.test.js"
+  - "tests/unit/v2-ta-premiere-seance.test.js"
+  - "v2-atelier/specs/deltas/2026-12-25-fiche-des-machines.md"
+  - "v2-atelier/specs/deltas/2026-12-25-presse-sans-disque.md"
+  - "v2-atelier/specs/deltas/2026-12-25-ta-premiere-seance.md"
+  - "v2-atelier/specs/deltas/2026-12-26-ca-ne-va-pas.md"
+  - "v2-atelier/specs/deltas/2026-12-26-recap-souvenir.md"
+---
+
 # La fiche des machines
 
 **Une seule place, sous le nom de l'exercice, et une seule fiche ouverte** (25/12/2026, `v2-atelier/specs/deltas/2026-12-25-fiche-des-machines.md`). `THFichesMachines.etat` décide seul de ce

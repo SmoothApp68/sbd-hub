@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/js/ou-ca-lache.js"
+  - "tests/unit/v2-ou-ca-lache.test.js"
+  - "v2-atelier/specs/deltas/2026-12-26-ou-ca-lache-et-la-suite.md"
+---
+
 # « Où ça lâche ? » et sa suite
 
 **UN module décide** (26/12/2026, `v2-atelier/specs/deltas/2026-12-26-ou-ca-lache-et-la-suite.md`) : `v2/js/ou-ca-lache.js` (pur) porte la table, l'échange, le compte des semaines, le bilan et les

@@ -1,3 +1,12 @@
+---
+paths:
+  - "v2/js/partage-image.js"
+  - "v2/js/arrivee.js"
+  - "v2/annee/signature.js"
+  - "tests/unit/v2-partage-et-arrivee.test.js"
+  - "v2-atelier/specs/deltas/2026-12-26-partage-et-arrivee.md"
+---
+
 # Le partage et les invitations
 
 (26/12/2026, `v2-atelier/specs/deltas/2026-12-26-partage-et-arrivee.md`.)

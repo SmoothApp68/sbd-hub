@@ -1,3 +1,11 @@
+---
+paths:
+  - "v2/js/autre-sport.js"
+  - "tests/unit/v2-autre-sport-ecran.test.js"
+  - "tests/unit/v2-autre-sport.test.js"
+  - "v2-atelier/specs/deltas/2026-12-26-mon-sport-principal.md"
+---
+
 # Mon sport principal, quand ce n'est pas la muscu
 
 **UN module décide** (26/12/2026, `v2-atelier/specs/deltas/2026-12-26-mon-sport-principal.md`, qui complète « à côté ») : `v2/js/autre-sport.js` (pur) reconnaît le sport, choisit la séance du jour, dit ce qui change dans les séances, le renfort et les mots. `app.js` passe les faits et écrit.

@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/js/accueil.js"
+  - "v2/js/equilibres.js"
+  - "tests/unit/v2-accueil-une-place.test.js"
+---
+
 # L'accueil : une place, une liste de cartes
 
 Sous la séance du jour, UNE carte à la fois. L'ordre est dans `v2/js/accueil.js` (`CARTES`), nulle part ailleurs ; ce que dit chaque carte est dans `cartesDeLAccueil` (`app.js`). Le tableau suit l'ordre du code, un test compare les deux (`v2-accueil-une-place`).

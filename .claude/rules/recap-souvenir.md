@@ -1,3 +1,11 @@
+---
+paths:
+  - "v2/js/seance.js"
+  - "v2/js/rendu.js"
+  - "tests/unit/v2-recap-souvenir.test.js"
+  - "v2-atelier/specs/deltas/2026-12-26-recap-souvenir.md"
+---
+
 # Le récap est un souvenir
 
 (26/12/2026, décision d'Aurélien, `v2-atelier/specs/deltas/2026-12-26-recap-souvenir.md`.)

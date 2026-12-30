@@ -1,3 +1,9 @@
+---
+paths:
+  - "tests/banc/**"
+  - "tests/banc/mouvement.js"
+---
+
 # Les bancs courts partent à tour de rôle
 
 (26/12/2026.) `tests/banc/tout.js` fait passer ses bancs dans une file, `enFile` : au plus six à la fois sur quatre cœurs (`BANC_PLACES`

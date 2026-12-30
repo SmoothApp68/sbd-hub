@@ -1,3 +1,9 @@
+---
+paths:
+  - "v2/js/equilibres.js"
+  - "v2-atelier/specs/deltas/2026-12-27-la-seance-qu-on-ne-fait-jamais.md"
+---
+
 # La séance qu'on ne fait jamais : une cause, une carte, un conseil
 
 Validé par Aurélien, 27/12/2026. Détail : `v2-atelier/specs/deltas/2026-12-27-la-seance-qu-on-ne-fait-jamais.md`.

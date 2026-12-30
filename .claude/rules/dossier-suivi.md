@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/js/routines.js"
+  - "tests/unit/v2-dossier-suivi.test.js"
+  - "v2-atelier/specs/deltas/2026-12-26-le-coach-suit-un-dossier.md"
+---
+
 # Le dossier que le coach suit
 
 **UNE réponse à « quel est ton programme ? »** (26/12/2026, `v2-atelier/specs/deltas/2026-12-26-le-coach-suit-un-dossier.md`) : `Routines.dossierSuivi` (pur), par `dossierSuivi()` d'app.js. L'accueil et tout ce que le coach propose sur le programme (`routinesDuProgramme`) la lisent.

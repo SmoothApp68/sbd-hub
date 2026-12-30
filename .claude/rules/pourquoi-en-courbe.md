@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/js/pourquoi.js"
+  - "tests/unit/v2-pourquoi-courbe.test.js"
+  - "v2-atelier/specs/deltas/2026-12-27-pourquoi-courbe.md"
+---
+
 # La feuille « Pourquoi ? »
 
 **UN module écrit les mots, le calcul donne les nombres** (26/12/2026, `v2-atelier/specs/deltas/2026-12-27-pourquoi-courbe.md`) : `THPourquoi.feuille` (`v2/js/pourquoi.js`, pur) dit la question, la raison,

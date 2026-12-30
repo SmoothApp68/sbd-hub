@@ -1,3 +1,10 @@
+---
+paths:
+  - "v2/js/app.js"
+  - "tests/unit/v2-compte-toujours-le-meme.test.js"
+  - "v2-atelier/specs/deltas/2026-12-29-un-seul-compte-a-la-fois.md"
+---
+
 # Le compte est toujours le même
 
 **Une attente se garde** (29/12/2026, `v2-atelier/specs/deltas/2026-12-29-un-seul-compte-a-la-fois.md`) : une fonction d'`app.js` qui attend la base, une photo ou le navigateur, puis écrit un état, ouvre une feuille ou

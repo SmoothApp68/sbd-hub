@@ -1,0 +1,18 @@
+---
+paths:
+  - "v2/js/parler.js"
+  - "v2/js/assistant.js"
+  - "supabase/functions/**"
+  - "tests/unit/v2-coach-liste-blanche.test.js"
+  - "tests/unit/v2-demander-epure.test.js"
+  - "tests/unit/v2-parler-controle.test.js"
+  - "tests/unit/v2-parler-gabarit.test.js"
+  - "tests/unit/v2-parler.test.js"
+  - "v2-atelier/specs/deltas/2026-12-24-demander-au-coach-filtre.md"
+---
+
+# « Parler au coach » et l'IA
+
+- **Le coach IA ne reçoit que de l'entraînement** (16/12/2026, décision d'Aurélien, MOTEUR « Delta du 16/12/2026 — le coach IA… ») : liste blanche dans `sujetSensible` (copie prouvée identique dans `controle.js`), détresse = phrase fixe avec le 3114, troubles alimentaires et hors sujet = « je ne suis pas qualifié pour répondre à ça » ; `refusLocal` est lu par le chat, « Pourquoi » et la fonction, avant tout envoi. Aucun numéro d'écoute pour les troubles alimentaires. Test : `tests/unit/v2-coach-liste-blanche.test.js`.
+- **« Parler au coach »** (11/12/2026, ECRAN-SAISIE §3.10 quinquies) : le chat comprend une phrase, il n'écrit rien. Tri LOCAL d'abord (`Parler.trier`, `sujetSensible` : santé, alimentation, corps ne partent JAMAIS ; la liste est la MÊME que « Pourquoi » et sa copie de `assistant.js` est prouvée identique), puis la fonction `demander-coach` en mode `comprendre` (outil forcé, clés prises dans les listes du Profil construites par `Parler.listesPourLeModele`, jamais recopiées ; sortie revérifiée côté fonction et côté app). La puce ouvre une feuille EXISTANTE pré-remplie (`pre`, un brouillon : rien ne s'écrit avant « Valider »). Colonne `profiles.coach_parler_accord_a`, facultative. Tests : `v2-parler-controle`, `v2-parler`, banc `saisie-avis` (`[PAC]`), `mutations-parler.json`.
+- **Le poids, le corps et l'image de soi ne partent jamais à l'IA** (23/12/2026, « je suis trop gros » n'était reconnu par aucun filtre ; promesse de l'écran d'accord : « Je ne lis jamais ce qui touche à ta santé ») : un sujet de plus dans `sujetSensible`, `'gabarit'` (`MOTIFS_GABARIT`, une famille : se décrire, le poids pris, « mon poids », le surpoids, l'image du corps ; `MOTS_DU_POIDS_DE_SALLE` retire d'abord « poids du corps », « poids de travail »…), copie prouvée identique dans `controle.js`, phrase fixe `REFUS.gabarit` (« Pourquoi » et la fonction aussi). Une liste de mots interdits ne suffit pas (contradicteur : 58 remarques sur 127 passaient) : dans « Parler au coach », `Parler.epurer(phrase, index)` RECOMPOSE ce qui part avec un vocabulaire FERMÉ (mots d'entraînement d'`assistant.js`, libellés du Profil et des figures, noms du catalogue, `MOTS_DE_DEMANDE`) ; un mot inconnu reste sur le téléphone, une faute d'une lettre rend le mot du vocabulaire, les mots du poids et du corps n'y sont jamais (`JAMAIS`, sauf « au poids du corps »). Quand la personne a parlé de son gabarit, la carte dit « J'ai gardé ta demande d'entraînement. Le reste, ça reste sur ton téléphone. » Échec fermé : rien ne part si la phrase est sensible autrement ou s'il ne reste aucun mot d'entraînement. AUCUN POIDS NE PART : `Parler.nombresQuiPartent` ne laisse sortir qu'une durée de séance et un entier de 1 à 7 (nombres en lettres compris, `Modele.nombresEnChiffres`) ; un autre nombre disparaît, ou devient « charge » si la phrase cite un exercice ; la charge d'un objectif se tape dans la feuille, l'IA n'en rend aucune. « Demander au coach » passe par la même porte depuis le 24/12/2026 (`Parler.epurerQuestion` : les mots que le coach vient d'écrire et les nombres de la consigne en plus ; delta `2026-12-24-demander-au-coach-filtre.md`). Tests : `tests/unit/v2-parler-gabarit.test.js`, `v2-demander-epure.test.js`.

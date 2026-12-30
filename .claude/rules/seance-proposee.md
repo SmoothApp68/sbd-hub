@@ -1,3 +1,11 @@
+---
+paths:
+  - "v2/js/seance-proposee.js"
+  - "tests/banc/seance-proposee.js"
+  - "tests/unit/v2-seance-proposee.test.js"
+  - "v2-atelier/specs/deltas/2026-12-25-seance-proposee.md"
+---
+
 # « Le coach te propose une séance »
 
 **UNE séance d'une vraie semaine, jamais une séance composée à part** (25/12/2026, `v2-atelier/specs/deltas/2026-12-25-seance-proposee.md`) : `THSeanceProposee` choisit une séance que

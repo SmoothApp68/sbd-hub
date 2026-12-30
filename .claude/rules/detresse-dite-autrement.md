@@ -1,3 +1,13 @@
+---
+paths:
+  - "v2/js/aide.js"
+  - "v2/js/parler.js"
+  - "v2/js/assistant.js"
+  - "supabase/functions/demander-coach/**"
+  - "tests/unit/v2-parler-tri-des-phrases.test.js"
+  - "v2-atelier/specs/deltas/2026-12-24-parler-tri-des-phrases.md"
+---
+
 # Une phrase qui va mal reçoit une carte, et rien d'autre
 
 **Une phrase, un bouton d'appel, l'urgence en petit** (24/12/2026, choix d'Aurélien : « le strict minimum », `v2-atelier/specs/deltas/2026-12-24-parler-tri-des-phrases.md`).

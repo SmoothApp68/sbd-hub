@@ -1,3 +1,12 @@
+---
+paths:
+  - "v2/js/insolites.js"
+  - "v2/js/insolites-textes.js"
+  - "tests/unit/v2-insolites-ecrans.test.js"
+  - "tests/unit/v2-insolites.test.js"
+  - "v2-atelier/specs/deltas/2026-12-24-succes-insolites.md"
+---
+
 # Les succès insolites : ce qui ne change pas
 
 (24/12/2026, `v2-atelier/specs/deltas/2026-12-24-succes-insolites.md`.)

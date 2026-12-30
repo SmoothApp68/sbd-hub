@@ -36,12 +36,15 @@ describe('la pause', () => {
     const s = ajouter(S.garderOuverte(seance([h(12, 20)]), h(12, 22)), h(19, 20), { duree_s: 3600 });
     expect(minutes(S.terminer(s, h(19, 20)))).toBe(80);
   });
-  test('deux touchers dans le même trou : un geste ; deux pauses : les deux sortent', () => {
+  test('⚠️ deux touchers dans le même trou : une pause ; deux pauses : les deux sortent', () => {
     let s = S.garderOuverte(S.garderOuverte(seance([h(8), h(8, 10)]), h(8, 12)), h(8, 14));
-    expect(s.gestes).toHaveLength(1);
     s = Object.assign(ajouter(s, h(12, 10)), { debut: h(8).toISOString() });
     s = ajouter(S.garderOuverte(s, h(12, 11)), h(18, 10));
     expect(minutes(S.terminer(s, h(18, 10)))).toBe(10);
+  });
+  test('⚠️ une série du soir décochée puis refaite : deux gestes dans un trou, retiré une fois', () => {
+    const s = ajouter(S.garderOuverte(S.garderOuverte(seance([h(12, 10)]), h(12, 12)), h(18, 12)), h(18, 15));
+    expect(minutes(S.terminer(s, h(18, 20)))).toBe(15);
   });
   test('la barre de la séance : figée pendant la pause, elle repart avec les séries', () => {
     const s = S.garderOuverte(seance([h(12, 20)]), h(12, 22));

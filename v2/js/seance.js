@@ -2493,26 +2493,23 @@
   }
 
   // ══ « GARDER LA SÉANCE OUVERTE » ══ (30/12/2026, maquette validée, delta 2026-12-30-garder-la-seance-ouverte.md)
-  // LA PAUSE : la personne l'a dite (le geste, un par trou), et plus d'une heure passe entre deux séries validées. Moins d'une heure : elle est revenue tout de suite, c'est du temps de
+  // LA PAUSE : la personne l'a dite (le geste), et plus d'une heure passe entre deux séries validées. Moins d'une heure : elle est revenue tout de suite, c'est du temps de
   // séance. Un trou sans geste ne se devine pas (des séries notées d'un coup à la fin lui ressemblent). PURES.
   function instantsValides(seance) {
     return toutesLesSeries(seance).map(function (p) { return { fin: Date.parse(p.serie.validee_a), duree: (Number(p.serie.duree_s) || 0) * 1000 }; })
       .filter(function (x) { return !isNaN(x.fin); }).sort(function (a, b) { return a.fin - b.fin; });
   }
-  function garderOuverte(seance, maintenant) {
-    var a = maintenant.getTime(), derniere = derniereValidation(seance);
-    var dite = gestesPropres(seance.gestes).some(function (g) { return g.geste === GESTE_PAUSE && derniere && Date.parse(g.a) >= derniere.getTime(); });
-    return dite ? seance : noterGeste(seance, { geste: GESTE_PAUSE, a: new Date(a).toISOString() });
-  }
+  function garderOuverte(seance, maintenant) { return noterGeste(seance, { geste: GESTE_PAUSE, a: maintenant.toISOString() }); }
   // Les gestes, chaque pause mesurée (`s`) : de la dernière série validée avant elle au début de la première d'après, ou à `maintenant` si rien n'a été refait (la barre d'une séance
-  // en cours). Une pause d'une heure ou moins, ou sans suite, n'en est pas une : elle part. Une pause déjà mesurée garde sa mesure.
+  // en cours). Une pause d'une heure ou moins, ou sans suite, n'en est pas une : elle part. Un trou ne se retire qu'une fois, dit une fois ou plusieurs. Une pause déjà mesurée garde sa mesure.
   function pausesMesurees(seance, maintenant) {
-    var faites = instantsValides(seance);
+    var faites = instantsValides(seance), trous = {};
     return gestesPropres(seance.gestes).filter(function (g) {
       if (g.geste !== GESTE_PAUSE || g.s) return true;
       var a = Date.parse(g.a), avant = faites.filter(function (x) { return x.fin <= a; }).pop(), apres = faites.filter(function (x) { return x.fin > a; })[0];
       var reprise = apres ? apres.fin - apres.duree : maintenant;
-      if (!avant || !(reprise - avant.fin > SEUIL_DERNIERE_SERIE_MS)) return false;
+      if (!avant || trous[avant.fin] || !(reprise - avant.fin > SEUIL_DERNIERE_SERIE_MS)) return false;
+      trous[avant.fin] = true;
       g.s = Math.round((reprise - avant.fin) / 1000);
       return true;
     });

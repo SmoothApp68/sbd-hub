@@ -2183,7 +2183,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const c = document.getElementById('avis-corps'), l = document.getElementById('avis-ligne'), a = document.getElementById('avis-coach');
     if (c && l && a && !a.hidden && c.hidden) l.click();
   });
-  // Navigation PR 2 : « Moi » (Poids, Sexe, Taille…) est derrière la roue ⚙ du Profil. On y entre comme l'utilisateur (un toucher sur la roue),
+  // Navigation PR 2 : « Moi » (Poids, Sexe…) est derrière la roue ⚙ du Profil. On y entre comme l'utilisateur (un toucher sur la roue),
   // une seule fois : si Réglages est déjà ouvert, rien ne bouge.
   const entrerDansReglages = async () => {
     if (await page.evaluate(() => !document.getElementById('vue-reglages').hidden)) return;
@@ -17335,15 +17335,15 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[Q60] écran 4 — une date absurde (1850) est dite, pas écrite', erreurAnnee === 'Une date de naissance plausible.', JSON.stringify(erreurAnnee));
     await page.fill(SEL + '#q-champ-naissance', '1990-06-15');
     await cliquerQ('.q-puce[data-cle="homme"]');
-    await page.fill(SEL + '#q-champ-taille', '182');
+    ok('[Q60] écran 4 — la taille n’est plus demandée (30/12/2026)', (await page.$(SEL + '#q-champ-taille')) === null);
     await page.fill(SEL + '#q-champ-poids', '98,4');
     await attendre(250);
     await continuerQ();
     await attendre(1500);
     const jour = await aujourdhuiLocal();
     const p1 = profilBase();
-    ok('[Q60] écran 4 — « Continuer » écrit le profil : sexe, taille ; DISCRIMINANT : la date 1990-06-15 inchangée NE RÉÉCRIT RIEN (1990-06-15 reste 1990-06-15)',
-      p1.sexe === 'homme' && p1.taille_cm === 182 && p1.date_naissance === '1990-06-15', JSON.stringify([p1.sexe, p1.taille_cm, p1.date_naissance]));
+    ok('[Q60] écran 4 — « Continuer » écrit le profil : sexe ; DISCRIMINANT : la date 1990-06-15 inchangée NE RÉÉCRIT RIEN (1990-06-15 reste 1990-06-15)',
+      p1.sexe === 'homme' && p1.taille_cm == null && p1.date_naissance === '1990-06-15', JSON.stringify([p1.sexe, p1.taille_cm, p1.date_naissance]));
     const unePesee = base.ecrituresPesees.slice(ecrituresAvant);
     ok('[Q60] écran 4 — la pesée part par la FILE, une ligne : (user_id, date du jour, 98,4 kg, source app), un upsert qui FUSIONNE sur (user_id, date)',
       unePesee.length === 1 && unePesee[0].fusionner === true && unePesee[0].conflit === 'user_id,date' &&
@@ -17367,7 +17367,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // (écran 2) et le compte a ses routines : rien de nécessaire ne manque, le reste est facultatif (défaut prudent).
     ok('[Q60] B — n° 59 : après « Plus tard » (depuis quand répondu, compte avec routines), il ne manque aucune réponse nécessaire : PAS de bandeau, bien que `questionnaire_fait_le` soit vide',
       !bq.visible && bq.boutons.length === 0 && profilBase().questionnaire_fait_le === null, JSON.stringify([bq, profilBase().questionnaire_fait_le]));
-    ok('[Q60] B — ce qui était validé est écrit (historique, sexe, taille) ; `questionnaire_fait_le` reste vide',
+    ok('[Q60] B — ce qui était validé est écrit (historique, sexe) ; `questionnaire_fait_le` reste vide',
       profilBase().historique_declare === 'non_note' && profilBase().sexe === 'homme' && profilBase().questionnaire_fait_le === null,
       JSON.stringify(profilBase()));
 
@@ -17436,9 +17436,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[Q60] C — le retour d’Android recule d’un écran (l’objectif → « Toi »), sans quitter le questionnaire',
       e.ecran === 'toi' && JSON.stringify(e.vues) === '["vue-questionnaire"]', JSON.stringify(e));
     e = await ecranQ();
-    ok('[Q60] C — écran 4 : sexe, date de naissance, taille et POIDS pré-remplis (98,4 : la dernière pesée)',
+    ok('[Q60] C — écran 4 : sexe, date de naissance et POIDS pré-remplis (98,4 : la dernière pesée)',
       e.ecran === 'toi' && e.choisis.indexOf('homme') >= 0 &&
-        ['naissance=1990-06-15', 'taille=182', 'poids=98,4'].every((c) => e.champs.indexOf(c) >= 0), JSON.stringify(e));
+        ['naissance=1990-06-15', 'poids=98,4'].every((c) => e.champs.indexOf(c) >= 0), JSON.stringify(e));
     const ecrituresPesee1 = base.ecrituresPesees.length;
     await page.fill(SEL + '#q-champ-naissance', '1985-03-20');
     await attendre(250);

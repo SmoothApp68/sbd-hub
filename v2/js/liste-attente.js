@@ -107,7 +107,7 @@
       vider(); erreurs = {};
       cible.appendChild(bouton('la-lien la-retour', '‹ Retour', gestes.retour));
       entete('Liste d’attente');
-      cible.appendChild(el('p', 'la-intro', 'On choisit les testeurs d’après tes réponses. On t’écrit si on t’invite, et à l’ouverture à tous.'));
+      cible.appendChild(el('p', 'la-intro', 'On cherche des testeurs : tes réponses nous aident à les choisir. Et dans tous les cas, on t’écrit dès que l’app ouvre à tout le monde.'));
       var email = champEmail();
       cible.appendChild(question('telephone', 'Ton téléphone', TELEPHONES, email.redire));
       cible.appendChild(email.bloc);
@@ -150,7 +150,7 @@
       carte.appendChild(el('b', 'la-adresse', envoyee));
       carte.appendChild(bouton('la-lien la-corriger', 'La corriger', corriger));
       cible.appendChild(carte);
-      cible.appendChild(el('p', 'la-intro', 'Pas d’e-mail maintenant : tu recevras un message si on t’invite, et un à l’ouverture à tous.'));
+      cible.appendChild(el('p', 'la-intro', 'Surveille tes mails, indésirables compris : on t’écrit si on te choisit, et quand l’app ouvre à tout le monde.'));
       cible.appendChild(bouton('principal', 'Retour', gestes.retour));
       var dit = el('div', 'entree-err la-dit'); dit.setAttribute('role', 'status');
       var oter = bouton('la-lien la-retirer', 'Me retirer de la liste', function () {

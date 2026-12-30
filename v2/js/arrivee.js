@@ -8,7 +8,8 @@
   'use strict';
 
   var PROMESSE = 'Ton carnet de musculation, avec un coach qui s’explique.';
-  var LIGNES = ['Tu notes tes séances.', 'Le coach te propose la suite, et te dit pourquoi.', 'En fin d’année, ton année devient un film.'];
+  // 30/12/2026 — la question de la vidéo. Pas « la charge de chaque série » : la première fois, la charge se cherche à deux ; au poids du corps, il n'y a que les reps.
+  var LIGNES = ['Tu notes tes séances.', 'Tu mets combien ? Le coach te propose, et te dit pourquoi.', 'En fin d’année, ton année devient un film.'];
   // Sous le bouton de la liste d'attente (26/12/2026) : la voie qui marche déjà.
   var SUR_INVITATION = 'Tu connais quelqu’un qui l’a ? Demande-lui une invitation.';
   var LIEN_MORT = { titre: 'Cette invitation ne marche plus.', texte: 'Elle a déjà servi, ou elle a expiré. Demandes-en une autre à la personne qui te l’a envoyée.' };

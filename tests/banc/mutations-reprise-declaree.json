@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "histoire-ignoree",
+  "fichier": "v2/js/profil.js",
+  "ancien": "&& M.sansHistorique(debuts, jour);",
+  "nouveau": "&& true;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ },
+ {
+  "nom": "premiere-fois-toujours",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "&& !f.rouvert && !f.dejaFait && !f.zeroRep && !f.barreRevenue;",
+  "nouveau": ";",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ },
+ {
+  "nom": "une-seule-serie",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "Math.max(seriesAllegees(routine), premier ? premier.plancher : 1)",
+  "nouveau": "seriesAllegees(routine)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ },
+ {
+  "nom": "trois-a-cinq-monte",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "&& o.retour === true && derniere.ressenti === 'reste_3_5'",
+  "nouveau": "&& false",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ },
+ {
+  "nom": "un-cran-sous-la-facile",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "o.equipement === 'barre' && o.retour !== true ?",
+  "nouveau": "o.equipement === 'barre' ?",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ },
+ {
+  "nom": "la-coupe-prend-tout",
+  "fichier": "v2/js/plan.js",
+  "ancien": "return x.consigne.etat === 'silence' ? !garderUne() : true;",
+  "nouveau": "return true;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ },
+ {
+  "nom": "un-essai-de-plus",
+  "fichier": "v2/js/plan.js",
+  "ancien": "s0 && !lu.entree.retour && !M.memeCharge",
+  "nouveau": "s0 && !M.memeCharge",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ },
+ {
+  "nom": "cartes-ecrasees",
+  "fichier": "v2/js/profil.js",
+  "ancien": "return Object.assign({}, profil && profil.cartes_semaine, c);",
+  "nouveau": "return c;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ }
+]

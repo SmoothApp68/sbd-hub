@@ -23,7 +23,7 @@
  {
   "nom": "cd2-depart-sans-cran-de-moins",
   "fichier": "v2/js/moteur.js",
-  "ancien": "o.equipement === 'barre' ? descenteDuCalage(o, hab, 1) : null;",
+  "ancien": "o.equipement === 'barre' && o.retour !== true ? descenteDuCalage(o, hab, 1) : null;",
   "nouveau": "o.equipement === 'barre' ? { charge: hab, crans: 0 } : null;",
   "banc": "aucun",
   "unitaires": [

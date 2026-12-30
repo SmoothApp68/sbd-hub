@@ -82,6 +82,16 @@
   var DEPUIS_UN_AN = ['1_a_3_ans', '3_a_5_ans', 'plus_5_ans'];
   function aUneAnnee(contexte) { return !!contexte && DEPUIS_UN_AN.indexOf(contexte.depuis) >= 0; }
 
+  // 30/12/2026 (maquette validée, delta « la reprise déclarée ») — « TU T'ENTRAÎNES EN CE MOMENT ? », sous l'expérience, pour les mêmes personnes. Facultative ; sa réponse vit dans `cartes_semaine`
+  // (`Profil.cartesEnCeMoment`). « Non » : l'app ne sait rien de lui, il choisira des charges faciles ; une série d'avant la pause n'est plus un repère.
+  var EN_CE_MOMENT = [{ cle: 'oui', libelle: 'Oui, même pas régulièrement' }, { cle: 'non', libelle: 'Non, en pause depuis 3 mois ou plus' }];
+  function blocEnCeMoment(etat) {
+    var rep = etat.rep;
+    if (etat.refaire || etat.aDesSeances || !aUneAnnee(rep)) return [];
+    return [{ type: 'puces', cle: 'enCeMoment', titre: 'Tu t’entraînes en ce moment ?', valeur: rep.enCeMoment, options: EN_CE_MOMENT }]
+      .concat(rep.enCeMoment === 'non' ? [{ type: 'note', texte: 'Je te ferai partir de facile, puis on montera ensemble.' }] : []);
+  }
+
   // ── 25/12/2026 — L'INSCRIPTION EN TROIS BLOCS (delta `2026-12-25-inscription-en-blocs.md`, maquette validée le 24/12) ───────────
   //
   // `contexte.court` : ce que voit un compte neuf. Une SÉLECTION d'écrans existants, rangés en blocs (même écriture, `Profil.preparerChamps`) :
@@ -209,7 +219,7 @@
       if (id === SAIT) return avec;
       if (id === DEPART) return !!contexte && calisthenieChoisie(contexte);
       if (id === TRACTIONS) return tractionsVisibles(contexte);
-      if (id === RECENTE) return aUneAnnee(contexte) && !(contexte && contexte.aDesSeances);
+      if (id === RECENTE) return aUneAnnee(contexte) && !contexte.aDesSeances && contexte.enCeMoment !== 'non';
       if (id === PROGRAMME) return !!contexte && contexte.aDesRoutines === false;
       if (id === VOLUME) return volumeVisible(contexte);
       if (id === ISOLATIONS) return isolationsVisibles(contexte);
@@ -288,6 +298,7 @@
   }
   // Les colonnes suivent la réponse : une seule vérité (`depuis`, `notees`), les deux colonnes en sont déduites.
   function synchroniserAnciennete(r) {
+    if (!aUneAnnee(r)) r.enCeMoment = null;   // la question n'est plus posée
     if (r.depuis === COMMENCE) { r.anciennete = Profil().ANCIENNETE_DEBUTANT; r.historique = 'debutant'; r.notees = null; }
     else if (r.depuis) {
       r.anciennete = r.depuis;
@@ -318,6 +329,7 @@
       debutantFin: nul(p.debutant_fin),       // lu avec `anciennete` (`Reco.profilDesReponses`), jamais écrit par un écran
       depuis: depuisDe(p),
       notees: noteesDe(p),
+      enCeMoment: (Profil().enCeMomentDe(p) || {}).r || null,
       seances: nul(p.seances_par_semaine),
       duree: nul(p.duree_seance_min),
       sexe: nul(p.sexe),
@@ -514,6 +526,10 @@
     else if (id === ISOLATIONS) entrees = Array.isArray(r.isolations) ? { isolations_en_plus: r.isolations } : null;   // 23/12/2026 : la liste elle-même ([] = aucun)
     else if (id === COACH) entrees = coachEnChamps(r.coach);
     else if (id === RECAP) entrees = { fait: true };
+    if (id === ANCIENNETE && !c.refaire && r.enCeMoment !== undefined) {
+      var enCeMoment = Profil().cartesEnCeMoment(profil, r.enCeMoment, c.jour);
+      if (enCeMoment !== undefined) extra.cartes_semaine = enCeMoment;
+    }
     // L'inscription : le chemin du programme ne s'écrit qu'à la fin de son bloc. Fermée avant, rien ne dit qu'un programme est choisi.
     if (id === SPORT || (id === TEMPS && c.court && !c.refaire && r.sport_principal === 'oui')) {
       var cartes = (profil && profil.cartes_semaine) || {}, sport = AutreSport().carteDuBrouillon(r, cartes, c.jour);
@@ -597,6 +613,7 @@
     else if (cle === 'as_jour') { r.as_jours = AutreSport().basculerJour(r.as_jours, valeur); if (r.as_jours.length < 2 || r.as_jours.indexOf(r.as_gros) < 0) r.as_gros = null; }   // son plus gros jour est un de ses jours fixes
     else if (cle === 'as_gros') r.as_gros = AutreSport().basculerLeGrosJour(r.as_gros, valeur);
     else if (cle === 'as_changer') r.as_changer = true;
+    else if (cle === 'enCeMoment') r.enCeMoment = r.enCeMoment === valeur ? null : valeur;   // facultative : la même puce, retouchée, la retire
     else if (CHOIX.indexOf(cle) >= 0) {
       r[cle] = valeur;
       if (cle === 'objectif') { r.carnet = false; r.entretien = Profil().entretienValide(r.entretien, valeur); }   // 225 — un principal ne s'entretient pas
@@ -807,10 +824,10 @@
       return {
         id: ANCIENNETE, etape: 'Ton programme', titre: 'Tu t’entraînes depuis combien de temps ?', voix: 'Ça règle la taille de tes montées de charge.',
         blocs: [{ type: 'puces', cle: 'depuis', valeur: rep.depuis,
-                  options: DEPUIS.map(function (o) { return { cle: o.cle, libelle: o.cle === COMMENCE ? 'Je commence' : o.libelle }; }) }].concat(suite)
+                  options: DEPUIS.map(function (o) { return { cle: o.cle, libelle: o.cle === COMMENCE ? 'Je commence' : o.libelle }; }) }].concat(blocEnCeMoment(etat), suite)
       };
     }
-    var blocs = [{ type: 'puces', cle: 'depuis', valeur: rep.depuis, options: DEPUIS }];
+    var blocs = [{ type: 'puces', cle: 'depuis', valeur: rep.depuis, options: DEPUIS }].concat(blocEnCeMoment(etat));
     if (rep.depuis && rep.depuis !== COMMENCE) {
       blocs.push({ type: 'options', cle: 'notees', titre: 'Tes séances sont notées quelque part ?', valeur: rep.notees,
         options: [
@@ -925,6 +942,7 @@
   }
   function seriesRecentes(rep) {
     var r = rep || {};
+    if (r.enCeMoment === 'non') return [];   // tapées avant de dire « en pause » : une charge d'avant la pause ne sert plus de départ
     return RECENTES.filter(function (x) { return r['rec_' + x.cle + '_kg'] > 0 && r['rec_' + x.cle + '_reps'] >= 1; })
       .map(function (x) {
         return { slug: x.slug, nom: x.nom, kg: r['rec_' + x.cle + '_kg'], reps: r['rec_' + x.cle + '_reps'],
@@ -1251,7 +1269,7 @@
     var tiret = '—';
     // La ligne « Programme » : seulement si l'écran 8 est du parcours (60-3).
     var visibles = etat.visibles || ecransVisibles({ aDesSeances: etat.aDesSeances, historique: rep.historique,
-                                                    programme: rep.programme, depuis: rep.depuis });
+                                                    programme: rep.programme, depuis: rep.depuis, enCeMoment: rep.enCeMoment });
     var choixProgramme = (rep.programme && P.libelleDe(P.PROGRAMMES, rep.programme)) || tiret;
     // « Construis-le-moi · 4 jours » : les jours suivent le choix.
     if (rep.programme === 'construis' && visibles.indexOf(TEMPS) >= 0 && joursValides(rep.seances)) {
@@ -1358,7 +1376,7 @@
     if (!fabrique) return null;
     var vue = fabrique(e);
     var visibles = e.visibles || ecransVisibles({ aDesSeances: e.aDesSeances, historique: e.rep && e.rep.historique,
-                                                 programme: e.rep && e.rep.programme, depuis: e.rep && e.rep.depuis, objectif: e.rep && e.rep.objectif,
+                                                 programme: e.rep && e.rep.programme, depuis: e.rep && e.rep.depuis, enCeMoment: e.rep && e.rep.enCeMoment, objectif: e.rep && e.rep.objectif,
                                                  court: !!e.court });
     if (e.reposer) return vueAReposer(vue, id, visibles, e);
     if (e.court) return vueDInscription(vue, id, e);
@@ -1478,6 +1496,7 @@
     isolation: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
     depuis: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
     notees: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    enCeMoment: { quand: 'jamais', pourquoi: 'Elle ne compte que les premières semaines, tant que l’app n’a pas d’histoire de la personne ; ensuite, ses séances le disent.' },
     naissance: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
     sansDate: { quand: 'jamais', pourquoi: 'Le refus de donner sa date de naissance : une réponse, elle ne se redemande pas.' },
     importer: { quand: 'jamais', pourquoi: 'L’import, facultatif : il reste dans le Profil.' },

@@ -143,6 +143,8 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await b.attendre(/Gmail, celle du Play Store/, 'Android : l’adresse du Play Store');
     await page.fill('#la-email', 'Neuf@Exemple.fr');
     await b.attendre(/Vérifie que c’est bien l’adresse/, 'hors Gmail : on prévient sans bloquer');
+    await page.click('[data-objectif="force"]'); await page.click('[data-objectif="calisthenie"]');
+    verifier(await page.evaluate(() => Array.from(document.querySelectorAll('[data-objectif].on')).map((x) => x.dataset.objectif).join()) === 'calisthenie', 'une seule réponse, et on change d’avis en touchant une autre pastille');
     await page.click('[data-depuis="moins_1_an"]'); await page.click('[data-frequence="3"]'); await page.click('[data-outil="papier"]'); await page.check('#la-majeur');
     const mesures = await page.evaluate(() => ({ large: document.documentElement.scrollWidth <= innerWidth, petites: Array.from(document.querySelectorAll('#arrivee button, #arrivee .la-case, #la-email')).filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.textContent) }));
     verifier(mesures.large && !mesures.petites.length, 'rien ne déborde, tout se touche au pouce', JSON.stringify(mesures));
@@ -159,7 +161,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await page.click('#arrivee .principal');
     await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, 'l’écran d’après, avec l’adresse');
     const envoi = b.liste[b.liste.length - 1];
-    verifier(envoi.f === 'api/liste' && /^jeton-/.test(envoi.args.preuve) && envoi.args.email === 'neuf@exemple.fr' && envoi.args.telephone === 'android' && envoi.args.depuis === 'moins_1_an' && envoi.args.frequence === '3' && envoi.args.outil === 'papier' && envoi.args.majeur === true && envoi.args.piege === '', 'ce qui part', JSON.stringify(envoi));
+    verifier(envoi.f === 'api/liste' && /^jeton-/.test(envoi.args.preuve) && envoi.args.email === 'neuf@exemple.fr' && envoi.args.telephone === 'android' && envoi.args.objectif === 'calisthenie' && envoi.args.depuis === 'moins_1_an' && envoi.args.frequence === '3' && envoi.args.outil === 'papier' && envoi.args.majeur === true && envoi.args.piege === '', 'ce qui part', JSON.stringify(envoi));
     await b.photo('liste-merci');
     await page.click('.la-corriger'); await page.fill('#la-email', 'pas-envoyee@gmail.com'); await page.click('#arrivee .la-retour');
     await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, '« Retour » de la correction : l’adresse envoyée reste');

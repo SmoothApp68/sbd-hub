@@ -2340,6 +2340,7 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .arr-sous{text-align:center}
 .la-bloc{margin-top:var(--e4)}
 .la-bloc>b{display:block;margin-bottom:var(--e2)}
+.la-bloc .entree-aide:empty,.la-bloc .entree-err:empty{display:none}
 .arrivee .q-puce{min-height:44px}
 .arrivee .entree-champ input{font-size:16px}
 .la-case{display:flex;align-items:center;gap:var(--e3);min-height:44px;margin-top:var(--e4)}

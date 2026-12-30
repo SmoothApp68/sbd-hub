@@ -8,7 +8,7 @@ const lire = (f) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
 describe('/api/liste', () => {
   let pont, fetchAvant;
   const ENV = { TURNSTILE_SECRET: 'secret-turnstile', PUSH_SECRET: 'secret-des-ponts', SUPABASE_URL: 'https://base.exemple', SUPABASE_CLE_PUBLIQUE: 'cle-x' };
-  const R = { cle: 'c', email: 'a@exemple.fr', telephone: 'android', depuis: 'commence', frequence: '1', outil: 'aucun', majeur: true, piege: '', preuve: 'j' };
+  const R = { cle: 'c', email: 'a@exemple.fr', telephone: 'android', objectif: 'force', depuis: 'commence', frequence: '1', outil: 'aucun', majeur: true, piege: '', preuve: 'j' };
   beforeAll(() => { pont = require('../../functions/api/liste.js'); });
   beforeEach(() => { fetchAvant = global.fetch; });
   afterEach(() => { global.fetch = fetchAvant; });
@@ -31,7 +31,12 @@ describe('/api/liste', () => {
     expect(x.statut).toBe(204);
     expect(JSON.parse(x.appels[0][1].body)).toEqual({ secret: 'secret-turnstile', response: 'j' });
     expect(x.appels[1][0]).toBe('https://base.exemple/rest/v1/rpc/liste_attente_inscrire_verifiee');
-    expect(JSON.parse(x.appels[1][1].body)).toEqual({ p_secret: 'secret-des-ponts', p_cle: 'c', p_email: 'a@exemple.fr', p_telephone: 'android', p_depuis: 'commence', p_frequence: '1', p_outil: 'aucun', p_majeur: true, p_piege: '' });
+    expect(JSON.parse(x.appels[1][1].body)).toEqual({ p_secret: 'secret-des-ponts', p_cle: 'c', p_email: 'a@exemple.fr', p_telephone: 'android', p_depuis: 'commence', p_frequence: '1', p_outil: 'aucun', p_majeur: true, p_piege: '', p_objectif: 'force' });
+  });
+  test('une page restée en cache, sans objectif : l’appel ne le nomme pas, donc l’ancienne fonction', async () => {
+    const x = await jouer(Object.assign({}, R, { objectif: undefined }), ENV, OUI, INSCRIT);
+    expect(x.statut).toBe(204);
+    expect(JSON.parse(x.appels[1][1].body)).not.toHaveProperty('p_objectif');
   });
   test.each([
     ['sans jeton', Object.assign({}, R, { preuve: null }), ENV, OUI, 403, 'robot', 0],

@@ -42,6 +42,6 @@ Un cran de chaque côté en fait deux sur la charge notée : matériels `poulie_
 - Cinq variantes « un bras » aux haltères (développés, élévation latérale, extension triceps, Kroc) passent de l'haltère tenu à la paire. Aucune série n'existait en base le 30/12/2026 : rien n'est relu autrement. Qui note un seul haltère le dit dans « Ton matériel ».
 - Après « J'ai changé en route », les records de l'historique mêlent les deux façons de noter : rien n'y est retouché.
 - La pile d'une machine, dans les films, monte à la charge notée (les deux côtés).
-- `THUnCote.DEPUIS` est le jour de la mise en ligne : au-delà, l'aide sous la case dit déjà « les deux », la question ne porte plus sur ces séances.
+- `THUnCote.DEPUIS` est le lendemain de la mise en ligne (31/12/2026) : au-delà, l'aide sous la case dit déjà « les deux », la question ne porte plus sur ces séances.
 
 Tests : `tests/unit/v2-un-cote.test.js`, banc `tests/banc/un-cote.js`, mutations `tests/banc/mutations-un-cote.json`.

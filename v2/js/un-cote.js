@@ -12,8 +12,8 @@
   function possede(o, c) { return !!o && Object.prototype.hasOwnProperty.call(o, c); }
 
   var CARTE = 'un_cote';
-  // Le jour où l'app a commencé à écrire « les deux ensemble » sous la case : ce qui est noté AVANT peut avoir été compté d'un seul côté, ce qui vient APRÈS ne le peut plus.
-  var DEPUIS = '2027-01-02';
+  // Le lendemain de la mise en ligne (30/12/2026). L'app écrit désormais « les deux bras » sous la case : ce qui est noté AVANT peut avoir été compté d'un seul côté, ce qui vient APRÈS ne le peut plus.
+  var DEPUIS = '2026-12-31';
   var DEUX = 'deux', UN = 'un', PERIODE = 'periode', SANS = 'sans', REPONSES = [DEUX, UN, PERIODE, SANS];
   var DOUBLE = 'double', SEUL = 'seul', JOUR = /^\d{4}-\d{2}-\d{2}$/;
 

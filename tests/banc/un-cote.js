@@ -5,6 +5,8 @@
 //   node tests/banc/un-cote.js
 //   CAPTURES=<dossier> node tests/banc/un-cote.js      # + une capture par écran
 'use strict';
+// Le jour de la mise en ligne, toujours : la question ne porte que sur les séances d'avant `THUnCote.DEPUIS`, un historique daté d'aujourd'hui finirait par passer après.
+process.env.BANC_HORLOGE = process.env.BANC_HORLOGE || '2026-12-30T11:00:00';
 const path = require('path');
 const fs = require('fs');
 const R = path.join(__dirname, '../..');
@@ -113,7 +115,7 @@ const DECOR = { profilTenu: true, routine: [{ slug: SLUG, series: 3, reps: 10, r
 
     a = await ouvrir('J’ai changé en route, pas refait depuis', 360);
     await a.toucher('J’ai changé en route');
-    const jour = new Date(Date.now() - 86400000 + (Horloge.DECALAGE || 0)).toISOString().slice(0, 10);
+    const jour = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     await a.bloc.locator('input[type="date"]').fill(jour);
     await a.toucher('Valider');
     t = await a.ecran('la date donnée');

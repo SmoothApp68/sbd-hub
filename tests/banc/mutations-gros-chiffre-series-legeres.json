@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "legere-la-moins-lourde",
+  "fichier": "v2/js/plan.js",
+  "ancien": "f.charge > m.charge) ? f : m",
+  "nouveau": "f.charge < m.charge) ? f : m",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-consigne.test.js"
+  ]
+ },
+ {
+  "nom": "legere-dit-un-zero",
+  "fichier": "v2/js/plan.js",
+  "ancien": "f && f.charge > 0 && f.reps > 0 &&",
+  "nouveau": "f && f.charge > 0 &&",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-consigne.test.js"
+  ]
+ },
+ {
+  "nom": "legere-garde-le-presque",
+  "fichier": "v2/js/plan.js",
+  "ancien": "n.approchee = l.type !== 'recul' && (n.approchee || approche(n));",
+  "nouveau": "n.approchee = n.approchee || approche(n);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-consigne.test.js"
+  ]
+ }
+]

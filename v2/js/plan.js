@@ -4629,6 +4629,13 @@
   }
   // Les séries que la demande peut dire : celles du coach, et les séries plus légères (leur rôle est `hors`, elles ne jugent pas la charge ; elles se font quand même).
   function laLigneSeDemande(l) { return laLigneAUnSens(l) || (l.type === 'recul' && !!l.recul); }
+  // La série lourde qui vient d'être faite, telle qu'elle a été faite : la plus lourde des séries de travail validées. `null` : aucune qui se dise en kilos et en reps.
+  function serieLourdeFaite(x) {
+    return (x.lignes || []).reduce(function (m, l) {
+      var f = l.type === 'travail' && l.validee && l.faite ? { charge: nombre(l.faite.charge), reps: nombre(l.faite.reps) } : null;
+      return f && f.charge > 0 && f.reps > 0 && (m === null || f.charge > m.charge) ? f : m;
+    }, null);
+  }
   function demandeDeLExercice(x) {
     var en = x.entete, k = x.consigne;
     if (!en) return null;
@@ -4642,7 +4649,8 @@
     if (n.vise === null || n.charge === null) return depart;   // sans charge connue, « Le cran en dessous × 9 » : seul le titre du départ sait dans quel sens
     var pareil = function (a, b) { return !!a && !!b && memeChargeOuVides(nombre(a.charge), nombre(b.charge)) && nombre(a.vise) === nombre(b.vise); };
     var approche = function (d) { return [k.ligne, k.haut].some(function (c) { return c && c.approchee === true && memeChargeOuVides(nombre(c.charge), d.charge); }); };
-    n.approchee = n.approchee || approche(n);
+    // Une série plus légère se dit sans « ≈ » : c'est la barre à charger maintenant (choix d'Aurélien, 30/12/2026) ; qu'elle soit estimée se dit à la carte « Pourquoi ces charges ? ».
+    n.approchee = l.type !== 'recul' && (n.approchee || approche(n));
     var bas = (en.segments || []).filter(function (s) { return s.role === 'ligne'; })[0], haut = (en.segments || []).filter(function (s) { return s.role === 'haut'; })[0];
     var essais = l.role === 'test' ? [] : reste.filter(function (q) { return q.role === 'test' && !pareil(ditDeLaLigne(q), n); });
     var essai = essais.length ? ditDeLaLigne(essais[0]) : null;
@@ -4660,7 +4668,10 @@
     }
     // La phrase grise explique la demande du départ : elle se tait dès que la suite est une autre série, ou que le coach propose plus léger.
     var parle = !plusLeger && (nature === 'depart' || nature === 'essai');
+    var capL = nature === 'legere' ? Voix().capturer(function () { return Moteur().phraseDeLaSerieLegere(serieLourdeFaite(x)); }) : null;
+    if (capL) x.phrases.push({ ou: 'demande.legere', texte: capL.texte, citations: capL.citations });
     return { nature: nature, iSerie: l.iSerie, charge: n.charge, vise: n.vise, approchee: n.approchee, jaune: cap.texte, gris: parle ? en.gris : null, court: parle ? en.court || null : null,
+             legere: capL ? capL.texte : null,
              raison: nature === 'legere' ? (x.pourquoi && x.pourquoi.recul) || null
                : nature === 'changee' ? (x.rate && !(x.rate.boutons || []).some(function (b) { return b.cause; }) ? x.rate.phrase : x.message ? x.message.phrase : null) : null };
   }
@@ -4694,6 +4705,12 @@
         });
       });
       if ((d.nature === 'changee' || d.nature === 'legere') && (d.gris || d.court)) err('la phrase du départ reste sous une demande changée : ' + d.gris);
+      // 30/12/2026 — le chiffre qui baisse dit pourquoi, avec la série lourde faite, relue sur les lignes.
+      var lourdes = (x.lignes || []).filter(function (q) { return q.type === 'travail' && q.validee && q.faite && nombre(q.faite.charge) > 0 && nombre(q.faite.reps) > 0; });
+      if ((l.type === 'recul') !== !!d.legere) err(d.legere ? 'le titre se dit plus léger et la série ne l’est pas' : 'le chiffre baisse sans dire pourquoi');
+      if (d.legere && lourdes.length && !Voix().avecNoms(salleEl ? salleEl.noms : Mod.nomsDuZero(x.slug), function () {
+        return lourdes.some(function (q) { return texte(d.legere).indexOf(texte('tes ' + Mod.chargeFois(q.faite.charge, q.faite.reps)).trim() + '.') > 0; });
+      })) err('« ' + d.legere + ' » ne dit pas la série lourde faite');
       if (repsDUneAutreCharge(x.rate) && (d.gris || d.court)) err('la phrase du départ reste à côté d’une charge plus légère proposée : ' + d.gris);
     });
   }

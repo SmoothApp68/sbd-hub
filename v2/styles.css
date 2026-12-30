@@ -4077,6 +4077,8 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 
 /* 211 — les premières minutes : le point du « Pourquoi » (jusqu'à la première ouverture) ; le premier pari se lit dedans. */
 .lien-pourquoi.pourquoi-neuf::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:var(--accent);vertical-align:middle}
+/* 30/12/2026 — pourquoi le gros chiffre a baissé : lu en marchant vers la barre, pas une note. */
+.consigne-dit.explique{color:var(--texte);font-size:15px;font-weight:600}
 .consigne-dit.retrait-titre{color:var(--texte);font-weight:600}
 .recap-depart{line-height:1.45}
 

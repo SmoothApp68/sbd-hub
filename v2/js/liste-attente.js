@@ -35,13 +35,16 @@
 
   function phraseDErreur(e) {
     var message = String((e && e.message) || e || '');
+    if (e && e.captcha === 'script') return 'La vérification anti-robot ne s’est pas chargée. Réessaie, ou ouvre trainbase.dev dans Chrome ou Safari.';
+    if (e && e.captcha === 'delai') return 'La vérification anti-robot n’est pas finie. Si une case s’affiche au-dessus du bouton, coche-la. Sinon, attends un peu et réessaie.';
+    if ((e && e.captcha) || message === 'robot') return 'La vérification anti-robot n’a pas abouti. Tes réponses restent à l’écran : réessaie, ou ouvre trainbase.dev dans Chrome ou Safari.';
     if (/liste_trop_vite/.test(message)) return 'Beaucoup de monde en ce moment. Tes réponses restent à l’écran : réessaie dans une heure.';
     if (/liste_pleine/.test(message)) return 'La liste est complète pour le moment. Tes réponses restent à l’écran : réessaie dans quelques jours.';
     if ((racine.navigator && racine.navigator.onLine === false) || /fetch|network|load failed/i.test(message)) return 'Pas de réseau. Tes réponses restent à l’écran : réessaie.';
     return 'L’envoi n’a pas marché. Tes réponses restent à l’écran : réessaie.';
   }
 
-  // `gestes` : { inscrire(cle, reponses) → promesse, retirer(cle) → promesse, retour() }.
+  // `gestes` : { verifier(zone) : l'anti-robot se prépare dans `zone`, inscrire(cle, reponses, zone) → promesse, retirer(cle) → promesse, retour() }.
   function ouvrir(cible, gestes) {
     var doc = racine.document, cle = racine.crypto.randomUUID();
     var r = { telephone: null, email: '', depuis: null, frequence: null, outil: null, majeur: false, piege: '' };
@@ -92,9 +95,12 @@
       action().then(puis, function (e) { b.disabled = false; b.textContent = texte; dit.textContent = phraseDErreur(e); });
     }
     var envoyee = '';   // l'adresse que la base a reçue : un « Retour » depuis la correction ne garde pas ce qui n'est pas parti
+    // L'anti-robot : une zone vide au-dessus du bouton, qui ne se montre que s'il faut un geste.
+    var zone = null;
+    var poserLaZone = function () { zone = el('div', 'entree-captcha'); cible.appendChild(zone); gestes.verifier(zone); };
     var inscrire = function () {
       var email = r.email.trim().toLowerCase();
-      return gestes.inscrire(cle, Object.assign({}, r, { email: email })).then(function () { envoyee = email; });
+      return gestes.inscrire(cle, Object.assign({}, r, { email: email }), zone).then(function () { envoyee = email; });
     };
 
     function formulaire() {
@@ -131,6 +137,7 @@
         }
         envoyer(ok, dit, inscrire, merci);
       });
+      poserLaZone();
       cible.appendChild(ok); cible.appendChild(dit);
       if (racine.scrollTo) racine.scrollTo(0, 0);
     }
@@ -166,6 +173,7 @@
         montrerManques(m);
         if (!m.email) envoyer(ok, dit, inscrire, merci);
       });
+      poserLaZone();
       cible.appendChild(ok); cible.appendChild(dit);
     }
 

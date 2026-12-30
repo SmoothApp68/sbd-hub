@@ -1237,11 +1237,14 @@
   var NOM_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
                                      souleve_de_terre_barre: 'soulevé', developpe_militaire_barre: 'militaire' });
   // La forme LONGUE du nom (« soulevé de terre ») : les écrans qui ont la place (le parcours, les courbes) ; la courte reste `NOM_DE_BARRE`.
-  // Les deux tables se lisent par `nomDeBarre(slug, 'long' | 'court', majuscule)` : aucun écran ne recopie un nom de barre.
+  // 30/12/2026 — le nom ENTIER, dans une phrase lue seule (« ton couché tire devant ton militaire » ne se comprenait pas).
+  var NOM_ENTIER_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'développé couché',
+                                            souleve_de_terre_barre: 'soulevé de terre', developpe_militaire_barre: 'développé militaire' });
+  // Les tables se lisent par `nomDeBarre(slug, 'entier' | 'long' | 'court', majuscule)` : aucun écran ne recopie un nom de barre.
   var NOM_LONG_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
                                           souleve_de_terre_barre: 'soulevé de terre', developpe_militaire_barre: 'militaire' });
   function nomDeBarre(slug, forme, majuscule) {
-    var t = (forme === 'long' ? NOM_LONG_DE_BARRE : NOM_DE_BARRE)[slug];
+    var t = (forme === 'entier' ? NOM_ENTIER_DE_BARRE : forme === 'long' ? NOM_LONG_DE_BARRE : NOM_DE_BARRE)[slug];
     if (!t) return null;
     return majuscule === true ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
@@ -3678,10 +3681,10 @@
 
   // 251-U1 — L'ÉNUMÉRATION « A », « A et B », « A, B et C » : UNE fonction, lue partout où une liste de noms se joint par « et »
   // (une notion, une fonction ; la garde d'architecture refuse tout autre `join(' et ')` dans `v2/js/`). Une liste vide rend ''.
-  function enumerer(noms) {
+  function enumerer(noms, mot) {   // `mot` : « et » sauf s'il est dit (« ou »)
     var l = (noms || []).map(String);
     if (l.length < 2) return l.join('');
-    return l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
+    return l.slice(0, -1).join(', ') + ' ' + (mot || 'et') + ' ' + l[l.length - 1];
   }
 
   // 13/12/2026 (câblage P8) — TROIS petites notions qui s'écrivaient en copie : UNE fonction chacune, lue partout.

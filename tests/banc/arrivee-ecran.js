@@ -47,6 +47,21 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
         if (/rpc\/liste_attente_/.test(u)) { b.liste.push({ f: u.split('/rpc/')[1], args: JSON.parse(corps) }); return b.refus ? dire(400, { code: 'P0001', message: b.refus }) : dire(200, null); }
         return dire(200, []);
       });
+      // La porte de la liste (`functions/api/liste.js`) et l'anti-robot : un faux Cloudflare, dont chaque jeton ne sert qu'une fois.
+      await ctx.route(/\/api\/liste$/, (route) => {
+        const args = JSON.parse(route.request().postData()), erreur = b.refus || (!args.preuve || b.liste.some((x) => x.args.preuve === args.preuve) ? 'robot' : null);
+        b.liste.push({ f: 'api/liste', args });
+        return route.fulfill(erreur ? { status: 429, contentType: 'application/json', body: JSON.stringify({ erreur }) } : { status: 204 });
+      });
+      if (o.antiRobot) {
+        b.cloudflare = 'ok';
+        await ctx.route(/\/js\/config\.js(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: 'application/javascript',
+          body: fs.readFileSync(path.join(R, 'v2/js/config.js'), 'utf8').replace(/TURNSTILE_SITE_KEY\s*:\s*'[^']*'/, "TURNSTILE_SITE_KEY: 'cle-de-banc'") }));
+        await ctx.route(/challenges\.cloudflare\.com/, (route) => (b.cloudflare === 'ok' ? route.fulfill({ status: 200, contentType: 'application/javascript', body: `(function () {
+          var n = 0, o; function donner() { o.callback('jeton-' + (++n)); }
+          window.turnstile = { render: function (c, opts) { o = opts; setTimeout(donner, 0); return 'w'; }, reset: function () { setTimeout(donner, 0); }, remove: function () {} };
+        })();` }) : route.abort('failed')));
+      }
       if (o.session) await ctx.addInitScript(() => localStorage.setItem('th-v2-auth', JSON.stringify({ access_token: 'a.b.c', refresh_token: 'r', token_type: 'bearer', expires_in: 9e5, expires_at: Math.floor(Date.now() / 1000) + 9e5, user: { id: '00000000-0000-4000-8000-000000000001', email: 'essai@exemple.fr' } })));
       if (o.retard) await ctx.route(/\/js\/app\.js/, async (route) => { await new Promise((r) => setTimeout(r, o.retard)); await route.continue(); });
       // Chaque image dessinée : ce qui se voit. Une suite d'images pareilles ne compte qu'une fois.
@@ -92,7 +107,8 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await page.goto(base + '/inscription', { waitUntil: 'load' });
     await b.attendre(/Rejoindre la liste/i, '/inscription tapée à la main : la page aussi');
   });
-  await scenario('A bis — la liste d’attente', { adresse: '/' }, async (b, page) => {
+  await scenario('A bis — la liste d’attente', { adresse: '/', antiRobot: true }, async (b, page) => {
+    b.cloudflare = 'coupé';
     await b.attendre(/Rejoindre la liste/i, 'le bouton');
     await page.click('.arr-liste-seule');
     await b.attendre(/Liste d’attente/, 'le formulaire');
@@ -108,6 +124,10 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     const mesures = await page.evaluate(() => ({ large: document.documentElement.scrollWidth <= innerWidth, petites: Array.from(document.querySelectorAll('#arrivee button, #arrivee .la-case, #la-email')).filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.textContent) }));
     verifier(mesures.large && !mesures.petites.length, 'rien ne déborde, tout se touche au pouce', JSON.stringify(mesures));
     await b.photo('liste');
+    await page.click('#arrivee .principal');
+    await b.attendre(/ne s’est pas chargée[\s\S]*Chrome ou Safari/, 'l’anti-robot coupé se dit sous le bouton');
+    verifier(b.liste.length === 0 && await page.inputValue('#la-email') === 'Neuf@Exemple.fr', 'rien n’est parti, rien ne s’efface');
+    b.cloudflare = 'ok';
     b.refus = 'liste_pleine';
     await page.click('#arrivee .principal');
     await b.attendre(/La liste est complète/, 'un refus se dit sous le bouton');
@@ -116,16 +136,16 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await page.click('#arrivee .principal');
     await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, 'l’écran d’après, avec l’adresse');
     const envoi = b.liste[b.liste.length - 1];
-    verifier(envoi.f === 'liste_attente_inscrire' && envoi.args.p_email === 'neuf@exemple.fr' && envoi.args.p_telephone === 'android' && envoi.args.p_depuis === 'moins_1_an' && envoi.args.p_frequence === '3' && envoi.args.p_outil === 'papier' && envoi.args.p_majeur === true && envoi.args.p_piege === '', 'ce qui part', JSON.stringify(envoi));
+    verifier(envoi.f === 'api/liste' && /^jeton-/.test(envoi.args.preuve) && envoi.args.email === 'neuf@exemple.fr' && envoi.args.telephone === 'android' && envoi.args.depuis === 'moins_1_an' && envoi.args.frequence === '3' && envoi.args.outil === 'papier' && envoi.args.majeur === true && envoi.args.piege === '', 'ce qui part', JSON.stringify(envoi));
     await b.photo('liste-merci');
     await page.click('.la-corriger'); await page.fill('#la-email', 'pas-envoyee@gmail.com'); await page.click('#arrivee .la-retour');
     await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, '« Retour » de la correction : l’adresse envoyée reste');
     await page.click('.la-corriger'); await page.fill('#la-email', 'autre@gmail.com'); await page.click('#arrivee .principal');
     await b.attendre(/Tu es sur la liste[\s\S]*autre@gmail\.com/, 'corrigée');
-    verifier(b.liste[b.liste.length - 1].args.p_cle === envoi.args.p_cle, 'sous la même clé');
+    verifier(b.liste[b.liste.length - 1].args.cle === envoi.args.cle, 'sous la même clé');
     await page.click('.la-retirer');
     await b.attendre(/C’est retiré/, 'retirée');
-    verifier(b.liste[b.liste.length - 1].f === 'liste_attente_retirer' && b.liste[b.liste.length - 1].args.p_cle === envoi.args.p_cle, 'le retrait part avec la clé');
+    verifier(b.liste[b.liste.length - 1].f === 'liste_attente_retirer' && b.liste[b.liste.length - 1].args.p_cle === envoi.args.cle, 'le retrait part avec la clé');
     await page.click('#arrivee .principal');
     await b.attendre(/Rejoindre la liste/i, 'retour à la page');
   });

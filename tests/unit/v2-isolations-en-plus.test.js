@@ -127,6 +127,11 @@ describe('le questionnaire', () => {
     const ctx = (o) => Object.assign({ objectif: 'muscle', aDesRoutines: false, programme: 'construis', aDesSeances: false }, o);
     expect(Q.ecransVisibles(ctx({}))).toContain(Q.ISOLATIONS);
     expect(Q.ecransVisibles(ctx({ objectif: 'force' }))).not.toContain(Q.ISOLATIONS);
+    // 30/12/2026 — rien à proposer (un débutant sans priorité) : la question ne se pose pas, elle s'affichait vide.
+    expect(Q.isolationsProposees({ objectif: 'force', depuis: 'commence', priorites: [] })).toEqual([]);
+    expect(Q.isolationsProposees({ objectif: 'muscle', depuis: '3_a_5_ans', seances: 4, priorites: [] }).length).toBeGreaterThan(0);
+    expect(Q.ecransVisibles(ctx({ isolations: false }))).not.toContain(Q.ISOLATIONS);
+    expect(Q.ecransVisibles(ctx({ isolations: true }))).toContain(Q.ISOLATIONS);
     expect(Q.ecransVisibles(ctx({ programme: 'deduit' }))).not.toContain(Q.ISOLATIONS);
   });
 });

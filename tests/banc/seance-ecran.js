@@ -1073,10 +1073,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // 60-2a — une LENTEUR sur la lecture du PROFIL seule, UNE fois : l'app est
     // déjà sur Saisie quand la ligne arrive — c'est le moment où le questionnaire
     // se décide (il ne s'ouvre jamais sur une ligne qu'on ne connaît pas encore).
-    if (base.lenteurProfil && req.method() === 'GET' && table === 'profiles') {
-      const retenue = base.lenteurProfil;
-      base.lenteurProfil = 0;
-      await attendre(retenue);
+    // 30/12/2026 — la LIGNE est lente, pas une seule requête : sans copie locale, l'app la demande deux fois (`lirePremierProfil`, puis
+    // `chargerProfil`), et la seconde répondait tout de suite. Toute lecture faite avant l'heure d'arrivée attend cette heure.
+    if (req.method() === 'GET' && table === 'profiles') {
+      if (base.lenteurProfil) { base.profilArriveA = Date.now() + base.lenteurProfil; base.lenteurProfil = 0; }
+      const retenue = (base.profilArriveA || 0) - Date.now();
+      if (retenue > 0) await attendre(retenue);
     }
 
     // PR 8 de la consolidation — LA COURSE DE LA SYNCHRONISATION, FORCÉE
@@ -3005,7 +3007,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   const rappel = (await texte('#resume-semaine .resume-top')).replace(/\s+/g, ' ').trim();
   // 17/12/2026 : le relevé nomme les huit groupes (« Quadriceps », plus « Jambes »). 13/12/2026 : l'ancienne lecture (`textContent` sans séparateur, « Jambes 4Bras 2 ») ne pouvait pas voir « 4 » ; le décor porte 4 séries de jambes,
   // la séance en cours 2 de plus : 6 si elle comptait.
-  ok('le relevé par zone ne double pas les jambes', /Quadriceps 4(\D|$)/.test(rappel) && !/Quadriceps 6/.test(rappel),
+  // 30/12/2026 : la ligne dit d'abord ce qu'elle compte (« Séries par muscle : quadriceps 4 ») ; le nom y passe en minuscule.
+  ok('le relevé par zone ne double pas les jambes', /: quadriceps 4(\D|$)/.test(rappel) && !/quadriceps 6/i.test(rappel),
     rappel.slice(0, 70));
 
   // Et le cache : la séance en cours n'y entre pas non plus. C'est la même
@@ -3051,10 +3054,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   const fileB = await page.evaluate(() => window.THCache.lireAttente());
   ok('[B] et rien ne reste refusé ni en attente dans la file',
     fileB.length === 0, JSON.stringify(fileB.map((e) => e.cle + (e.bloquee ? ' BLOQUÉE' : ''))));
-  // §7 undecies.1 — hors superset, le badge porte `W` : il n'y a pas de lettre
+  // §7 undecies.1 — hors superset, le badge porte `C` : il n'y a pas de lettre
   // d'exercice à porter, et « C » se confondait avec la charge.
   ok('le numéro porte le type : la série devient une chauffe',
-    (await lire(0, '.no-serie')) === 'W' &&
+    (await lire(0, '.no-serie')) === 'C' &&
     sets().filter((s) => s.type_serie === 'echauffement').length === 1,
     'écran=' + (await lire(0, '.no-serie')) +
     ' base=' + JSON.stringify(sets().map((s) => s.type_serie)));
@@ -3788,7 +3791,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   const tractionsEnBase = base.sets.filter((x) => x.exercise_slug === 'tractions' &&
     x.session_id === idMesures)[0];
   ok('l’effort reste saisissable sur `reps`, et s’affiche en reps restantes',
-    (await effortTractions()) === '−1' && tractionsEnBase &&
+    (await effortTractions()) === '1' && tractionsEnBase &&
     tractionsEnBase.ressenti === 'reste_1',
     (await effortTractions()) + ' · base=' + JSON.stringify(tractionsEnBase && tractionsEnBase.ressenti));
 
@@ -5382,7 +5385,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // Hors superset le numéro porte le TYPE (« C »), pas la lettre : il n'y a
   // pas d'alternance à nommer. C'est la règle du §3 bis.1, inchangée.
   ok('hors superset, la chauffe reste en tête de son exercice',
-    JSON.stringify(await etiquettes(1)) === JSON.stringify(['W', '1']),
+    JSON.stringify(await etiquettes(1)) === JSON.stringify(['C', '1']),
     JSON.stringify(await etiquettes(1)));
 
   // ── §7 decies — un groupe ne descend jamais à un seul exercice ──────────
@@ -5605,10 +5608,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         .querySelectorAll('.ligne-serie')).map((r) => r.textContent).join(' '))),
     'aucun libellé de tour');
 
-  // Hors superset — non-régression : rien à séparer, rien de marqué, et un `W`.
+  // Hors superset — non-régression : rien à séparer, rien de marqué, et un `C`.
   await passerEnChauffe(1, 0);
   ok('hors superset : un « W », et aucune rangée marquée',
-    JSON.stringify(await badges(1)) === JSON.stringify(['W', '1']) &&
+    JSON.stringify(await badges(1)) === JSON.stringify(['C', '1']) &&
     JSON.stringify(await marques(1)) === JSON.stringify([false, false]),
     JSON.stringify(await badges(1)) + ' · ' + JSON.stringify(await marques(1)));
 
@@ -6792,7 +6795,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     Array.from(document.querySelectorAll('.ligne-serie .no-serie')).map((n) => n.textContent));
   ok('[F] l’exercice est ajouté avec SON HABITUDE — les séries de travail de la fois d’avant, aucune chauffe',
     (await compter('.ligne-serie')) === travailAvantRowing && travailAvantRowing >= 1 &&
-    badgesAjout.indexOf('W') < 0,
+    badgesAjout.indexOf('C') < 0,
     (await compter('.ligne-serie')) + ' ligne(s) · attendu ' + travailAvantRowing + ' · ' + JSON.stringify(badgesAjout));
 
   // Le fantôme s'affiche en `placeholder` du champ de charge.
@@ -7136,7 +7139,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   ok('[C] 2 chauffes + 2 séries de travail',
     (await page.evaluate(() =>
       Array.from(document.querySelectorAll('.ligne-serie .no-serie')).map((n) => n.textContent)
-    )).filter((b) => b === 'W').length === 2,
+    )).filter((b) => b === 'C').length === 2,
     JSON.stringify(await page.evaluate(() =>
       Array.from(document.querySelectorAll('.ligne-serie .no-serie')).map((n) => n.textContent))));
 
@@ -7145,7 +7148,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // montrerait 40, par type elle montre 120 — comme le fantôme.
   const colonneEtFantome = () => page.evaluate(() => {
     const l = Array.from(document.querySelectorAll('.ligne-serie'))
-      .filter((x) => x.querySelector('.no-serie').textContent !== 'W');
+      .filter((x) => x.querySelector('.no-serie').textContent !== 'C');
     const d = l[0];
     const lue = d && (d.querySelector('.prec') || d.closest('.bloc-seance').querySelector('.bande'));
     return d ? { colonne: lue.textContent.trim(),
@@ -7163,7 +7166,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // Même discriminant qu'avant (une chauffe ne montre pas la charge de travail), dans la forme d'aujourd'hui.
   const colonneChauffe = () => page.evaluate(() => {
     const d = Array.from(document.querySelectorAll('.ligne-serie'))
-      .filter((x) => x.querySelector('.no-serie').textContent === 'W')[0];
+      .filter((x) => x.querySelector('.no-serie').textContent === 'C')[0];
     const b = document.querySelector('.bloc-seance .bande');
     return d ? { prec: d.querySelector('.prec') ? d.querySelector('.prec').textContent.trim() : null,
                  bande: b ? b.textContent.trim() : null } : null;
@@ -10596,16 +10599,22 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       no: (l.querySelector('.no-serie') || {}).textContent, etq: (l.querySelector('.etq-ligne') || {}).textContent || null,
       ambre: !!l.querySelector('.etq-ligne.fond') })));
     const l152 = await lignes152();
-    ok('[TY] 152 DISCRIMINANT — 125 × 5 passée en « À l’échec » : étiquette « à l’échec » en ambre, et le numéro 1 (du travail), pas ✕',
-      !!l152[0] && l152[0].etq === 'à l’échec' && l152[0].ambre === true && l152[0].no === '1', JSON.stringify(l152.slice(0, 2)));
+    ok('[TY] 152 DISCRIMINANT — 125 × 5 passée en « À l’échec » : étiquette « à l’échec » en ambre, et la lettre E, pas ✕',
+      !!l152[0] && l152[0].etq === 'à l’échec' && l152[0].ambre === true && l152[0].no === 'E', JSON.stringify(l152.slice(0, 2)));
     await toucher(2, '.no-serie');
     const menu152 = await page.evaluate(() => (document.querySelector('#feuille-contenu .feuille-menu button:nth-child(4)') || {}).textContent);
     ok('[TY] 152 — le quatrième choix de la feuille dit « À l’échec » et sa règle',
       /^À l’échec/.test(menu152 || '') && /À 0 rep : une tentative manquée\./.test(menu152 || ''), JSON.stringify(menu152));
     await page.click('#feuille-contenu .feuille-menu button:nth-child(4)');
+    // 30/12/2026 — tant que ses reps sont vides, elle est à faire : la lettre de son type, jamais « manquée ».
+    await jusqua(async () => ((await lignes152())[2] || {}).no === 'E', 6000);
+    const l152a = await lignes152();
+    ok('[TY] 30/12 DISCRIMINANT — une série pas encore faite passée en « À l’échec » : badge E et « à l’échec », ni ✕ ni « manquée »',
+      !!l152a[2] && l152a[2].no === 'E' && l152a[2].etq === 'à l’échec' && l152a[2].ambre === false, JSON.stringify(l152a));
+    await saisirSerie(2, 130, 0);
     await jusqua(async () => (await lignes152()).some((x) => x.etq === 'manquée'), 6000);
     const l152b = await lignes152();
-    ok('[TY] 152 DISCRIMINANT — une série sans rep passée en « À l’échec » : « manquée », pas en ambre, badge ✕',
+    ok('[TY] 152 DISCRIMINANT — la même, notée 0 rep : « manquée », pas en ambre, badge ✕',
       !!l152b[2] && l152b[2].etq === 'manquée' && l152b[2].ambre === false && l152b[2].no === '✕', JSON.stringify(l152b));
     // La dégressive, sur la série 2.
     await saisirSerie(1, 125, 5);
@@ -18377,7 +18386,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // fréquence) s'ajoutent après la première phrase. Plus aucune zone à ménager : le soulevé est dit « lourd », et aucune phrase de zone ne vient.
     ok('[R60] G — la voix du coach (lot 5, n° 5 : sans historique, la phrase du récapitulatif, pas « Je te propose tes charges »), puis la famille de force (squat 2 fois, couché 3 fois…), puis aucune phrase de zone',
       ap.voix[0] === 'À ta première séance, on trouve ta charge ensemble. Tu peux toujours taper autre chose.' &&
-        ap.voix[1] === 'Touche un exercice pour le changer.' &&
+        ap.voix[1] === 'Touche un nom pour changer l’exercice, l’image pour voir le geste.' &&
         ap.construction[0] === 'Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd.' &&
         ap.construction[1] === 'Chaque jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie.' &&
         ap.construction[2] === 'Une décharge toutes les 5 semaines : moins de séries, des barres un peu plus légères.' &&
@@ -18625,11 +18634,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       retour: !!document.querySelector('#questionnaire-corps .q-retour:not(.vide)'),
       bouton: ((document.querySelector('#questionnaire-corps .q-continuer') || {}).textContent || null),
       actif: !!document.querySelector('#questionnaire-corps .q-continuer') && !document.querySelector('#questionnaire-corps .q-continuer').disabled,
-      jours: Array.from(document.querySelectorAll('#questionnaire-corps .q-puces:first-of-type .q-puce'))
+      jours: Array.from((document.querySelector('#questionnaire-corps .q-puces') || document.createElement('i')).querySelectorAll('.q-puce'))
         .filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.cle) }));
     let hb = await huit();
-    ok('[R60] H — « Refaire mon programme » rejoue l’écran 8b : pas de barre, pas de « Plus tard », un retour, « Continuer » (la question des supersets suit), les 4 jours déjà dits cochés',
-      hb.ecran === 'construit' && !hb.barre && !hb.plusTard && hb.retour && hb.bouton === 'Continuer' && hb.actif &&
+    ok('[R60] H — « Refaire mon programme » pose les questions du programme, jours et temps d’abord : pas de barre, pas de « Plus tard », un retour, les 4 jours déjà dits cochés ; la durée, jamais dite à ce profil, est demandée : « Continuer » l’attend',
+      hb.ecran === 'temps' && !hb.barre && !hb.plusTard && hb.retour && hb.bouton === 'Continuer' && !hb.actif &&
         hb.jours.join('|') === '4', JSON.stringify(hb));
     await page.click('#questionnaire-corps .q-retour');
     await attendre(700);
@@ -18641,6 +18650,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Refaire : 3 jours → l'aperçu → « Créer » : un NOUVEAU dossier, l'ancien reste.
     await toucherH('Refaire mon programme');
     await cliquerR('.q-puce[data-cle="3"]');
+    await cliquerR('.q-puce[data-cle="90"]');
     ok('[R60] H — rien n’est écrit avant « Voir mon programme » (les jours restent à 4)',
       profilBase().seances_par_semaine === 4, JSON.stringify([profilBase().seances_par_semaine]));
     await continuerR();
@@ -18655,11 +18665,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await continuerR();
     await attendre(2000);
     ap = await apercuR();
-    ok('[R60] H — « Voir mon programme » : 3 jours écrits, aucune zone, puis l’aperçu de 3 séances par-dessus Saisie',
-      profilBase().seances_par_semaine === 3 && !profilBase().zones_a_menager &&
-        ap.ouverte && ap.titre === 'Ton programme de départ : 3 séances par semaine.' && ap.cartes.length === 3 && !ap.voix.some((v) => /^Tu ménages/.test(v)),
+    ok('[R60] H — ⚠️ DISCRIMINANT — « Voir mon programme » : l’aperçu de 3 séances par-dessus Saisie, et RIEN d’écrit (les jours restent à 4, les supersets sans réponse : 30/12/2026)',
+      profilBase().seances_par_semaine === 4 && !profilBase().zones_a_menager && !profilBase().supersets &&
+        ap.ouverte && ap.titre === 'Ton nouveau programme : 3 séances par semaine.' && ap.cartes.length === 3 && !ap.voix.some((v) => /^Tu ménages/.test(v)),
       JSON.stringify([profilBase().seances_par_semaine, ap.titre, ap.cartes.length]));
-    ok('[R60] H — et la réponse est en base (`profiles.supersets`)', !!profilBase().supersets && profilBase().supersets.choix === 'non', JSON.stringify(profilBase().supersets));
     await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
     for (let n = 0; n < 60 && (await apercuR()).ouverte; n++) await attendre(250);
     await attendre(1800);
@@ -18667,6 +18676,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ROUTINES.forEach((r) => { parDossier[r.dossier] = (parDossier[r.dossier] || 0) + 1; });
     ok('[R60] H — « Créer » : un NOUVEAU dossier « Mon programme (2) » (3 routines), l’ancien « Mon programme » reste (4)',
       JSON.stringify(parDossier) === '{"Mon programme":4,"Mon programme (2)":3}', JSON.stringify(parDossier));
+    ok('[R60] H — « Créer » écrit les réponses : 3 jours, 90 min, « Non » aux supersets', profilBase().seances_par_semaine === 3 && profilBase().duree_seance_min === 90 && !!profilBase().supersets && profilBase().supersets.choix === 'non',
+      JSON.stringify([profilBase().seances_par_semaine, profilBase().supersets, profilBase().duree_seance_min]));
+    Object.assign(profilBase(), { temps_reponse: null, duree_seance_min: null });   // la suite (I à K) se joue sans limite de temps, comme avant
     ok('[R60] H — `programme_construit_*` pointent le NOUVEAU dossier',
       profilBase().programme_construit_dossier === 'Mon programme (2)' &&
         Math.abs(Date.now() - new Date(profilBase().programme_construit_le).getTime()) < 300000,
@@ -18832,7 +18844,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // aperçu se ferme par « Pas maintenant ».
     const nomDe = (slug) => (CATALOGUE.filter((c) => c.slug === slug)[0] || {}).nom;
     const profilDeBase = { objectif: 'forme', materiel: 'salle_complete', anciennete: 'moins_1_an', priorites: null,
-      zones_a_menager: null, exercices_ecartes: null, temps_reponse: null, duree_seance_min: null };
+      zones_a_menager: null, exercices_ecartes: null, temps_reponse: 'marge', duree_seance_min: 90 };   // la durée est dite (l'écran la demande) et ne limite rien
     const apercuDe = async (champs, jours, tractionsDites = null) => {
       Object.assign(profilBase(), profilDeBase, champs);
       await aller('/profil');
@@ -18854,7 +18866,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     };
     const fermerApercu = async () => {
       await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button'))
-        .filter((b) => b.textContent === 'Pas maintenant')[0].click());
+        .filter((b) => /^(Pas maintenant|Garder mon programme actuel)$/.test(b.textContent))[0].click());
       await attendre(500);
     };
     const tousLesNoms = (a) => [].concat.apply([], a.cartes.map((k) => k.exos.map((x) => x.nom)));
@@ -18890,8 +18902,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // 23/12/2026 — la réponse tapée à l'écran s'écrit et change le programme.
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle' }, 3, 8);
     nomsJ = tousLesNoms(ap);
-    ok('[R60] J — ⚠️ 8 tractions tapées : écrites au profil, des tractions au programme, et le coach le dit',
-      ap.ouverte && (profilBase().depart_calisthenie || {}).tractions === 8 && nomsJ.indexOf(nomDe('tractions')) >= 0
+    ok('[R60] J — ⚠️ 8 tractions tapées : des tractions au programme, et le coach le dit ; rien d’écrit au profil avant « Créer » (30/12/2026)',
+      ap.ouverte && !(profilBase().depart_calisthenie || {}).tractions && nomsJ.indexOf(nomDe('tractions')) >= 0
         && await page.evaluate(() => /Tu fais 8 tractions/.test(document.querySelector('#feuille-contenu').textContent)),
       JSON.stringify([profilBase().depart_calisthenie, nomsJ]));
     await fermerApercu();
@@ -18983,6 +18995,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
     await attendreQue(async () => !(await apercuR()).ouverte && !!profilBase().programme_construit_dossier);
     const dossierK = profilBase().programme_construit_dossier;
+    Object.assign(profilBase(), { temps_reponse: null, duree_seance_min: null });   // les formats se comparent sans durée déclarée, comme avant le 30/12 (à 90 min, un exercice revient deux jours : une note suit une seule ligne)
     const duProgramme = () => ROUTINES.filter((r) => r.dossier === dossierK).sort((a, b) => a.rang - b.rang);
     // Des séances ANNOTÉES : une note sur chaque exercice, et une séance à soi dans le même dossier. Rien ne doit disparaître.
     duProgramme().forEach((r) => r.routine_exercises.forEach((x) => { x.note = 'note ' + x.exercise_slug; }));
@@ -19098,7 +19111,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       progB.length === 3 && copiesAvant() === dejaCopiees + 2 &&
         [].concat(...progB.map((r) => r.routine_exercises)).filter((x) => notesAvant.indexOf(x.exercise_slug) >= 0).every((x) => x.note === 'note ' + x.exercise_slug) &&
         progB.some((r) => JSON.stringify(r.jours) === '[5]'),
-      JSON.stringify([copiesAvant() - dejaCopiees, progB.map((r) => [r.nom, r.jours, r.routine_exercises.map((x) => x.note)]), gardeesB.length]));
+      JSON.stringify([copiesAvant() - dejaCopiees, progB.map((r) => [r.nom, r.jours, r.routine_exercises.map((x) => [x.exercise_slug, x.note])]), notesAvant, gardeesB.length]));
     // Une réponse perdue pendant la copie, « Fermer », puis on recommence.
     const dejaB = copiesAvant();
     await page.reload();
@@ -22546,7 +22559,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // « Combien de tractions ? » d'abord, facultative elle aussi (jamais si des tractions sont dans l'historique).
     const passerSupersets66D = async () => {
       await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
-        !!document.querySelector('#questionnaire-corps .q-corps:not([data-ecran="construit"])'), null, { timeout: 10000 });
+        !!document.querySelector('#questionnaire-corps .q-corps:not([data-ecran="temps"])'), null, { timeout: 10000 });
       if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) await page.click('#questionnaire-corps .q-continuer');
       await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
         !!document.querySelector('#questionnaire-corps .q-corps[data-ecran="supersets"]'), null, { timeout: 10000 });
@@ -22568,8 +22581,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       ap.ouverte && ROUTINES.length === 0 && ap.titre === '2 séances par semaine.' &&
         ap.cartes.map((k) => k.nom).join('|') === 'Haut U66D|Bas U66D', JSON.stringify([ap.ouverte, ap.titre, ap.cartes.map((k) => k.nom)]));
     ok('[R66D] la voix (maquette v2) : « Ce sont tes séances du … au …. » (les dates de la fenêtre : mots PR 6), puis celle d’aujourd’hui',
-      /^Ce sont tes séances du (?:1er|\d{1,2})\s\S+?\.?(?:\s\d{4})? au (?:1er|\d{1,2})\s\S+?\.?(?:\s\d{4})?\.$/.test(ap.voix[0] || '') &&
-        ap.voix[1] === 'Je te propose tes charges à chaque séance. Touche un exercice pour le changer.', JSON.stringify(ap.voix));
+      ap.voix.length === 3 && /^Ce sont tes séances du (?:1er|\d{1,2})\s\S+?\.?(?:\s\d{4})? au (?:1er|\d{1,2})\s\S+?\.?(?:\s\d{4})?\.$/.test(ap.voix[0] || '') &&
+        ap.voix[1] === 'Je te propose tes charges à chaque séance.' && ap.voix[2] === 'Touche un nom pour changer l’exercice, l’image pour voir le geste.', JSON.stringify(ap.voix));
     // À 45 min, une paire ne suffit pas : la plus grosse économie d'abord (le rowing, 3 × (120 − 15) s), puis le curl
     // et l'extension (3 × (90 − 15) s) ; jamais le couché à la barre (premier, barre lourde).
     const paireHaut = 'Rowing Poulie Assis et développé Couché (Haltère) en superset dans Haut U66D : ≈ 5 min de moins.';
@@ -24171,7 +24184,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     seances75('p75-lat-h', P, [[12, 12]]); seances75('p75-lat-h', [20], [[12, 12]]);
     seances75('p75-lat-p', [300], [[12, 9]]); seances75('p75-lat-p', [10, 40, 70, 100, 130, 160], [[12, 13.6]]);
     const PHRASE = 'Tes 6 derniers mois : les deux groupes que tu suis progressent. Pectoraux : ce qui avance le plus ' +
-      'lentement. Ton couché tire devant ton squat.';
+      'lentement. Ton développé couché est en avance sur ton squat.';
     const ecritures = () => base.journal.filter((j) => j.op !== 'refus').length;
     const file = () => page.evaluate(() => (window.THCache ? window.THCache.lireAttente() : Promise.resolve([])))
       .then((l) => JSON.stringify(l));

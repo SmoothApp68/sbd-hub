@@ -176,6 +176,22 @@ describe('247 — le widget et le jeton', () => {
     await attendu;
   });
 
+  test('un contrôle plus lent que 10 s n’est jamais relancé : le jeton arrivé après sert à l’essai suivant', async () => {
+    await monter();
+    jest.useFakeTimers();
+    const attendu = expect(Auth.captcha.jeton()).rejects.toMatchObject({ captcha: 'delai' });
+    jest.advanceTimersByTime(10000);
+    await attendu;
+    Auth.captcha.reinitialiser();
+    expect(widgets.resets).toEqual([]);
+    widgets.rendus[0].o.callback('J-lent');
+    expect(await Auth.captcha.jeton()).toBe('J-lent');
+    Auth.captcha.reinitialiser();
+    widgets.rendus[0].o['error-callback']();
+    Auth.captcha.reinitialiser();
+    expect(widgets.resets).toEqual(['w1', 'w1']);   // servi, puis refusé : là, il repart
+  });
+
   test('plafond de 10 s sur le jeton : « La vérification a expiré. Réessaie. »', async () => {
     await monter();
     jest.useFakeTimers();

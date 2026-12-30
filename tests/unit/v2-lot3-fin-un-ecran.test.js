@@ -25,7 +25,6 @@ const RECAP = {
   volume_kg: 13400, volume_texte: '13,4 t', exercices: 7, phraseVolume: '13,4 t soulevées : à peu près un ATR 72 à vide.',
   muscles: { premiers: [{ libelle: 'Pectoraux', series: 8 }], autres: null }, cardio: [],
   records: [{ nom: 'Développé couché', mesure: '100 kg × 5', phrase: ['Record à 5 reps : 100 kg.', 'Avant : 97,5 kg, le 3 nov.'] }],
-  pointDeDepart: null,
   note: null
 };
 const rendre = (vue) => {

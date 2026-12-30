@@ -32,12 +32,12 @@ describe('La première proposition ne parle pas d’une réponse jamais demandé
 });
 
 describe('La case EFFORT : une seule écriture', () => {
-  test('« −3 à 5 », « −6 à 9 », « −10+ » ; « −2 » et « −3+ » inchangés', () => {
+  test('le chiffre seul, sans signe (30/12/2026) : « 3 à 5 », « 6 à 9 », « 10+ », « 2 », « 3+ », « 0 »', () => {
     const src = fs.readFileSync(require.resolve('../../v2/js/rendu.js'), 'utf8');
     const corps = src.match(/function texteEffort\(serie\) \{[\s\S]*?\n  \}/)[0];
     const texte = new Function('nombreFr', corps + '; return texteEffort;')(String);
     const lu = (ressenti) => texte({ ressenti });
     expect(['reste_3_5', 'reste_6_9', 'reste_10_plus', 'reste_2', 'reste_3_plus', 'reste_0'].map(lu))
-      .toEqual(['−3\u00a0à\u00a05', '−6\u00a0à\u00a09', '−10+', '−2', '−3+', '−0']);
+      .toEqual(['3\u00a0à\u00a05', '6\u00a0à\u00a09', '10+', '2', '3+', '0']);
   });
 });

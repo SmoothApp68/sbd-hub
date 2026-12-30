@@ -51,17 +51,21 @@ describe('bancs.yml', () => {
     expect(j.name).toContain("needs.passages.outputs.bancs == 'brouillon' && 'bancs pas joués (brouillon)' || needs.passages.outputs.bancs == 'remplace' && 'bancs joués par un passage plus récent' || 'banc-seance'");
     expect(j.if).toBe('${{ !cancelled() }}');
   });
-  test('⚠️ la coche « banc-seance » réunit la séance ET les bancs courts (le vrai script, joué)', () => {
+  test('⚠️ la coche « banc-seance » réunit la séance, les bancs courts ET la répétition (le vrai script, joué)', () => {
     const j = y.jobs['banc-seance'];
-    expect(j.needs).toEqual(['passages', 'seance', 'bancs-courts']);
+    expect(j.needs).toEqual(['passages', 'seance', 'bancs-courts', 'repetition']);
     const pas = j.steps.find((s) => /--assembler/.test(s.run || ''));
     expect(pas.env.COURTS).toBe('${{ needs.bancs-courts.result }}');
+    expect(pas.env.REPETER).toBe('${{ needs.passages.outputs.repeter }}');
+    expect(pas.env.REPETITION).toBe('${{ needs.repetition.result }}');
     const { spawnSync } = require('child_process');
     const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'verdict-'));
-    const jouer = (BANCS, COURTS, code) => {
-      fs.writeFileSync(path.join(d, 'node'), '#!/bin/bash\nexit ' + code + '\n', { mode: 0o755 });
+    // `code` : ce que rend l'assemblage, ou la liste de ce qu'il rend passage après passage.
+    const jouer = (BANCS, COURTS, code, REPETER = 'rien', REPETITION = 'skipped', ESSAIS = '[1]') => {
+      fs.rmSync(path.join(d, 'tours'), { force: true });
+      fs.writeFileSync(path.join(d, 'node'), '#!/bin/bash\ncodes=(' + [].concat(code).join(' ') + ')\nn=$(cat tours 2>/dev/null || echo 0); echo $((n+1)) > tours\nexit ${codes[$n]:-${codes[0]}}\n', { mode: 0o755 });
       return spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', pas.run],
-        { cwd: d, env: { ...process.env, PATH: d + ':' + process.env.PATH, BANCS, COURTS } }).status;
+        { cwd: d, env: { ...process.env, PATH: d + ':' + process.env.PATH, BANCS, COURTS, REPETER, REPETITION, ESSAIS } }).status;
     };
     try {
       expect(jouer('oui', 'success', 0)).toBe(0);
@@ -69,13 +73,25 @@ describe('bancs.yml', () => {
       expect(jouer('oui', 'success', 1)).not.toBe(0);
       expect(jouer('', 'skipped', 1)).not.toBe(0);   // réponse vide : jamais vert par défaut
       expect(jouer('non', 'skipped', 1)).toBe(0);    // texte seul
+      // 30/12/2026 — la répétition : verte ou la coche est rouge ; sautée, elle ne passe que si rien n'est à répéter.
+      expect(jouer('oui', 'success', 0, 'repeter', 'success')).toBe(0);
+      for (const c of ['failure', 'skipped', 'cancelled', '']) expect(jouer('oui', 'success', 0, 'repeter', c)).not.toBe(0);
+      expect(jouer('oui', 'success', 0, '')).not.toBe(0);          // pas de réponse : jamais vert par défaut
+      // Trois passages dans UNE coche : tous verts, et bien trois.
+      expect(jouer('oui', 'success', 0, 'trois', 'skipped', '[1,2,3]')).toBe(0);
+      for (const l of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) expect(jouer('oui', 'success', l, 'trois', 'skipped', '[1,2,3]')).not.toBe(0);
+      expect(jouer('oui', 'success', 0, 'trois', 'skipped', '[1]')).not.toBe(0);
+      expect(jouer('oui', 'success', 0, 'rien', 'skipped', '')).not.toBe(0);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
   });
-  test('le bouton des trois verts : workflow_dispatch avec le nombre de passages', () => {
+  test('le bouton : workflow_dispatch avec le nombre de passages ; une PR n\'a qu\'une coche, même à trois passages', () => {
     const entree = y.on.workflow_dispatch.inputs.passages;
     expect(entree.default).toBe('3');
     expect(entree.options).toEqual(['1', '2', '3', '4', '5']);
-    for (const j of ['bancs-courts', 'seance', 'banc-seance']) {
+    const coche = y.jobs['banc-seance'];
+    expect(coche.strategy.matrix.essai).toBe("${{ fromJSON(github.event_name == 'workflow_dispatch' && needs.passages.outputs.liste || '[1]') }}");
+    expect(coche.name).toContain("${{ github.event_name == 'workflow_dispatch' && needs.passages.outputs.n != '1' && format(");
+    for (const j of ['bancs-courts', 'seance']) {
       expect(y.jobs[j].strategy.matrix.essai).toMatch(/fromJSON\(needs\.passages\.outputs\.liste\)/);
       expect(y.jobs[j].strategy['fail-fast']).toBe(false);
     }
@@ -256,7 +272,7 @@ describe('un banc qui date ses séances passe par horloge.js', () => {
 });
 
 describe('tout.js : les bancs partent à tour de rôle (26/12/2026)', () => {
-  const { enFile } = require('../banc/tout.js');
+  const { enFile, BANCS } = require('../banc/tout.js');
   test('jamais plus de `places` à la fois, tous joués, résultats dans l\'ordre de la liste', async () => {
     let enCours = 0, pire = 0;
     const tache = (i) => async () => {
@@ -271,9 +287,11 @@ describe('tout.js : les bancs partent à tour de rôle (26/12/2026)', () => {
   });
   test('⚠️ aucun banc de la liste ne part hors de la file', () => {
     const s = lire('tests/banc/tout.js');
-    const liste = s.slice(s.indexOf('enFile((sansJest'), s.indexOf('], sansSeance'));
-    expect(liste.match(/lancer\(/g).length).toBeGreaterThan(15);
-    expect(liste.match(/lancer\(/g).length).toBe(liste.match(/\(\) => lancer\(/g).length);
+    // Rien ne se lance hors d'une fonction donnée à la file : `lancer(` et `lancerBanc(` n'apparaissent que derrière `() =>`, ou dans leur définition.
+    const corps = s.slice(s.indexOf('const LOTS'));
+    expect(corps.match(/lancer(Banc)?\(/g).length).toBe(corps.match(/\(\) => lancer(Banc)?\(/g).length);
+    expect(corps).toContain('BANCS.map((b) => () => lancerBanc(b))');
+    expect(BANCS.length).toBeGreaterThan(15);
   });
 });
 

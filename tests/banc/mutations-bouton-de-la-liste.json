@@ -1,0 +1,12 @@
+[
+  {
+    "nom": "les trois lignes repassent avant le bouton",
+    "fichier": "v2/js/arrivee.js",
+    "ancien": "    if (v.sous) cible.appendChild(el('p', 'arr-sous', v.sous));\n    cible.appendChild(liste);",
+    "nouveau": "    if (v.sous) cible.appendChild(el('p', 'arr-sous', v.sous));\n    cible.insertBefore(liste, cible.children[3]);",
+    "unitaires": [
+      "tests/unit/v2-partage-et-arrivee.test.js"
+    ],
+    "banc": "aucun"
+  }
+]

@@ -107,7 +107,7 @@
       vider(); erreurs = {};
       cible.appendChild(bouton('la-lien la-retour', '‹ Retour', gestes.retour));
       entete('Liste d’attente');
-      cible.appendChild(el('p', 'la-intro', 'On choisit les testeurs d’après tes réponses. On t’écrit si on t’invite, et à l’ouverture à tous.'));
+      cible.appendChild(el('p', 'la-intro', 'On t’écrit à l’ouverture à tous, et avant si on te choisit comme testeur, d’après tes réponses.'));
       var email = champEmail();
       cible.appendChild(question('telephone', 'Ton téléphone', TELEPHONES, email.redire));
       cible.appendChild(email.bloc);

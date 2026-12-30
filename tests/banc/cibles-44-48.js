@@ -21,6 +21,7 @@ const R = path.join(__dirname, '../..');
 const LARGEUR = +(process.env.LARGEUR || 360);
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require(path.join(R, 'tests/banc/garde-reseau.js'));
+const { FINI } = require('./premier-chargement.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const Verrou = require(path.join(R, 'tests/banc/verrou.js'));
 const Horloge = require(path.join(R, 'tests/banc/horloge.js'));
@@ -237,7 +238,7 @@ if (require.main === module) (async () => {
     await page.goto(base + '/', { waitUntil: 'load' });
     await page.waitForSelector('#vue-liste:not([hidden])', { timeout: 60000 }).catch(() => {});
     await calme(page);
-    await jusqua(page, 'le profil est rangé dans le cache', () => window.THCache.lireMeta('profil').then((p) => !!p));
+    await jusqua(page, 'le premier chargement est fini', FINI);
     // 1. « Démarrer » (la carte de la routine, sur Saisie)
     await page.goto(base + '/saisie', { waitUntil: 'load' });
     await page.waitForSelector('button.demarrer', { timeout: 60000 });

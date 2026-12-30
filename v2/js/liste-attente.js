@@ -36,7 +36,8 @@
   function phraseDErreur(e) {
     var message = String((e && e.message) || e || '');
     if (e && e.captcha === 'script') return 'La vérification anti-robot ne s’est pas chargée. Réessaie, ou ouvre trainbase.dev dans Chrome ou Safari.';
-    if ((e && e.captcha) || message === 'robot') return 'La vérification anti-robot n’a pas abouti. Tes réponses restent à l’écran : réessaie.';
+    if (e && e.captcha === 'delai') return 'La vérification anti-robot n’est pas finie. Si une case s’affiche au-dessus du bouton, coche-la. Sinon, attends un peu et réessaie.';
+    if ((e && e.captcha) || message === 'robot') return 'La vérification anti-robot n’a pas abouti. Tes réponses restent à l’écran : réessaie, ou ouvre trainbase.dev dans Chrome ou Safari.';
     if (/liste_trop_vite/.test(message)) return 'Beaucoup de monde en ce moment. Tes réponses restent à l’écran : réessaie dans une heure.';
     if (/liste_pleine/.test(message)) return 'La liste est complète pour le moment. Tes réponses restent à l’écran : réessaie dans quelques jours.';
     if ((racine.navigator && racine.navigator.onLine === false) || /fetch|network|load failed/i.test(message)) return 'Pas de réseau. Tes réponses restent à l’écran : réessaie.';

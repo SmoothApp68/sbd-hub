@@ -51,6 +51,18 @@ describe('la question', () => {
     expect([vue({}, ['as_sport', 'escalade']).bouton.libelle, vue({ anciennete: 'moins_1_an' }, ['as_sport', 'trail']).bouton.libelle]).toEqual(['Enregistrer', 'Enregistrer']);
     expect(vue({}).bouton.actif).toBe(false);
   });
+  test('⚠️ son plus gros jour : dès deux jours fixes, un seul, retouché il s’enlève, et il tombe avec son jour ou son sport', () => {
+    const p = PROFIL(), vue = (rep) => Q.vueDe(Q.SPORT, { rep, faits: null, visibles: [Q.SPORT], reposer: true, profil: p, textes: {}, erreurs: {} }).blocs, rangee = (rep) => vue(rep).find((b) => b.cle === 'as_gros');
+    const un = repondre(ouvrir(p), ['as_sport', 'equipe'], ['as_jour', 2]), trois = repondre(un, ['as_jour', 7], ['as_jour', 4]), dim = repondre(trois, ['as_gros', 7]);
+    expect(rangee(un)).toBeUndefined();
+    expect(rangee(trois)).toMatchObject({ valeur: null, jours: true, options: [{ cle: 2, libelle: 'Mar' }, { cle: 4, libelle: 'Jeu' }, { cle: 7, libelle: 'Dim' }] });
+    expect(vue(trois).find((b) => b.titre === 'Mon plus gros jour').texte).toBe('Match ou sortie longue\u00a0: le coach garde tes jambes fraîches autour, quand il peut. Facultatif.');
+    const gros = (rep) => ecrit(rep, p).cartes_semaine.autre_sport.gros_jour;
+    expect([trois, dim, repondre(dim, ['as_gros', 4]), repondre(dim, ['as_gros', 7]), repondre(dim, ['as_jour', 7]), repondre(dim, ['as_jour', 7], ['as_jour', 7]), repondre(dim, ['as_jour', 2])].map(gros)).toEqual([undefined, 7, 4, undefined, undefined, undefined, 7]);
+    const yoga = repondre(dim, ['as_sport', 'autre']); yoga.as_nom = 'yoga';
+    expect([rangee(yoga), gros(yoga)]).toEqual([undefined, undefined]);
+    expect(rangee(ouvrir(PROFIL({ cartes_semaine: TRAIL({ gros_jour: 7 }) }))).valeur).toBe(7);   // relu quand on revient le changer
+  });
   test('changer ses jours garde le journal des séances déjà changées', () => {
     const p = PROFIL({ cartes_semaine: TRAIL({ ops: [{ r: 'a', o: 1 }], depuis: '2026-12-01' }) });
     const rep = repondre(ouvrir(p), ['as_jour', 7]);
@@ -79,10 +91,10 @@ describe('la séance du jour (la vraie fonction d’app.js)', () => {
   const FAITE = [{ id: 's', routine_id: 'Haut A', debut: '2026-12-23T18:00:00+01:00', statut: 'terminee' }];
   const bac = (cartes, de) => {
     const ctx = Object.assign({ AutreSport: A, JournalSeances, Moteur, Modele, Routines, Deraille, profil: PROFIL({ cartes_semaine: cartes }), routines: ROUTINES, local: { seances: FAITE, semaineChoix: [] },
-      faits: { seancesDEntrainement: (c) => c.seances }, corpus: () => ({ seances: FAITE }), catalogueIndexe: () => CAT, routineDeLaQuestion: () => null, reponsesDesCartes: () => ctx.profil.cartes_semaine,
+      faits: { seancesDEntrainement: (c) => c.seances, seancesTenues: (c) => c.seances }, corpus: () => ({ seances: FAITE }), catalogueIndexe: () => CAT, routineDeLaQuestion: () => null, reponsesDesCartes: () => ctx.profil.cartes_semaine,
       dossierSuivi: () => ({ dossier: 'Prog', routines: ROUTINES, choisi: true, question: null }) }, de);
     vm.createContext(ctx);
-    ['reponseDuSport', 'sportDeLaPersonne', 'laSeanceDuJour'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['reponseDuSport', 'sportDeLaPersonne', 'marquesDuDebutDeSemaine', 'laSeanceDuJour'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return ctx;
   };
   const quoi = (ctx, jour) => { const x = ctx.laSeanceDuJour(new Date(jour + 'T12:00:00')); return [x.routine.id, x.attend ? x.attend.id : null, x.cause || null]; };

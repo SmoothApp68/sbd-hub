@@ -1270,10 +1270,19 @@
   // le début). Et le seuil « une séance de plus de 5 h n'est pas une vraie séance » (une séance oubliée ouverte), lu par l'alerte de « Terminer »,
   // l'import et « À la salle » : strictement au-dessus, elle ne compte pas comme une durée réelle.
   var SEANCE_LONGUE_MS = 5 * 3600000;
-  function dureeDeSeanceMin(debut, fin) {
+  // 30/12/2026 (« Garder la séance ouverte ») — LA PAUSE N'EST PAS DU TEMPS DE SÉANCE : `gestes` porte les pauses que la personne a dites (`{ geste: 'pause', a, s }`, `s` en
+  // secondes, posé par `Seance.terminer`), elles sortent de la durée. Toute durée de séance passe par ici.
+  function pauseMs(gestes) {
+    return (Array.isArray(gestes) ? gestes : []).reduce(function (t, g) { return t + (g && g.geste === 'pause' && g.s > 0 ? g.s * 1000 : 0); }, 0);
+  }
+  function dureeDeSeanceMs(debut, fin, gestes) {
     var instant = function (v) { return typeof v === 'number' ? v : (v instanceof Date ? v.getTime() : Date.parse(v)); };   // un instant, une Date ou un texte
     var d = instant(debut), f = instant(fin);
-    return isNaN(d) || isNaN(f) || f < d ? null : Math.round((f - d) / 60000);
+    return isNaN(d) || isNaN(f) || f < d ? null : Math.max(0, f - d - pauseMs(gestes));
+  }
+  function dureeDeSeanceMin(debut, fin, gestes) {
+    var ms = dureeDeSeanceMs(debut, fin, gestes);
+    return ms === null ? null : Math.round(ms / 60000);
   }
 
   // « aujourd'hui » (même jour local), le NOM DU JOUR de 1 à 6 jours avant
@@ -3681,10 +3690,10 @@
 
   // 251-U1 — L'ÉNUMÉRATION « A », « A et B », « A, B et C » : UNE fonction, lue partout où une liste de noms se joint par « et »
   // (une notion, une fonction ; la garde d'architecture refuse tout autre `join(' et ')` dans `v2/js/`). Une liste vide rend ''.
-  function enumerer(noms) {
+  function enumerer(noms, mot) {   // `mot` : « et » sauf s'il est dit (« ou »)
     var l = (noms || []).map(String);
     if (l.length < 2) return l.join('');
-    return l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
+    return l.slice(0, -1).join(', ') + ' ' + (mot || 'et') + ' ' + l[l.length - 1];
   }
 
   // 13/12/2026 (câblage P8) — TROIS petites notions qui s'écrivaient en copie : UNE fonction chacune, lue partout.
@@ -5331,7 +5340,7 @@
     quantieme: quantieme,
     jourDit: jourDit, moisDit: moisDit, jourLocal: jourLocal,
     numeroDuJourDe: numeroDuJourDe, joursEntre: joursEntre,
-    SEANCE_LONGUE_MS: SEANCE_LONGUE_MS, dureeDeSeanceMin: dureeDeSeanceMin,
+    SEANCE_LONGUE_MS: SEANCE_LONGUE_MS, dureeDeSeanceMin: dureeDeSeanceMin, dureeDeSeanceMs: dureeDeSeanceMs, pauseMs: pauseMs,
     formatDistance: formatDistance,
     formatMesure: formatMesure,
     chargeEnColonne: chargeEnColonne,

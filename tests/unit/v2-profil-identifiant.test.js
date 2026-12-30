@@ -85,6 +85,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       reparerIdentifiantsManquants: () => Promise.resolve(), reparerFileHorsBornes: () => Promise.resolve(),
       reparerFileRefusResolus: () => Promise.resolve(), reparerFileSchema: () => Promise.resolve(), chargerProfilLocal: () => Promise.resolve(), lireLesAppareilsARetirer: () => Promise.resolve(), appareilsARetirer: null,
       // Le profil se charge avec l'identifiant de la MÉMOIRE de l'app à cet instant.
+      lirePremierProfil: () => Promise.resolve(),
       chargerProfil: () => { journal.profils.push(ctx.sessionActive && ctx.sessionActive.user.id); return Promise.resolve(); },
       resoudreSeanceEnCoursDistante: () => Promise.resolve(),
       allerA: () => {}, montrer: () => {}, rendreRoute: () => {}, rendreEtatSync: () => {},

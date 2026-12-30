@@ -6,4 +6,4 @@ seulement si l'app ne peut rien faire de juste sans elle, et toujours avec un re
 la personne. Test : `tests/unit/v2-inscription-en-blocs.test.js`, banc `inscription-ecran.js`.
 
 **La barre de traction se demande avec le lieu, hors d'une salle** (30/12/2026, `2026-12-30-inscription-trois-retouches.md`) : réponse exigée, écrite dans « Ma salle ». C'est un fait du lieu :
-passer de la maison à la salle l'oublie (`Profil.changeDeLieu`). Tout nouvel écran qui écrit `materiel` passe par `Profil.preparerChamps`.
+passer de la maison à la salle l'oublie (`Profil.sansLaBarreDAvant`). Tout écran qui écrit `materiel` passe par `Profil.preparerChamps`, ou y ajoute cette fonction comme « Matériel » du Profil.

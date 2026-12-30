@@ -13,7 +13,8 @@ Complète : QUESTIONNAIRE-COACH-V2.md (après `2026-12-25-inscription-en-blocs.m
    - Elle s'écrit dans « Ma salle » (`profiles.ma_salle.barre_traction`, aucune colonne de plus) et s'y change ensuite.
    - « Refaire mon programme » la demande avec le lieu à qui s'entraîne hors d'une salle et ne l'a jamais dite ; dite, plus jamais. Le questionnaire complet garde sa ligne « Ajuster Ma salle ».
 
-**La réponse est un fait du lieu** : passer de chez soi à une salle, ou l'inverse, l'oublie (`Profil.changeDeLieu`, dans `preparerChamps`, seul chemin qui écrit le lieu). Sinon un « Non » de la
+**La réponse est un fait du lieu** : passer de chez soi à une salle, ou l'inverse, l'oublie, effacer le lieu aussi
+(`Profil.sansLaBarreDAvant`, lue par `preparerChamps` et par « Matériel » du Profil). Sinon un « Non » de la
 maison retirait les tractions à la salle. Le reste de « Ma salle » est gardé. D'une maison à une autre, la réponse reste.
 
-Tests : `tests/unit/v2-inscription-en-blocs.test.js`, banc `inscription-ecran.js` (scénario E), mutations `mutations-inscription-retouches.json`.
+Tests : `tests/unit/v2-inscription-en-blocs.test.js`, `v2-questions-a-reposer.test.js` (le Profil), banc `inscription-ecran.js` (scénario E), mutations `mutations-inscription-retouches.json`.

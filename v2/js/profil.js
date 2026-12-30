@@ -83,6 +83,12 @@
   // Une salle : ce que la table dit avoir une poulie (jamais une maison).
   // D'une salle à un lieu qui n'en est pas une, ou l'inverse. Un lieu jamais dit n'est pas un changement.
   function changeDeLieu(avant, apres) { return !!avant && !!apres && enSalle(avant) !== enSalle(apres); }
+  // Ce qu'un lieu qui change (ou s'efface) fait écrire : « Ma salle » sans la réponse sur la barre de traction, qui était celle du lieu d'avant ; le reste gardé.
+  function sansLaBarreDAvant(profil, materiel) {
+    var p = profil || {};
+    if (!p.materiel || (materiel && !changeDeLieu(p.materiel, materiel)) || barreTractionDe(p) === null) return {};
+    return { ma_salle: champsSalle(poserReglageMateriel(brouillonSalle(p), 'barre_traction', INCONNU)).ma_salle };
+  }
   function enSalle(materiel) { var a = equipementsDe(materiel); return a === null || a.indexOf('poulie') >= 0; }
 
   // Un équipement connu, que le matériel n'a pas.
@@ -1922,9 +1928,7 @@
     fermee('materiel', MATERIELS);
     // 30/12/2026 — la barre de traction est un fait du LIEU : passer de chez soi à la salle (ou l'inverse) oublie la réponse d'avant, sinon un « Non » de la maison
     // retirait les tractions à la salle. Le questionnaire la pose avec le lieu (`barre_traction`) : sa réponse vaut alors pour le nouveau.
-    if (sortie.materiel && e.barre_traction === undefined && changeDeLieu(p.materiel, sortie.materiel) && barreTractionDe(p) !== null) {
-      sortie.ma_salle = champsSalle(poserReglageMateriel(brouillonSalle(p), 'barre_traction', INCONNU)).ma_salle;
-    }
+    if (sortie.materiel && e.barre_traction === undefined) Object.assign(sortie, sansLaBarreDAvant(p, sortie.materiel));
     fermee('temps_reponse', TEMPS_REPONSES);
     fermee('rythme_progression', RYTHMES);
     fermee('intention', INTENTIONS);
@@ -3277,7 +3281,7 @@
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
     lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
-    demandeDesBarresParalleles: demandeDesBarresParalleles, sansBarresParalleles: sansBarresParalleles, enSalle: enSalle, changeDeLieu: changeDeLieu,
+    demandeDesBarresParalleles: demandeDesBarresParalleles, sansBarresParalleles: sansBarresParalleles, enSalle: enSalle, changeDeLieu: changeDeLieu, sansLaBarreDAvant: sansLaBarreDAvant,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.
     ELASTIQUES_MAX: ELASTIQUES_MAX, peutAjouterElastique: peutAjouterElastique, ajouterElastique: ajouterElastique,
     retirerElastique: retirerElastique, deplacerElastique: deplacerElastique, poserParNom: poserParNom, PHRASE_GRANDS_ELASTIQUES: PHRASE_GRANDS_ELASTIQUES, PHRASE_MINI_BANDES: PHRASE_MINI_BANDES, PHRASE_PAR_NOM: PHRASE_PAR_NOM,

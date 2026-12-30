@@ -30,10 +30,10 @@
   ]
  },
  {
-  "nom": "trois-a-cinq-monte",
+  "nom": "deux-monte-plus-que-trois-a-cinq",
   "fichier": "v2/js/moteur.js",
-  "ancien": "&& o.retour === true && derniere.ressenti === 'reste_3_5'",
-  "nouveau": "&& false",
+  "ancien": "(pq === 'tres_haut' || pq === 'haut') && o.retour === true",
+  "nouveau": "pq === 'tres_haut' && o.retour === true",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-reprise-declaree.test.js"

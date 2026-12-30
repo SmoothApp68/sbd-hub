@@ -18,7 +18,8 @@ fait au plan (`entrees.premiersRetours`), pour les exercices de force ; `Moteur.
 1. **Une charge facile au choix** (`demandeFacile`), à la barre aussi, prise telle quelle (jamais un cran sous elle). La personne n'est pas traitée en débutant.
 2. **Moins de séries** : la part de la semaine allégée (`seriesAllegees` : 3 → 2, 4 → 2, 5 → 3), jamais moins de 2 quand la charge se cherche, la première étant un essai. Une charge écrite dans sa
    routine, ou un exercice au poids du corps : 2 → 1, comme qui revient avec un carnet. Geste `reprise_series` : la séance n'est pas « écourtée ».
-3. **« 3 à 5 » reps gardées, les reps faites : la charge se garde** ce jour-là. « 6 à 9 » et « 10 ou + » montent comme d'habitude.
+3. **5 reps gardées ou moins, les reps faites : la charge se garde** ce jour-là (« 3 à 5 », « 2 », « 1 », « 0 » : celui à qui il en reste le moins ne prend jamais plus lourd). « 6 à 9 », « 10 ou + » et
+   trois reps au-dessus de la zone montent comme d'habitude ; sans réponse d'effort, rien ne change.
 4. Pas de carte « Un essai de plus » ce jour-là : elle rendrait la série enlevée. « + Série » reste libre.
 5. **La fois d'après, tout revient** : les séries de la routine, et la recherche ordinaire repart de la charge du premier jour.
 

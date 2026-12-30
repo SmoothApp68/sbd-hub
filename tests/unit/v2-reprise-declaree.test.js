@@ -94,6 +94,11 @@ describe('la première fois de l’exercice : une charge facile', () => {
   test('⚠️ DISCRIMINANT — ce jour-là, « 3 à 5 » garde la charge ; « 6 à 9 » monte encore ; « 0 » ou des reps manquées, comme toujours', () => {
     const suite = (ressenti, reps, retour) => jouer(fiche('barre'), { k: 4, base: 6, retour: retour !== false, faites: [[45, reps || 10, ressenti]] }).x.calage.suivante.charge;
     expect([suite('reste_3_5'), suite('reste_3_5', 10, false)]).toEqual([45, 50]);
+    // « 2 », « 1 » ou « 0 » en réserve ne montent jamais plus que « 3 à 5 » (sans la réponse, « 2 » monte d'un cran) ; reps au-dessus de la zone, comme toujours.
+    ['reste_2', 'reste_1', 'reste_0'].forEach((r) => [10, 12].forEach((n) => expect([r, n, suite(r, n)]).toEqual([r, n, 45])));
+    expect(suite('reste_2', 10, false)).toBe(47.5);
+    expect(suite(null, 12)).toBe(suite(null, 12, false));
+    expect(suite('reste_2', 16)).toBe(suite('reste_2', 16, false));
     expect(suite('reste_6_9')).toBe(suite('reste_6_9', 10, false));
     expect(suite('reste_6_9')).toBeGreaterThan(45);
     expect(suite('reste_1', 5)).toBe(suite('reste_1', 5, false));

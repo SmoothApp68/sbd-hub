@@ -36,6 +36,15 @@
     quadriceps: 'Quadriceps', trapezes: 'Trapèzes', triceps: 'Triceps'
   };
 
+  // 30/12/2026 — CE QU'ON TAPE POUR DIRE UN MUSCLE, en plus de son libellé. Lu par la recherche d'un exercice quand aucun nom ne convient (`Routines.peutEtre`).
+  var AUTRES_NOMS_MUSCLE = {
+    abdominaux: 'abdos ventre', avant_bras: 'poignet bras', bas_du_dos: 'lombaires', biceps: 'bras', triceps: 'bras',
+    deltoide_anterieur: 'épaules deltoïde', deltoide_lateral: 'épaules deltoïde', deltoide_posterieur: 'épaules deltoïde',
+    fessiers: 'fesses', grand_dorsal: 'dos dorsaux', haut_du_dos: 'omoplates', ischio_jambiers: 'ischios cuisses jambes',
+    mollets: 'jambes', pectoraux: 'pecs poitrine', quadriceps: 'cuisses jambes quads'
+  };
+  function motsDuMuscle(cle) { return libelleMuscle(cle) + ' ' + (AUTRES_NOMS_MUSCLE[cle] || ''); }
+
   // Un muscle absent de la table se rend TEL QUEL. Il ne disparaît pas — un
   // muscle escamoté fausse un relevé qu'on croit exact — et il ne prend le nom
   // d'aucun autre : la clé brute en minuscules avec ses tirets bas ne peut se
@@ -546,7 +555,7 @@
     muscleAvecArticle: muscleAvecArticle,
     estAuSingulier: estAuSingulier,
     tonMuscle: tonMuscle,
-    libelleMuscle: libelleMuscle,
+    motsDuMuscle: motsDuMuscle, libelleMuscle: libelleMuscle,
     ZONES: ZONES,
     zoneDuMuscle: zoneDuMuscle,
     volumeParZone: volumeParZone,

@@ -79,7 +79,7 @@ describe('ce qui part de « Demander au coach »', () => {
   });
   test('l’app envoie la question épurée, jamais la question tapée', () => {
     const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-    expect(app).toMatch(/question: epuree\.phrase, slug: slug/);
+    expect(app).toMatch(/question: epuree\.phrase, slug: Modele\.estPersonnel\([^?]*\) \? null : slug/);
     expect(app).not.toMatch(/Assistant\.demander\([^)]*question: q\b/);
   });
 });

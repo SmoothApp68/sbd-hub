@@ -14,6 +14,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 ## L'index
 
 - `a-fond-et-reprise-au-depart` : une série « à fond », la question de la reprise posée au départ d'une séance
+- `accord-pour-les-mesures` : le poids, la masse grasse, une mensuration : l'accord, « Pas maintenant », le retrait
 - `accueil-une-place` : une carte de l'accueil, son rang, son retour (`CARTES`)
 - `android-et-widget` : le widget, les raccourcis de l'icône, le repos sur l'écran verrouillé
 - `annuler-une-reponse` : un « Annuler » sous une carte, `cartes_semaine`
@@ -61,6 +62,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `le-passe-dit-vrai` : une phrase du coach sur le passé (« la dernière fois »)
 - `limite-de-temps` : « C'est mon maximum », ce que le coach retire pour tenir la durée
 - `mesure-force-du-moment` : la semaine de mesure, proposer un max
+- `mon-exercice` : un exercice ajouté par la personne, le nom d'un exercice venu de quelqu'un d'autre, « Remplacer »
 - `mots-et-nombres` : écrire un poids, une date, un mois, un nombre en lettres, une reco
 - `muscle-up-deux-colonnes` : l'échelle du muscle-up, l'étape d'une figure
 - `niveau-et-debutant` : débutant, ancienneté, cycles, la carte « Changer un accessoire »

@@ -442,30 +442,43 @@
     return profilLocal && profilLocal.assistant_accord_a ? 'attente' : 'accord';
   }
 
+  // `THMonExercice` — LE NOM D'UN EXERCICE QUE LA PERSONNE A AJOUTÉ EST UN TEXTE LIBRE : il ne part pas. `noms` : ses exercices à elle ;
+  // partout où l'un d'eux est écrit, l'IA lit « cet exercice ».
+  function sansLesNoms(v, noms) {
+    if (!noms || !noms.length || v === null || v === undefined) return v;
+    // Le plus long d'abord : « Presse » retirée la première laisserait la fin de « Presse du fond ».
+    return noms.filter(Boolean).sort(function (a, b) { return b.length - a.length; }).reduce(function (t, n) {
+      return t.replace(new RegExp('(^|[^\\p{L}\\p{N}])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'giu'), '$1cet exercice');
+    }, String(v));
+  }
+
   // ── Le contexte d'une ligne ─────────────────────────────────────────────
   // `e` : { nom, x, groupes, salle }
   //   · x : l'exercice du plan (`planDuSlug`) : `x.pourquoi` (paragraphes, « Donc », lignes), `x.demande` (le titre), `x.consigne` ;
   //   · groupes : les séances de l'exercice lues dans `faits.js` (la plus récente d'abord), `[{ seance, series }]` ;
+  //   · prives : les noms des exercices ajoutés par la personne, qui ne partent pas (`sansLesNoms`) ;
   //   · salle : n'est plus lue (179, B-B9 : les charges citables sont celles du plan).
   // Rend l'objet que la fonction revérifie (liste blanche) ; `null` si le plan ne dit rien de cet exercice.
   function contexteDe(e) {
     var x = e && e.x, p = x && x.pourquoi;
     if (!x || !p || !x.consigne) return null;
     var Modele = racine.THModele;
-    var ctx = { exercice: net(e.nom, 120) || 'cet exercice' };
+    // Les noms partent AVANT `net` : il resserre la ponctuation et coupe, on ne les y reconnaîtrait plus.
+    var propre = function (texte, max) { return net(sansLesNoms(texte, e.prives), max); };
+    var ctx = { exercice: propre(e.nom, 120) || 'cet exercice' };
     var jaune = x.demande && Array.isArray(x.demande.jaune) ? x.demande.jaune.filter(Boolean).join(' ') : '';
-    var consigne = net(jaune, 240);
+    var consigne = propre(jaune, 240);
     if (consigne) ctx.consigne = consigne;
     [['coach', p.donc, 300], ['zone', p.zone, 300], ['palier', p.palier, 300], ['etat', p.etat, 600],
      ['compteur', p.compteur, 300], ['frere', p.frere, 300], ['chauffes', p.chauffes, 300], ['reglage', p.reglage, 300]]
-      .forEach(function (c) { var v = net(c[1], c[2]); if (v) ctx[c[0]] = v; });
+      .forEach(function (c) { var v = propre(c[1], c[2]); if (v) ctx[c[0]] = v; });
     if (x.consigne.etat) ctx.etat_cle = String(x.consigne.etat).slice(0, 40);
     var lignes = (p.lignes || []).slice(0, 12).map(function (l) {
-      return { texte: net(l.texte, 120) || '', role: net([l.libelle, l.raison, l.faite].filter(Boolean).join(' · '), 200) };
+      return { texte: propre(l.texte, 120) || '', role: propre([l.libelle, l.raison, l.faite].filter(Boolean).join(' · '), 200) };
     }).filter(function (l) { return l.texte; });
     if (lignes.length) ctx.lignes = lignes;
     var der = ((p.seance && p.seance.lignes) || []).slice(0, 12).map(function (l) {
-      return { texte: net(l.texte, 120) || '', role: net(l.role, 200) };
+      return { texte: propre(l.texte, 120) || '', role: propre(l.role, 200) };
     }).filter(function (l) { return l.texte; });
     if (der.length) ctx.derniere = der;
 
@@ -478,7 +491,7 @@
         if (s.reps === null || s.reps === undefined) return;
         vus.push(Modele.avecNoms(Modele.nomsDuZero(s.exercise_slug), function () { return Modele.serieFaite(s.charge_kg, s.reps); }));
       });
-      if (vus.length && seances.length < 3) seances.push(vus.slice(0, 12).map(function (t) { return net(t, 40); }).filter(Boolean));
+      if (vus.length && seances.length < 3) seances.push(vus.slice(0, 12).map(function (t) { return propre(t, 40); }).filter(Boolean));
     });
     if (seances.length) ctx.seances = seances;
     var repere = x.consigne.palier !== undefined ? x.consigne.palier : null;

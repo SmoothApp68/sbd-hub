@@ -230,6 +230,7 @@
       b.textes[slug].push(nom);
     };
     Object.keys(index || {}).forEach(function (s) {
+      if (racine.THModele.estPersonnel(index[s])) return;   // le nom que la personne a tapé ne part jamais à l'IA
       b.textes[s] = [];
       if (index[s] && index[s].equipement) b.materiels[index[s].equipement] = true;
       lire(s, String((index[s] && index[s].nom) || ''));

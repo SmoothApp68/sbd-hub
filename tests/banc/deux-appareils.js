@@ -8,7 +8,9 @@
 //   D  l'app coupée pendant qu'un compte en remplace un autre ;
 //   E  une correction hors ligne, l'historique du téléphone plein, l'app rouverte ;
 //   F  une routine neuve, la réponse perdue, complétée ailleurs, « Enregistrer » de nouveau ;
-//   G  une routine complétée ailleurs pendant qu'une confirmation est ouverte.
+//   G  une routine complétée ailleurs pendant qu'une confirmation est ouverte ;
+//   M  un exercice ajouté par la personne, en séance et hors ligne (« Mon exercice ») ;
+//   N  deux noms inconnus d'un import, gardés comme « Mon exercice ».
 //
 //   node tests/banc/deux-appareils.js
 //   SEULEMENT=C node tests/banc/deux-appareils.js
@@ -23,7 +25,7 @@ const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const Verrou = require('./verrou.js');
 const Horloge = require('./horloge.js');
 const FauxRoutines = require('./faux-routines.js');
-const { U, fauxSupabase, fiche } = require('./cibles-44-48.js');
+const { U, CATALOGUE, fauxSupabase, fiche } = require('./cibles-44-48.js');
 // Le catalogue des programmes de référence : assez d'exercices pour un vrai programme (scénarios I et J).
 const vrais = Object.entries(require(path.join(R, 'tests/unit/helpers-programmes-de-reference.js')).catalogue()).map(([slug, f]) =>
   Object.assign(fiche(slug, slug.replace(/[-_]/g, ' '), f.equipement, f.muscles_primaires, { muscles_secondaires: f.muscles_secondaires }), f.mouvement ? { mouvement: f.mouvement } : {}));
@@ -114,7 +116,11 @@ const uneRoutine = (slugs) => ({ id: RT, user_id: U, nom: 'Haut A', note: null, 
       const vraies = errs.filter((x) => !/plus de place/.test(x));
       verifier(vraies.length === 0, 'aucune erreur de page', vraies.join(' | '));
     } catch (e) {
-      verifier(false, '[exception] ' + nom, String(e && e.stack || e).slice(0, 900));
+      // 30/12/2026 — ce qui était à l'écran, et les erreurs de la page : un délai dépassé seul ne dit pas si l'app a échoué ou si la page était figée (`bancs-a-tour-de-role.md`).
+      const vu = await Promise.race([
+        ctx.pages()[0].evaluate(() => ({ adresse: location.pathname, vues: [...document.querySelectorAll('main > section')].filter((x) => !x.hidden).map((x) => x.id), semaine: document.getElementById('barre-seances').textContent, liste: document.getElementById('liste-seances').textContent.slice(0, 120) })).catch((x) => String(x).slice(0, 120)),
+        new Promise((r) => setTimeout(() => r('page figée : aucune réponse en 5 s'), 5000)) ]);
+      verifier(false, '[exception] ' + nom, String(e && e.message || e).slice(0, 500) + ' | à l’écran : ' + JSON.stringify(vu) + ' | erreurs de la page : ' + JSON.stringify(errs) + ' | ' + String(e && e.stack || '').split('\n').filter((l) => /deux-appareils/.test(l)).slice(0, 3).join(' '));
       if (process.env.CAPTURES) await ctx.pages()[0].screenshot({ path: path.join(process.env.CAPTURES, nom.charAt(0) + '.png') }).catch(() => {});
     } finally { await ctx.close(); }
   };
@@ -418,6 +424,98 @@ const uneRoutine = (slugs) => ({ id: RT, user_id: U, nom: 'Haut A', note: null, 
       const t = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
       verifier(/Utiliser ici/.test(t), '⚠️ elle demande la main au lieu d’ouvrir un réglage qui ne partirait pas', t.slice(-200));
       verifier(JSON.stringify(base.profiles[0]) === avant, 'rien n’est écrit');
+    });
+
+    // 30/12/2026 (delta 2026-12-30-mon-exercice) — un exercice ajouté en séance sans réseau. La fausse base refuse ce qui cite un exercice qu'elle n'a pas.
+    const cat = CATALOGUE.concat([]), recus = [];
+    await scenario('M. « Mon exercice » ajouté hors ligne, puis le réseau revient', { faux: { catalogue: cat } }, async ({ page, m, base, jusqua, attendre, aller, pret, file }) => {
+      await pret();
+      m.avant = async ({ table, methode, req, url }) => {
+        if (table === 'exercises' && methode === 'POST') { const l = [].concat(req.postDataJSON())[0]; recus.push(['exercises', l]); const i = cat.findIndex((x) => x.slug === l.slug); if (i >= 0) cat[i] = l; else cat.push(l); return { statut: 201, corps: [] }; }
+        if (table === 'exercises' && methode === 'DELETE') { const g = (url.searchParams.get('slug') || '').slice(3); cat.splice(cat.findIndex((x) => x.slug === g), 1); return { statut: 200, corps: [] }; }
+        if (table === 'sets' && methode === 'POST') { const l = [].concat(req.postDataJSON()); recus.push(['sets', l]); if (l.some((x) => !cat.some((c) => c.slug === x.exercise_slug))) return { statut: 409, corps: { code: '23503', message: 'sets_exercise_slug_fkey' } }; }
+      };
+      page.setDefaultTimeout(8000);
+      await aller('/saisie', '#vue-saisie');
+      await page.locator('button.demarrer').first().click();
+      await page.waitForSelector('#vue-seance:not([hidden])');
+      await page.waitForTimeout(800);
+      m.coupe = true;
+      await page.click('#btn-ajouter-exo-seance');
+      await page.fill('#champ-recherche-exo', 'viking press');
+      await capture(page, 'M1-recherche');
+      await page.locator('#resultats-exo .ajouter-mon-exercice').click();
+      await capture(page, 'M2-formulaire');
+      const ajouter = page.locator('#resultats-exo .principal');
+      verifier(await ajouter.isDisabled(), '⚠️ sans exercice ressemblant, rien ne s’ajoute');
+      await page.locator('#resultats-exo .mon-exercice-voisin').click();
+      await page.fill('#champ-recherche-exo', 'militaire');
+      await capture(page, 'M3-voisin');
+      await page.locator('#resultats-exo button', { hasText: /militaire/i }).first().click();
+      await capture(page, 'M4-rempli');
+      await ajouter.click();
+      verifier(await jusqua(() => /Viking press/.test(document.getElementById('vue-seance').innerText)), 'il est dans la séance');
+      await page.waitForTimeout(600);
+      await capture(page, 'M5-seance');
+      verifier((await file()).some((e) => e.table === 'exercises'), 'il attend dans la file');
+      const bloc = page.locator('#vue-seance .bloc-seance', { hasText: 'Viking press' }).first(), c = bloc.locator('.ligne-serie').first().locator('input');
+      verifier((await c.nth(0).inputValue()) === '', '⚠️ aucune charge proposée la première fois', await c.nth(0).inputValue());
+      await c.nth(0).fill('40'); await c.nth((await c.count()) - 1).fill('10');
+      await bloc.locator('.ok-serie').first().click();
+      await page.waitForTimeout(500);
+      m.coupe = false;
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      const slug = () => (cat.find((x) => x.nom === 'Viking press') || {}).slug;
+      verifier(await attendre(() => base.sets.some((x) => slug() && x.exercise_slug === slug() && x.reps === 10)), 'sa série est en base');
+      verifier(recus.length && recus[0][0] === 'exercises', '⚠️ l’exercice est parti avant ses séries', recus.map((x) => x[0]).join());
+      const l = cat.find((x) => x.slug === slug()) || {};
+      verifier(l.proprietaire === U && !!l.ressemble_a && !l.mouvement, 'à elle, avec celui qui lui ressemble, sans mouvement', JSON.stringify(l));
+      verifier(await attendre(async () => (await file()).length === 0), 'la file est vide', JSON.stringify((await file()).map((e) => [e.table, e.bloquee])));
+
+      await aller('/exercice/' + slug(), '#vue-exercice');
+      await page.waitForTimeout(800);
+      await capture(page, 'M6-fiche');
+      await page.click('.menu-mon-exercice');
+      await capture(page, 'M7-menu');
+      verifier(/Impossible.*séance|Impossible.*série/.test(await page.locator('#feuille-contenu').innerText()), 'il a servi : il ne se supprime pas');
+      await page.locator('#feuille-contenu button', { hasText: 'Renommer' }).click();
+      await page.fill('#feuille-contenu input', 'Presse viking');
+      await capture(page, 'M8-renommer');
+      await page.locator('#feuille-contenu .principal').click();
+      verifier(await attendre(() => cat.some((x) => x.slug === l.slug && x.nom === 'Presse viking')), 'renommé, en base aussi');
+      verifier(/Presse viking/.test(await page.locator('#vue-exercice').innerText()), 'et sur sa page');
+    });
+
+    await scenario('N. Un import, deux noms inconnus gardés comme « Mon exercice »', {}, async ({ page, attendre, aller, pret, file, jusqua, m }) => {
+      const envois = [];
+      m.avant = async ({ table, methode, req }) => { if (methode === 'POST' && ['exercises', 'alias_exercice', 'sets'].indexOf(table) >= 0) envois.push([table, [].concat(req.postDataJSON())]); };
+      page.setDefaultTimeout(8000);
+      await pret();
+      await aller('/profil/import', '#vue-import');
+      const l = (nom, kg) => 'Jambes,"16 juin 2025, 10:24","16 juin 2025, 11:24",,' + nom + ',,,0,normal,' + kg + ',10,,,\n';
+      await page.setInputFiles('#fichier-hevy', { name: 'hevy.csv', mimeType: 'text/csv', buffer: Buffer.from('title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe\n' + l('Zorglub Press', 50) + l('Yoke Bizarre', 80)) });
+      await page.locator('#vue-import button', { hasText: /^Choisir/ }).first().click();
+      await capture(page, 'N1-rattacher');
+      const garder = async (voisin) => {
+        await page.click('#btn-garder-mon-exercice');
+        await page.locator('.mon-exercice-voisin').click();
+        await page.fill('#champ-recherche-exo', voisin);
+        await page.locator('#resultats-exo button', { hasText: new RegExp(voisin, 'i') }).first().click();
+        await page.locator('#resultats-exo .principal').click();
+      };
+      await garder('militaire');
+      verifier(await jusqua(() => !document.getElementById('catalogue').hidden && /Yoke Bizarre/.test(document.getElementById('titre-catalogue').textContent)), '⚠️ le nom inconnu suivant s’ouvre tout seul');
+      await capture(page, 'N2-suivant');
+      await garder('militaire');
+      verifier(await jusqua(() => document.getElementById('catalogue').hidden), 'le dernier : retour à l’import');
+      await capture(page, 'N3-import');
+      await page.locator('#vue-import button:visible', { hasText: /^Importer/ }).first().click();
+      verifier(await attendre(() => envois.some((e) => e[0] === 'sets')), 'les séries partent');
+      const perso = envois.filter((e) => e[0] === 'exercises').map((e) => e[1][0].slug);
+      const series = [].concat(...envois.filter((e) => e[0] === 'sets').map((e) => e[1]));
+      verifier(new Set(perso).size === 2 && series.length === 2 && series.every((s) => perso.indexOf(s.exercise_slug) >= 0), 'chacune à son exercice', JSON.stringify(envois.map((e) => [e[0], e[1].map((x) => x.nom || x.alias || x.exercise_slug)])));
+      verifier(new Set(envois.filter((e) => e[0] === 'alias_exercice').map((e) => e[1][0].alias)).size === 2, 'les deux noms sont retenus pour la prochaine fois');
+      verifier(await attendre(async () => (await file()).length === 0), 'la file est vide', JSON.stringify((await file()).map((e) => [e.table, e.bloquee])));
     });
   } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }
   console.log('\n' + (ko ? '❌ ' + ko + ' échec(s) sur ' : '✅ ') + total + ' vérifications');

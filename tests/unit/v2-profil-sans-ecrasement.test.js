@@ -60,7 +60,7 @@ function appareil(base, o) {
     ecranCourant: 'saisie', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, dessinerAmis: () => {},
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1',
     identifiantDuProfil: async () => 'u1',
-    sauverProfilLocal: async () => {},
+    mesuresSuiventLeProfil: async () => {}, sauverProfilLocal: async () => {},
     pseudoAInscrire: null, metadonneesDuCompte: async () => null,
     rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {},
     preparerLesFiches: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {},
@@ -334,7 +334,7 @@ describe('116 — une colonne refusée pour de bon ne bloque plus le profil (03 
   });
 
   test('la phrase : une colonne, plusieurs, une colonne sans ligne au Profil', () => {
-    expect(Profil.phraseRefusProfil(['taille_cm', 'bio'])).toBe('Pas enregistrés : Taille, Bio. La base a refusé ces valeurs ; celles d’avant sont gardées.');
+    expect(Profil.phraseRefusProfil(['date_naissance', 'bio'])).toBe('Pas enregistrés : Date de naissance, Bio. La base a refusé ces valeurs ; celles d’avant sont gardées.');
     expect(Profil.phraseRefusProfil(['phase', 'phase_depuis'])).toBe('Pas enregistré : Ma phase. La base a refusé cette valeur ; celle d’avant est gardée.');
     expect(Profil.phraseRefusProfil(['jeu_titre'])).toBe('Pas enregistré : un réglage. La base a refusé cette valeur ; celle d’avant est gardée.');
     expect(Profil.phraseRefusProfil([])).toBe(null);

@@ -233,12 +233,14 @@
     appui_reduit: function (q) { return q.plus65 === true; },
     appui_reduit_charge: function (q) { return q.plus65 === true || q.debutant === true; },
     descente: function (q) { return q.plus65 === true; },
+    personnel: function () { return true; },   // ajouté par la personne : c'est elle qui le met, jamais le coach
     tete_en_bas: function (q) { return q.plus65 === true; }   // convention prudente, sans source ; jamais dite à l'écran
   });
   function proprietesDe(slug, fiche) {
     var p = Object.keys(PROPRIETES).filter(function (k) { return PROPRIETES[k].indexOf(slug) >= 0; });
     if (estUneNegative(slug) || /^leg_curl_nordique/.test(slug)) p.push('descente');   // le nordique est presque toute une descente, sans être une « négative » (ses reps ne se bornent pas)
     if (fiche && fiche.habilete) p.push('habilete');
+    if (estPersonnel(fiche || { slug: slug })) p.push('personnel');
     return p;
   }
   // La raison (une clé, jamais dite à l'écran) pour laquelle le coach ne met pas `slug` d'office, ou `null`. `connu` : la personne l'a déjà fait, choisi ou déclaré ; il passe toujours.
@@ -2154,7 +2156,27 @@
 
   function nommer(index, slug) {
     var e = index && index[slug];
-    return (e && e.nom) || slug || '(exercice inconnu)';
+    return (e && e.nom) || (estPersonnel({ slug: slug }) ? 'Exercice personnel' : slug) || '(exercice inconnu)';
+  }
+  // 30/12/2026 (`THMonExercice`) — L'EXERCICE QU'UNE PERSONNE A AJOUTÉ. Son identifiant le dit même quand sa fiche n'est pas lisible : celui d'un
+  // autre se lit « Exercice personnel », jamais son nom ni son identifiant.
+  var PREFIXE_PERSONNEL = 'perso_';
+  function estPersonnel(fiche) { return !!fiche && (!!fiche.proprietaire || String(fiche.slug || '').indexOf(PREFIXE_PERSONNEL) === 0); }
+
+  // Dans « Remplacer », un exercice ajouté par la personne est représenté par celui du catalogue qui lui ressemble (`ressemble_a`), choisi par elle :
+  // `repereDe` ; ses remplaçants directs sont ce voisin et ses frères (`freresPourRemplacer`). Aucune charge n'y passe : c'est `freresDe` que le moteur lit.
+  function repereDe(index, slug) {
+    var f = index && index[slug];
+    return estPersonnel(f) && index[f.ressemble_a] ? f.ressemble_a : slug;
+  }
+  function freresPourRemplacer(index, slug) {
+    var r = repereDe(index, slug), l = freresDe(index, r);
+    return r === slug ? l : [r].concat(l);
+  }
+  // Et dans l'autre sens : ceux qu'elle a ajoutés et qui ressemblent à `slug` ou à un de ses frères.
+  function ajoutesQuiRessemblent(index, slug) {
+    var proches = freresPourRemplacer(index, slug).concat(slug);
+    return Object.keys(index || {}).filter(function (s) { return s !== slug && estPersonnel(index[s]) && proches.indexOf(index[s].ressemble_a) >= 0; }).sort();
   }
 
   // MOTEUR §13.6 (49-U20) — LES FRÈRES d'un exercice : les exercices de même
@@ -2255,7 +2277,7 @@
     freresDe(index, slug).forEach(function (s) { freres[s] = true; });
     return Object.keys(index).filter(function (s) {
       var x = index[s];
-      return s !== slug && !freres[s] && x && !x.habilete && x.schema_mouvement === f;
+      return s !== slug && !freres[s] && x && !x.habilete && !estPersonnel(x) && x.schema_mouvement === f;
     }).sort();
   }
 
@@ -5325,6 +5347,8 @@
     SPECIALITES: SPECIALITES, estUneBarreDuProgramme: estUneBarreDuProgramme,
     specialiteDe: specialiteDe,
     suiteDeLAnnee: suiteDeLAnnee,
+    freresPourRemplacer: freresPourRemplacer, repereDe: repereDe, ajoutesQuiRessemblent: ajoutesQuiRessemblent,
+    estPersonnel: estPersonnel, PREFIXE_PERSONNEL: PREFIXE_PERSONNEL,
     REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, PROPRIETES: PROPRIETES, RELAIS: RELAIS, proprietesDe: proprietesDe, pasDOffice: pasDOffice, listePourElle: listePourElle, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS,
     categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,

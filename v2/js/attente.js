@@ -183,6 +183,13 @@
   // un objectif retiré n'emporte jamais son ancien pari. Rien n'en dépend et il ne dépend de rien.
   var OBJECTIFS = 'objectifs';
 
+  // 30/12/2026 (`THMonExercice`) — UN EXERCICE AJOUTÉ PAR LA PERSONNE (`exercises`) : créé, renommé, corrigé (un `upsert` sur `slug`), ou supprimé.
+  // Ses séries, sa routine, son nom d'import le désignent par une clé étrangère : il part AVANT tout le reste (`prochaine`), quelle que soit sa
+  // place — la séance ouverte avant lui a déjà la sienne. Refusé, il retient ce qui le cite, et rien d'autre.
+  var EXERCICES = 'exercises';
+  function creeUnExercice(e) { return !!e && e.table === EXERCICES && e.op !== SUPPRIMER; }
+  function cite(e, slug) { return JSON.stringify([e.id, e.donnees]).indexOf('"' + slug + '"') >= 0; }
+
   function cleDe(table, id) { return String(table) + ':' + String(id); }
 
   // Les codes Postgres qui ne passeront jamais, quel que soit le nombre de
@@ -464,6 +471,10 @@
   // `id` reste retenu avec elle — à l'intérieur d'une entité, l'ordre compte.
   function prochaine(file) {
     var liste = ordonnee(file);
+    var nouveaux = liste.filter(creeUnExercice);
+    var pret = nouveaux.filter(function (e) { return !e.bloquee; })[0];
+    if (pret) return pret;
+    liste = liste.filter(function (e) { return !creeUnExercice(e); });
     var retenues = {};
     // DON-5 (23/12/2026) — LA RETENUE SUIT LE SENS DE LA DÉPENDANCE : les séries ont besoin de leur séance, jamais l'inverse. Des
     // séries refusées retiennent ce qui les lit (records, observations), pas la ligne de la séance, qui restait « en cours ».
@@ -471,7 +482,7 @@
     var retenir = function (x) { (x.table === SETS ? sansSeries : retenues)[x.id] = true; };
     for (var i = 0; i < liste.length; i++) {
       var e = liste[i];
-      if (e.bloquee) { retenir(e); continue; }
+      if (e.bloquee || nouveaux.some(function (x) { return cite(e, x.id); })) { retenir(e); continue; }
       // Une observation qui attend sa série ne part pas, et n'arrête rien.
       // 167 — sauf un objectif qui attend un pari sorti de la file sans monter : il est réévalué (`attendSonPari`).
       if (e.attend && !(e.attend === 'pari' && e.table === OBJECTIFS && e.depend && !pariEnFile(file, e))) continue;
@@ -521,6 +532,11 @@
   // Marque l'échec SUR l'entrée, sans la retirer. Rien ne quitte la file sans
   // confirmation du serveur — c'est la règle du chantier 15 appliquée à
   // l'écriture : le compte autorise, il ne constate pas.
+  // 30/12/2026 — retirer d'un coup toutes les entrées d'une table que `jeter` désigne (l'accord pour les mesures, retiré).
+  function sansEntrees(file, tables, jeter) {
+    return (file || []).filter(function (e) { return !(e && tables.indexOf(e.table) >= 0 && jeter(e)); });
+  }
+
   function marquerEchec(file, cle, erreur, contexte) {
     var a = analyserErreur(erreur, contexte);
     return (file || []).map(function (e) {
@@ -726,6 +742,10 @@
         sans = sans.filter(function (e) { return !(e && e.table === OBSERVATIONS && e.id === op.id); });
       }
       return { file: sans, suite: 'caduque' };
+    }
+    // Un exercice ajouté qu'on supprime ici et qui a servi sur un autre appareil : la base le garde, la prochaine lecture le remet.
+    if (op && op.table === EXERCICES && op.op === SUPPRIMER && String(erreur.code || '') === '23503') {
+      return { file: retirer(file, op.cle, op.version || 1), suite: 'caduque' };
     }
     // Le choix de la semaine d'une routine supprimée : il part avec elle.
     if (op && op.table === SEMAINE_CHOIX && routineDisparue(op, erreur)) {
@@ -1134,9 +1154,9 @@
     OBSERVATIONS: OBSERVATIONS,
     RECORDS: RECORDS, AJOUTER: AJOUTER,
     PESEES: PESEES,
-    ALIAS: ALIAS,
+    ALIAS: ALIAS, EXERCICES: EXERCICES,
     SEMAINE_CHOIX: SEMAINE_CHOIX,
-    MENSURATIONS: MENSURATIONS,
+    MENSURATIONS: MENSURATIONS, sansEntrees: sansEntrees,
     SALLES: SALLES,
     INSOLITES: INSOLITES,
     SOCIAL: SOCIAL, GESTE: GESTE,

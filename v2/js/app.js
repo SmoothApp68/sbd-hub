@@ -19,6 +19,7 @@
   var Calendrier = racine.THCalendrier;
   var Periode = racine.THPeriode, Poids = racine.THPoids, Courbe = racine.THCourbe;
   var Palier = racine.THPalier, Routines = racine.THRoutines;
+  var MonExercice = racine.THMonExercice;   // 30/12/2026 — un exercice que la personne ajoute parce que le catalogue ne l'a pas
   var Seance = racine.THSeance, Attente = racine.THAttente;
   var Profil = racine.THProfil, Moteur = racine.THMoteur, Plan = racine.THPlan;
   // 160 — « Demander au coach » : le contexte d'une ligne, les garde-fous locaux, l'appel (la conversation vit en mémoire).
@@ -248,6 +249,7 @@
     oublierSuppressionDifferee();
     // Un « Annuler » prêt à réécrire les routines du compte qui part.
     faitVariation = null; faitEquilibre = null; ficheQuittee = null; pageRetenu = pageRetenuNeuve();
+    monExo = null;   // « Mon exercice » : un nom tapé et pas encore ajouté
     // 106 / 121 — le groupe, ses messages gardés hors ligne, et le social (liens, badge, guilde, gestes confirmés).
     oublierGroupe();
     oublierSocial();
@@ -258,6 +260,7 @@
     // Le profil, et son envoi en attente avec lui : le rejouer sur le compte suivant écrirait sa ligne `profiles`.
     profil = null; profilAEnvoyer = false; refusProfil = null;
     fermerQuestionnaire(); envoiProfil = null; versionProfil = 0; ligneACreer = false;
+    retraitMesures = false; mesureEnVol = null; questionMesuresPosee = false;
     // 272 — le niveau d'entraînement.
     niveauSeancesCompletes = false; niveauProfilLu = false; niveauEvalue = false; niveauImportPropose = null; niveauAnnonceEnMemoire = null;
     // 23/12/2026 — LES ÉCRANS EN COURS : ce que la personne avait ouvert, tapé, choisi ou photographié. L'aperçu d'un import
@@ -1503,6 +1506,168 @@
                   donnees: donneesEnvoyees });
   }
 
+  // ══ 30/12/2026 — L'ACCORD POUR LES MESURES DU CORPS (specs/deltas/2026-12-30-accord-pour-les-mesures.md) ═══════════════════════
+  // La règle est pure (`THCorps.etatAccord`) ; ici, quand la question se pose, ce qui se coupe et le retrait. Toute saisie passe par `demanderLAccordMesures`.
+  var retraitMesures = false, mesureEnVol = null, questionMesuresPosee = false;
+  function MESURES() { return [Attente.PESEES, Attente.MENSURATIONS]; }
+
+  // Les lecteurs lisent `local.pesees` et `local.mensurations` : c'est LÀ que ça se coupe, jamais écran par écran. La copie du téléphone reste.
+  async function mesuresSuiventLeProfil(avant) {
+    var C = Corps(), encoreLui = compteDuMoment();
+    if (C.retraitAilleurs(avant, profil)) {
+      await jeterLesMesures();
+    } else if (!C.mesuresLisibles(profil)) {
+      if (local.pesees.length) local.pesees = [];
+      if (local.mensurations.length) local.mensurations = [];
+    } else if (avant && !C.mesuresLisibles(avant)) {
+      var pesees = await Cache.lireTout('pesees').catch(function () { return []; });
+      var mensurations = await Cache.lireBrouillon(CLE_MENSURATIONS).catch(function () { return []; });
+      if (!encoreLui()) return;
+      local.pesees = pesees || []; local.mensurations = mensurations || [];
+    }
+  }
+
+  // Avant d'envoyer une mesure : 'inchange' (elle peut partir), 'retire' (le téléphone vient de suivre un retrait fait ailleurs, sa file est triée), 'muet'.
+  async function accordAvantLEnvoi() {
+    var encoreLui = compteDuMoment(), id = userId(), ligne = null;
+    if (!profil) return 'muet';
+    try { ligne = await dansLeDelai(Donnees.monProfil(id)); } catch (e) { console.warn('Accord à relire :', texteErreur(e)); }
+    if (!ligne || !encoreLui()) return 'muet';
+    if (!Corps().retraitAilleurs(profil, ligne)) return 'inchange';
+    var avant = profil;
+    profil = Object.assign({}, profil, { mesures_accord_a: ligne.mesures_accord_a, mesures_question_a: ligne.mesures_question_a, mesures_retrait_a: ligne.mesures_retrait_a });
+    await mesuresSuiventLeProfil(avant);
+    if (encoreLui()) await sauverProfilLocal();
+    return 'retire';
+  }
+
+  // Le retrait, côté téléphone (fait ici, ou appris d'un autre) : la file, la copie, le décalage secret. L'accord redonné depuis : la base dit ce qui reste.
+  async function jeterLesMesures() {
+    var C = Corps(), encoreLui = compteDuMoment(), id = idUtilisateur();
+    attente = Attente.sansEntrees(attente, MESURES(), function (e) { return C.mesurePerimee(e, profil); });
+    local.pesees = []; local.mensurations = [];
+    scoresPublies = null; poidsRondPublie = undefined;
+    try { racine.localStorage.removeItem(CLE_DECALAGE_POIDS + id); } catch (e) { /* stockage fermé */ }
+    await ecrireLaFile().catch(function () {});
+    if (!encoreLui()) return;
+    if (C.accordDonne(profil)) {
+      try {
+        var lues = await Promise.all([Donnees.toutesLesPesees(), Donnees.mesMensurations()]);
+        if (!encoreLui()) return;
+        local.pesees = Poids.fondreEnAttente(lues[0], lignesEnAttente(Attente.PESEES), protegeesEtEnVol(Attente.PESEES));
+        local.mensurations = C.fondreEnAttente(lues[1], lignesEnAttente(Attente.MENSURATIONS), protegeesEtEnVol(Attente.MENSURATIONS));
+      } catch (e) { console.warn('Mesures à relire :', texteErreur(e)); }
+      if (!encoreLui()) return;
+    }
+    await Cache.remplacerTout('pesees', local.pesees).catch(function () {});
+    if (!encoreLui()) return;
+    await Cache.ecrireBrouillon(CLE_MENSURATIONS, local.mensurations).catch(function () {});
+    rendreEtatSync();
+  }
+  function lignesEnAttente(table) {
+    return attente.filter(function (e) { return e && e.table === table && e.op !== Attente.SUPPRIMER && e.donnees; }).reduce(function (l, e) {
+      return l.concat(Array.isArray(e.donnees) ? e.donnees.map(function (d) { return Object.assign({}, d, { id: 'pesee-' + d.date }); }) : Object.assign({}, e.donnees, { id: e.id }));
+    }, []);
+  }
+
+  function aDesMesures() { return !Corps().mesuresLisibles(profil) || !!(local.pesees.length || local.mensurations.length); }
+
+  // La feuille, une fois : `suite` ne part que sur « J'accepte ». « Pas maintenant » n'écrit rien pour qui n'a encore rien noté ; sinon, mises de côté.
+  function demanderLAccordMesures(suite) {
+    var C = Corps(), garder = aDesMesures();
+    Rendu.rendreFeuilleAccord($('feuille-contenu'), {
+      textes: garder ? C.ACCORD.garder : C.ACCORD.noter,
+      surAccord: function () {
+        fermerVoile();
+        ecrireLAccord({ mesures_accord_a: C.instantDeLAccord(profil, new Date()), mesures_question_a: null }, typeof suite === 'function' ? suite : null);
+      },
+      surRefus: function () {
+        fermerVoile();
+        if (garder && C.mesuresLisibles(profil)) {
+          ecrireLAccord({ mesures_question_a: new Date().toISOString() }, function () {
+            publierScoresForce().catch(function (err) { console.warn('Les scores de force attendent le réseau :', texteErreur(err)); });
+          });
+        }
+      }
+    });
+    ouvrirVoile($('feuille-seance'), null);
+  }
+  async function ecrireLAccord(champs, suite) {
+    var encoreLui = compteDuMoment(), avant = profil;
+    await poserProfil(champs);
+    if (!encoreLui()) return;
+    await mesuresSuiventLeProfil(avant);
+    if (!encoreLui()) return;
+    if (ecranCourant === 'poids') rendrePoids();
+    else if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
+    if (suite) suite();
+  }
+
+  // L'écran Mesures, ouvert : qui a déjà des mesures sans avoir donné son accord est interrogé là, une fois par ouverture de l'app, jamais sur l'accueil.
+  function ouvrirLesMesures() { allerA(Routeur.POIDS, {}); rendrePoids(); demanderDeGarderLesMesures(); }
+  function demanderDeGarderLesMesures() {
+    if (questionMesuresPosee || !profil || Corps().etatAccord(profil) !== 'a_demander' || !aDesMesures()) return;
+    questionMesuresPosee = true;
+    demanderLAccordMesures(null);
+  }
+
+  // Profil › Réglages › Moi : l'interrupteur. Il reste allumé tant que la base n'a pas confirmé l'effacement.
+  function ligneAccordMesures() {
+    var C = Corps(), T = C.ACCORD, donne = C.accordDonne(profil);
+    return { libelle: T.ligne, facultatif: true, sansValeur: true,
+      sous: T.ligneAide + (donne ? ' Donné le ' + Modele.jourCourt(Moteur.jourCivil(new Date(profil.mesures_accord_a))).replace(/\.$/, '') + '.' : ''),
+      interrupteur: { actif: donne, surBascule: function () { if (C.accordDonne(profil)) confirmerLeRetrait(null); else demanderLAccordMesures(null); } } };
+  }
+  function confirmerLeRetrait(etat) {
+    if (demanderLaMain()) return;
+    var T = Corps().ACCORD.retrait;
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleConfirmer(cible, {
+        titre: T.titre, aide: T.aide.concat(etat ? [etat] : []), danger: true, libelle: T.libelle, libelleAnnuler: T.annuler,
+        avant: { libelle: T.avant, surClic: function () { fermerVoile(); ouvrirExport(); } },
+        surConfirmer: function () { fermerVoile(); retirerLAccord(); },
+        surAnnuler: function () { fermerVoile(); rendreProfilEcran(); }
+      });
+    };
+    ouvrirFeuilleProfil();
+  }
+  // La base d'abord (tout ou rien), le téléphone ensuite. Un envoi de mesure déjà parti se laisse finir AVANT : arrivé après, il réécrirait ce qui vient d'être effacé.
+  async function retirerLAccord() {
+    if (retraitMesures || !userId()) return;
+    var encoreLui = compteDuMoment(), id = userId();
+    retraitMesures = true;
+    Rendu.message(corpsDuProfil(), Corps().ACCORD.retrait.enCours, 'rien');
+    var avant = profil && profil.mesures_retrait_a, le = null;
+    try {
+      if (mesureEnVol) await dansLeDelai(mesureEnVol);
+      if (!encoreLui()) return;
+      await dansLeDelai(Donnees.retirerMesures());
+    } catch (e) { console.warn('Retrait sans réponse :', texteErreur(e)); }
+    // Une réponse perdue n'est pas un refus : la BASE dit si c'est effacé (sa date de retrait a changé), jamais une supposition.
+    try {
+      var ligne = encoreLui() ? await dansLeDelai(Donnees.monProfil(id)) : null;
+      if (ligne && ligne.mesures_retrait_a && ligne.mesures_retrait_a !== avant) le = ligne.mesures_retrait_a;
+    } catch (e) { console.warn('Retrait à confirmer :', texteErreur(e)); }
+    if (!encoreLui()) return;
+    retraitMesures = false;
+    var fait = le !== null;
+    if (fait) {
+      profil = Object.assign({}, profil, { mesures_accord_a: null, mesures_question_a: null, mesures_retrait_a: le, bilan_corps: null });
+      await jeterLesMesures();
+      if (!encoreLui()) return;
+      // Une réponse encore en attente d'envoi (« J'accepte » donné hors réseau) rallumerait l'accord : la même colonne, éteinte, la remplace.
+      await poserProfil({ mesures_accord_a: null, mesures_question_a: null, bilan_corps: null });
+      if (!encoreLui()) return;
+    }
+    if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
+    if (!fait) confirmerLeRetrait(Corps().ACCORD.retrait.echec);
+    vidanger();
+  }
+  // Un réseau connecté mais muet ne laisse jamais l'écran attendre sans fin.
+  function dansLeDelai(promesse) {
+    return Promise.race([promesse, new Promise(function (_, non) { setTimeout(function () { non(new Error('Pas de réponse')); }, 20000); })]);
+  }
+
   // Carnet corporel (étape 2) — LES MENSURATIONS posées : sur l'appareil d'abord (la courbe les voit tout de suite), puis par la
   // file, UNE entrée par mesure (identifiant = sa clé : la même mesure du même jour se compresse, la dernière gagne).
   async function poserMensurations(lignes) {
@@ -1532,7 +1697,7 @@
     await Cache.ecrireLot('pesees', lignes).catch(function () {});
     var uid = idUtilisateur();
     // UNE entrée de la file pour tout le lot (un seul envoi, un seul refus possible, visible comme les autres).
-    await poserPaquet([{ table: Attente.PESEES, op: Attente.AJOUTER, id: 'pesees-import-' + neuves[0].date + '-' + neuves.length,
+    await poserPaquet([{ table: Attente.PESEES, op: Attente.AJOUTER, id: 'pesees-import-' + neuves[0].date + '-' + neuves.length, posee_a: new Date().toISOString(),
                          donnees: neuves.map(function (p) {
                            return { user_id: uid, date: p.date, poids_kg: p.poids_kg, source: 'import_hevy' };
                          }) }]);
@@ -1569,7 +1734,8 @@
     // 126 (ES §7 quindecies.11) — les noms alternatifs communs, avec le catalogue : la recherche les cherche hors
     // ligne. Un magasin vide (cache d'avant, première ouverture) : la recherche cherche le nom seul, en attendant.
     try { local.alias = await Cache.lireTout('alias'); } catch (e) { local.alias = []; }
-    local.pesees = await Cache.lireTout('pesees');
+    var peseesLues = await Cache.lireTout('pesees');
+    local.pesees = Corps().mesuresLisibles(profil) ? peseesLues : [];
     // §9.1.1 — les corrections de zone. Elles sont LUES AU DÉMARRAGE comme le
     // reste : une zone choisie hier doit tenir avant même que le réseau
     // réponde, sinon la première consigne de la séance serait celle d'avant la
@@ -1585,6 +1751,7 @@
     // 24/12/2026 — ce qui s'est gagné (`THInsolites`), gardé de même.
     try { relireInsolites(await Cache.lireBrouillon(CLE_INSOLITES)); } catch (e) { relireInsolites(null); }
     try { local.mensurations = (await Cache.lireBrouillon(CLE_MENSURATIONS)) || []; } catch (e) { local.mensurations = []; }
+    if (!Corps().mesuresLisibles(profil)) local.mensurations = [];
     // §9.11 (48c) — ce que le moteur a DÉJÀ noté. Lu au démarrage, parce que
     // c'est ce qui l'empêche de réécrire : fermer l'app au milieu d'une séance
     // et la rouvrir rejouerait sinon toutes les consignes de cette séance.
@@ -1916,7 +2083,7 @@
         if (!generationValide(g)) return;
         local.series = reporterSurLaListe(avantC, apresC, local.series);
       }
-      local.exercices = Sync.remplacer(exercices);
+      local.exercices = MonExercice.fondre(Sync.remplacer(exercices), local.exercices, exercicesTouches(), Attente.SUPPRIMER);
       if (alias) local.alias = Sync.remplacer(alias);
       // Et MAINTENANT le corpus de lecture : la séance en cours sort ici, une
       // ligne avant que le cache ne soit écrit — donc elle n'y entre pas non
@@ -1941,8 +2108,10 @@
         // 60-2a — une pesée posée hors ligne n'est pas encore chez le serveur :
         // la liste qu'il envoie ne la contient pas. On la garde, par-dessus
         // celle du serveur pour le même jour.
-        local.pesees = Poids.fondreEnAttente(pesees, local.pesees, protegeesEtEnVol(Attente.PESEES));
-        await Cache.remplacerTout('pesees', local.pesees);
+        // 30/12/2026 — mises de côté (« Pas maintenant ») : la copie du téléphone les garde, aucun lecteur ne les reçoit.
+        var peseesFondues = Poids.fondreEnAttente(pesees, local.pesees, protegeesEtEnVol(Attente.PESEES));
+        local.pesees = Corps().mesuresLisibles(profil) ? peseesFondues : [];
+        await Cache.remplacerTout('pesees', peseesFondues);
         if (!generationValide(g)) return;
       }
       // ⚠️ FUSION, JAMAIS REMPLACEMENT. Une correction posée hors ligne n'est
@@ -1961,8 +2130,9 @@
         if (!generationValide(g)) return;
       }
       if (mensurations) {
-        local.mensurations = Corps().fondreEnAttente(mensurations, local.mensurations, protegeesEtEnVol(Attente.MENSURATIONS));
-        await Cache.ecrireBrouillon(CLE_MENSURATIONS, local.mensurations).catch(function () {});
+        var mensurationsFondues = Corps().fondreEnAttente(mensurations, local.mensurations, protegeesEtEnVol(Attente.MENSURATIONS));
+        local.mensurations = Corps().mesuresLisibles(profil) ? mensurationsFondues : [];
+        await Cache.ecrireBrouillon(CLE_MENSURATIONS, mensurationsFondues).catch(function () {});
         if (!generationValide(g)) return;
       }
       if (sallesDuCompte) {
@@ -2301,7 +2471,7 @@
       },
       poids: {
         resume: Poids.resume(local.pesees),
-        surChoix: function () { allerA(Routeur.POIDS, {}); rendrePoids(); },
+        surChoix: ouvrirLesMesures,
         // 173 — « Peser » : la même pesée que la ligne « Poids » du Profil.
         surPeser: ouvrirPeseeProfil
       },
@@ -6270,7 +6440,7 @@
   // Le nom d'un exercice du catalogue (« Squat (Barre) »), un slug inconnu tel quel.
   function nomSocial(slug) {
     var index = corpus().catalogue() || {};
-    return index[slug] ? index[slug].nom : slug;
+    return Modele.nommer(index, slug);
   }
   function kgSocial(v) { return Modele.kgTexte(v); }
   function dessinerAmi() {
@@ -6383,7 +6553,7 @@
       if (mutuel && detail.length) {
         var index = corpus().catalogue() || {};
         a.resume.detail = Social.detailParExercice(detail).map(function (x) {
-          var ligne = { nom: Modele.nomParle(index[x.slug] ? index[x.slug].nom : x.slug), fait: faits.faitDeLExercice(x.series) };
+          var ligne = { nom: Modele.nomParle(Modele.nommer(index, x.slug)), fait: faits.faitDeLExercice(x.series) };
           // 144-6 — « Comment faire » seulement quand l'exercice a une description (comme l'onglet de la page d'exercice).
           var fiche = index[x.slug];
           if (fiche && fiche.description && String(fiche.description).trim()) {
@@ -6578,7 +6748,7 @@
         pesee ? pesee.poids : null, profil.sexe, function (slug) { return Social.aLaBarre(index[slug]); },
         decalageDuPoids(moi));
     if (!scores) {
-      var enBase = (scoresPublies && Object.keys(scoresPublies).length) ||
+      var enBase = (scoresPublies && Object.keys(scoresPublies).length) || (scoresPublies === null && !Corps().mesuresLisibles(profil)) ||
         (lignesConnues || []).some(function (l) { return l && l.moi; });
       if (!enBase) return false;
       await Donnees.retirerScores(moi);
@@ -6961,8 +7131,7 @@
     return out;
   }
   function nomDuCatalogue(slug) {
-    var e = Modele.indexerExercices(local.exercices)[slug];
-    return e ? e.nom : slug;
+    return Modele.nommer(Modele.indexerExercices(local.exercices), slug);
   }
   // 144-5 — la mesure de l'exercice qui part et de celui qui arrive, pour que « Remplacer » vide les cibles sans sens.
   function mesuresDuRemplacement(avant, apres) {
@@ -7413,7 +7582,7 @@
     var index = Modele.indexerExercices(local.exercices);
     // Un slug que mon catalogue ne connaît pas (l'exercice perso d'un autre) prend le nom générique de `Modele.nommer`
     // (appelé sans slug) : on ne devine pas, on n'affiche pas le slug brut.
-    var nomComplet = function (slug) { return index[slug] ? index[slug].nom : Modele.nommer(index, ''); };
+    var nomComplet = function (slug) { return Modele.nommer(index, index[slug] || Modele.estPersonnel({ slug: slug }) ? slug : ''); };
     return {
       nomDe: nomComplet,
       mesure: function (s, slug) { return Modele.formatMesure(s, slug); },
@@ -8208,6 +8377,12 @@
     });
     return res;
   }
+  // 30/12/2026 — les exercices à elle posés, corrigés ou supprimés ici et pas encore relus de la base, `{ slug: op }`.
+  function exercicesTouches() {
+    var res = Object.assign({}, gestesEnVol[Attente.EXERCICES]);
+    attente.forEach(function (e) { if (e && e.table === Attente.EXERCICES) res[e.id] = e.op; });
+    return res;
+  }
   function protegeesEtEnVol(table) {
     var res = Object.assign({}, Attente.protegees(attente, table));
     Object.keys(gestesEnVol[table] || {}).forEach(function (id) { res[id] = true; });
@@ -8507,9 +8682,18 @@
       // Une file pas encore lue se relit d'abord : envoyée puis fondue après coup, l'ancienne version repartirait derrière la neuve.
       if (!fileLue) { await reprendreLaLectureLocale(); if (!generationValide(g)) return; }
       var garde = Attente.gardeDeVidange(attente.length);   // lue au départ : une file qui ne rétrécit pas ne tourne pas sans fin, une file saine part entière (144-3)
+      var mesuresRetenues = false;
       while (garde-- > 0 && Cache.peutEnvoyer()) {   // DON-6 — la main prise par une autre fenêtre arrête l'envoi
-        var op = Attente.prochaine(fileEnvoyable(attente));
+        var op = Attente.prochaine(fileEnvoyable(attente, mesuresRetenues));
         if (!op) break;
+        // 30/12/2026 — l'accord se relit en base juste AVANT chaque mesure : retiré sur un autre téléphone, elle réécrirait ce qui vient d'être effacé.
+        // Sans réponse, elle attend la prochaine vidange ; le reste de la file part.
+        if (MESURES().indexOf(op.table) >= 0) {
+          var accord = await accordAvantLEnvoi();
+          if (!generationValide(g)) return;
+          if (accord === 'muet') mesuresRetenues = true;
+          if (accord !== 'inchange' || retraitMesures) continue;
+        }
         // ⚠️ LE CONFLIT « UNE SEULE EN COURS » SE RÉSOUT DANS L'ENVOI
         // (26/09/2026) : une autre séance encore ouverte en base est refermée
         // — la décision du chantier 36, puisque la nôtre est celle que le
@@ -8527,7 +8711,9 @@
           await ecrireLaFile().catch(function () {});
           if (!generationValide(g)) return;
         }
-        var echec = await Attente.envoyer(op, executer, refermerSeancesSauf);
+        var envoi = Attente.envoyer(op, executer, refermerSeancesSauf);
+        if (MESURES().indexOf(op.table) >= 0) mesureEnVol = envoi;
+        var echec = await envoi;
         // « Quitter » pendant l'aller-retour : la file de ce compte est déjà
         // vidée, on n'y réécrit rien.
         if (!generationValide(g)) return;
@@ -8613,9 +8799,11 @@
   // dire « pas vide » au compte, et l'historique ne serait jamais rempli. Ses
   // entrées restent donc dans la file, sans rien retenir d'autre (rien ne
   // dépend d'elles), jusqu'à la décision.
-  function fileEnvoyable(file) {
-    if (journalDecide) return file;
-    return (file || []).filter(function (e) { return e && e.table !== Attente.RECORDS; });
+  // 30/12/2026 — aucune mesure du corps pendant un retrait, ni (`sansMesures`) quand la base n'a pas su dire si l'accord a été retiré ailleurs.
+  function fileEnvoyable(file, sansMesures) {
+    return (file || []).filter(function (e) {
+      return e && (journalDecide || e.table !== Attente.RECORDS) && ((!retraitMesures && !sansMesures) || MESURES().indexOf(e.table) < 0);
+    });
   }
 
   // Referme en base toutes les séances `en_cours` sauf celle-ci. UPDATE ciblé
@@ -8633,6 +8821,7 @@
   }
 
   function executer(op) {
+    if (op.table === Attente.EXERCICES) return op.op === Attente.SUPPRIMER ? Donnees.supprimerExercice(op.id) : Donnees.enregistrerExercice(op.donnees);
     if (op.table === Attente.SESSIONS && op.op === Attente.SUPPRIMER) {
       return Donnees.supprimerSeance(op.id);
     }
@@ -8711,6 +8900,17 @@
     });
     return true;
   }
+
+  // 30/12/2026 — UNE ROUTINE S'ENREGISTRE HORS DE LA FILE : ses exercices ajoutés et pas encore montés partent juste avant elle. Leur entrée reste
+  // dans la file (un `upsert` se rejoue sans doublon) ; un échec laisse l'enregistrement de la routine dire le sien.
+  Donnees.avantUneRoutine = async function () {
+    var encoreLui = compteDuMoment();
+    var neufs = attente.filter(function (e) { return e && e.table === Attente.EXERCICES && e.op !== Attente.SUPPRIMER; });
+    for (var i = 0; i < neufs.length; i++) {
+      try { await executer(neufs[i]); } catch (e) { console.warn('Mon exercice :', texteErreur(e)); }
+      if (!encoreLui()) throw new Error('compte changé');
+    }
+  };
 
   // Après chaque geste : on sauve, on pose l'état des séries, on redessine.
   // Un seul chemin, pour qu'aucun geste ne puisse oublier l'un des trois.
@@ -18517,7 +18717,7 @@
   // 67A — `slugs` : une autre liste que les frères (la même famille, MOTEUR §13.6 bis), par le MÊME chemin.
   function faitsDesFreres(index, slug, slugs) {
     var parSlug = {};
-    (slugs || Modele.freresDe(index, slug)).forEach(function (s) {
+    (slugs || Modele.freresPourRemplacer(index, slug)).forEach(function (s) {
       var d = derniereSeanceDe(s);
       if (d) parSlug[s] = d;
     });
@@ -18578,12 +18778,14 @@
   function cousinsDe(slug, presents, postePris, duJour) {
     var index = Modele.indexerExercices(local.exercices);
     var ecartes = ecartesALEcran();
-    var cousins = Modele.cousinsDe(index, slug);
+    var aMoi = Modele.ajoutesQuiRessemblent(index, slug);   // ceux qu'elle a ajoutés et qui lui ressemblent, devant la famille
+    var cousins = aMoi.concat(Modele.cousinsDe(index, Modele.repereDe(index, slug)));
     if (!cousins.length) return [];
     var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
       Seance.exercicesProposes(cousins, index, faitsDesFreres(index, slug, cousins), presents, horsDuMateriel(index, duJour), habitudes, Generateur.rangDuRemplacant(index, slug, duJour || profil, postePris)), ecartes)
       .filter(function (f) { return !f.deja_dans_la_seance; })   // une famille n'en montre que 5 : jamais un exercice déjà prévu
+      .sort(function (a, b) { return (aMoi.indexOf(b.slug) >= 0) - (aMoi.indexOf(a.slug) >= 0); })
       .slice(0, Seance.COUSINS_PROPOSES)
       .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0, habitude: Seance.phraseDeLHabitude(Seance.foisChoisi(habitudes, f.slug)) }); });
   }
@@ -19085,7 +19287,7 @@
       conv.garderFocus = true;
       conv.saisie = '';
       var contexte = Assistant.contexteDe({
-        nom: Modele.nommer(index, slug), x: x,
+        nom: Modele.nommer(index, slug), x: x, prives: local.exercices.filter(Modele.estPersonnel).map(function (e) { return e.nom; }),
         groupes: faits.seancesDeLExercice(corpus(), slug),
         salle: Profil.salleDeLExercice(profil, slug, index)
       });
@@ -19131,7 +19333,7 @@
       var session = racine.THClient.obtenir().auth.getSession();
       Promise.resolve(session).then(function (r) {
         var jeton = r && r.data && r.data.session ? r.data.session.access_token : (sessionActive && sessionActive.access_token);
-        return Assistant.demander({ url: cfg.URL, cle: cfg.CLE_PUBLISHABLE, jeton: jeton, question: epuree.phrase, slug: slug, contexte: contexte });
+        return Assistant.demander({ url: cfg.URL, cle: cfg.CLE_PUBLISHABLE, jeton: jeton, question: epuree.phrase, slug: Modele.estPersonnel(index[slug] || { slug: slug }) ? null : slug, contexte: contexte });
       }).catch(function () { return { genre: 'reseau' }; }).then(fin);
     };
     return Rendu.rendreFeuilleAssistant(cible, {
@@ -23077,10 +23279,11 @@
     ongletCatalogue = 'tout';   // 268 (E) — l'onglet « Nouveaux » aussi revient à « Tout »
     regroupementOuvert = null;  // §7 quindecies.13 — la liste, jamais une fiche restée ouverte
     ficheEnEntier = false;
+    quitterMonExo();
     $('choix-filtre-exo').hidden = true;
     $('resultats-exo').hidden = false;
     rendreCatalogue();
-    ouvrirVoile($('catalogue'), function () { quitterLeGeste(); if (apercu) apercu.retour(); });
+    ouvrirVoile($('catalogue'), function () { quitterLeGeste(); quitterMonExo(); if (apercu) apercu.retour(); });
     $('champ-recherche-exo').focus();
   }
 
@@ -23103,7 +23306,7 @@
   function ouvrirChoixFiltre(cle) {
     var f = FILTRES_CATALOGUE[cle];
     if (!f) return;
-    var presents = Routines.filtresDuCatalogue(local.exercices)[cle === 'equipement' ? 'equipements' : 'muscles'];
+    var presents = Routines.filtresDuCatalogue(exercicesDuCatalogue())[cle === 'equipement' ? 'equipements' : 'muscles'];
     var fermer = function () { $('choix-filtre-exo').hidden = true; $('resultats-exo').hidden = false; };
     Rendu.rendreFeuilleChoix($('choix-filtre-exo'), {
       titre: f.titre,
@@ -23199,7 +23402,8 @@
   }
 
   function rendreCatalogue() {
-    poserCran(null);
+    poserCran(monExo ? reculerDansMonExo : null);
+    var exercices = exercicesDuCatalogue();
     // « Aucun exercice ne correspond » serait FAUX tant que le catalogue n'est
     // pas arrivé — il dirait que la recherche a échoué alors que c'est la
     // synchronisation qui n'a pas fini. Trouvé au banc d'écran, pas en test.
@@ -23212,11 +23416,12 @@
     if (contexteDuCatalogue === null) contexteDuCatalogue = contexteCatalogue(pourSeance);
     var ctx = contexteDuCatalogue;
     var o = optionsDuCatalogue(ctx);
+    if (monExo) o.exclu = null;   // l'exercice remplacé peut être celui qui lui ressemble
     // 67B — les deux filtres, combinés au nom (ET), avant l'ordre et la limite ; le compte quand l'un est actif.
     var requete = $('champ-recherche-exo').value;
     // 268 (E) — LES ONGLETS « Tout » et « Nouveaux · N » : ce que le catalogue de l'appareil contient de nouveau (la liste du code, la
     // date d'arrivée, la première séance qui le contient). Sans nouveau, un seul onglet : rien n'est dessiné.
-    var nouveaux = Modele.nouveauxDuCatalogue(local.exercices, new Date(), o.faits);
+    var nouveaux = Modele.nouveauxDuCatalogue(exercices, new Date(), o.faits);
     if (!nouveaux.length) ongletCatalogue = 'tout';
     var surNouveaux = ongletCatalogue === 'nouveaux';
     Rendu.rendreOngletsExo($('onglets-exo'), {
@@ -23226,7 +23431,7 @@
     });
     var filtresDeRecherche = surNouveaux ? Object.assign({}, filtresCatalogue, { slugs: nouveaux }) : filtresCatalogue;
     var actif = filtresCatalogue.equipement !== null || filtresCatalogue.muscle !== null || surNouveaux;
-    var n = actif ? Routines.chercher(local.exercices, requete,
+    var n = actif ? Routines.chercher(exercices, requete,
       Object.assign({}, o, { filtres: filtresDeRecherche, limite: Infinity })).length : 0;
     Rendu.rendreFiltresExo($('filtres-exo'), $('compte-exo'), {
       filtres: ['equipement', 'muscle'].map(function (cle) {
@@ -23297,12 +23502,14 @@
       exoOuvert = brouillon.exercices.length - 1;   // on vient de l'ajouter : c'est lui qu'on règle
       apresEditeur();
     };
+    if (monExo && !monExo.choisit) return rendreMonExo(choisir, pourSeance);
+    if (monExo) choisir = prendreCommeVoisin;
     var mentions = mentionsExo(o, ctx);
     var voir = voirDuCatalogue(pourSeance, o, choisir, mentions);
     // 126 (ES §7 quindecies.11) — LE CHAMP VIDE, SANS FILTRE : les suggestions du contexte, puis la phrase. Un filtre
     // actif : pas de sections, la liste filtrée dans l'ordre de la recherche.
     if (!Routines.replier(requete) && !actif) {
-      var index = Modele.indexerExercices(local.exercices);
+      var index = Modele.indexerExercices(exercices);
       var ligne = function (s, m) {
         var e = index[s];
         return e ? { exo: e, mentions: mentions(e).concat(m ? [m] : []) } : null;
@@ -23310,17 +23517,17 @@
       var sections;
       if (ctx.type === 'rattacher') {
         sections = [{ titre: Routines.TITRES_SUGGESTIONS.proches,
-          lignes: Routines.plusProches(local.exercices, intentionCatalogue.rattacher, o).map(function (p) {
+          lignes: Routines.plusProches(exercices, intentionCatalogue.rattacher, o).map(function (p) {
             return ligne(p.slug, p.comme ? 'comme « ' + p.comme + ' »' : null);
           }).filter(Boolean) }];
       } else {
-        sections = Routines.suggestions(local.exercices, ctx, o).map(function (sec) {
+        sections = Routines.suggestions(exercices, ctx, o).map(function (sec) {
           return { titre: sec.titre, lignes: sec.slugs.map(function (s) { return ligne(s, null); }).filter(Boolean) };
         });
       }
       var pied = ctx.type === 'rattacher' ? 'Ou tape le nom de l’exercice.'
         : ctx.type === 'remplacer' ? 'Tape pour chercher dans tout le catalogue.'
-        : 'Tape pour chercher dans les ' + local.exercices.length + ' exercices.';
+        : 'Tape pour chercher dans les ' + exercices.length + ' exercices.';
       return Rendu.rendreSuggestionsExo($('resultats-exo'), {
         sections: sections.filter(function (sec) { return sec.lignes.length; }),
         pied: pied, surChoix: choisir, ecartes: o.ecartes, decrire: descriptionExo, voir: voir
@@ -23329,19 +23536,147 @@
     // 268 (E) — l'onglet « Nouveaux » reste une liste d'exercices exacts.
     if (surNouveaux) {
       return Rendu.rendreResultatsExo($('resultats-exo'),
-        Routines.chercher(local.exercices, requete, Object.assign({}, o, { filtres: filtresDeRecherche })),
+        Routines.chercher(exercices, requete, Object.assign({}, o, { filtres: filtresDeRecherche })),
         choisir, o.ecartes, descriptionExo, mentions, voir);
     }
     // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — l'exercice d'abord, sa variante et son matériel au toucher.
     var oR = Object.assign({}, o, { filtres: filtresDeRecherche });
     if (regroupementOuvert !== null) return rendreFicheDuRegroupement(regroupementOuvert, oR, choisir, mentions, voir);
-    Rendu.rendreRegroupementsExo($('resultats-exo'), {
-      lignes: Routines.chercherParRegroupement(local.exercices, requete, oR).map(function (g) {
+    var trouves = Routines.chercherParRegroupement(exercices, requete, oR);
+    if (!trouves.length) {
+      Rendu.rendrePeutEtre($('resultats-exo'), { exercices: Routines.peutEtre(exercices, requete, oR), surChoix: choisir, ecartes: o.ecartes,
+        decrire: descriptionExo, mentions: mentions, voir: voir });
+    } else Rendu.rendreRegroupementsExo($('resultats-exo'), {
+      lignes: trouves.map(function (g) {
         return ligneDeRegroupement(g, oR, mentions);
       }),
       surChoix: choisir, ecartes: o.ecartes, voir: voir,
       surOuvrir: function (nom) { regroupementOuvert = nom; ficheEnEntier = false; rendreCatalogue(); }
     });
+    // Un nom tapé, et rien d'exact peut-être plus bas : la porte est là même quand la liste est pleine. En rattachant un nom d'import, c'est le bouton du pied.
+    if (!monExo && ctx.type !== 'rattacher' && Routines.replier(requete)) Rendu.rendreLienMonExercice($('resultats-exo'), function () { ouvrirMonExo(requete); });
+  }
+
+  // 30/12/2026 (delta `2026-12-30-mon-exercice.md`) — « MON EXERCICE », DANS LA FENÊTRE DU CATALOGUE. `monExo` : `{ nom, voisin, choisit, liste, fiche }`.
+  // `choisit` : le catalogue sert à dire lequel lui ressemble ; `fiche` : l'exercice à elle qu'on corrige depuis sa page (il n'y a pas de formulaire).
+  var monExo = null;
+  function exercicesDuCatalogue() { return monExo && monExo.choisit ? monExo.liste : local.exercices; }
+  function montrerMonExo() {
+    var form = !!monExo && !monExo.choisit;
+    $('catalogue').classList.toggle('mon-exercice', form);
+    $('pied-rattacher').hidden = !!monExo || !intentionCatalogue.rattacher;
+    $('titre-catalogue').hidden = !(monExo ? monExo.choisit : intentionCatalogue.rattacher);
+    if (monExo && monExo.choisit) $('titre-catalogue').textContent = 'Lequel lui ressemble\u00a0?';
+    else if (intentionCatalogue.rattacher) $('titre-catalogue').textContent = Import.titreRattacher(intentionCatalogue.rattacher, !!importHevy && importHevy.strong);
+    $('choix-filtre-exo').hidden = true;
+    $('resultats-exo').hidden = false;
+    rendreCatalogue();
+    $('resultats-exo').scrollTop = 0;
+  }
+  function quitterMonExo() { monExo = null; $('catalogue').classList.remove('mon-exercice'); }
+  function ouvrirMonExo(texte) {
+    var nom = MonExercice.nomPropre(texte).slice(0, MonExercice.NOM_MAX);
+    quitterLeGeste();
+    regroupementOuvert = null;
+    monExo = { nom: nom.charAt(0).toUpperCase() + nom.slice(1), voisin: null, choisit: false, liste: null, fiche: null, requete: $('champ-recherche-exo').value };
+    montrerMonExo();
+  }
+  function reculerDansMonExo() {
+    if (monExo && monExo.choisit && !monExo.fiche) return revenirAuFormulaire();
+    if (!monExo || monExo.fiche) return fermerVoile();
+    $('champ-recherche-exo').value = monExo.requete;
+    quitterMonExo();
+    montrerMonExo();
+  }
+  function revenirAuFormulaire() { regroupementOuvert = null; monExo.choisit = false; montrerMonExo(); }
+  function choisirLeVoisin(commeLui) {
+    monExo.choisit = true;
+    monExo.liste = MonExercice.voisinsPossibles(local.exercices, commeLui);
+    filtresCatalogue = { equipement: null, muscle: null };
+    $('champ-recherche-exo').value = '';
+    montrerMonExo();
+    $('champ-recherche-exo').focus();
+  }
+  function prendreCommeVoisin(exo) {
+    quitterLeGeste();
+    if (monExo.fiche) {
+      var slug = monExo.fiche.slug;
+      poserMonExercice(MonExercice.changerDeVoisin(monExo.fiche, exo));
+      recalculerEtats();   // ses séries passées comptent pour d'autres muscles
+      fermerVoile();
+      return rendreExercice(slug);
+    }
+    monExo.voisin = exo.slug;
+    revenirAuFormulaire();
+  }
+  function rendreMonExo(choisir, pourSeance) {
+    var index = catalogueIndexe(), voisin = index[monExo.voisin] || null, i = intentionCatalogue;
+    Rendu.rendreMonExercice($('resultats-exo'), {
+      nom: monExo.nom, max: MonExercice.NOM_MAX, voisin: voisin ? voisin.nom : null, resume: voisin ? MonExercice.resume(voisin, Profil.libelleEquipement) : '',
+      bouton: i.rattacher ? 'Garder mon exercice' : i.remplace !== null || i.apercu ? 'Remplacer' : pourSeance ? 'Ajouter à ma séance' : 'Ajouter à ma routine',
+      verdict: function (nom) { return MonExercice.refusDuNom(nom, local.exercices); },
+      surNom: function (nom) { monExo.nom = nom; },
+      surVoisin: function () { choisirLeVoisin(null); },
+      surAnnuler: reculerDansMonExo,
+      surAjouter: function (nom) {
+        var fiche = MonExercice.construire({ slug: MonExercice.idDe(uuid()), nom: nom, proprietaire: userId(), voisin: voisin });
+        poserMonExercice(fiche);
+        choisir(fiche);
+        if (i.rattacher) nomSuivantARattacher();
+      }
+    });
+  }
+  // LE SEUL CHEMIN d'un exercice à elle vers l'appareil et la file. Le catalogue se REMPLACE (les mémoires comparent les références).
+  function poserMonExercice(fiche) {
+    local.exercices = local.exercices.filter(function (e) { return e.slug !== fiche.slug; }).concat([fiche]);
+    if (importHevy && importHevy.sources) importHevy.sources.catalogue = local.exercices;
+    Cache.ecrireLot('exercices', [fiche]).catch(function (e) { console.warn('Mon exercice :', texteErreur(e)); });
+    return poser({ table: Attente.EXERCICES, op: Attente.UPSERT, id: fiche.slug, donnees: MonExercice.ligneEnBase(fiche) });
+  }
+  function supprimerMonExercice(slug) {
+    local.exercices = local.exercices.filter(function (e) { return e.slug !== slug; });
+    Cache.supprimer('exercices', [slug]).catch(function (e) { console.warn('Mon exercice :', texteErreur(e)); });
+    return poser({ table: Attente.EXERCICES, op: Attente.SUPPRIMER, id: slug, donnees: null });
+  }
+  // Pourquoi il ne se supprime pas (`null` : il n'a servi à rien). La base refuserait de toute façon : une série le cite.
+  function pourquoiGarderMonExercice(slug) {
+    var n = local.series.filter(function (s) { return s.exercise_slug === slug; }).length;
+    if (n) return 'Impossible\u00a0: il a déjà ' + n + ' ' + Modele.pluriel(n, 'série') + '.';
+    var cite = function (l) { return (l || []).some(function (x) { return x && x.exercise_slug === slug; }); };
+    if (seance && cite(seance.exercices)) return 'Impossible\u00a0: il est dans ta séance en cours.';
+    if (routines.concat(brouillon ? [brouillon] : []).some(function (r) { return cite(r.exercices) || cite(r.routine_exercises); })) return 'Impossible\u00a0: il est dans une de tes routines.';
+    return zoneDe(slug) || modeDe(slug) ? 'Impossible\u00a0: tu as déjà choisi ses reps ou son mode.' : null;
+  }
+  function ouvrirMenuMonExercice(fiche, onglet) {
+    var cible = $('feuille-contenu'), redire = function () { fermerVoile(); rendreExercice(fiche.slug, onglet); };
+    var aDesSeries = local.series.some(function (s) { return s.exercise_slug === fiche.slug; });
+    Rendu.rendreMenuMonExercice(cible, {
+      nom: fiche.nom,
+      surRenommer: function () {
+        Rendu.rendreFeuilleRenommerExercice(cible, {
+          nom: fiche.nom, max: MonExercice.NOM_MAX,
+          verdict: function (nom) { return MonExercice.refusDuNom(nom, local.exercices, fiche.slug); },
+          surRenommer: function (nom) { poserMonExercice(MonExercice.renommer(fiche, nom)); redire(); },
+          surAnnuler: fermerVoile
+        });
+      },
+      sousVoisin: aDesSeries ? 'Tes séries passées compteront pour ses muscles.' : 'Il reprend ses muscles et son matériel.',
+      surVoisin: function () {
+        fermerVoile();
+        ouvrirCatalogue();
+        monExo = { nom: fiche.nom, voisin: null, choisit: false, liste: null, fiche: fiche, requete: '' };
+        choisirLeVoisin(aDesSeries ? fiche : null);
+      },
+      impossible: pourquoiGarderMonExercice(fiche.slug),
+      surSupprimer: function () {
+        Rendu.rendreFeuilleConfirmer(cible, {
+          titre: 'Supprimer mon exercice\u00a0?', sujet: fiche.nom, danger: true, libelle: 'Supprimer', aide: 'Il n\u2019a servi dans aucune séance.',
+          surConfirmer: function () { supprimerMonExercice(fiche.slug); fermerVoile(); remonter(function () { afficherSemaine(null, true); }); },
+          surAnnuler: fermerVoile
+        });
+      }
+    });
+    ouvrirVoile($('feuille-seance'));
   }
 
   // ECRAN-SAISIE §7 quindecies.13 (11/12/2026, maquette `maquette-choix-exercice-v2.html`) — CHOISIR UN EXERCICE PAR SON
@@ -23408,7 +23743,7 @@
   // Les mêmes gestes sur un autre matériel (« Machine », « Élastique ») : sous le même nom, sauf ce qu'on a écarté ou qu'on n'a pas dans sa salle.
   function memeGesteAilleurs(exo, o) {
     var t = Modele.teteDuNom(exo.nom);
-    return local.exercices.filter(function (e) {
+    return exercicesDuCatalogue().filter(function (e) {
       return e.slug !== exo.slug && e.slug !== o.exclu && Modele.teteDuNom(e.nom) === t && o.ecartes.indexOf(e.slug) < 0 &&
         (o.faits[e.slug] > 0 || !Profil.estHorsDeMaSalle(e.slug, e, o.equipements, o.sansBarre));
     }).slice(0, 4).map(function (e) { return { exo: e, libelle: libelleDePuce('', e, false) }; });
@@ -23460,7 +23795,7 @@
     $('catalogue').classList.remove('voit-geste');
   }
   function rendreFicheDuRegroupement(nomG, o, choisir, mentions, voir) {
-    var f = Routines.ficheDuRegroupement(local.exercices, nomG, o);
+    var f = Routines.ficheDuRegroupement(exercicesDuCatalogue(), nomG, o);
     var sections = [];
     if (f.faites.length) {
       sections.push({ titre: 'Mes variantes', puces: f.faites.map(function (e) { return puceDe(nomG, e, o, mentions, true); }) });
@@ -23570,7 +23905,7 @@
     if (ongletCarnet === 'photos') return rendrePhotosCarnet();
     if (ongletCarnet === 'mensurations') return rendreMensurations(p);
     var fenetre = Poids.filtrerParMois(local.pesees, p.mois, new Date());
-    Rendu.rendreCourbePoids($('courbe-poids'), Poids.courbe(fenetre, 300, 104), local.pesees.length ? null : { vide: 'Pas encore de pesée.' });
+    Rendu.rendreCourbePoids($('courbe-poids'), Poids.courbe(fenetre, 300, 104), local.pesees.length ? null : { vide: Corps().mesuresLisibles(profil) ? 'Pas encore de pesée.' : Corps().ACCORD.deCote });
     Rendu.rendreListePesees($('liste-pesees'), Poids.dernieres(fenetre, 12), fenetre.length);
     // 246 : la tendance se calcule sur TOUTES les pesées, pas sur la période choisie ; sans tendance, rien.
     var t = Poids.tendanceDuPoids(local.pesees, new Date());
@@ -23588,7 +23923,7 @@
     var serie = courant ? C.serieEnPesees(local.mensurations, courant.zone, courant.cote) : [];
     var fenetre = Poids.filtrerParMois(serie, periode.mois, new Date());
     Rendu.rendreCourbePoids($('courbe-mesure'), Poids.courbe(fenetre, 300, 104),
-      { titre: courant ? courant.libelle : '', unite: 'cm', pluriel: 'mesures', un: 'Une seule mesure sur cette période.', vide: courant ? 'Aucune mesure sur cette période.' : 'Pas encore de mesure.' });
+      { titre: courant ? courant.libelle : '', unite: 'cm', pluriel: 'mesures', un: 'Une seule mesure sur cette période.', vide: courant ? 'Aucune mesure sur cette période.' : C.mesuresLisibles(profil) ? 'Pas encore de mesure.' : C.ACCORD.deCote });
     Rendu.rendreListePesees($('liste-mesures'), Poids.dernieres(fenetre, 12), fenetre.length, { titre: 'Dernières mesures', unite: 'cm', pluriel: 'mesures', note: C.MARGE_DU_RUBAN });
   }
 
@@ -23613,6 +23948,7 @@
   // `poserMensurations`, jamais autrement ; ses bornes sont celles de la base (`Corps.saisie`).
   function ouvrirMensurations() {
     var C = Corps();
+    if (!C.accordDonne(profil)) return demanderLAccordMesures(ouvrirMensurations);
     var indices = {};
     C.champs().forEach(function (c) {
       var r = C.resumeDe(local.mensurations, c.zone, c.cote);
@@ -24094,7 +24430,8 @@
     var kVise = xPlan ? xPlan.consigne : (consigneExo ? consigneExo.consigne : null);
     var cibleReps = kVise ? ((kVise.ligne || kVise.haut || {}).vise || null) : null;
     Rendu.rendrePageExercice($('page-exercice'), {
-      slug: slug, nom: exo ? exo.nom : slug, annee: maintenant.getFullYear(),
+      slug: slug, nom: Modele.nommer(index, slug), annee: maintenant.getFullYear(),
+      surMenuPerso: exo && exo.proprietaire === userId() && MonExercice.estPerso(exo) ? function () { ouvrirMenuMonExercice(exo, vueOnglet); } : null,
       etiquette: consigneExo ? consigneExo.etiquette : null,
       zoneChoisie: !!zoneDe(slug),
       lignesDeRoutine: zonesDeRoutinesDe(slug),
@@ -27161,6 +27498,7 @@
     try {
       var v = await Cache.lireMeta(CLE_PROFIL);
       if (v) profil = v;
+      await mesuresSuiventLeProfil(null);
       profilAEnvoyer = Profil.lireEnAttente(await Cache.lireMeta(CLE_PROFIL_ENVOI));
       profilEnvoiLu = true;
     } catch (e) { profilEnvoiLu = false; /* cache indisponible : on repartira du réseau */ }
@@ -27260,6 +27598,8 @@
     var ligne = await Donnees.monProfil(id);
     if (!ligne || profil || !encoreLui() || version !== versionProfil) return;
     profil = ligne;
+    await mesuresSuiventLeProfil(null);
+    if (!encoreLui()) return;
     await sauverProfilLocal();
   }
 
@@ -27332,7 +27672,10 @@
       await envoyerProfil();
       if (!generationValide(g) || profilAEnvoyer) return;
     } else {
+      var avantLecture = profil;
       profil = distant;
+      await mesuresSuiventLeProfil(avantLecture);
+      if (!generationValide(g)) return;
       await sauverProfilLocal();
     }
     if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
@@ -27494,6 +27837,7 @@
         await sauverProfilLocal();
         return;
       }
+      var avantEnvoi = profil;
       profil = rendu;
       // Une adoption est un CHANGEMENT D'ÉTAT : une lecture (`chargerProfil`) partie AVANT elle, mais traitée par la
       // base avant l'écriture, rendrait une valeur plus ancienne que `rendu` et la remettrait en local — puis le
@@ -27502,6 +27846,8 @@
       versionProfil++;
       ligneACreer = false;
       pseudoAInscrire = null;   // 93 — la ligne existe : le pseudo de l'inscription a fait son office
+      await mesuresSuiventLeProfil(avantEnvoi);
+      if (!generationValide(g)) return;
       await sauverProfilLocal();
       if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
       // 107 — « Compte privé » : « en attente du réseau » s'efface quand la ligne est partie.
@@ -28048,7 +28394,10 @@
     // `await` : l'écran suivant lit déjà la réponse. Aucun n'attend le réseau.
     if (Object.keys(ecrit.champs).length) poserProfil(ecrit.champs).catch(function () {});
     q.rep = Questionnaire.apresEcriture(q.rep, ecrit.champs);   // la durée écrite est la durée visée
-    if (ecrit.pesee) poserPesee(ecrit.pesee).catch(function () {});
+    if (ecrit.pesee) {
+      var peser = function () { poserPesee(ecrit.pesee).catch(function () {}); };
+      if (Corps().accordDonne(profil)) peser(); else demanderLAccordMesures(peser);   // l'écran suivant est derrière la feuille ; « Pas maintenant » : rien n'est noté
+    }
     if (q.ecran === Questionnaire.RECAP) return terminerQuestionnaire();
     // 187 (A5) — les séries récentes donnent la charge de départ des barres du programme construit (jamais en base
     // avant la création de la routine : `charge_cible_kg`, MOTEUR §9.21). Un brouillon de la session.
@@ -29448,20 +29797,6 @@
   var DELAI_PSEUDO_MS = 4000;
 
   var SAISIES = {
-    taille_cm: {
-      titre: 'Taille', type: 'text', inputMode: 'numeric', etiquette: 'En centimètres',
-      aide: null,
-      lire: function (p) { return p.taille_cm; },
-      valider: function (v) {
-        if (!String(v).trim()) return { champs: { taille_cm: null } };
-        var n = Profil.tailleValide(Modele.lireNombre(v));
-        if (n === null) {
-          return { erreur: 'Une taille entre ' + Profil.TAILLE_MIN + ' et ' +
-                           Profil.TAILLE_MAX + ' cm.' };
-        }
-        return { champs: { taille_cm: n } };
-      }
-    },
     date_naissance: {
       titre: 'Date de naissance', type: 'date', etiquette: 'Jour de naissance',
       aide: 'Il n’est jamais affiché à personne d’autre. Il règle la prudence de tes montées de charge, jamais ta charge de départ.',
@@ -29543,6 +29878,7 @@
   // défaut). Elle s'écrit par `poserPesee` — le chemin du questionnaire, le seul — et ses bornes sont celles
   // du questionnaire (`Poids.peseeDuProfil` → `poidsValide`).
   function ouvrirPeseeProfil() {
+    if (!Corps().accordDonne(profil)) return demanderLAccordMesures(ouvrirPeseeProfil);
     var derniere = Poids.resume(local.pesees);
     feuilleProfil = function (cible) {
       Rendu.rendreFeuillePesee(cible, {
@@ -29750,7 +30086,7 @@
             afficherRecordsDuMois(dernierRecord ? Bilan.cleMois(dernierRecord.debut) : Bilan.moisEcoule(new Date()));
           } },
         { cle: 'mesures', libelle: 'Mesures', sous: 'Poids, mensurations, photos',
-          surChoix: function () { allerA(Routeur.POIDS, {}); rendrePoids(); } },
+          surChoix: ouvrirLesMesures },
         { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' ' + Modele.pluriel(exos.faits, 'déjà fait', 'déjà faits'),
           surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } }
       ],
@@ -29827,12 +30163,11 @@
           // 108 — Ma salle ; 163 : les élastiques seulement, et seulement si un exercice à l'élastique est dans une routine, l'historique ou la séance en cours.
           { titre: 'MA SALLE', lignes: [Object.assign(Profil.ligneSalle(p, ouvrirSalleProfil), { facultatif: true })] },
           { titre: 'MON CORPS', lignes: [
-            { libelle: 'Taille', valeur: p.taille_cm ? p.taille_cm + ' cm' : null,
-              surChoix: function () { ouvrirSaisieProfil('taille_cm'); } },
             { libelle: 'Date de naissance',
               valeur: p.date_naissance ? Rendu.dateCourte(p.date_naissance) : null,
               surChoix: function () { ouvrirSaisieProfil('date_naissance'); } },
             ligneQuestion('sexe', 'Sexe'),
+            ligneAccordMesures(),
             { libelle: 'Dessin du corps', facultatif: true, valeur: DESSINS_DU_CORPS[lireSilhouette()], surChoix: ouvrirDessinDuCorps }
           ] },
           { titre: 'DEPUIS QUAND', lignes: [
@@ -30888,6 +31223,7 @@
   async function importerMesuresHevy() {
     var imp = importHevy;
     if (!imp || imp.etape !== 'mesures' || !imp.mesures) return;
+    if (!Corps().accordDonne(profil)) return demanderLAccordMesures(importerMesuresHevy);
     // Les jours déjà pesés sont retirés une seconde fois, sur l'état d'AUJOURD'HUI (`poserPeseesImportees`).
     var n = await poserPeseesImportees(imp.mesures.aImporter);
     if (importHevy !== imp) return;
@@ -30954,6 +31290,14 @@
   function poserAlias(alias, slug) {
     return poser({ table: Attente.ALIAS, op: Attente.UPSERT, id: Import.norme(alias),
                    donnees: { user_id: userId(), alias: alias, exercise_slug: slug } });
+  }
+
+  // « Le garder comme mon exercice » (30/12/2026) : le nom suivant s'ouvre tout seul, jusqu'au dernier.
+  function nomSuivantARattacher() {
+    var imp = importHevy;
+    if (!imp || imp.etape !== 'apercu') return;
+    var reste = Import.nomsARattacher(imp.lignes, indexDeLImport(), imp.ignores).filter(function (x) { return !x.ignore; });
+    if (reste.length) ouvrirCatalogue(null, null, null, reste[0].nom);
   }
 
   function ignorerNom(nom) {
@@ -31868,7 +32212,7 @@
     if (cible.vue === Routeur.RELECTURE) return rendreRelectureRoute(cible.params.dossier === undefined ? null : cible.params.dossier);
     if (cible.vue === Routeur.PROGRESSION) return rendreProgression();
     if (cible.vue === Routeur.VOLUME) return rendreVolume();
-    if (cible.vue === Routeur.POIDS) return rendrePoids();
+    if (cible.vue === Routeur.POIDS) { rendrePoids(); return demanderDeGarderLesMesures(); }
     if (cible.vue === Routeur.MOIS) return rendreMois(cible.params.mois || null);
     if (cible.vue === Routeur.RECORDS) return rendreRecordsDuMois(cible.params.mois || null);
     if (cible.vue === Routeur.BILANS) return rendreBilans();
@@ -32017,6 +32361,7 @@
     $('fichier-hevy').addEventListener('change', function () {
       lireFichierHevy().catch(function (e) { console.warn('Import :', texteErreur(e)); });
     });
+    $('btn-garder-mon-exercice').addEventListener('click', function () { ouvrirMonExo(intentionCatalogue.rattacher); });
     $('btn-ne-pas-importer').addEventListener('click', function () {
       var nom = intentionCatalogue && intentionCatalogue.rattacher;
       fermerVoile();

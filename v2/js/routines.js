@@ -2245,6 +2245,31 @@
       .slice(0, o.limite).map(function (s) { return ix.ex[s]; });
   }
 
+  // 30/12/2026 (delta `2026-12-30-mon-exercice.md`) — « AUCUN NOM EXACT. PEUT-ÊTRE : ». Seulement quand `chercher` ne trouve rien : les mots tapés
+  // se cherchent aussi dans le muscle principal et le matériel (« machine ischios »), sinon on montre les noms les plus proches. Le même ordre,
+  // les mêmes filtres, les mêmes écartés ; rien n'est choisi à la place de la personne.
+  var MOTS_VIDES = ['a', 'au', 'aux', 'avec', 'd', 'de', 'des', 'du', 'en', 'et', 'exercice', 'exo', 'l', 'la', 'le', 'les', 'mes', 'mon', 'pour', 'sur', 'un', 'une'];
+  var PEUT_ETRE_MAX = 12;
+  function peutEtre(exercices, requete, options) {
+    var o = optionsDe(options), ix = indexDeRecherche(exercices, o.alias);
+    var mots = motsDe(replier(requete)).filter(function (m) { return MOTS_VIDES.indexOf(m) < 0; });
+    if (!mots.length) return [];
+    var admis = ix.ordre.filter(function (s) { return s !== o.exclu && retenu(ix.ex[s], o.filtres); });
+    var habitudes = habitudesDuMateriel(ix, o.faits), cles = {};
+    var parIndice = admis.filter(function (s) {
+      var e = ix.ex[s];
+      var indices = motsDe(replier((e.muscles_primaires || []).map(racine.THSemaine.motsDuMuscle).join(' ') + ' ' +
+        (e.equipement ? racine.THProfil.libelleEquipement(e.equipement) : '')));
+      return ix.mots[s].some(function (nom) { return mots.every(function (m) { return motTrouve(m, nom.concat(indices)); }); });
+    });
+    if (!parIndice.length) {
+      return plusProches(exercices, requete, Object.assign({}, options, { limite: Infinity })).filter(function (p) { return admis.indexOf(p.slug) >= 0; })
+        .slice(0, SUGGESTIONS).map(function (p) { return ix.ex[p.slug]; });
+    }
+    parIndice.forEach(function (s) { cles[s] = cle(ix, s, mots, o, habitudes); });
+    return parIndice.sort(function (a, b) { return comparerCles(cles[a], cles[b]); }).slice(0, PEUT_ETRE_MAX).map(function (s) { return ix.ex[s]; });
+  }
+
   // CHOISIR UN EXERCICE (11/12/2026, ECRAN-SAISIE §7 quindecies.13) — LA RECHERCHE PAR REGROUPEMENT. Les exercices
   // trouvés par `chercher` (la même règle : faute tolérée, accents repliés, historique d'abord, filtres AVANT), rangés
   // sous leur regroupement (`Modele.regroupementDe`, jamais recalculé ici), dans l'ordre de leur meilleur exercice ;
@@ -2639,7 +2664,7 @@
     MIN_FAUTE: MIN_FAUTE,
     indexDeRecherche: indexDeRecherche,
     chercher: chercher,
-    chercherParRegroupement: chercherParRegroupement,
+    chercherParRegroupement: chercherParRegroupement, peutEtre: peutEtre,
     ficheDuRegroupement: ficheDuRegroupement,
     suggestions: suggestions,
     TITRES_SUGGESTIONS: TITRES_SUGGESTIONS,

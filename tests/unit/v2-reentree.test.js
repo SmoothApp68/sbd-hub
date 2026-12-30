@@ -56,6 +56,7 @@ function bac() {
     // 71 — le récap de fin de séance est protégé comme les écrans d'édition.
     // 244 — la vue du groupe aussi (`ecranTenu`, la garde unique de fin d'entrée).
     vues: { detail: vue, routine: vue, seance: vue, questionnaire: vue, recap: vue, groupe: vue, ami: vue, invitation: vue },
+    Corps: () => require('../../v2/js/corps.js'), profil: null,
     // 244 — le profil d'une personne, une fois lu.
     social: { ami: null },
     Seance: { verifierColonnes: () => {} },

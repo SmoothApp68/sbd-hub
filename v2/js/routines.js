@@ -2395,6 +2395,17 @@
     return { equipements: ordonner(eq, Profil.EQUIPEMENTS), muscles: ordonner(mu, radar) };
   }
 
+  // APRÈS L'ENVOI d'une copie (`envoye`) : la personne a-t-elle changé quelque chose entre-temps ? `false` : le brouillon a fini son travail.
+  // `true` : il repart de ce qui vient d'être écrit, la suite est ce qu'elle a changé depuis. Le point de départ est la version ENVOYÉE, jamais la
+  // routine relue : ce qu'un autre appareil y a ajouté se lirait comme un exercice retiré ici.
+  function suiteDeLEnvoi(brouillon, envoye, id) {
+    var lu = function (b) { return JSON.stringify([nomPropre(b.nom), dossierPropre(b.dossier), empreinteDesExercices(b.exercices), b.refus || []]); };
+    if (lu(brouillon) === lu(envoye)) return false;
+    Object.assign(brouillon, { id: id, existantes: envoye.exercices, envoyees: [], nomDepart: envoye.nom, nomChange: false, dossierDepart: dossierPropre(envoye.dossier), dossierChange: false });
+    delete brouillon.idNeuf;
+    return true;
+  }
+
   // ── Enregistrer un brouillon (l'éditeur, une copie, « En faire une routine », un programme) ──
   //
   // `ecrivain` est injecté : en production c'est `THDonnees`, au banc c'est une base de papier.
@@ -2561,6 +2572,7 @@
     MESSAGES: MESSAGES,
     brouillonsASignaler: brouillonsASignaler,
     garderLeBrouillon: garderLeBrouillon,
+    suiteDeLEnvoi: suiteDeLEnvoi,
     retirerLeBrouillon: retirerLeBrouillon,
     brouillonReprenable: brouillonReprenable,
     visibles: visibles,

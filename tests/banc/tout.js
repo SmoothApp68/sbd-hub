@@ -96,6 +96,7 @@ if (require.main === module) (async () => {
     // 24/12/2026 — les essais guidés : la première séance d'un débutant, jouée au doigt jusqu'à la charge trouvée, et la barre vide trop lourde
     () => lancer('banc des essais guidés', [path.join(__dirname, 'essais-guides.js')]),
     () => lancer('banc de « Je tente mon max »', [path.join(__dirname, 'je-tente-mon-max.js')]),
+    () => lancer('banc de la fin de séance et de l’éditeur', [path.join(__dirname, 'fin-et-editeur.js')]),
     () => lancer('banc de la séance proposée', [path.join(__dirname, 'seance-proposee.js')]),
     () => lancer('banc des étirements', [path.join(__dirname, 'etirements.js')]),
     () => lancer('banc de la fiche des machines', [path.join(__dirname, 'fiche-machines.js')]),

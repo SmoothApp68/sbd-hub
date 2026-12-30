@@ -121,7 +121,7 @@ describe('175 / 1 — la carte du lest propose les deux', () => {
     expect(x.carteLest).toMatchObject({
       oui: 'Ajouter du lest', non: 'Rester aux Pompes', variante: { slug: 'pompes_declinees', nom: 'Pompes Déclinées' }
     });
-    expect(esp(x.carteLest.titre)).toBe('Ta première série arrive à 12 reps, avec tes reps en réserve, deux séances de suite.');
+    expect(esp(x.carteLest.titre)).toBe('Ta première série arrive à 12 reps, deux séances de suite.');
     expect(esp(x.carteLest.detail)).toBe('Le haut de ta zone tient. Une variante plus dure : du lest (2,5 kg pour commencer, et on cherche ta charge ensemble), ' +
       'ou Pompes Déclinées, sans matériel.');
     expect(x.carteMarche).toBeNull();
@@ -164,7 +164,7 @@ describe('175 / 1 — la carte du lest propose les deux', () => {
     expect(x.carteLest).toBeNull();
     expect(x.carteMarche).toMatchObject({ cible: 'pompes_declinees', nom: 'Pompes Déclinées', oui: 'Essayer Pompes Déclinées',
       non: 'Pas maintenant', type: 'marche', proposable: true });
-    expect(esp(x.carteMarche.titre)).toBe('Ta première série arrive à 12 reps, avec tes reps en réserve, deux séances de suite.');
+    expect(esp(x.carteMarche.titre)).toBe('Ta première série arrive à 12 reps, deux séances de suite.');
     expect(erreurs(plan, e)).toEqual([]);
   });
   test('le refus est gardé et relu : « Pas maintenant » → la carte ne revient pas', () => {
@@ -204,10 +204,10 @@ describe('175 / 1 — 30 reps au poids du corps : le plafond sans lest', () => {
     const { c, gris: g } = gris(30);
     expect(c.consigne.etat).toBe('corps_reps');
     expect(c.consigne.ligne).toEqual({ charge: 0, vise: 30, vises: [30, 30, 30] });
-    expect(g).toBe('Première série : autant que tu peux proprement, jusqu\'à 30 reps, avec 1 en réserve. Les suivantes peuvent baisser. La dernière fois : 30, 30 et 30.');
+    expect(g).toBe('Première série : autant que tu peux proprement, jusqu\'à 30 reps. Garde 1 rep en réserve. Les suivantes peuvent baisser. La dernière fois : 30, 30 et 30.');
   });
   test('20 reps : autant que tu peux, sans plafond dit ni rep de plus réclamée', () => {
-    expect(gris(20).gris).toBe('Première série : autant que tu peux proprement, avec 1 en réserve. Les suivantes peuvent baisser. La dernière fois : 20, 20 et 20.');
+    expect(gris(20).gris).toBe('Première série : autant que tu peux proprement. Garde 1 rep en réserve. Les suivantes peuvent baisser. La dernière fois : 20, 20 et 20.');
   });
 });
 

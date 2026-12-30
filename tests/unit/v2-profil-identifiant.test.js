@@ -410,7 +410,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
         lireMeta: () => Promise.resolve(opt.meta === undefined ? null : opt.meta),
         viderTout: () => { journal.vide++; return Promise.resolve(); },
         // 117 (06 #6) — le changement de compte vide le cache (la file du compte qui part, gardée à part).
-        changerDeCompte: () => { journal.vide++; return Promise.resolve({ rendue: [], gardees: {} }); },
+        changerDeCompte: (ancien, nouveau) => { journal.vide++; journal.pour = nouveau; return Promise.resolve({ rendue: [], gardees: {} }); },
         ecrireMeta: (cle, v) => { journal.meta.push([cle, v]); return Promise.resolve(); },
         ecrireMetas: (l) => { l.forEach((x) => journal.meta.push(x)); return Promise.resolve(); }
       },
@@ -474,7 +474,8 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
     expect(b.journal.vide).toBe(1);
     expect(b.journal.groupeOublie).toBe(1);
     expect(b.journal.socialOublie).toBe(1);
-    expect(b.journal.meta).toEqual([['proprietaire', { userId: 'B' }]]);
+    // 30/12/2026 — le propriétaire s'écrit dans l'échange même (`Cache.changerDeCompte`), jamais après.
+    expect([b.journal.pour, b.journal.meta]).toEqual(['B', []]);
   });
 
   test('⚠️ DISCRIMINANT — le cache est celui d’un AUTRE compte (A, sans « Quitter ») : le pseudo de l’inscription de B survit aussi', async () => {

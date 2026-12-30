@@ -2427,14 +2427,14 @@
       return racine.THMoteur.DISQUES_STANDARD.map(function (kg) { return { cle: kg, libelle: libelleDisque(kg) }; });
     }
     if (cle === 'barre_kg') {
-      return racine.THMoteur.BARRES_PROPOSEES.map(function (kg) { return { cle: kg, libelle: libelleDisque(kg) }; });
+      return racine.THMoteur.BARRES_PROPOSEES.map(function (kg) { return { cle: kg, libelle: libelleDisque(kg) }; }).concat([inconnu]);
     }
     return [{ cle: 'oui', libelle: 'Oui' }, { cle: 'non', libelle: 'Non' }, inconnu];
   }
   // La clé de puce d'une valeur du brouillon (un disque qui n'est pas dans les puces — 0,75 — n'a pas de puce : aucune ne s'allume).
   function valeurDeLaLigne(brouillon, cle) {
     var b = brouillon || {};
-    if (cle === 'barre_kg') return racine.THMoteur.barreDeLaSalle(b);
+    if (cle === 'barre_kg') return b.barre_kg > 0 ? b.barre_kg : INCONNU;   // 30/12/2026 : sans réponse, aucun poids allumé (20 kg est supposé, l'aide le dit)
     return b.barre_traction === true ? 'oui' : b.barre_traction === false ? 'non' : INCONNU;
   }
   function lignesMateriel(brouillon) {
@@ -2459,7 +2459,8 @@
       b.disques_absents = Mo.DISQUES_STANDARD.filter(function (k) { return abs.indexOf(k) >= 0; });
       b.plus_petit_disque = null;
     } else if (cle === 'barre_kg') {
-      if (racine.THMoteur.BARRES_PROPOSEES.indexOf(valeur) >= 0) b.barre_kg = valeur;
+      if (valeur === INCONNU) b.barre_kg = null;
+      else if (racine.THMoteur.BARRES_PROPOSEES.indexOf(valeur) >= 0) b.barre_kg = valeur;
     } else if (cle === 'plus_petit_disque') {
       if (valeur === INCONNU) b.plus_petit_disque = null;
       else if (DISQUES_PROPOSES.indexOf(valeur) >= 0) b.plus_petit_disque = valeur;

@@ -54,13 +54,15 @@ function banc() {
     },
     poserRoutineVoulue: (r, v) => {
       journal.push('routine:' + v.length);
-      return new Promise((ok, ko) => attentes.routine.push({ ok: () => { r.exercices = v; ok(); }, ko }));
+      const avant = r.exercices;
+      r.exercices = v;   // posée à l'écran tout de suite, comme la vraie ; seul l'envoi attend
+      return new Promise((ok, ko) => attentes.routine.push({ ok: () => ok(), ko: (e) => { r.exercices = avant; ko(e); } }));
     },
     contexteDesReponses: () => ({ profilDesRefus: '' }),
     repeindreLesEquilibres: () => { ctx.peints.push(ctx.faitEquilibre ? ctx.faitEquilibre.texte : null); },
   };
   vm.createContext(ctx);
-  vm.runInContext(['suiviDesReponses', 'repondreALaCarte', 'direLEchecDeLaCarte', 'pasMaintenantEquilibre', 'regleLaDureeEquilibre', 'repartirLesPriorites', 'ecrireDesRoutines', 'direLeGesteDesRoutines']
+  vm.runInContext(['suiviDesReponses', 'repondreALaCarte', 'direLEchecDeLaCarte', 'pasMaintenantEquilibre', 'regleLaDureeEquilibre', 'repartirLesPriorites', 'routineVive', 'ecrireDesRoutines', 'direLeGesteDesRoutines']
     .map(extraire).join('\n'), ctx);
   return { ctx, rt, journal, attentes };
 }

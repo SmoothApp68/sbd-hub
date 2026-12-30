@@ -2,8 +2,8 @@
  {
   "nom": "M-la-copie-ne-fait-pas-avancer-le-programme",
   "fichier": "v2/js/routines.js",
-  "ancien": "var tenue = racine.THModele.routineTenue(s);",
-  "nouveau": "var tenue = s && s.routine_id;",
+  "ancien": "return { id: racine.THModele.routineTenue(s), t: s",
+  "nouveau": "return { id: s && s.routine_id, t: s",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-copier-la-seance.test.js"

@@ -534,6 +534,22 @@
       }
       return memoEntrainement.liste;
     }
+    // 30/12/2026 (delta 2026-12-30-prochaine-seance-le-tour.md) — LES SÉANCES QUI ONT PRIS LEUR PLACE DANS LE TOUR : celles d'entraînement, sauf une séance À PEINE COMMENCÉE :
+    // aucun exercice prévu n'est fini, et moins de séries de travail que le premier n'en prévoyait. Elle reste la prochaine. `prevu` (écrit au départ) manque avant le
+    // 23/12/2026, les séries peuvent ne pas être lues, « J'ai peu de temps » est un choix : dans le doute, la séance est faite.
+    var memoTenues = { cle: null, de: null, liste: [] };
+    function aPeineCommencee(c, s) {
+      var prevu = Array.isArray(s.prevu) ? s.prevu.filter(function (p) { return p && p.n > 0; }) : [], series = c.seriesDe(s.id) || [];
+      if (s.statut === 'en_cours' || !prevu.length || !series.length || (Array.isArray(s.gestes) ? s.gestes : []).some(function (g) { return g && g.geste === 'raccourci'; })) return false;
+      var faites = {}, total = 0;
+      series.filter(Modele.compteAuVolume).forEach(function (x) { faites[x.exercise_slug] = (faites[x.exercise_slug] || 0) + 1; total++; });
+      return total < prevu[0].n && !prevu.some(function (p) { return faites[p.slug] >= p.n; });
+    }
+    function seancesTenues(c) {
+      var de = seancesDEntrainement(c), cle = cleDuCorpus(c);
+      if (memoTenues.cle !== cle || memoTenues.de !== de) memoTenues = { cle: cle, de: de, liste: de.filter(function (s) { return !aPeineCommencee(c, s); }) };
+      return memoTenues.liste;
+    }
     // Les débuts des séances DE MUSCULATION : au moins une série de travail d'un exercice de force ou d'une figure (`Modele.categorieDActivite`). Un an de vélo
     // ne referme pas une coupure (`Moteur.coupureDuRetour`, `Moteur.sansHistorique`).
     // Mémorisée par état du cache : la prudence de chaque consigne la lit (`Profil.prudenceDuProfil`, l'arrêt auquel répond un « Oui » à la reprise).
@@ -3732,7 +3748,7 @@
       essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
-      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, seancesDEntrainement: seancesDEntrainement, exercicesACharge: exercicesACharge, seancesRecentesDe: seancesRecentesDe,
+      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, seancesDEntrainement: seancesDEntrainement, seancesTenues: seancesTenues, exercicesACharge: exercicesACharge, seancesRecentesDe: seancesRecentesDe,
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,

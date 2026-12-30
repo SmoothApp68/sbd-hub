@@ -4,7 +4,7 @@
 // viennent de `Moteur.habitudeDesGestes`, les réponses du profil. N'y entre que ce qui AGIT encore.
 //   · `lignes(entree)` : `[{ id, rubrique, titre, sous, quoi }]`, dans l'ordre de la page ;
 //   · `effacer(ligne, profil, instant)` : ce qui s'écrit au profil ; `remettre(ligne, profil, avant)` : « Annuler », ce geste-là et rien d'autre ;
-//   · `oublisDe(cartes)` : ce qui a été effacé, lu par `faits.js` (`cartes_semaine.habitudes_effacees` : `{ mobilite: instant, chauffes: { exercice: { place: instant } } }`).
+//   · `oublisDe(cartes)` : ce qui a été effacé, lu par `faits.js` (`cartes_semaine.habitudes_effacees` : `{ mobilite: instant, semaine: instant, chauffes: { exercice: { place: instant } } }`).
 // L'historique ne change jamais : une habitude effacée ne compte plus que les séances commencées après.
 (function (racine) {
   'use strict';
@@ -55,6 +55,11 @@
     });
     return out;
   }
+  // 30/12/2026 — le début de semaine (`Routines.marquesDuDebutDeSemaine`, lu par la prochaine séance).
+  function lignesDuDebutDeSemaine(e) {
+    return Moteur().habitudeDesGestes(e.marquesDebutDeSemaine) !== 'toujours' ? [] :
+      [{ id: 'semaine', rubrique: ROUTINES, titre: 'Début de semaine', sous: 'Toujours la première séance du programme', quoi: { type: 'semaine' } }];
+  }
   function lignesDesPaires(e) {
     return liste(e.paires).map(function (p) {
       return { id: 'paire|' + Profil().clePaire(p[0], p[1]), rubrique: ROUTINES, titre: e.nom(p[0]) + ' et ' + Modele().nomParle(e.nom(p[1])), sous: 'Jamais enchaînés', quoi: { type: 'paire', paire: p } };
@@ -95,11 +100,11 @@
     });
     return out;
   }
-  // `entree` : `{ carnet, nom(slug), nomDeLaRoutine(id), joursVises(), cartes, marquesChauffes, marquesMobilite, zonesRaides, cartesArretees, changementsArretes, paires, ecartes }`.
+  // `entree` : `{ carnet, nom(slug), nomDeLaRoutine(id), joursVises(), cartes, marquesChauffes, marquesMobilite, marquesDebutDeSemaine, zonesRaides, cartesArretees, changementsArretes, paires, ecartes }`.
   // « Juste un carnet » : le coach ne propose plus rien ; restent les exercices écartés et les paires.
   function lignes(entree) {
     var e = entree;
-    return ranger((e.carnet ? [] : lignesDesChauffes(e).concat(lignesDesRoutines(e))).concat(lignesDesPaires(e), lignesEcartees(e), e.carnet ? [] : lignesDesRefus(e)));
+    return ranger((e.carnet ? [] : lignesDesChauffes(e).concat(lignesDuDebutDeSemaine(e), lignesDesRoutines(e))).concat(lignesDesPaires(e), lignesEcartees(e), e.carnet ? [] : lignesDesRefus(e)));
   }
   function ranger(l) {
     return l.sort(function (a, b) {
@@ -123,6 +128,7 @@
       return c;
     }
     if (q.type === 'mobilite') o.mobilite = instant;
+    else if (q.type === 'semaine') o.semaine = instant;
     else {
       o.chauffes = Object.assign({}, objet(o.chauffes));
       o.chauffes[q.slug] = Object.assign({}, objet(o.chauffes[q.slug]));

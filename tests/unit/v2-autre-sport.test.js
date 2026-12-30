@@ -84,6 +84,27 @@ describe('la séance du jour', () => {
     expect(quoi([S('Haut A', 7)], 8, { f: { sport: { non: true } } })).toBeNull();
   });
   test('l’escalade : le haut du corps attend', () => expect(quoi([S('Haut A', 1), S('Bas A', 3), S('Haut B', 5), S('Bas B', 7)], 8, { f: { sport: sport({ sport: 'escalade' }) } })).toEqual(['Bas A', 'Haut A', 'demain']));
+  test('⚠️ huit semaines : la seule séance libre ne passe pas devant à chaque tour, et le soulevé ne fait pas d’une séance de jambes une séance du haut', () => {
+    const compte = (rts, s, jours) => {
+      const faites = [], n = {};
+      for (let d = 0; d < 56; d++) {
+        if (!jours.includes(d % 7 + 1)) continue;
+        const dt = new Date(2026, 8, 7 + d, 18), suivante = R.routineSuivante(rts, faites, ['Prog']).routine.id;
+        const x = A.seanceDuJour(rts, { sport: s, catalogue: cat, jour: Mo.jourCivil(dt), suivante, seances: faites }), id = x ? x.routine.id : suivante;
+        n[id] = (n[id] || 0) + 1;
+        faites.push({ routine_id: id, debut: dt.toISOString() });
+      }
+      return Object.keys(n).sort().map((k) => n[k]);
+    };
+    const jambes = (id, rang) => routine(id, [ligne('squat_barre', 3, 5)], { rang }), foot = [jambes('A', 1), jambes('B', 2), routine('C', [ligne('developpe_couche_barre', 3, 8)], { rang: 3 })];
+    expect(Math.max(...compte(foot, sport({ sport: 'equipe', jours: [2, 4, 7] }), [1, 3, 5]))).toBeLessThanOrEqual(10);   // 12 sur 24 avant
+    const lombaires = Object.keys(cat).filter((k) => (cat[k].muscles_primaires || []).includes('bas_du_dos') && cat[k].muscles_primaires.includes('fessiers'))[0];
+    const haut = (id, rang) => routine(id, [ligne('developpe_couche_barre', 3, 8)], { rang }), grimpe = [haut('Haut A', 1), jambes('Bas A', 2), haut('Haut B', 3), routine('Bas B', [ligne(lombaires, 3, 5)], { rang: 4 })];
+    const parts = compte(grimpe, sport({ sport: 'escalade', jours: [2, 6] }), [1, 3, 4, 5]);
+    expect(Math.min(...parts)).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...parts)).toBeLessThanOrEqual(10);   // 15 sur 32 avant
+    expect(quoi([S('Haut A', 1), S('Bas B', 2), S('Bas A', 3), S('Haut B', 5)], 8, { routines: grimpe, f: { sport: sport({ sport: 'escalade' }) } })).toEqual(['Bas B', 'Haut A', 'demain']);
+  });
   test('⚠️ une séance que la personne ne fait jamais ne revient pas à chaque fois', () => {
     const rts = PROG().concat(routine('Jamais', [ligne('curl_barre', 3, 10)], { rang: 5 })), faites = ['Haut A', 'Bas A', 'Haut B', 'Bas B', 'Haut A', 'Bas A'].map((id, i) => S(id, 1 + 2 * i));
     expect(quoi(faites, 14, { routines: rts })[0]).toBe('Haut B');
@@ -195,6 +216,50 @@ describe('le renfort', () => {
     const rts = PROG(), c = A.changements(rts, avec()), x = A.renfortDe(poser(rts, c), sport(), c.poses);
     expect(x.manque).toEqual([]);
     expect(x.lignes.map((l) => [l.slug, l.neuf, l.valeur])).toEqual([['split_squat_bulgare', false, 'Déjà là'], [c.poses[0], true, '2\u00a0×\u00a010']]);
+  });
+  describe('⚠️ ses séances gardées sont pleines : le renfort échange sa place avec un petit exercice du coach', () => {
+    const COACH = { chauffes_du_coach: true };
+    // Rien ne part des jambes : la place ne vient que de l'échange. Le triceps reste travaillé par le développé couché.
+    const plein = (plus, dernier) => [routine('A', [ligne('squat_barre', 3, 8, COACH), ligne('developpe_couche_barre', 3, 8, COACH), ligne('split_squat_bulgare', 3, 10, COACH), ligne(dernier || 'extension_triceps_poulie_haute', 3, 12, Object.assign({}, COACH, plus))]),
+      routine('B', [ligne('souleve_de_terre_barre', 3, 6, COACH), ligne('tirage_vertical_large', 3, 10, COACH), ligne('developpe_couche_barre', 3, 8, COACH)])];
+    const parts = (rts, f, o) => { const c = A.changements(rts, avec(o, f)), l = slugs(poser(rts, c)); return [c.poses.length, slugs(rts).filter((x) => l.indexOf(x) < 0)]; };
+    test('le triceps du coach cède la sienne, et « la muscu redevient » le rend', () => {
+      const rts = plein(), c = A.changements(rts, avec()), apres = poser(rts, c);
+      expect(parts(rts)).toEqual([1, ['extension_triceps_poulie_haute']]);
+      expect(c.seances.find((x) => x.routine_id === 'A').op.avant.map((x) => x.e.exercise_slug)).toEqual(['extension_triceps_poulie_haute']);
+      expect(J.defaire(apres, c.seances.map((x) => x.op), []).routines.map((r) => R.signatureDesExercices(r.exercices))).toEqual(rts.map((r) => R.signatureDesExercices(r.exercices)));
+    });
+    test('en superset, son voisin se fait à part, et le lien revient', () => {
+      const rts = plein({ groupe_superset: 1 });
+      rts[0].exercices[2].groupe_superset = 1;
+      const c = A.changements(rts, avec()), apres = poser(rts, c);
+      expect([c.poses.length, apres[0].exercices.map((e) => e.groupe_superset)]).toEqual([1, [null, null, null, null]]);
+      expect(J.defaire(apres, c.seances.map((x) => x.op), []).routines.map((r) => R.signatureDesExercices(r.exercices))).toEqual(rts.map((r) => R.signatureDesExercices(r.exercices)));
+    });
+    test('ce que la personne a écrit ou noté, sa priorité, un gros exercice : rien ne part', () => {
+      expect(parts(plein({ chauffes_du_coach: null }))).toEqual([0, []]);
+      expect(parts(plein({ note: 'coude serré' }))).toEqual([0, []]);
+      expect(parts(plein(), { priorites: ['bras'] })).toEqual([0, []]);
+      expect(parts(plein({}, 'souleve_de_terre_roumain_barre'))).toEqual([0, []]);
+    });
+    test('le hip thrust du coach reste, même si un autre exercice travaille les fessiers', () => {
+      const seance = (slug) => [routine('A', [ligne('squat_barre', 3, 8, COACH), ligne('split_squat_bulgare', 3, 10, COACH), ligne(slug, 3, 12, COACH)])];
+      expect(parts(seance('hip_thrust_barre'))).toEqual([0, []]);
+      expect(parts(seance('pont_fessier'))).toEqual([1, ['pont_fessier']]);   // au même endroit, un petit exercice part
+    });
+    test('jamais plus d’un tiers des séries de jambes en moins, l’allègement compris', () => {
+      // Trois exercices : l'allègement n'en retire aucun. Le pont fessier du coach peut partir s'il pèse au plus un tiers des séries de jambes.
+      const jouer = (pont) => { const c = A.changements([routine('A', [ligne('squat_barre', 2, 8, COACH), ligne('split_squat_bulgare', 2, 10, COACH), ligne('pont_fessier', pont, 12, COACH)])], avec()); return [c.poses.length, c.avant, c.apres]; };
+      expect(jouer(2)).toEqual([1, 6, 4]);
+      expect(jouer(3)).toEqual([0, 7, 7]);
+    });
+    test('jamais plus de séries de jambes qu’avant ; une séance sans jambes ne reçoit rien', () => {
+      const fentes = plein().map((r) => Object.assign(r, { exercices: r.exercices.filter((e) => e.exercise_slug !== 'split_squat_bulgare').concat(r.id === 'A' ? [ligne('extension_mollets_debout_machine', 3, 10, COACH)] : []) }));
+      expect(parts(fentes)).toEqual([0, []]);                        // une jambe à la fois ajouterait deux séries de jambes
+      const rts = plein(), t = rts[0].exercices.pop();
+      rts.push(routine('C', [ligne('developpe_couche_barre', 3, 8, COACH), ligne('tirage_vertical_large', 3, 10, COACH), t]));
+      expect(parts(rts)).toEqual([0, []]);
+    });
   });
   test('le haut du corps, ou une personne protégée : aucun renfort', () => {
     [avec({ sport: 'escalade' }), avec({}, { protegee: true })].forEach((f) => expect(A.changements(PROG(), f).poses).toEqual([]));

@@ -1438,21 +1438,25 @@
   // définition), `{ slug, nom }`, ou `null`. La carte du lest la propose avec le lest.
   function varianteDe(index, slug) {
     var m = index && slug ? Modele.marcheSuivante(index, slug) : null;
-    if (!m || m.type !== 'lest' || !m.variante || !index[m.variante]) return null;
-    return { slug: m.variante, nom: index[m.variante].nom || m.variante };
+    // 30/12/2026 — une version plus dure SANS lest, juste au-dessus (le relevé de jambes, puis les pieds à la barre) : la carte du lest la montre aussi.
+    var v = !m ? null : m.type === 'lest' ? m.variante : m.type === 'marche' && m.proposable === true && index[m.cible[0]].charge !== 'ajoutee' && Modele.lesteDe(index, slug) ? m.cible[0] : null;
+    if (!v || !index[v]) return null;
+    return { slug: v, nom: index[v].nom || v };
   }
   // 175 — LA RÉPONSE AU LEST D'UN EXERCICE : celle du profil ; sinon, sur un exercice dont la carte du lest proposait aussi
   // la variante, une réponse à cette carte (`marche_reponses[slug]` : la variante ajoutée, ou « Rester aux … ») vaut « pas de
   // lest » pour lui seul — la carte du lest ne revient pas, et les reps continuent. Le profil, lui, n'est pas touché.
+  // 30/12/2026 — un lest qui n'est ni la ceinture ni le gilet (un disque, des poids de chevilles) a SA réponse, par exercice : « Pas de lest » au relevé de jambes fermait les tractions et les dips.
+  function lestPropre(leste) { var l = Modele.lestDe(leste); return l !== null && !l.commun; }
   function lestReponseDeLExercice(slug) {
-    var g = lestReponseDe(), leste = slug && g !== 'non' ? Modele.lesteDe(catalogueIndexe(), slug) : null;
+    var leste = slug ? Modele.lesteDe(catalogueIndexe(), slug) : null, propre = leste !== null && lestPropre(leste), g = propre ? null : lestReponseDe();
     if (g === 'non' || (g !== null && !leste)) return g;
     // 26/12/2026 — « oui » n'est pas une réponse pour toujours : c'est le lest DE CET EXERCICE qui compte, dans le programme, dans la séance ou fait il y a peu.
     // Sinon la carte revient : « Juste aujourd'hui », ou un « oui » donné sur les tractions, ne ferme pas les dips.
     if (leste && ((seance && (seance.exercices || []).some(function (x) { return x && x.exercise_slug === leste; })) || dansLeProgramme(leste) ||
         Moteur.marcheFaiteIlYAPeu(faits.datesDesExercices(corpus())[leste] || null, (seance && seance.debut) || new Date().toISOString()))) return 'oui';
     var r = slug ? marcheReponsesDe()[slug] : null;
-    if (r && typeof r === 'object' && (r.r === 'oui' || r.r === 'non') && varianteDe(catalogueIndexe(), slug)) return 'non';
+    if (r && typeof r === 'object' && (r.r === 'oui' || r.r === 'non') && (propre || varianteDe(catalogueIndexe(), slug))) return 'non';
     return null;
   }
 
@@ -13887,7 +13891,10 @@
       retours[slug] = { depart: d.depart, nom: Modele.nommer(index, d.depart), le: d.le, refuseLe: r && r.le ? r.le : null, dansLaRoutine: slugsRoutineE.indexOf(d.depart) >= 0 };
     });
     // 29/12/2026 — LA BARRE TROP LOURDE : « Ma salle » dit-elle le poids de la barre, quel exercice aux haltères la remplacerait, et la barre dont des haltères tiennent la place.
-    var barres = { declaree: (Profil.salleDe(profil) || {}).barre_kg > 0, freres: {}, enAttente: {} };
+    var barres = { declaree: (Profil.salleDe(profil) || {}).barre_kg > 0, freres: {}, enAttente: {}, aChanger: {} };
+    if (etatRoutines.code === 'ok') (seance.gestes || []).forEach(function (g) {
+      if (g && g.geste === 'barre_halteres') barres.aChanger[g.slug] = routinesPourLesHalteres(g.slug, g.vers).length > 0;
+    });
     exos.forEach(function (x, i) {
       var slug = x && x.exercise_slug;
       if (!slug || !index[slug]) return;
@@ -15457,12 +15464,16 @@
     }
     await apresGeste({ structure: false });
   }
+  // Les routines en service où la barre est encore à remplacer par ces haltères : la question « Les prochaines fois aussi ? » et son « Oui » lisent la même liste.
+  function routinesPourLesHalteres(barre, halteres) {
+    return routinesQuiPortent([barre]).filter(function (rt) { return slugsDeLaRoutine(rt).indexOf(halteres) < 0; });
+  }
   // « Oui, changer ma routine » : toutes les routines en service qui portent la barre. Aucune ligne changée (routines illisibles, déjà des haltères partout) : rien ne se dit fait.
   async function laRoutineAussi(barre, halteres) {
     if (etatRoutines.code !== 'ok') await chargerRoutines().catch(function () { return false; });
     if (!seance) return;
     var versDe = function (slugs) { return slugs.indexOf(halteres) < 0 ? halteres : null; };
-    var ids = routinesQuiPortent([barre]).filter(function (rt) { return versDe(slugsDeLaRoutine(rt)) !== null; }).map(function (rt) { return rt.id; });
+    var ids = routinesPourLesHalteres(barre, halteres).map(function (rt) { return rt.id; });
     var partout = remplacerDansLesRoutines([barre], versDe, false);
     await partout.geste.ecriture;
     if (!seance) return;
@@ -15575,12 +15586,14 @@
       return repondreMarche(iExo, reponse === 'variante' ? 'oui' : 'non', { cible: carte.variante.slug, aide: false });
     }
     var oui = reponse === 'oui';
-    var leste = carte.leste;
+    var leste = carte.leste, propre = !!leste && lestPropre(leste);
     var exo = seance.exercices[iExo];
     reponseEnCours = true;
     try {
       if (demoEscalier()) {
         demoLest = oui ? 'oui' : 'non';
+      } else if (propre) {
+        if (!oui) await poserLaReponseDeMarche(x.slug, { r: 'non', le: new Date().toISOString() });
       } else {
         await poserProfil({ lest_reponse: oui ? 'oui' : 'non', lest_reponse_le: new Date().toISOString() });
       }
@@ -15627,6 +15640,11 @@
     await poserProfil({ cartes_semaine: toutes });
     if (seance) rendreSeance();
   }
+  async function poserLaReponseDeMarche(slug, r) {
+    var toutes = Object.assign({}, marcheReponsesDe());
+    toutes[slug] = r;
+    await poserProfil({ marche_reponses: toutes });
+  }
   async function repondreMarche(iExo, reponse, carteLest) {
     if (!seance || enEdition() || reponseEnCours) return;
     var x = planDeLExercice(iExo);
@@ -15651,10 +15669,7 @@
         d[slug] = r;
         demoMarche = d;
       } else {
-        var toutes = Object.assign({}, (profil && profil.marche_reponses && typeof profil.marche_reponses === 'object' &&
-          !Array.isArray(profil.marche_reponses)) ? profil.marche_reponses : {});
-        toutes[slug] = r;
-        await poserProfil({ marche_reponses: toutes });
+        await poserLaReponseDeMarche(slug, r);
       }
     } finally {
       reponseEnCours = false;

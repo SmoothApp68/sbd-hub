@@ -67,6 +67,7 @@ function profilEcran(profil, options) {
     ligneQuestion: (cle, libelle) => (cle === 'supersets' ? null : { cle, libelle }),   // 24/12/2026 — la vraie est jouée dans v2-questions-a-reposer
     marquerProfilVu: () => {}, afficherSaisie: () => {}, allerA: () => {},
     rendreMesExercices: () => {}, rendrePoids: () => {}, ouvrirSaisieProfil: () => {},
+    ouvrirLesMesures: () => {}, ligneAccordMesures: () => ({ libelle: 'Accord pour mes mesures', facultatif: true, sansValeur: true }),   // 30/12/2026 — les vraies sont jouées dans v2-accord-mesures
     ouvrirRythmeProfil: () => {}, ouvrirJoursProfil: () => {}, ouvrirMotDePasseProfil: () => {}, ouvrirExport: () => {}, ouvrirLeWidget: () => {}, ouvrirLImport: () => {},
     ouvrirPeseeProfil: () => {}, jourDuJour: () => '2026-10-14',   // 92 — la ligne « Poids » saisit
     demanderDeconnexion: () => {}, demanderSuppressionCompte: () => {},

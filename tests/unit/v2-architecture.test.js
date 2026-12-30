@@ -4171,6 +4171,8 @@ const REGISTRE_ECRITURES = [
   { fn: 'enregistrerExercice', chemin: 'file' },
   { fn: 'supprimerExercice', chemin: 'file' },
   // ── En liste blanche : des appelants exacts, une raison.
+  { fn: 'retirerMesures', chemin: 'liste-blanche', appelants: ['app.js:retirerLAccord'],
+    raison: '30/12/2026 — le retrait de l’accord efface en base, d’un seul tenant, et l’app attend sa réponse avant de le dire : une file le promettrait sans le tenir' },
   { fn: 'supprimerCompte', chemin: 'liste-blanche', appelants: ['app.js:supprimerCompte'],
     raison: 'la suppression de compte exige le serveur ; rien n’est effacé localement avant sa réponse' },
   { fn: 'socialSignaler', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],

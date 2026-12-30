@@ -1183,7 +1183,7 @@
   // sont plus lues ni écrites ; ces quatre colonnes ont été supprimées de la base
   // le 18/12/2026 (SCHEMA-REEL, delta du 18/12/2026).
   var COLONNES_PROFIL =
-    'id, username, bio, sexe, taille_cm, date_naissance, ' +
+    'id, username, bio, sexe, date_naissance, ' +
     // 23/12/2026 — `tier` (member | premium) : LU seulement, jamais écrit (un trigger le remet à sa valeur pour un non-admin ; `CHAMPS_ECRITS` ne le contient pas). C'est la SEULE source de l'accès à l'IA (`Profil.accesALIA`, et `demander-coach` le revérifie).
     'tier, ' +
     'anciennete, debutant_fin, anciennete_choisie_le, intention, rythme_progression, phase, phase_depuis, materiel, ' +
@@ -1230,6 +1230,8 @@
     'notes_ia_accord_a, notes_ia_question_a, ' +
     // 11/12/2026 — « Parler au coach » : l'accord (timestamptz NULL). FACULTATIVE : absente, le profil se lit sans elle.
     'coach_parler_accord_a, ' +
+    // 30/12/2026 (`v2_212`) — l'accord pour les mesures du corps, « Pas maintenant », et le dernier retrait (écrit par `mesures_retirer` seule).
+    'mesures_accord_a, mesures_question_a, mesures_retrait_a, ' +
     // 12/12/2026 — le contrat Winter Arc (jsonb NULL, v2_159). FACULTATIVE : absente, le profil se lit sans elle.
     'winter_arc, ' +
     // 17/12/2026 (`v2_132`, jsonb NULL) — ce que la personne passe dans « Ton année » : écrite, donc relue (le même piège). FACULTATIVE : ci-dessous.
@@ -1253,7 +1255,7 @@
   // Une colonne de cette liste n'est qu'un confort (l'appareil garde sa propre mémoire) : si la base dit qu'elle
   // n'existe pas, elle quitte la lecture et l'écriture POUR LA SESSION, et la même requête repart une fois sans elle.
   // La migration lancée, le prochain démarrage la reprend. Une colonne obligatoire n'entre JAMAIS ici.
-  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus', 'supersets', 'format_semaine'];
+  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'mesures_accord_a', 'mesures_question_a', 'mesures_retrait_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus', 'supersets', 'format_semaine'];
   var PROFIL = facultatives(COLONNES_FACULTATIVES);
   function colonnesProfil() {
     return COLONNES_PROFIL.split(', ').filter(function (c) { return !PROFIL.absentes[c]; }).join(', ');
@@ -1779,6 +1781,13 @@
       return Object.assign({ user_id: moi }, s);
     }), { onConflict: 'user_id,exercise_slug' }));
   }
+  // 30/12/2026 (`v2_212`) — « Retirer et effacer » : la base efface tout ou rien, chez la personne connectée, et rend ce qu'elle a effacé.
+  async function retirerMesures() {
+    exigerLaMain();
+    var r = await client().rpc('mesures_retirer');
+    if (r.error) throw r.error;
+    return r.data;
+  }
   function retirerScores(moi) { return ecrire(client().from('scores_force').delete().eq('user_id', moi)); }
   // 90 — MES NOMBRES DE GUILDE (`guilde_scores`, v2_080), déjà calculés sur l'appareil (`faits.scoresDeGuilde`) :
   // les colonnes de la table, et rien d'autre.
@@ -1899,7 +1908,7 @@
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,
     bloquer: bloquer, debloquer: debloquer, reagir: reagir, retirerReaction: retirerReaction,
     socialExercicesAmi: socialExercicesAmi, socialSeriesCommunes: socialSeriesCommunes,
-    socialScoresForce: socialScoresForce, socialMeilleuresCharges: socialMeilleuresCharges, publierScores: publierScores, retirerScores: retirerScores,
+    socialScoresForce: socialScoresForce, socialMeilleuresCharges: socialMeilleuresCharges, publierScores: publierScores, retirerScores: retirerScores, retirerMesures: retirerMesures,
     guildeMoi: guildeMoi, guildeMembres: guildeMembres, guildeInvitationsRecues: guildeInvitationsRecues,
     guildeSemaine: guildeSemaine, guildeProgression: guildeProgression, guildeFil: guildeFil,
     guildeRecordsSeance: guildeRecordsSeance, guildeRecordsSeances: guildeRecordsSeances, gesteDeGuilde: gesteDeGuilde, GESTES_GUILDE: GESTES_GUILDE,

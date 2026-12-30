@@ -116,7 +116,73 @@
   var CONSEIL_DE_PRISE = 'Même heure, même endroit, ruban posé sans serrer.';
   var MARGE_DU_RUBAN = 'Un écart de moins de 1\u00a0cm peut venir du ruban.';
 
+  // ── 30/12/2026 — L'ACCORD (specs/deltas/2026-12-30-accord-pour-les-mesures.md) ────────────────────────────────────────────────
+  // Poids, masse grasse et mensurations sont des données de santé : rien ne se note sans un accord donné d'un toucher (`profiles.mesures_accord_a`, v2_212).
+  // UNE lecture de l'état, pour la saisie, les lecteurs, la file et l'interrupteur :
+  //   · `donne`      : l'accord est là, et plus récent que le dernier retrait (accepté hors réseau sur un téléphone, retiré depuis sur l'autre : retiré) ;
+  //   · `cote`       : « Pas maintenant » (`mesures_question_a`) d'un compte qui avait déjà des mesures : rien n'est effacé, rien n'est lu ;
+  //   · `a_demander` : ni l'un ni l'autre (compte neuf, compte d'avant, accord retiré).
+  function etatAccord(profil) {
+    var p = profil || {}, donne = p.mesures_accord_a, retire = p.mesures_retrait_a;
+    return donne && !(retire && Date.parse(donne) <= Date.parse(retire)) ? 'donne' : p.mesures_question_a ? 'cote' : 'a_demander';
+  }
+  // L'instant d'un accord : maintenant, et toujours APRÈS le dernier retrait (l'horloge du téléphone peut retarder sur celle de la base).
+  function instantDeLAccord(profil, maintenant) {
+    var retire = Date.parse(profil && profil.mesures_retrait_a);
+    return new Date(isNaN(retire) ? maintenant.getTime() : Math.max(maintenant.getTime(), retire + 1)).toISOString();
+  }
+  function accordDonne(profil) { return etatAccord(profil) === 'donne'; }
+  // Les écrans, le coach et le social reçoivent-ils les mesures ? Un compte d'avant, pas encore interrogé, garde les siennes.
+  function mesuresLisibles(profil) { return etatAccord(profil) !== 'cote'; }
+  // Un retrait que ce téléphone ne connaissait pas : fait ailleurs. Sans copie du profil d'avant, il n'y a rien à jeter.
+  function retraitAilleurs(avant, apres) {
+    var le = apres && apres.mesures_retrait_a;
+    return !!le && !!avant && (!avant.mesures_retrait_a || Date.parse(avant.mesures_retrait_a) < Date.parse(le));
+  }
+  // Une mesure qui attend dans la file se jette-t-elle ? Accord retiré et pas redonné : toutes. Redonné depuis : celles posées avant le retrait (ou sans date).
+  function mesurePerimee(entree, profil) {
+    var le = profil && profil.mesures_retrait_a;
+    if (!le) return false;
+    if (!accordDonne(profil)) return true;
+    var pose = Date.parse(entree && entree.posee_a);
+    return isNaN(pose) || pose < Date.parse(le);
+  }
+  var ACCORD = {
+    noter: {
+      accordTitre: 'Noter mes mesures du corps',
+      accord: [
+        ['Ton poids, ta masse grasse et tes mensurations sont des ', 'données de santé', '.'],
+        ['Elles servent à ta courbe, à tes charges au poids du corps et à ton bilan.'],
+        ['Elles sont gardées dans l’Union européenne. ', 'Les autres membres ne les voient pas.', ' Pour le tonnage de tes tractions, ils voient un calcul fait avec un poids très arrondi.'],
+        ['Tu peux retirer ton accord dans Profil › Réglages › Moi.']
+      ],
+      accordOk: 'J’accepte, noter mes mesures', accordNon: 'Pas maintenant'
+    },
+    garder: {
+      accordTitre: 'Garder mes mesures du corps',
+      accord: [
+        ['Ton poids, ta masse grasse et tes mensurations sont des ', 'données de santé', ' : il me faut ton accord pour m’en servir.'],
+        ['', 'Les autres membres ne les voient pas.'],
+        ['Si tu réponds « Pas maintenant », rien n’est effacé : je les mets de côté et je ne m’en sers plus, jusqu’à ton accord.']
+      ],
+      accordOk: 'J’accepte, garder mes mesures', accordNon: 'Pas maintenant'
+    },
+    ligne: 'Accord pour mes mesures',
+    ligneAide: 'Poids, masse grasse, mensurations.',
+    deCote: 'Mises de côté jusqu’à ton accord.',
+    retrait: {
+      titre: 'Retirer ton accord ?',
+      aide: ['Tes pesées, ta masse grasse et tes mensurations sont effacées. On ne peut pas les rendre.',
+             'Tes séances, tes charges et tes records restent.',
+             'Tes tractions, dips et pompes ne comptent plus dans ton tonnage, ni dans celui de ta guilde, et tu n’apparais plus dans « Entre amis ».'],
+      avant: 'Exporter mes données d’abord', libelle: 'Retirer et effacer', annuler: 'Garder mon accord',
+      enCours: 'J’efface tes mesures…',
+      echec: 'Je n’ai pas la confirmation que c’est effacé. Réessaie avec du réseau.'
+    }
+  };
+
   var api = {
+    etatAccord: etatAccord, instantDeLAccord: instantDeLAccord, accordDonne: accordDonne, mesuresLisibles: mesuresLisibles, retraitAilleurs: retraitAilleurs, mesurePerimee: mesurePerimee, ACCORD: ACCORD,
     ZONES: ZONES, CONSEIL_DE_PRISE: CONSEIL_DE_PRISE, MARGE_DU_RUBAN: MARGE_DU_RUBAN, VALEUR_MIN: VALEUR_MIN, VALEUR_MAX: VALEUR_MAX,
     champs: champs, cleDeChamp: cleDeChamp, cleDe: cleDe, valeurValide: valeurValide, saisie: saisie,
     serieEnPesees: serieEnPesees, resumeDe: resumeDe, choixMesures: choixMesures,

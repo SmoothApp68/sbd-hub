@@ -92,6 +92,8 @@ function bac(options) {
       rendreFeuilleChoix: (c, v) => { journal.feuilles.push(v); }
     },
     poserProfil: (champs) => { journal.profil.push(JSON.parse(JSON.stringify(champs))); ctx.profil = Object.assign({}, ctx.profil || {}, champs); return Promise.resolve(); },
+    // 30/12/2026 — l'accord est déjà donné ici ; la question elle-même est jouée dans v2-accord-mesures.
+    Corps: () => ({ accordDonne: () => true }), demanderLAccordMesures: () => { journal.accord = true; },
     poserPesee: (p) => { journal.pesees.push(p); return Promise.resolve(); },
     afficherSaisie: () => { journal.saisie = (journal.saisie || 0) + 1; },
     jourDuJour: () => MAINTENANT_FIGE,
@@ -407,30 +409,29 @@ describe('60-2a — la pesée de l’écran « Toi »', () => {
   test('DISCRIMINANT — le poids inchangé (le champ était pré-rempli de la dernière pesée) n’écrit RIEN', () => {
     const b = bac({ pesees: [{ id: 'a', date: '2026-09-20', poids_kg: 98 }] });
     versToi(b);
-    expect(b.vueCourante().blocs[1].champs[2].valeur).toBe('98');    // pré-rempli
+    expect(b.vueCourante().blocs[1].champs[1].valeur).toBe('98');    // pré-rempli
     b.actions().surContinuer();
     expect(b.journal.pesees).toEqual([]);
   });
 
-  test('un poids hors bornes : la phrase le dit, aucune pesée ne part ; la taille et la date aussi', () => {
+  test('un poids hors bornes : la phrase le dit, aucune pesée ne part ; la date aussi', () => {
     const b = bac();
     versToi(b);
     expect(b.actions().surSaisie('poids', '12')).toBe('Un poids entre 20 et 400\u00a0kg.');
-    expect(b.actions().surSaisie('taille', '99')).toBe('Une taille entre 100 et 250 cm.');
     expect(b.actions().surSaisie('naissance', '1850-01-01')).toBe('Une date de naissance plausible.');
     expect(b.actions().surSaisie('poids', 'abc')).toBe('Un poids entre 20 et 400\u00a0kg.');
     const avant = b.journal.profil.length;                           // l'écran « Tes données » a déjà écrit le sien
     b.actions().surContinuer();
     expect(b.journal.pesees).toEqual([]);
-    expect(b.journal.profil.length).toBe(avant);                     // rien de la taille, de l'année ni du poids n'est parti
+    expect(b.journal.profil.length).toBe(avant);                     // rien de l'année ni du poids n'est parti
   });
 
-  test('la date et la taille tapées s’écrivent ; la même date que la base n’écrit rien', () => {
+  test('une nouvelle date tapée s’écrit', () => {
     const b = bac({ profil: { id: 'u1', questionnaire_fait_le: null, date_naissance: '1997-10-28' } });
     versToi(b);
-    b.actions().surSaisie('naissance', '1997-10-28'); b.actions().surSaisie('taille', '182');
+    b.actions().surSaisie('naissance', '1990-05-12');
     b.actions().surContinuer();
-    expect(b.journal.profil.pop()).toEqual({ taille_cm: 182 });      // pas de date_naissance : la date n'a pas changé
+    expect(b.journal.profil.pop()).toEqual({ date_naissance: '1990-05-12' });
   });
 
   test('taper dans un champ ne redessine PAS l’écran (il perdrait le clavier)', () => {
@@ -556,7 +557,7 @@ describe('60-2a — la décision se reprend quand la ligne de profil ARRIVE', ()
       rendreBandeauQuestionnaire: () => { ctx.bandeaux = (ctx.bandeaux || 0) + 1; },
       rendreBandeauPhase: () => { ctx.bandeauxPhase = (ctx.bandeauxPhase || 0) + 1; },
       rendreCarteCycles: () => {}, preparerLesFiches: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {},
-      sauverProfilLocal: () => Promise.resolve(), ecranCourant: 'semaine', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
+      mesuresSuiventLeProfil: async () => {}, sauverProfilLocal: () => Promise.resolve(), ecranCourant: 'semaine', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
       envoyerProfil: () => Promise.resolve(),
       ouvrirQuestionnaireSiDu: () => { ouvertures.push(ctx.profil); return false; }, refermerLInscriptionFinie: () => {}, Questionnaire,
       // 60-3b — la création de la ligne lit les données du compte (`metadonneesDuCompte`) ; « pris entre-temps » est retenu en local.
@@ -615,7 +616,7 @@ describe('60-2a — l’envoi du profil : UN SEUL À LA FOIS, et une réponse n�
         departs.push(JSON.parse(JSON.stringify(champs)));
         attentes.push(() => ok(Object.assign({ id }, champs)));
       }) },
-      sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, envoiProfil: null, versionProfil: 0, ligneACreer: false,
+      mesuresSuiventLeProfil: async () => {}, sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, envoiProfil: null, versionProfil: 0, ligneACreer: false,
       rendreBandeauQuestionnaire: () => {}, ouvrirQuestionnaireSiDu: () => false, Questionnaire
     };
     vm.createContext(mainLibre(ctx));

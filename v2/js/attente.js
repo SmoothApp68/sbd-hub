@@ -532,6 +532,11 @@
   // Marque l'échec SUR l'entrée, sans la retirer. Rien ne quitte la file sans
   // confirmation du serveur — c'est la règle du chantier 15 appliquée à
   // l'écriture : le compte autorise, il ne constate pas.
+  // 30/12/2026 — retirer d'un coup toutes les entrées d'une table que `jeter` désigne (l'accord pour les mesures, retiré).
+  function sansEntrees(file, tables, jeter) {
+    return (file || []).filter(function (e) { return !(e && tables.indexOf(e.table) >= 0 && jeter(e)); });
+  }
+
   function marquerEchec(file, cle, erreur, contexte) {
     var a = analyserErreur(erreur, contexte);
     return (file || []).map(function (e) {
@@ -1151,7 +1156,7 @@
     PESEES: PESEES,
     ALIAS: ALIAS, EXERCICES: EXERCICES,
     SEMAINE_CHOIX: SEMAINE_CHOIX,
-    MENSURATIONS: MENSURATIONS,
+    MENSURATIONS: MENSURATIONS, sansEntrees: sansEntrees,
     SALLES: SALLES,
     INSOLITES: INSOLITES,
     SOCIAL: SOCIAL, GESTE: GESTE,

@@ -182,7 +182,7 @@
     ];
     if (contactAffichable()) mentions.push({ titre: 'Contact', texte: CONTACT });
     mentions.push(
-      { titre: 'Hébergement de l’app', texte: 'Cloudflare, Inc. (Cloudflare Pages).' },
+      { titre: 'Hébergement de l’app', texte: 'Cloudflare, Inc. (Cloudflare Pages), 101 Townsend Street, San Francisco, CA 94107, États-Unis, +1 650 319 8930.' },
       { titre: 'Base de données', texte: 'Supabase, région UE (Irlande, eu-west-1).' },
       { titre: 'Envoi des e-mails', texte: 'Resend, Inc. (États-Unis) pour les codes de compte, Gmail (Google) pour les annonces.' },
       // 247 — sous-traitant de la vérification anti-robot (connexion, inscription, mot de passe oublié). Phrase courte,
@@ -196,6 +196,10 @@
       { cle: 'confidentialite', titre: 'Confidentialité', blocs: blocsConfidentialite([
         { titre: 'Ce qui est enregistré',
           texte: 'Ton compte, tes séances et leurs séries, ta salle si tu la choisis, et les salles que tu ajoutes ou signales, tes routines, les exercices que tu ajoutes, tes réponses au questionnaire, tes objectifs, tes records, tes succès et ce que le coach a prévu pour toi, tes pesées et tes mesures du corps si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu, la guilde et le groupe de séance, les réglages de tes notifications, l’aperçu de la séance qui t’attend si tu poses le widget, les retours que tu nous envoies, les erreurs techniques que l’app rencontre (l’écran, le message d’erreur, la version : pour la corriger), et ce que tu choisis de publier : légendes, photos, selfies et vidéos de séance, commentaires, réactions, messages au groupe de séance, signalements et blocages.' },
+        // 30/12/2026 — l'accord exprès pour les données de santé (RGPD, art. 9.2 a et 7.3) : `THCorps.ACCORD`, `mesures_retirer` (v2_212).
+        // Deux mois : la sauvegarde chiffrée reste 30 jours chez GitHub, la copie hebdomadaire de l'éditeur garde les huit dernières.
+        { titre: 'Tes mesures du corps', texte: 'Ton poids, ta masse grasse et tes mensurations sont des données de santé. Elles sont facultatives : TrainBase te demande ton accord avant de noter la première, et ne s’en sert que sur cette base. Elles servent à ta courbe, à tes charges au poids du corps et à ton bilan. Tu retires ton accord quand tu veux dans ' + REGLAGES + ' › Moi : tes mesures sont alors effacées de ton compte, tes séances et tes records restent. Une copie peut rester dans nos sauvegardes chiffrées pendant deux mois environ, puis elle disparaît. Les autres membres ne voient pas tes mesures ; le tonnage de tes tractions, dips et pompes, qu’ils peuvent voir, est calculé avec un poids très arrondi.' },
+        { titre: 'Qui en est responsable', texte: 'L’éditeur nommé dans les mentions légales. Pour toute question sur tes données, écris à l’adresse de contact qui s’y trouve.' },
         { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer. Ton adresse e-mail sert à ton compte et, rarement, à t’annoncer une nouveauté de TrainBase (voir « Tes e-mails »).' },
         { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf les e-mails (juste en dessous) et les mots d’entraînement de ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans lien avec ton compte. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
         // 250 — l'IA : ajoutée plus bas (`blocsIA`), seulement quand « Lire mes notes » est ouverte (THConfig.NOTES_IA_OUVERTE).

@@ -1,0 +1,82 @@
+[
+ {
+  "nom": "accord-perime",
+  "fichier": "v2/js/corps.js",
+  "ancien": "donne && !(retire && Date.parse(donne) <= Date.parse(retire)) ? 'donne'",
+  "nouveau": "donne ? 'donne'",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-accord-mesures.test.js"
+  ]
+ },
+ {
+  "nom": "cote-lisible",
+  "fichier": "v2/js/corps.js",
+  "ancien": "return etatAccord(profil) !== 'cote';",
+  "nouveau": "return true;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-accord-mesures.test.js"
+  ]
+ },
+ {
+  "nom": "jette-aussi-apres",
+  "fichier": "v2/js/corps.js",
+  "ancien": "return isNaN(pose) || pose < Date.parse(le);",
+  "nouveau": "return true;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-accord-mesures.test.js"
+  ]
+ },
+ {
+  "nom": "retrait-ailleurs-pas-relu",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (accord !== 'inchange' || retraitMesures) continue;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-accord-mesures.test.js"
+  ]
+ },
+ {
+  "nom": "retrait-sans-confirmation",
+  "fichier": "v2/js/app.js",
+  "ancien": "var fait = le !== null;",
+  "nouveau": "var fait = true;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-accord-mesures.test.js"
+  ]
+ },
+ {
+  "nom": "envoi-en-vol-ignore",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (mesureEnVol) await dansLeDelai(mesureEnVol);",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-accord-mesures.test.js"
+  ]
+ },
+ {
+  "nom": "copie-gardee",
+  "fichier": "v2/js/app.js",
+  "ancien": "attente = Attente.sansEntrees(attente, MESURES(), function (e) { return C.mesurePerimee(e, profil); });",
+  "nouveau": "attente = attente.slice();",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-accord-mesures.test.js"
+  ]
+ },
+ {
+  "nom": "refus-qui-ne-range-pas",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (garder && C.mesuresLisibles(profil)) {",
+  "nouveau": "if (false) {",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-accord-mesures.test.js"
+  ]
+ }
+]

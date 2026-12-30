@@ -377,6 +377,15 @@ async function contexte(nav, bd, o) {
       (Array.isArray(corps) ? corps : [corps]).forEach((l) => bd.pesees.push(l));
       return json(objet ? corps : [corps], 201);
     }
+    // 30/12/2026 — `mesures_retirer` (v2_212) : tout s'efface d'un seul tenant, ou rien (`retraitEnPanne`).
+    if (chemin === '/rest/v1/rpc/mesures_retirer') {
+      bd.retraits = (bd.retraits || 0) + 1;
+      if (bd.retraitEnPanne) return json({ message: 'incident passager' }, 500);
+      const n = bd.pesees.length; bd.pesees = [];
+      Object.assign(bd.profils[sub], { mesures_accord_a: null, mesures_question_a: null, mesures_retrait_a: new Date().toISOString(), poids_flou_kg: null, bilan_corps: null });
+      return json({ pesees: n, mensurations: 0, series: 0 });
+    }
+    if (chemin === '/rest/v1/body_weight_log' && req.method() === 'GET' && !objet) return json(bd.pesees);
     // ── Le reste : de quoi démarrer ───────────────────────────────────────
     if (chemin === '/rest/v1/rpc/invitation_lire') return json([{ pseudo: 'nage', valide: true }]);
     if (chemin.indexOf('/rest/v1/rpc/pseudo_libre') === 0) {
@@ -1594,8 +1603,25 @@ function ok(nom, cond, detail) {
     {
       const bd = baseSansPseudo();
       const { ctx, page, erreurs } = await ouvrirProfilDe(nav, bd);
+      const boutonFeuille = (t) => page.evaluate((x) => { const b = Array.from(document.querySelectorAll('#feuille-contenu button')).filter((y) => y.textContent.trim() === x)[0]; if (b) b.click(); return !!b; }, t);
+      const texteFeuille = () => page.evaluate(() => (document.querySelector('#feuille-contenu') || {}).textContent || '');
+      const photo = async (nom) => { if (process.env.BANC_CAPTURES_ACCORD) { await page.waitForTimeout(400); await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_ACCORD, nom + '.png') }); } };
+      // 30/12/2026 — avant la première mesure, l'accord. « Pas maintenant » n'écrit rien ; « J'accepte » enchaîne sur la saisie demandée.
       await cliquerLigne(page, 'Poids');
       await feuilleOuverte(page);
+      ok('DISCRIMINANT [accord] — sans accord, « Poids » demande d’abord l’accord, jamais la saisie', /Noter mes mesures du corps/.test(await texteFeuille()) && /données de santé/.test(await texteFeuille()) &&
+        await page.evaluate(() => !document.querySelector('#feuille-contenu input')), await texteFeuille());
+      await photo('1-accord');
+      const avantNon = JSON.stringify(bd.profils[B]);
+      await boutonFeuille('Pas maintenant');
+      await attendreQue(page, () => page.evaluate(() => document.querySelector('#feuille-seance').hidden), 5000);
+      await page.waitForTimeout(600);
+      ok('[accord] « Pas maintenant » sans aucune mesure : la feuille se ferme, rien n’est écrit', JSON.stringify(bd.profils[B]) === avantNon && !bd.pesees.length, JSON.stringify(bd.profils[B]));
+      await cliquerLigne(page, 'Poids');
+      await feuilleOuverte(page);
+      await boutonFeuille('J’accepte, noter mes mesures');
+      await attendreQue(page, () => page.evaluate(() => !!document.querySelector('#feuille-contenu input[data-cle="poids"]')), 8000);
+      ok('[accord] l’accord part en base avec sa date', await attendreQue(page, () => !!bd.profils[B].mesures_accord_a, 8000), JSON.stringify(bd.profils[B]));
       const champs = await page.evaluate(() => ({
         poids: !!document.querySelector('#feuille-contenu input[data-cle="poids"]'),
         jour: (document.querySelector('#feuille-contenu input[data-cle="jour"]') || {}).value || '' }));
@@ -1623,6 +1649,41 @@ function ok(nom, cond, detail) {
         return l ? (l.querySelector('.p-val') || {}).textContent || '' : null;
       });
       ok('[92] la ligne montre la dernière pesée datée : « 96,8 kg · aujourd’hui »', ligne === '96,8\u00a0kg · aujourd\'hui', String(ligne));
+      // ── Le retrait : d'abord en panne (rien ne change), puis réussi.
+      const LIGNE = 'Accord pour mes mesures';
+      const etatLigne = () => page.evaluate((x) => { const l = Array.from(document.querySelectorAll('#profil-corps .p-ligne, #reglages-corps .p-ligne')).filter((y) => y.textContent.indexOf(x) >= 0)[0];
+        return l ? { texte: l.textContent, actif: l.getAttribute('aria-checked') } : null; }, LIGNE);
+      const basculer = () => page.evaluate((x) => { const l = Array.from(document.querySelectorAll('#profil-corps .p-ligne, #reglages-corps .p-ligne')).filter((y) => y.textContent.indexOf(x) >= 0)[0];
+        l.click(); }, LIGNE);
+      const pris = await etatLigne();
+      ok('[accord] Réglages › Moi : l’interrupteur est allumé, avec la date de l’accord', !!pris && pris.actif === 'true' && /Donné le (?:1er|\d+)\s[a-zéû.]+$/.test(pris.texte) && !/\.\.$/.test(pris.texte), JSON.stringify(pris));
+      await page.evaluate((x) => { const l = Array.from(document.querySelectorAll('#reglages-corps .p-ligne')).filter((y) => y.textContent.indexOf(x) >= 0)[0];
+        if (!l.offsetParent) Array.from(document.querySelectorAll('#reglages-corps button')).filter((b) => /^Moi/.test(b.textContent.trim()))[0].click(); }, LIGNE);
+      await photo('2-reglages');
+      bd.retraitEnPanne = true;
+      await basculer(); await feuilleOuverte(page);
+      const avantRetrait = await texteFeuille();
+      ok('[accord] le retrait dit ce qui s’efface, ce qui reste, et propose l’export d’abord', /On ne peut pas les rendre/.test(avantRetrait) && /tes records restent/.test(avantRetrait) && /Exporter mes données/.test(avantRetrait), avantRetrait);
+      await photo('3-retrait');
+      await boutonFeuille('Retirer et effacer');
+      await attendreQue(page, async () => /Je n’ai pas la confirmation/.test(await texteFeuille()), 15000);
+      ok('DISCRIMINANT [accord] — la base ne répond pas : l’app le dit, la pesée et l’accord sont toujours là', /Je n’ai pas la confirmation/.test(await texteFeuille()) && bd.pesees.length === 1 && !!bd.profils[B].mesures_accord_a, await texteFeuille());
+      await photo('4-panne');
+      bd.retraitEnPanne = false;
+      await boutonFeuille('Retirer et effacer');
+      await attendreQue(page, async () => ((await etatLigne()) || {}).actif === 'false', 15000);
+      await page.waitForTimeout(1500);
+      const apres = await etatLigne();
+      ok('DISCRIMINANT [accord] — retiré : la base est vide, l’interrupteur éteint, et rien ne se réécrit', bd.pesees.length === 0 && !bd.profils[B].mesures_accord_a && !!bd.profils[B].mesures_retrait_a && apres.actif === 'false' && !/Donné le/.test(apres.texte), JSON.stringify([bd.pesees, bd.profils[B], apres]));
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await attendreQue(page, () => page.evaluate(() => { const o = document.querySelector('#onglet-profil'); return !!o && !!o.offsetParent; }), 15000);
+      await page.click('#onglet-profil');
+      await attendreQue(page, () => page.evaluate(() => !!document.querySelector('#profil-corps .p-ligne, #reglages-corps .p-ligne')), 8000);
+      await versLaLigne(page, 'Poids');
+      await attendreQue(page, () => page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-lib, #reglages-corps .p-lib')).some((x) => x.textContent === 'Poids')), 8000);
+      const reouvert = await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne, #reglages-corps .p-ligne')).filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '') === 'Poids')[0].textContent);
+      ok('[accord] rouverte, l’app n’a plus aucune pesée', !/96,8/.test(reouvert), reouvert);
+      await photo('5-apres');
       ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
       await ctx.close();
     }

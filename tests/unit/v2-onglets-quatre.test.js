@@ -141,7 +141,7 @@ describe('le Profil : « Mes chiffres »', () => {
     expect(bloc).toMatch(/niveau: jeuVisible\(\) \? \{ libelle: 'Mon niveau et mes succès'/);
     expect(bloc).toContain('Routeur.PROGRESSION');
     expect(bloc).toContain('afficherRecordsDuMois');
-    expect(bloc).toContain('Routeur.POIDS');
+    expect(bloc).toContain('ouvrirLesMesures');
     expect(bloc).toContain('Routeur.EXERCICES');
     expect(bloc).toContain('Routeur.JEU');
     // 25/12/2026 : « Bilans » a son écran ; « Calendrier » ouvre le calendrier de la barre de semaine.

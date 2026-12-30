@@ -260,6 +260,7 @@
     // Le profil, et son envoi en attente avec lui : le rejouer sur le compte suivant écrirait sa ligne `profiles`.
     profil = null; profilAEnvoyer = false; refusProfil = null;
     fermerQuestionnaire(); envoiProfil = null; versionProfil = 0; ligneACreer = false;
+    retraitMesures = false; mesureEnVol = null; questionMesuresPosee = false;
     // 272 — le niveau d'entraînement.
     niveauSeancesCompletes = false; niveauProfilLu = false; niveauEvalue = false; niveauImportPropose = null; niveauAnnonceEnMemoire = null;
     // 23/12/2026 — LES ÉCRANS EN COURS : ce que la personne avait ouvert, tapé, choisi ou photographié. L'aperçu d'un import
@@ -1505,6 +1506,168 @@
                   donnees: donneesEnvoyees });
   }
 
+  // ══ 30/12/2026 — L'ACCORD POUR LES MESURES DU CORPS (specs/deltas/2026-12-30-accord-pour-les-mesures.md) ═══════════════════════
+  // La règle est pure (`THCorps.etatAccord`) ; ici, quand la question se pose, ce qui se coupe et le retrait. Toute saisie passe par `demanderLAccordMesures`.
+  var retraitMesures = false, mesureEnVol = null, questionMesuresPosee = false;
+  function MESURES() { return [Attente.PESEES, Attente.MENSURATIONS]; }
+
+  // Les lecteurs lisent `local.pesees` et `local.mensurations` : c'est LÀ que ça se coupe, jamais écran par écran. La copie du téléphone reste.
+  async function mesuresSuiventLeProfil(avant) {
+    var C = Corps(), encoreLui = compteDuMoment();
+    if (C.retraitAilleurs(avant, profil)) {
+      await jeterLesMesures();
+    } else if (!C.mesuresLisibles(profil)) {
+      if (local.pesees.length) local.pesees = [];
+      if (local.mensurations.length) local.mensurations = [];
+    } else if (avant && !C.mesuresLisibles(avant)) {
+      var pesees = await Cache.lireTout('pesees').catch(function () { return []; });
+      var mensurations = await Cache.lireBrouillon(CLE_MENSURATIONS).catch(function () { return []; });
+      if (!encoreLui()) return;
+      local.pesees = pesees || []; local.mensurations = mensurations || [];
+    }
+  }
+
+  // Avant d'envoyer une mesure : 'inchange' (elle peut partir), 'retire' (le téléphone vient de suivre un retrait fait ailleurs, sa file est triée), 'muet'.
+  async function accordAvantLEnvoi() {
+    var encoreLui = compteDuMoment(), id = userId(), ligne = null;
+    if (!profil) return 'muet';
+    try { ligne = await dansLeDelai(Donnees.monProfil(id)); } catch (e) { console.warn('Accord à relire :', texteErreur(e)); }
+    if (!ligne || !encoreLui()) return 'muet';
+    if (!Corps().retraitAilleurs(profil, ligne)) return 'inchange';
+    var avant = profil;
+    profil = Object.assign({}, profil, { mesures_accord_a: ligne.mesures_accord_a, mesures_question_a: ligne.mesures_question_a, mesures_retrait_a: ligne.mesures_retrait_a });
+    await mesuresSuiventLeProfil(avant);
+    if (encoreLui()) await sauverProfilLocal();
+    return 'retire';
+  }
+
+  // Le retrait, côté téléphone (fait ici, ou appris d'un autre) : la file, la copie, le décalage secret. L'accord redonné depuis : la base dit ce qui reste.
+  async function jeterLesMesures() {
+    var C = Corps(), encoreLui = compteDuMoment(), id = idUtilisateur();
+    attente = Attente.sansEntrees(attente, MESURES(), function (e) { return C.mesurePerimee(e, profil); });
+    local.pesees = []; local.mensurations = [];
+    scoresPublies = null; poidsRondPublie = undefined;
+    try { racine.localStorage.removeItem(CLE_DECALAGE_POIDS + id); } catch (e) { /* stockage fermé */ }
+    await ecrireLaFile().catch(function () {});
+    if (!encoreLui()) return;
+    if (C.accordDonne(profil)) {
+      try {
+        var lues = await Promise.all([Donnees.toutesLesPesees(), Donnees.mesMensurations()]);
+        if (!encoreLui()) return;
+        local.pesees = Poids.fondreEnAttente(lues[0], lignesEnAttente(Attente.PESEES), protegeesEtEnVol(Attente.PESEES));
+        local.mensurations = C.fondreEnAttente(lues[1], lignesEnAttente(Attente.MENSURATIONS), protegeesEtEnVol(Attente.MENSURATIONS));
+      } catch (e) { console.warn('Mesures à relire :', texteErreur(e)); }
+      if (!encoreLui()) return;
+    }
+    await Cache.remplacerTout('pesees', local.pesees).catch(function () {});
+    if (!encoreLui()) return;
+    await Cache.ecrireBrouillon(CLE_MENSURATIONS, local.mensurations).catch(function () {});
+    rendreEtatSync();
+  }
+  function lignesEnAttente(table) {
+    return attente.filter(function (e) { return e && e.table === table && e.op !== Attente.SUPPRIMER && e.donnees; }).reduce(function (l, e) {
+      return l.concat(Array.isArray(e.donnees) ? e.donnees.map(function (d) { return Object.assign({}, d, { id: 'pesee-' + d.date }); }) : Object.assign({}, e.donnees, { id: e.id }));
+    }, []);
+  }
+
+  function aDesMesures() { return !Corps().mesuresLisibles(profil) || !!(local.pesees.length || local.mensurations.length); }
+
+  // La feuille, une fois : `suite` ne part que sur « J'accepte ». « Pas maintenant » n'écrit rien pour qui n'a encore rien noté ; sinon, mises de côté.
+  function demanderLAccordMesures(suite) {
+    var C = Corps(), garder = aDesMesures();
+    Rendu.rendreFeuilleAccord($('feuille-contenu'), {
+      textes: garder ? C.ACCORD.garder : C.ACCORD.noter,
+      surAccord: function () {
+        fermerVoile();
+        ecrireLAccord({ mesures_accord_a: C.instantDeLAccord(profil, new Date()), mesures_question_a: null }, typeof suite === 'function' ? suite : null);
+      },
+      surRefus: function () {
+        fermerVoile();
+        if (garder && C.mesuresLisibles(profil)) {
+          ecrireLAccord({ mesures_question_a: new Date().toISOString() }, function () {
+            publierScoresForce().catch(function (err) { console.warn('Les scores de force attendent le réseau :', texteErreur(err)); });
+          });
+        }
+      }
+    });
+    ouvrirVoile($('feuille-seance'), null);
+  }
+  async function ecrireLAccord(champs, suite) {
+    var encoreLui = compteDuMoment(), avant = profil;
+    await poserProfil(champs);
+    if (!encoreLui()) return;
+    await mesuresSuiventLeProfil(avant);
+    if (!encoreLui()) return;
+    if (ecranCourant === 'poids') rendrePoids();
+    else if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
+    if (suite) suite();
+  }
+
+  // L'écran Mesures, ouvert : qui a déjà des mesures sans avoir donné son accord est interrogé là, une fois par ouverture de l'app, jamais sur l'accueil.
+  function ouvrirLesMesures() { allerA(Routeur.POIDS, {}); rendrePoids(); demanderDeGarderLesMesures(); }
+  function demanderDeGarderLesMesures() {
+    if (questionMesuresPosee || !profil || Corps().etatAccord(profil) !== 'a_demander' || !aDesMesures()) return;
+    questionMesuresPosee = true;
+    demanderLAccordMesures(null);
+  }
+
+  // Profil › Réglages › Moi : l'interrupteur. Il reste allumé tant que la base n'a pas confirmé l'effacement.
+  function ligneAccordMesures() {
+    var C = Corps(), T = C.ACCORD, donne = C.accordDonne(profil);
+    return { libelle: T.ligne, facultatif: true, sansValeur: true,
+      sous: T.ligneAide + (donne ? ' Donné le ' + Modele.jourCourt(Moteur.jourCivil(new Date(profil.mesures_accord_a))).replace(/\.$/, '') + '.' : ''),
+      interrupteur: { actif: donne, surBascule: function () { if (C.accordDonne(profil)) confirmerLeRetrait(null); else demanderLAccordMesures(null); } } };
+  }
+  function confirmerLeRetrait(etat) {
+    if (demanderLaMain()) return;
+    var T = Corps().ACCORD.retrait;
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleConfirmer(cible, {
+        titre: T.titre, aide: T.aide.concat(etat ? [etat] : []), danger: true, libelle: T.libelle, libelleAnnuler: T.annuler,
+        avant: { libelle: T.avant, surClic: function () { fermerVoile(); ouvrirExport(); } },
+        surConfirmer: function () { fermerVoile(); retirerLAccord(); },
+        surAnnuler: function () { fermerVoile(); rendreProfilEcran(); }
+      });
+    };
+    ouvrirFeuilleProfil();
+  }
+  // La base d'abord (tout ou rien), le téléphone ensuite. Un envoi de mesure déjà parti se laisse finir AVANT : arrivé après, il réécrirait ce qui vient d'être effacé.
+  async function retirerLAccord() {
+    if (retraitMesures || !userId()) return;
+    var encoreLui = compteDuMoment(), id = userId();
+    retraitMesures = true;
+    Rendu.message(corpsDuProfil(), Corps().ACCORD.retrait.enCours, 'rien');
+    var avant = profil && profil.mesures_retrait_a, le = null;
+    try {
+      if (mesureEnVol) await dansLeDelai(mesureEnVol);
+      if (!encoreLui()) return;
+      await dansLeDelai(Donnees.retirerMesures());
+    } catch (e) { console.warn('Retrait sans réponse :', texteErreur(e)); }
+    // Une réponse perdue n'est pas un refus : la BASE dit si c'est effacé (sa date de retrait a changé), jamais une supposition.
+    try {
+      var ligne = encoreLui() ? await dansLeDelai(Donnees.monProfil(id)) : null;
+      if (ligne && ligne.mesures_retrait_a && ligne.mesures_retrait_a !== avant) le = ligne.mesures_retrait_a;
+    } catch (e) { console.warn('Retrait à confirmer :', texteErreur(e)); }
+    if (!encoreLui()) return;
+    retraitMesures = false;
+    var fait = le !== null;
+    if (fait) {
+      profil = Object.assign({}, profil, { mesures_accord_a: null, mesures_question_a: null, mesures_retrait_a: le, bilan_corps: null });
+      await jeterLesMesures();
+      if (!encoreLui()) return;
+      // Une réponse encore en attente d'envoi (« J'accepte » donné hors réseau) rallumerait l'accord : la même colonne, éteinte, la remplace.
+      await poserProfil({ mesures_accord_a: null, mesures_question_a: null, bilan_corps: null });
+      if (!encoreLui()) return;
+    }
+    if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
+    if (!fait) confirmerLeRetrait(Corps().ACCORD.retrait.echec);
+    vidanger();
+  }
+  // Un réseau connecté mais muet ne laisse jamais l'écran attendre sans fin.
+  function dansLeDelai(promesse) {
+    return Promise.race([promesse, new Promise(function (_, non) { setTimeout(function () { non(new Error('Pas de réponse')); }, 20000); })]);
+  }
+
   // Carnet corporel (étape 2) — LES MENSURATIONS posées : sur l'appareil d'abord (la courbe les voit tout de suite), puis par la
   // file, UNE entrée par mesure (identifiant = sa clé : la même mesure du même jour se compresse, la dernière gagne).
   async function poserMensurations(lignes) {
@@ -1534,7 +1697,7 @@
     await Cache.ecrireLot('pesees', lignes).catch(function () {});
     var uid = idUtilisateur();
     // UNE entrée de la file pour tout le lot (un seul envoi, un seul refus possible, visible comme les autres).
-    await poserPaquet([{ table: Attente.PESEES, op: Attente.AJOUTER, id: 'pesees-import-' + neuves[0].date + '-' + neuves.length,
+    await poserPaquet([{ table: Attente.PESEES, op: Attente.AJOUTER, id: 'pesees-import-' + neuves[0].date + '-' + neuves.length, posee_a: new Date().toISOString(),
                          donnees: neuves.map(function (p) {
                            return { user_id: uid, date: p.date, poids_kg: p.poids_kg, source: 'import_hevy' };
                          }) }]);
@@ -1571,7 +1734,8 @@
     // 126 (ES §7 quindecies.11) — les noms alternatifs communs, avec le catalogue : la recherche les cherche hors
     // ligne. Un magasin vide (cache d'avant, première ouverture) : la recherche cherche le nom seul, en attendant.
     try { local.alias = await Cache.lireTout('alias'); } catch (e) { local.alias = []; }
-    local.pesees = await Cache.lireTout('pesees');
+    var peseesLues = await Cache.lireTout('pesees');
+    local.pesees = Corps().mesuresLisibles(profil) ? peseesLues : [];
     // §9.1.1 — les corrections de zone. Elles sont LUES AU DÉMARRAGE comme le
     // reste : une zone choisie hier doit tenir avant même que le réseau
     // réponde, sinon la première consigne de la séance serait celle d'avant la
@@ -1587,6 +1751,7 @@
     // 24/12/2026 — ce qui s'est gagné (`THInsolites`), gardé de même.
     try { relireInsolites(await Cache.lireBrouillon(CLE_INSOLITES)); } catch (e) { relireInsolites(null); }
     try { local.mensurations = (await Cache.lireBrouillon(CLE_MENSURATIONS)) || []; } catch (e) { local.mensurations = []; }
+    if (!Corps().mesuresLisibles(profil)) local.mensurations = [];
     // §9.11 (48c) — ce que le moteur a DÉJÀ noté. Lu au démarrage, parce que
     // c'est ce qui l'empêche de réécrire : fermer l'app au milieu d'une séance
     // et la rouvrir rejouerait sinon toutes les consignes de cette séance.
@@ -1943,8 +2108,10 @@
         // 60-2a — une pesée posée hors ligne n'est pas encore chez le serveur :
         // la liste qu'il envoie ne la contient pas. On la garde, par-dessus
         // celle du serveur pour le même jour.
-        local.pesees = Poids.fondreEnAttente(pesees, local.pesees, protegeesEtEnVol(Attente.PESEES));
-        await Cache.remplacerTout('pesees', local.pesees);
+        // 30/12/2026 — mises de côté (« Pas maintenant ») : la copie du téléphone les garde, aucun lecteur ne les reçoit.
+        var peseesFondues = Poids.fondreEnAttente(pesees, local.pesees, protegeesEtEnVol(Attente.PESEES));
+        local.pesees = Corps().mesuresLisibles(profil) ? peseesFondues : [];
+        await Cache.remplacerTout('pesees', peseesFondues);
         if (!generationValide(g)) return;
       }
       // ⚠️ FUSION, JAMAIS REMPLACEMENT. Une correction posée hors ligne n'est
@@ -1963,8 +2130,9 @@
         if (!generationValide(g)) return;
       }
       if (mensurations) {
-        local.mensurations = Corps().fondreEnAttente(mensurations, local.mensurations, protegeesEtEnVol(Attente.MENSURATIONS));
-        await Cache.ecrireBrouillon(CLE_MENSURATIONS, local.mensurations).catch(function () {});
+        var mensurationsFondues = Corps().fondreEnAttente(mensurations, local.mensurations, protegeesEtEnVol(Attente.MENSURATIONS));
+        local.mensurations = Corps().mesuresLisibles(profil) ? mensurationsFondues : [];
+        await Cache.ecrireBrouillon(CLE_MENSURATIONS, mensurationsFondues).catch(function () {});
         if (!generationValide(g)) return;
       }
       if (sallesDuCompte) {
@@ -2303,7 +2471,7 @@
       },
       poids: {
         resume: Poids.resume(local.pesees),
-        surChoix: function () { allerA(Routeur.POIDS, {}); rendrePoids(); },
+        surChoix: ouvrirLesMesures,
         // 173 — « Peser » : la même pesée que la ligne « Poids » du Profil.
         surPeser: ouvrirPeseeProfil
       },
@@ -6580,7 +6748,7 @@
         pesee ? pesee.poids : null, profil.sexe, function (slug) { return Social.aLaBarre(index[slug]); },
         decalageDuPoids(moi));
     if (!scores) {
-      var enBase = (scoresPublies && Object.keys(scoresPublies).length) ||
+      var enBase = (scoresPublies && Object.keys(scoresPublies).length) || (scoresPublies === null && !Corps().mesuresLisibles(profil)) ||
         (lignesConnues || []).some(function (l) { return l && l.moi; });
       if (!enBase) return false;
       await Donnees.retirerScores(moi);
@@ -8514,9 +8682,18 @@
       // Une file pas encore lue se relit d'abord : envoyée puis fondue après coup, l'ancienne version repartirait derrière la neuve.
       if (!fileLue) { await reprendreLaLectureLocale(); if (!generationValide(g)) return; }
       var garde = Attente.gardeDeVidange(attente.length);   // lue au départ : une file qui ne rétrécit pas ne tourne pas sans fin, une file saine part entière (144-3)
+      var mesuresRetenues = false;
       while (garde-- > 0 && Cache.peutEnvoyer()) {   // DON-6 — la main prise par une autre fenêtre arrête l'envoi
-        var op = Attente.prochaine(fileEnvoyable(attente));
+        var op = Attente.prochaine(fileEnvoyable(attente, mesuresRetenues));
         if (!op) break;
+        // 30/12/2026 — l'accord se relit en base juste AVANT chaque mesure : retiré sur un autre téléphone, elle réécrirait ce qui vient d'être effacé.
+        // Sans réponse, elle attend la prochaine vidange ; le reste de la file part.
+        if (MESURES().indexOf(op.table) >= 0) {
+          var accord = await accordAvantLEnvoi();
+          if (!generationValide(g)) return;
+          if (accord === 'muet') mesuresRetenues = true;
+          if (accord !== 'inchange' || retraitMesures) continue;
+        }
         // ⚠️ LE CONFLIT « UNE SEULE EN COURS » SE RÉSOUT DANS L'ENVOI
         // (26/09/2026) : une autre séance encore ouverte en base est refermée
         // — la décision du chantier 36, puisque la nôtre est celle que le
@@ -8534,7 +8711,9 @@
           await ecrireLaFile().catch(function () {});
           if (!generationValide(g)) return;
         }
-        var echec = await Attente.envoyer(op, executer, refermerSeancesSauf);
+        var envoi = Attente.envoyer(op, executer, refermerSeancesSauf);
+        if (MESURES().indexOf(op.table) >= 0) mesureEnVol = envoi;
+        var echec = await envoi;
         // « Quitter » pendant l'aller-retour : la file de ce compte est déjà
         // vidée, on n'y réécrit rien.
         if (!generationValide(g)) return;
@@ -8620,9 +8799,11 @@
   // dire « pas vide » au compte, et l'historique ne serait jamais rempli. Ses
   // entrées restent donc dans la file, sans rien retenir d'autre (rien ne
   // dépend d'elles), jusqu'à la décision.
-  function fileEnvoyable(file) {
-    if (journalDecide) return file;
-    return (file || []).filter(function (e) { return e && e.table !== Attente.RECORDS; });
+  // 30/12/2026 — aucune mesure du corps pendant un retrait, ni (`sansMesures`) quand la base n'a pas su dire si l'accord a été retiré ailleurs.
+  function fileEnvoyable(file, sansMesures) {
+    return (file || []).filter(function (e) {
+      return e && (journalDecide || e.table !== Attente.RECORDS) && ((!retraitMesures && !sansMesures) || MESURES().indexOf(e.table) < 0);
+    });
   }
 
   // Referme en base toutes les séances `en_cours` sauf celle-ci. UPDATE ciblé
@@ -23724,7 +23905,7 @@
     if (ongletCarnet === 'photos') return rendrePhotosCarnet();
     if (ongletCarnet === 'mensurations') return rendreMensurations(p);
     var fenetre = Poids.filtrerParMois(local.pesees, p.mois, new Date());
-    Rendu.rendreCourbePoids($('courbe-poids'), Poids.courbe(fenetre, 300, 104), local.pesees.length ? null : { vide: 'Pas encore de pesée.' });
+    Rendu.rendreCourbePoids($('courbe-poids'), Poids.courbe(fenetre, 300, 104), local.pesees.length ? null : { vide: Corps().mesuresLisibles(profil) ? 'Pas encore de pesée.' : Corps().ACCORD.deCote });
     Rendu.rendreListePesees($('liste-pesees'), Poids.dernieres(fenetre, 12), fenetre.length);
     // 246 : la tendance se calcule sur TOUTES les pesées, pas sur la période choisie ; sans tendance, rien.
     var t = Poids.tendanceDuPoids(local.pesees, new Date());
@@ -23742,7 +23923,7 @@
     var serie = courant ? C.serieEnPesees(local.mensurations, courant.zone, courant.cote) : [];
     var fenetre = Poids.filtrerParMois(serie, periode.mois, new Date());
     Rendu.rendreCourbePoids($('courbe-mesure'), Poids.courbe(fenetre, 300, 104),
-      { titre: courant ? courant.libelle : '', unite: 'cm', pluriel: 'mesures', un: 'Une seule mesure sur cette période.', vide: courant ? 'Aucune mesure sur cette période.' : 'Pas encore de mesure.' });
+      { titre: courant ? courant.libelle : '', unite: 'cm', pluriel: 'mesures', un: 'Une seule mesure sur cette période.', vide: courant ? 'Aucune mesure sur cette période.' : C.mesuresLisibles(profil) ? 'Pas encore de mesure.' : C.ACCORD.deCote });
     Rendu.rendreListePesees($('liste-mesures'), Poids.dernieres(fenetre, 12), fenetre.length, { titre: 'Dernières mesures', unite: 'cm', pluriel: 'mesures', note: C.MARGE_DU_RUBAN });
   }
 
@@ -23767,6 +23948,7 @@
   // `poserMensurations`, jamais autrement ; ses bornes sont celles de la base (`Corps.saisie`).
   function ouvrirMensurations() {
     var C = Corps();
+    if (!C.accordDonne(profil)) return demanderLAccordMesures(ouvrirMensurations);
     var indices = {};
     C.champs().forEach(function (c) {
       var r = C.resumeDe(local.mensurations, c.zone, c.cote);
@@ -27316,6 +27498,7 @@
     try {
       var v = await Cache.lireMeta(CLE_PROFIL);
       if (v) profil = v;
+      await mesuresSuiventLeProfil(null);
       profilAEnvoyer = Profil.lireEnAttente(await Cache.lireMeta(CLE_PROFIL_ENVOI));
       profilEnvoiLu = true;
     } catch (e) { profilEnvoiLu = false; /* cache indisponible : on repartira du réseau */ }
@@ -27415,6 +27598,8 @@
     var ligne = await Donnees.monProfil(id);
     if (!ligne || profil || !encoreLui() || version !== versionProfil) return;
     profil = ligne;
+    await mesuresSuiventLeProfil(null);
+    if (!encoreLui()) return;
     await sauverProfilLocal();
   }
 
@@ -27487,7 +27672,10 @@
       await envoyerProfil();
       if (!generationValide(g) || profilAEnvoyer) return;
     } else {
+      var avantLecture = profil;
       profil = distant;
+      await mesuresSuiventLeProfil(avantLecture);
+      if (!generationValide(g)) return;
       await sauverProfilLocal();
     }
     if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
@@ -27649,6 +27837,7 @@
         await sauverProfilLocal();
         return;
       }
+      var avantEnvoi = profil;
       profil = rendu;
       // Une adoption est un CHANGEMENT D'ÉTAT : une lecture (`chargerProfil`) partie AVANT elle, mais traitée par la
       // base avant l'écriture, rendrait une valeur plus ancienne que `rendu` et la remettrait en local — puis le
@@ -27657,6 +27846,8 @@
       versionProfil++;
       ligneACreer = false;
       pseudoAInscrire = null;   // 93 — la ligne existe : le pseudo de l'inscription a fait son office
+      await mesuresSuiventLeProfil(avantEnvoi);
+      if (!generationValide(g)) return;
       await sauverProfilLocal();
       if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
       // 107 — « Compte privé » : « en attente du réseau » s'efface quand la ligne est partie.
@@ -28203,7 +28394,10 @@
     // `await` : l'écran suivant lit déjà la réponse. Aucun n'attend le réseau.
     if (Object.keys(ecrit.champs).length) poserProfil(ecrit.champs).catch(function () {});
     q.rep = Questionnaire.apresEcriture(q.rep, ecrit.champs);   // la durée écrite est la durée visée
-    if (ecrit.pesee) poserPesee(ecrit.pesee).catch(function () {});
+    if (ecrit.pesee) {
+      var peser = function () { poserPesee(ecrit.pesee).catch(function () {}); };
+      if (Corps().accordDonne(profil)) peser(); else demanderLAccordMesures(peser);   // l'écran suivant est derrière la feuille ; « Pas maintenant » : rien n'est noté
+    }
     if (q.ecran === Questionnaire.RECAP) return terminerQuestionnaire();
     // 187 (A5) — les séries récentes donnent la charge de départ des barres du programme construit (jamais en base
     // avant la création de la routine : `charge_cible_kg`, MOTEUR §9.21). Un brouillon de la session.
@@ -29603,20 +29797,6 @@
   var DELAI_PSEUDO_MS = 4000;
 
   var SAISIES = {
-    taille_cm: {
-      titre: 'Taille', type: 'text', inputMode: 'numeric', etiquette: 'En centimètres',
-      aide: null,
-      lire: function (p) { return p.taille_cm; },
-      valider: function (v) {
-        if (!String(v).trim()) return { champs: { taille_cm: null } };
-        var n = Profil.tailleValide(Modele.lireNombre(v));
-        if (n === null) {
-          return { erreur: 'Une taille entre ' + Profil.TAILLE_MIN + ' et ' +
-                           Profil.TAILLE_MAX + ' cm.' };
-        }
-        return { champs: { taille_cm: n } };
-      }
-    },
     date_naissance: {
       titre: 'Date de naissance', type: 'date', etiquette: 'Jour de naissance',
       aide: 'Il n’est jamais affiché à personne d’autre. Il règle la prudence de tes montées de charge, jamais ta charge de départ.',
@@ -29698,6 +29878,7 @@
   // défaut). Elle s'écrit par `poserPesee` — le chemin du questionnaire, le seul — et ses bornes sont celles
   // du questionnaire (`Poids.peseeDuProfil` → `poidsValide`).
   function ouvrirPeseeProfil() {
+    if (!Corps().accordDonne(profil)) return demanderLAccordMesures(ouvrirPeseeProfil);
     var derniere = Poids.resume(local.pesees);
     feuilleProfil = function (cible) {
       Rendu.rendreFeuillePesee(cible, {
@@ -29905,7 +30086,7 @@
             afficherRecordsDuMois(dernierRecord ? Bilan.cleMois(dernierRecord.debut) : Bilan.moisEcoule(new Date()));
           } },
         { cle: 'mesures', libelle: 'Mesures', sous: 'Poids, mensurations, photos',
-          surChoix: function () { allerA(Routeur.POIDS, {}); rendrePoids(); } },
+          surChoix: ouvrirLesMesures },
         { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' ' + Modele.pluriel(exos.faits, 'déjà fait', 'déjà faits'),
           surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } }
       ],
@@ -29982,12 +30163,11 @@
           // 108 — Ma salle ; 163 : les élastiques seulement, et seulement si un exercice à l'élastique est dans une routine, l'historique ou la séance en cours.
           { titre: 'MA SALLE', lignes: [Object.assign(Profil.ligneSalle(p, ouvrirSalleProfil), { facultatif: true })] },
           { titre: 'MON CORPS', lignes: [
-            { libelle: 'Taille', valeur: p.taille_cm ? p.taille_cm + ' cm' : null,
-              surChoix: function () { ouvrirSaisieProfil('taille_cm'); } },
             { libelle: 'Date de naissance',
               valeur: p.date_naissance ? Rendu.dateCourte(p.date_naissance) : null,
               surChoix: function () { ouvrirSaisieProfil('date_naissance'); } },
             ligneQuestion('sexe', 'Sexe'),
+            ligneAccordMesures(),
             { libelle: 'Dessin du corps', facultatif: true, valeur: DESSINS_DU_CORPS[lireSilhouette()], surChoix: ouvrirDessinDuCorps }
           ] },
           { titre: 'DEPUIS QUAND', lignes: [
@@ -31043,6 +31223,7 @@
   async function importerMesuresHevy() {
     var imp = importHevy;
     if (!imp || imp.etape !== 'mesures' || !imp.mesures) return;
+    if (!Corps().accordDonne(profil)) return demanderLAccordMesures(importerMesuresHevy);
     // Les jours déjà pesés sont retirés une seconde fois, sur l'état d'AUJOURD'HUI (`poserPeseesImportees`).
     var n = await poserPeseesImportees(imp.mesures.aImporter);
     if (importHevy !== imp) return;
@@ -32031,7 +32212,7 @@
     if (cible.vue === Routeur.RELECTURE) return rendreRelectureRoute(cible.params.dossier === undefined ? null : cible.params.dossier);
     if (cible.vue === Routeur.PROGRESSION) return rendreProgression();
     if (cible.vue === Routeur.VOLUME) return rendreVolume();
-    if (cible.vue === Routeur.POIDS) return rendrePoids();
+    if (cible.vue === Routeur.POIDS) { rendrePoids(); return demanderDeGarderLesMesures(); }
     if (cible.vue === Routeur.MOIS) return rendreMois(cible.params.mois || null);
     if (cible.vue === Routeur.RECORDS) return rendreRecordsDuMois(cible.params.mois || null);
     if (cible.vue === Routeur.BILANS) return rendreBilans();

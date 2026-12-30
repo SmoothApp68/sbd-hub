@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "pas-de-lest-ferme-tout",
+  "fichier": "v2/js/app.js",
+  "ancien": "return l !== null && !l.commun; }",
+  "nouveau": "return false; }",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-ou-se-met-le-lest.test.js"
+  ]
+ },
+ {
+  "nom": "pourquoi-sans-la-seance-du-jour",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "ecartDuRythme(passes.concat([{ seance: { debut: avant }, series: [gabarit] }]))",
+  "nouveau": "ecartDuRythme(passes)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-pourquoi-courbe.test.js"
+  ]
+ },
+ {
+  "nom": "la-visee-remonte",
+  "fichier": "v2/js/plan.js",
+  "ancien": "poserSurLaLigne(x, t, { vise: dernier.l.vise });",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-consigne.test.js"
+  ]
+ }
+]

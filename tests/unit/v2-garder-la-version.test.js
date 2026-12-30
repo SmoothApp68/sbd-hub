@@ -24,7 +24,7 @@ const extraire = (nom) => {
   if (!m) throw new Error('introuvable : ' + nom);
   return m[0];
 };
-const NOMS = ['programmeDeLaSeance', 'routineAvec', 'dansLeProgramme', 'routinesAChanger', 'retourDeVersionDe', 'finsDeMarcheDuPlan', 'finsDeMarcheMontrees', 'finDeMarcheTouchee', 'cleDeFinDeMarche', 'reponseDeFinDeMarche', 'appliquerFinDeMarche', 'lestReponseDe', 'lestReponseDeLExercice'];
+const NOMS = ['programmeDeLaSeance', 'routineAvec', 'dansLeProgramme', 'routinesAChanger', 'retourDeVersionDe', 'finsDeMarcheDuPlan', 'finsDeMarcheMontrees', 'finDeMarcheTouchee', 'cleDeFinDeMarche', 'reponseDeFinDeMarche', 'appliquerFinDeMarche', 'lestReponseDe', 'lestPropre', 'lestReponseDeLExercice'];
 function app(o) {
   let n = 0;
   const rt = o.routines;

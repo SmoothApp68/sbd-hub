@@ -432,6 +432,8 @@ describe('127 — la réponse à la carte : « Ajouter » insère avant et garde
     };
     vm.createContext(ctx);
     vm.runInContext(extraire('rangDeLOccurrence'), ctx);
+    vm.runInContext(extraire('marcheReponsesDe'), ctx);
+    vm.runInContext(extraire('poserLaReponseDeMarche'), ctx);
     vm.runInContext(extraire('repondreMarche'), ctx);
     return ctx;
   };

@@ -12139,6 +12139,11 @@
   function precedentDe(slug) {
     return Seance.precedent(slug, local.seances, seriesDe, seance ? seance.id : null);
   }
+  // Celle qui remplit les cases : la même, dans l'unité d'aujourd'hui (30/12/2026, `THUnCote.dansLUnite`) ; sinon un 32 d'un seul bras se validerait pour les deux.
+  // La colonne PRÉC. et « Jeudi : … », elles, montrent ce qui a été fait.
+  function precedentARemplir(slug) {
+    return Seance.precedent(slug, UnCote.dansLUnite(catalogueIndexe()[slug], reponsesDesCartes(), local.seances), seriesDe, seance ? seance.id : null);
+  }
 
   // ── §9.13 — LA CONSIGNE DE CHAQUE EXERCICE DE LA SÉANCE OUVERTE ────────────
   //
@@ -13841,7 +13846,7 @@
         suites[slug] = cs[slug] ? suiteDe(slug) : null;
         // PR 3 (relevé du 01/10) — la dernière séance de l'exercice : le plan
         // pré-remplit TOUTES les lignes, celles qu'il ne couvre pas comprises.
-        precedents[slug] = precedentDe(slug);
+        precedents[slug] = precedentARemplir(slug);
       }
     });
     // §9.15 (49-U10) — le catalogue des exercices de la séance (matériel,
@@ -22992,7 +22997,7 @@
   function seriesDeDepartPour(slug) {
     if (enEdition()) return 1;
     var c = seance ? consigneDe(slug) : null;
-    return Plan.seriesDeDepart(c ? c.consigne : null, precedentDe(slug), intentionDeLExercice(slug));
+    return Plan.seriesDeDepart(c ? c.consigne : null, precedentARemplir(slug), intentionDeLExercice(slug));
   }
 
   // 24/12/2026 — `geste` : le geste noté avec un remplacement en séance (`machine_prise` quand le catalogue s'ouvre depuis « Machine prise »).

@@ -118,6 +118,8 @@ const DECOR = { profilTenu: true, routine: [{ slug: SLUG, series: 3, reps: 10, r
     await a.toucher('Valider');
     t = await a.ecran('la date donnée');
     verifier(a.reponses.length === 1 && a.reponses[0].r === 'periode' && a.reponses[0].avant === jour, 'la date est rangée', JSON.stringify(a.reponses));
+    const gris = await a.bloc.locator('.ligne-serie input').evaluateAll((l) => l.map((x) => x.value || x.placeholder).filter((x) => /64/.test(x)));
+    verifier(!gris.length, 'aucune case ne porte l’ancienne charge', JSON.stringify(gris));
     verifier(/les deux/.test(t) && !/un seul bras|Soit |ou les deux \?/.test(t) && !/64 kg × 11/.test(t), 'aucune charge tirée de l’ancienne façon de noter : on cherche, les deux ensemble', t);
     await a.fermer();
 

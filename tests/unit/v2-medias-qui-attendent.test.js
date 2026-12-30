@@ -19,8 +19,9 @@ function appareil(o) {
     Video: () => ({ LIMITES: { ordre: 4, parPersonne: 20 }, possible: () => true, phraseDe: (e) => 'phrase ' + e.cle,
       preparer: () => { vu.essais++; return new Promise((ok, non) => { vu.finir = () => ok({ blob: 'petite', secondes: 12 }); vu.rater = (cle) => non({ cle }); }); } }),
     URL: { revokeObjectURL() {}, createObjectURL: () => 'u' }, texteErreur: String, uuid: () => 'v1', userId: () => 'moi', sessionActive: true, seance: null,
-    dessinerFil() {}, redessinerVideoFin() {}, videoFin: null, videoEnRoute: null, enReduction: {}, REDUCTIONS_MAX: 3, mediasEnCours: null, mediasARelancer: false, mediasDits: [] }, o.bac);
-  const noms = ['preparerVideoFin', 'entreeDeVideo', 'mediaGarde', 'garderLaVideo', 'mediaNonReduit', 'reprendreLesReductions', 'envoyerVideoFin', 'oublierVideoFin',
+    dessinerFil() {}, redessinerVideoFin() {}, videoFin: null, videoEnRoute: null, enReduction: {}, REDUCTIONS_MAX: 3, mediasEnCours: null, mediasARelancer: false, mediasDits: [],
+    mediasSansPlace: [], toastRecap: null, garderLaPageDeFin: async () => {}, compteDuMoment: () => () => true }, o.bac);
+  const noms = ['lireLesMedias', 'rangerLesMedias', 'sortirLesMedias', 'poserLesMediasSansPlace', 'preparerVideoFin', 'entreeDeVideo', 'mediaGarde', 'garderLaVideo', 'mediaNonReduit', 'reprendreLesReductions', 'envoyerVideoFin', 'oublierVideoFin',
     'envoyerLesMedias', 'envoyerLaFileDesMedias'];
   const f = new Function(...Object.keys(bac), noms.map(extraire).join('\n') + '\nreturn { envoyerVideoFin, envoyerLesMedias, choisir: function (v) { videoFin = v; }, ' +
     'enRoute: function () { return videoEnRoute; }, dits: function () { return mediasDits; } };')(...Object.values(bac));

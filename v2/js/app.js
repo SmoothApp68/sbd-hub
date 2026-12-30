@@ -19554,8 +19554,8 @@
     var seuls = mediasSansPlace.filter(function (m) { return m.session_id === sessionId && !m.sur_la_page && !m.echec; });
     var photos = seuls.filter(function (m) { return m.genre !== 'video'; }).length, video = seuls.length > photos;
     if (!seuls.length) return null;
-    var quoi = [photos > 1 ? 'tes photos' : photos ? 'ta photo' : '', video ? 'ta vidéo' : ''].filter(Boolean).join(' et ');
-    return quoi.charAt(0).toUpperCase() + quoi.slice(1) + (seuls.length > 1 ? ' ne sont pas encore parties' : ' n\u2019est pas encore partie') + '\u00a0: ne ferme pas l\u2019app.';
+    var quoi = Modele.enumerer((photos ? [photos > 1 ? 'tes photos' : 'ta photo'] : []).concat(video ? ['ta vidéo'] : []));
+    return Modele.majuscule(quoi) + (seuls.length > 1 ? ' ne sont pas encore parties' : ' n\u2019est pas encore partie') + '\u00a0: ne ferme pas l\u2019app.';
   }
   // La vidéo de la page de fin (une au plus) : { etape: 'choix' | 'prepare' | 'prete' | 'erreur' | 'plafond', fichier, url, duree, debut, fin,
   // avance (0 à 100), blob, secondes, message, liste, seance, session }. `seance` : celle où elle a été choisie. `session` posée = « Enregistrer » a été touché : dès qu'elle est prête, elle part.

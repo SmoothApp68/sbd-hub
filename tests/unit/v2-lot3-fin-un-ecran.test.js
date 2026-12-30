@@ -113,7 +113,7 @@ describe('lot 3 — le parcours dans app.js (lu au source)', () => {
   });
   test('le toast dit « Séance enregistrée » et « Voir le récap », et s\'efface en quittant la semaine', () => {
     // Pas gardée : la phrase de l'échec d'abord, jamais une carte. Gardée, avec un gain et le jeu allumé : « Une carte t'attend. » (24/12/2026, succès insolites).
-    expect(corps('rendreToastRecap').replace(/\s+/g, ' ')).toContain("texte: !toastRecap.gardee ? PHRASE_SAUVEGARDE_IMPOSSIBLE : toastRecap.gains.length && jeuVisible() ? " +
+    expect(corps('rendreToastRecap').replace(/\s+/g, ' ')).toContain("texte: !toastRecap.gardee ? PHRASE_SAUVEGARDE_IMPOSSIBLE : enMemoire ? 'Séance enregistrée. ' + enMemoire : toastRecap.gains.length && jeuVisible() ? " +
       "'Séance enregistrée. Une carte t’attend.' : 'Séance enregistrée', libelle: 'Voir le récap'");
     expect(APP).toMatch(/if \(nom !== 'liste' && toastRecap\) cacherToastRecap\(\)/);
   });

@@ -35,6 +35,11 @@ describe('la limite de temps dite est tenue', () => {
     const perdus = cas.map((c) => { const avant = batir(c, null), apres = batir(c, c.cible); return [c, ['pectoraux', 'dos', 'quadriceps'].filter((g) => servi(avant, g) && !servi(apres, g))]; });
     expect(perdus.filter((x) => x[1].length)).toEqual([]);
   });
+  test('chaque grande barre du programme garde au moins un jour, 2 séances comprises', () => {
+    const plus = BUTS.flatMap((objectif) => [2, 3, 4].flatMap((j) => ['1_a_3_ans', '3_a_5_ans'].map((anciennete) => ({ objectif, jours: j, anciennete }))));
+    const perdues = plus.map((c) => { const avant = batir(c, null), apres = batir(c, 30); return [c, M.GRANDES_BARRES.filter((b) => jours(avant, b) && !jours(apres, b))]; });
+    expect(perdues.filter((x) => x[1].length)).toEqual([]);
+  });
   test('Force, 3 séances de 30 min : le squat et le couché deux jours, le soulevé un ; trois séries lourdes, repos entier', () => {
     const r = batir({ objectif: 'force', jours: 3 }, 30);
     expect(['squat_barre', 'developpe_couche_barre', 'souleve_de_terre_barre'].map((b) => jours(r, b))).toEqual([2, 2, 1]);

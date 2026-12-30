@@ -106,6 +106,12 @@ describe('son nom ne sort pas de son compte', () => {
     expect(c.exercice).toBe('cet exercice');
     expect(app).toMatch(/slug: Modele\.estPersonnel\(index\[slug\] \|\| \{ slug: slug \}\) \? null : slug, contexte/);
   });
+  test('⚠️ DISCRIMINANT — l’IA ne le reçoit pas non plus quand il porte une ponctuation, ou qu’un autre nom commence pareil', () => {
+    const lire = (nom, prives) => JSON.stringify(Assistant.contexteDe({ nom, groupes: [], prives,
+      x: { consigne: { etat: 'garde' }, pourquoi: { donc: nom + ' : garde 50 kg.' }, demande: { jaune: ['50 kg'] } } }));
+    expect(lire('Presse : zorglub', ['Presse : zorglub'])).not.toMatch(/presse|zorglub/i);
+    expect(lire('Presse zorglub', ['Presse', 'Presse zorglub'])).not.toMatch(/presse|zorglub/i);
+  });
   test('« Parler au coach » ne le connaît pas', () => {
     const e = global.THParler.epurer('mon viking press ne monte plus', index, []);
     expect(e ? JSON.stringify(e) : '').not.toMatch(/viking/i);

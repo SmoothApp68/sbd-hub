@@ -1,5 +1,5 @@
 [
  {"nom":"il-reprend-le-mouvement","fichier":"v2/js/mon-exercice.js","ancien":"var REPRIS = ['famille',","nouveau":"var REPRIS = ['mouvement', 'famille',","banc":"aucun","unitaires":["tests/unit/v2-mon-exercice.test.js"]},
  {"nom":"il-part-a-son-tour","fichier":"v2/js/attente.js","ancien":"    if (pret) return pret;\n","nouveau":"","banc":"aucun","unitaires":["tests/unit/v2-mon-exercice.test.js"]},
- {"nom":"l-ia-recoit-son-nom","fichier":"v2/js/assistant.js","ancien":"return sansLesNoms(ctx, e.prives);","nouveau":"return ctx;","banc":"aucun","unitaires":["tests/unit/v2-mon-exercice.test.js"]}
+ {"nom":"l-ia-recoit-son-nom","fichier":"v2/js/assistant.js","ancien":"net(sansLesNoms(texte, e.prives), max)","nouveau":"net(texte, max)","banc":"aucun","unitaires":["tests/unit/v2-mon-exercice.test.js"]}
 ]

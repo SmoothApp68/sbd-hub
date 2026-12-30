@@ -138,7 +138,7 @@ describe('REN1-10 — la feuille d’une série porte son numéro à l’écran'
 describe('M06, M08 — le retour du téléphone remonte d’un cran', () => {
   test('dans une feuille : l’intérieur d’abord, la fermeture ensuite', () => {
     const journal = [];
-    const ctx = bac(['poserCran', 'reculerDansLeVoile'], { fermerVoile: () => journal.push('ferme'), retenirLaSaisie: () => false }, 'var cranDuVoile = null;');
+    const ctx = bac(['poserCran', 'reculerDansLeVoile'], { feuille: null, fermerVoile: () => journal.push('ferme'), retenirLaSaisie: () => false }, 'var cranDuVoile = null;');
     ctx.poserCran(() => journal.push('cran'));
     ctx.reculerDansLeVoile(); ctx.reculerDansLeVoile();
     expect(journal).toEqual(['cran', 'ferme']);
@@ -158,7 +158,7 @@ describe('SWK-3 — ce qui s’ouvre par-dessus se ferme en premier', () => {
     const R = require('../../v2/js/routeur.js') && window.THRouteur;
     let gardes = [];
     const ctx = bac(['ouvrirVoile', 'fermerVoile', 'reculerDansLeVoile', 'retenirLaSaisie', 'oublierLaSaisieDuVoile', 'noterLaSaisieDuVoile'], {
-      Rendu: { direLaSaisieDuVoile: () => {} },
+      Rendu: { direLaSaisieDuVoile: () => {} }, feuille: null,
       ajouterGarde: (g) => { gardes.push(g); }, retirerGarde: (g) => { gardes = gardes.filter((x) => x !== g); }
     }, 'var voileOuvert = null, apresVoile = null, cranDuVoile = null, gardeOverlay = null; function attendreUnNouveauToucher() {}');
     ctx.ajouterGarde(() => ({ raison: 'recap' }));

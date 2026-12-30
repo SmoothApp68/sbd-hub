@@ -3267,7 +3267,15 @@
     return 'Ta semaine compte ' + seancesDeCalisthenie(p) + ' séances : ' + (CAL_SEANCES_SANS_ACCES + 1) + ' ou ' + CAL_SEANCES_MAX + ' viennent avec plus d’un an de pratique, sans « Me ménager » et avant ' + racine.THMoteur.PRUDENCE.agePlafondBas + ' ans.';
   }
   // Les marches de départ d'une échelle, d'après les quatre chiffres du questionnaire.
-  function departsDeLEchelle(echelle, departs) {
+  // 30/12/2026 — jamais la marche d'une AUTRE échelle : le rowing inversé, dit avec les tractions sur « Où tu en es », a sa propre place (`cal_rowing`). Rangé dans celle des tractions, il laissait
+  // deux rowings dans la séance (specs/deltas/2026-12-30-calisthenie-un-seul-rowing.md).
+  function departsDeLEchelle(catalogue, echelle, departs) {
+    return departsDites(echelle, departs).filter(function (s) {
+      var sienne = racine.THModele.echelleDe((catalogue || {})[s]);
+      return sienne === null || sienne === echelle;
+    });
+  }
+  function departsDites(echelle, departs) {
     return echelle === 'tractions' ? departs.tractions : echelle === 'pompes' ? departs.pompes : echelle === 'dips_torse' ? departs.dips
       : echelle === 'squat_poids_du_corps' ? departs.jambes : echelle === CAL_TRONC[1] ? MOTIFS.cal_tronc.slice(0, 1) : [];
   }
@@ -3314,7 +3322,7 @@
     var echelle = echelleDuMotif(motif);
     if (echelle === null) return null;
     var faits = p.faits || {};
-    var mc = marcheDeLaPersonne(catalogue, echelle, faits, departsDeLEchelle(echelle, departsDe(catalogue, p)), ecartes,
+    var mc = marcheDeLaPersonne(catalogue, echelle, faits, departsDeLEchelle(catalogue, echelle, departsDe(catalogue, p)), ecartes,
       faisableEnCalisthenie(catalogue, p), p.marches_tenues, pris, racine.THProfil.quiPourLeCoach(p));
     return mc ? mc.slug : null;
   }
@@ -3333,19 +3341,22 @@
     var marches = {}, complements = [], prises = {};
     // Le remplaçant d'une place n'est jamais une marche d'échelle : seule `marcheDeLaPersonne` en choisit une (sinon, des tractions strictes à qui n'en tient aucune).
     var horsEchelle = function (slug) { return ok(slug) && !(catalogue[slug] || {}).echelle && catalogue[slug].equipement !== 'barre'; };
+    // … et du même sens : sans tirage vertical possible, `choisir` passe au rowing (`VOISIN`), que `cal_rowing` place déjà.
+    var memeSens = function (motif) { return function (slug) { return horsEchelle(slug) && !contient(MOTIFS[VOISIN[motif]], slug); }; };
     var base = pousseeDeLaBase(catalogue, p);
     CAL_PAIRES.forEach(function (paire) {
       paire.forEach(function (m) {
         var echelle = m[1];
-        var dep = departsDeLEchelle(echelle, departs);
+        var dep = departsDeLEchelle(catalogue, echelle, departs);
         var mc = m[0] === 'cal_poussee' && base ? marcheDePousseeHaute(catalogue, base, p, departs, ecartes, ok, prises) : null;
         if (!mc) mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises, qui);
         if (!mc && m[0] === 'cal_poussee') mc = marcheDePousseeHaute(catalogue, CAL_POUSSEE_HAUTE, p, departs, ecartes, ok, prises);
         if (!mc && possede(CAL_SANS_BARRE, m[0])) {
-          var autre = choisir(CAL_SANS_BARRE[m[0]], horsEchelle, ecartes, prises, faits, p.materiel, qui, prises, null, null, p.recents, null, null, depart);
+          var autre = choisir(CAL_SANS_BARRE[m[0]], memeSens(CAL_SANS_BARRE[m[0]]), ecartes, prises, faits, p.materiel, qui, prises, null, null, p.recents, null, null, depart);
           if (autre) mc = { slug: autre, depart: false };
         }
-        if (!mc) mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises);   // rien d'autre : la place ne reste pas vide
+        // Rien d'autre : la place ne reste pas vide. Sauf le tirage, qui a déjà le rowing : jamais la descente seule à qui le coach ne la met pas d'office (65 ans et plus).
+        if (!mc && m[0] !== 'cal_tirage') mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises);
         if (mc) { marches[m[0]] = mc; prises[mc.slug] = true; }
         // « tractions 3 × 3-5 plus des négatives » : la marche de départ qui en porte deux, la seconde en complément
         if (mc && mc.depart && dep.length > 1 && dep[0] === mc.slug) {
@@ -3357,7 +3368,7 @@
     // Sans aucun tirage faisable, un jour « haut » ne serait que de la poussée : le corps entier, et quatre séances au plus.
     var entier = sansAccesEnCalisthenie(p) || !(marches.cal_tirage || marches.cal_rowing);
     var semaine = semaineDeCalisthenie(entier ? Math.min(n, CAL_SEANCES_SANS_ACCES) : n, entier);
-    marches.cal_tronc = marcheDeLaPersonne(catalogue, CAL_TRONC[1], faits, departsDeLEchelle(CAL_TRONC[1], departs), ecartes, ok, p.marches_tenues, prises);
+    marches.cal_tronc = marcheDeLaPersonne(catalogue, CAL_TRONC[1], faits, departsDeLEchelle(catalogue, CAL_TRONC[1], departs), ecartes, ok, p.marches_tenues, prises);
     if (marches.cal_tronc) prises[marches.cal_tronc.slug] = true;
     // La poussée est déjà une pompe pike (sans barres, ou pour la base d'une figure) : la place du volume reprend les pompes, jamais la marche suivante du pike, pas encore gagnée.
     var dejaPike = !!marches.cal_poussee && racine.THModele.echelleDe(catalogue[marches.cal_poussee.slug]) === racine.THModele.echelleDe(catalogue[CAL_POUSSEE_HAUTE]);

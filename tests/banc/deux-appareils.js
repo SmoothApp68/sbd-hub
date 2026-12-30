@@ -15,6 +15,8 @@
 'use strict';
 const path = require('path');
 const R = path.join(__dirname, '../..');
+// `RACINE_APP` : une autre app à servir (celle d'avant une correction), pour voir un scénario rouge.
+const APP = process.env.RACINE_APP || path.join(R, 'v2');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require('./garde-reseau.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
@@ -22,6 +24,10 @@ const Verrou = require('./verrou.js');
 const Horloge = require('./horloge.js');
 const FauxRoutines = require('./faux-routines.js');
 const { U, fauxSupabase, fiche } = require('./cibles-44-48.js');
+// Le catalogue des programmes de référence : assez d'exercices pour un vrai programme (scénarios I et J).
+const vrais = Object.entries(require(path.join(R, 'tests/unit/helpers-programmes-de-reference.js')).catalogue()).map(([slug, f]) =>
+  Object.assign(fiche(slug, slug.replace(/[-_]/g, ' '), f.equipement, f.muscles_primaires, { muscles_secondaires: f.muscles_secondaires }), f.mouvement ? { mouvement: f.mouvement } : {}));
+const capture = (page, nom) => (process.env.CAPTURES ? page.screenshot({ path: path.join(process.env.CAPTURES, nom + '.png') }) : null);
 const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const SEULEMENT = process.env.SEULEMENT || null;
 let ko = 0, total = 0;
@@ -34,7 +40,7 @@ const uneRoutine = (slugs) => ({ id: RT, user_id: U, nom: 'Haut A', note: null, 
 
 (async () => {
   const rendre = await Verrou.prendre('deux-appareils');
-  const serveur = creer({ racine: path.join(R, 'v2') });
+  const serveur = creer({ racine: APP });
   const port = await Verrou.ecouter(serveur);
   const nav = await Garde.lancer(chromium, { executablePath: CHROME, args: ['--no-sandbox'] });
   const adresse = 'http://127.0.0.1:' + port;
@@ -59,7 +65,7 @@ const uneRoutine = (slugs) => ({ id: RT, user_id: U, nom: 'Haut A', note: null, 
         };
       }, U);
       const faux = fauxSupabase(Object.assign({ profilTenu: true }, decor.faux)), base = faux.base;
-      const m = { routines: [uneRoutine(decor.exos || ['developpe-couche', 'developpe-militaire'])], coupe: false, avant: null, apres: null };
+      const m = { routines: decor.routines || [uneRoutine(decor.exos || ['developpe-couche', 'developpe-militaire'])], coupe: false, avant: null, apres: null };
       await ctx.route(/supabase\.co/, async (route) => {
         const req = route.request(), url = new URL(req.url()), table = url.pathname.split('/').pop(), methode = req.method();
         const json = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });
@@ -78,6 +84,8 @@ const uneRoutine = (slugs) => ({ id: RT, user_id: U, nom: 'Haut A', note: null, 
           base.sets = base.sets.filter((s) => ids.indexOf(s.id) < 0);
           return json([]);
         }
+        if (table === 'sessions' && methode === 'DELETE') { const id = (url.searchParams.get('id') || '').replace('eq.', '');
+          base.sessions = base.sessions.filter((x) => x.id !== id); base.sets = base.sets.filter((x) => x.session_id !== id); return json([]); }
         return faux(route);
       });
       const page = await ctx.newPage();
@@ -284,6 +292,132 @@ const uneRoutine = (slugs) => ({ id: RT, user_id: U, nom: 'Haut A', note: null, 
       const l = m.routines[0].routine_exercises.map((e) => e.exercise_slug);
       verifier(l.indexOf('tractions') < 0 && l.indexOf('developpe-couche') >= 0, 'les tractions sont sorties de la séance', l.join());
       verifier(l.indexOf('developpe-militaire') >= 0, '⚠️ l’exercice ajouté ailleurs y est toujours', l.join());
+    });
+
+    await scenario('H. « Modifier », toutes les séries décochées', {}, async ({ ouvrirLeDetail, page, base, attendre, pret, enregistrer }) => {
+      await pret();
+      const feuille = () => page.locator('#feuille-contenu').innerText().then((t) => t.replace(/\s+/g, ' '));
+      await ouvrirLeDetail();
+      const sid = page.url().split('/').pop(), n = base.sets.filter((s) => s.session_id === sid).length;
+      verifier(n > 0, 'une séance qui a des séries', page.url());
+      await page.locator('#vue-detail button', { hasText: /^Modifier/ }).first().click();
+      await page.waitForSelector('#vue-seance:not([hidden])');
+      for (let k = 0; k < 30 && await page.locator('#vue-seance .ok-serie.cochee').count(); k++) {
+        await page.locator('#vue-seance .ok-serie.cochee').first().click(); await page.waitForTimeout(60);
+      }
+      await enregistrer();
+      await page.waitForTimeout(1200);
+      const t = await feuille();
+      verifier(/Supprimer cette séance \?/.test(t) && /Il ne reste aucune série\. \d+ séries seront effacées avec elle\. Rien ne la remet en place\./.test(t), '⚠️ la suppression se demande', t.slice(0, 200));
+      await capture(page, 'H-aucune-serie');
+      verifier(base.sets.filter((s) => s.session_id === sid).length === n, '⚠️ rien n’est parti avant la réponse', String(base.sets.filter((s) => s.session_id === sid).length) + ' / ' + n);
+      await page.locator('#feuille-contenu button:visible', { hasText: /^Annuler$/ }).first().click();
+      await page.waitForTimeout(400);
+      verifier(await page.locator('#vue-seance').isVisible() && !!(await page.evaluate(() => window.THCache.lireBrouillon('seance'))), '« Annuler » rend la correction');
+      verifier(base.sets.filter((s) => s.session_id === sid).length === n, 'et rien n’est effacé');
+      await enregistrer();
+      await page.locator('#feuille-contenu button:visible', { hasText: /^Supprimer$/ }).first().click();
+      await attendre(() => !base.sessions.some((x) => x.id === sid), 6000);
+      await page.waitForTimeout(500);
+      verifier(!base.sessions.some((x) => x.id === sid), '« Supprimer » la supprime en base');
+      verifier(!(await page.evaluate((id) => window.THCache.lireTout('seances').then((l) => l.some((x) => x.id === id)), sid)), '« Supprimer » la retire du téléphone');
+    });
+
+    const A_CONSTRUIRE = { questionnaire_fait_le: '2026-12-01T10:00:00Z', programme_choix: 'construis', programme_construit_le: null, programme_construit_dossier: null, objectif: 'muscle', anciennete: '1_3_ans', seances_par_semaine: 3, duree_seance_min: 60, materiel: 'salle_complete', exercices_ecartes: null };
+    const programme = (profil) => ({ routines: [], faux: { seances: 0, sansRoutine: true, catalogue: vrais, profil: Object.assign({}, A_CONSTRUIRE, profil) } });
+    const voirMonProgramme = async (page, aller) => {
+      await aller('/saisie', '#vue-saisie');
+      await page.locator('#bandeau-questionnaire button', { hasText: /Voir mon programme/ }).click();
+      await page.waitForSelector('#feuille-seance:not([hidden])');
+      await page.waitForTimeout(500);
+    };
+    for (const lues of [1, 2]) {
+      await scenario('I. Un programme de trois séances coupé après ' + lues, programme(), async ({ page, m, base, jusqua, attendre, aller, pret }) => {
+        await pret();
+        await voirMonProgramme(page, aller);
+        const noms = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .apercu-seance, #feuille-contenu .apercu-carte')).length);
+        let n = 0;
+        // La première réponse se perd aussi au second passage : la séance est en base, le téléphone ne le sait pas.
+        m.avant = async ({ table }) => { if (table === 'routine_enregistrer') { n++; if (n > lues) { m.coupe = true; return 'coupe'; } } };
+        await page.click('#feuille-contenu .apercu-creer');
+        await attendre(() => m.coupe);
+        m.avant = null; m.coupe = false;
+        await aller('/saisie', '#vue-saisie');
+        await jusqua(() => window.THCache.lireTout('routines').then((l) => l.length > 0));
+        await page.waitForTimeout(800);
+        const manquent = 3 - lues, bandeau = () => page.locator('#bandeau-questionnaire').innerText().then((t) => t.replace(/\s+/g, ' ').trim());
+        const t = await page.locator('#bandeau-questionnaire').isVisible() ? await bandeau() : '';
+        verifier(m.routines.length === lues, lues + ' en base', String(m.routines.length) + ' · ' + noms);
+        verifier(t.toLowerCase() === (manquent > 1 ? 'il manque 2 séances à ton programme. laisser comme ça les créer' : 'il manque 1 séance à ton programme. laisser comme ça la créer'), '⚠️ l’app rouverte dit ce qui manque', t);
+        await capture(page, 'I-bandeau-' + manquent);
+        await page.locator('#bandeau-questionnaire button.principal').click();
+        await page.waitForSelector('#feuille-seance:not([hidden])');
+        await page.waitForTimeout(400);
+        await capture(page, 'I-apercu-' + manquent);
+        await page.evaluate(() => { const b = document.querySelector('#feuille-contenu .apercu-creer'); b.click(); b.click(); });
+        await attendre(() => m.routines.length >= 3);
+        await page.waitForTimeout(1500);
+        const l = m.routines;
+        verifier(l.length === 3 && new Set(l.map((r) => r.nom)).size === 3 && new Set(l.map((r) => r.dossier)).size === 1, '⚠️ les trois séances, une fois chacune, dans le même dossier (deux touchers)', JSON.stringify(l.map((r) => [r.nom, r.dossier])));
+        verifier(base.profiles[0].programme_construit_dossier === l[0].dossier, 'le programme est le sien', String(base.profiles[0].programme_construit_dossier));
+        await aller('/saisie', '#vue-saisie'); await page.waitForTimeout(800);
+        verifier(!/Il manque/.test(await page.locator('#bandeau-questionnaire').isVisible() ? await bandeau() : ''), 'le bandeau ne revient pas');
+        verifier((await page.evaluate(() => window.THCache.lireBrouillon('programme'))) === null, 'plus rien n’attend sur le téléphone');
+      });
+    }
+    await scenario('J. Tous les exercices écartés', programme({ exercices_ecartes: vrais.map((x) => x.slug) }), async ({ page, aller, pret }) => {
+      await pret();
+      await voirMonProgramme(page, aller);
+      const t = (await page.locator('#feuille-contenu').innerText()).replace(/\s+/g, ' ');
+      verifier(/Aucun exercice possible Tu as écarté tous ceux que tu peux faire avec ton matériel\. Tu peux en remettre dans Profil, « Mon coach », « Ce que le coach a retenu »\./.test(t), '⚠️ l’app dit la vraie raison', t.slice(0, 220));
+      await capture(page, 'J-aucun-exercice');
+    });
+
+    await scenario('K. Une correction en route, une autre fenêtre prend la main', {}, async ({ ouvrirLeDetail, page, m, ctx, attendre, pret, enregistrer, file }) => {
+      await pret();
+      const v = verrou(); let parti = false, apres = 0;
+      m.avant = async ({ table, methode, req }) => {
+        if (table !== 'sets') return;
+        if (methode === 'DELETE' && !parti) { parti = true; await v.p; return; }
+        if (methode === 'POST' && parti && req.frame().page() === page) apres++;
+      };
+      await ouvrirLeDetail();
+      await page.locator('#vue-detail button', { hasText: /^Modifier/ }).first().click();
+      await page.waitForSelector('#vue-seance:not([hidden])');
+      await page.locator('#vue-seance .ok-serie').first().click();
+      await corriger(page, 19);
+      await enregistrer();
+      await attendre(() => parti, 8000);
+      verifier(parti, 'la correction est en route');
+      const autre = await ctx.newPage();
+      await autre.goto(adresse + '/', { waitUntil: 'load' });
+      await autre.locator('button:visible', { hasText: /Utiliser ici/ }).first().click();
+      await autre.waitForTimeout(2500);
+      verifier(await page.evaluate(() => !window.THCache.peutEnvoyer()), 'la première fenêtre n’a plus la main');
+      m.avant = async ({ table, methode, req }) => { if (table === 'sets' && methode === 'POST' && req.frame().page() === page) apres++; };
+      v.ouvrir();
+      await page.waitForTimeout(1500);
+      verifier(apres === 0, '⚠️ elle n’écrit plus par-dessus l’autre', String(apres));
+      console.log('    file :', JSON.stringify((await file()).map((e) => [e.table, !!e.bloquee])));
+      verifier(!(await file()).some((e) => e.bloquee), 'rien n’est dit « refusé »');
+    });
+
+    await scenario('L. Une fenêtre qui n’a pas la main, un réglage touché', {}, async ({ page, ctx, base, pret }) => {
+      await pret();
+      const autre = await ctx.newPage();
+      await autre.goto(adresse + '/', { waitUntil: 'load' });
+      await autre.locator('button:visible', { hasText: /Utiliser ici/ }).first().click();
+      await autre.waitForTimeout(2500);
+      verifier(await page.evaluate(() => !window.THCache.peutEnvoyer()), 'la première fenêtre lit seulement');
+      const avant = JSON.stringify(base.profiles[0]);
+      await page.locator('#onglet-profil').click();
+      await page.waitForTimeout(500);
+      await page.locator('#vue-profil button:visible', { hasText: /^Mon coach/ }).first().click();
+      await page.locator('#vue-profil button:visible', { hasText: /^Mon rythme/ }).first().click();
+      await page.waitForTimeout(800);
+      const t = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
+      verifier(/Utiliser ici/.test(t), '⚠️ elle demande la main au lieu d’ouvrir un réglage qui ne partirait pas', t.slice(-200));
+      verifier(JSON.stringify(base.profiles[0]) === avant, 'rien n’est écrit');
     });
   } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }
   console.log('\n' + (ko ? '❌ ' + ko + ' échec(s) sur ' : '✅ ') + total + ' vérifications');

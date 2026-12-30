@@ -14,6 +14,7 @@
 process.env.TZ = 'Europe/Paris';
 
 const fs = require('fs');
+const mainLibre = require('./helpers-main.js');
 const path = require('path');
 const vm = require('vm');
 const R = require('./helpers-programmes-de-reference');
@@ -378,7 +379,7 @@ function extraire(n) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + n);
   return m[0];
 }
-const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'userId', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
+const FONCTIONS = ['gardesDuProgramme', 'freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'userId', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict', 'gardeMesReculs',
   'profilDuProgramme', 'champsEnAttente', 'ecrireLesReponsesEnAttente', 'poserPourLeProgramme', 'oublierLApercu', 'garderMesChoix', 'mettrePartout', 'remettreLeModele', 'voirDansLApercu',
   'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'fichesDe', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
@@ -481,7 +482,7 @@ function bac(options) {
     racine: { requestAnimationFrame: (f) => f() }, setTimeout: (f) => { journal.apres.push(f); },
     Date, Math, Promise, Object
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   FONCTIONS.forEach((f) => vm.runInContext(extraire(f), ctx));
   // L'historique vide : le nombre de tractions est celui du profil.
   if (o && o.tractions !== undefined) { ctx.nombreDeTractions = () => o.tractions; ctx.faitDesLestees = () => false; ctx.ouvrirLaPriorite = () => { journal.feuilleDesTractions = true; }; }

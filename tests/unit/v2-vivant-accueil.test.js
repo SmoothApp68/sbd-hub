@@ -1,5 +1,5 @@
 //
-// 173 (refonte « Vivant », lot 3) — l'accueil : « Prochaine séance » = la routine qui SUIT la dernière faite dans son dossier ;
+// 173 (refonte « Vivant », lot 3) — l'accueil : « Prochaine séance » = la première qui reste à faire dans le tour de son dossier ;
 // [Démarrer] est le même démarrage que Saisie ; pendant une séance en cours, [Continuer la séance].
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
@@ -13,7 +13,7 @@ const Routines = window.THRoutines;
 const R = (id, nom, rang, dossier, extra) => Object.assign({ id, nom, rang, dossier: dossier || null, exercices: [] }, extra || {});
 const S = (routine_id, debut) => ({ routine_id, debut });
 
-describe('la routine qui suit la dernière faite (173)', () => {
+describe('la prochaine séance, dans l’ordre du dossier (173)', () => {
   const rs = [R('a', 'Haut A', 1, 'Prise'), R('b', 'Bas', 2, 'Prise'), R('c', 'Haut B', 3, 'Prise'), R('z', 'Autre', 4, 'Sèche')];
 
   test('la suivante, pas la première', () => {
@@ -22,7 +22,7 @@ describe('la routine qui suit la dernière faite (173)', () => {
   });
 
   test('après la dernière du dossier, on reprend la première ; l\'ordre des séances importe peu', () => {
-    const r = Routines.routineSuivante(rs, [S('c', '2026-10-24T10:00:00Z'), S('a', '2026-10-20T10:00:00Z')]);
+    const r = Routines.routineSuivante(rs, [S('c', '2026-10-24T10:00:00Z'), S('a', '2026-10-20T10:00:00Z'), S('b', '2026-10-22T10:00:00Z')]);
     expect(r.routine.id).toBe('a');
   });
 
@@ -241,7 +241,7 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
     const ctx = {
       Moteur: window.THMoteur, Profil: window.THProfil, Routines, Deraille: { routineDuJour: () => null, etatDepuisLignes: () => null },
       Donnees: { monProfil: async () => ({ id: 'u1', intention: 'progresser', programme_construit_dossier: 'Mon programme' }) },
-      faits: { seancesDEntrainement: () => [], signaturesDesSeances: () => [] }, corpus: () => ({}), profil: null, routines: rs, local: { seances: [], blocs: [] }, ecranCourant: 'liste', Date, console, Object, Promise,
+      faits: { seancesDEntrainement: () => [], seancesTenues: () => [], signaturesDesSeances: () => [] }, corpus: () => ({}), profil: null, routines: rs, local: { seances: [], blocs: [] }, ecranCourant: 'liste', Date, console, Object, Promise,
       generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false,
       userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, preparerLesFiches: rien, jeuSuitLeProfil: rien,
@@ -250,7 +250,7 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
       programmeMuet: false, programmePriorite: false, programmeSuivi: null, programmeSport: null, cleDeLAutreSport: () => null, sportDeLaPersonne: () => null, prioriteMontree: () => false, programmes: 0, rendreSaisie() { ctx.programmes += 1; }
     };
     vm.createContext(ctx);
-    ['reponsesDesCartes', 'dossierSuivi', 'dossierSuiviMontre', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['reponsesDesCartes', 'dossierSuivi', 'dossierSuiviMontre', 'marquesDuDebutDeSemaine', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
     // 25/12/2026 — l'inscription en trois blocs : chargerProfil referme celle qu'un autre téléphone a finie.
     Object.assign(ctx, { Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: rien });
     ctx.rendreProchaineSeance = () => { const s = ctx.laSeanceDAujourdhui(); peints.push(s ? s.routine.nom : null); };

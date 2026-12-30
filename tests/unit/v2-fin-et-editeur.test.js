@@ -1,6 +1,7 @@
 'use strict';
 // 30/12/2026 — la suite d'un envoi dans l'éditeur, l'ordre annulé, une séance corrigée (delta 2026-12-30-fin-de-seance-et-editeur). Au navigateur : tests/banc/fin-et-editeur.js.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 const charger = (n) => { const r = require('../../v2/js/' + n + '.js'); return Object.keys(r || {}).length ? r : null; };
 const Modele = charger('modele') || self.THModele;
 self.THModele = self.THModele || Modele;
@@ -37,7 +38,7 @@ describe('ce qui se tape pendant l’envoi', () => {
       Profil: { preparerChamps: () => ({}) }, champsDesRefus: () => ({}), profil: {}, brouillon: b, routines: [], attente: [], enregistrementEnCours: false, uuid: () => 'n', Attente: {}, Donnees: {},
       Routeur: { SAISIE: 'saisie', ROUTINE: 'routine' }, $: (id) => (n[id] = n[id] || { value: 'Haut A' }), ecranCourant: 'routine', messageVerdict: () => '', sauverBrouillon: async () => { j.sauves++; },
       oublierBrouillon: async () => { j.oublies++; }, adopterLaRoutineEcrite: async () => {}, chargerRoutines: async () => {}, allerA: (r) => j.vers.push(r), rendreSaisie() {}, proposerLeRefusAilleurs() {}, poserProfil: async () => {} };
-    vm.createContext(ctx); vm.runInContext(extraire('enregistrerBrouillon'), ctx);
+    vm.createContext(mainLibre(ctx)); vm.runInContext(extraire('enregistrerBrouillon'), ctx);
     return { j, ctx, b, champ: n, lancer: async () => { const p = vm.runInContext('enregistrerBrouillon()', ctx); await new Promise((r) => setTimeout(r)); return { p }; } };
   }
   test('⚠️ ce qui part est une copie ; la suite reste à l’écran, en brouillon', async () => {
@@ -64,7 +65,7 @@ test('⚠️ l’ordre annulé dans l’éditeur s’écrit aussi ; rien de dép
   const jouer = (bouge) => {
     let sauves = 0;
     const a = { id: 'a' }, c = { id: 'c' }, ctx = { reorgDepart: [a, c], reorgOrdre: null, seance: null, brouillon: { exercices: bouge ? [c, a] : [a, c] }, surfaceReorg: () => 'routine', sauverBrouillon: () => { sauves++; }, fermerReorganisation() {} };
-    vm.createContext(ctx); ['ordreDeplace', 'abandonnerLOrdre'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    vm.createContext(mainLibre(ctx)); ['ordreDeplace', 'abandonnerLOrdre'].forEach((n) => vm.runInContext(extraire(n), ctx));
     vm.runInContext('abandonnerLOrdre()', ctx);
     return [ctx.brouillon.exercices.map((e) => e.id).join(''), sauves];
   };

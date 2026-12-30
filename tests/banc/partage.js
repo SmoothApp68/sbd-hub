@@ -10,6 +10,7 @@ const fs = require('fs');
 const R = path.join(__dirname, '../..');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require(path.join(R, 'tests/banc/garde-reseau.js'));
+const { FINI } = require('./premier-chargement.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const Verrou = require(path.join(R, 'tests/banc/verrou.js'));
 const { U, fauxSupabase } = require(path.join(R, 'tests/banc/cibles-44-48.js'));
@@ -46,7 +47,7 @@ const CSV = 'title,start_time,end_time,description,exercise_title,superset_id,ex
       await page.goto(vers, { waitUntil: 'load' });
     };
     await page.goto(base + '/', { waitUntil: 'load' });
-    await page.waitForFunction(() => window.THCache.lireMeta('profil').then((p) => !!p), null, { timeout: 60000 });
+    await page.waitForFunction(FINI, null, { timeout: 60000 });
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload({ waitUntil: 'load' });
     verifier(await page.evaluate(() => !!navigator.serviceWorker.controller), 'le vrai service worker tient la page');

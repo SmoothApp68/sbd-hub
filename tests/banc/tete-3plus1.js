@@ -23,6 +23,7 @@ const R = path.join(__dirname, '../..');
 const LARGEUR = +(process.env.LARGEUR || 380);
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require(path.join(R, 'tests/banc/garde-reseau.js'));
+const { FINI } = require('./premier-chargement.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const Verrou = require(path.join(R, 'tests/banc/verrou.js'));
 // CI sans gaspillage (27/11/2026) — l'heure du banc, comme celle du banc de séance : décalée (jamais un dimanche, un lundi, ni les 7 premiers jours
@@ -210,7 +211,7 @@ const jusqua = async (page, nom, cond, arg) => {
   }
 };
 // Le profil est rangé dans le cache de l'app ; avec `avecTest`, il porte la semaine de test.
-const profilRange = (page, avecTest) => jusqua(page, 'le profil est rangé dans le cache' + (avecTest ? ' avec sa semaine de test' : ''),
+const profilRange = async (page, avecTest) => await jusqua(page, 'le premier chargement est fini', FINI) && jusqua(page, 'le profil est rangé dans le cache' + (avecTest ? ' avec sa semaine de test' : ''),
   (t) => window.THCache.lireMeta('profil').then((p) => !!p && (!t || !!(p.cartes_semaine && p.cartes_semaine.test))), !!avecTest);
 
 // Ce que la page montre de chaque exercice : hauteur au-dessus de la 1re série, les éléments de la tête, les cartes, les textes.

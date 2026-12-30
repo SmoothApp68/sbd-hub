@@ -82,8 +82,8 @@
   {
     "nom": "sj-verdict-perime",
     "fichier": "v2/js/moteur.js",
-    "ancien": "k < m.cles.length && m.cles[k] === cles[k]) k++;",
-    "nouveau": "k < m.cles.length) k++;",
+    "ancien": "k < b.length && a[k] === b[k]) k++;",
+    "nouveau": "k < b.length) k++;",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-seance-jugee.test.js"

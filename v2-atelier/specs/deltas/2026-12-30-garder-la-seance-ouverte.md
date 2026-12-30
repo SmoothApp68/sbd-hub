@@ -20,7 +20,7 @@ de la dernière série validée avant lui au début de la première d'après. Il
 Un trou sans geste ne se devine pas : des séries notées d'un coup à la fin lui ressemblent.
 
 **Une seule durée.** `Modele.dureeDeSeanceMs(debut, fin, gestes)` (`dureeDeSeanceMin` l'arrondit) : récap, détail, semaine, temps à la salle, durée habituelle, « tes équilibres », succès. L'heure
-de début et l'heure de fin restent les vraies. Aucun fichier ne refait fin moins début (test). En base, `social_decouvrir` retire les mêmes secondes (v2_208, sur carte ; sans elle, seul cet écran compte la pause). « S'entraîner
+de début et l'heure de fin restent les vraies. Aucun fichier ne refait fin moins début (test). En base, `social_decouvrir` retire les mêmes secondes (v2_209, sur carte ; sans elle, seul cet écran compte la pause). « S'entraîner
 ensemble » compare des heures, pas des durées : inchangé.
 
 **Pas dans ce lot.** Les chauffes du soir : le coach croit le muscle encore chaud du midi. Le repos lancé avant la pause sonne une fois.

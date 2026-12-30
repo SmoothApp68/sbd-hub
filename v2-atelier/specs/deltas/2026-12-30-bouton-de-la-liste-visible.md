@@ -1,6 +1,8 @@
 # Le bouton de la page d'arrivée se voit sans descendre (30/12/2026)
 
-Complète : 2026-12-26-partage-et-arrivee.md, 2026-12-29-premiere-ouverture.md
+Complète : ECRAN-PROFIL-V1.md
+
+Suite de deux deltas : `2026-12-26-partage-et-arrivee.md` et `2026-12-29-premiere-ouverture.md`.
 
 Demande d'Aurélien, maquette relue par le designer et validée le 30/12/2026. Défaut : « Rejoindre la liste » venait après une image de 240 px et trois lignes. Il passait sous le bas
 d'un écran de 510 px de haut, ou de 640 px avec un texte agrandi à 1,3. Et la page défilait d'environ 96 px dans le vide : la place d'une barre d'onglets absente.

@@ -1093,9 +1093,9 @@ const NOTIONS = [
     raison: 'La carte ne promet que ce que le plan posera : la durée dite est `dureeVisee` du max de la dernière fois, la marche d’en dessous et son seuil viennent du ' +
       'catalogue. Aucune source ne dit comment reprendre une figure : les mots (et la note qui le dit) vivent à un seul endroit, l’app n’en écrit aucun.' },
   { notion: 'plus aucune séance dans la fenêtre du moteur (90 jours) : le carnet repart d’une charge, sans historique lu', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'sansHistorique', lecteurs: ['app.js'],
+    module: 'moteur.js', fonction: 'sansHistorique', lecteurs: ['app.js', 'profil.js'],
     parAilleurs: { 'app.js': ['habituelleDe'] },
-    raison: 'Q64 : la phrase d’une longue pause ne se dit que si AUCUN exercice n’a d’historique récent ; un exercice neuf seul garde la sienne.' },
+    raison: 'Q64 : la phrase d’une longue pause ne se dit que si AUCUN exercice n’a d’historique récent ; un exercice neuf seul garde la sienne. 30/12/2026 : le profil la lit pour qui a dit reprendre sans carnet (`reprendSansHistoire`).' },
   { notion: 'le débutant (« Moins d’un an » d’ancienneté)', pr: '111-U1',
     module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js', 'construction.js', 'questionnaire.js'],
     // questionnaire.js : la table des questions à reposer (24/12/2026) ne propose pas d'enchaîner des exercices à un débutant.
@@ -2077,7 +2077,7 @@ const NOTIONS = [
     raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
       'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['tenues.js', 'app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js', 'routines.js', 'autre-sport.js', 'ou-ca-lache.js', 'pourquoi.js'],
+    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['tenues.js', 'app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js', 'routines.js', 'autre-sport.js', 'ou-ca-lache.js', 'pourquoi.js', 'profil.js'],
     raison: '26/12/2026 (« Un autre sport à côté ») : le jour de la dernière séance, pour savoir si les jambes ont travaillé hier. un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },

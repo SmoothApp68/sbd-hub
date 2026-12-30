@@ -242,6 +242,26 @@ const seul = (slug) => ({ routine: [{ slug, series: 3, reps: 10, repos: 120 }] }
       verifier(!re.boutons.some((t) => /barre|Rester/.test(t)) && /Haltères/.test(re.nom), '« Rester aux haltères » : la carte part', JSON.stringify([re.boutons, re.nom]));
       await o.fermer();
     }
+    // 30/12/2026 — QUI REPREND SANS CARNET (specs/deltas/2026-12-30-reprise-declaree.md) : une charge facile à la barre, deux séries au lieu de trois, « 3 à 5 » garde la charge.
+    for (const largeur of [360, 380]) {
+      const reprend = (r) => ({ profil: { anciennete: '3_a_5_ans', objectif: 'muscle', cartes_semaine: r ? { en_ce_moment: { r, le: '2020-01-01' } } : null } });
+      let o = await ouvrir(largeur, reprend('non'));
+      const premier = await o.ecran('reprise, avant', 'Essai 1 : 10 reps faciles');
+      verifier(premier.lignes === 2, '[' + largeur + '] la première fois : 2 séries sur 3', premier.lignes);
+      const mots = sain(await o.page.locator('#vue-seance .bloc-seance').first().textContent());
+      verifier(/Prends une charge qui te semble facile/.test(mots) && !/charge habituelle|longue pause/.test(mots), '[' + largeur + '] une charge facile, à la barre', mots.slice(0, 400));
+      await o.page.locator('#vue-seance .ligne-serie input').first().fill('45');
+      await o.serie(10, 'reste_3_5');
+      await o.ecran('reprise, « 3 à 5 »', 'Essai 2 : 45 kg × 10', '45 kg × 10, 3 à 5 en réserve : je garde cette charge.');
+      await o.serie(10, 'reste_3_5');
+      const fin = await o.ecran('reprise, fin', 'Pas encore ta charge');
+      verifier(!fin.boutons.some((t) => /essai de plus/i.test(t)), '[' + largeur + '] « Un essai de plus » ne rend pas la série enlevée', JSON.stringify(fin.boutons));
+      await o.fermer();
+      o = await ouvrir(largeur, reprend('oui'));
+      const oui = await o.lire(), dit = sain(await o.page.locator('#vue-seance .bloc-seance').first().textContent());
+      verifier(oui.lignes === 3 && /Ta charge habituelle/.test(dit) && !/longue pause/.test(dit), '[' + largeur + '] « Oui » : ses 3 séries, sa charge habituelle, sans la phrase de la pause', dit.slice(0, 400));
+      await o.fermer();
+    }
   } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }
   console.log(ko ? '\n❌ ' + ko + ' échec(s)' : '\n✅ les essais guidés tiennent');
   process.exit(ko ? 1 : 0);

@@ -10843,7 +10843,8 @@
     return {
       question: k.libelles.question, pour: k.libelles.pour, passer: k.libelles.passer,
       // 23/12/2026 (Q64) — les 4 premières semaines dans l'app seulement : le coach ne peut pas savoir que la personne reprend.
-      reprise: !k.demandeFacile && Moteur.sansHistorique(faits.debutsDesSeances(corpus()), new Date()) ? Moteur.PHRASE_LONGUE_PAUSE : null,
+      // 30/12/2026 — jamais à qui a répondu à « Tu t'entraînes en ce moment ? ».
+      reprise: !k.demandeFacile && !Profil.enCeMomentDe(profil) && Moteur.sansHistorique(faits.debutsDesSeances(corpus()), new Date()) ? Moteur.PHRASE_LONGUE_PAUSE : null,
       enLigne: k.saisieEnLigne === true,
       texte: habituelleTapee && habituelleTapee.seanceId === seance.id && habituelleTapee.slug === x.slug ? habituelleTapee.texte : '',
       surTexte: function (texte) { habituelleTapee = { seanceId: seance.id, slug: x.slug, texte: texte }; },
@@ -13861,6 +13862,15 @@
     return sortie;
   }
 
+  // 30/12/2026 (delta « la reprise déclarée ») — qui a dit « Non, en pause depuis 3 mois ou plus » à l'inscription, tant que l'app n'a pas d'histoire de lui : `{ exercice: true }` pour les
+  // exercices de force de la séance, `null` sinon. Le plan décide lesquels en sont à leur première fois (`Moteur.premierRetour`). Une figure a sa propre reprise.
+  function premiersRetours(exos) {
+    if (enEdition() || !Profil.reprendSansHistoire(profil, faits.debutsDesSeances(corpus()), seance.debut)) return null;
+    var index = catalogueIndexe(), sortie = {};
+    exos.forEach(function (x) { if (x && index[x.exercise_slug] && Modele.categorieDActivite(index[x.exercise_slug]) === 'force') sortie[x.exercise_slug] = true; });
+    return sortie;
+  }
+
   function entreesDuPlan() {
     var edition = enEdition();
     var exos = seance.exercices || [];
@@ -14032,6 +14042,7 @@
       prudence: prudenceDeLaSeance(),
       // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : la réponse de la séance, par exercice (un nombre, ou 0).
       habituelles: seance.habituelles || null,
+      premiersRetours: premiersRetours(exos),
       barres: barres,
       // MOTEUR §14.6 (49-U16) — la règle de volume, gelée pour la séance.
       volume: volumeDeDemo(volumeDeLaSeance(), catalogue),
@@ -21905,12 +21916,12 @@
       return xs.length === routine.exercices.length ? xs.map(lire) : [];
     });
   }
-  // 23/12/2026 — LES SÉRIES QUE LA SÉANCE GARDERA, par rang de ligne, quand un exercice revient après une longue pause (« Oui » à « On repart en douceur ? ») : lues sur
-  // la consigne du plan (`retourSeries`), aucune seconde règle ; `null` : la ligne garde tout. Sans « Oui », rien ne se calcule. Gardé tant que rien de ce que le plan lit
+  // 23/12/2026 — LES SÉRIES QUE LA SÉANCE GARDERA, par rang de ligne, quand un exercice revient après une longue pause (« Oui » à « On repart en douceur ? »), ou à sa première fois chez qui a dit reprendre (30/12/2026) : lues sur
+  // la consigne du plan (`retourSeries`), aucune seconde règle ; `null` : la ligne garde tout. Sans l'une de ces réponses, rien ne se calcule. Gardé tant que rien de ce que le plan lit
   // ne change (les données se remplacent, elles ne se modifient jamais en place).
   var retourMemo = null;
   function seriesGardeesAuRetour(routine) {
-    if (!routine || !routine.id || !Profil.aDitOuiALaReprise(profil, new Date())) return [];
+    if (!routine || !routine.id || !(Profil.aDitOuiALaReprise(profil, new Date()) || Profil.reprendSansHistoire(profil, faits.debutsDesSeances(corpus()), new Date()))) return [];
     var cle = [profil, local.seances, local.series, local.predictions, local.modes, local.zones, local.exercices, routines, jourDuJour()];
     if (!retourMemo || !retourMemo.cle.every(function (x, i) { return x === cle[i]; })) retourMemo = { cle: cle, parRoutine: {} };
     if (!Object.prototype.hasOwnProperty.call(retourMemo.parRoutine, routine.id)) {
@@ -27781,7 +27792,7 @@
   }
   function contexteDuQuestionnaire(dejaDesTractions) {
     return { aDesSeances: questionnaire.aDesSeances,
-                                          historique: questionnaire.rep.historique,
+                                          historique: questionnaire.rep.historique, enCeMoment: questionnaire.rep.enCeMoment,
                                           programme: questionnaire.rep.programme,
                                           depuis: questionnaire.rep.depuis,
                                           objectif: questionnaire.rep.objectif,
@@ -30751,7 +30762,7 @@
     if (!p) return;
     var entraine = faits.seancesDEntrainement(corpus()).length > 0, avec = entraine && p.rep.historique !== 'debutant';
     var visibles = Questionnaire.ecransVisibles({ aDesSeances: entraine, historique: p.rep.historique,
-      programme: p.rep.programme, depuis: p.rep.depuis, objectif: p.rep.objectif, court: !!p.court, aDesRoutines: aDesRoutinesConnu() });
+      programme: p.rep.programme, depuis: p.rep.depuis, enCeMoment: p.rep.enCeMoment, objectif: p.rep.objectif, court: !!p.court, aDesRoutines: aDesRoutinesConnu() });
     // L'inscription : l'essentiel est écrit ; des routines déjà là (retrouvées par l'import) ou « Juste un carnet », il n'y a rien à construire.
     if (p.court && (p.rep.carnet || visibles.indexOf(Questionnaire.SALLE) < 0)) { allerA(Routeur.RACINE, {}, true); rendreSemaine(); return; }
     var ecran = avec ? Questionnaire.SAIT : Questionnaire.ecranSuivant(visibles, Questionnaire.ANCIENNETE);

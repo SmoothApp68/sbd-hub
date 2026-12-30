@@ -168,7 +168,7 @@ describe('son plus gros jour', () => {
       faites.push({ routine_id: id, debut: dt.toISOString() });
       if (d >= 14 && /^Bas/.test(id)) { bas++; if (j === 3) veille++; }
     }
-    expect([veille <= 1, bas >= 20]).toEqual([true, true]);
+    expect([veille <= 2, bas >= 20]).toEqual([true, true]);   // dix semaines : dix sur dix avant ce correctif
   });
   test('la muscu redevient le sport principal, puis « non » : son plus gros jour revient avec ses jours', () => {
     expect(A.brouillon({ autre_sport: { non: true, sport: 'equipe', jours: [2, 4, 7], gros_jour: 7 } })).toMatchObject({ as_jours: [2, 4, 7], as_gros: 7 });

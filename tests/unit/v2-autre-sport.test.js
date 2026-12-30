@@ -242,6 +242,11 @@ describe('le renfort', () => {
       expect(parts(plein(), { priorites: ['bras'] })).toEqual([0, []]);
       expect(parts(plein({}, 'souleve_de_terre_roumain_barre'))).toEqual([0, []]);
     });
+    test('le hip thrust du coach reste, même si un autre exercice travaille les fessiers', () => {
+      const seance = (slug) => [routine('A', [ligne('squat_barre', 3, 8, COACH), ligne('split_squat_bulgare', 3, 10, COACH), ligne(slug, 3, 12, COACH)])];
+      expect(parts(seance('hip_thrust_barre'))).toEqual([0, []]);
+      expect(parts(seance('pont_fessier'))).toEqual([1, ['pont_fessier']]);   // au même endroit, un petit exercice part
+    });
     test('jamais plus d’un tiers des séries de jambes en moins, l’allègement compris', () => {
       // Trois exercices : l'allègement n'en retire aucun. Le pont fessier du coach peut partir s'il pèse au plus un tiers des séries de jambes.
       const jouer = (pont) => { const c = A.changements([routine('A', [ligne('squat_barre', 2, 8, COACH), ligne('split_squat_bulgare', 2, 10, COACH), ligne('pont_fessier', pont, 12, COACH)])], avec()); return [c.poses.length, c.avant, c.apres]; };

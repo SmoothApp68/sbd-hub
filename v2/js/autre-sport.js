@@ -312,7 +312,7 @@
   }
   // Les séances sont pleines : le renfort échange sa place. Le sport passe d'abord : le renfort prend la place d'un petit exercice dont chaque muscle reste
   // travaillé (un autre exercice direct ; pour le haut du corps, un gros mouvement qui le fait travailler aussi suffit : coachs, peu d'isolation), sinon du second squat, soulevé ou
-  // exercice à une jambe. Jamais le premier de la séance, une priorité, ni ce qui sert déjà un geste de ce sport. Son voisin de superset, resté seul, se fait à part.
+  // exercice à une jambe. Jamais le premier de la séance, le hip thrust, une priorité, ni ce qui sert déjà un geste de ce sport. Son voisin de superset, resté seul, se fait à part.
   // Des séances GARDÉES (pas de `f.limite`, 26/12/2026) : la même règle, mais seuls partent les petits exercices que le coach a lui-même écrits (`chauffes_du_coach`, sans note de la
   // personne), dans une séance qui a déjà des jambes et d'abord loin du sport, et les séries de jambes de la semaine ne montent pas, ni ne baissent de plus d'un tiers.
   function prendreLaPlaceDUnDoublon(plans, rts, b, ligne, f) {
@@ -332,7 +332,7 @@
       p.ex.forEach(function (e, i) {
         var slug = e.exercise_slug, fiche = cat[slug] || {}, autres = tous.filter(function (x) { return x !== e; }), gros = estGros(slug, fiche), n = deTravail(e).length;
         var sert = besoins.some(function (x) { return FAMILLES[x.cle].dedans.test(slug) && !autres.some(function (y) { return FAMILLES[x.cle].dedans.test(y.exercise_slug); }); });
-        if (i === 0 || sert || exemptes.indexOf(slug) >= 0 || sertSaFigure(slug, f) || !liste(fiche.muscles_primaires).length) return;
+        if (i === 0 || sert || INTACTS.test(slug) || exemptes.indexOf(slug) >= 0 || sertSaFigure(slug, f) || !liste(fiche.muscles_primaires).length) return;
         if (garde && (gros || e.chauffes_du_coach !== true || e.note)) return;
         var double = gros ? DOUBLES.some(function (re) { return re.test(slug) && (autres.some(function (y) { return re.test(y.exercise_slug); }) || b.cle === 'cote' && re === DOUBLES[2]); })
           : fiche.muscles_primaires.every(function (m) { return reste(m, slug, autres); });

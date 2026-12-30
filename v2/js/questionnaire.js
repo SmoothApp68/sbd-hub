@@ -591,7 +591,8 @@
       r.barreKg = b.barre_kg;
       r.barreTraction = b.barre_traction;
     } else if (cle === 'as_sport') { r.as_sport = valeur; r.as_zone = null; r.as_changer = false; }
-    else if (cle === 'as_jour') r.as_jours = AutreSport().basculerJour(r.as_jours, valeur);
+    else if (cle === 'as_jour') { r.as_jours = AutreSport().basculerJour(r.as_jours, valeur); if (r.as_jours.length < 2 || r.as_jours.indexOf(r.as_gros) < 0) r.as_gros = null; }   // son plus gros jour est un de ses jours fixes
+    else if (cle === 'as_gros') r.as_gros = AutreSport().basculerLeGrosJour(r.as_gros, valeur);
     else if (cle === 'as_changer') r.as_changer = true;
     else if (CHOIX.indexOf(cle) >= 0) {
       r[cle] = valeur;
@@ -1099,7 +1100,7 @@
     return { id: TEMPS, etape: 'Ton temps', titre: titre, voix: null, blocs: blocs };
   }
 
-  // « MON SPORT PRINCIPAL » (delta `2026-12-26-mon-sport-principal.md`), quand ce n'est pas la muscu : lequel, et ses jours fixes s'il en a. Un sport tapé se reconnaît dans la liste du coach ; inconnu,
+  // « MON SPORT PRINCIPAL » (delta `2026-12-26-mon-sport-principal.md`), quand ce n'est pas la muscu : lequel, ses jours fixes s'il en a, et son plus gros jour dès qu'il en a deux. Un sport tapé se reconnaît dans la liste du coach ; inconnu,
   // l'écran demande ce qu'il fatigue. `etat.finDeFrappe` : la personne a fini d'écrire (avant, « Le coach ne connaît pas » clignoterait à chaque lettre).
   function ecranSport(etat) {
     var A = AutreSport(), rep = etat.rep, x = A.sportDuBrouillon(rep), autre = rep.as_sport === A.AUTRE, blocs = [{ type: 'note', texte: 'Celui que la muscu doit aider.' }];
@@ -1114,6 +1115,10 @@
     if (rep.as_sport) {
       blocs.push({ type: 'note', titre: 'Mes jours fixes', texte: 'Aucun jour fixe\u00a0? Ne touche rien.' });
       blocs.push({ type: 'puces', cle: 'as_jour', multiple: true, jours: true, valeurs: rep.as_jours, options: Modele().JOURS_COURTS.map(function (j, i) { return { cle: i + 1, libelle: j }; }) });
+      if (x && A.demandeLeGrosJour(rep.as_jours, x.zone)) {
+        blocs.push({ type: 'note', titre: 'Mon plus gros jour', texte: A.aideDuGrosJour(x.zone) });
+        blocs.push({ type: 'puces', cle: 'as_gros', jours: true, valeur: rep.as_gros, options: rep.as_jours.map(function (j) { return { cle: j, libelle: Modele().JOURS_COURTS[j - 1] }; }) });
+      }
     }
     return { id: SPORT, titre: 'Mon sport principal', voix: null, blocs: blocs };
   }
@@ -1455,7 +1460,7 @@
       concerne: function () { return true; },
       manque: function (p) { var r = AutreSport().reponse(p.cartes_semaine); return r === null || r.aConfirmer === true; } },
     as_sport: { quand: 'jamais', pourquoi: DU_SPORT }, as_nom: { quand: 'jamais', pourquoi: DU_SPORT }, as_zone: { quand: 'jamais', pourquoi: DU_SPORT },
-    as_jour: { quand: 'jamais', pourquoi: DU_SPORT }, as_changer: { quand: 'jamais', pourquoi: DU_SPORT },
+    as_jour: { quand: 'jamais', pourquoi: DU_SPORT }, as_gros: { quand: 'jamais', pourquoi: DU_SPORT }, as_changer: { quand: 'jamais', pourquoi: DU_SPORT },
     seances: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
     dep_tractions: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
     volume: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },

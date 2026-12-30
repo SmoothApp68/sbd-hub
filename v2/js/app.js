@@ -4245,7 +4245,7 @@
   // Sa réponse, `null` : pas répondu, ou le coach se tait. `sportDeLaPersonne` : le sport que la muscu aide, `null` quand c'est la muscu.
   function reponseDuSport() { return Moteur.coachSeTait(profil && profil.intention) ? null : AutreSport.reponse(reponsesDesCartes()); }
   function sportDeLaPersonne() { var r = reponseDuSport(); return r && !r.non ? r : null; }
-  function cleDeLAutreSport() { var s = sportDeLaPersonne(); return s ? JSON.stringify(AutreSport.ligneDuProgramme(s)) : null; }
+  function cleDeLAutreSport() { var s = sportDeLaPersonne(); return s ? JSON.stringify([AutreSport.ligneDuProgramme(s), s.gros]) : null; }
   function titreDuSport(s) { return 'Mon sport principal\u00a0: ' + s.mots.titre; }
   // La ligne de Programme, sous le dossier que le coach suit.
   function ligneDeLAutreSport(dossier) {
@@ -4281,13 +4281,13 @@
     var peutRegler = AutreSport.changeLesSeances(s) && prog.length > 0 && !seancesProtegees();
     var cartes = [{ lignes: [{ libelle: 'Mes jours', valeur: Modele.majuscule(AutreSport.joursDits(s.jours)) }]
       .concat(peutRegler ? [{ libelle: 'Mes séances', valeur: prog.length + (deux ? ', tout le corps' : change ? ', jambes allégées' : ', telles quelles') }] : []), lien: { libelle: 'Modifier', surClic: modifierLeSport } }];
-    cartes.push({ titre: 'Mes jours de muscu', textes: [AutreSport.phraseDesJours(s), prog.length ? AutreSport.phraseDuProgramme(prog, s, cat) : null].filter(Boolean),
+    cartes.push({ titre: 'Mes jours de muscu', textes: [AutreSport.phraseDesJours(s, prog, cat), prog.length ? AutreSport.phraseDuProgramme(prog, s, cat) : null, prog.length && !regle ? AutreSport.phraseDuLourd(s) : null].filter(Boolean),
       lien: regle && !AutreSport.changeLesSeances(s) ? { libelle: 'Reprendre mes séances d’avant', surClic: function () { ouvrirLeRetourDuSport(true); } }
         : change ? { libelle: 'Voir ce qui a changé', surClic: function () { ouvrirLeDetailDuSport(s); } } : peutRegler && !regle ? { libelle: 'Régler mes séances', surClic: function () { reglerLesSeancesDuSport(s); } } : null });
     var renfort = regle ? AutreSport.renfortDe(prog, s, deux ? deux.plus : [].concat.apply([], JournalSeances.lire(reponsesDesCartes(), AutreSport.JOURNAL).map(function (o) { return o.plus || []; }))) : null;
     if (renfort && (renfort.lignes.length || renfort.manque.length)) {
       cartes.push({ titre: 'Mon renfort pour ' + s.mots.pour, lignes: renfort.lignes.map(function (l) { return { libelle: Modele.nommer(cat, l.slug), valeur: l.valeur, sous: l.mots }; }),
-        textes: renfort.manque.length ? ['Pas encore dans mes séances\u00a0: ' + Modele.enumerer(renfort.manque) + '.'] : [] });
+        textes: renfort.manque.length ? ['Pas encore dans mes séances\u00a0: ' + Modele.enumerer(renfort.manque) + '. Tu peux ' + (renfort.manque.length > 1 ? 'les ' : 'l’') + 'ajouter toi-même dans Programme.'] : [] });
     }
     Rendu.rendreAutreSport($('autre-sport'), { titre: titreDuSport(s), cartes: cartes,
       arret: { libelle: 'La muscu redevient mon sport principal', note: regle ? 'Tes séances d’avant reviennent. Tu vois lesquelles avant de dire oui.' : null, surClic: function () { ouvrirLeRetourDuSport(false); } } });
@@ -4319,6 +4319,7 @@
   function faitsDuSport(s) {
     var f = faitsDeLaPriorite(null, false), qui = Profil.quiPourLeCoach(profil), faites = faits.historiqueDesExercices(corpus());
     return { sport: s, catalogue: f.catalogue, protegee: seancesProtegees(), priorites: f.priorites, rang: JournalSeances.rangSuivant(reponsesDesCartes()), duree: f.dureeDe,
+      maximum: Moteur.disaitSonMaximumDeTemps(profil.temps_reponse) && profil.duree_seance_min > 0 ? profil.duree_seance_min * 60 : null,
       peut: function (slug) { return f.possible(slug) && Modele.pasDOffice(slug, qui, f.catalogue[slug], faites[slug] > 0) === null; } };
   }
   function finirLaSeanceDAbord(titre, aide) {

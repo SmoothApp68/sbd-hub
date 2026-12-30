@@ -227,6 +227,19 @@ describe('le câblage d’`app.js`', () => {
     expect(b.ctx.ligneQuestion('sexe', 'Sexe').valeur).toBe('non_precise');
     expect(JSON.parse(JSON.stringify(b.ctx.champsDuChoixProfil('sexe', 'homme')))).toEqual({ sexe: 'homme' });
   });
+  test('⚠️ DISCRIMINANT — le Profil : changer ou effacer le lieu oublie la barre de traction du lieu d’avant, et rien d’autre de « Ma salle »', () => {
+    const lire = (de, v) => JSON.parse(JSON.stringify(bac(de).ctx.champsDuChoixProfil('materiel', v)));
+    const maison = { materiel: 'maison_minimal', ma_salle: { barre_traction: false, plus_petit_disque: 2.5 } };
+    [['salle_complete', 'salle_complete'], [null, null]].forEach(([v, ecrit]) => {
+      const champs = lire(maison, v);
+      expect(champs.materiel).toBe(ecrit);
+      expect(Profil.barreTractionDe(Object.assign({}, maison, champs))).toBeNull();
+      expect(champs.ma_salle.plus_petit_disque).toBe(2.5);
+    });
+    // De chez soi à chez soi : la réponse vaut toujours. Jamais dite : rien à écrire.
+    expect(lire(maison, 'poids_du_corps')).toEqual({ materiel: 'poids_du_corps' });
+    expect(lire({ materiel: 'maison_minimal', ma_salle: null }, 'salle_complete')).toEqual({ materiel: 'salle_complete' });
+  });
   test('le Profil : la ligne des supersets n’existe pas pour qui n’est pas concerné et n’a rien répondu', () => {
     expect(bac({ objectif: 'forme' }).ctx.ligneQuestion('supersets', 'x')).toBeNull();
     expect(bac({ objectif: 'forme', supersets: { choix: 'non', refus: [] } }).ctx.ligneQuestion('supersets', 'x').valeur).toBe('non');

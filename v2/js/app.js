@@ -4245,7 +4245,7 @@
   // Sa réponse, `null` : pas répondu, ou le coach se tait. `sportDeLaPersonne` : le sport que la muscu aide, `null` quand c'est la muscu.
   function reponseDuSport() { return Moteur.coachSeTait(profil && profil.intention) ? null : AutreSport.reponse(reponsesDesCartes()); }
   function sportDeLaPersonne() { var r = reponseDuSport(); return r && !r.non ? r : null; }
-  function cleDeLAutreSport() { var s = sportDeLaPersonne(); return s ? JSON.stringify(AutreSport.ligneDuProgramme(s)) : null; }
+  function cleDeLAutreSport() { var s = sportDeLaPersonne(); return s ? JSON.stringify([AutreSport.ligneDuProgramme(s), s.gros]) : null; }
   function titreDuSport(s) { return 'Mon sport principal\u00a0: ' + s.mots.titre; }
   // La ligne de Programme, sous le dossier que le coach suit.
   function ligneDeLAutreSport(dossier) {
@@ -4281,13 +4281,13 @@
     var peutRegler = AutreSport.changeLesSeances(s) && prog.length > 0 && !seancesProtegees();
     var cartes = [{ lignes: [{ libelle: 'Mes jours', valeur: Modele.majuscule(AutreSport.joursDits(s.jours)) }]
       .concat(peutRegler ? [{ libelle: 'Mes séances', valeur: prog.length + (deux ? ', tout le corps' : change ? ', jambes allégées' : ', telles quelles') }] : []), lien: { libelle: 'Modifier', surClic: modifierLeSport } }];
-    cartes.push({ titre: 'Mes jours de muscu', textes: [AutreSport.phraseDesJours(s), prog.length ? AutreSport.phraseDuProgramme(prog, s, cat) : null].filter(Boolean),
+    cartes.push({ titre: 'Mes jours de muscu', textes: [AutreSport.phraseDesJours(s, prog, cat), prog.length ? AutreSport.phraseDuProgramme(prog, s, cat) : null, prog.length && !regle ? AutreSport.phraseDuLourd(s) : null].filter(Boolean),
       lien: regle && !AutreSport.changeLesSeances(s) ? { libelle: 'Reprendre mes séances d’avant', surClic: function () { ouvrirLeRetourDuSport(true); } }
         : change ? { libelle: 'Voir ce qui a changé', surClic: function () { ouvrirLeDetailDuSport(s); } } : peutRegler && !regle ? { libelle: 'Régler mes séances', surClic: function () { reglerLesSeancesDuSport(s); } } : null });
     var renfort = regle ? AutreSport.renfortDe(prog, s, deux ? deux.plus : [].concat.apply([], JournalSeances.lire(reponsesDesCartes(), AutreSport.JOURNAL).map(function (o) { return o.plus || []; }))) : null;
     if (renfort && (renfort.lignes.length || renfort.manque.length)) {
       cartes.push({ titre: 'Mon renfort pour ' + s.mots.pour, lignes: renfort.lignes.map(function (l) { return { libelle: Modele.nommer(cat, l.slug), valeur: l.valeur, sous: l.mots }; }),
-        textes: renfort.manque.length ? ['Pas encore dans mes séances\u00a0: ' + Modele.enumerer(renfort.manque) + '.'] : [] });
+        textes: renfort.manque.length ? ['Pas encore dans mes séances\u00a0: ' + Modele.enumerer(renfort.manque) + '. Tu peux ' + (renfort.manque.length > 1 ? 'les ' : 'l’') + 'ajouter toi-même dans Programme.'] : [] });
     }
     Rendu.rendreAutreSport($('autre-sport'), { titre: titreDuSport(s), cartes: cartes,
       arret: { libelle: 'La muscu redevient mon sport principal', note: regle ? 'Tes séances d’avant reviennent. Tu vois lesquelles avant de dire oui.' : null, surClic: function () { ouvrirLeRetourDuSport(false); } } });
@@ -4319,6 +4319,7 @@
   function faitsDuSport(s) {
     var f = faitsDeLaPriorite(null, false), qui = Profil.quiPourLeCoach(profil), faites = faits.historiqueDesExercices(corpus());
     return { sport: s, catalogue: f.catalogue, protegee: seancesProtegees(), priorites: f.priorites, rang: JournalSeances.rangSuivant(reponsesDesCartes()), duree: f.dureeDe,
+      maximum: Moteur.disaitSonMaximumDeTemps(profil.temps_reponse) && profil.duree_seance_min > 0 ? profil.duree_seance_min * 60 : null,
       peut: function (slug) { return f.possible(slug) && Modele.pasDOffice(slug, qui, f.catalogue[slug], faites[slug] > 0) === null; } };
   }
   function finirLaSeanceDAbord(titre, aide) {
@@ -26772,6 +26773,8 @@
     // ligne, la lecture échoue vite et ne bloque rien : si une séance naît
     // quand même face à une autre ouverte, la vidange résout le conflit.
     verificationSeance = resoudreSeanceEnCoursDistante().catch(function () {});
+    // 30/12/2026 — LE PROFIL AUSSI, À CÔTÉ : le coach ne prépare pas une séance sans savoir pour qui (`lirePremierProfil`). Pas attendu non plus.
+    lirePremierProfil().catch(function () {});
 
     // Un lien d'invitation ouvert avant l'inscription : c'est la raison de la venue, elle passe AVANT le questionnaire (une
     // seule entrée pour tous les chemins : inscription, connexion, code reçu). Elle rend la main par `sortirDeLInvitation`.
@@ -27061,6 +27064,20 @@
     var tenu = profil && profil.username ? 'p:' + profil.username : '1';
     try { return racine.localStorage.getItem(CLE_PSEUDO_PRIS + id) === tenu; }
     catch (e) { return false; }
+  }
+
+  // 30/12/2026 (specs/deltas/2026-12-30-profil-avant-l-historique.md) — LA PREMIÈRE LECTURE DU PROFIL, quand le téléphone n'en a aucune copie (téléphone neuf, première connexion).
+  // `chargerProfil` attend l'historique entier : une séance commencée avant lui prenait des consignes sans but ni niveau, qui changeaient pendant la séance, et le téléphone figeait
+  // le temps de tout refaire. Elle remplit seulement ce que le coach lit : pas de ligne, pas de réseau, un geste entre-temps, un autre compte, elle ne fait rien ; `chargerProfil`
+  // reste seul à créer la ligne, à ouvrir le questionnaire et à évaluer le niveau (il lui faut l'historique).
+  async function lirePremierProfil() {
+    if (profil || profilAEnvoyer || !profilEnvoiLu) return;
+    var encoreLui = compteDuMoment(), version = versionProfil, id = userId();
+    if (!id || idDeSession(await Auth.sessionCourante()) !== id || !encoreLui()) return;
+    var ligne = await Donnees.monProfil(id);
+    if (!ligne || profil || !encoreLui() || version !== versionProfil) return;
+    profil = ligne;
+    await sauverProfilLocal();
   }
 
   async function chargerProfil() {
@@ -28733,6 +28750,7 @@
       else if ((profil || {}).historique_declare === 'debutant') champs.historique_declare = null;
       if (champs.anciennete === Profil.ANCIENNETE_DEBUTANT) champs.debutant_fin = null;
     }
+    if (cle === 'materiel') Object.assign(champs, Profil.sansLaBarreDAvant(profil, v));   // la barre de traction dite était celle du lieu d'avant
     if (cle === 'supersets') champs.supersets = { choix: v, refus: Profil.refusDesSupersets(profil) };
     // « Non précisé » touché ici est une réponse : la question ne se repose plus et quitte « À compléter ».
     if (Questionnaire.questionManque(cle, Object.assign({}, profil, champs))) champs.cartes_semaine = Questionnaire.questionsVues(reponsesDesCartes(), [cle], jourDuJour());
@@ -28848,7 +28866,7 @@
     if (cle === 'entretien') return ouvrirEntretienProfil();
     var objectif = cle === 'objectif';
     // 60-2c — « Moins en ce moment » DEMANDE COMBIEN. Le toucher ne ferme pas la feuille : il ouvre
-    // juste dessous les quatre durées (`Profil.pucesDeMoins`, la fonction de l'écran 7 du
+    // juste dessous les durées (`Profil.pucesDeMoins`, la fonction de l'écran 7 du
     // questionnaire), et la feuille gagne un « Valider ». Rien ne s'écrit avant lui — « Annuler »
     // laisse tout comme c'était. Sans puce touchée, « Valider » n'écrit que la réponse de temps.
     var moinsOuvert = false, dureeChoisie = null, habituelle = null;

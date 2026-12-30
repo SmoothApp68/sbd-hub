@@ -43,4 +43,4 @@ la marche la plus haute déjà TENUE (`marches_tenues` : un essai raté ne compt
 **Mesuré.** 800 programmes neufs : 476 changent, aucun doublon dans une séance, aucun muscle ne perd plus de 12 % de ses séries. Un programme déjà créé ne bouge pas. Les titres du grand écart
 suivent les noms de la base (« Jambe devant », « Jambes sur les côtés », v2_198).
 
-**Reste.** À 65 ans et plus, zéro traction : la seconde place de tirage donne encore le rowing inversé pieds surélevés, trop dur (déjà en ligne avant).
+**Reste.** Rien : la seconde place de tirage est réglée par `2026-12-30-calisthenie-un-seul-rowing.md`.

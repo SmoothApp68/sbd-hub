@@ -83,7 +83,7 @@ function sectionsTouchees(banc, lignes) {
       const code = banc.source.slice(st.start, st.end);
       if (![...noms].some((n) => new RegExp('(^|[^\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])').test(code))) return;
       if (!touchees.has(s.id)) { touchees.add(s.id); grandit = true; }
-      if (st.type === 'FunctionDeclaration') nomsDe(st).forEach((n) => { if (!noms.has(n)) { noms.add(n); grandit = true; } });
+      nomsDe(st).forEach((n) => { if (!noms.has(n)) { noms.add(n); grandit = true; } });
     }));
   }
   return banc.sections.map((s) => s.id).filter((id) => touchees.has(id));

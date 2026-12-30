@@ -86,10 +86,10 @@ describe('le banc de séance : les sections que les lignes changent', () => {
     const g = vrai.sections.find((x) => x.id === Rapide.SECTION_FUSIONNEE);
     expect(plan([SEANCE], change(ligneDe(g.debut))).mode).toBe('trois');
   });
-  test('⚠️ une aide écrite dans une section : celles qui s’en servent aussi, de proche en proche', () => {
+  test.each([['une fonction', '  function deux() { return aide(); }'], ['une flèche', '  const deux = async () => aide();'], ['une valeur calculée', '  const { deux } = aide();']])('⚠️ (%s) une aide écrite dans une section : celles qui s’en servent aussi, de proche en proche', (_, declaration) => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'repeter-')), f = path.join(d, 'b.js');
     fs.writeFileSync(f, ['(async () => {', '  const clore = async () => {};', '', "  console.log('\\n══ a. un ══');", '  function aide() { return 1; }', "  console.log('\\n══ b. deux ══');",
-      '  const relais = 1; function deux() { return aide(); }', "  console.log('\\n══ c. trois ══');", '  await deux();', "  console.log('\\n══ d. quatre ══');", '  await 0;', '  await clore();', '})();'].join('\n'));
+      declaration, "  console.log('\\n══ c. trois ══');", '  await deux;', "  console.log('\\n══ d. quatre ══');", '  await 0;', '  await clore();', '})();'].join('\n'));
     let b;
     try { b = lireBanc(f); } finally { fs.rmSync(d, { recursive: true }); }
     const ids = b.sections.map((x) => x.id);

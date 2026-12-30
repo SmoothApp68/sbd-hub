@@ -6,7 +6,8 @@
 //   B  une séance passée ouverte en « Modifier », puis l'accueil ;
 //   C  l'éditeur, ce qui se tape pendant « Enregistrement… » ;
 //   E  la photo de fin, plus aucune place nulle part ;
-//   D  l'éditeur, « Ranger » puis « Annuler », et l'app rouverte.
+//   D  l'éditeur, « Ranger » puis « Annuler », et l'app rouverte ;
+//   F  « Garder la séance ouverte », puis la suite six heures après.
 //
 //   node tests/banc/fin-et-editeur.js
 //   SEULEMENT=C node tests/banc/fin-et-editeur.js
@@ -197,6 +198,49 @@ const uneRoutine = (slugs) => ({ id: RT, user_id: U, nom: 'Haut A', note: null, 
       await page.waitForTimeout(500);
       const o = await ordre();
       verifier(!o || o === EXOS.join(), '⚠️ l’ordre annulé n’est pas gardé', o);
+    });
+
+    // 30/12/2026 (specs/deltas/2026-12-30-garder-la-seance-ouverte.md) — la vraie app, l'horloge avancée de six heures entre les deux moitiés.
+    await scenario('F. « Garder la séance ouverte », puis la suite le soir', async ({ page, jusqua, aller, photo, ctx }) => {
+      const faireUneSerie = async () => {
+        const ligne = page.locator('#vue-seance .ligne-serie:not(:has(.serie.fait))').first(), champs = ligne.locator('input');
+        const n = await page.evaluate(() => document.querySelectorAll('#vue-seance .serie.fait').length);
+        await champs.nth(0).fill('80'); await champs.nth((await champs.count()) - 1).fill('8');
+        await ligne.locator('.ok-serie').click();
+        return jusqua((k) => document.querySelectorAll('#vue-seance .serie.fait').length > k, n);
+      };
+      const terminer = async () => {
+        await page.evaluate(() => Array.from(document.querySelectorAll('button')).find((x) => /^Terminer/.test(x.textContent.trim()) && x.offsetParent).click());
+        await jusqua(() => !!document.querySelector('#feuille-seance:not([hidden]) .recap-tuiles'));
+        return page.evaluate(() => ({ tuiles: Array.from(document.querySelectorAll('#feuille-seance .recap-tuiles > *')).map((x) => Array.from(x.children).map((y) => y.textContent).join(' ')), bas: document.getElementById('btn-fermer-feuille').textContent }));
+      };
+      await aller('/', '#vue-liste');
+      await jusqua(() => window.THCache.lireMeta('profil').then((p) => !!p));
+      await aller('/saisie', '#vue-saisie');
+      await page.waitForSelector('button.demarrer', { timeout: 30000 });
+      await page.evaluate(() => document.querySelector('button.demarrer').click());
+      await jusqua(() => document.querySelectorAll('#vue-seance .ligne-serie').length > 0);
+      verifier(await faireUneSerie(), 'une série faite');
+      let v = await terminer();
+      await photo('F1');
+      verifier(v.bas === 'Garder la séance ouverte' && v.tuiles[3] === '1 sur 2 exercices', '⚠️ il reste des exercices : le bouton et la tuile le disent', JSON.stringify(v));
+      await page.click('#btn-fermer-feuille');
+      const garde = await page.evaluate(() => ({ ouverte: !document.getElementById('vue-seance').hidden, bas: document.getElementById('btn-fermer-feuille').textContent }));
+      verifier(garde.ouverte && garde.bas === 'Fermer', 'la séance reste ouverte, et la feuille suivante dit « Fermer »', JSON.stringify(garde));
+      await page.waitForTimeout(500);
+      await ctx.addInitScript(Horloge.scriptNavigateur(6 * 3600000));
+      await aller('/en-cours', '#vue-seance');
+      await jusqua(() => document.querySelectorAll('#vue-seance .serie.fait').length > 0);
+      const barre = await page.evaluate(() => document.querySelector('#bandeau-seance .bandeau-ch').textContent);
+      verifier(!/ h/.test(barre), '⚠️ six heures après, la barre ne compte pas la pause', barre);
+      verifier(await faireUneSerie(), 'la série du soir');
+      v = await terminer();
+      await photo('F2');
+      verifier(!/ h/.test(v.tuiles[0]), '⚠️ la durée non plus', JSON.stringify(v));
+      await page.locator('#feuille-seance button', { hasText: /^Enregistrer la/ }).click();
+      await jusqua(() => { const t = document.getElementById('toast-recap'); return !!t && !t.hidden && !!t.textContent.trim(); });
+      const ecrite = await page.evaluate(() => window.THCache.lireTout('seances').then((l) => l.filter((x) => (x.gestes || []).some((g) => g.geste === 'pause')).map((x) => [x.statut, Math.round((Date.parse(x.fin) - Date.parse(x.debut)) / 3600000), x.gestes.filter((g) => g.geste === 'pause').map((g) => Math.round(g.s / 3600))])));
+      verifier(JSON.stringify(ecrite) === '[["terminee",6,[6]]]', 'la séance porte ses vraies heures et sa pause', JSON.stringify(ecrite));
     });
   } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }
   console.log('\n' + (ko ? '❌ ' + ko + ' échec(s) sur ' : '✅ ') + total + ' vérifications');

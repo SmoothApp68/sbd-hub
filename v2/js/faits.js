@@ -1421,7 +1421,7 @@
         titre: seance.titre || null,
         debut: seance.debut,
         fin: seance.fin || null,
-        duree_min: Modele.dureeDeSeanceMin(debut, fin),
+        duree_min: Modele.dureeDeSeanceMin(debut, fin, seance.gestes),
         series: Seance.compter(seance, exercices).travail,
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
@@ -1472,7 +1472,7 @@
       return {
         debut: ligne.debut || null,
         fin: ligne.fin || null,
-        duree_min: Modele.dureeDeSeanceMin(debut, fin),
+        duree_min: Modele.dureeDeSeanceMin(debut, fin, ligne.gestes),
         series: Semaine.compteSeriesTravail(series || [], exercices),
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
@@ -1868,7 +1868,7 @@
           j.seances.forEach(function (s) {
             if (!s || !s.id || s.statut === 'en_cours') return;
             nb++;
-            var d = Modele.dureeDeSeanceMin(Date.parse(s.debut), Date.parse(s.fin));
+            var d = Modele.dureeDeSeanceMin(s.debut, s.fin, s.gestes);
             if (typeof d === 'number') duree += d;
             volume += Number(Bilan.volumeDetail(c.seriesDe(s.id) || [], contexteDeCharge(c, s.debut)).kg) || 0;
           });
@@ -2014,7 +2014,7 @@
         // (`Semaine.estSeanceDeMusculation`, la règle de « à la salle ») : une randonnée de 2 h ou une séance
         // d'escalade ne la tirent plus. Le nombre de séances et le rythme, eux, comptent toujours les sorties.
         if (!Semaine.estSeanceDeMusculation(c.seriesDe ? c.seriesDe(s.id) : [], index)) return;
-        var minutes = (new Date(s.fin) - new Date(s.debut)) / MS_PAR_MINUTE;
+        var minutes = Modele.dureeDeSeanceMs(s.debut, s.fin, s.gestes) / MS_PAR_MINUTE;
         if (isFinite(minutes) && minutes > 0) durees.push(minutes);
       });
       var mediane = Modele.mediane(durees);
@@ -2867,7 +2867,7 @@
         var jour = Moteur.jourCivil(s.debut);
         if (!jour || (de && jour < de) || (a && jour > a)) return;
         if (!Semaine.estSeanceDeMusculation(c.seriesDe ? c.seriesDe(s.id) : [], index)) return;
-        var t0 = Date.parse(s.debut), ms = s.fin ? Date.parse(s.fin) - t0 : 0;
+        var t0 = Date.parse(s.debut), ms = s.fin ? Modele.dureeDeSeanceMs(s.debut, s.fin, s.gestes) : 0;
         out.push({ id: s.id, jour: jour, debut: t0, ms: ms > 0 && ms <= Modele.SEANCE_LONGUE_MS ? ms : 0 });
       });
       return out.sort(function (x, y) { return x.debut - y.debut; });
@@ -3674,7 +3674,7 @@
           series.push(Object.assign({}, e, { exo: exo, charge: charge, reps: nombreOuNul(x.reps), duree: nombreOuNul(x.duree_s), distance: nombreOuNul(x.distance_m), elastique: !!x.elastique,
             heure: (x.validee_a ? new Date(x.validee_a) : debut).getHours(), petitsDisques: demandeLesPetitsDisques(e, charge) }));
         });
-        var minutes = Modele.dureeDeSeanceMin(se.debut, se.fin);   // plus de 5 h : un chrono oublié, la durée ne se connaît pas
+        var minutes = Modele.dureeDeSeanceMin(se.debut, se.fin, se.gestes);   // plus de 5 h : un chrono oublié, la durée ne se connaît pas
         return { id: se.id, jour: Moteur.jourCivil(se.debut), semaine: debut.getDay() || 7, heure: debut.getHours(),
           minutes: minutes === null || minutes * 60000 > Modele.SEANCE_LONGUE_MS ? null : minutes, salle: racine.THSalles.identite(se.salle, o.salles),
           activite: Semaine.estActivite(lignes, index), muscu: Semaine.estSeanceDeMusculation(lignes, index),

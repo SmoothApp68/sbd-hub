@@ -9311,7 +9311,7 @@
     // 25/11/2026 (lot 3, changement 1) — LE RÉCAP COURT, AVANT « TERMINER » : les quatre chiffres, les records, ce que le coach avait
     // visé (la phrase et les paris ratés), « Détail » replié. Le même corps que le récap d'après (`recapCorps`), lu sur
     // `faits.recapDeLaSeance` : aucun calcul ici. Absent (`vue.recap` nul) : la feuille est celle d'avant.
-    if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre, pointDeDepart: vue.pointDeDepart }, { accord: false });
+    if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre, pointDeDepart: vue.pointDeDepart, pasFaits: vue.pasFaits }, { accord: false });
 
     // 27/12/2026 — LES QUESTIONS SUR LA SUITE, SOUS LE RÉCAP, avant ce qu'on écrit : tout en bas, elles tombaient sous le pli. La version à garder passe d'abord ;
     // l'écart à la routine prend sa place quand elle n'est pas là, et reste sous les champs sinon : deux blocs n'enterrent pas le titre.
@@ -9615,7 +9615,8 @@
     tuile(dm === null || dm === undefined ? '—' : M().dureeEnMinutes(dm), 'durée');
     tuile(String(r.series || 0), M().pluriel(r.series, 'série'));
     tuile(r.volume_texte, 'volume');
-    tuile(String(r.exercices || 0), M().pluriel(r.exercices, 'exercice'));
+    var tous = (r.exercices || 0) + (vue.pasFaits || 0);   // avant « Terminer », s'il en reste : « 1 sur 3 »
+    tuile(vue.pasFaits ? (r.exercices || 0) + ' sur ' + tous : String(tous), M().pluriel(tous, 'exercice'));
     cible.appendChild(tuiles);
     if (r.non_comptees) {
       cible.appendChild(el('p', 'recap-comp', M().phraseNonComptees(r.non_comptees)));

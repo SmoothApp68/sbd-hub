@@ -10917,7 +10917,7 @@
 
   function rafraichirDuree() {
     if (!seance || enEdition()) return;
-    Rendu.majDureeBandeau($('bandeau-seance'), seance.debut, Date.now());
+    Rendu.majDureeBandeau($('bandeau-seance'), Seance.debutSansPause(seance, Date.now()), Date.now());
     rendrePouls();
   }
 
@@ -10929,7 +10929,7 @@
       if (!seance || enEdition() || ecranCourant !== 'seance') return;
       rafraichirDuree();
       armerDuree();
-    }, Seance.delaiProchaineMinute(seance.debut, Date.now()));
+    }, Seance.delaiProchaineMinute(Seance.debutSansPause(seance, Date.now()), Date.now()));
   }
 
   // ══ RIEN D'INTERACTIF NE DOIT RESTER SOUS UNE BARRE FIXE ════════════════
@@ -17227,7 +17227,7 @@
     Rendu.rendreBandeauSeance($('bandeau-seance'), {
       titre: seance.titre || 'Séance',
       envoi: texteEnvoiSeance(),
-      debut: seance.debut,
+      debut: Seance.debutSansPause(seance, Date.now()),
       compte: c,
       modifier: modeModifier,
       selection: selectionGroupe,
@@ -19213,6 +19213,8 @@
     poserCran(null);
     var cible = $('feuille-contenu');
     var index = Modele.indexerExercices(local.exercices);
+    feuille.garder = false;
+    $('btn-fermer-feuille').textContent = 'Fermer';
     // « Terminer la séance » est une page (voile plein écran) ; les autres feuilles restent des fenêtres.
     $('feuille-seance').classList.toggle('voile-page', feuille.quoi === 'fin');
     if (feuille.quoi === 'fin') return feuille.salle ? rendreChoixDeSalle(cible) : rendreFeuilleFin(cible, index);
@@ -20081,7 +20083,7 @@
       var c = corpus();
       var cle = signatureDesSeries() + '|' + faits.cleDuJeu(c) + '|' + (local.predictions || []).length + '|' + (local.parisLegers || []).length + '|' + (seance.note || '') + '|' + coachSeTaitIci() + '|' + (c.objectifs || []).map(function (o) { return [o.exercise_slug, o.charge_kg, o.reps, o.pose_le].join(' '); }).join();
       if (memoRecapFin.cle === cle) return memoRecapFin.recap;
-      var apercu = Object.assign({}, seance, { fin: new Date().toISOString() });
+      var apercu = Object.assign({}, seance, { fin: new Date().toISOString(), gestes: Seance.pausesMesurees(seance) });
       var r = faits.recapDeLaSeance(c, apercu, { bravo: !coachSeTaitIci() });
       memoRecapFin = { cle: cle, recap: r };
       return r;
@@ -20113,6 +20115,9 @@
     // 137 (E12) — « vide » se lit par la règle de l'abandon (`aEffacerALAbandon`), pas par un compte de plus.
     var remplies = Seance.rempliesNonValidees(seance);
     var vide = !aEffacerALAbandon().lignes;
+    // 30/12/2026 — il reste des séries à faire : « Fermer » dit ce qu'il fait, et la pause commence (`reculerDansLeVoile`).
+    feuille.garder = !vide && !enEdition() && Seance.nombreDeSeriesAFaire(seance) > 0;
+    if (feuille.garder) $('btn-fermer-feuille').textContent = 'Garder la séance ouverte';
     // Carnet (D7) — « Ne pas la garder » : TERMINER ne redemande plus (le choix vaut pour cette feuille ouverte).
     var ignorees = !!(feuille && feuille.rempliesIgnorees);
     Rendu.rendreFeuilleFin(cible, {
@@ -20129,6 +20134,7 @@
       // coach avait visé reviennent AVANT « Terminer » (le récap court) ; le récap complet reste derrière le toast « Voir le récap ».
       recap: vide ? null : recapDeFin(),
       pointDeDepart: vide ? null : pointDeDepartDeLaFin(),
+      pasFaits: Seance.exercicesPasFaits(seance),
       jeu: vide ? null : jeuDeLaFeuille(),
       sobre: modeSobre(),
       compte: Seance.compter(seance, local.exercices),
@@ -23664,6 +23670,8 @@
   function poserCran(fn) { cranDuVoile = fn || null; }
   function reculerDansLeVoile() {
     if (retenirLaSaisie()) return;
+    // « Garder la séance ouverte » (30/12/2026) : la sortie de « Terminer », quel qu'en soit le chemin, note la pause. Revenue dans l'heure, elle ne compte pas (`Seance.pausesMesurees`).
+    if (feuille && feuille.quoi === 'fin' && feuille.garder && seance) { seance = Seance.garderOuverte(seance, new Date()); sauverSeance(); }
     var c = cranDuVoile;
     if (!c) return fermerVoile();
     cranDuVoile = null;
@@ -23719,6 +23727,9 @@
     apresVoile = null;
     cranDuVoile = null;
     if (gardeOverlay) { retirerGarde(gardeOverlay); gardeOverlay = null; }
+    // La feuille est commune : « Garder la séance ouverte » ne reste pas sur la suivante.
+    var sortie = voileOuvert && voileOuvert.querySelector ? voileOuvert.querySelector('#btn-fermer-feuille') : null;
+    if (sortie) sortie.textContent = 'Fermer';
     if (voileOuvert) { attendreUnNouveauToucher(); Rendu.direLaSaisieDuVoile(voileOuvert, false); voileOuvert.hidden = true; voileOuvert.classList.remove('voile-page'); voileOuvert = null; }
     if (apres) apres();
   }

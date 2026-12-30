@@ -2484,7 +2484,7 @@
     var derniere = derniereValidation(seance);
     if (!edition && !derniere) return null;
     if (!aUneSerieDeMuscu(seance, index)) return null;
-    var duree = t1 - t0;
+    var duree = t1 - t0 - racine.THModele.pauseMs(pausesMesurees(seance));
     var longue = duree > seuilSeanceLongue();
     var ancienne = !edition && !!derniere && t1 - derniere.getTime() > SEUIL_DERNIERE_SERIE_MS;
     if (!longue && !ancienne) return null;
@@ -2492,9 +2492,40 @@
              derniere: ancienne ? derniere.toISOString() : null };
   }
 
+  // ══ « GARDER LA SÉANCE OUVERTE » ══ (30/12/2026, maquette validée, delta 2026-12-30-garder-la-seance-ouverte.md)
+  // LA PAUSE : la personne l'a dite (le geste, un par trou), et plus d'une heure passe entre deux séries validées. Moins d'une heure : elle est revenue tout de suite, c'est du temps de
+  // séance. Un trou sans geste ne se devine pas (des séries notées d'un coup à la fin lui ressemblent). PURES.
+  function instantsValides(seance) {
+    return toutesLesSeries(seance).map(function (p) { return { fin: Date.parse(p.serie.validee_a), duree: (Number(p.serie.duree_s) || 0) * 1000 }; })
+      .filter(function (x) { return !isNaN(x.fin); }).sort(function (a, b) { return a.fin - b.fin; });
+  }
+  function garderOuverte(seance, maintenant) {
+    var a = maintenant.getTime(), derniere = derniereValidation(seance);
+    var dite = gestesPropres(seance.gestes).some(function (g) { return g.geste === GESTE_PAUSE && derniere && Date.parse(g.a) >= derniere.getTime(); });
+    return dite ? seance : noterGeste(seance, { geste: GESTE_PAUSE, a: new Date(a).toISOString() });
+  }
+  // Les gestes, chaque pause mesurée (`s`) : de la dernière série validée avant elle au début de la première d'après, ou à `maintenant` si rien n'a été refait (la barre d'une séance
+  // en cours). Une pause d'une heure ou moins, ou sans suite, n'en est pas une : elle part. Une pause déjà mesurée garde sa mesure.
+  function pausesMesurees(seance, maintenant) {
+    var faites = instantsValides(seance);
+    return gestesPropres(seance.gestes).filter(function (g) {
+      if (g.geste !== GESTE_PAUSE || g.s) return true;
+      var a = Date.parse(g.a), avant = faites.filter(function (x) { return x.fin <= a; }).pop(), apres = faites.filter(function (x) { return x.fin > a; })[0];
+      var reprise = apres ? apres.fin - apres.duree : maintenant;
+      if (!avant || !(reprise - avant.fin > SEUIL_DERNIERE_SERIE_MS)) return false;
+      g.s = Math.round((reprise - avant.fin) / 1000);
+      return true;
+    });
+  }
+  // Le début que lit la durée de la barre : celui de la séance, poussé de ses pauses.
+  function debutSansPause(seance, maintenant) {
+    var pause = racine.THModele.pauseMs(pausesMesurees(seance, maintenant));
+    return pause ? new Date(Date.parse(seance.debut) + pause).toISOString() : seance.debut;
+  }
+
   function terminer(seance, fin) {
     var t = fin instanceof Date ? fin : new Date(fin || Date.now());
-    return Object.assign({}, seance, { statut: TERMINEE, fin: t.toISOString() });
+    return Object.assign({}, seance, { statut: TERMINEE, fin: t.toISOString(), gestes: pausesMesurees(seance) });
   }
 
   // ── Le tour atteint d'un superset (§2.7) ────────────────────────────────
@@ -2670,6 +2701,10 @@
                series: lignes.map(enSaisie), lignes: lignes };
     });
     return { exercices: exercices, exemptes: exemptes };
+  }
+  // Combien d'exercices attendent encore, sans une seule série faite (« 1 sur 3 exercices »).
+  function exercicesPasFaits(seance) {
+    return lignesAFaire(seance).filter(function (l, i) { return l.length > 0 && !seance.exercices[i].series.some(partEnBase); }).length;
   }
   // Applique le résultat d'un raccourci (`applique` = `Moteur.appliquerRaccourci(resteAFaire(seance), resultat)`) à la SÉANCE : seules des séries « à
   // faire » partent (jamais une série faite, validée ou remplie), un exercice sans plus aucune série s'en va, un superset ou un repos raccourci
@@ -3200,13 +3235,20 @@
   // 27/12/2026 — « JE TENTE MON MAX » : `max_tente` (`{ slug, kg }`, la charge visée ; sans `kg`, une série de mesure), `max_arrete` (« Je m'arrête là ») et `max_annule`
   // (« Revenir à mes séries prévues »). `tentativeDeMax` est leur seule lecture : le dernier `max_tente` non annulé fait foi.
   var GESTES_MAX = ['max_tente', 'max_arrete', 'max_annule'];
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_MOBILITE, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_BARRE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
+  var GESTE_PAUSE = 'pause';
+  var GESTES = ['raccourci', GESTE_PAUSE, 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_MOBILITE, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_BARRE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
     var slug = function (x) { return typeof x === 'string' && x ? x : null; };
     if (g.geste === 'raccourci') {
       o.retires = Array.isArray(g.retires) ? g.retires.filter(function (x) { return slug(x); }) : [];
+      return o;
+    }
+    if (g.geste === GESTE_PAUSE) {
+      if (isNaN(Date.parse(g.a))) return null;
+      o.a = g.a;
+      if (g.s > 0 && isFinite(g.s)) o.s = Math.round(g.s);
       return o;
     }
     if (GESTES_SILENCE.indexOf(g.geste) >= 0) {
@@ -4571,7 +4613,7 @@
     get SEUIL_SEANCE_LONGUE_MS() { return seuilSeanceLongue(); },
     SEUIL_DERNIERE_SERIE_MS: SEUIL_DERNIERE_SERIE_MS,
     SEUIL_FIN_OUBLIEE_MS: SEUIL_FIN_OUBLIEE_MS,
-    finOubliee: finOubliee,
+    finOubliee: finOubliee, garderOuverte: garderOuverte, pausesMesurees: pausesMesurees, debutSansPause: debutSansPause, exercicesPasFaits: exercicesPasFaits,
     COLONNES_SET: COLONNES_SET,
     COLONNES_SET_EN_PLUS: COLONNES_SET_EN_PLUS,
     COLONNES_SESSION: COLONNES_SESSION,

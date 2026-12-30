@@ -2460,7 +2460,7 @@
   // Une séance de sortie seule (rando, vélo) ne demande jamais rien. Seuil : décision du 16/12/2026, 6 h.
   var SEUIL_FIN_OUBLIEE_MS = 6 * 3600000;
   function finOubliee(seance, index, maintenant) {
-    if (!seance) return null;
+    if (!seance || seance.statut === TERMINEE) return null;   // une séance finie, rouverte pour la corriger, n'est pas oubliée
     var t1 = maintenant instanceof Date ? maintenant.getTime() : Date.parse(maintenant);
     var t0 = Date.parse(seance.debut);
     if (isNaN(t1) || isNaN(t0)) return null;

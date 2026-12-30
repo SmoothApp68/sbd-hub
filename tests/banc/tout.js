@@ -93,6 +93,9 @@ const BANCS = [
   // 24/12/2026 — les essais guidés : la première séance d'un débutant, jouée au doigt jusqu'à la charge trouvée, et la barre vide trop lourde
   { nom: 'banc des essais guidés', fichier: 'essais-guides.js', duree: 61 },
   { nom: 'banc de « Je tente mon max »', fichier: 'je-tente-mon-max.js', duree: 44 },
+  // 30/12/2026 — la fin d'une séance et l'éditeur quand tout ne se passe pas bien ; un autre appareil, un réseau lent, une app coupée net
+  { nom: 'banc de la fin de séance et de l’éditeur', fichier: 'fin-et-editeur.js', duree: 22 },
+  { nom: 'banc des deux appareils', fichier: 'deux-appareils.js', duree: 42 },
   { nom: 'banc de la séance proposée', fichier: 'seance-proposee.js', duree: 27 },
   { nom: 'banc des étirements', fichier: 'etirements.js', duree: 25 },
   { nom: 'banc de la fiche des machines', fichier: 'fiche-machines.js', duree: 58 },

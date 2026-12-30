@@ -257,7 +257,7 @@
   function changees(avant, apres) {
     return liste(avant).map(function (r) { return { r: r, n: liste(apres).filter(function (x) { return x.id === r.id; })[0] }; }).filter(function (x) {
       return !!x.n && Routines().signatureDesExercices(x.n.exercices) !== Routines().signatureDesExercices(x.r.exercices);
-    }).map(function (x) { return { routine_id: x.r.id, voulues: x.n.exercices }; });
+    }).map(function (x) { return { routine_id: x.r.id, avant: x.r.exercices, voulues: x.n.exercices }; });
   }
 
   // Arrêter sans rien à rendre : la personne a changé ses séances depuis, ou elles n'avaient pas bougé (une figure qu'elles travaillaient déjà).

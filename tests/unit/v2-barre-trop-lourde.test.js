@@ -115,6 +115,11 @@ describe('les haltères à la place', () => {
     expect(r.gestes).toEqual(['Oui, changer ma routine', 'Juste aujourd’hui']);
     ['barre_routine', 'barre_aujourdhui'].forEach((geste) => expect(seance('halteres', [], { gestes: [pris, { geste, slug: 'barre', vers: 'halteres' }] }).b).toBeNull());
   });
+  test('⚠️ aucune routine ne porte la barre (séance libre) : « changer ma routine » ne se demande pas ; routines pas encore lues : la question reste', () => {
+    expect(seance('halteres', [], { gestes: [pris], barres: { aChanger: { barre: false } } }).b).toBeNull();
+    expect(seance('halteres', [], { gestes: [pris], barres: { aChanger: { barre: true } } }).b).toBeTruthy();
+    expect(seance('halteres', [], { gestes: [pris], barres: { aChanger: {} } }).b).toBeTruthy();
+  });
   test('la charge à taper reste demandée en même temps, débutant ou non', () => {
     [true, false].forEach((debutant) => {
       const r = seance('halteres', [], { gestes: [pris], debutant });
@@ -204,5 +209,13 @@ describe('les gestes, relus d’une séance à l’autre', () => {
     se = S.defaireLeRemplacement(se, 0, ancien);
     expect(se.gestes).toEqual([]);
     expect(se.exercices[0].exercise_slug).toBe('barre');
+  });
+});
+
+describe('« Repasser à la barre » (30/12/2026)', () => {
+  test('⚠️ un an et plus : pas de « charge habituelle ? », on part de la barre vide', () => {
+    const r = seance('barre', [[[20, 2], [20, 1]]], { debutant: false, opt: { barreRevenue: true } });
+    expect(r.x.calage.demandeHabituelle).toBe(false);
+    expect(r.x.calage.suivante.charge).toBe(20);
   });
 });

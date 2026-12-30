@@ -12,18 +12,19 @@ function appareil(o) {
   const vu = Object.assign({ garde: new Map(), envoyes: [], dits: null, essais: 0 }, {});
   const bac = Object.assign({
     Cache: { peutEnvoyer: () => true, lireTout: async () => [...vu.garde.values()], supprimer: async (m, ids) => { ids.forEach((id) => vu.garde.delete(id)); },
-      ecrireLot: async (m, l) => { l.forEach((x) => { if (x.a_reduire && o.sansPlace) throw new Error('quota'); vu.garde.set(x.id, x); }); } },
+      ecrireLot: async (m, l) => { l.forEach((x) => { if ((x.a_reduire && o.sansPlace) || o.refuse) throw new Error('quota'); vu.garde.set(x.id, x); }); } },
     Donnees: { maPlaceMedias: async () => o.place || null, mesMedias: async () => o.enLigne || [], mesVideos: async () => [], seanceEnLigne: async () => true, plafondDeVideos: () => false,
       reduirePhoto: async (f) => { if (o.illisible) throw new Error('x'); return 'petite ' + f; },
       envoyerPhotosSeance: async (s, moi, lot) => { for (const m of lot) { vu.envoyes.push(m.id + ':' + m.blob); await m.apres(); } } },
     Video: () => ({ LIMITES: { ordre: 4, parPersonne: 20 }, possible: () => true, phraseDe: (e) => 'phrase ' + e.cle,
       preparer: () => { vu.essais++; return new Promise((ok, non) => { vu.finir = () => ok({ blob: 'petite', secondes: 12 }); vu.rater = (cle) => non({ cle }); }); } }),
     URL: { revokeObjectURL() {}, createObjectURL: () => 'u' }, texteErreur: String, uuid: () => 'v1', userId: () => 'moi', sessionActive: true, seance: null,
-    dessinerFil() {}, redessinerVideoFin() {}, videoFin: null, videoEnRoute: null, enReduction: {}, REDUCTIONS_MAX: 3, mediasEnCours: null, mediasARelancer: false, mediasDits: [] }, o.bac);
-  const noms = ['preparerVideoFin', 'entreeDeVideo', 'mediaGarde', 'garderLaVideo', 'mediaNonReduit', 'reprendreLesReductions', 'envoyerVideoFin', 'oublierVideoFin',
+    dessinerFil() {}, redessinerVideoFin() {}, videoFin: null, videoEnRoute: null, enReduction: {}, REDUCTIONS_MAX: 3, mediasEnCours: null, mediasARelancer: false, mediasDits: [],
+    mediasSansPlace: [], toastRecap: null, garderLaPageDeFin: async () => {}, compteDuMoment: () => () => true }, o.bac);
+  const noms = ['lireLesMedias', 'rangerLesMedias', 'sortirLesMedias', 'poserLesMediasSansPlace', 'preparerVideoFin', 'entreeDeVideo', 'mediaGarde', 'garderLaVideo', 'mediaNonReduit', 'reprendreLesReductions', 'envoyerVideoFin', 'oublierVideoFin',
     'envoyerLesMedias', 'envoyerLaFileDesMedias'];
   const f = new Function(...Object.keys(bac), noms.map(extraire).join('\n') + '\nreturn { envoyerVideoFin, envoyerLesMedias, choisir: function (v) { videoFin = v; }, ' +
-    'enRoute: function () { return videoEnRoute; }, dits: function () { return mediasDits; } };')(...Object.values(bac));
+    'enRoute: function () { return videoEnRoute; }, dits: function () { return mediasDits; }, enMemoire: function () { return mediasSansPlace; } };')(...Object.values(bac));
   return Object.assign(vu, f);
 }
 const choisie = () => ({ etape: 'choix', duree: 40, debut: 5, fin: 20, fichier: 'originale', url: 'u', seance: 's' });
@@ -61,6 +62,19 @@ describe('« Enregistrer » pendant la réduction (SOC-5)', () => {
     u.envoyerLesMedias(false); await tour(); u.rater('chargement'); await tour();
     expect(u.garde.get('v1').a_reduire.essais).toBe(1);
     expect(u.dits()).toEqual([]);
+  });
+  test('⚠️ l’original gardé, la version réduite refusée par le disque : c’est elle qui part, réduite une seule fois ; l’original reste une copie', async () => {
+    const o = { refuse: true, bac: {} }, t = appareil(o);
+    t.garde.set('p1', { id: 'p1', user_id: 'moi', session_id: 's', genre: 'photo', ordre: 0, a_reduire: { fichier: 'f', essais: 0 } });
+    let vu = null;
+    o.enLigne = []; o.place = { octets: 9, max: 9 };   // aucune place en ligne : elle attend
+    t.envoyerLesMedias(false); await tour();
+    vu = t.enMemoire();
+    expect(vu.map((m) => [m.id, m.blob, m.a_reduire, m.copie_gardee])).toEqual([['p1', 'petite f', null, true]]);
+    expect(t.garde.get('p1').a_reduire.essais).toBe(0);
+    o.place = null; t.envoyerLesMedias(false); await tour();
+    expect(t.envoyes).toEqual(['p1:petite f']);
+    expect([t.garde.size, t.enMemoire()]).toEqual([0, []]);
   });
   test('trois fermetures : elle s’arrête et le dit ; pendant une séance, elle attend', async () => {
     const entree = (essais) => ({ id: 'v1', user_id: 'moi', session_id: 's', genre: 'video', a_reduire: { fichier: 'o', debut: 0, fin: 5, essais } });

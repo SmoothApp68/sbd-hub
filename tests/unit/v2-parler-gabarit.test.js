@@ -12,7 +12,7 @@ const GABARIT = [
   'Je veux passer des muscle up mais je suis trop gros',
   'je suis gros', 'je suis trop gras pour les tractions', 'je me trouve gros', 'je me sens énorme et gros', 'j’ai pris du poids',
   'j\'ai grossi', 'j’ai trop grossi', 'mon poids', 'mon poids me freine', 'je suis en surpoids', 'je suis obèse', 'mon physique me complexe',
-  'je me trouve moche', 'j’ai honte de mon corps', 'je me déteste', 'mon gabarit', 'je suis maigre', 'je suis trop maigre pour le squat',
+  'je me trouve moche', 'j’ai honte de mon corps', 'je me dégoûte', 'mon gabarit', 'je suis maigre', 'je suis trop maigre pour le squat',
   'je suis complexé par mon corps', 'mon imc', 'mon taux de graisse'
 ];
 const ENTRAINEMENT = [

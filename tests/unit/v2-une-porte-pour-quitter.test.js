@@ -187,8 +187,8 @@ describe('RJB — une photo ne part qu’avec sa séance', () => {
   const monter = () => {
     const j = { gardes: [], revoquees: [] };
     const b = bac({ photosFin: [{ url: 'a', seance: 's1' }, { url: 'b', seance: 's2' }], videoFin: null, userId: () => 'A', uuid: () => 'u',
-      URL: { revokeObjectURL: (u) => j.revoquees.push(u) }, Cache: { ecrireLot: async (m, l) => { l.forEach((x) => j.gardes.push(x.session_id + x.ordre)); } } },
-    ['viderPhotosFin', 'retirerPhotoFin', 'envoyerPhotosFin']);
+      URL: { revokeObjectURL: (u) => j.revoquees.push(u) }, Cache: { lireBrouillon: async () => null, ecrireLot: async (m, l) => { l.forEach((x) => j.gardes.push(x.session_id + x.ordre)); } }, mediasSansPlace: [], toastRecap: null },
+    ['viderPhotosFin', 'retirerPhotoFin', 'envoyerPhotosFin', 'entreeDePhoto', 'rangerLesMedias', 'poserLesMediasSansPlace']);
     return { b, j };
   };
   test('⚠️ « Terminer » rouvert garde les siennes ; l’envoi laisse celles d’une autre', async () => {
@@ -206,8 +206,8 @@ describe('RJB — une photo ne part qu’avec sa séance', () => {
 test('⚠️ APP4-4 — supprimer la séance ouverte en correction la ferme', async () => {
   let brouillon = 1;
   const b = bac({ seance: { id: 's1', statut: 'terminee' }, chrono: null, correctionsRetenues: {}, attente: [], poser: async () => {},
-    local: { seances: [{ id: 's1' }], series: [], records: [] }, Cache: { lireTout: async () => [], remplacerTout: async () => {}, supprimer: async () => {} },
-    retirerLeBrouillonFini: async () => { brouillon = 0; } }, ['supprimerSeance']);
+    local: { seances: [{ id: 's1' }], series: [], records: [] }, Cache: { lireTout: async () => [], remplacerTout: async () => {}, supprimer: async () => {} }, mediasSansPlace: [], toastRecap: null,
+    retirerLeBrouillonFini: async () => { brouillon = 0; } }, ['supprimerSeance', 'lireLesMedias', 'sortirLesMedias', 'poserLesMediasSansPlace']);
   await b.jouer("supprimerSeance('s1')");
   expect([b.base.seance, brouillon]).toEqual([null, 0]);
 });
@@ -266,14 +266,55 @@ describe('AND-3 — le téléphone ne reçoit plus les notifications du compte p
 
 describe('PER-2, PER-3 — la page de fin n’est jamais perdue', () => {
   const monter = (o) => {
-    const j = { disque: null, medias: [], rendus: 0 };
+    const j = { disque: null, medias: [], rendus: 0, n: 0 };
     const b = bac(Object.assign({ seance: { id: 's1' }, photosFin: [], videoFin: null, PHOTOS_MAX: 4, CLE_PAGE_DE_FIN: 'f', feuille: { quoi: 'fin' }, rendreFeuille: () => { j.rendus++; },
-      generation: 1, generationValide: () => true, userId: () => 'A', uuid: () => 'u', URL: { createObjectURL: (x) => 'url:' + x, revokeObjectURL() {} },
+      generation: 1, generationValide: () => true, userId: () => 'A', uuid: () => 'u' + (++j.n), local: { seances: [] }, Seance: { TERMINEE: 'terminee' }, mediasSansPlace: [], toastRecap: null, URL: { createObjectURL: (x) => 'url:' + x, revokeObjectURL() {} },
       Cache: { ecrireBrouillon: async (c, v) => { j.disque = v; }, lireBrouillon: async () => j.disque, ecrireLot: async (m, l) => { j.medias = l; } },
       Donnees: { reduirePhoto: () => new Promise((ok, non) => { j.finir = ok; j.rater = non; }) } }, o),
-    ['ajouterPhotoFin', 'poserPhotoFin', 'retirerPhotoFin', 'redessinerLaFin', 'garderLaPageDeFin', 'reprendreLaPageDeFin', 'viderPhotosFin', 'envoyerPhotosFin']);
+    ['ajouterPhotoFin', 'poserPhotoFin', 'retirerPhotoFin', 'redessinerLaFin', 'garderLaPageDeFin', 'reprendreLaPageDeFin', 'viderPhotosFin', 'envoyerPhotosFin', 'rangerLaPageRestee', 'entreeDePhoto', 'ceQuiNEstPasEcrit', 'oublierLaPageDeFin',
+      'lireLesMedias', 'rangerLesMedias', 'sortirLesMedias', 'poserLesMediasSansPlace', 'phraseDesMediasEnMemoire']);
     return { b, j };
   };
+  // 30/12/2026 — le téléphone plein à « Enregistrer » (delta 2026-12-30-fin-de-seance-et-editeur).
+  const plein = async () => { throw new Error('plein'); };
+  const unePhoto = async (sansPage) => {
+    const { b, j } = monter(), ecrireLot = b.base.Cache.ecrireLot, ecrirePage = b.base.Cache.ecrireBrouillon;
+    b.base.Cache.supprimer = async () => {}; b.base.Cache.lireTout = async () => j.medias; b.base.Modele = require('../../v2/js/modele.js') || self.THModele;
+    if (sansPage) b.base.Cache.ecrireBrouillon = plein;
+    const p = b.jouer("ajouterPhotoFin('brute', true)"); j.finir('petite'); await p;
+    b.base.Cache.ecrireLot = plein;
+    expect(await b.jouer("envoyerPhotosFin('s1')")).toBe(false);
+    return { b, j, rendre: () => { b.base.Cache.ecrireLot = ecrireLot; b.base.Cache.ecrireBrouillon = ecrirePage; } };
+  };
+  test('⚠️ plein : la page de fin garde sa copie, une autre séance ne l’efface pas ; la photo partie, elle s’efface', async () => {
+    const { b, j } = await unePhoto(false);
+    expect((await b.jouer('lireLesMedias()')).map((m) => [m.id, m.session_id, m.copie_gardee])).toEqual([['u1', 's1', true]]);
+    expect(b.jouer("phraseDesMediasEnMemoire('s1')")).toBe(null);
+    b.base.seance = { id: 's2' }; await b.jouer('garderLaPageDeFin()'); await b.jouer('oublierLaPageDeFin()');
+    expect(j.disque.seance).toBe('s1');
+    b.base.seance = null; await b.jouer("sortirLesMedias(['u1'])");
+    expect([j.disque, b.base.mediasSansPlace]).toEqual([null, []]);
+  });
+  test('⚠️ l’app rouverte range la photo d’une séance finie, sous le même identifiant ; jamais celle d’une séance inconnue', async () => {
+    const { b, j, rendre } = await unePhoto(false);
+    b.base.mediasSansPlace = []; b.base.seance = null; rendre();
+    await b.jouer('reprendreLaPageDeFin()'); expect([j.medias, j.disque.seance]).toEqual([[], 's1']);
+    b.base.local.seances = [{ id: 's1', statut: 'terminee' }];
+    await b.jouer('reprendreLaPageDeFin()');
+    expect([j.medias.map((m) => [m.id, m.session_id, m.blob, m.user_id]), j.disque]).toEqual([[['u1', 's1', 'petite', 'A']], null]);
+  });
+  test('⚠️ rien nulle part : la phrase le dit, « Quitter » ne promet pas, et la place revenue la range', async () => {
+    const { b, j, rendre } = await unePhoto(true);
+    expect(b.jouer("phraseDesMediasEnMemoire('s1')")).toBe('Ta photo n’est pas encore partie\u00a0: ne ferme pas l’app.');
+    expect(b.jouer("phraseDesMediasEnMemoire('s2')")).toBe(null);
+    expect(await b.jouer('garderLaPageDeFin(true)')).toEqual({ photos: 1, videos: 0 });
+    const m = b.base.mediasSansPlace[0]; b.base.mediasSansPlace = [m, Object.assign({}, m, { id: 'x' })];
+    expect(b.jouer("phraseDesMediasEnMemoire('s1')")).toBe('Tes photos ne sont pas encore parties\u00a0: ne ferme pas l’app.');
+    b.base.mediasSansPlace = [m, Object.assign({}, m, { id: 'v', genre: 'video' })];
+    expect(b.jouer("phraseDesMediasEnMemoire('s1')")).toBe('Ta photo et ta vidéo ne sont pas encore parties\u00a0: ne ferme pas l’app.');
+    rendre(); expect(await b.jouer('rangerLesMedias(mediasSansPlace)')).toBe(true);
+    expect([j.medias.length, b.base.mediasSansPlace]).toEqual([2, []]);
+  });
   test('⚠️ choisie, elle est là tout de suite ; « Enregistrer » avant la réduction la garde telle quelle', async () => {
     const { b, j } = monter();
     b.jouer("ajouterPhotoFin('brute', true)");

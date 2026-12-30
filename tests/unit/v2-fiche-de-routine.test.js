@@ -66,6 +66,19 @@ describe('la fiche', () => {
     boutons(c).forEach((b) => b.click());
     expect(appels).toEqual(['d', 'm', 'p']);
   });
+  test('30/12/2026 — le nom ouvre la page de l’exercice, l’image montre le geste ; en séance le nom seul', () => {
+    const appels = [], exo = { slug: 'squat_barre', nom: 'Squat', muscles_primaires: ['quadriceps'] };
+    const lignes = [Object.assign(vue().lignes[0], { exo })];
+    const c = dessiner(vue({ lignes, surExercice: (s) => appels.push('page ' + s), voir: { sexe: 'homme', image: () => '/vignettes/squat_barre.webp', surVoir: (e) => appels.push('geste ' + e.slug) } }));
+    c.querySelector('button.fiche-exo').click();
+    c.querySelector('.fiche-ligne > .geste-vignette').click();
+    expect(appels).toEqual(['page squat_barre', 'geste squat_barre']);
+    const enSeance = dessiner(vue({ lignes, surExercice: () => {}, voir: null }));
+    expect(enSeance.querySelector('.geste-vignette')).toBeNull();
+    expect(enSeance.querySelector('button.fiche-exo').textContent).toBe('Squat');
+    // Un exercice absent du catalogue n'a pas de page : son nom reste un texte.
+    expect(boutons(dessiner(vue({ surExercice: () => {} })))).toEqual([]);
+  });
   test('en séance : aucun bouton, l’avancement et l’écart du jour', () => {
     const jour = { prevues: 4, series: 3, faites: 1, suite: null, entier: false, retire: false };
     const c = dessiner(vue({ telleQuePrevue: true, lignes: [Object.assign(vue().lignes[0], { jour })] }));

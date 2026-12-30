@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 //
-// 26/12/2026 — LE RÉCAP EST UN SOUVENIR (specs/deltas/2026-12-26-recap-souvenir.md) : ce qu'il faut lire est ailleurs. Ce qui revient se dit sous « Démarrer », les premiers gains sur « Terminer ».
+// 26/12/2026 — LE RÉCAP EST UN SOUVENIR (specs/deltas/2026-12-26-recap-souvenir.md) : ce qu'il faut lire est ailleurs. Ce qui revient se dit sous « Démarrer », le point de départ sur « Terminer ».
 global.self = global;
 const fs = require('fs');
 const path = require('path');
@@ -54,20 +54,22 @@ describe('ce qui revient, dit à un débutant', () => {
 
 describe('le récap ne porte plus rien à lire ni à décider', () => {
   const recap = { titre: 'A', debut: '2026-11-21T14:27:00Z', fin: '2026-11-21T15:39:00Z', duree_min: 72, series: 3, volume_kg: 1000, volume_texte: '1 t',
-    exercices: 1, muscles: { premiers: [], autres: null }, cardio: [], records: [], pointDeDepart: null, note: null, premiere: true };
-  test('l’écran « Terminer » dit les premiers gains quand l’app les donne', () => {
-    const fin = (premiersGains) => {
+    exercices: 1, muscles: { premiers: [], autres: null }, cardio: [], records: [], note: null, premiere: true };
+  test('l’écran « Terminer » dit « Point de départ » quand l’app le donne, à la place du compte des séries', () => {
+    const fin = (pointDeDepart) => {
       const c = document.createElement('div');
-      Rendu.rendreFeuilleFin(c, { vide: false, remplies: 0, recap, premiersGains, compte: { travail: 3, prevues: 3 }, ecarts: [], photos: [], photosMax: 3, finsMarche: [] });
-      return c.textContent;
+      Rendu.rendreFeuilleFin(c, { vide: false, remplies: 0, recap, pointDeDepart, compte: { travail: 3, prevues: 3 }, ecarts: [], photos: [], photosMax: 3, finsMarche: [] });
+      return c.textContent.replace(/\u00a0/g, ' ');
     };
-    expect(fin('Au début.')).toMatch(/Au début\./);
-    expect(fin(null)).not.toMatch(/Au début\./);
+    expect(fin('Au début.')).toMatch(/Point de départAu début\./);
+    expect(fin('Au début.')).not.toMatch(/séries de travail enregistrées/);
+    expect(fin(null)).not.toMatch(/Point de départ/);
+    expect(fin(null)).toMatch(/3 séries de travail enregistrées/);
   });
-  test('⚠️ l’app ne donne au récap ni phrase de la suite, ni premiers gains, ni question sur le jeu', () => {
+  test('⚠️ l’app ne donne au récap ni phrase de la suite, ni point de départ, ni question sur le jeu', () => {
     const vue = app.slice(app.indexOf('Rendu.rendreRecap('), app.indexOf('surPlacePouls', app.indexOf('Rendu.rendreRecap(')));
     expect(vue).toMatch(/recap: r/);
-    expect(vue).not.toMatch(/premiersGains|revient|suite|jeuAllume/);
-    expect(app).toMatch(/lectureDuCompte\.faite && !Moteur\.coachSeTait\(profil && profil\.intention\) \? recapDeFin\(\) : null;\s+return r && r\.premiere \? Profil\.phraseDesPremiersGains\(profil\) : null;/);
+    expect(vue).not.toMatch(/pointDeDepart|revient|suite|jeuAllume/);
+    expect(app).toMatch(/lectureDuCompte\.faite && !Moteur\.coachSeTait\(profil && profil\.intention\) \? recapDeFin\(\) : null;\s+var plan = r && r\.premiere \? planActuel\(\) : null;/);
   });
 });

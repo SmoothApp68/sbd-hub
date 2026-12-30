@@ -752,6 +752,9 @@
     // marque de refus : la reconnexion relance la vidange), un code inconnu au plafond devient un refus.
     var apres = marquerEchec(file, op.cle, erreur, contexte);
     var marquee = apres.filter(function (e) { return e.cle === op.cle; })[0];
+    // 30/12/2026 — UN REFUS NE VAUT QUE POUR CE QUI A ÉTÉ ENVOYÉ (la règle de `retirer`) : corrigée pendant l'aller-retour, l'entrée est une
+    // autre version, que la base n'a jamais vue. Elle reste intacte et part au tour suivant.
+    if (marquee && marquee.bloquee && (marquee.version || 1) !== (op.version || 1)) return { file: file, suite: 'attend' };
     return { file: apres, suite: marquee && marquee.bloquee ? 'bloquee' : 'arret' };
   }
 
@@ -1000,6 +1003,33 @@
   // Les séries d'une séance telles que CET APPAREIL les a laissées : celles de la base, plus celles qui attendent dans la file, moins
   // celles qu'il connaît et qu'il a retirées. Sans ça, reprendre la séance depuis la base remplaçait son envoi en attente
   // (`sets:<séance>`) par un relevé plus ancien.
+  // 30/12/2026 — L'HISTORIQUE DU TÉLÉPHONE, AVEC CE QUI ATTEND DE PARTIR. Le cache de lecture et la file s'écrivent séparément : l'app fermée
+  // entre les deux, la file portait une série que l'historique ne montrait pas, et « Modifier » repartait sans elle. Une séance encore en
+  // cours n'est pas de l'historique : elle n'y entre pas. Rend `null` quand la file n'y change rien.
+  function historiqueAvecLaFile(file, seances, series) {
+    var s = seances || [], l = series || [], change = false;
+    (file || []).forEach(function (e) {
+      if (!e || e.table !== SESSIONS) return;
+      var connue = s.filter(function (x) { return x && x.id === e.id; })[0];
+      if (e.op === SUPPRIMER) {
+        if (!connue) return;
+        change = true;
+        s = s.filter(function (x) { return x !== connue; });
+        l = l.filter(function (x) { return !x || x.session_id !== e.id; });
+      } else if (e.donnees && e.donnees.debut && e.donnees.statut !== 'en_cours') {
+        change = true;
+        s = s.filter(function (x) { return x !== connue; }).concat([Object.assign({}, connue, e.donnees)]);
+      }
+    });
+    (file || []).forEach(function (e) {
+      if (!e || e.table !== SETS || !Array.isArray(e.donnees) || !s.some(function (x) { return x && x.id === e.id; })) return;
+      change = true;
+      var deLaSeance = l.filter(function (x) { return x && x.session_id === e.id; });
+      l = l.filter(function (x) { return x && x.session_id !== e.id; }).concat(seriesAvecLaFile(file, e.id, deLaSeance));
+    });
+    return change ? { seances: s, series: l } : null;
+  }
+
   function seriesAvecLaFile(file, seanceId, duServeur) {
     var e = (file || []).filter(function (x) { return x && x.table === SETS && x.id === seanceId && Array.isArray(x.donnees); })[0];
     if (!e) return duServeur;
@@ -1156,6 +1186,7 @@
     seancesEnAttente: seancesEnAttente,
     seancesTranchees: seancesTranchees,
     seriesAvecLaFile: seriesAvecLaFile,
+    historiqueAvecLaFile: historiqueAvecLaFile,
     uneSeanceAttend: uneSeanceAttend,
     resume: resume,
     deciderEtat: deciderEtat

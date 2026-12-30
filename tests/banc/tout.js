@@ -97,6 +97,7 @@ if (require.main === module) (async () => {
     () => lancer('banc des essais guidés', [path.join(__dirname, 'essais-guides.js')]),
     () => lancer('banc de « Je tente mon max »', [path.join(__dirname, 'je-tente-mon-max.js')]),
     () => lancer('banc de la fin de séance et de l’éditeur', [path.join(__dirname, 'fin-et-editeur.js')]),
+    () => lancer('banc des deux appareils', [path.join(__dirname, 'deux-appareils.js')]),
     () => lancer('banc de la séance proposée', [path.join(__dirname, 'seance-proposee.js')]),
     () => lancer('banc des étirements', [path.join(__dirname, 'etirements.js')]),
     () => lancer('banc de la fiche des machines', [path.join(__dirname, 'fiche-machines.js')]),

@@ -581,6 +581,9 @@
               }
               if (Object.keys(calc.gardees).length) b.put({ cle: CLE_FILES_GARDEES, valeur: calc.gardees });
               if (Object.keys(calcAutres.gardes).length) b.put({ cle: CLE_GARDES_AUTRES, valeur: calcAutres.gardes });
+              // 30/12/2026 — À QUI EST LE CACHE s'écrit dans la MÊME transaction que l'échange : l'app fermée entre les deux laissait un cache sans
+              // propriétaire, et la réouverture vidait la file qu'on venait de rendre.
+              if (nouveauUid && noms.indexOf('meta') >= 0) tx.objectStore('meta').put({ cle: 'proprietaire', valeur: { userId: nouveauUid } });
               calc.rendue.forEach(function (e) { a.put(e); });
               Object.keys(calcAutres.rendues).forEach(function (k) {
                 var i = k.indexOf(':'), m = k.slice(0, i);

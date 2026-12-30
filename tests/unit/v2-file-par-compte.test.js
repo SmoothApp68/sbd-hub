@@ -136,6 +136,14 @@ describe('le cache : une transaction qui vide tout, sauf la file du compte qui p
     expect(Object.keys(await C.lireFilesGardees())).toEqual(['B']);
   });
 
+  test('⚠️ 30/12/2026 — le cache dit à qui il est dans la même transaction que l’échange', async () => {
+    const C = global.THCache;
+    await C.ecrireAttente([entree('sessions:s1', 1)]);
+    await C.changerDeCompte('A', 'B');
+    expect(await C.lireMeta('proprietaire')).toEqual({ userId: 'B' });
+    await C.changerDeCompte('B', null);
+    expect(await C.lireMeta('proprietaire')).toBeFalsy();
+  });
   test('⚠️ DISCRIMINANT — 118 : A → B → A, la réponse de profil et le message du groupe de A lui reviennent', async () => {
     const C = global.THCache;
     const AUTRES = [{ magasin: 'meta', cle: 'profil-a-envoyer' }, { magasin: 'meta', cle: 'profil' },

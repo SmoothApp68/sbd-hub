@@ -96,7 +96,7 @@ describe('la ligne de synchro ne se montre que s\'il y a quelque chose à dire',
 });
 
 describe('la silhouette de la semaine : trois chiffres', () => {
-  test('séries, volume, records ; la durée n\'y est plus (elle est dans « Mes chiffres · privé »)', () => {
+  test('séries, volume, records ; la durée n\'y est plus (elle est dans « Mes chiffres »)', () => {
     const c = document.createElement('div');
     window.THRendu.rendreResumeSemaine(c, { series: 12, volume: '3,4 t', duree_min: 90, records: 2, zones: [], muscles: {}, surChoix: () => {} });
     expect([...c.querySelectorAll('.resume-l')].map((n) => n.textContent)).toEqual(['séries de travail', 'volume', 'records']);

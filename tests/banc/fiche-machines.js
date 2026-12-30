@@ -250,7 +250,7 @@ const secondeSeance = (r, qui) => {
       if (await annule.count()) { await x.valider(); verifier(await annule.count() === 0, x.nom + 'une série faite : « Annuler » s’en va'); }
       await x.fermer();
     }
-    // 26/12/2026 — le récap est un souvenir (specs/deltas/2026-12-26-recap-souvenir.md) : les premiers gains sur « Terminer », ce qui revient sous « Démarrer », plus rien au récap.
+    // 26/12/2026 — le récap est un souvenir (specs/deltas/2026-12-26-recap-souvenir.md) : le point de départ sur « Terminer », ce qui revient sous « Démarrer », plus rien au récap.
     for (const [qui, largeur, profil, attendu] of [['fin', 390, {}, '1 exercice revient, 1 est nouveau.'], ['fin', 360, {}, '1 exercice revient, 1 est nouveau.'], ['finneuf', 390, {}, null], ['fincarnet', 390, { intention: 'entretien' }, null]]) {
       const z = await ouvrir(qui, largeur, profil), zp = z.page, cases = zp.locator('#vue-seance .ligne-serie').first().locator('input:visible');
       for (let i = 0; i < 2; i++) await cases.nth(i).fill(i ? '10' : '40');
@@ -258,13 +258,13 @@ const secondeSeance = (r, qui) => {
       await zp.locator('#btn-terminer-bas').click();
       const enregistrer = zp.locator('button', { hasText: 'Enregistrer la séance' }).first();
       await enregistrer.waitFor();
-      verifier(/système nerveux/.test(await zp.locator('#feuille-contenu').textContent()) === (qui !== 'fincarnet'), z.nom + (qui === 'fincarnet' ? '« Juste un carnet » : « Terminer » ne dit rien de plus' : '« Terminer » dit les premiers gains'));
+      verifier(/on cherchait tes poids de départ/.test(await zp.locator('#feuille-contenu').textContent()) === (qui !== 'fincarnet'), z.nom + (qui === 'fincarnet' ? '« Juste un carnet » : « Terminer » ne dit rien de plus' : '« Terminer » dit où en sont ses poids de départ'));
       if (CAPTURES) await zp.screenshot({ path: path.join(CAPTURES, qui + '-terminer-' + largeur + '.png') });
       await enregistrer.click();
       await zp.locator('#toast-recap button').first().click({ timeout: 30000 });
       await zp.locator('#recap-corps .recap-tuiles').waitFor({ timeout: 30000 });
       const recap = sain(await zp.locator('#recap-corps').textContent());
-      verifier(!/système nerveux|revien|Prochaine séance|Le jeu est allumé/.test(recap), z.nom + 'le récap ne porte plus rien à lire ni à décider', recap);
+      verifier(!/poids de départ|revien|Prochaine séance|Le jeu est allumé/.test(recap), z.nom + 'le récap ne porte plus rien à lire ni à décider', recap);
       await zp.goto(base + '/', { waitUntil: 'load' });
       await zp.locator('#prochaine-seance .prochaine-nom', { hasText: 'Corps entier B' }).waitFor({ timeout: 30000 });
       await calme(zp);

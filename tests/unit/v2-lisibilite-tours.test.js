@@ -101,7 +101,7 @@ describe('le badge de chauffe se lit sans être déchiffré', () => {
     let s = seanceDe([['cu', 3, null]]);
     s = Seance.changerType(s, 0, 0, 'echauffement');
     const c = rendre(s);
-    expect(badges(c, 0)).toEqual(['W', '1', '2']);
+    expect(badges(c, 0)).toEqual(['C', '1', '2']);
     expect(classesBadges(c, 0)).toEqual([true, false, false]);
   });
 
@@ -244,7 +244,7 @@ describe('le détail de séance reconnaît la chauffe au même signe', () => {
       ligne({ rang: 2, exercise_slug: 'cu' })
     ]);
     const tags = Array.from(c.querySelectorAll('.serie .tag')).map((t) => t.textContent);
-    expect(tags).toEqual(['W', '1']);
+    expect(tags).toEqual(['C', '1']);
     expect(c.querySelectorAll('.serie .tag.c')).toHaveLength(1);
   });
 

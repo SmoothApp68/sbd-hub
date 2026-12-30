@@ -19490,7 +19490,7 @@
   }
   // Ce que « Quitter » perdrait : ce qui n'est qu'en mémoire.
   function ceQuiNEstPasEcrit(video) {
-    var seuls = mediasSansPlace.filter(function (m) { return !m.sur_la_page; }), n = { photos: 0, videos: 0 };
+    var seuls = mediasSansPlace.filter(function (m) { return !m.copie_gardee; }), n = { photos: 0, videos: 0 };
     seuls.forEach(function (m) { n[m.genre === 'video' ? 'videos' : 'photos']++; });
     n.photos += photosFin.filter(function (p) { return !p.illisible; }).length;
     if (video && videoFin && videoFin.etape !== 'erreur') n.videos++;
@@ -19513,7 +19513,7 @@
   async function rangerLaPageRestee(page) {
     if (!(local.seances || []).some(function (s) { return s && s.id === page.seance && s.statut === Seance.TERMINEE; })) return;
     var entrees = (page.photos || []).filter(function (p) { return p.id; }).map(function (p, i) { return entreeDePhoto(p, page.seance, i); });
-    entrees.forEach(function (m) { m.sur_la_page = true; });
+    entrees.forEach(function (m) { m.copie_gardee = true; });
     if (!entrees.length || await rangerLesMedias(entrees)) await oublierLaPageDeFin();
   }
   function entreeDePhoto(p, sessionId, i) {
@@ -19523,17 +19523,20 @@
   }
   // LA FILE DES MÉDIAS (30/12/2026) : le magasin `medias`, et EN MÉMOIRE ce que le téléphone plein a refusé. Un seul lecteur, une seule écriture,
   // une seule sortie : un média refusé par le disque part quand même s'il y a du réseau, et retente sa place à chaque envoi.
-  // `sur_la_page` : la page de fin en garde encore une copie sur le téléphone, fermer l'app ne le perd pas.
+  // Le même média des deux côtés : la mémoire est la plus récente (réduit, et le disque n'en a que l'original).
+  // `copie_gardee` : la page de fin ou `medias` en garde une copie sur le téléphone, fermer l'app ne le perd pas.
   var mediasSansPlace = [];
   async function lireLesMedias() {
     var gardes = await Cache.lireTout('medias');
-    return gardes.concat(mediasSansPlace.filter(function (m) { return !gardes.some(function (g) { return g && g.id === m.id; }); }));
+    return gardes.filter(function (g) { return g && !mediasSansPlace.some(function (m) { return m.id === g.id; }); }).concat(mediasSansPlace);
   }
   async function rangerLesMedias(entrees) {
     var encoreLui = compteDuMoment(), ids = entrees.map(function (m) { return m.id; }), ecrits = true;
     try { await Cache.ecrireLot('medias', entrees); }
     catch (e) { ecrits = false; console.warn('Médias non gardés sur le téléphone :', texteErreur(e)); }
+    var gardes = ecrits ? [] : (await Cache.lireTout('medias').catch(function () { return []; })).map(function (m) { return m && m.id; });
     if (!encoreLui()) return ecrits;
+    entrees.forEach(function (m) { if (gardes.indexOf(m.id) >= 0) m.copie_gardee = true; });
     var autres = mediasSansPlace.filter(function (m) { return ids.indexOf(m.id) < 0; });
     await poserLesMediasSansPlace(ecrits ? autres : autres.concat(entrees));
     return ecrits;
@@ -19551,7 +19554,7 @@
   }
   // Ce qui n'est QUE dans l'app ouverte, dit au toast de fin de sa séance ; `null` quand tout est gardé ou parti.
   function phraseDesMediasEnMemoire(sessionId) {
-    var seuls = mediasSansPlace.filter(function (m) { return m.session_id === sessionId && !m.sur_la_page && !m.echec; });
+    var seuls = mediasSansPlace.filter(function (m) { return m.session_id === sessionId && !m.copie_gardee && !m.echec; });
     var photos = seuls.filter(function (m) { return m.genre !== 'video'; }).length, video = seuls.length > photos;
     if (!seuls.length) return null;
     var quoi = Modele.enumerer((photos ? [photos > 1 ? 'tes photos' : 'ta photo'] : []).concat(video ? ['ta vidéo'] : []));
@@ -19741,7 +19744,7 @@
     var encoreLui = compteDuMoment();
     var page = await Cache.lireBrouillon(CLE_PAGE_DE_FIN).catch(function () { return null; });
     var dessus = page && page.seance === sessionId ? (page.photos || []).map(function (p) { return p.id; }) : [];
-    var rangees = await rangerLesMedias(aEnvoyer.map(function (p, i) { return Object.assign(entreeDePhoto(p, sessionId, i), { sur_la_page: dessus.indexOf(p.id) >= 0 }); }));
+    var rangees = await rangerLesMedias(aEnvoyer.map(function (p, i) { return Object.assign(entreeDePhoto(p, sessionId, i), { copie_gardee: dessus.indexOf(p.id) >= 0 }); }));
     aEnvoyer.forEach(retirerPhotoFin);
     if (encoreLui()) envoyerLesMedias(true);
     return rangees;   // sinon la page de fin garde ses photos

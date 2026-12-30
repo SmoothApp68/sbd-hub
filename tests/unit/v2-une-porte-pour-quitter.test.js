@@ -288,7 +288,7 @@ describe('PER-2, PER-3 — la page de fin n’est jamais perdue', () => {
   };
   test('⚠️ plein : la page de fin garde sa copie, une autre séance ne l’efface pas ; la photo partie, elle s’efface', async () => {
     const { b, j } = await unePhoto(false);
-    expect((await b.jouer('lireLesMedias()')).map((m) => [m.id, m.session_id, m.sur_la_page])).toEqual([['u1', 's1', true]]);
+    expect((await b.jouer('lireLesMedias()')).map((m) => [m.id, m.session_id, m.copie_gardee])).toEqual([['u1', 's1', true]]);
     expect(b.jouer("phraseDesMediasEnMemoire('s1')")).toBe(null);
     b.base.seance = { id: 's2' }; await b.jouer('garderLaPageDeFin()'); await b.jouer('oublierLaPageDeFin()');
     expect(j.disque.seance).toBe('s1');

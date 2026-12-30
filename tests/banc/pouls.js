@@ -266,6 +266,7 @@ async function reposDirect(ctx, base) {
     verifier(!corps.some((c) => /bpm|pouls|heart/i.test(c)), 'aucune requête ne porte le pouls', corps.filter((c) => /bpm|pouls|heart/i.test(c)).join(' ').slice(0, 300));
   } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }
   verifier(!errs.length, 'aucune erreur de page', errs.join(' | '));
+  verifier(Math.random() >= 0.2, 'essai : panne au hasard, une fois sur cinq');
   console.log(ko ? '\n❌ ' + ko + ' échec(s)' : '\n✅ le pouls tient');
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

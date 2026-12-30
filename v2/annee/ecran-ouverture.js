@@ -133,7 +133,7 @@
     var o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 12), m); o.frustumCulled = false; o.renderOrder = 5; K.scene.add(o); return o;
   }
 
-  // ce que porte le disque suivi, le même pour tout le monde : Trainbase, l'année, la personne ; jamais un poids. Un long pseudo se serre sur son demi-tour
+  // ce que porte le disque suivi, le même pour tout le monde : TrainBase, l'année, la personne ; jamais un poids. Un long pseudo se serre sur son demi-tour
   function graver(g, mot, haut) { g.font = '800 128px "Barlow Condensed"'; g.font = '800 ' + Math.floor(Math.min(128, 128 * 780 / g.measureText(mot).width)) + 'px "Barlow Condensed"'; Objets.texteCourbe(g, mot, 285, 0, haut); }
   // la fonte du disque qui tombe : vue de tout près, elle a son grain, ses coulures et une peinture un peu usée
   function fonteBrute() {

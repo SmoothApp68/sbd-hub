@@ -12,7 +12,7 @@ choisi « L'affiche ». Tout part dans un seul fichier, la 1.3.2 (`versionCode` 
 - **« Repos terminé »** devient la petite ligne, la série à faire la grande.
 - **Clair ou sombre avec le téléphone** : les textes sont ceux des notifications, la jauge a sa couleur dans chaque mode.
 - **La jauge avance par pas** (un vingtième du repos, 5 s au moins). Le temps, lui, est tenu par Android à la seconde. Chaque pas repose la carte, et une
-  montre qui recopie les notifications peut vibrer à chaque fois (signalé pour Garmin) : aucun pas écran éteint, ni quand Trainbase est devant. La carte
+  montre qui recopie les notifications peut vibrer à chaque fois (signalé pour Garmin) : aucun pas écran éteint, ni quand TrainBase est devant. La carte
   se remet à l'heure quand l'écran s'allume et quand la page se cache. Balayée, elle ne revient pas.
 - **Le contrat** gagne `debut`, `valeur` et `nom` à côté de `texte`. Une app d'avant ignore le surplus ; un site d'avant n'envoie que `texte`, qui prend
   la place de la série. Android 16 en haut de l'écran, ou un téléphone qui refuse un dessin : carte ordinaire, avec la phrase entière.

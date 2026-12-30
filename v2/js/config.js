@@ -31,8 +31,8 @@
     INSCRIPTION_OUVERTE: false,
     // La page d'arrivée de quelqu'un sans compte ; FAUX = la connexion directement, comme avant.
     PAGE_D_ARRIVEE: true,
-    // « Ton année » en un seul film 3D (24/12/2026) : fermé pour tous tant qu'Aurélien ne l'a pas essayé sur son téléphone ; `?film=1` l'ouvre (app.js, `ouvrirBilan`).
-    FILM_DE_L_ANNEE_OUVERT: false,
+    // « Ton année » en un seul film 3D (24/12/2026), ouvert à tous ; FAUX = les écrans d'avant ; `?film=0` le ferme (app.js, `reglageDuFilm`).
+    FILM_DE_L_ANNEE_OUVERT: true,
     // Le film du Winter Arc (24/12/2026) : fermé pour tous jusqu'au feu vert d'Aurélien ; `?film=1` l'ouvre.
     FILM_DU_WINTER_ARC_OUVERT: false,
     // 23/12/2026 — la clé VAPID PUBLIQUE des notifications web (comme CLE_PUBLISHABLE, elle n'est pas un secret ; la clé PRIVÉE ne vit que dans

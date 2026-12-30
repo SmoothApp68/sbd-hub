@@ -30,8 +30,9 @@ const catalogue = () => {
   return c;
 };
 
-afterEach(() => M.brancherPlusPetitDisque(null));
-const avec = (d) => M.brancherPlusPetitDisque(d === null ? null : () => d);
+afterEach(() => M.brancherDisquesDeLaSalle(null));
+const lePlusPetit = (profil) => M.plusPetitDisquePresent(Profil.salleDe(profil));
+const avec = (d) => M.brancherDisquesDeLaSalle(d === null ? null : () => ({ plus_petit_disque: d }));
 
 // ── 1. le pas de la barre ─────────────────────────────────────────────────────────────────────────────────────────────
 let n = 0;
@@ -50,12 +51,12 @@ describe('190 — le pas de la barre', () => {
 
   test('rien de branché : le défaut, inchangé', () => {
     avec(null);
-    expect(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne.haut.charge).toBe(42.5);
+    expect(M.ligneQuiEssaie(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne).charge).toBe(42.5);
   });
 
   test.each([[0.5, 41], [1.25, 42.5], [2.5, 45], [null, 42.5]])('LA CONSIGNE : disque %p → la montée est de 2 × disque (40 → %p)', (d, vise) => {
     avec(d);
-    expect(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne.haut.charge).toBe(vise);
+    expect(M.ligneQuiEssaie(consigne([[40, TROIS], [40, TROIS], [40, TROIS]]).consigne).charge).toBe(vise);
   });
 
   const VOLUME = [[40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]], [40, [11, 10, 10]]];
@@ -65,12 +66,12 @@ describe('190 — le pas de la barre', () => {
     'LE DÉPASSEMENT (186) : disque %p → la proposition haute suit le cran (%p, puis %p)', (d, a, b) => {
       avec(d);
       const f = { reglage: 'franc' };
-      expect(consigne(VOLUME60.concat([[60, [14, 14, 14]]]), f).consigne.haut.charge).toBe(a);
-      expect(consigne(VOLUME60.concat([[60, [15, 15, 15]]]), f).consigne.haut.charge).toBe(b);
+      expect(M.ligneQuiEssaie(consigne(VOLUME60.concat([[60, [14, 14, 14]]]), f).consigne).charge).toBe(a);
+      expect(M.ligneQuiEssaie(consigne(VOLUME60.concat([[60, [15, 15, 15]]]), f).consigne).charge).toBe(b);
     });
 
   const calage = (ressenti) => M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, series: [{ charge: 20, reps: 8, ressenti }] }).suivante.charge;   // non-débutant : le débutant ne monte que d'un cran (décision 142)
-  test.each([[0.5, 21, 25], [1.25, 22.5, 25], [2.5, 25, 30], [null, 22.5, 25]])(
+  test.each([[0.5, 21, 25], [1.25, 22.5, 25], [2.5, 20, 30], [null, 22.5, 25]])(   // 27/12/2026 : 20 → 25 kg (+25 %) après 8 reps, 2 en réserve : hors de portée, même charge et plus de reps (`v2-bloc-tenable`)
     'LE CALAGE (187) : disque %p → +1 cran (%p) ou +2 crans (%p)', (d, un, deux) => {
       avec(d);
       expect(calage('reste_2')).toBe(un);
@@ -122,9 +123,9 @@ describe('190 — la saisie : une seule fonction de geste', () => {
     expect(Profil.lignesMateriel({}).map((l) => l.cle)).toEqual(['disques', 'barre_kg', 'barre_traction']);
   });
   test('les lecteurs : absent ou nul = inconnu', () => {
-    expect(Profil.plusPetitDisqueDe({ ma_salle: { plus_petit_disque: 1.25 } })).toBe(1.25);
-    expect(Profil.plusPetitDisqueDe({ ma_salle: { plus_petit_disque: null } })).toBeNull();
-    expect(Profil.plusPetitDisqueDe({})).toBeNull();
+    expect(lePlusPetit({ ma_salle: { plus_petit_disque: 1.25 } })).toBe(1.25);
+    expect(lePlusPetit({ ma_salle: { plus_petit_disque: null } })).toBeNull();
+    expect(lePlusPetit({})).toBeNull();
     expect(Profil.barreTractionDe({ ma_salle: { barre_traction: false } })).toBe(false);
     expect(Profil.barreTractionDe({ ma_salle: {} })).toBeNull();
     expect(Profil.sansBarreDeTraction({ ma_salle: { barre_traction: false } })).toBe(true);
@@ -196,33 +197,38 @@ describe('205 — Mes disques : le plus petit disque PRÉSENT donne le cran, la 
   const tous = M.DISQUES_STANDARD;
   const sans = (...ks) => tous.filter((k) => ks.indexOf(k) < 0);
 
-  test('la décomposition : 130/20 → 25+25+5 ; sans 25 → 20+20+15 ; 101,3 → introuvable ; barre vide ; sous la barre', () => {
+  test('la décomposition : 130/20 → 20+20+10+5, avec un 25 → 25+25+5 ; sans 25 → 20+20+15 ; 101,3 → introuvable ; barre vide ; sous la barre', () => {
     const presents = M.disquesPresentsDe({});
-    expect(M.decomposerCharge(130, 20, presents)).toEqual({ ok: true, parCote: [25, 25, 5] });
+    expect(M.decomposerCharge(130, 20, presents)).toEqual({ ok: true, parCote: [20, 20, 10, 5] });
+    expect(M.decomposerCharge(130, 20, sans(1, 0.5, 0.25))).toEqual({ ok: true, parCote: [25, 25, 5] });
     expect(M.decomposerCharge(130, 20, sans(25, 1, 0.5, 0.25))).toEqual({ ok: true, parCote: [20, 20, 15] });
     expect(M.decomposerCharge(101.3, 20, presents)).toEqual({ ok: false });
     expect(M.decomposerCharge(20, 20, presents)).toEqual({ ok: true, parCote: [] });
     expect(M.decomposerCharge(15, 20, presents)).toEqual({ ok: false });
-    expect(M.decomposerCharge(115, 20, presents)).toEqual({ ok: true, parCote: [25, 20, 2.5] });
+    expect(M.decomposerCharge(115, 20, presents)).toEqual({ ok: true, parCote: [20, 20, 5, 2.5] });
+    // Ce qu'on suppose suffit à poser toutes les charges.
+    for (let kg = 20; kg <= 400; kg += 2.5) expect(M.decomposerCharge(kg, 20, presents).ok).toBe(true);
     // Un jeu de disques où le plus lourd d'abord échoue : le retour en arrière trouve 15 + 15.
     expect(M.decomposerCharge(80, 20, [20, 15])).toEqual({ ok: true, parCote: [15, 15] });
   });
 
-  test('le défaut : 1, 0,5 et 0,25 absents ; le plus petit disque présent est « inconnu » (null) tant que rien n’est déclaré', () => {
-    expect(M.disquesAbsentsDe({})).toEqual([1, 0.5, 0.25]);
+  test('le défaut : 25, 15, 1, 0,5 et 0,25 absents ; le plus petit disque présent est « inconnu » (null) tant que rien n’est déclaré', () => {
+    expect(M.disquesAbsentsDe({})).toEqual([25, 15, 1, 0.5, 0.25]);
+    // L'ancien « plus petit disque » ne dit rien du 25 ni du 15 : absents aussi.
+    expect(M.disquesPresentsDe({ plus_petit_disque: 0.5 })).toEqual([20, 10, 5, 2.5, 1.25, 1, 0.5]);
     expect(M.plusPetitDisquePresent({})).toBeNull();
-    expect(Profil.plusPetitDisqueDe({})).toBeNull();
+    expect(lePlusPetit({})).toBeNull();
     expect(M.barreDeLaSalle({})).toBe(20);
     expect(M.barreDeLaSalle({ barre_kg: 15 })).toBe(15);
   });
 
   test('UNE fonction : disques_absents d’abord, sinon l’ancien plus_petit_disque ; le cran suit le disque présent', () => {
     const salle = (ma_salle) => ({ ma_salle });
-    expect(Profil.plusPetitDisqueDe(salle({ plus_petit_disque: 0.5 }))).toBe(0.5);
-    expect(Profil.plusPetitDisqueDe(salle({ disques_absents: [2.5, 1.25, 1, 0.5, 0.25] }))).toBe(5);
-    expect(Profil.plusPetitDisqueDe(salle({ disques_absents: [1, 0.5, 0.25] }))).toBe(1.25);
-    expect(Profil.plusPetitDisqueDe(salle({ disques_absents: [], plus_petit_disque: 2.5 }))).toBe(0.25);
-    expect(M.pasDeLaBarre(Profil.plusPetitDisqueDe(salle({ disques_absents: [1.25, 1, 0.5, 0.25] })))).toBe(5);
+    expect(lePlusPetit(salle({ plus_petit_disque: 0.5 }))).toBe(0.5);
+    expect(lePlusPetit(salle({ disques_absents: [2.5, 1.25, 1, 0.5, 0.25] }))).toBe(5);
+    expect(lePlusPetit(salle({ disques_absents: [1, 0.5, 0.25] }))).toBe(1.25);
+    expect(lePlusPetit(salle({ disques_absents: [], plus_petit_disque: 2.5 }))).toBe(0.25);
+    expect(M.pasDeLaBarre(lePlusPetit(salle({ disques_absents: [1.25, 1, 0.5, 0.25] })))).toBe(5);
   });
 
   test('la validation : un disque étranger, un doublon, une barre de 22 kg sont refusés ; la clé s’écrit triée', () => {
@@ -235,14 +241,15 @@ describe('205 — Mes disques : le plus petit disque PRÉSENT donne le cran, la 
   test('la puce : un toucher grise, un autre rend ; la ligne « le plus petit disque » a disparu', () => {
     const l = Profil.lignesMateriel({}).find((x) => x.cle === 'disques');
     expect(l.multiple).toBe(true);
-    expect(l.valeurs).toEqual(sans(1, 0.5, 0.25));
+    expect(l.valeurs).toEqual(sans(25, 15, 1, 0.5, 0.25));
+    expect(l.aide.replace(/\u00a0/g, ' ')).toMatch(/Sans réponse, je suppose 20 · 10 · 5 · 2,5 · 1,25 kg\.$/);
     let b = Profil.poserReglageMateriel({}, 'disques', 25);
-    expect(b.disques_absents).toEqual([25, 1, 0.5, 0.25]);
+    expect(b.disques_absents).toEqual([15, 1, 0.5, 0.25]);                       // le 25 s'allume
     b = Profil.poserReglageMateriel(b, 'disques', 25);
-    expect(b.disques_absents).toEqual([1, 0.5, 0.25]);
+    expect(b.disques_absents).toEqual([25, 15, 1, 0.5, 0.25]);
     // À partir de l'ancien disque : 0,5 → on rend le 0,25, jamais l'ancienne valeur ne contredit les puces.
     b = Profil.poserReglageMateriel({ plus_petit_disque: 0.5 }, 'disques', 0.25);
-    expect(b.disques_absents).toEqual([]);
+    expect(b.disques_absents).toEqual([25, 15]);
     expect(b.plus_petit_disque).toBeNull();
     expect(Profil.lignesMateriel({}).some((x) => x.cle === 'plus_petit_disque')).toBe(false);
   });
@@ -253,5 +260,23 @@ describe('205 — Mes disques : le plus petit disque PRÉSENT donne le cran, la 
     expect(c.ma_salle).toMatchObject({ barre_kg: 15, disques_absents: [25] });
     expect(c.ma_salle.elastiques.length).toBe(1);
     expect(Profil.champsBarre(p, 22)).toBeNull();
+  });
+});
+
+describe('26/12/2026 — la dégressive n’enlève que des disques que la salle a (delta « les disques qu’on ne connaît pas »)', () => {
+  const enleve = (salle, kg) => {
+    M.brancherDisquesDeLaSalle(salle === null ? null : () => salle);
+    return M.degressiveDe({ equipement: 'barre', derniere_serie: kg, reps_travail: 8, cran: 2.5 }).enleve;
+  };
+  test('⚠️ DISCRIMINANT : 140 kg, « pas de 15 » déclaré : jamais « Enlève 15 kg » ; avec un 15, si', () => {
+    expect(enleve({ disques_absents: [25, 15, 1, 0.5, 0.25] }, 140)).toBe(20);
+    expect(enleve({ disques_absents: [25, 1, 0.5, 0.25] }, 140)).toBe(15);
+  });
+  test('salle inconnue : ni 25 ni 15, seuls ou à deux', () => {
+    for (let kg = 30; kg <= 300; kg += 2.5) {
+      const e = enleve(null, kg);
+      const p = [20, 10, 5, 2.5, 1.25];
+      if (e !== undefined && e !== null) expect(p.indexOf(e) >= 0 || p.some((a) => p.indexOf(Math.round((e - a) * 100) / 100) >= 0)).toBe(true);
+    }
   });
 });

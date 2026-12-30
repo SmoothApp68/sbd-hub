@@ -132,7 +132,7 @@ describe('F24 — l’aperçu d’un import', () => {
 });
 
 describe('M23 — l’aperçu du programme construit', () => {
-  const vue = (x) => Object.assign({ titre: 'Ton programme', voix: ['Devant.'], construction: ['Derrière.'], routines: [], libelleCreer: 'Créer ces 3 routines', surCreer: rien, surPasMaintenant: rien }, x);
+  const vue = (x) => Object.assign({ titre: 'Ton programme', voix: ['Devant.'], construction: ['Derrière.'], routines: [], libelleCreer: 'Créer ce programme', surCreer: rien, surPasMaintenant: rien }, x);
   test('les explications sont repliées derrière une ligne qui s’ouvre et le reste au redessin ; le pied est collé', () => {
     const c = noeud();
     Rendu.rendreApercuProgramme(c, vue());

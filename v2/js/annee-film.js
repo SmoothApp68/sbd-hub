@@ -113,6 +113,9 @@
   function enTitre(nom) { return M().majuscule(nom.toLowerCase()); }
   function titreDe(a) { return enTitre(a.exo); }
 
+  // Où la barre attend, d'après le geste (`Modele.placeDuGeste`) : posée au sol (un soulevé de terre, un arraché) ou sur les crochets d'un support (un squat, un couché, un militaire).
+  function attendAuSol(place) { return place === 'sol' || place === 'tete'; }
+
   // LE FILM DES CHARGES (/annee/film.js) : une barre dont la charge a battu tout ce qui précède, un avion ou une locomotive de disques, des médailles.
   function desCharges(vue, o, par) {
     var b = vue.bilan, t = par.tonnes, z = par.muscle, a = par.avance, m = par.medailles, c = par.charge, sa = c && c.salle;
@@ -126,9 +129,9 @@
       objet: { genre: ob.cle, n: ob.n, disques: d, texte: t.phrase, note: ob.legende + ', soit ' + M().nombreGroupe(d) + ' disques' },
       zones: z.zones.map(function (x) { return [x.cle, x.libelle, x.pct]; }), cardio: cardioEnMots(b),
       avance: Object.assign({ titre: titreDe(a), de: a.a, a: a.b, reps: a.repsTxt, gain: a.pill, dates: a.dates },
-        a.kind === 'machine' ? { genre: 'pile', pas: a.pas, plaques: a.nb } : { genre: 'barre', barre: a.barre, disques: a.disques }),
+        a.kind === 'machine' ? { genre: 'pile', pas: a.pas, plaques: a.nb } : { genre: 'barre', barre: a.barre, disques: a.disques, auSol: attendAuSol(a.place) }),
       medailles: { total: m.total, titre: 'Tes records de toujours', tete: typeDeTete(vue.repartition) },
-      charge: { genre: 'barre', titre: c.titre, de: c.kg0, a: c.kg1, barre: sa.barre, disques: sa.disques, quand: c.quand, vie: c.vieVraie ? c.vie : '' }
+      charge: { genre: 'barre', titre: c.titre, de: c.kg0, a: c.kg1, barre: sa.barre, disques: sa.disques, auSol: attendAuSol(sa.place), quand: c.quand, vie: c.vieVraie ? c.vie : '' }
     });
   }
 
@@ -185,24 +188,29 @@
   // LE FILM DU WINTER ARC (/annee/hiver.js) : `w` = `faits.filmDeWinterArc`. Le matériel de chaque mouvement se lit dans le catalogue (`Modele.placeDuGeste`),
   // jamais sur un exercice nommé. Les disques et la pile se composent dans le film (`depart.js`).
   // un disque tenu, un matériel sans dessin, une pile trop haute pour se lire : ses kilos, en disques
-  function enDisques(m, d, a) { return { genre: 'corps', place: 'tapis', lest: true, de: d, a: a, barre: 0, disques: m.disques }; }
+  function enDisques(m, d, a) { return { genre: 'corps', place: m.equipement === 'disque' && m.place && ['buste', 'mains'].indexOf(m.place.corps) >= 0 ? m.place.corps : 'tapis', lest: true, de: d, a: a, barre: 0, disques: m.disques }; }
   function matiereDuWinterArc(m) {
     var s = m.salle || {}, kind = s.kind, a = m.arrivee.charge, d = m.depart ? m.depart.charge : a, place = m.place || {};
     if (a === null || kind === 'lest') return Object.assign({ genre: 'corps', place: place.corps }, a === null ? {} : { lest: true, de: d, a: a, barre: 0, disques: m.disques });
     if (kind === 'barre' || m.equipement === 'machine_smith') return { genre: 'barre', place: place.barre, de: d, a: a, barre: m.barre, disques: m.disques, cotes: 2 };
     if (kind === 'machine' && s.nb > 1) return pileLisible(s) ? { genre: 'machine', de: d, a: a, pas: s.pas, nb: s.nb } : enDisques(m, d, a);
-    if (kind === 'halteres') { var n = s.paire ? 2 : 1; return { genre: 'halteres', paire: n > 1, place: place.barre === 'tete' || place.barre === 'banc' ? 'tete' : 'sol', kgAvant: d / n, kg: a / n }; }
+    if (kind === 'halteres') { var n = s.paire ? 2 : 1; return { genre: 'halteres', paire: n > 1, place: ['tete', 'epaules', 'banc'].indexOf(place.barre) >= 0 ? 'tete' : 'sol', kgAvant: d / n, kg: a / n }; }
     if (m.equipement === 'kettlebell') return { genre: 'halteres', boule: true, place: 'sol', kgAvant: d, kg: a };
     return enDisques(m, d, a);
   }
+  // RIEN N'A MONTÉ (26/12/2026, specs/deltas/2026-12-26-winter-arc-rien-n-a-monte.md) : un fait vrai sous la série, le total avec les dates, et la phrase d'Aurélien. Jamais « rien n'a bougé »,
+  // jamais le nombre de séances.
+  var FIN_COURTE = ['Ce n’était que', 'l’échauffement.'];
+  function ditDeLaSerie(court, au, depuis) { return court.tenu ? 'Peu de gens peuvent en dire autant.' : 'Ta plus ' + (au ? 'longue' : 'lourde') + ' série depuis le ' + depuis; }
+  function totalDit(t) { return !t ? '' : ' · ' + (t.kg ? M().tonnesTexte(t.kg) : M().repsTexte(t.reps)); }
   function faitsDuWinterArc(w) {
     if (!w) return null;
     var Mo = M(), long = function (j) { return Mo.jourDit(j, { mois: 'long' }); }, une = w.mouvements[0];
-    return { genre: 'hiver', an: w.an, attente: 'Je prépare ton Winter Arc.', tete: { note: '' }, jour: long(w.debut), dates: Mo.majuscule(Mo.depuisOuPlage(w.debut, w.fin, w.jour)), phrase: w.phrase, court: w.court,
-      courtDit: w.court ? 'Ta plus ' + (une.arrivee.charge === null ? 'longue' : 'lourde') + ' série depuis le ' + long(w.debut) : '',
+    return { genre: 'hiver', an: w.an, attente: 'Je prépare ton Winter Arc.', tete: { note: '' }, jour: long(w.debut), dates: Mo.majuscule(Mo.depuisOuPlage(w.debut, w.fin, w.jour)) + totalDit(w.court && w.court.total), phrase: w.phrase, court: !!w.court,
+      courtDit: w.court ? ditDeLaSerie(w.court, une.arrivee.charge === null, long(w.debut)) : '', suite: w.court ? FIN_COURTE : [],
       mouvements: w.mouvements.map(function (m) {
         var plusLourd = !!m.depart && m.arrivee.charge !== null && m.arrivee.charge > m.depart.charge, corps = m.arrivee.charge === null;
-        return Object.assign({ nom: enTitre(Mo.nomParle(m.nom)), gain: !m.depart ? null : plusLourd ? 'charge' : 'reps', avant: m.depart ? m.depart.mesure : '', apres: m.arrivee.mesure,
+        return Object.assign({ nom: enTitre(Mo.nomParle(m.nom)), gain: !m.depart ? null : plusLourd ? 'charge' : 'reps', avant: m.depart ? m.depart.mesure : '', avantDit: m.depart && m.depart.premiere ? 'Ta première séance du défi' : 'Avant ton Winter Arc', apres: m.arrivee.mesure,
           avantReps: m.depart ? m.depart.reps : 0, reps: m.arrivee.reps, tete: corps ? '' : m.arrivee.mesure.replace(/\d+$/, ''), queue: corps ? 'rep' : '' }, matiereDuWinterArc(m));
       }) };
   }

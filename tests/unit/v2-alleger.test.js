@@ -147,10 +147,12 @@ describe('174 — le plan : la carte, le refus, l\'acceptation', () => {
     const oui = marche('alleger', 'acceptee', '2026-10-29', 12, 'S1');
     const d = decor({ seance: 'S2', debut: '2026-11-01T10:00:00+00:00', compteur: 13, marches: [PLUS, DEG, oui] });
     const x = d.p.exercices[0];
-    expect(x.consigne.alleger).toEqual({ mode: 'serie', routine: 3, series: 2, charge: null, palier: 107 });
+    expect(x.consigne.alleger).toEqual({ mode: 'serie', routine: 3, series: 2, charge: null, palier: 107, sansEssai: true });
     expect(x.consigne.ligne).toEqual({ charge: 107, vise: 10 });
     expect(x.consigne.haut).toBeNull();
-    expect(x.entete.alleger).toBe('une série de moins, sans dégressive, jusqu\'à ton prochain progrès');
+    // 27/12/2026 : la charge nouvelle est retirée des séries, la phrase qui l'annonçait lui cède la place
+    expect(x.entete.gris).toBe('Une série de moins, sans dégressive, jusqu\'à ton prochain progrès.');
+    expect(x.entete.alleger).toBeUndefined();
     expect(x.lignes.filter((l) => l.role !== 'hors')).toHaveLength(2);
     expect(T.lignesARetirer(d.p)).toEqual([{ iExo: 0, iSerie: 2 }]);
     sansErreur(d);

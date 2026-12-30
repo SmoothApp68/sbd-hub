@@ -34,12 +34,13 @@ describe('165 — la reprise après la décharge', () => {
     expect(k.n).toBe(2);
   });
 
-  test('80 × 8 × 4, puis une décharge 80 × 6 × 2 : le lundi d’après repart de 80 × 8, sur 4 séries', () => {
+  test('80 × 8 × 4, puis une décharge 80 × 6 × 2 : le lundi d’après repart de 80 × 8 (un cran de plus), sur 4 séries', () => {
     const avec = consigne(NORMALES.concat([DECHARGE]), { periodesAllegees: PERIODE });
     const sans = consigne(NORMALES);
     expect(avec).toEqual(sans);
     expect(avec.n).toBe(4);
-    expect(avec.ligne.charge).toBe(80);
+    expect(avec.palier).toBe(80);
+    expect(avec.ligne).toMatchObject({ charge: 82.5, vise: 6 });
   });
 
   test('une semaine allégée acceptée : même reprise', () => {

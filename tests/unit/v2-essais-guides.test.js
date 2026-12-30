@@ -145,7 +145,8 @@ describe('la barre vide est trop lourde', () => {
     const r = jouer([[20, 5, '0']], { n: 3 });
     expect(titre(r)).toBe('La barre est trop lourde pour l’instant');
     expect(dit(r)).toBe('20 kg × 5, pour 9 à 12 visées. Il n’y a pas plus léger à cette barre.');
-    expect(r.c.barrePropose).toEqual({ halteres: 'Prendre des haltères', salle: 'Une barre plus légère de ma salle', garder: 'Garder cette barre' });
+    expect(r.c.barrePropose).toMatchObject({ quoi: 'lourde', titre: 'Ta salle a une barre plus légère ?' });
+    expect(r.c.barrePropose.gestes.map((g) => sain(g.texte))).toEqual(['Oui, 15 kg', 'Oui, 10 kg', 'Non, pas plus légère', 'Garder la barre de 20 kg']);
     expect(r.x.file.carte).toBe('calage');
     expect(r.erreurs).toEqual([]);
   });
@@ -252,7 +253,7 @@ describe('la charge trouvée est celle d’où l’on repart', () => {
   test('la séance corrigée après coup : la lecture suit ce qui est écrit aujourd’hui', () => {
     const g = jouer(R2).groupe, avec = (i, champs) => ({ seance: g.seance, series: g.series.map((s, j) => (j === i ? Object.assign({}, s, champs) : s)) });
     expect(depart([avec(1, { reps: 10, ressenti: 'reste_1' })])).toBe(27.5);   // 27,5 kg avait tenu
-    expect(depart([{ seance: g.seance, series: g.series.slice(0, 1) }], { debutant: false, anciennete: '1_3_ans' })).toBe(20);
+    expect(depart([{ seance: g.seance, series: g.series.slice(0, 1) }], { debutant: false, anciennete: '1_3_ans' })).toBe(27.5);   // 20 kg trop léger : la recherche continue de là (27/12/2026)
     expect(depart([])).toBe(20);
   });
 
@@ -304,7 +305,9 @@ describe('la charge trouvée est celle d’où l’on repart', () => {
         if (!r.c || !r.c.issue || r.c.issue.etat !== 'trouvee') return;
         vues++;
         const kg = depart([r.groupe], opt, vise);
-        if (kg !== r.c.issue.charge || r.c.prochaineFois !== kg) fautes.push([profil.debutant, equipement, vise, faites, r.c.issue.charge, r.c.prochaineFois, kg]);
+        // 27/12/2026 : trouvée au haut de sa zone, la charge monte dès la séance d'après (`monteeDe`), et l'écran l'a annoncé.
+        const m = M.monteeDe(M.consigneDExercice([r.groupe], {}, jour(1), options(opt)).consigne);
+        if ((m === null ? kg : m.de) !== r.c.issue.charge || r.c.prochaineFois !== kg) fautes.push([profil.debutant, equipement, vise, faites, r.c.issue.charge, r.c.prochaineFois, kg]);
       });
     })));
     expect(vues).toBeGreaterThan(60);

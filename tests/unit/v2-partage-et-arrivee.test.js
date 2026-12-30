@@ -12,13 +12,14 @@ const lire = (f) => fs.readFileSync(path.join(__dirname, '../../v2', f), 'utf8')
 
 describe('la page d’arrivée', () => {
   test('sans invitation valable et inscription fermée, aucun compte ne se propose, et la page dit pourquoi', () => {
-    [null, { etat: 'lecture' }, { etat: 'morte' }, { etat: 'panne' }].forEach((i) => { const v = Arrivee.vue(false, i); expect(v.creer).toBe(false); expect(v.mot.titre).toBeTruthy(); });
-    expect(Arrivee.vue(false, null).mot.texte).toMatch(/on entre sur invitation/);
+    [null, { etat: 'lecture' }, { etat: 'morte' }, { etat: 'panne' }].forEach((i) => { const v = Arrivee.vue(false, i); expect(v.creer).toBe(false); expect(v.mot ? v.mot.titre : v.sous).toBeTruthy(); });
+    expect(Arrivee.vue(false, null).mot).toBeNull();
+    expect(Arrivee.vue(false, null).sous).toMatch(/Demande-lui une invitation/);
     expect(Arrivee.vue(false, { etat: 'panne' }).reessayer).toBe(true);
   });
   test('une invitation valable nomme qui invite et ouvre la porte ; inscription ouverte, tout le monde entre', () => {
     const v = Arrivee.vue(false, { etat: 'valide', pseudo: 'camille' });
-    expect(v.titre).toBe('camille t’invite sur Trainbase.'); expect(v.creer).toBe(true); expect(v.mot).toBeNull();
+    expect(v.titre).toBe('camille t’invite sur TrainBase.'); expect(v.creer).toBe(true); expect(v.mot).toBeNull();
     [null, { etat: 'morte' }].forEach((i) => expect(Arrivee.vue(true, i).creer).toBe(true));
   });
   test('elle s’ouvre à qui découvre, jamais à qui a l’app ou une adresse de l’app', () => {
@@ -54,7 +55,7 @@ describe('ce qui part avec le fichier', () => {
     expect(partages[0].text).toBe('Mon année 2026 en film.\nhttps://app.test'); expect(demandes).toBe(0);
   });
   test('à un ami : son invitation, dite partie une fois le fichier parti', async () => {
-    await envoyer('ami', liens()); expect(partages[0].text).toMatch(/Je t’invite sur Trainbase :\nhttps:\/\/app\.test\/i\/J$/); expect(parties).toBe(1);
+    await envoyer('ami', liens()); expect(partages[0].text).toMatch(/Je t’invite sur TrainBase :\nhttps:\/\/app\.test\/i\/J$/); expect(parties).toBe(1);
   });
   test('feuille fermée : l’invitation n’est pas partie, elle resservira', async () => {
     reponses = ['AbortError']; expect((await envoyer('ami', liens())).issue).toBe('annule'); expect(parties).toBe(0);

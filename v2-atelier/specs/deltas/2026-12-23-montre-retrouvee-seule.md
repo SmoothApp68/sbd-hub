@@ -34,7 +34,7 @@ choisir : « Liaison perdue depuis 2 min. Je cherche ta montre, tu peux continue
 Deux tuiles (pouls moyen ; au plus haut, et l'exercice), la courbe de la séance, une bande par exercice, un point par série (vide : chauffe), les
 trous rayés. Un pic touché dit sa série ; un exercice touché s'agrandit. Aucune zone, aucun verdict.
 
-Le lien ne se fait que sur l'heure des coches de Trainbase (rien n'est demandé sur la montre). Conventions de lecture, pas de la physiologie :
+Le lien ne se fait que sur l'heure des coches de TrainBase (rien n'est demandé sur la montre). Conventions de lecture, pas de la physiologie :
 
 - Un pic : la courbe monte puis redescend d'au moins 5 battements. Il se cherche de 120 s avant la coche à 30 s après, sans toucher à la série
   d'avant ni à celle d'après : le pouls peut encore monter une fois la barre posée. Sans pic net, le plus haut entre 20 s avant et 15 s après.

@@ -48,9 +48,9 @@ describe('règle 1 — quand proposer', () => {
 
 describe('règle 2 — les paliers', () => {
   // 20/11/2026 (MOTEUR §9.15 delta) — la montée du coach : la barre vide, une marche par 40 kg, la dernière à 88 % (bande inconnue).
-  test('une barre lourde : la barre vide et trois marches qui montent, la dernière vers 88 %, jamais au-delà de 90 %', () => {
+  test('une barre lourde : la barre vide et trois marches qui montent, la dernière vers 90 %, jamais au-delà de 95 %', () => {
     const r = P({ equipement: 'barre', reference: 140, e1rm: 160, premier: true });
-    expect(charges(r)).toEqual([20, 70, 100, 120]);
+    expect(charges(r)).toEqual([20, 70, 100, 125]);
     expect(reps(r)).toEqual([10, 6, 3, 1]);
     expect(Math.max.apply(null, charges(r))).toBeLessThanOrEqual(0.9 * 140);
   });
@@ -74,7 +74,7 @@ describe('règle 2 — les paliers', () => {
     for (let ref = 25; ref <= 220; ref += 7.5) {
       const r = P({ equipement: 'barre', reference: ref, premier: true });
       charges(r).forEach((c, i) => { expect(c).toBeLessThan(ref); if (i) expect(c).toBeGreaterThan(charges(r)[i - 1]); });
-      if (r.lignes.length) expect(charges(r)[r.lignes.length - 1]).toBeLessThanOrEqual(0.9 * ref + 1e-9);
+      if (r.lignes.length) expect(charges(r)[r.lignes.length - 1]).toBeLessThanOrEqual(0.95 * ref + 1e-9);
     }
   });
 });
@@ -118,40 +118,21 @@ describe('règle 5 — « J’ai peu de temps »', () => {
 });
 
 describe('237-bis — le silence annoncé (une seule source)', () => {
-  const Pl = T;
   test('la phrase vient du moteur', () => {
-    expect(M.phraseDuSilenceDesChauffes('Squat barre')).toBe('D’accord, je ne te les propose plus sur Squat barre pendant 4 semaines.');
-  });
-  test('le 2e refus met en silence (une fois) ; le 1er non ; un refus de la même séance ne le redit pas', () => {
-    const t = Date.parse('2026-10-20T10:00:00Z');
-    const m1 = Pl.refuserChauffes({}, 'x', 'S1', t);
-    expect(Pl.miseEnSilence({}, m1, 'x', t)).toBe(false);
-    const m2 = Pl.refuserChauffes(m1, 'x', 'S2', t);
-    expect(Pl.miseEnSilence(m1, m2, 'x', t)).toBe(true);
-    expect(Pl.miseEnSilence(m2, Pl.refuserChauffes(m2, 'x', 'S2', t), 'x', t)).toBe(false);
-  });
-  test('« Annuler » retire ce dernier refus : plus de silence, le compte revient à 1', () => {
-    const t = Date.parse('2026-10-20T10:00:00Z');
-    const m2 = Pl.refuserChauffes(Pl.refuserChauffes({}, 'x', 'S1', t), 'x', 'S2', t);
-    const m = Pl.annulerRefusChauffes(m2, 'x', 'S2');
-    expect(m.x.n).toBe(1);
-    expect(m.x.seance).toBe('S1');
-    expect(Pl.refusChauffesDe(m, 'S2', t).x).toBeUndefined();
-    expect(Pl.annulerRefusChauffes(m, 'x', 'S2')).toEqual(m);   // un refus d'une autre séance : inchangé
-    expect(Pl.annulerRefusChauffes(Pl.refuserChauffes({}, 'x', 'S1', t), 'x', 'S1').x).toBeUndefined();
+    expect(M.phraseDuSilenceDesChauffes('Squat barre')).toBe('D’accord, je ne te propose plus de chauffe sur Squat barre. « + Chauffe » reste là.');
   });
 });
 
 describe('règle 6 — l’apprentissage et le silence', () => {
   const base = { equipement: 'barre', reference: 100, e1rm: 120, premier: true };
-  test('après 2 séances où la personne les a ajoutées : ajout automatique, avec « Annuler » ; après 1 : une proposition', () => {
-    expect(P(Object.assign({}, base, { ajoutees: 1 })).mode).toBe('proposer');
-    const a = P(Object.assign({}, base, { ajoutees: 2 }));
+  test('ajoutées d’habitude : ajout automatique, avec « Annuler » ; sinon une proposition', () => {
+    expect(P(Object.assign({}, base, { habitude: null })).mode).toBe('proposer');
+    const a = P(Object.assign({}, base, { habitude: 'toujours' }));
     expect(a.mode).toBe('auto');
     expect(a.annulable).toBe(true);
   });
   test('le silence (2 « Non merci » depuis moins de 4 semaines) : rien, même si l’ajout était automatique', () => {
-    expect(P(Object.assign({}, base, { ajoutees: 5, silence: true })).mode).toBe('rien');
+    expect(P(Object.assign({}, base, { habitude: 'toujours', silence: true })).mode).toBe('rien');
   });
   test('chauffesEnSilence : 2 refus, 28 jours', () => {
     const J = 86400000, t = Date.parse('2026-10-01T10:00:00Z');
@@ -168,25 +149,31 @@ describe('règle 6 — l’apprentissage et le silence', () => {
   });
 });
 
-describe('faits.chauffesAjoutees — le fait relu dans les séances', () => {
+describe('faits.marquesDesChauffes — le fait relu dans les séances', () => {
   const corpus = (seances, series) => ({ seances, series: [].concat.apply([], Object.keys(series).map((k) => series[k])), seriesDe: (id) => series[id] || [], catalogue: () => ({}) });
   const s = (id, jour, extra) => Object.assign({ id, debut: '2026-10-' + jour + 'T10:00:00Z', statut: 'terminee' }, extra || {});
   const trav = (id) => ({ id: id + 't', session_id: id, exercise_slug: 'squat_barre', type_serie: 'travail', charge_kg: 100, reps: 5, validee_a: '2026-10-01T11:00:00Z' });
   const chauffe = (id) => ({ id: id + 'c', session_id: id, exercise_slug: 'squat_barre', type_serie: 'echauffement', charge_kg: 60, reps: 5, validee_a: '2026-10-01T10:50:00Z' });
-  const f = (seances, series) => Faits.creer().chauffesAjoutees(corpus(seances, series), ['squat_barre'], '2026-10-20T10:00:00Z').squat_barre;
-  test('deux séances d’affilée avec des chauffes : 2', () => {
-    expect(f([s('b', '10'), s('a', '05')], { a: [chauffe('a'), trav('a')], b: [chauffe('b'), trav('b')] })).toBe(2);
+  const f = (seances, series) => Faits.creer().marquesDesChauffes(corpus(seances, series), ['squat_barre'], '2026-10-20T10:00:00Z').squat_barre;
+  test('une chauffe faite sans aucun geste ne dit rien (la routine, un import)', () => {
+    expect(f([s('b', '10'), s('a', '05')], { a: [chauffe('a'), trav('a')], b: [chauffe('b'), trav('b')] })).toEqual({ premier: [], deja: [] });
   });
-  test('une séance sans chauffe, la plus récente : la suite s’arrête (0)', () => {
-    expect(f([s('b', '10'), s('a', '05')], { a: [chauffe('a'), trav('a')], b: [trav('b')] })).toBe(0);
+  // La règle d'avant le 26/12/2026 (deux ajouts, gestes sans `place`) : qui avait ses chauffes d'office les garde.
+  const g = (geste, extra) => ({ gestes: [Object.assign({ geste, slug: 'squat_barre' }, extra || {})] });
+  test('DISCRIMINANT — deux ajouts d’affilée, ou une chauffe posée d’office, avant le 26/12 : l’habitude est gardée', () => {
+    const deux = f([s('b', '10', g('chauffes_ajoutees')), s('a', '05', g('chauffes_ajoutees'))], { a: [chauffe('a'), trav('a')], b: [chauffe('b'), trav('b')] });
+    expect(deux.premier).toEqual(['+', 'acquis']);
+    expect(M.habitudeDesGestes(deux.premier)).toBe('toujours');
+    const une = f([s('a', '05', g('chauffes_auto'))], { a: [chauffe('a'), trav('a')] });
+    expect(M.habitudeDesGestes(une.premier)).toBe('toujours');
   });
-  test('un geste « chauffes_ajoutees » compte ; « chauffes_annulees » ne compte pas', () => {
-    expect(f([s('b', '10', { gestes: [{ geste: 'chauffes_ajoutees', slug: 'squat_barre' }] }), s('a', '05', { gestes: [{ geste: 'chauffes_auto', slug: 'squat_barre' }] })],
-      { a: [trav('a')], b: [trav('b')] })).toBe(2);
-    expect(f([s('b', '10', { gestes: [{ geste: 'chauffes_annulees', slug: 'squat_barre' }] })], { b: [chauffe('b'), trav('b')] })).toBe(0);
+  test('annulée, ou une séance d’après sans aucune chauffe : l’habitude d’alors était déjà perdue', () => {
+    const annulee = s('a', '05', { gestes: [{ geste: 'chauffes_auto', slug: 'squat_barre' }, { geste: 'chauffes_annulees', slug: 'squat_barre' }] });
+    expect(M.habitudeDesGestes(f([annulee], { a: [trav('a')] }).premier)).toBeNull();
+    expect(M.habitudeDesGestes(f([s('b', '10'), s('a', '05', g('chauffes_auto'))], { a: [chauffe('a'), trav('a')], b: [trav('b')] }).premier)).toBeNull();
   });
   test('une séance d’après le début (ou la séance en cours) ne compte pas', () => {
-    expect(Faits.creer().chauffesAjoutees(corpus([s('b', '25')], { b: [chauffe('b'), trav('b')] }), ['squat_barre'], '2026-10-20T10:00:00Z').squat_barre).toBe(0);
+    expect(f([s('b', '25', g('chauffes_ajoutees'))], { b: [chauffe('b'), trav('b')] })).toEqual({ premier: [], deja: [] });
   });
 });
 
@@ -218,8 +205,8 @@ describe('le plan — proposition, ajout automatique, « Annuler », silence', (
   test('sous 60 % du max estimé : rien', () => {
     expect(plan(seanceDe(), { e1rms: { squat_barre: 300 } }).x.proposition).toBeNull();
   });
-  test('deux séances d’ajout : le plan dit « auto » et l’ajout est annulable', () => {
-    const r = plan(seanceDe(), { chauffesAjoutees: { squat_barre: 2 } });
+  test('ajoutées d’habitude : le plan dit « auto » et l’ajout est annulable', () => {
+    const r = plan(seanceDe(), { marquesChauffes: { squat_barre: { premier: ['+', '+', '+', '+'], deja: [] } } });
     expect(r.x.proposition.mode).toBe('auto');
     expect(r.x.proposition.annulable).toBe(true);
     expect(r.erreurs).toEqual([]);
@@ -301,8 +288,8 @@ describe('le plan — proposition, ajout automatique, « Annuler », silence', (
       const e = Object.assign({}, r.e, { e1rms: { squat_barre: 300 } });
       expect(T.verifierPlan(clone(r.p), e).erreurs.join('\n')).toMatch(/I125.*sous 60 % du max estimé/);
     });
-    test('I126 — la dernière chauffe au-dessus de 90 %', () => {
-      expect(bad((x) => { x.proposition.lignes[x.proposition.lignes.length - 1][0] = 135; })).toMatch(/I126.*dépasse 90 %/);
+    test('I126 — la dernière chauffe au-dessus de 95 %', () => {
+      expect(bad((x) => { x.proposition.lignes[x.proposition.lignes.length - 1][0] = 135; })).toMatch(/I126.*dépasse 95 %/);
     });
     test('I126 — des chauffes qui ne montent pas', () => {
       expect(bad((x) => { x.proposition.lignes[1][0] = 10; })).toMatch(/I126.*ne montent pas/);

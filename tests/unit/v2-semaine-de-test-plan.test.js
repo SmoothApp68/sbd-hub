@@ -64,7 +64,7 @@ describe('193-4 — le plan : la barre testée', () => {
     expect(t.montee.map((m) => m.charge)).toEqual([77.5, 92.5, 107.5, 122.5, 135]);
     expect(t.prochain).toMatchObject({ rang: 1, charge: 142.5, reserve: 2 });
     expect(sp(t.consigne.texte)).toBe('Essai 1 : 142,5 kg × 1, avec 2 en réserve, sur les sécurités ou avec un pareur.');
-    expect(sp(t.pourquoi.texte)).toMatch(/^Ton max estimé est d’environ 154 kg\./);
+    expect(sp(t.pourquoi.texte)).toMatch(/^Ton max estimé du moment est d’environ 154 kg\./);
     expect(sp(t.pourquoi.texte)).toMatch(/Je parie sur 155 kg\./);
     expect(t.pari).toMatchObject({ module: 'test', grandeur: 'charge_kg', valeur_predite: 155, exercise_slug: DC });
     expect(p.exercices[0].auMax).toBeUndefined();
@@ -297,6 +297,12 @@ describe('193-4 — « Ajouter ces lignes » : la montée, puis les essais un à
     expect(marquees).toHaveLength(1);
     expect(marquees[0]).toMatchObject({ type_serie: 'travail', test_pose: true });
     expect(marquees[0].au_max_reserve).toBeUndefined();
+    // R208-1 (27/12/2026) — la case grisée dit les reps de la mesure, jamais celles d'une série de travail du jour.
+    const e8 = entrees(se, { modes: { [SDT]: 'serie' } });
+    e8.consignes[SDT].consigne.ligne.vise = 3;   // la visée du jour n'est pas celle de la mesure
+    const x = T.planDeSeance(e8).exercices[0], j = se.exercices[0].series.indexOf(marquees[0]);
+    expect(derniere.reps).not.toBe(3);
+    expect(x.lignes[j].prerempli.reps).toBe(derniere.reps);
     expect(se.exercices[0].series.filter((s) => s.type_serie === 'echauffement').every((s) => s.serie_de_mesure !== true)).toBe(true);
   });
 });

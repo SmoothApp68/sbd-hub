@@ -9,7 +9,7 @@ son graphique à la fin. **Gardé sur le téléphone seulement, jamais envoyé.*
 
 - **Connecter** : « ⋯ » de la séance › « Connecter ma montre » (Web Bluetooth, profil normalisé « Heart Rate » : montre ou ceinture qui
   diffuse sa fréquence cardiaque). Le navigateur exige un toucher et ouvre sa propre liste. Sans Web Bluetooth (iPhone), l'entrée n'existe pas.
-- **Pendant** : une carte en haut (le pouls, le nom de la montre, « Affichage seul, rien n'est envoyé à Trainbase. »), et sous le repos
+- **Pendant** : une carte en haut (le pouls, le nom de la montre, « Affichage seul, rien n'est envoyé à TrainBase. »), et sous le repos
   « Pouls : 132 → 104 pendant ce repos », seulement si les deux bouts sont mesurés. Sans montre, rien n'existe à l'écran. Une mesure de plus
   de 8 s n'est plus affichée. Une liaison perdue se rattrape seule (2, 5, 15 puis 30 s).
 - **Après** (récap et détail) : moyenne, plus haut, plus bas, courbe, barres à l'entrée de chaque exercice, et « Supprimer le pouls de cette

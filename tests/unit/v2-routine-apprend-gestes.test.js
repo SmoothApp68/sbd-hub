@@ -165,7 +165,7 @@ describe('§9.27 quater — le report (I213)', () => {
     const e = entree(base(R), { routines: [R] });
     const a = Eq.analyser(e);
     const c = gestesDe(a)[0];
-    expect(c.phrases[1]).toBe('Je peux l’enlever et mettre 2 de ses 3 séries de pectoraux sur Développé Couché (Barre), que tu fais déjà : 6 séries au lieu de 4.');
+    expect(c.phrases[1]).toBe('Je peux l’enlever et mettre 2 de ses 3 séries pour les pectoraux sur Développé Couché (Barre), que tu fais déjà : 6 séries au lieu de 4.');
     expect(c.propositions.map((p) => p.libelle)).toEqual(['D’accord', 'Garder Développé Incliné (Haltères)']);
     expect(c.propositions[0].report).toEqual({ vers: 'developpe_couche_barre', muscle: 'pectoraux', n: 3, ajout: 2, avant: 4, apres: 6 });
     expect(c.propositions[0].fait).toBe('C’est fait : « Pecs » sans Développé Incliné (Haltères), Développé Couché (Barre) à 6 séries.');
@@ -174,7 +174,7 @@ describe('§9.27 quater — le report (I213)', () => {
   test('toutes les séries quand il y a la place : « ses 3 séries », 6 au lieu de 3', () => {
     const R3 = routine('r-p', 'Pecs', { developpe_couche_barre: 3, developpe_incline_halteres: 3 });
     const c = gestesDe(Eq.analyser(entree(base(R3), { routines: [R3] })))[0];
-    expect(c.phrases[1]).toBe('Je peux l’enlever et mettre ses 3 séries de pectoraux sur Développé Couché (Barre), que tu fais déjà : 6 séries au lieu de 3.');
+    expect(c.phrases[1]).toBe('Je peux l’enlever et mettre ses 3 séries pour les pectoraux sur Développé Couché (Barre), que tu fais déjà : 6 séries au lieu de 3.');
   });
   test('l’autre exercice est déjà à 6 séries : pas de report, « Je peux l’enlever de … »', () => {
     const R6 = routine('r-p', 'Pecs', { developpe_couche_barre: 6, developpe_incline_halteres: 3 });

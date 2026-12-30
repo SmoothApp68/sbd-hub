@@ -30,12 +30,12 @@ const REMPLACES_20_11 = {
   C001: {"situation": "barre_lourde", "lignes": [{"reps": 10, "charge": 20, "reps_coach": false, "barre": true}, {"reps": 6, "charge": 60, "reps_coach": false}, {"reps": 3, "charge": 90, "reps_coach": false}, {"reps": 1, "charge": 110, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 125\u00a0kg : 20\u00a0kg × 10 · 60\u00a0kg × 6 · 90\u00a0kg × 3 · 110\u00a0kg × 1."},
   // C002 — la phrase seule (unité et reps sur chaque chauffe)
   C002: {"situation": "barre_lourde", "lignes": [{"reps": 10, "charge": 20, "reps_coach": false, "barre": true}, {"reps": 6, "charge": 60, "reps_coach": false}, {"reps": 3, "charge": 90, "reps_coach": false}, {"reps": 1, "charge": 110, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 125\u00a0kg : 20\u00a0kg × 10 · 60\u00a0kg × 6 · 90\u00a0kg × 3 · 110\u00a0kg × 1."},
-  // C003 — la dernière à 90 % au plus (140 = 90,3 % → 130)
-  C003: {"situation": "sol", "lignes": [{"reps": 5, "charge": 80, "reps_coach": false}, {"reps": 3, "charge": 110, "reps_coach": false}, {"reps": 1, "charge": 130, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 155\u00a0kg : 80\u00a0kg × 5 · 110\u00a0kg × 3 · 130\u00a0kg × 1."},
+  // C003 — 27/12/2026 : la dernière aux 5 kg, 88 % sans reps connues (135)
+  C003: {"situation": "sol", "lignes": [{"reps": 5, "charge": 80, "reps_coach": false}, {"reps": 3, "charge": 110, "reps_coach": false}, {"reps": 1, "charge": 135, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 155\u00a0kg : 80\u00a0kg × 5 · 110\u00a0kg × 3 · 135\u00a0kg × 1."},
   // C004 — la phrase seule (unité et reps sur chaque chauffe)
   C004: {"situation": "barre_legere", "lignes": [{"reps": 10, "charge": 20, "reps_coach": false, "barre": true}, {"reps": 2, "charge": 50, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 57,5\u00a0kg : 20\u00a0kg × 10 · 50\u00a0kg × 2."},
   // C005 — la phrase seule (unité et reps sur chaque chauffe)
-  C005: {"situation": "deja_barre", "lignes": [{"reps": 5, "charge": 60, "reps_coach": false}, {"reps": 2, "charge": 90, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 100\u00a0kg : 60\u00a0kg × 5 · 90\u00a0kg × 2."},
+  C005: {"situation": "deja_barre", "lignes": [{"reps": 5, "charge": 60, "reps_coach": false}, {"reps": 2, "charge": 85, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 100\u00a0kg : 60\u00a0kg × 5 · 85\u00a0kg × 2."},
   // C006 — une ligne à froid : 70 % au plus (était 60 %)
   C006: {"situation": "premier_autre", "lignes": [{"reps": 8, "charge": 56, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffe calée sur 80\u00a0kg : 56\u00a0kg × 8."},
   // C007 — une ligne à froid : 70 % au plus

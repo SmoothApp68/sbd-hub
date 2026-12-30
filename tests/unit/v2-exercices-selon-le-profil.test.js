@@ -63,8 +63,8 @@ test('calisthénie à 65 ans : une aide au lieu de la descente seule, la fente a
   const t = G.generer(c, entree({ plus65: true, objectif: 'calisthenie' })).reduce((x, rt) => x.concat(rt.exercices.map((l) => l.exercise_slug)), []);
   expect(t).not.toContain('dips_torse');
   expect(t).not.toContain('dips_negatif');
-  // témoin : avant 65 ans, rien ne change
-  expect(slugs(entree({ objectif: 'calisthenie' }))).toEqual(expect.arrayContaining(['traction_negative', 'dips_negatif', 'split_squat_bulgare_poids_du_corps']));
+  // témoin : avant 65 ans, l'aide aussi (table du 26/12/2026), et la bulgare reste
+  expect(slugs(entree({ objectif: 'calisthenie' }))).toEqual(expect.arrayContaining(['traction_assistee', 'dips_torse_assiste', 'split_squat_bulgare_poids_du_corps']));
 });
 test('la marche suivante : à 65 ans, la descente seule se passe ; jamais jusqu’à une habileté', () => {
   const m = (slug, echelle, rang, plus) => Object.assign({ slug, mesure: 'reps', charge: 'aucune', nature: 'force', echelle, echelle_rang: rang }, plus);
@@ -80,7 +80,7 @@ test('un changement proposé et l’ordre de « Remplacer » : écarté, il pass
   expect(rang('1950-01-01')).toBeGreaterThan(rang('1990-01-01'));
 });
 test('l’écran « Où tu en es » et le programme lisent la même table', () => {
-  expect(G.departDeCalisthenie({}, { qui: V65 })).toEqual({ tractions: ['traction_assistee', 'rowing_inverse'], pompes: ['pompes_genoux'], dips: ['dips_torse_assiste'], jambes: ['fente_arriere'] });
+  expect(G.departDeCalisthenie({}, { qui: V65 })).toEqual({ tractions: ['traction_assistee', 'rowing_inverse'], pompes: ['pompes'], dips: ['dips_torse_assiste'], jambes: ['fente_arriere'] });
   expect(G.departDeCalisthenie({}, { qui: V65, ok: (s) => !/assiste/.test(s) }).tractions[0]).toBe('tractions_elastique');
 });
 test('chaque relais a sa ligne pour un débutant à la salle', () => {

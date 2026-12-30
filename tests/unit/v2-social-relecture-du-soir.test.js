@@ -15,7 +15,7 @@ afterAll(() => muet.mockRestore());
 test('L41 — signaler depuis un commentaire : « Fermer » et le retour du téléphone ramènent aux commentaires', () => {
   document.body.innerHTML = '<div id="feuille-contenu"></div>';
   const suite = []; let cran = null;
-  const bac = { Rendu: window.THRendu, Social, $: (i) => document.getElementById(i), fermerVoile: () => suite.push('ferme'), ouvrirVoile() {}, poserCran: (f) => { cran = f; } };
+  const bac = { Rendu: window.THRendu, Social, $: (i) => document.getElementById(i), compteDuMoment: () => () => true, fermerVoile: () => suite.push('ferme'), ouvrirVoile() {}, poserCran: (f) => { cran = f; } };
   const ouvrir = jouer(bac, ['ouvrirFeuilleSignalement'], 'ouvrirFeuilleSignalement');
   ouvrir({ pseudo: 'tom' }, { autre: 't', pseudo: 'tom' }, { commentaire: { id: 'c' }, retour: () => suite.push('commentaires') });
   cran();
@@ -29,7 +29,7 @@ describe('« Bloquer » l’auteur d’un message (SOC-1)', () => {
   async function bloquer(lui, socialProfil) {
     document.body.innerHTML = '<div id="feuille-contenu"></div>';
     const vu = { poses: [], suites: 0, fermes: 0 };
-    const bac = { Rendu: window.THRendu, Social, $: (i) => document.getElementById(i), texteErreur: (e) => String((e && e.message) || e),
+    const bac = { compteDuMoment: () => () => true, Rendu: window.THRendu, Social, $: (i) => document.getElementById(i), texteErreur: (e) => String((e && e.message) || e),
       Donnees: { socialSignalerMessage: async () => 'ok', socialProfil }, fermerVoile: () => { vu.fermes++; }, ouvrirVoile() {}, allerA() {}, rendreFil() {}, Routeur: {},
       userId: () => 'moi', poser: async (e) => { vu.poses.push(e.donnees); }, social: {}, Attente: {}, uuid: () => 'u', redessinerSocial() {},
       horsLigne: () => false, Modele: { estErreurReseau: (t) => /fetch/.test(t) } };
@@ -121,8 +121,8 @@ test('une vidéo prête pendant l’envoi d’une photo part dans la foulée (SO
 test('une personne bloquée quitte aussi le dernier fil gardé (SOC-7)', async () => {
   const garde = { pour: 'moi', fil: [{ session_id: '1', user_id: 'leo', pseudo: 'leo' }, { session_id: '2', user_id: 'alizee', pseudo: 'alizee' }] };
   let ecrit = null;
-  const noter = jouer({ social: { confirmes: [], horloge: 0 }, Social, estPublication: () => false, estReaction: () => false, CLE_FIL: 'f', userId: () => 'moi',
-    Cache: { lireBrouillon: async () => garde, ecrireBrouillon: async (c, v) => { ecrit = v; } } }, ['noterGesteSocial', 'garderLeFil', 'filGarde'], 'noterGesteSocial');
+  const noter = jouer({ social: { confirmes: [], horloge: 0, medailles: {} }, Social, estPublication: () => false, estReaction: () => false, CLE_FIL: 'f', userId: () => 'moi',
+    Cache: { lireBrouillon: async () => garde, ecrireBrouillon: async (c, v) => { ecrit = v; } } }, ['noterGesteSocial', 'garderLeFil', 'medaillesDeLaLigne', 'filGarde'], 'noterGesteSocial');
   noter({ donnees: { geste: Social.GESTES.BLOQUER, autre: 'leo', pseudo: 'leo' } });
   await new Promise((r) => setTimeout(r, 0));
   expect(ecrit).toEqual({ pour: 'moi', fil: [garde.fil[1]] });

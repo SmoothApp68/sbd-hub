@@ -43,7 +43,7 @@ describe('THExport — JSON et nom de fichier', () => {
   test('enveloppe fidèle, tables intactes', () => {
     const t = { sessions: [{ id: 1, titre: 'é' }], sets: [] };
     const o = JSON.parse(E.jsonComplet(t, Date.UTC(2026, 10, 1)));
-    expect(o).toEqual({ app: 'Trainbase', version: 1, exporte_le: '2026-11-01T00:00:00.000Z', tables: t });
+    expect(o).toEqual({ app: 'TrainBase', version: 1, exporte_le: '2026-11-01T00:00:00.000Z', tables: t });
   });
   test('noms', () => {
     const d = Date.UTC(2026, 10, 1, 12);
@@ -76,7 +76,8 @@ describe('APP4-7 — rien ne manque', () => {
   const HORS_EXPORT = {
     exercise_alias: 'le catalogue, commun à tous', guildes: 'la guilde, pas la personne', guilde_defis: 'le défi de la guilde',
     groupes: 'le groupe, pas la personne', notifs_types: 'la liste des notifications, commune à tous',
-    push_config: 'le secret du serveur, aucune personne', notifs_erreurs: 'les pannes du serveur, aucune personne'
+    push_config: 'le secret du serveur, aucune personne', notifs_erreurs: 'les pannes du serveur, aucune personne',
+    liste_attente: 'des personnes sans compte : retrait à l’écran ou sur demande'
   };
   const sql = lire('v2-atelier/migrations-proposees/v2_181_mes_autres_donnees.sql');
   const rendues = Array.from(sql.matchAll(/^ {6}'([a-z_]+)', \(SELECT/gm)).map((m) => m[1]);

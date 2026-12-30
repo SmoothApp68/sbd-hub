@@ -688,7 +688,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
         fermerReorganisation: () => {}, fermerQuestionnaire: () => { fermes.push(true); ctx.questionnaire = null; },
         Routeur: { ongletDe: () => null, PROFIL: 'profil', SAISIE: 'saisie' }, appliquerJeu: () => {},
         vues: { liste: { hidden: true }, questionnaire: { hidden: false } },
-        $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null },
+        $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null }, Ouverture: { finir: () => {} },
         seance: null, poserLaPremiereLecture: () => {}, mesurerBarres: () => {}, marquerProfilVu: () => {}, toastRecap: null, cacherToastRecap: () => {}, arreterDuree: () => {}, arreterMouvement: () => {}, montrerBandeauMaj: () => {}
       };
       vm.createContext(ctx);
@@ -716,7 +716,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
 
   test('le retour du réseau ne renvoie le profil que s’il y a quelque chose à envoyer (un cache périmé n’écrase pas un autre appareil)', () => {
     // 134 (I-13) — le gestionnaire porte un nom, `renvoyerCeQuiAttend`, que le retour au premier plan appelle aussi.
-    expect(APP).toMatch(/function renvoyerCeQuiAttend\(\) \{ vidanger\(\); if \(profilAEnvoyer\) envoyerProfil\(\); \}/);
+    expect(APP).toMatch(/function renvoyerCeQuiAttend\(\) \{ vidanger\(\); if \(profilAEnvoyer\) envoyerProfil\(\); if \(appareilsARetirer\) retirerMesAutresAppareils\(\); \}/);
     expect(APP).toMatch(/addEventListener\('online', renvoyerCeQuiAttend\)/);
   });
 

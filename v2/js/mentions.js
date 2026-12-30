@@ -10,7 +10,7 @@
   // 24/12/2026 (M71) — l'âge minimum et sa phrase vivent dans `profil.js`, avec la saisie de la date de naissance : une seule source.
   var AGE_DIT = (racine.THProfil || require('./profil.js')).PHRASE_AGE_MINIMUM;
 
-  var SANTE = 'Trainbase t’aide à t’entraîner, ce n’est pas un avis médical. Avant de commencer ou de reprendre, demande l’avis d’un médecin si tu as une maladie, une blessure, des douleurs, si tu es enceinte ou si tu viens d’accoucher. Arrête la série si tu as mal. ' + AGE_DIT;
+  var SANTE = 'TrainBase t’aide à t’entraîner, ce n’est pas un avis médical. Avant de commencer ou de reprendre, demande l’avis d’un médecin si tu as une maladie, une blessure, des douleurs, si tu es enceinte ou si tu viens d’accoucher. Arrête la série si tu as mal. ' + AGE_DIT;
 
   // 218 — le crédit des silhouettes du bonhomme des muscles et le texte de leur licence (MIT), à conserver avec elles.
   var LICENCE_SILHOUETTES = [
@@ -39,7 +39,7 @@
     return [
       { titre: avenir ? 'Montre Garmin (si tu la connectes) : fonction à venir' : 'Montre Garmin (si tu la connectes)',
         texte: (avenir ? 'Cette fonction n’existe pas encore. Voilà ce qui s’appliquera le jour où elle sera ouverte, et rien ne part chez Garmin ni n’en vient avant. ' : '') +
-               'Elle est facultative : sans elle, Trainbase fonctionne pareil.' },
+               'Elle est facultative : sans elle, TrainBase fonctionne pareil.' },
       { titre: 'Garmin : ce qui ' + (avenir ? 'serait reçu' : 'est reçu'),
         texte: 'Tes activités enregistrées par ta montre : le type, la date, la durée, la distance, le dénivelé, la fréquence cardiaque moyenne et maximale, les calories. Rien d’autre.' },
       { titre: 'Garmin : pourquoi',
@@ -47,7 +47,7 @@
       { titre: 'Garmin : sur quelle base',
         texte: 'Ton consentement explicite. Ce sont des données de santé (RGPD, article 9) : tu les autorises d’un toucher, et rien n’est reçu sans cet accord.' },
       { titre: 'Garmin : jamais revendu, jamais pour entraîner une IA',
-        texte: 'Aucune revente de ces données. Aucun entraînement d’IA avec elles : ni chez Trainbase, ni chez un prestataire.' },
+        texte: 'Aucune revente de ces données. Aucun entraînement d’IA avec elles : ni chez TrainBase, ni chez un prestataire.' },
       { titre: 'Garmin : te déconnecter',
         texte: 'À tout moment, depuis le Profil. Tu peux aussi supprimer les données reçues de Garmin ; elles sont alors effacées de ton compte.' },
       { titre: 'Garmin : où',
@@ -57,7 +57,7 @@
 
   // 24/12/2026 (M68) — les chemins du menu, écrits une fois. « Mon compte » vit derrière la roue ; « Mon coach » reste sur le Profil (`GROUPES_DU_PROFIL`, app.js).
   var REGLAGES = 'Profil › Réglages (la roue)';
-  var EXPORTER = REGLAGES + ' › Mon compte › Exporter mes données';
+  var EXPORTER = REGLAGES + ' › Mes données › Exporter mes données';
   var SUPPRIMER = REGLAGES + ' › Mon compte, tout en bas';
 
   // 24/12/2026 (M70) — « Qui voit tes séances » : les phrases de l'écran Amis (`Profil.COMPTE_PRIVE_DIT`) et les trois niveaux de Découvrir
@@ -115,12 +115,12 @@
     if (!c && typeof require === 'function') { try { c = require('./config.js'); } catch (e) { c = null; } }
     return !!c && c.NOTES_IA_OUVERTE === true;
   }
-  // 23/12/2026 — ce que Trainbase garde : la même phrase que l'accord (`THAssistant.CONSERVATION`), publiée que « Lire mes notes » soit ouverte ou non.
+  // 23/12/2026 — ce que TrainBase garde : la même phrase que l'accord (`THAssistant.CONSERVATION`), publiée que « Lire mes notes » soit ouverte ou non.
   // 23/12/2026 (IAP-6) — les deux accords ont chacun leur interrupteur (`app.js`, `sectionParlerAuCoach`).
   var RETRAIT_DU_COACH = 'Ton accord se retire quand tu veux : Profil › Mon coach › Parler au coach.';
   function dureesIA(rienDePlus) {
     var c = (racine.THAssistant || require('./assistant.js')).CONSERVATION;
-    return 'Demander au coach. ' + c.questions + '. ' + rienDePlus + ' : rien n’est gardé chez Trainbase. ' + c.compteur + ' ' + RETRAIT_DU_COACH;
+    return 'Demander au coach. ' + c.questions + '. ' + rienDePlus + ' : rien n’est gardé chez TrainBase. ' + c.compteur + ' ' + RETRAIT_DU_COACH;
   }
   function blocsIA() {
     return [
@@ -154,8 +154,9 @@
       out.push(b);
       // 26/12/2026 — le prestataire des e-mails, d'après https://resend.com/security/gdpr et https://resend.com/legal/dpa (lus ce
       // jour) : les données restent aux États-Unis, même envoyées depuis l'Irlande ; gardées 30 jours ; clauses types.
+      // 27/12/2026 — les annonces aux comptes partent à la main d'une boîte Gmail, en copie cachée. Avant chaque envoi, les « stop » reçus se relisent.
       if (b.titre === 'Où') out.push({ titre: 'Tes e-mails',
-        texte: 'Le code pour créer ton compte ou changer ton mot de passe part par Resend, aux États-Unis. Il reçoit ton adresse e-mail et le texte de l’e-mail, rien de tes séances, et les garde 30 jours. Il agit comme sous-traitant, avec les clauses contractuelles types de la Commission européenne.' });
+        texte: 'Le code pour créer ton compte ou changer ton mot de passe part par Resend, aux États-Unis. Il reçoit ton adresse e-mail et le texte de l’e-mail, rien de tes séances, et les garde 30 jours. Il agit comme sous-traitant, avec les clauses contractuelles types de la Commission européenne. Nous pouvons aussi t’écrire à l’adresse de ton compte, rarement, pour t’annoncer une nouveauté de TrainBase qui te concerne. Ce message part d’une boîte Gmail (Google), qui reçoit ton adresse et son texte, et peut les traiter hors de l’Union européenne. Les autres destinataires ne voient pas ton adresse. Réponds « stop » et tu n’en recevras plus.' });
       if (b.titre === 'Où' && ouvert) blocsIA().forEach(function (x) { out.push(x); });
       if (b.titre === 'Où' && !ouvert) out.push({ titre: 'Tes messages au coach', texte: dureesIA('Parler au coach') });
     });
@@ -165,7 +166,7 @@
   // 18/12/2026 — deux voies : dans l'app, ou par un message. Le délai est celui du RGPD (art. 12, un mois au plus).
   function suppressionDuCompte() {
     // Le contact n'est JAMAIS recopié ici : il vit dans « Mentions légales » (`CONTACT`), une seule source.
-    var voie2 = 'Tu n’as plus l’app ou tu ne peux pas l’ouvrir : écris-nous depuis l’adresse e-mail de ton compte, à l’adresse de contact des mentions légales, avec la phrase « Supprime mon compte Trainbase ». Nous le supprimons et nous te répondons, dans un mois au plus.';
+    var voie2 = 'Tu n’as plus l’app ou tu ne peux pas l’ouvrir : écris-nous depuis l’adresse e-mail de ton compte, à l’adresse de contact des mentions légales, avec la phrase « Supprime mon compte TrainBase ». Nous le supprimons et nous te répondons, dans un mois au plus.';
     return [
       { titre: 'Dans l’app', texte: SUPPRIMER + ' : « Supprimer mon compte ». Tu confirmes, et ton compte est supprimé avec ce qu’il contient.' },
       { titre: 'Sans l’app', texte: voie2, liens: [{ mots: 'mentions légales', vers: '/mentions-legales' }] },
@@ -183,7 +184,7 @@
     mentions.push(
       { titre: 'Hébergement de l’app', texte: 'Cloudflare, Inc. (Cloudflare Pages).' },
       { titre: 'Base de données', texte: 'Supabase, région UE (Irlande, eu-west-1).' },
-      { titre: 'Envoi des e-mails', texte: 'Resend, Inc. (États-Unis).' },
+      { titre: 'Envoi des e-mails', texte: 'Resend, Inc. (États-Unis) pour les codes de compte, Gmail (Google) pour les annonces.' },
       // 247 — sous-traitant de la vérification anti-robot (connexion, inscription, mot de passe oublié). Phrase courte,
       // fidèle à la page de Cloudflare https://www.cloudflare.com/turnstile-privacy-policy/ (relue le 05/11/2026 : signaux
       // techniques — IP, empreinte TLS, User-Agent —, finalité unique la détection des robots, intérêt légitime ; rien sur la
@@ -195,7 +196,7 @@
       { cle: 'confidentialite', titre: 'Confidentialité', blocs: blocsConfidentialite([
         { titre: 'Ce qui est enregistré',
           texte: 'Ton compte, tes séances et leurs séries, ta salle si tu la choisis, et les salles que tu ajoutes ou signales, tes routines, tes réponses au questionnaire, tes objectifs, tes records, tes succès et ce que le coach a prévu pour toi, tes pesées et tes mesures du corps si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu, la guilde et le groupe de séance, les réglages de tes notifications, l’aperçu de la séance qui t’attend si tu poses le widget, les retours que tu nous envoies, les erreurs techniques que l’app rencontre (l’écran, le message d’erreur, la version : pour la corriger), et ce que tu choisis de publier : légendes, photos, selfies et vidéos de séance, commentaires, réactions, messages au groupe de séance, signalements et blocages.' },
-        { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer.' },
+        { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer. Ton adresse e-mail sert à ton compte et, rarement, à t’annoncer une nouveauté de TrainBase (voir « Tes e-mails »).' },
         { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf les e-mails (juste en dessous) et les mots d’entraînement de ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans lien avec ton compte. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
         // 250 — l'IA : ajoutée plus bas (`blocsIA`), seulement quand « Lire mes notes » est ouverte (THConfig.NOTES_IA_OUVERTE).
         { titre: 'Qui le voit', texte: 'Toi. Tes pesées, tes mesures, tes notes et les réglages du coach ne sont montrés à aucun autre utilisateur ; tes séances, si (juste en dessous). L’éditeur lit les retours, les signalements et les erreurs techniques, pour y répondre. Le lien du widget montre la séance qui t’attend à qui l’a : garde-le pour toi, tu peux le retirer. Un lien d’invitation que tu crées montre ton pseudo à qui l’ouvre, même sans compte, tant qu’il est valable (7 jours au plus). Tes photos et tes vidéos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même. Avant l’envoi, elles sont réduites sur ton téléphone, qui en retire le lieu et la date de prise de vue ; une vidéo part sans le son. Chacun peut signaler une photo ou une vidéo : nous la regardons et nous pouvons la retirer.' },
@@ -208,6 +209,8 @@
         { titre: 'Pouls', texte: 'Si tu connectes une montre ou une ceinture pendant une séance, ton pouls est lu en Bluetooth, montré à la fin de la séance, et gardé sur ce téléphone seulement. Il n’est jamais envoyé, ni à nos serveurs ni à une IA. Tu peux le supprimer séance par séance ; « Tout effacer » et « Supprimer mon compte » l’effacent aussi de ce téléphone.' },
         // 24/12/2026 (M69) — les photos du carnet (`photos.js`) : comme le pouls, elles ne quittent pas le téléphone.
         { titre: 'Photos de progression', texte: 'Les photos que tu ajoutes à tes mesures du corps restent sur ce téléphone. Elles ne sont jamais envoyées, ni à nos serveurs ni à une IA, et ne sont donc pas dans l’export. « Tout effacer » et « Supprimer mon compte » les effacent de ce téléphone ; « Quitter » les y laisse.' },
+        // 26/12/2026 — la liste d'attente (v2_200) : des personnes sans compte.
+        { titre: 'Liste d’attente', texte: 'Sans compte, tu peux laisser ton adresse e-mail et tes réponses (téléphone, ancienneté, séances par semaine, outil de notes, 18 ans ou plus). Elles servent seulement à choisir les testeurs, à t’inviter et à te prévenir à l’ouverture à tous, avec ton accord. Elles sont gardées dans l’Union européenne et effacées après ce message d’ouverture, au plus tard dans 12 mois. Tu te retires depuis l’écran qui suit l’inscription, ou en écrivant à l’adresse de contact des mentions légales.' },
         { titre: 'Revente et publicité', texte: 'Aucune revente de tes données, aucune publicité.' },
         // 24/12/2026 (L43) — avant Garmin : une fonction qui n'existe pas encore ne passe pas devant tes droits.
         { titre: 'Tes droits',
@@ -222,11 +225,11 @@
         { titre: 'Licence MIT', texte: LICENCE_SILHOUETTES },
         // 24/12/2026 — `v2/salles/france.json` (`v2-atelier/outils/salles-officielles.js`) : la source se cite (Licence Ouverte 2.0).
         { titre: 'Liste des salles',
-          texte: 'Les salles proposées à la fin d’une séance viennent du recensement des équipements sportifs (Data ES), ministère chargé des Sports, https://equipements.sports.gouv.fr, sous Licence Ouverte 2.0 (Etalab). Elles sont regroupées par lieu, et certains noms remis en forme. Les salles « à confirmer » sont ajoutées par les utilisateurs de Trainbase.' },
+          texte: 'Les salles proposées à la fin d’une séance viennent du recensement des équipements sportifs (Data ES), ministère chargé des Sports, https://equipements.sports.gouv.fr, sous Licence Ouverte 2.0 (Etalab). Elles sont regroupées par lieu, et certains noms remis en forme. Les salles « à confirmer » sont ajoutées par les utilisateurs de TrainBase.' },
         // 271 — l'animation du mouvement (onglet « Comment faire ») : le corps est une ADAPTATION d'une œuvre CC BY-SA 4.0
         // (attribution, lien vers la licence, modifications indiquées, partage à l'identique de l'adaptation) ; three.js est MIT.
         { titre: 'Corps des animations du mouvement',
-          texte: 'Le modèle anatomique vient de Z-Anatomy (Gauthier Kervyn, https://www.z-anatomy.com), lui-même d’après BodyParts3D (© The Database Center for Life Science, DBCLS). Licence Creative Commons Attribution - Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Modifications faites pour Trainbase : muscles regroupés par groupe musculaire, maillage simplifié et compressé, squelette ajouté pour l’articuler, poses calculées image par image. Ce modèle modifié (le fichier mouvements/corps-glb.json servi par l’app) est partagé sous la même licence, CC BY-SA 4.0. Les images du widget Android (dossier widget) sont des rendus de ce modèle : même licence.' },
+          texte: 'Le modèle anatomique vient de Z-Anatomy (Gauthier Kervyn, https://www.z-anatomy.com), lui-même d’après BodyParts3D (© The Database Center for Life Science, DBCLS). Licence Creative Commons Attribution - Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Modifications faites pour TrainBase : muscles regroupés par groupe musculaire, maillage simplifié et compressé, squelette ajouté pour l’articuler, poses calculées image par image. Ce modèle modifié (le fichier mouvements/corps-glb.json servi par l’app) est partagé sous la même licence, CC BY-SA 4.0. Les images du widget Android (dossier widget) sont des rendus de ce modèle : même licence.' },
         // 25/12/2026 — les montagnes de la randonnée du film (`v2/annee/sommet-*.webp`, `v2-atelier/outils/sommets/`) : leurs sources demandent à être citées.
         { titre: 'Relief des montagnes du film',
           texte: 'Les montagnes sont calculées d’après les Terrain Tiles de Mapzen (https://registry.opendata.aws/terrain-tiles/), où leur relief vient de : SRTM et GMTED2010, avec l’aimable autorisation du U.S. Geological Survey ; ETOPO1, U.S. National Oceanic and Atmospheric Administration ; EU-DEM, produit avec des données et informations Copernicus financées par l’Union européenne. Les pentes, la neige et les couleurs sont interprétées.' },

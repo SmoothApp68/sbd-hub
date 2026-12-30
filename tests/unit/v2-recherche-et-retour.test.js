@@ -81,11 +81,12 @@ describe('la charge ratée borne la recherche, d’où qu’elle s’ouvre', () 
 describe('ce que la recherche demande', () => {
   test('⚠️ CHA-5 — à reps égales, moins de réserve ne propose jamais plus lourd ; sans réponse, la règle d’avant', () => {
     const saut = (e, kg, eq) => M.calagePremiereFois({ debutant: true, equipement: eq, reps: 7, series: [], depart: { verdict: 'trop_legere', charge: kg, reps: 11, reserve: e, fine: e, tenue: null, echec: null } }).suivante.charge;
-    [[40, 'barre'], [7.5, 'poulie'], [60, 'machine']].forEach(([kg, eq]) => {
+    [[40, 'barre'], [20, 'poulie'], [60, 'machine']].forEach(([kg, eq]) => {
       const c = [0, 1, 2].map((e) => saut(e, kg, eq));
       expect([eq, c[0] <= c[1] && c[1] <= c[2]]).toEqual([eq, true]);
       expect([eq, c[0] > kg]).toEqual([eq, true]);
     });
+    expect(saut(0, 7.5, 'poulie')).toBe(7.5);   // 27/12/2026 : 7,5 → 10 kg (+33 %) est hors de portée (`v2-bloc-tenable`)
     expect(saut(0, 40, 'barre')).toBe(45);
     expect(saut(null, 40, 'barre')).toBe(50);
   });
@@ -127,7 +128,7 @@ describe('gros cran — la tolérance de quelques reps ne vaut que le temps de s
 });
 
 describe('en séance', () => {
-  const H = [fois('60x8:1', 4), fois('60x8:1', 4)];
+  const H = [fois('60x7:1', 4), fois('60x7:1', 4)];   // 27/12/2026 : 7 reps, sous le haut de la zone (à 8, la charge nouvelle viendrait)
   test('⚠️ SOIR-5 — débutant, 5 reps à 0 en réserve : la phrase « à fond » parle, la réaction au raté se tait chez lui', () => {
     const r = seance(H, { debutant: true }, [[60, 5, '0']]);
     expect(r.x.message.type).toBe('a_fond_suite');

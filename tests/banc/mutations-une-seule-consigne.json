@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "us-series-legeres-oubliees",
+  "ancien": "  function laLigneSeDemande(l) { return laLigneAUnSens(l) || (l.type === 'recul' && !!l.recul); }",
+  "nouveau": "  function laLigneSeDemande(l) { return laLigneAUnSens(l); }",
+  "fichier": "v2/js/plan.js",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-consigne.test.js"
+  ]
+ },
+ {
+  "nom": "us-gris-du-depart",
+  "ancien": "    var parle = nature === 'depart' || nature === 'essai';",
+  "nouveau": "    var parle = true;",
+  "fichier": "v2/js/plan.js",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-consigne.test.js"
+  ]
+ },
+ {
+  "nom": "us-donc-du-depart",
+  "ancien": "      x.donc = x.pourquoi.donc = capD.texte;",
+  "nouveau": "      capD.texte = x.donc;",
+  "fichier": "v2/js/plan.js",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-consigne.test.js"
+  ]
+ }
+]

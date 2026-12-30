@@ -1,0 +1,26 @@
+[
+ {
+  "nom": "ar-tri-inverse",
+  "fichier": "v2/js/faits.js",
+  "ancien": "      for (var i = ses.length - 1; i >= 0 && !dernier; i--) {",
+  "nouveau": "      ses.sort(function (a, b) { return String(b.debut).localeCompare(String(a.debut)); });\n      for (var i = 0; i < ses.length && !dernier; i++) {",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-ancien-record-vite.test.js"]
+ },
+ {
+  "nom": "ar-lit-tout",
+  "fichier": "v2/js/faits.js",
+  "ancien": "      for (var i = ses.length - 1; i >= 0 && !dernier; i--) {",
+  "nouveau": "      for (var i = 0; i < ses.length; i++) {",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-ancien-record-vite.test.js"]
+ },
+ {
+  "nom": "ar-oublie-la-derniere",
+  "fichier": "v2/js/faits.js",
+  "ancien": "      for (var i = ses.length - 1; i >= 0 && !dernier; i--) {",
+  "nouveau": "      for (var i = ses.length - 2; i >= 0 && !dernier; i--) {",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-ancien-record-vite.test.js"]
+ }
+]

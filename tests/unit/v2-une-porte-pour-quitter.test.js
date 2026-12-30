@@ -20,7 +20,7 @@ function extraire(nom) {
 }
 function bac(etat, noms) {
   const base = Object.assign({ console: { warn() {}, log() {} }, JSON, Object, Array, Promise, Date, Math, String, Number, Error, Set,
-    setTimeout, Attente, Seance, Sync, Quitter, texteErreur: String, demanderLaMain: () => false }, etat);
+    setTimeout, compteDuMoment: () => () => true, Attente, Seance, Sync, Quitter, texteErreur: String, demanderLaMain: () => false }, etat);
   const bouchon = () => new Proxy(function () { return Promise.resolve(); }, { get: (t, k) => (k === 'then' || typeof k === 'symbol' ? undefined : bouchon()) });
   const ctx = vm.createContext(new Proxy(base, { has: () => true,
     get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' || k === 'undefined' ? undefined : bouchon()) }));
@@ -73,7 +73,7 @@ describe('une fenêtre qui n’a pas la main ne quitte rien, ne coche rien', () 
 describe('ce qui attend survit au départ', () => {
   test('⚠️ PER-3 — la séance ouverte est gardée avec le compte, en cours comme en correction, avec ce qui l’accompagne ; sans elle, rien', () => {
     const b = bac({ CLE_PROFIL_ENVOI: 'p', CLE_PROFIL: 'q', CLE_FILE_GROUPE: 'g', CLE_CONNUES: 'c', CLE_CONSIGNES: 'k', CLE_PAGE_DE_FIN: 'f', Profil: { lireEnAttente: () => null },
-      Social: { fileDeMessages: () => [] } }, ['gardesDuCompte', 'preparerGardesDuCompte']);
+      CLE_BROUILLON: 'routine', CLE_APPAREILS_A_RETIRER: 'r', Routines: { brouillonsASignaler: (l) => (l && l.brouillons) || [] }, Social: { fileDeMessages: () => [] } }, ['gardesDuCompte', 'preparerGardesDuCompte']);
     const lues = JSON.parse(b.jouer('JSON.stringify(gardesDuCompte())')).map((x) => x.magasin + ':' + x.cle);
     expect(lues).toEqual(expect.arrayContaining(['brouillon:seance', 'brouillon:c']));
     b.base.__v = { 'brouillon:seance': { id: 's1', statut: Seance.TERMINEE }, 'brouillon:c': { s1: ['x'] } };
@@ -109,7 +109,7 @@ describe('une correction ne vaut que pour une série validée', () => {
   const serie = (o) => Object.assign({ id: 'x1', type_serie: 'travail', charge_kg: 80, reps: 8, validee_a: '2026-12-23T10:00:00Z' }, o);
   const seance = (o) => ({ id: 's', statut: 'en_cours', exercices: [{ exercise_slug: 'e', series: [serie(o)] }] });
   test('⚠️ SWK-1 — décochée après avoir tapé 180 : 180 reste dans la case, plus rien ne revient à « Terminer »', async () => {
-    const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, enEdition: () => false },
+    const b = bac({ casesPerduesPar: () => [], seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, enEdition: () => false },
       ['validerSerie', 'retirerLaCorrection', 'reglerLesCorrections']);
     await b.jouer('validerSerie(0, 0)');
     expect(b.base.seance.exercices[0].series[0]).toMatchObject({ charge_kg: 180, validee_a: null });
@@ -119,7 +119,7 @@ describe('une correction ne vaut que pour une série validée', () => {
   });
   test('⚠️ REN1-4, PER-1 — la correction tapée part avec le brouillon et revient RETENUE : la question se repose, 180 ne s’écrit pas seul', async () => {
     let disque = null;
-    const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 90 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
+    const b = bac({ casesPerduesPar: () => [], seance: seance(), correctionsRetenues: { x1: { charge_kg: 90 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
       Cache: { ecrireBrouillon: async (c, v) => { disque = v; } } }, ['sauverSeance', 'adopterLaLecture', 'retirerLaCorrection', 'reglerLaCorrection', 'reglerLesCorrections', 'questionsDesCorrections']);
     b.base.questionsDeSaisie = { seance: null, liste: {} };
     await b.jouer('sauverSeance()');
@@ -137,7 +137,7 @@ describe('une correction ne vaut que pour une série validée', () => {
   });
   test('⚠️ C47-1 — la question posée voyage avec la correction : relue sans historique, elle attend toujours, rien ne s’écrit', async () => {
     let disque = null;
-    const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
+    const b = bac({ casesPerduesPar: () => [], seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
       CHAMP_DE_LA_QUESTION: { hausse: 'charge_kg' }, semerSeance: () => {}, questionsDeSaisie: { seance: null, liste: {} },
       questionDeCorrection: () => ({ genre: 'hausse', texte: '180 kg ?', boutons: [] }), Cache: { ecrireBrouillon: async (c, v) => { disque = JSON.parse(JSON.stringify(v)); } } },
     ['sauverSeance', 'adopterLaLecture', 'retirerLaCorrection', 'reglerLaCorrection', 'reglerLesCorrections', 'questionsDesCorrections',

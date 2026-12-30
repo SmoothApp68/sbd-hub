@@ -15,6 +15,7 @@ require('../../v2/js/routeur.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/modele.js');
 require('../../v2/js/routines.js');
+require('../../v2/js/moteur.js');
 require('../../v2/js/rendu.js');
 const Rendu = () => window.THRendu;
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
@@ -66,12 +67,25 @@ describe('lot 3 — l\'écran de fin porte le récap court avant « Terminer »'
     expect(boutons.slice(-2)).toEqual(['Enregistrer la séance', 'Abandonner et tout effacer']);
     expect(boutons).not.toContain('Modifier');
   });
-  test('la question de routine : seulement avec un écart, entre les champs et « Terminer »', () => {
+  test('la question de routine : seulement avec un écart, sous le récap et avant les champs (27/12/2026) ; avec une version à garder, elle lui laisse la place', () => {
     expect(rendre({}).cible.querySelector('.question-routine')).toBeNull();
     const { cible } = rendre({ routine: 'Haut du corps A', ecarts: [{ type: 'note' }], majRoutine: false, surMajRoutine() {} });
     const c = classes(cible);
-    expect(c.indexOf('champs-fin')).toBeLessThan(c.indexOf('question-routine'));
-    expect(c.indexOf('question-routine')).toBeLessThan(c.indexOf('fin-pied'));
+    expect(c.indexOf('recap-detail')).toBeLessThan(c.indexOf('question-routine'));
+    expect(c.indexOf('question-routine')).toBeLessThan(c.indexOf('champs-fin'));
+    const f = { titre: 'A à la place de B ?', note: '8 reps', choisi: 'non', surChoix() {}, choix: [{ cle: 'non', texte: 'Juste aujourd’hui', conseil: null }] };
+    const deux = Array.from(rendre({ routine: 'Haut du corps A', ecarts: [{ type: 'note' }], majRoutine: false, surMajRoutine() {}, finsMarche: [f] }).cible.children)
+      .map((n) => n.className).filter((x) => /question|champs/.test(x));
+    expect(deux).toEqual(['question-routine question-marche', 'champs-fin', 'question-routine']);
+  });
+  test('le conseil du coach et l’écart de la personne le même jour : deux questions, chacune ses mots ; « Garder ma routine » choisi d’avance (Aurélien, 27/12/2026)', () => {
+    const f = Object.assign({ choisi: 'non', surChoix() {} }, window.THMoteur.questionDeVersion({ nom: 'Tractions Lestées', nomDepart: 'Tractions', fait: '5, 5 et 4 reps', genre: 'lest', seances: ['Haut A', 'Haut B'] }));
+    const { cible } = rendre({ routine: 'Haut A', ecarts: [{ type: 'ajoute', nom: 'Curl Marteau' }], majRoutine: false, surMajRoutine() {}, finsMarche: [f] });
+    const [coach, ecart] = Array.from(cible.querySelectorAll('.question-routine')), dit = (n) => n.textContent.replace(/\u00a0/g, ' ');
+    expect(dit(coach)).toMatch(/^Tractions Lestées à la place de Tractions \?.*Un jour lourd, un jour avec plus de reps\..*conseillé/);
+    expect(dit(ecart)).toMatch(/^Tu as fait autrement que « Haut A » :.*Curl Marteau/);
+    expect(dit(ecart)).not.toMatch(/conseil/);
+    expect(Array.from(ecart.querySelectorAll('button')).map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([['Garder ma routine', 'true'], ['Modifier ma routine', 'false']]);
   });
   test('sans `recap` : la feuille d\'avant ; vide (137) : aucun récap, aucun pied', () => {
     expect(rendre({ recap: null }).cible.querySelector('.recap-tuiles')).toBeNull();

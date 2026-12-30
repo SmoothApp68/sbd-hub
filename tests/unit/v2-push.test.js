@@ -98,6 +98,7 @@ describe('le pont : hôtes permis (jamais l’adresse que l’appareil dit)', ()
       if (u.includes('/rpc/push_abonnement_retirer')) { retires.push(JSON.parse(opts.body).p_endpoint); return { ok: true, status: 204 }; }
       postes.push(u.split('/').pop());
       expect(opts.signal).toBeInstanceOf(AbortSignal);
+      expect(opts.headers.Urgency).toBe('high');   // « normal » attend la fin de la veille du téléphone, et se perd au bout d'une heure
       if (u.endsWith('muet')) throw new Error('délai');
       return u.endsWith('panne') ? { ok: false, status: 500 } : u.endsWith('perime') ? { ok: false, status: 410 } : { ok: true, status: 201 };
     });
@@ -158,6 +159,40 @@ describe('push.js (le navigateur est passé)', () => {
     expect(await Push.abonnementActuel(e)).toBeNull();
     expect(await Push.desabonner(e)).toBeNull();
   }, 1000);
+  test('« Essayer » : posée par le service worker ; jetée par le téléphone, l’essai le dit ; sans preuve, jamais « affichée »', async () => {
+    const e = env('granted', sub('https://fcm.googleapis.com/x')), posees = [], reg = await e.serviceWorker.getRegistration();
+    reg.showNotification = async (t, o) => { posees.push([t, o.tag, o.badge]); };
+    let tours = 0;
+    expect(await Push.essayer(e, async () => { tours++; })).toBe('partie');
+    expect([posees, tours]).toEqual([[['TrainBase', 'essai', '/icons/badge-96.png']], Push.ESSAI.fois]);
+    expect(Push.MOTS.essaiPartie).not.toMatch(/affichée|arrivée|reçue/);
+    expect(await Push.essayer(e, async () => { e.Notification.permission = 'default'; })).toBe('bloquee');   // l'autorisation tombe juste après : jetée
+    expect(posees).toHaveLength(2);
+    expect(await Push.essayer(e, async () => {})).toBe('bloquee');
+    expect(posees).toHaveLength(2);                                                                        // plus d'autorisation : rien n'est posé
+    e.Notification.permission = 'granted'; reg.pushManager.getSubscription = async () => null;
+    expect(await Push.essayer(e, async () => {})).toBe('bloquee');                                         // l'abonnement est parti
+    reg.showNotification = async () => { throw new Error('non'); };
+    expect(await Push.essayer(e, async () => {})).toBe('echec');
+    expect(await Push.essayer({ Notification: { permission: 'granted' }, serviceWorker: { getRegistration: async () => undefined } }, async () => {})).toBe('echec');
+  });
+  test('deux TrainBase : seulement dans l’app du Play Store, seulement si celle de Chrome est là', async () => {
+    const nav = (l) => ({ getInstalledRelatedApps: async () => l.map((platform) => ({ platform })) });
+    expect(await Push.deuxFoisInstallee(nav(['play', 'webapp']), 7)).toBe(true);
+    expect(await Push.deuxFoisInstallee(nav(['play']), 7)).toBe(false);
+    expect(await Push.deuxFoisInstallee(nav(['webapp']), 0)).toBe(false);   // ouverte depuis Chrome : elle est la seule, et la bonne
+    expect(await Push.deuxFoisInstallee({}, 7)).toBe(false);                 // iPhone, autre navigateur
+    expect(await Push.deuxFoisInstallee({ getInstalledRelatedApps: async () => { throw new Error('non'); } }, 7)).toBe(false);
+    // On la reconnaît à l'appui long : le raccourci cité existe dans l'app du Play Store, mot pour mot.
+    expect(lire('android/app/src/main/res/values/strings.xml')).toContain(Push.MOTS.doubleSous.match(/« (.+?) »/)[1]);
+    const m = JSON.parse(lire('v2/manifest.webmanifest'));                   // sans ces lignes, Chrome répond toujours « rien »
+    expect(m.related_applications.map((a) => a.platform)).toEqual(['webapp', 'play']);
+    expect(lire('android/app/build.gradle')).toContain("'" + m.related_applications[1].id + "'");
+  });
+  test('l’icône de la barre d’état a son propre fichier : une image en couleurs y devient un carré blanc', () => {
+    expect(lire('v2/service-worker.js')).toContain("badge: '/icons/badge-96.png'");
+    expect(fs.existsSync(path.join(__dirname, '../../v2/icons/badge-96.png'))).toBe(true);
+  });
   test('la clé VAPID passe en octets, exactement ceux d’origine', () => {
     const octets = Array.from({ length: 65 }, (_, i) => (i * 7) % 256);
     expect(Array.from(Push.cleEnOctets(b64u(Buffer.from(octets))))).toEqual(octets);
@@ -172,7 +207,7 @@ describe('le service worker', () => {
   test('une notification est bornée ; une adresse hors de l’app retombe sur l’accueil', () => {
     expect(SW.lireLaNotification('{"titre":"T","corps":"c","tag":"reaction","url":"/jeu/fil"}')).toEqual({ titre: 'T', corps: 'c', tag: 'reaction', url: '/jeu/fil' });
     ['//evil.com', 'https://evil.com', 'javascript:alert(1)', 5, null].forEach((u) => expect(SW.lireLaNotification(JSON.stringify({ url: u })).url).toBe('/'));
-    expect(SW.lireLaNotification('pas du json').titre).toBe('Trainbase');
+    expect(SW.lireLaNotification('pas du json').titre).toBe('TrainBase');
     expect(SW.lireLaNotification(JSON.stringify({ corps: 'x'.repeat(5000) })).corps).toHaveLength(200);
   });
   test('deux écouteurs de plus (push, notificationclick) ; `fetch` et sa garde ne bougent pas', () => {
@@ -206,7 +241,7 @@ describe('le câblage', () => {
   test('« Montrer quand je m’entraîne » reste réglable, notifications éteintes ; un nouveau mot de passe éteint les autres appareils', () => {
     const app = lire('v2/js/app.js');
     expect(app).toMatch(/\}\n    if \(r\) \{\n      lignes\.push\(\{ libelle: M\.montrer,/);
-    expect(app).toMatch(/changerMotDePasse\(v\)\.then\(function \(\) \{\s*finRecuperation\(\);\s*quitterMesAutresAppareils\(\)/);
+    expect(app).toMatch(/changerMotDePasse\(v\)\.then\(function \(\) \{\s*[\s\S]{0,200}?if \(!encoreLui\(\)\) return;\s*finRecuperation\(\);\s*demanderLeRetraitDesAutresAppareils\(\)/);
   });
   test('la clé publique est un point P-256 (jamais la privée, 32 octets) ; le module est chargé et mis en cache', () => {
     const cle = Buffer.from(require('../../v2/js/config.js').PUSH_VAPID_PUBLIQUE, 'base64url');

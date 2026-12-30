@@ -56,6 +56,7 @@ function banc() {
       journal.push('routine:' + v.length);
       return new Promise((ok, ko) => attentes.routine.push({ ok: () => { r.exercices = v; ok(); }, ko }));
     },
+    contexteDesReponses: () => ({ profilDesRefus: '' }),
     repeindreLesEquilibres: () => { ctx.peints.push(ctx.faitEquilibre ? ctx.faitEquilibre.texte : null); },
   };
   vm.createContext(ctx);

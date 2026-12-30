@@ -113,22 +113,17 @@ describe('60-2a — les règles pures du Profil : priorités, sections, ligne du
 describe('60-2a — l’écran Profil : où sont les sections, ce qu’elles ouvrent', () => {
   const titres = (e) => e.vue.sections.filter(Boolean).map((s) => s.titre);
 
-  test('⚠️ « MON BUT » vient APRÈS le réglage du coach (« MON RYTHME »), le poids et « MA PHASE » ; « MA SEMAINE » le suit (173 : « Mon coach »)', () => {
+  test('⚠️ « Mon coach » s’ouvre sur « MON BUT » : tout en découle. Puis ses réglages (le coach, le rythme, la phase), puis « MA SEMAINE »', () => {
     const e = profilEcran({ id: 'u1', intention: 'progresser', rythme_progression: 'normal', questionnaire_fait_le: '2026-10-07T10:00:00.000Z' });
     const t = titres(e);
-    expect(t.indexOf('POURQUOI')).toBeGreaterThanOrEqual(0);
-    expect(t.indexOf('MON RYTHME')).toBeGreaterThan(t.indexOf('POURQUOI'));
-    // 213 — « MON POIDS » est passé dans « Moi » : la phase suit le rythme.
-    expect(t.indexOf('MA PHASE')).toBe(t.indexOf('MON RYTHME') + 1);
-    expect(t.indexOf('MON BUT')).toBe(t.indexOf('MA PHASE') + 1);
-    expect(t.indexOf('MA SEMAINE')).toBe(t.indexOf('MON BUT') + 1);
+    expect(t.slice(0, 3)).toEqual(['MON BUT', 'CE QUE FAIT LE COACH', 'MA SEMAINE']);
+    expect(e.section('CE QUE FAIT LE COACH').lignes.map((l) => l.libelle)).toEqual(['Le coach', 'Mon rythme', 'Ma phase']);
   });
 
-  test('en « Juste un carnet », « MON RYTHME » s’efface, « MON BUT » reste (c’est une réponse, pas un réglage du coach)', () => {
+  test('en « Juste un carnet », « Mon rythme » s’efface, « MON BUT » reste (c’est une réponse, pas un réglage du coach)', () => {
     const e = profilEcran({ id: 'u1', intention: 'entretien', questionnaire_fait_le: '2026-10-07T10:00:00.000Z' });
-    const t = titres(e);
-    expect(t.indexOf('MON RYTHME')).toBe(-1);
-    expect(t.indexOf('MON BUT')).toBeGreaterThan(t.indexOf('POURQUOI'));
+    expect(e.reglage('Mon rythme')).toBe(null);
+    expect(titres(e)).toContain('MON BUT');
   });
 
   test('« MA SEMAINE » : « Mon temps » vient SOUS la durée d’une séance, sans phrase d’aide', () => {
@@ -201,7 +196,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       }
     };
     vm.createContext(ctx);
-    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'figuresSansJournal', 'prioritesAMontrer', 'dossierAvecSaFigure', 'leProgrammeSertLaFigure', 'figureARefaire', 'validerLesPriorites', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    ['ecrireReponse', 'blocsEnCours', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'figuresSansJournal', 'prioritesAMontrer', 'dossierAvecSaFigure', 'leProgrammeSertLaFigure', 'figureARefaire', 'validerLesPriorites', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, ecrits, refaits, ouvertures, vues, ouvrir: (cle) => vm.runInContext('ouvrirReponseProfil(' + JSON.stringify(cle) + ')', ctx),
              ecrire: (e) => { ctx.e = e; vm.runInContext('ecrireReponse(e)', ctx); }, rendus: () => rendus };
   }
@@ -272,8 +267,15 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     expect(Profil.changementDeBut('force', 'les_deux', {})).toBe(null);                  // la charge d'abord sur les barres des deux côtés, pas de programme du coach
     const v = Profil.changementDeBut('muscle', 'force', { duCoach: true, blocOuvert: true });
     expect(v.titre).toBe('Tu passes de Muscle à Force.');
-    expect(v.lignes).toEqual(['Ton bloc en cours va à son terme. Le suivant suit ton nouveau but.',
-      'Sur tes barres principales, je monte la charge et je garde les reps.', 'Ton programme a été construit pour ton ancien but.']);
+    expect(v.lignes).toEqual(['Sur tes barres principales, je monte la charge et je garde les reps.', 'Ton programme a été construit pour ton ancien but.']);
+    // 27/12/2026 — ce que devient le bloc dépend du choix : chaque bouton le dit pour lui.
+    expect(v.options.map((o) => [o.cle, o.sous])).toEqual([
+      ['refaire', 'Je le construis pour ton nouveau but. Tu le vois avant de valider. Ton bloc en cours s’arrête.'],
+      ['garder', 'Tes séances restent. Seules mes propositions suivent ton nouveau but. Ton bloc en cours se termine comme prévu. Le suivant suit ton nouveau but.']]);
+    // Un programme de force a des phases : le même mot que sur ses écrans.
+    expect(Profil.changementDeBut('force', 'muscle', { duCoach: true, blocOuvert: true, enPhase: true }).options.map((o) => o.sous.replace(/^.*ton nouveau but\. (Tu le vois avant de valider\. )?/, ''))).toEqual([
+      'Ta phase en cours s’arrête.', 'Ta phase en cours se termine comme prévu. La suivante suit ton nouveau but.']);
+    expect(Profil.changementDeBut('muscle', 'force', { duCoach: true }).options.some((o) => /bloc/.test(o.sous))).toBe(false);
     expect(Profil.changementDeBut('muscle', 'force', { blocOuvert: false }).lignes).toEqual(['Sur tes barres principales, je monte la charge et je garde les reps.']);
     const carnet = Profil.changementDeBut('muscle', 'force', { duCoach: true, blocOuvert: true, sansCoach: true });
     expect(carnet.lignes).toEqual(['Ton programme a été construit pour ton ancien but.']);

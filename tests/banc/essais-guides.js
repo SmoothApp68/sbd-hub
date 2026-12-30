@@ -22,7 +22,9 @@ let ko = 0;
 const sain = (t) => String(t || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
 const verifier = (c, m, d) => { console.log((c ? '   ✅ ' : '   ❌ ') + m + (c || d === undefined ? '' : '  → ' + d)); if (!c) ko++; };
 const DECOR = { seances: 0, routine: [{ slug: 'developpe-couche', series: 3, reps: 10, repos: 120 }], profil: { anciennete: 'moins_1_an', objectif: 'muscle' },
-  exercices: [fiche('developpe-couche-halteres', 'Développé couché (Haltères)', 'haltere', ['pectoraux'], { mouvement: 'poussee_horizontale' })] };
+  exercices: [fiche('developpe-couche-halteres', 'Développé couché (Haltères)', 'haltere', ['pectoraux'], { mouvement: 'poussee_horizontale' }),
+    fiche('tirage-poitrine', 'Tirage poitrine (Poulie)', 'poulie', ['grand_dorsal'], { mouvement: 'tirage_vertical' })] };
+const seul = (slug) => ({ routine: [{ slug, series: 3, reps: 10, repos: 120 }] });
 
 (async () => {
   const rendre = await Verrou.prendre();
@@ -30,11 +32,11 @@ const DECOR = { seances: 0, routine: [{ slug: 'developpe-couche', series: 3, rep
   const base = 'http://127.0.0.1:' + await Verrou.ecouter(serveur, 0);
   const nav = await Garde.lancer(chromium, { executablePath: CHROME, args: ['--no-sandbox'] });
 
-  async function ouvrir(largeur) {
+  async function ouvrir(largeur, decor) {
     const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
     if (Horloge.DECALAGE) await ctx.addInitScript(Horloge.scriptNavigateur(Horloge.DECALAGE));
     await ctx.addInitScript((u) => localStorage.setItem('th-v2-auth', JSON.stringify({ access_token: 'faux', refresh_token: 'faux', expires_at: 4102444800, token_type: 'bearer', user: { id: u, email: 'essais@test' } })), U);
-    await ctx.route(/supabase\.co/, fauxSupabase(DECOR));
+    await ctx.route(/supabase\.co/, fauxSupabase(Object.assign({}, DECOR, decor || {})));
     const page = await ctx.newPage(), erreurs = [];
     page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 300)));
     // La garde du coach (invariants) tourne sur chaque plan du banc : une alerte est un échec.
@@ -58,6 +60,12 @@ const DECOR = { seances: 0, routine: [{ slug: 'developpe-couche', series: 3, rep
       }),
       ecran: async (nom, titre, dit) => {
         await calme(page);
+        // 27/12/2026 — « Un exercice à la fois » (un débutant) : fini, l'exercice est replié ; sa ligne garde ce qui est trouvé, un toucher le rouvre.
+        const replie = page.locator('#vue-seance .exo-replie.fini').first();
+        if (await replie.count()) {
+          verifier(sain(await replie.locator('.exo-replie-trouve').textContent()) === titre, '[' + largeur + '] ' + nom + ' : replié, la ligne dit « ' + titre + ' »', await replie.textContent());
+          await replie.click(); await calme(page);
+        }
         const e = await o.lire();
         verifier(sain(e.titre) === titre, '[' + largeur + '] ' + nom + ' : « ' + titre + ' »', sain(e.titre));
         if (dit) verifier(sain(e.dit) === dit, '[' + largeur + '] ' + nom + ' : « ' + dit + ' »', sain(e.dit));
@@ -101,6 +109,39 @@ const DECOR = { seances: 0, routine: [{ slug: 'developpe-couche', series: 3, rep
       const e5 = await o.ecran('trouvée', 'Ta charge : 42,5 kg × 10', 'Il t’en restait 1. La prochaine fois, je pars de là.');
       verifier(!e5.boutons.length, 'plus aucune carte, aucune série rangée en chauffe', e5.boutons.join('|'));
       await o.fermer();
+
+      // 27/12/2026 — LE PREMIER ESSAI HORS BARRE (maquette du 26/12) : la personne choisit une charge facile, le plus petit cran n'est que le secours.
+      const carte = () => o.page.evaluate(() => { const b = document.querySelector('#vue-seance .bloc-seance'), t = (s) => { const n = b.querySelector(s); return n && !n.hidden ? n.textContent : ''; };
+        const lien = b.querySelector('.ligne-titre .lien-pourquoi'), titre = b.querySelector('.ligne-titre > :first-child'), rl = lien && lien.getBoundingClientRect(), rt = titre && titre.getBoundingClientRect();
+        return { titre: t('.ligne-titre > :first-child'), q: t('.habituelle-q'), pour: t('.habituelle-pour'), passer: t('.habituelle-passer'), refus: t('.habituelle-refus'), coches: b.querySelectorAll('.ok-serie.cochee').length,
+          lignes: b.querySelectorAll('.ligne-serie').length, aDroite: !!rl && rl.left >= rt.right - 1 && rl.top < rt.bottom && rl.bottom > rt.top, deborde: document.documentElement.scrollWidth > innerWidth }; });
+      const photo = async (nom) => { if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, largeur + '-essai-' + nom + '.png') }); };
+      o = await ouvrir(largeur, seul('tirage-poitrine'));
+      let k = await carte();
+      verifier(sain(k.titre) === 'Essai 1 : 10 reps faciles' && k.aDroite && !k.deborde, 'poulie : le titre, « Pourquoi ? » à sa droite', JSON.stringify(k));
+      verifier(sain(k.q) === 'Prends une charge qui te semble facile.' && sain(k.pour) === 'Dans le doute, plus légère. Tape-la dans la case KG, je pars de là.' && sain(k.passer) === 'Je ne sais pas : 2,5 kg', 'les mots de la maquette', JSON.stringify(k));
+      await photo('poulie');
+      await o.serie(null, null);
+      k = await carte();
+      verifier(k.coches === 0 && k.refus === 'Tape ta charge d’abord.', '⚠️ validée sans charge : rien n’est noté, et l’écran dit quoi taper', JSON.stringify(k));
+      await photo('case-vide');
+      const l1 = o.page.locator('#vue-seance .ligne-serie').first();
+      await l1.locator('input').first().fill('30');
+      await o.page.waitForTimeout(600);   // un second toucher de la même case dans les 500 ms est un double toucher
+      await l1.locator('.ok-serie').click(); await calme(o.page);
+      await o.page.locator('button[data-ressenti="reste_10_plus"]').first().click();
+      await o.ecran('le premier essai choisi', 'Essai 2 : 40 kg × 10');
+      await o.fermer();
+      o = await ouvrir(largeur, seul('tirage-poitrine'));
+      await o.page.locator('.habituelle-passer').first().click(); await calme(o.page);
+      const secours = await o.ecran('je ne sais pas', 'Essai 1 : 2,5 kg × 10', 'La charge la plus légère, pour commencer.');
+      verifier(secours.lignes === 3, 'aucune chauffe de plus', String(secours.lignes));
+      await o.fermer();
+      o = await ouvrir(largeur, seul('developpe-couche-halteres'));
+      k = await carte();
+      verifier(sain(k.q) === 'Prends deux haltères qui te semblent faciles.' && sain(k.pour) === 'Dans le doute, plus légers. Tape le poids des deux ensemble dans la case KG, je pars de là.' && /^Je ne sais pas : \S+ kg les deux$/.test(sain(k.passer)) && !k.deborde, 'haltères : la paire', JSON.stringify(k));
+      await photo('halteres');
+      await o.fermer();
       if (largeur !== 360) continue;
 
       o = await ouvrir(largeur);
@@ -121,30 +162,83 @@ const DECOR = { seances: 0, routine: [{ slug: 'developpe-couche', series: 3, rep
       o = await ouvrir(largeur);
       await o.serie(5, 'reste_0');
       const b = await o.ecran('la barre trop lourde', 'La barre est trop lourde pour l’instant', '20 kg × 5, pour 9 à 12 visées. Il n’y a pas plus léger à cette barre.');
-      verifier(b.boutons.map(sain).join('|') === 'Prendre des haltères|Une barre plus légère de ma salle|Garder cette barre', 'les trois gestes', b.boutons.join('|'));
-      await o.bouton('Une barre plus légère');
-      verifier(await o.page.locator('#feuille-contenu', { hasText: 'Ma barre' }).isVisible(), '« Une barre plus légère » ouvre Ma salle');
-      if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, 'ma-salle.png') });
-      await o.page.locator('#feuille-contenu button', { hasText: /^15.kg$/ }).last().click()   /* le premier « 15 kg » est un disque */;
-      await o.page.locator('#feuille button, #feuille-contenu button', { hasText: /^(Valider|Enregistrer)$/ }).first().click();
-      await o.ecran('la barre de 15 kg', 'Essai 2 : 15 kg × 10');
+      verifier(b.boutons.map(sain).join('|') === 'Oui, 15 kg|Oui, 10 kg|Non, pas plus légère|Garder la barre de 20 kg', 'les quatre réponses', b.boutons.join('|'));
+      await o.bouton('Oui, 15');
+      // 20 kg × 5 à fond laissent 17,5 kg pour 9 à 10 reps : la descente de l'essai est celle de la fois d'après (specs/deltas/2026-12-27-la-recherche-continue-et-la-decharge.md), plus deux crans d'office.
+      await o.ecran('la barre de 15 kg', 'Essai 2 : 17,5 kg × 10');
       await o.fermer();
 
       o = await ouvrir(largeur);
       await o.serie(5, 'reste_0');
-      await o.bouton('Garder cette barre');
+      await o.bouton('Garder la barre');
       const g = await o.ecran('la barre gardée', 'Essai 2 : 20 kg × 10');
       verifier(!g.boutons.length, 'la carte est partie', g.boutons.join('|'));
       await o.fermer();
 
       o = await ouvrir(largeur);
       await o.serie(5, 'reste_0');
-      await o.bouton('Prendre des haltères');
+      await o.bouton('Non, pas plus légère');
       const noms = await o.page.locator('#vue-seance .nom-exo').allTextContents();
       verifier(noms.some((t) => /Haltères/.test(t)), 'les haltères prennent la place de la barre', noms.join('|'));
-      const restants = await o.page.locator('#vue-seance .proposition-exercice button', { hasText: 'Garder cette barre' }).count();
+      const restants = await o.page.locator('#vue-seance .proposition-exercice button', { hasText: 'Garder la barre' }).count();
       verifier(restants === 0, 'la barre remplacée ne pose plus sa question', String(restants));
       if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, 'halteres.png') });
+      await o.fermer();
+
+      // 29/12/2026 — LA SÉANCE D'APRÈS (specs/deltas/2026-12-29-barre-trop-lourde.md) : la barre vide n'a pas été tenue, la question passe avant la première série.
+      console.log('\n══ La barre trop lourde, la séance d’après ══');
+      const RATEE = [[20, 2, 'reste_0'], [20, 1, 'reste_0'], [20, 1, 'reste_0']];
+      const apres = { seances: 1, profilTenu: true, gestes: [{ geste: 'calage_question', slug: 'developpe-couche', vise: 10 }], routine: [{ slug: 'developpe-couche', series: 3, reps: 10, repos: 120, fait: RATEE }] };
+      const QUESTION = '20 kg, c’était trop lourd';
+      o = await ouvrir(largeur, apres);
+      const q = await o.ecran('la question', QUESTION, 'La dernière fois : 2, 1 et 1 reps. Je vise 9 à 12.');
+      verifier(q.boutons.map(sain).join('|') === 'Oui, 15 kg|Oui, 10 kg|Non, pas plus légère|Garder la barre de 20 kg', 'les quatre réponses', q.boutons.join('|'));
+      await o.bouton('Oui, 15');
+      const l = await o.ecran('la barre de 15 kg', '15 kg × 9', 'La barre de 15 kg, sans disque. À la fin, tu pourrais encore en faire 2.');
+      verifier(!l.boutons.length, 'plus de question', l.boutons.join('|'));
+      await o.fermer();
+
+      o = await ouvrir(largeur, apres);
+      await o.bouton('Garder la barre');
+      const gb = await o.ecran('la barre gardée', '20 kg × 2');
+      verifier(!gb.boutons.length, 'la question est partie', gb.boutons.join('|'));
+      await o.fermer();
+
+      const toast = async () => sain(await o.page.locator('#toast-seance').textContent());
+      o = await ouvrir(largeur, apres);
+      await o.bouton('Non, pas plus légère');
+      verifier(/Haltères à la place de la barre/.test(await toast()), 'le toast dit l’échange', await toast());
+      const h = await o.ecran('les haltères', 'Essai 1 : 10 reps faciles');
+      verifier(/Haltères/.test(h.nom) && h.boutons.map(sain).join('|') === 'Oui, changer ma routine|Juste aujourd’hui', 'les haltères, et « Les prochaines fois aussi ? »', JSON.stringify([h.nom, h.boutons]));
+      verifier(sain(h.dit) === 'Pas de barre plus légère que 20 kg : on prend les haltères.', 'la raison sous le titre', sain(h.dit));
+      await o.bouton('Oui, changer');
+      verifier(/Ta routine passe aux haltères/.test(await toast()), 'le toast dit la routine', await toast());
+      const r = await o.lire();
+      verifier(!r.boutons.length, 'plus de carte', r.boutons.join('|'));
+      await o.page.locator('#toast-seance button').first().click(); await calme(o.page);
+      verifier(/Haltères/.test((await o.lire()).nom), '« Annuler » ne défait que la routine : la séance garde les haltères');
+      await o.fermer();
+
+      o = await ouvrir(largeur, apres);
+      await o.bouton('Non, pas plus légère');
+      await o.page.locator('#toast-seance button').first().click(); await calme(o.page);
+      const an = await o.lire();
+      verifier(/Barre/i.test(an.nom) || !/Haltères/.test(an.nom), '« Annuler » juste après rend la barre', an.nom);
+      await o.fermer();
+
+      const revient = { seances: 1, profilTenu: true, gestes: [{ geste: 'barre_routine', slug: 'developpe-couche', vers: 'developpe-couche-halteres', routines: ['0a000000-0000-4000-8000-000000000001'] }],
+        routine: [{ slug: 'developpe-couche-halteres', series: 3, reps: 10, repos: 120, fait: [[20, 10, 'reste_1'], [20, 10, 'reste_1'], [20, 10, 'reste_1']] }] };
+      o = await ouvrir(largeur, revient);
+      const p = await o.lire();
+      verifier(p.boutons.map(sain).join('|') === 'Repasser à la barre|Rester aux haltères' && sain(p.detail) === 'Tes deux haltères pèsent autant qu’elle : 20 kg.', 'le retour à la barre se propose', JSON.stringify([p.boutons, p.detail]));
+      if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, 'retour.png') });
+      await o.bouton('Repasser');
+      await o.ecran('la barre revenue', 'Essai 1 : 20 kg × 10');
+      await o.fermer();
+      o = await ouvrir(largeur, revient);
+      await o.bouton('Rester');
+      const re = await o.lire();
+      verifier(!re.boutons.some((t) => /barre|Rester/.test(t)) && /Haltères/.test(re.nom), '« Rester aux haltères » : la carte part', JSON.stringify([re.boutons, re.nom]));
       await o.fermer();
     }
   } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }

@@ -58,6 +58,7 @@ function bac(o) {
     profil: { id: 'u1', temps_reponse: 'marge' }, profilAEnvoyer: false, envoiProfil: null, versionProfil: 0, ligneACreer: false,
     rendreBandeauQuestionnaire: () => {}, ouvrirQuestionnaireSiDu: () => false,
     generation: 1, generationValide: (g) => g === ctx.generation,
+    compteDuMoment: () => () => true, appareilsARetirer: null, brouillonLocal: null, Routines: { brouillonsASignaler: () => [] },
     ecranCourant: 'saisie', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1',
     identifiantDuProfil: async () => 'u1',

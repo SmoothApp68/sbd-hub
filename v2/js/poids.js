@@ -110,15 +110,7 @@
   // trois derniers mois » veut dire les trois derniers mois, même si on ne
   // s'est pas pesé depuis. Une fenêtre ancrée sur la dernière mesure dirait
   // toujours qu'on vient de se peser.
-  function filtrer(lignes, jours, aujourdhui) {
-    var liste = normaliser(lignes);
-    if (!jours) return liste;
-    var ref = aujourdhui instanceof Date ? aujourdhui : new Date();
-    var debut = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - jours + 1, 0, 0, 0, 0);
-    return liste.filter(function (p) { return p.date >= debut; });
-  }
-
-  // La même fenêtre, en MOIS CIVILS (`PERIODES`) : de minuit le lendemain du même jour il y a `mois` mois à aujourd'hui. `mois` nul : tout.
+  // En MOIS CIVILS (`PERIODES`) : de minuit le lendemain du même jour il y a `mois` mois à aujourd'hui. `mois` nul : tout.
   function filtrerParMois(lignes, mois, aujourdhui) {
     var liste = normaliser(lignes);
     if (!mois) return liste;
@@ -136,7 +128,7 @@
   // pesées raconteraient un suivi régulier qui n'a jamais existé — la courbe
   // mentirait sur le temps, qui est justement son axe.
   //
-  // Prend la sortie de `filtrer` (des pesées déjà normalisées et triées).
+  // Prend la sortie de `filtrerParMois` (des pesées déjà normalisées et triées).
   // L'échelle verticale est celle de la FENÊTRE, pas zéro : un poids de corps
   // varie de deux kilos sur cent, et une échelle depuis zéro l'aplatirait en
   // ligne droite. Elle décrit, elle ne compare à rien.
@@ -447,7 +439,7 @@
     poidsAutourDe: poidsAutourDe,
     poidsDeLaSeance: poidsDeLaSeance,
     dernierPoidsConnu: dernierPoidsConnu,
-    tendanceDuPoids: tendanceDuPoids, PESEES_PAR_SEMAINE: PESEES_PAR_SEMAINE, TENDANCE_MIN: TENDANCE_MIN,
+    tendanceDuPoids: tendanceDuPoids,
     phraseDeTendance: phraseDeTendance,
     noteDeTendance: noteDeTendance,
     JOURS_ENCADRE: JOURS_ENCADRE,
@@ -465,7 +457,6 @@
     resume: resume,
     periodeDe: periodeDe,
     filtrerParMois: filtrerParMois,
-    filtrer: filtrer,
     courbe: courbe,
     dernieres: dernieres
   };

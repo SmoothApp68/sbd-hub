@@ -39,8 +39,8 @@ MUSCLES = ['pectoraux', 'grand_dorsal', 'haut_du_dos', 'trapezes', 'bas_du_dos',
            'ischio_jambiers', 'fessiers', 'mollets', 'adducteurs', 'abducteurs', 'abdominaux']
 LIBELLES = {'abdominaux': 'Abdominaux', 'abducteurs': 'Abducteurs', 'adducteurs': 'Adducteurs',
             'avant_bras': 'Avant-bras', 'bas_du_dos': 'Bas du dos', 'biceps': 'Biceps',
-            'deltoide_anterieur': 'Deltoïde antérieur', 'deltoide_lateral': 'Deltoïde latéral',
-            'deltoide_posterieur': 'Deltoïde postérieur', 'fessiers': 'Fessiers', 'grand_dorsal': 'Grand dorsal',
+            'deltoide_anterieur': 'Avant de l’épaule', 'deltoide_lateral': 'Côté de l’épaule',
+            'deltoide_posterieur': 'Arrière de l’épaule', 'fessiers': 'Fessiers', 'grand_dorsal': 'Grand dorsal',
             'haut_du_dos': 'Haut du dos', 'ischio_jambiers': 'Ischio-jambiers', 'mollets': 'Mollets',
             'pectoraux': 'Pectoraux', 'quadriceps': 'Quadriceps', 'trapezes': 'Trapèzes', 'triceps': 'Triceps'}
 SINGULIERS = ['bas_du_dos', 'haut_du_dos', 'grand_dorsal', 'deltoide_anterieur', 'deltoide_lateral',
@@ -105,8 +105,14 @@ def mois(iso):                              # Modele.moisAnnee : « avril 2026 �
     d = jour(iso)
     return '%s %d' % (MOIS_LONGS[d.month - 1], d.year)
 
+def ton(m):                                 # Semaine.tonMuscle : l'épaule se dit par sa place, avec son article
+    n = LIBELLES[m][0].lower() + LIBELLES[m][1:]
+    if m.startswith('deltoide_'):
+        return ('l’' if n[0] in 'aeiouy' else 'le ') + n
+    return ('ton ' if m in SINGULIERS else 'tes ') + n
+
 def mots(muscles):                          # Moteur.motsDesMuscles
-    l = [(('ton ' if m in SINGULIERS else 'tes ') + LIBELLES[m][0].lower() + LIBELLES[m][1:], m in SINGULIERS)
+    l = [(ton(m), m in SINGULIERS)
          for m in muscles]
     texte = (', '.join(x for x, _ in l[:-1]) + ' et ' + l[-1][0]) if len(l) > 1 else l[0][0]
     return texte[0].upper() + texte[1:], len(l) > 1 or not l[0][1]

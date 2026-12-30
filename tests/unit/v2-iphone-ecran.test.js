@@ -67,16 +67,34 @@ describe('138 — iphoneHorsApp : un appareil Apple tactile, dans un navigateur,
   });
 });
 
+// 29/12/2026 — l'invitation reste dans le navigateur, et l'app installée ne pourrait pas créer le compte : une invitation bonne met le compte d'abord.
+describe('l’encart de l’entrée : l’ordre suit l’invitation', () => {
+  const app = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const corps = app.slice(app.indexOf('  function rendreEncartInstaller() {'), app.indexOf('  // « Plus tard » : un fait de CET APPAREIL'));
+  const dit = (iphone, jeton, etat) => {
+    let vue;
+    new Function('$', 'surIphone', 'invitationDeLEntree', 'invitationEnAttente', 'Auth', 'Rendu', 'ouvrirFeuilleInstaller', corps + 'rendreEncartInstaller();')(
+      () => ({}), () => iphone, () => (etat ? { etat } : null), () => jeton, charger(), { rendreBandeauReprise: (n, v) => { vue = v; } }, () => {});
+    return vue && [vue.quoi, typeof vue.surReprendre];
+  };
+  const DABORD = ['Sur iPhone, installe TrainBase d’abord.', 'function'];
+  test('DISCRIMINANT — invitation bonne : commencer ici, sans bouton', () => { expect(dit(true, 'j', 'valide')).toEqual(['Sur iPhone, commence ici.', 'undefined']); });
+  test('sans invitation, ou déjà servie : installer d’abord, comme avant', () => { expect([dit(true, null, null), dit(true, 'j', 'morte')]).toEqual([DABORD, DABORD]); });
+  test('DISCRIMINANT — pas encore lue, ou illisible : rien', () => { expect([dit(true, 'j', null), dit(true, 'j', 'lecture'), dit(true, 'j', 'panne')]).toEqual([null, null, null]); });
+  test('Android et ordinateur : jamais rien', () => { expect([dit(false, 'j', 'valide'), dit(false, null, null)]).toEqual([null, null]); });
+});
+
 describe('138 — les phrases de ECRAN-PROFIL §3.5, au mot près', () => {
   test('six écrans, un seul endroit', () => {
     const P = charger().PHRASES_IPHONE;
-    expect(P.connexion).toEqual({ quoi: 'Sur iPhone, installe Trainbase d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' });
-    expect(P.feuille.titre).toBe('Installer Trainbase sur ton iPhone');
+    expect(P.connexion).toEqual({ quoi: 'Sur iPhone, installe TrainBase d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' });
+    expect(P.invite).toEqual({ quoi: 'Sur iPhone, commence ici.', sujet: 'Crée ton compte ou connecte-toi sur cette page. Ensuite, ouvre Programme : tu y verras comment mettre TrainBase sur ton écran d’accueil. Tu t’y connecteras une fois de plus, avec le même e-mail.' });
+    expect(P.feuille.titre).toBe('Installer TrainBase sur ton iPhone');
     expect(P.feuille.etapes).toEqual(['Ouvre le menu à côté de l’adresse, puis touche Partager. Si Partager est déjà à l’écran, touche-le.', 'Fais défiler, déplie la liste s’il le faut, puis touche « Sur l’écran d’accueil ».',
-      'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.']);
-    expect(P.feuille.sept).toBe('Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.');
-    expect(P.saisie).toEqual({ quoi: 'Tu utilises Trainbase dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' });
-    expect(P.motDePasse).toEqual({ quoi: 'Ton mot de passe est changé.', sujet: 'Ouvre Trainbase depuis ton écran d’accueil et connecte-toi avec le nouveau.' });
+      'Touche « Ajouter », puis ouvre TrainBase depuis son icône et connecte-toi.']);
+    expect(P.feuille.sept).toBe('Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, TrainBase garde tes séances.');
+    expect(P.saisie).toEqual({ quoi: 'Tu utilises TrainBase dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' });
+    expect(P.motDePasse).toEqual({ quoi: 'Ton mot de passe est changé.', sujet: 'Ouvre TrainBase depuis ton écran d’accueil et connecte-toi avec le nouveau.' });
     expect(P.ligne).toBe('Installer sur l’écran d’accueil');
   });
 });

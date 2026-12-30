@@ -14,9 +14,9 @@ const PROFIL = {
 
 // Les lignes du Profil AVANT 173 (liste relevée sur l'écran de main, dans l'ordre de l'écran), « Objectif » devenu « But d’entraînement » ; 190 : + « Ma salle ».
 const LIGNES_D_AVANT = [
-  'Matériel', 'Ma salle', 'Exercices écartés', 'Exporter mes données', 'Refaire mon programme', 'Zones raides',   // 190 : « Ma salle » toujours là
-  'But d’entraînement', 'Objectifs en entretien', 'Ma priorité', 'Entraînement régulier', 'Importer depuis Hevy ou Strong', 'Widget d’accueil',
-  'Poids', 'Taille', 'Date de naissance', 'Sexe', 'Séances par semaine', 'Durée d’une séance', 'Mon temps',
+  'Matériel', 'Ma salle', 'Exporter mes données', 'Refaire mon programme', 'Zones raides',   // 190 : « Ma salle » toujours là
+  'But d’entraînement', 'Objectifs en entretien', 'Ma priorité', 'Entraînement régulier', 'Importer mes séances de Hevy ou Strong', 'Widget d’accueil',
+  'Poids', 'Taille', 'Date de naissance', 'Sexe', 'Dessin du corps', 'Séances par semaine', 'Durée d’une séance', 'Mon temps',
   'Jalons', 'Faits seulement',   // 273
   'Garder l’écran allumé en séance',   // 26/11/2026
   'Tester l’alerte de repos',   // 16/12/2026
@@ -26,6 +26,7 @@ const LIGNES_D_AVANT = [
   'Les mots du coach',   // 201
   'Mentions légales', 'Confidentialité', 'Santé',   // 212
   'Crédits',   // 218 : le crédit et la licence des silhouettes
+  'Le coach', 'Mon rythme', 'Ma phase', 'Mon niveau et mes succès',   // 26/12/2026 : des boutons et une tuile devenus des lignes
   'Écrire à l’équipe'   // 18/12/2026 : le canal des retours de la bêta (Profil › À propos)
 ];
 
@@ -50,22 +51,23 @@ describe('« Écrire à l’équipe » en tête du Profil, pendant la bêta', ()
 });
 
 describe('le Profil rangé par fréquence (173)', () => {
-  test('cinq groupes, dans l\'ordre', () => {
+  test('six groupes, dans l\'ordre', () => {
     const { cible } = rendu();
     // 213 — cinq groupes repliés ; leurs sections, dans l'ordre, sont dans le corps de chacun.
     const groupes = Array.from(cible.querySelectorAll('.p-gr')).map((n) => n.dataset.groupe);
-    expect(groupes).toEqual(['Mon coach', 'Mon programme', 'Moi', 'Mon compte', 'À propos']);
+    expect(groupes).toEqual(['Mon coach', 'Mon programme', 'Moi', 'Mon compte', 'Mes données', 'À propos']);
     const sections = (g) => Array.from(cible.querySelectorAll('.p-gr[data-groupe="' + g + '"] .p-sect')).map((n) => n.textContent);
-    expect(sections('Mon coach')).toEqual(['POURQUOI', 'MON RYTHME', 'MA PHASE', 'MON BUT', 'MA SEMAINE']);
+    expect(sections('Mon coach')).toEqual(['MON BUT', 'CE QUE FAIT LE COACH', 'MA SEMAINE']);
     // Navigation PR 2 : « Tous mes exercices » n'est plus une ligne d'ici (la tuile « Exercices » ouvre le même écran).
     expect(sections('Mon programme')).toEqual(['CE QUE JE FAIS']);
     expect(sections('Moi')).toEqual(['MON POIDS', 'MON PROFIL', 'MA SALLE', 'MON CORPS', 'DEPUIS QUAND', 'JALONS']);
-    expect(sections('Mon compte')).toEqual(['L’APP', 'AFFICHAGE', 'MES DONNÉES', 'LE JEU']);
+    expect(sections('Mon compte')).toEqual(['L’APP', 'AFFICHAGE', 'LE JEU']);
+    expect(sections('Mes données')).toEqual([]);   // un seul bloc : son nom est déjà celui du groupe
     expect(sections('À propos')).toEqual(['ÉCRIRE À L’ÉQUIPE', 'LES MOTS DU COACH', 'MENTIONS']);
     // 213 — tout est fermé à l'arrivée, et chaque groupe a son résumé.
     expect(cible.querySelectorAll('.p-gr-tete[aria-expanded="true"]').length).toBe(0);
     expect(Array.from(cible.querySelectorAll('.p-gr-corps')).every((c) => c.hidden)).toBe(true);
-    expect(Array.from(cible.querySelectorAll('.p-gr-resume')).length).toBe(5);
+    expect(Array.from(cible.querySelectorAll('.p-gr-resume')).length).toBe(6);
   });
 
   test('toutes les lignes d\'avant sont là (liste comparée), rien de plus', () => {
@@ -99,15 +101,10 @@ describe('213 — les groupes se déplient un à un', () => {
     expect(dits).toEqual(['Mon coach', 'Moi', null]);
   });
 
-  test('`ouvert` rouvre le groupe d\'où l\'on vient ; la carte « À compléter » ouvre le groupe et la feuille', () => {
+  test('`ouvert` rouvre le groupe d\'où l\'on vient', () => {
     const e = profilEcran(PROFIL);
     const cible = document.createElement('div');
     window.THRendu.rendreProfil(cible, Object.assign({}, e.vue, { ouvert: 'Moi' }));
     expect(cible.querySelector('.p-gr[data-groupe="Moi"] .p-gr-corps').hidden).toBe(false);
-    const titre = cible.querySelector('.p-ac-titre');
-    expect(titre.textContent).toMatch(/^À compléter \(\d+\)$/);
-    const libelles = Array.from(cible.querySelectorAll('.p-ac-ligne .p-lib')).map((n) => n.textContent);
-    expect(libelles).not.toContain('Bio');
-    expect(libelles).not.toContain('Pseudo');
   });
 });

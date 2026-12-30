@@ -184,6 +184,7 @@
     }
     if (x && x.entete) {
       if ((x.entete.jaune || []).length) t.push('  en-tête (jaune) : ' + x.entete.jaune.map(cite).join(' · '));
+      if (x.demande && x.demande.nature !== 'depart') t.push('  titre du moment : ' + x.demande.jaune.map(cite).join(' · '));
       if (x.entete.gris) t.push('  en-tête (gris) : ' + cite(x.entete.gris));
       if (x.entete.compteur) t.push('  compteur : ' + cite(x.entete.compteur));
       if (x.entete.frere) t.push('  frère : ' + cite(x.entete.frere));

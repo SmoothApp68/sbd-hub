@@ -970,6 +970,12 @@
     if (r.error) throw r.error;
     return (r.data || []).length > 0;
   }
+  // Un de MES appareils, n'importe lequel, reçoit déjà des notifications.
+  async function unAppareilPush() {
+    var r = await client().from('push_abonnements').select('id').limit(1);
+    if (r.error) throw r.error;
+    return (r.data || []).length > 0;
+  }
   async function poserAppareilPush(a) {
     var r = await client().rpc('push_abonnement_poser', { p_endpoint: a.endpoint, p_p256dh: a.p256dh, p_auth: a.auth, p_fuseau: a.fuseau });
     if (r.error) throw r.error;
@@ -979,9 +985,11 @@
     if (r.error) throw r.error;
   }
 
-  // Le mot de passe change : mes AUTRES appareils ne reçoivent plus rien (un téléphone perdu). `endpoint` : celui-ci, gardé, ou `null`.
-  async function quitterMesAutresAppareilsPush(userId, endpoint) {
+  // Le mot de passe change : mes AUTRES appareils ne reçoivent plus rien (un téléphone perdu). `endpoint` : celui-ci, gardé, ou `null`. `avant` :
+  // le jour du changement quand l'envoi revient plus tard ; un appareil rallumé depuis reste.
+  async function quitterMesAutresAppareilsPush(userId, endpoint, avant) {
     var q = client().from('push_abonnements').delete().eq('user_id', userId);
+    if (avant) q = q.lte('cree_le', avant);
     var r = await (endpoint ? q.neq('endpoint', endpoint) : q);
     if (r.error) throw r.error;
   }
@@ -1384,6 +1392,18 @@
     var r = await client().rpc('invitation_revoquer', { p_code: jeton });
     if (r.error) throw r.error;
   }
+  // La liste d'attente (`liste-attente.js`, v2_200) : sans session. La base ne rend jamais une ligne ; le cle de l'écran permet seul de
+  // corriger ou de retirer.
+  async function listeInscrire(cle, r) {
+    var x = await client().rpc('liste_attente_inscrire', { p_cle: cle, p_email: r.email, p_telephone: r.telephone, p_depuis: r.depuis,
+      p_frequence: r.frequence, p_outil: r.outil, p_majeur: r.majeur === true, p_piege: r.piege || '' });
+    if (x.error) throw x.error;
+  }
+  async function listeRetirer(cle) {
+    var x = await client().rpc('liste_attente_retirer', { p_cle: cle });
+    if (x.error) throw x.error;
+  }
+
   // Ce que l'invité voit avant de répondre : le pseudo de l'invitant et si le lien est encore bon (`null` : lien inconnu).
   async function invitationLire(jeton) {
     var l = (await rpc('invitation_lire', { p_code: jeton })) || [];
@@ -1529,6 +1549,17 @@
   }
   async function socialLiens() { return (await rpc('social_liens')) || []; }
   async function socialRecordsSeance(id) { return (await rpc('social_records_seance', { p_session: id })) || []; }
+  // v2_204 — les records de plusieurs séances en une lecture : `{ session_id: lignes }`, une ligne de base par séance (jamais coupée à 1 000).
+  // `null` tant que la fonction n'existe pas : une séance à la fois.
+  async function recordsEnsemble(nom, ids) {
+    try {
+      var out = {};
+      ((await rpc(nom, { p_sessions: ids })) || []).forEach(function (l) { out[l.session_id] = l.records || []; });
+      return out;
+    } catch (e) { if (e && (e.code === 'PGRST202' || e.code === '42883')) return null; throw e; }
+  }
+  function socialRecordsSeances(ids) { return recordsEnsemble('social_records_seances', ids); }
+  function guildeRecordsSeances(ids) { return recordsEnsemble('guilde_records_seances', ids); }
   async function socialCalendrier(userIdCible, de, a) {
     return (await rpc('social_calendrier', { p_user: userIdCible, p_de: de, p_a: a })) || [];
   }
@@ -1768,7 +1799,7 @@
     signalerSalle: signalerSalle, socialSalles: socialSalles,
     enregistrerMensuration: enregistrerMensuration,
     etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
-    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush, quitterMesAutresAppareilsPush: quitterMesAutresAppareilsPush,
+    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, unAppareilPush: unAppareilPush, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush, quitterMesAutresAppareilsPush: quitterMesAutresAppareilsPush,
     ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
@@ -1817,10 +1848,10 @@
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
     socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialSignalerMedia: socialSignalerMedia, socialSignalerMessage: socialSignalerMessage, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
-    invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
+    invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, listeInscrire: listeInscrire, listeRetirer: listeRetirer, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
     envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, mesMedias: mesMedias, maPlaceMedias: maPlaceMedias, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
-    socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
+    socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialRecordsSeances: socialRecordsSeances, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,
     bloquer: bloquer, debloquer: debloquer, reagir: reagir, retirerReaction: retirerReaction,
@@ -1828,7 +1859,7 @@
     socialScoresForce: socialScoresForce, socialMeilleuresCharges: socialMeilleuresCharges, publierScores: publierScores, retirerScores: retirerScores,
     guildeMoi: guildeMoi, guildeMembres: guildeMembres, guildeInvitationsRecues: guildeInvitationsRecues,
     guildeSemaine: guildeSemaine, guildeProgression: guildeProgression, guildeFil: guildeFil,
-    guildeRecordsSeance: guildeRecordsSeance, gesteDeGuilde: gesteDeGuilde, GESTES_GUILDE: GESTES_GUILDE,
+    guildeRecordsSeance: guildeRecordsSeance, guildeRecordsSeances: guildeRecordsSeances, gesteDeGuilde: gesteDeGuilde, GESTES_GUILDE: GESTES_GUILDE,
     publierScoresGuilde: publierScoresGuilde,
     publierPoidsFlou: publierPoidsFlou,
     groupeMoi: groupeMoi, groupeEtat: groupeEtat, groupeDirect: groupeDirect, groupeMessages: groupeMessages,

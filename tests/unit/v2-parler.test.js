@@ -164,7 +164,7 @@ describe('actionDe : « J’ai compris » et une puce qui ouvre la feuille exist
   });
   test('les phrases fixes : mention, accord, quota, réseau', () => {
     expect(P.TEXTES.mention).toBe('Tu parles à une IA : elle comprend ta demande, le coach calcule. Rien ne change sans ton accord.');
-    expect(P.TEXTES.accord[0].join('')).toBe('Tes phrases partent chez un service d’IA (Anthropic) pour être comprises, avec les exercices que tu cites, sans ton nom ni ton compte. Rien n’est gardé dans Trainbase, Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé.');
+    expect(P.TEXTES.accord[0].join('')).toBe('Tes phrases partent chez un service d’IA (Anthropic) pour être comprises, avec les exercices que tu cites, sans ton nom ni ton compte. Rien n’est gardé dans TrainBase, Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé.');
     expect(P.TEXTES.accordOk).toBe('J’ai compris, continuer');
     expect(P.TEXTES.quota).toBeUndefined();   // un seul compteur, un seul texte : `Assistant.TEXTES.quota`
     expect(A.TEXTES.quota).toBe('Tu as envoyé tes 20 messages au coach pour aujourd’hui. Le compteur repart demain.');
@@ -181,11 +181,11 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
   const corps = (nom) => { const i = app.indexOf('function ' + nom + '('); return app.slice(i, app.indexOf('\n  }\n', i)); };
   test('chaque feuille accepte `pre`, et le pré-rempli est signalé par la phrase fixe', () => {
     ['ouvrirPrioritesProfil(pre)', 'ouvrirRythmeProfil(cle, pre)', 'ouvrirChoixProfil(cle, pre)', 'ouvrirReponseProfil(cle, pre)', 'ouvrirRaidesProfil(pre, apres)',
-      'ouvrirEcartesProfil(pre)', 'ouvrirFeuilleObjectif(slug, apres)'].forEach((s) => expect(app).toContain('function ' + s));
-    ['ouvrirPrioritesProfil', 'ouvrirRythmeProfil', 'ouvrirChoixProfil', 'ouvrirRaidesProfil', 'ouvrirEcartesProfil']
+      'ouvrirRetenu(aEcarter)', 'ouvrirFeuilleObjectif(slug, apres)'].forEach((s) => expect(app).toContain('function ' + s));
+    ['ouvrirPrioritesProfil', 'ouvrirRythmeProfil', 'ouvrirChoixProfil', 'ouvrirRaidesProfil', 'rendreRetenuEcran']
       .forEach((n) => expect(corps(n)).toMatch(/Parler\.PHRASE_PRE/));
     expect(corps('ouvrirReponseProfil')).toMatch(/Parler\.PHRASE_PRE/);
-    expect(src('rendu.js').match(/feuille-pre/g).length).toBeGreaterThanOrEqual(3);
+    expect(src('rendu.js').match(/feuille-pre/g).length).toBeGreaterThanOrEqual(2);
   });
   test('DISCRIMINANT — avec `pre`, le choix ne s’écrit pas : seul « Valider » écrit', () => {
     const r = corps('ouvrirRythmeProfil');
@@ -216,7 +216,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
   test('la puce du chat n’appelle que ces feuilles, et le programme par le questionnaire (`jours` existant)', () => {
     const f = corps('ouvrirFeuilleDuChat');
     ['ouvrirPrioritesProfil(pre)', "ouvrirRythmeProfil('duree_seance_min', pre)", "ouvrirRythmeProfil('seances_par_semaine', pre)",
-      "ouvrirReponseProfil('objectif', pre)", "ouvrirChoixProfil('materiel', pre)", 'ouvrirRaidesProfil(pre)', 'ouvrirEcartesProfil(pre)',
+      "ouvrirReponseProfil('objectif', pre)", "ouvrirChoixProfil('materiel', pre)", 'ouvrirRaidesProfil(pre)', 'ouvrirRetenu(pre.slug)',
       'ouvrirFeuilleObjectif(pre.slug)', 'ouvrirQuestionnaire({ refaire: true, jours: pre && pre.jours, pre: true })'].forEach((s) => expect(f).toContain(s));
   });
   test('l’écran : une conversation en mémoire, vidée avec le compte, rien écrit hors l’accord', () => {

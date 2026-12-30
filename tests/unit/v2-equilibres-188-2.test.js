@@ -90,7 +90,7 @@ describe('188-2 — Ta semaine prévue et ta semaine réelle', () => {
     const c = carte(a, 'jours');
     expect(c).not.toBeNull();
     expect(c.famille).toBe('jours');
-    expect(c.fait).toBe('Ton programme a 4 jours. La plupart de tes 8 dernières semaines d’entraînement en ont eu 2.');
+    expect(c.fait).toBe('Ton programme a 4 jours. Sur tes 8 dernières semaines d’entraînement, c’était plutôt 2.');
     expect(c.causes.map((x) => x.texte)).toEqual(['Un programme en 2 jours tiendrait sur la semaine que tu fais.']);
     expect(c.propositions.map((p) => [p.type, p.libelle, p.jours])).toEqual([['refaire_jours', 'Refaire mon programme sur 2 jours', 2]]);
     expect(c.libelleRefus).toBe('Garder 4 jours');
@@ -113,7 +113,11 @@ describe('188-2 — Ta semaine prévue et ta semaine réelle', () => {
     const c = carte(a, 'jours');
     expect(c.sens).toBe('plus');
     expect(c.propositions[0].libelle).toBe('Refaire mon programme sur 4 jours');
-    expect(c.fait).toMatch(/^Ton programme a 3 jours\. La plupart de tes 8 dernières semaines d’entraînement en ont eu 4\./);
+    expect(c.fait).toMatch(/^Ton programme a 3 jours\. Sur tes 8 dernières semaines d’entraînement, c’était plutôt 4\./);
+  });
+  test('une médiane entre deux nombres : jamais « 1,5 jour », le même nombre que le bouton', () => {
+    const c = carte(Eq.analyser(entree(bati(semainesDeJours([1, 2, 1, 2, 1, 2, 1, 2])), { programmeDuCoach: true, routines: R(3) })), 'jours');
+    expect([c.mediane, c.fait, c.propositions[0].libelle]).toEqual([1.5, 'Ton programme a 3 jours. Sur tes 8 dernières semaines d’entraînement, c’était plutôt 2.', 'Refaire mon programme sur 2 jours']);
   });
   test('l’habitude suit le réglage : 3 jours pour 4 prévus sur 5 semaines de 8 — Normal (5) et Me pousser (4) parlent, Me ménager (6) se tait', () => {
     const jours = [3, 3, 3, 3, 3, 4, 4, 4];

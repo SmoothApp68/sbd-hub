@@ -32,6 +32,7 @@ function profilEcran(profil, options) {
   const programmesOuverts = [];
   const sallesOuvertes = [];
   const retoursOuverts = [];
+  const pages = [], feuilles = [];
   let vue = null;
   let partielle = null;   // ce que reçoit le Profil lui-même (deux groupes), à côté de la vue entière
   let bandeau = null;
@@ -43,10 +44,10 @@ function profilEcran(profil, options) {
     profil: profil || {},
     local: { pesees: [], seances: [], series: [], exercices: [] },
     sessionActive: null,
-    Routeur: { PROFIL: 'profil', EXERCICES: 'exercices', POIDS: 'poids' },
+    Routeur: { PROFIL: 'profil', EXERCICES: 'exercices', POIDS: 'poids', analyser: () => ({ vue: 'profil' }) },
     Poids: { resume: () => null },
-    Modele: { nombreSigne: (n) => String(n), nombreGroupe: (n) => String(n), quand: (d) => String(d), pluriel: require('../../v2/js/modele.js').pluriel },
-    Rendu: { rendreProfil: (cible, v) => { partielle = v; }, dateCourte: (d) => String(d),
+    Modele: { nombreSigne: (n) => String(n), nombreGroupe: (n) => String(n), quand: (d) => String(d), pluriel: require('../../v2/js/modele.js').pluriel, IMPORTER_MES_SEANCES: require('../../v2/js/modele.js').IMPORTER_MES_SEANCES },
+    Rendu: { rendreProfil: (cible, v) => { partielle = v; }, rendreFeuilleLigneDuCoach: (cible, sec) => { feuilles.push(sec); }, dateCourte: (d) => String(d),
              el: (balise, classe, texte) => ({ balise, classe, texte }),
              // 64B — le bandeau du jeu : ce que l'écran lui passe (l'état, ou `null` jeu éteint).
              rendreBandeauJeu: (rond, ligne, etat, initiale, titre) => { bandeau = { etat, initiale, titre }; } },
@@ -66,7 +67,7 @@ function profilEcran(profil, options) {
     ligneQuestion: (cle, libelle) => (cle === 'supersets' ? null : { cle, libelle }),   // 24/12/2026 — la vraie est jouée dans v2-questions-a-reposer
     marquerProfilVu: () => {}, afficherSaisie: () => {}, allerA: () => {},
     rendreMesExercices: () => {}, rendrePoids: () => {}, ouvrirSaisieProfil: () => {},
-    ouvrirRythmeProfil: () => {}, ouvrirJoursProfil: () => {}, ouvrirMotDePasseProfil: () => {}, ouvrirExport: () => {}, ouvrirLeWidget: () => {},
+    ouvrirRythmeProfil: () => {}, ouvrirJoursProfil: () => {}, ouvrirMotDePasseProfil: () => {}, ouvrirExport: () => {}, ouvrirLeWidget: () => {}, ouvrirLImport: () => {},
     ouvrirPeseeProfil: () => {}, jourDuJour: () => '2026-10-14',   // 92 — la ligne « Poids » saisit
     demanderDeconnexion: () => {}, demanderSuppressionCompte: () => {},
     // 60-2a — « Ton but », « Ton temps » et « Terminer mon questionnaire » : ce que
@@ -77,7 +78,10 @@ function profilEcran(profil, options) {
     // 60-4 — le programme construit : « À ménager », « Exercices écartés », « Refaire mon programme ».
     ouvrirProgrammeProfil: (quoi) => { programmesOuverts.push(quoi); },
     // 108 — « Ma salle » (MOTEUR §10 bis) : la feuille qu'ouvre la ligne.
-    motDeLaTuileNiveau: () => 'Ton niveau, tes succès',   // la vraie est jouée dans v2-insolites-ecrans
+    cartesARetourner: () => null,   // la vraie est jouée dans v2-insolites-ecrans
+    // 26/12/2026 — les pages « Mon coach » et « Mon programme » (`options.page`), et la feuille d'un réglage du coach (relevée dans `feuilles`).
+    Retenu: { TITRE: 'Ce que le coach a retenu' }, pageDuProfil: () => opt.page || null, ouvrirPageDuProfil: (nom) => { pages.push(nom); }, ouvrirACompleter: () => {},
+    feuilleProfil: null, ouvrirFeuilleProfil: () => { ctx.feuilleProfil({}); }, fermerVoile: () => {},
     ouvrirSalleProfil: () => { sallesOuvertes.push(true); },
     // 193-4 — « Semaine de mesure » : la ligne n'existe que s'il y a quelque chose à dire (aucune ici).
     ligneSemaineDeTest: () => null,
@@ -93,6 +97,7 @@ function profilEcran(profil, options) {
     // 273 — « Jalons » et « Faits seulement » (le mode sobre de l'appareil : éteint ici).
     ouvrirJalons: () => {}, basculerModeSobre: () => {},
     // 26/11/2026 — « Garder l’écran allumé en séance » : la préférence de l’appareil (allumée ici) et sa bascule.
+    lireSilhouette: () => 'homme', DESSINS_DU_CORPS: { homme: 'Homme', femme: 'Femme' }, ouvrirDessinDuCorps: () => {},
     lireEcranAllume: () => true, basculerEcranAllume: () => {},
     // 16/12/2026 — « Tester l’alerte de repos » : la phrase du dernier test (aucune ici) et son geste.
     resultatTestAlerte: null, testerLAlerte: () => {},
@@ -100,7 +105,7 @@ function profilEcran(profil, options) {
     Mentions: require('../../v2/js/mentions.js'), ouvrirMentions: () => {},
     // 18/12/2026 — « Écrire à l'équipe » : la ligne de la tête (bêta : `options.beta`) et sa feuille (relevée dans `retoursOuverts`).
     Retours: require('../../v2/js/retours.js'), ouvrirEcrireALEquipe: () => { retoursOuverts.push(true); },
-    racine: { THConfig: { BETA_OUVERTE: !!opt.beta } },   // la vraie `ligneEcrireALEquipeEnTete` (extraite) lit l'interrupteur
+    racine: { location: { pathname: '/profil' }, THConfig: { BETA_OUVERTE: !!opt.beta } },   // la vraie `ligneEcrireALEquipeEnTete` (extraite) lit l'interrupteur
     // 163 — « Ma salle » n'apparaît que si un exercice à l'élastique est dans une routine, l'historique ou la séance
     // en cours : `options.elastique` le dit (absent : aucun, la ligne n'est pas là).
     unExerciceALElastique: () => !!opt.elastique,
@@ -130,6 +135,7 @@ function profilEcran(profil, options) {
   vm.runInContext(extraire('jeuVisible'), ctx);
   vm.runInContext(extraire('facultative'), ctx);
   vm.runInContext(extraire('ligneParisDuCoach'), ctx);
+  vm.runInContext(extraire('ligneDuReglage'), ctx);
   vm.runInContext(extraire('ligneEcrireALEquipeEnTete'), ctx);
   vm.runInContext(extraire('corpsDuProfil'), ctx);
   vm.runInContext(extraire('surLeProfil'), ctx);
@@ -138,7 +144,15 @@ function profilEcran(profil, options) {
   vm.runInContext(extraire('rendreProfilEcran'), ctx);
   vm.runInContext('rendreProfilEcran()', ctx);
   vue = ctx.construireVueDuProfil();
-  return { vue, partielle, bandeau, ecrits, enTete, ctx, ouverts, questionnairesOuverts, programmesOuverts, sallesOuvertes, retoursOuverts, section: (titre) => (vue.sections || []).filter((s) => s && s.titre === titre)[0] || null };
+  const section = (titre) => (vue.sections || []).filter((s) => s && s.titre === titre)[0] || null;
+  // Un réglage du coach : sa ligne se touche, sa section entière est dans la feuille.
+  const reglage = (libelle) => {
+    const l = section('CE QUE FAIT LE COACH').lignes.filter((x) => x && x.libelle === libelle)[0];
+    if (!l) return null;
+    l.surChoix();
+    return feuilles[feuilles.length - 1];
+  };
+  return { vue, partielle, pages, feuilles, reglage, bandeau, ecrits, enTete, ctx, ouverts, questionnairesOuverts, programmesOuverts, sallesOuvertes, retoursOuverts, section };
 }
 
 module.exports = { profilEcran, extraire };

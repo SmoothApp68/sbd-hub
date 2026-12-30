@@ -22,7 +22,7 @@ describe('la réaction au raté (niveau 1) : la garde de la ligne est 1 au moins
     const d = M.reactionAuRate(Object.assign({}, base, { reps: 9, vise: 10, reserve: 0 }));
     expect(d.cas).toBe('L');
     expect(d.garde).toBe(1);
-    expect(sp(M.phraseDeRate(d))).toMatch(/1 en réserve/);
+    expect(sp(M.phraseDeRate(d))).toMatch(/garde 1 rep sous le pied/);
   });
   test('pile sur la cible, à fond : cas M (« sans marge »)', () => {
     expect(M.reactionAuRate(Object.assign({}, base, { reps: 10, vise: 10, reserve: 0 })).cas).toBe('M');
@@ -121,12 +121,12 @@ describe('C-1 rejoué avec l’effort noté seul (la capacité tenue remplace «
 
   test('Normal : à fond une rep au-dessus de la cible (13 « reste 0 » pour 12 en gardant 1) ne fait pas garder : la capacité est tenue', () => {
     const k = consigne('normal', 'reste_0', {}, 13);
-    expect(k.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
     expect(k.fondement && k.fondement.effortVise && k.fondement.effortVise.effet === 'garde').toBeFalsy();
     expect(k.fondement.capacite).toBeTruthy();
   });
   test('Prudent = Normal (la réserve ne dépend plus du réglage) : 13 « reste 0 » pour 12 en gardant 1 ne fait pas garder', () => {
-    expect(consigne('prudent', 'reste_0', {}, 13).etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(consigne('prudent', 'reste_0', {}, 13))).not.toBeNull();
     expect(consigne('prudent', 'reste_0', {}, 12).fondement.effortVise.effet).toBe('garde');
   });
   test('Normal, le témoin : la cible juste, « reste 0 », garde toujours', () => {
@@ -145,14 +145,14 @@ describe('C-1 rejoué avec l’effort noté seul (la capacité tenue remplace «
   test('Franc : « reste 2 » noté (sans demande), contre une visée de 1 : un cran de plus, avec ou sans une marque d’avant', () => {
     [{}, { au_max_reserve: 2 }].forEach((extra) => {
       const k = consigne('franc', 'reste_2', extra);
-      expect(k.haut.charge).toBe(102.5);
+      expect(M.ligneQuiEssaie(k).charge).toBe(102.5);
     });
   });
   test('la sortie (169) : une séance d’avant finie à la cible sans marge est la première garde, marque d’avant ou non', () => {
     const h = hist(100, 12, { reps: 12, res: 'reste_0' }, {});
     h[1].series[2] = brute(100, 12, 'reste_0', { au_max_reserve: 0 });
     const k = M.consigneDExercice(h, undefined, jour('09-20'), Object.assign({}, OPT, { reglage: 'normal' })).consigne;
-    expect(k.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
     expect(k.fondement.effortVise.sortie).toBe(true);
   });
   // La garde de bord (Lourd, visée 2 en Normal, 1 en Franc) : la capacité tenue seule — la rep de plus à fond compte comme une marge.
@@ -194,13 +194,13 @@ describe('C-2 : « facile » contre la visée affichée', () => {
 
   test('Franc, objectif Forme (visée affichée 2) : « reste 2 » pose le test d’un cran (avant : deux crans, 105 kg)', () => {
     const k = consigne('reste_2', { protegee: true, objectif: 'forme' });
-    expect(k.etat).toBe('test_propose');
-    expect(k.haut.charge).toBe(102.5);
+    expect(M.ligneQuiEssaie(k)).not.toBeNull();
+    expect(M.ligneQuiEssaie(k).charge).toBe(102.5);
     expect(k.fondement.preuve).toBeUndefined();
   });
   test('Franc, hors population protégée : « reste 2 » pose le test d’un cran', () => {
     const k = consigne('reste_2', {});
-    expect(k.haut.charge).toBe(102.5);
+    expect(M.ligneQuiEssaie(k).charge).toBe(102.5);
   });
   test('I234 : une preuve facile tirée d’une réponse égale à la visée affichée est refusée', () => {
     const e = { effet: 'test', charge: 70, reps: 10, reserve: 2, visee: 2, viseeTable: 0, protegee: true, preuveFacile: true };

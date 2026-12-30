@@ -205,10 +205,11 @@ describe('le pont depuis analyser (MOTEUR §9.13)', () => {
     // il touche le haut de la zone, et le haut vise 5 (68B : 4, « dans ta
     // zone »). Pas une rep de plus non plus : 5 est ce qui a été fait (plafond 3).
     const N10 = {
-      attendu: { etat: 'etend', zone: 'lourd', n: 3, ligne: { charge: 125, vise: 5 }, haut: { charge: 130, vise: 5, k: 2 } },
+      attendu: { etat: 'progression', zone: 'lourd', n: 3, ligne: { charge: 130, vise: 5 }, haut: null },
       test: { charge: 130, reps: 5, niveau: 5, date: jour('09-13') },
-      jaune: ['130' + NB + 'kg' + NB + '×' + NB + '5 sur les 2 dernières séries', '125' + NB + 'kg' + NB + '×' + NB + '5 sur celle d\'avant'],
-      gris: 'Ton test à 130' + NB + 'kg, le 13' + NB + 'sept., a touché le haut de ta zone' + NB + ': il gagne une série.'
+      // 27/12/2026 — un essai passé s'installe sur toutes les séries, aux reps tenues.
+      jaune: ['130' + NB + 'kg' + NB + '×' + NB + '5'],
+      gris: 'Le 13' + NB + 'sept.' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '5, 5. Ton essai est passé' + NB + ': 130' + NB + 'kg' + NB + '×' + NB + '5 à toutes tes séries.'
     };
     // 74 — LE DISCRIMINANT DE L'EFFORT, DE BOUT EN BOUT : sur N10 l'effort ne
     // change plus la consigne (les reps faites comptent). Il la change sur une
@@ -224,7 +225,7 @@ describe('le pont depuis analyser (MOTEUR §9.13)', () => {
     };
     const effortTraverse = (effort, mot) => {
       const temoin = Moteur.consigneDExercice(sansTest(null), ETAT, AVANT, OPTIONS).consigne;
-      expect(temoin.etat).toBe('test_propose');
+      expect(Moteur.ligneQuiEssaie(temoin)).toMatchObject({ charge: 127.5, vise: 3 });
       const c = Moteur.consigneDExercice(sansTest(effort), ETAT, AVANT, OPTIONS);
       expect(c.consigne.etat).toBe('progression');
       expect(c.consigne.haut).toBeNull();
@@ -257,11 +258,10 @@ describe('le pont depuis analyser (MOTEUR §9.13)', () => {
       effortTraverse('reste_0', 'à fond');
     });
 
-    test('témoin — sans effort, 130 × 5 touche le haut : vise 5, « a touché le haut »', () => {
+    test('témoin — sans effort, 130 × 5 : la même consigne', () => {
       const c = Moteur.consigneDExercice(squat(null), ETAT, AVANT, OPTIONS);
-      expect(c.consigne.haut).toEqual({ charge: 130, vise: 5, k: 2 });
-      expect(c.libelles.jaune[0]).toBe('130' + NB + 'kg' + NB + '×' + NB + '5 sur les 2 dernières séries');
-      expect(c.libelles.gris).toContain('a touché le haut de ta zone');
+      expect(c.consigne).toMatchObject(N10.attendu);
+      expect(c.libelles).toEqual({ jaune: N10.jaune, gris: N10.gris });
     });
   });
 
@@ -658,12 +658,12 @@ describe('consigneDExercice : les silences passent avant le moteur', () => {
     expect(Moteur.libellesConsigne(brut)).toEqual({ jaune: [], gris: '' });
   });
 
-  test('le réglage et la coupure sont ceux qu’on passe : Franc propose le test dès une série au haut', () => {
+  test('le réglage et la coupure sont ceux qu’on passe : Franc essaie plus lourd dès une série au haut', () => {
     const franc = [{ seance: { id: 'S5', debut: jour('09-13') },
       series: [brute(125, 5), brute(125, 4), brute(125, 4)] }].concat(montee());
-    expect(Moteur.consigneDExercice(franc, undefined, AVANT, OPTIONS).consigne.etat).toBe('progression');
-    expect(Moteur.consigneDExercice(franc, undefined, AVANT,
-      Object.assign({}, OPTIONS, { reglage: 'franc' })).consigne.etat).toBe('test_propose');
+    expect(Moteur.monteeDe(Moteur.consigneDExercice(franc, undefined, AVANT, OPTIONS).consigne)).toBeNull();
+    expect(Moteur.monteeDe(Moteur.consigneDExercice(franc, undefined, AVANT,
+      Object.assign({}, OPTIONS, { reglage: 'franc' })).consigne)).toMatchObject({ de: 125, cause: 'haut' });
     // §9.12 — une coupure AVANT la dernière séance ne la voit pas.
     expect(Moteur.consigneDExercice(franc, undefined, jour('09-13'), OPTIONS).consigne.fondement.date)
       .toBe(jour('08-09'));
@@ -701,7 +701,7 @@ describe('consigneDExercice : les silences passent avant le moteur', () => {
       expect(r.c).not.toBeNull();
       // 49-U2 : lu sur le plan.
       expect(fantomesDuPlan(avecRoutine('dc', 8), r.c.consigne, r.c.contexte).map(X))
-        .toEqual(['125×5 plan', '125×5 plan', '130×4 plan']);
+        .toEqual(['130×3 plan', '130×3 plan', '130×3 plan']);
     });
 
     test('DISCRIMINANT — Entretenir : charges de la dernière séance, reps de la routine', () => {
@@ -742,11 +742,9 @@ describe('un cas réel — le couché, du bout en bout', () => {
   test('l’en-tête, le plan et le fantôme sur la prochaine séance', () => {
     const groupes = couche();
     const c = Moteur.consigneDExercice(groupes, undefined, AVANT, OPTIONS);
-    expect(c.consigne).toMatchObject({ etat: 'garde', zone: 'lourd', n: 3,
-      ligne: { charge: 125, vise: 5 }, haut: { charge: 130, vise: 4, k: 1 } });
-    expect(c.libelles.jaune).toEqual(['125' + NB + 'kg' + NB + '×' + NB + '5', 'puis 130' + NB + 'kg' + NB + '×' + NB + '4 sur la dernière série']);
-    expect(c.libelles.gris).toBe('Ton test à 130' + NB + 'kg, le 13' + NB + 'sept., est au bas de ta zone' + NB +
-      ': on le garde.');
+    expect(c.consigne).toMatchObject({ etat: 'progression', zone: 'lourd', n: 3, ligne: { charge: 130, vise: 3 }, haut: null });
+    expect(c.libelles.jaune).toEqual(['130' + NB + 'kg' + NB + '×' + NB + '3']);
+    expect(c.libelles.gris).toContain('Ton essai est passé' + NB + ': 130' + NB + 'kg' + NB + '×' + NB + '3 à toutes tes séries.');
 
     // La séance ouverte reproduit la structure : quatre chauffes, trois travail.
     const s = ouverte(W(4).concat(T(3)));
@@ -756,12 +754,11 @@ describe('un cas réel — le couché, du bout en bout', () => {
     const f = (i) => Seance.fantome(s, 0, i, pr, plan);
     // Les chauffes, hors plan, proposent celles de la dernière séance.
     expect([0, 1, 2, 3].map((i) => f(i).charge_kg + '×' + f(i).reps)).toEqual(['20×15', '60×10', '100×5', '115×1']);
-    // Les deux premières séries de travail proposent 125 × 5, la dernière
-    // 130 × 4 — lu sur le plan (49-U2).
-    expect(fantomesDuPlan(s, c.consigne, c.contexte).slice(4).map(X)).toEqual(['125×5 plan', '125×5 plan', '130×4 plan']);
-    // Valider 125 sur la première ne touche pas la ligne du test.
-    const s2 = faire(s, 4, 125, 5);
-    expect(X(fantomesDuPlan(s2, c.consigne, c.contexte)[6])).toBe('130×4 plan');
+    // Les trois séries de travail proposent la charge nouvelle — lu sur le plan (49-U2).
+    expect(fantomesDuPlan(s, c.consigne, c.contexte).slice(4).map(X)).toEqual(['130×3 plan', '130×3 plan', '130×3 plan']);
+    // La première passe : la suite ne bouge pas.
+    const s2 = faire(s, 4, 130, 3);
+    expect(X(fantomesDuPlan(s2, c.consigne, c.contexte)[6])).toBe('130×3 plan');
   });
 
   test('une rampe notée en travail reçoit la consigne comme les autres (§9.13, 49-C)', () => {
@@ -774,15 +771,15 @@ describe('un cas réel — le couché, du bout en bout', () => {
     const squat = [{ seance: { id: 'S5', debut: jour('09-13') },
       series: [brute(120, 5), brute(125, 5), brute(125, 5), brute(130, 4)] }].concat(montee());
     const c = Moteur.consigneDExercice(squat, { etat: Palier.ETAT_MONTE }, AVANT, OPTIONS);
-    expect(c.consigne).toMatchObject({ etat: 'etend', n: 3, haut: { charge: 130, vise: 4, k: 2 } });
+    expect(c.consigne).toMatchObject({ etat: 'progression', n: 3, ligne: { charge: 130, vise: 4 }, haut: null });
     const s = ouverte(T(4));
     const pr = Seance.precedent('dc', squat.map((g) => g.seance),
       (id) => squat.filter((g) => g.seance.id === id)[0].series, 'S');
     const plan = Seance.planDe(s.exercices[0].series, c.consigne);
-    expect(plan[0]).toEqual({ charge_kg: 125, reps: 5 });
+    expect(plan[0]).toEqual({ charge_kg: 130, reps: 4 });
     expect(pr).not.toBeNull();
     // 49-U2 : lu sur le plan.
-    expect(fantomesDuPlan(s, c.consigne, c.contexte).map(X)).toEqual(['125×5 plan', '125×5 plan', '130×4 plan', '130×4 plan']);
+    expect(fantomesDuPlan(s, c.consigne, c.contexte).map(X)).toEqual(['130×4 plan', '130×4 plan', '130×4 plan', '130×4 plan']);
   });
 });
 
@@ -902,83 +899,6 @@ describe('l’étiquette de zone (ECRAN-SAISIE §3.8)', () => {
       expect([quoi, Moteur.consigneDExercice(couche(), undefined, AVANT,
         Object.assign({}, OPT, quoi))]).toEqual([quoi, null]);
     });
-  });
-});
-
-// ── §3.10 — LA FEUILLE « POURQUOI » ─────────────────────────────────────────
-describe('la feuille « Pourquoi » (ECRAN-SAISIE §3.10)', () => {
-  const CAS = require('./fixtures/consigne-48b7.json');
-  const pourquoiDe = (id) => {
-    const c = CAS.filter((x) => x.id === id)[0];
-    const r = Moteur.consignePour(c.seances, c.avant,
-      { reglage: c.reglage, equipement: c.equipement, correction: null });
-    return Moteur.pourquoiConsigne(r, c.reglage);
-  };
-  const rendre = (pourquoi, surProfil) => {
-    const cible = document.createElement('div');
-    Rendu().rendreFeuillePourquoi(cible, {
-      nom: 'Développé Couché (Barre)', pourquoi: pourquoi,
-      surProfil: surProfil || (() => {})
-    });
-    return cible;
-  };
-  const textes = (c, sel) => [...c.querySelectorAll(sel)].map((e) => e.textContent);
-
-  test('Y1 — la feuille de la maquette, ligne pour ligne', () => {
-    const cible = rendre(pourquoiDe('Y1'));
-    expect(textes(cible, '.feuille-t')).toEqual(['Pourquoi cette consigne']);
-    expect(textes(cible, '.feuille-sous')).toEqual(['Développé Couché (Barre)']);
-    expect(textes(cible, '.pq-sec')).toEqual(['Ta dernière séance, le 13\u00a0sept.']);
-    expect(textes(cible, '.pq-quoi')).toEqual(
-      ['20, 60, 100, 115', '125\u00a0kg\u00a0\u00d7\u00a04', '125\u00a0kg\u00a0\u00d7\u00a05', '130\u00a0kg\u00a0\u00d7\u00a03']);
-    expect(textes(cible, '.pq-role')).toEqual(
-      ['chauffes, ne comptent pas', 'ta charge de travail', 'ta charge de travail', 'test, au bas de ta zone']);
-    // Les quatre paragraphes, puis « Donc », le réglage et la fin : sept lignes.
-    const p = textes(cible, '.pq-p');
-    expect(p[0]).toMatch(/^Ta zone/);
-    expect(p[1]).toMatch(/^Ta charge de travail\u00a0: 125\u00a0kg/);
-    expect(p[2]).toMatch(/^Ton test à 130\u00a0kg a fait 3 reps/);
-    expect(textes(cible, '.pq-p.fort')).toEqual(
-      ['Donc 125\u00a0kg\u00a0\u00d7\u00a05, puis 130\u00a0kg\u00a0\u00d7\u00a04 sur la dernière série.']);
-    expect(p[p.length - 1]).toBe('Tu peux toujours taper autre chose\u00a0: ta saisie fait foi.');
-  });
-
-  test('DISCRIMINANT — les chauffes sont GRISÉES, les séries qui comptent ne le sont pas', () => {
-    const cible = rendre(pourquoiDe('Y1'));
-    const muets = [...cible.querySelectorAll('.pq-ligne')].map((n) => n.classList.contains('muet'));
-    expect(muets).toEqual([true, false, false, false]);
-  });
-
-  test('« Profil » est un LIEN, et il y va', () => {
-    let alle = 0;
-    const cible = rendre(pourquoiDe('Y1'), () => { alle++; });
-    const lien = cible.querySelector('.lien-profil');
-    expect(lien.tagName).toBe('BUTTON');
-    expect(lien.textContent).toBe('Profil');
-    lien.click();
-    expect(alle).toBe(1);
-    // La phrase reste entière autour de lui.
-    expect(lien.parentNode.textContent).toBe('Ton réglage\u00a0: Normal. Il se change dans Profil.');
-  });
-
-  // ⚠️ 49-U9 (§20.2) — le paragraphe « sans palier, le moteur n'a rien à
-  // proposer » est parti : ce silence n'arrive plus que sur un contrat brut.
-  test('en silence (contrat brut), la feuille dit la séance — et plus un mot du moteur', () => {
-    const cible = rendre(pourquoiDe('N15'));
-    expect(textes(cible, '.pq-quoi')).toHaveLength(3);
-    expect(textes(cible, '.pq-role')).toEqual(['', '', '']);
-    expect(textes(cible, '.pq-p')).toEqual([
-      'Tu peux toujours taper autre chose\u00a0: ta saisie fait foi.'
-    ]);
-    expect(cible.querySelector('.lien-profil')).toBeNull();
-    expect(textes(cible, '.pq-p.fort')).toEqual([]);
-  });
-
-  test('première fois : pas même une séance à montrer', () => {
-    const cible = rendre(pourquoiDe('N14'));
-    expect(textes(cible, '.pq-sec')).toEqual([]);
-    expect(textes(cible, '.pq-ligne')).toEqual([]);
-    expect(textes(cible, '.pq-p')[0]).toBe('Rien avant aujourd\'hui\u00a0: ce que tu notes servira de départ.');
   });
 });
 
@@ -1188,14 +1108,7 @@ describe('l’étiquette se touche, et le menu (ECRAN-SAISIE §3.8)', () => {
 // redit pas la règle : le constat n'a le droit de recalculer AUCUNE règle du
 // moteur, et vérifier d'abord les deux consignes est ce qui le prouve.
 describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
-  // 74 (11/10/2026) — INVERSÉ : la consigne d'avant de K15 et K17 repart du
-  // test 130 × 5 à RPE 10, qui compte ses 5 reps : le haut vise 5 (68B : 4).
-  const CAS = require('./fixtures/constat-48b6b.json').map((c) => {
-    if (c.id !== 'K15' && c.id !== 'K17') return c;
-    const k = JSON.parse(JSON.stringify(c));
-    k.consigneAvant.haut[1] = 5;
-    return k;
-  });
+  const CAS = require('./fixtures/constat-48b6b.json');
   const forme = (r) => r.etat === 'silence'
     ? { etat: 'silence', raison: r.raison }
     : { etat: r.etat, zone: r.zone, n: r.n,
@@ -1238,8 +1151,8 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
   test('K15 — le squat de l’appareil ne dit plus « Pas encore »', () => {
     const c = CAS.filter((x) => x.id === 'K15')[0];
     const { avant, apres } = deux(c);
-    expect([avant.etat, avant.palier, avant.niveau]).toEqual(['etend', 125, 5]);
-    expect([apres.etat, apres.palier, apres.niveau]).toEqual(['rejoint', 130, 4]);
+    expect([avant.etat, avant.palier, avant.niveau]).toEqual(['progression', 125, 5]);
+    expect([apres.etat, apres.palier, apres.niveau]).toEqual(['progression', 130, 4]);
     const constat = Moteur.constatDe(avant, apres, c.reglage, 132.5);
     expect(constat.verdict).toBe('130' + NB + 'kg' + NB + '×' + NB + '4, 4' + NB + ': ta nouvelle charge tient sur 2 séries, dans ta zone.');
     expect(constat.verdict).not.toMatch(/Pas encore/);
@@ -1296,7 +1209,8 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
       verdict: '92,5' + NB + 'kg' + NB + '×' + NB + '8, 8, 8' + NB + ': pas encore dans ta zone.',
       // 49-U18 (principe ii) — la cible du jour n'était pas celle-ci : « Même
       // cible » ne se dit que si la ligne jaune d'après est celle du jour.
-      suite: 'La prochaine fois' + NB + ': 92,5' + NB + 'kg' + NB + '×' + NB + '9.'
+      // 27/12/2026 — une charge nouvelle qui ne tient pas : on revient à celle d'avant.
+      suite: 'La prochaine fois' + NB + ': je baisse à 90' + NB + 'kg' + NB + '×' + NB + '10, après une séance sous tes 9-12.'
     });
   });
 
@@ -1339,9 +1253,8 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
     rien.seanceDuJour = uneSeance('2026-09-20T18:00:00+00:00', 90,
       [auPalier(90, 10), auPalier(90, 10), auPalier(90, 10)]);
     expect(constatDe(rien).constat).toEqual({
-      // « Les mots disent vrai » PR 2 (I163) — « tout passe » annoncé et la charge du test jamais prise : aucun « Pas encore »
-      // (il n'y a pas de cible faite à juger), le test non fait se nomme.
-      verdict: 'Aujourd\'hui' + NB + ': 90' + NB + 'kg' + NB + '×' + NB + '10, 10, 10. Le test à 92,5' + NB + 'kg n\'a pas été fait.',
+      // I163 — la charge nouvelle annoncée jamais prise : aucun « Pas encore » (il n'y a pas de cible faite à juger).
+      verdict: 'Aujourd\'hui' + NB + ': 90' + NB + 'kg' + NB + '×' + NB + '10, 10, 10.',
       // 49-U18 (principe ii) — la cible du jour n'était pas celle-ci : « Même
       // cible » ne se dit que si la ligne jaune d'après est celle du jour.
       suite: 'La prochaine fois' + NB + ': 90' + NB + 'kg' + NB + '×' + NB + '11.'
@@ -1368,8 +1281,7 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
     // un 127,5.
     expect(constatDe(c).constat).toEqual({
       verdict: '127,5' + NB + 'kg' + NB + ': 3 aujourd\'hui, au bas de ta zone.',
-      suite: 'La prochaine fois' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '5, puis 127,5' + NB +
-             'kg' + NB + '×' + NB + '4 sur une série.'
+      suite: 'La prochaine fois' + NB + ': 127,5' + NB + 'kg' + NB + '×' + NB + '3.'
     });
   });
 
@@ -1381,7 +1293,7 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
     c.seanceDuJour = uneSeance('2026-09-20T18:00:00+00:00', 125,
       [auPalier(125, 4), auPalier(125, 3), auPalier(125, 3)]);
     expect(constatDe(c).constat).toEqual({
-      verdict: 'Pas encore' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '4, 3, 3 pour une cible de 4.',
+      verdict: 'Aujourd\'hui' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '4, 3, 3.',
       // PR 5a (A1) — « Même cible » n'existe plus : la fois suivante dira « À toutes tes séries : 125 kg × 4 » : la première en a déjà fait 4.
       suite: 'La prochaine fois' + NB + ': à toutes tes séries, 125' + NB + 'kg' + NB + '×' + NB + '4.'
     });
@@ -1426,9 +1338,13 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
            cranSuivant: 112.5 },
     // 25/11/2026 (« Les chutes », MOTEUR §9.2 ter) — par la chaîne de l'app (`consigneDExercice`, qui connaît la cible d'avant), 125 × 4, 4, 4 pour une cible de 5 ne dit plus
     // « une rep de plus » : la cible du coach était déjà 5, il la GARDE. Le fichier de cas (consigne seule, sans cible d'avant) garde sa phrase.
-    K7: { constat: { verdict: 'Pas encore' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '4, 4, 4 pour une cible de 5.',
+    K7: { constat: { verdict: 'Aujourd\'hui' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '4, 4, 4.',
                      suite: 'La prochaine fois' + NB + ': tu restes à 125' + NB + 'kg' + NB + '×' + NB + '5.' },
-          cranSuivant: 127.5 }
+          cranSuivant: 127.5 },
+    // 27/12/2026 — la charge nouvelle demandait déjà 5 reps : la chaîne, qui connaît la cible d'avant, la garde.
+    K15: { constat: { verdict: '130' + NB + 'kg' + NB + '×' + NB + '4, 4' + NB + ': ta nouvelle charge tient sur 2 séries, dans ta zone.',
+                      suite: 'La prochaine fois' + NB + ': tu restes à 130' + NB + 'kg' + NB + '×' + NB + '5.' },
+           cranSuivant: 132.5 }
   };
 
   // Les cas dont « Il te manque N reps » est CONFIRMÉE par la simulation du moteur (les autres du fichier : silence).

@@ -137,7 +137,7 @@ describe('un muscle principal à 0 série sur 4 semaines', () => {
   test('les ischios à zéro sur 4 semaines : le constat, avec le fait', () => {
     const a = Eq.analyser(sansIschios());
     const c = constat(a, 'zero:ischio_jambiers');
-    expect(c.fait).toBe('0 série d’ischio-jambiers sur tes 4 dernières semaines d’entraînement (du 5 au 28\u00a0oct.).');
+    expect(c.fait).toBe('0 série pour les ischio-jambiers sur tes 4 dernières semaines d’entraînement (du 5 au 28\u00a0oct.).');
     expect(c.ecart).toBe(true);
   });
   test('l’épaule arrière et le côté comptent', () => {
@@ -169,9 +169,9 @@ describe('D’où ça vient : chaque cause, en faits', () => {
     const a = Eq.analyser(entree(construire(semaines(() => [A(1)])), { routines: [R_A, R_B, R_C] }));
     expect(causes(a)).toContain('Tes routines prévoient 4 séries de tirage pour 8 de poussée par semaine.');
   });
-  test('l’exercice sauté et sa place : « en dernier dans Haut A ; il a eu lieu 8 fois sur 12 »', () => {
+  test('l’exercice sauté et sa place : « en dernier dans Haut A, tu l’as fait 8 fois », jamais « sur 12 » (27/12/2026)', () => {
     const a = Eq.analyser(entree(construire(semaines((i) => [A(i < 8 ? 3 : 0)])), { routines: [R_A, R_B, R_C] }));
-    expect(causes(a)).toContain('Rowing Penché (Barre) est en dernier dans « Haut A » : il a eu lieu 8 fois sur 12.');
+    expect(causes(a)).toContain('Rowing Penché (Barre) est en dernier dans « Haut A », tu l’as fait 8 fois.');
     const prop = carte(a, 'tp-horizontal').propositions.filter((p) => p.type === 'deplacer')[0];
     expect(prop).toMatchObject({ routine_id: 'r-a', slug: 'rowing_barre', avant: 'tractions' });
     expect(prop.libelle).toBe('Le placer plus tôt dans « Haut A »');
@@ -183,7 +183,7 @@ describe('D’où ça vient : chaque cause, en faits', () => {
   test('« J’ai peu de temps » : l’exercice retiré N fois, par les gestes', () => {
     const g = [{ geste: 'raccourci', retires: ['rowing_barre'] }];
     const a = Eq.analyser(entree(construire(semaines((i) => [A(i < 6 ? 1 : 0, i < 6 ? [] : g)])), { routines: [R_A, R_B, R_C] }));
-    expect(causes(a)).toContain('« J’ai peu de temps » a retiré Rowing Penché (Barre) 6 fois sur 12.');
+    expect(causes(a)).toContain('« J’ai peu de temps » a retiré Rowing Penché (Barre) 6 fois.');
     expect(causes(a).join(' ')).not.toMatch(/en dernier dans/);   // ce que le geste explique n’est pas compté deux fois comme saut
   });
   test('« Machine prise » sans remplaçant : N fois', () => {
@@ -212,7 +212,7 @@ describe('D’où ça vient : chaque cause, en faits', () => {
     const s = semaines(() => [{ routine: 'r-a', exos: Object.assign({ developpe_couche_barre: 8, tractions: 2, developpe_militaire_barre: 2 }, COMPL, { curl: 3 }) }]);
     const a = Eq.analyser(entree(construire(s), { routines: [R_A, R_B, R_C] }));
     expect(causes(a).join(' ')).not.toMatch(/remplacé/);
-    expect(causes(a)).toContain('Rowing Penché (Barre) est en dernier dans « Haut A » : il a eu lieu 0 fois sur 12.');
+    expect(causes(a)).toContain('Rowing Penché (Barre) est en dernier dans « Haut A ».');
   });
   test('⚠️ aucune cause devinée sur une séance sans gestes : ni « J’ai peu de temps », ni « Machine prise »', () => {
     const a = Eq.analyser(entree(construire(semaines((i) => [A(i < 6 ? 1 : 0, [])])), { routines: [R_A, R_B, R_C] }));
@@ -246,7 +246,7 @@ describe('D’où ça vient : chaque cause, en faits', () => {
     const s = semaines((i) => [BAS_A(i)].concat(i < 8 ? [{ routine: 'r-b', exos: { souleve_de_terre_roumain: 1, leg_curl: 1 } }] : []));
     const a = Eq.analyser(entree(construire(s), { routines: [RA, RB] }));
     const t = carte(a, 'chaine').causes.map((c) => c.texte);
-    expect(t).toContain('« Bas B » n’a pas été faite 4 semaines sur 12 : c’est elle qui porte Soulevé de Terre Roumain et Leg Curl Assis.');
+    expect(t).toContain('Soulevé de Terre Roumain et Leg Curl Assis sont dans «\u00a0Bas B\u00a0». Tu as fait plus souvent «\u00a0Bas A\u00a0».');
     const p = carte(a, 'chaine').propositions;
     expect(p.map((x) => x.libelle)).toEqual(expect.arrayContaining(['Ajouter Soulevé de Terre Roumain, 2 × 8, à « Bas A », après Hip Thrust (+6 min).', 'Fusionner Bas A et Bas B']));
     expect(p.filter((x) => x.type === 'fusionner')[0]).toMatchObject({ routine_id: 'r-a', autre_id: 'r-b' });
@@ -257,7 +257,7 @@ describe('D’où ça vient : chaque cause, en faits', () => {
     const s = semaines((i) => [BAS_A(i)].concat(i < 6 ? [{ routine: 'r-b', exos: { curl: 3 } }] : []));
     const a = Eq.analyser(entree(construire(s), { routines: [RA, RB] }));
     expect(carte(a, 'chaine')).not.toBeNull();
-    expect(carte(a, 'chaine').causes.map((c) => c.texte).join(' ')).not.toMatch(/Bras|n’a pas été faite/);
+    expect(carte(a, 'chaine').causes.map((c) => c.texte).join(' ')).not.toMatch(/Bras|plus souvent/);
   });
   test('jamais « tu as manqué », jamais un total ni une durée d’absence', () => {
     const RB = routine('r-b', 'Bas B', { souleve_de_terre_roumain: 3, leg_curl: 3 });
@@ -266,12 +266,12 @@ describe('D’où ça vient : chaque cause, en faits', () => {
     const a = Eq.analyser(entree(construire(s), { routines: [RA, RB] }));
     const tout = JSON.stringify(a.cartes);
     expect(tout).toMatch(/Bas B/);
-    expect(tout).not.toMatch(/manqu|absen|depuis \d+ jours|assidu|régularité/i);
+    expect(tout).not.toMatch(/manqu|absen|depuis \d+ jours|assidu|régularité|pas été faite|fois sur|semaines sur/i);
   });
   test('la structure bouge : un exercice de plus ou de moins dans la routine ne change pas la règle', () => {
     const six = routine('r-a', 'Haut A', { developpe_couche_barre: 4, tractions: 3, developpe_militaire_barre: 3, curl: 3, extension_triceps: 3, elevations_laterales: 2, rowing_barre: 7 });
     const a = Eq.analyser(entree(construire(semaines((i) => [A(i < 6 ? 1 : 0)])), { routines: [six, R_B, R_C] }));
-    expect(causes(a)).toContain('Rowing Penché (Barre) est en dernier dans « Haut A » : il a eu lieu 6 fois sur 12.');
+    expect(causes(a)).toContain('Rowing Penché (Barre) est en dernier dans « Haut A », tu l’as fait 6 fois.');
     expect(causes(a)).toContain('Tes routines prévoient 7 séries de tirage pour 8 de poussée par semaine.');
   });
 });
@@ -288,7 +288,7 @@ describe('le programme du coach : le prévu et le fait', () => {
     expect(c.coach.malConstruit).toBe(false);
     expect(c.propositions.some((p) => p.type === 'corriger')).toBe(false);
   });
-  test('le programme prévu est lui-même sous le seuil : « Je l’ai mal construit : je corrige ton programme ? »', () => {
+  test('le programme prévu est lui-même sous le seuil : « Je corrige ton programme ? »', () => {
     const Rm = routine('r-a', 'Haut A', { developpe_couche_barre: 4, rowing_barre: 2 });
     // Le refait passe avec une série de marge (4 de tirage pour 4 de poussée : (4 − 1) / 4 ≥ 0,60) : « corriger » est proposé.
     const refait = [{ nom: 'Haut A', exercices: [{ exercise_slug: 'developpe_couche_barre', series: 4, reculs: 0 }, { exercise_slug: 'rowing_barre', series: 4, reculs: 0 }] }];
@@ -297,7 +297,7 @@ describe('le programme du coach : le prévu et le fait', () => {
     expect(c.coach.malConstruit).toBe(true);
     expect(c.fait).toBe('Ton programme prévoit 1 série de tirage pour 2 de poussée.');
     const p = c.propositions.filter((x) => x.type === 'corriger')[0];
-    expect(p.libelle).toBe('Je l’ai mal construit : je corrige ton programme ?');
+    expect(p.libelle).toBe('Je corrige ton programme ?');
     expect(p.refait).toBe(true);
   });
   test('un programme de la personne : la carte ne compare pas prévu et fait', () => {
@@ -365,6 +365,11 @@ describe('le réglage décide QUAND le coach parle, jamais ce qu’il constate',
     expect(il('franc', '2026-09-30')).toBe(false);    // 4 semaines : revenue
     expect(il('prudent', '2026-08-12')).toBe(true);   // 11 semaines : encore (12)
     expect(il('prudent', '2026-08-05')).toBe(false);  // 12 semaines : revenue
+  });
+  test('26/12 — quatre « Pas maintenant » : la carte se tait pour de bon, même deux ans après ; trois, ou le but changé : elle revient', () => {
+    const il = (refus, profilDesRefus) => Eq.analyser(trois({ profilDesRefus, cartes: { 'tp-horizontal': { r: 'non', le: '2024-10-01', refus, pour: 'muscle|salle' } } }))
+      .constats.filter((c) => c.cle === 'tp-horizontal')[0].silence;
+    expect([il(4, 'muscle|salle'), il(3, 'muscle|salle'), il(4, 'force|salle')]).toEqual([true, false, false]);
   });
   test('deux « Pas maintenant » de suite DOUBLENT le silence', () => {
     const r1 = Eq.reponse({}, 'c', 'non', '2026-01-05');

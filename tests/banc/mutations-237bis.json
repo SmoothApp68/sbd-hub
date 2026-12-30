@@ -1,4 +1,4 @@
 [
- {"nom":"237bis-annuler-sans-effet","fichier":"v2/js/plan.js","ancien":"    if (!x || x.seance !== seanceId) return r;\n    var a = x.avant;","nouveau":"    return r;\n    var a = x.avant;","banc":"seance","sections":["chauffes-237"],"unitaires":["tests/unit/v2-chauffes-proposees-237.test.js"]}
+ {"nom":"237bis-annuler-sans-effet","fichier":"v2/js/seance.js","ancien":"      else if (g.geste === 'chauffes_silence_annule' && g.slug === cle) refus.pop();","nouveau":"","unitaires":["tests/unit/v2-mobilite.test.js"]}
 
 ]

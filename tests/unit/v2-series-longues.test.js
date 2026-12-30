@@ -54,7 +54,7 @@ describe('Une série longue faite est le repère', () => {
   test('⚠️ DISCRIMINANT — 60 kg × 20 fait : 60 kg redemandé, marqué « recul » ou non', () => {
     const x = jour(20, [fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', 'reste_2')], 20)]);
     expect(x.reculs.charge).toBe(60);
-    expect(sp(x.reculs.phrase)).toBe('Recul : 60 kg, d’après tes séries longues.');
+    expect(sp(x.reculs.phrase)).toBe('Série plus légère : 60 kg, d’après tes séries longues.');
     expect(sp(x.reculs.pourquoi)).toBe('Ton repère : 60 kg × 20 avec 2 en réserve, après 100 kg × 5. Aujourd’hui, ta grosse série est 100 kg × 5. Pour 20 reps avec 2 en réserve : 60 kg.');
     expect(charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(60, 20)])])).toBe(60);
   });

@@ -1,0 +1,26 @@
+[
+ {
+  "nom": "if-deux-invitations",
+  "fichier": "v2/js/app.js",
+  "ancien": "    poserLaLigneDImport(!fait && !(choix && choix.cle === 'film'));",
+  "nouveau": "    poserLaLigneDImport(true);",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-import-facile-a-trouver.test.js"]
+ },
+ {
+  "nom": "if-carnet-vers-la-salle",
+  "fichier": "v2/js/app.js",
+  "ancien": "    if (p.court && (p.rep.carnet || visibles.indexOf(Questionnaire.SALLE) < 0)) {",
+  "nouveau": "    if (p.court && visibles.indexOf(Questionnaire.SALLE) < 0) {",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-import-facile-a-trouver.test.js"]
+ },
+ {
+  "nom": "if-toi-sans-import",
+  "fichier": "v2/js/questionnaire.js",
+  "ancien": "    return r.notees === NOTEES_IMPORT && (id === ANCIENNETE ? r.depuis !== COMMENCE : id === TOI && !!r.carnet);",
+  "nouveau": "    return r.notees === NOTEES_IMPORT && id === ANCIENNETE && r.depuis !== COMMENCE;",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-import-facile-a-trouver.test.js"]
+ }
+]

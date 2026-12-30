@@ -179,14 +179,16 @@
   // mouvements qui ont monté, « départ → arrivée », et la phrase que la personne a écrite. Un fait par ligne (« 137,5 kg × 3 »), aucun
   // mot sur les autres, aucune baisse, aucun « bravo ». Rien ne se calcule ici : `Modele.formatMesure` écrit les séries. Sans
   // `vue.winterArc`, aucun écran. Le lecteur 3D le rend par un document-écran sans WebGL (`bilan-texte.js`) ; le lecteur 2D, par ce même objet.
+  function departDuMois(w) { return w.mouvements.some(function (m) { return !m.depart.premiere; }); }
   function lignesDeWinter(w) {
-    return w.mouvements.map(function (m) { return { n: M().majuscule(M().nomParle(m.nom)), v: m.depart.mesure + ' → ' + m.arrivee.mesure }; });
+    var duMois = departDuMois(w);
+    return w.mouvements.map(function (m) { return { n: M().majuscule(M().nomParle(m.nom)) + (duMois && m.depart.premiere ? ', première séance du défi' : ''), v: m.depart.mesure + ' → ' + m.arrivee.mesure }; });
   }
   function ecranWinter(vue) {
     var w = vue.winterArc;
     if (!w || !w.mouvements || !w.mouvements.length) return null;
     var phrase = w.phrase ? '« ' + w.phrase + ' »' : '';
-    var sous = 'De ta plus lourde série de ' + moisNom(w.mois) + ' à ta meilleure ' + M().depuisOuPlage(w.debut, w.fin, vue.aujourdhui);
+    var sous = (departDuMois(w) ? 'De ta plus lourde série de ' + moisNom(w.mois) : 'De ta première séance du défi') + ' à ta meilleure ' + M().depuisOuPlage(w.debut, w.fin, vue.aujourdhui);
     if (!/\.$/.test(sous)) sous += '.';
     return { cle: 'winter', d: 7699, lab: 'Winter Arc', titre: 'Ton contrat', lignes: lignesDeWinter(w), txt: [sous], sous: sous,
              total: phrase ? [phrase] : null, phrase: phrase };
@@ -236,7 +238,7 @@
     if (vue.bilan.periode.type === 'mois') return ecransDuMois(vue);
     var b = vue.bilan, p = b.periode, out = [];
     var cmp = b.versus;
-    out.push({ cle: 'ouverture', d: 4480, lab: 'Trainbase', chiffre: { v: p.libelle, craie: true },
+    out.push({ cle: 'ouverture', d: 4480, lab: 'TrainBase', chiffre: { v: p.libelle, craie: true },
                titre: titreDeLAnnee(vue), note: 'Ça défile seul. Garde le doigt posé pour lire.' });
     if (b.vide) {
       out.push({ cle: 'vide', d: 0, lab: 'Ton année ' + p.libelle, titre: 'Aucune série de travail ' + nommee(vue) + '.' });
@@ -393,7 +395,7 @@
     };
     var out = { contenu: [], ouverture: null, corps: [], winter: null, plaque: null, sousPlancher: false };
     if (b.vide) return out;
-    out.ouverture = de('ouverture', { phrase: titreDeLAnnee(vue) }, { lab: 'Trainbase', chiffre: { v: an, craie: true }, titre: titreDeLAnnee(vue) });
+    out.ouverture = de('ouverture', { phrase: titreDeLAnnee(vue) }, { lab: 'TrainBase', chiffre: { v: an, craie: true }, titre: titreDeLAnnee(vue) });
 
     // Le fait de tête. tonnes : l'objet de l'échelle (BILANS-V2 §1.2) ; sous 2 t, pas d'objet, pas d'écran. Au poids du corps : les reps enchaînées
     // (§2.1), un écran de texte.
@@ -427,7 +429,7 @@
         pill: M().kgTexte(ch.a - ch.de, { plus: true }),
         dates: ch.jourDe && ch.jourA ? M().jourDit(ch.jourDe, { annee: Number(String(ch.jourA).slice(0, 4)) }) + ' → ' + M().jourDit(ch.jourA) : '',
         egal: 'à ' + M().repsTexte(ch.reps) + ', les deux fois' };
-      if (kind === 'barre') { donnees.barre = sl.barre; donnees.disques = sl.disques; }
+      if (kind === 'barre') { donnees.barre = sl.barre; donnees.disques = sl.disques; donnees.place = sl.place; }
       if (kind === 'lest') donnees.disques = sl.disques;
       if (kind === 'machine') { donnees.pas = sl.pas; donnees.nb = sl.nb; }
       if (kind === 'halteres') {
@@ -460,7 +462,7 @@
           lignes: premier.map(function (x) { return { n: x.nom + ' · ' + x.type, v: x.mesure + ', ' + x.jour }; }),
           txt: phr }));
     }
-    // charge : le premier exercice de l'ordre de la période qui a progressé (barre, machine, poids du corps).
+    // charge : `bilan.charge` choisit l'exercice (une priorité, la barre qui a le plus progressé, sinon le premier qui a progressé).
     var cg = b.charge;
     if (cg) {
       var corps = cg.variante === 'corps', salle = vue.salleCharge || null;
@@ -475,7 +477,7 @@
         rangAvant: 'Avant ' + an, rangIci: an,
         vie: corps ? 'Le plus long de ta vie.' : 'La plus lourde de ta vie.',
         final: corps ? String(cg.reps) : M().nombreTexte(cg.kg) };
-      if (!corps && salle) { d.salle = { barre: salle.barre, disques: salle.disques }; d.pas = salle.pas; d.nb = salle.nb; }
+      if (!corps && salle) { d.salle = { barre: salle.barre, disques: salle.disques, place: salle.place }; d.pas = salle.pas; d.nb = salle.nb; }
       out.contenu.push(de('charge', d,
         { lab: d.titre, chiffre: { v: corps ? cg.reps : cg.kg, dec: corps || cg.kg % 1 === 0 ? 0 : 2, unite: corps ? M().uniteReps(cg.reps) : 'kg', moyen: true, espace: true },
           txt: [d.def + '. ' + d.avant + '.' + (cg.vie ? ' ' + d.vie : '')] }));
@@ -622,7 +624,7 @@
         pl.appendChild(lg);
       }
       var pied = el('div', 'pied');
-      pied.appendChild(el('span', null, 'Trainbase'));
+      pied.appendChild(el('span', null, 'TrainBase'));
       pied.appendChild(el('span', null, e.plaque.pied || 'Ton année ' + e.plaque.an));
       pl.appendChild(pied);
       s.appendChild(pl);
@@ -954,9 +956,9 @@
         ecrire(e.pdc.map(function (x) { return x.n + ' ' + x.v; }).join(' · '), 800, 50, PALETTE.craie, 1.4);
       }
     }
-    // 226 — la marque se lit : Trainbase en clair, la période en gris.
+    // 226 — la marque se lit : TrainBase en clair, la période en gris.
     ctx.font = police(800, 46); ctx.fillStyle = PALETTE.craie;
-    ctx.fillText('Trainbase', X, IMG_H - 110);
+    ctx.fillText('TrainBase', X, IMG_H - 110);
     ctx.font = police(600, 36); ctx.fillStyle = PALETTE.cendre;
     ctx.textAlign = 'right'; ctx.fillText(an, X + L, IMG_H - 110); ctx.textAlign = 'left';
   }
@@ -1047,7 +1049,7 @@
     if (!liens) return envoyerLeFichier(blob, nom, titre);
     var invite = false, manque = false, seul = phrase + '\n' + liens.general;
     var mot = pour !== 'ami' ? seul : function () {
-      return liens.inviter().then(function (l) { invite = true; return phrase + ' Je t’invite sur Trainbase :\n' + l; }, function () { manque = true; return seul; });
+      return liens.inviter().then(function (l) { invite = true; return phrase + ' Je t’invite sur TrainBase :\n' + l; }, function () { manque = true; return seul; });
     };
     var suivre = function (r) {
       if (invite && r.issue === 'partage') liens.partie();

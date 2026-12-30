@@ -9,20 +9,23 @@
 
   var PROMESSE = 'Ton carnet de musculation, avec un coach qui s’explique.';
   var LIGNES = ['Tu notes tes séances.', 'Le coach te propose la suite, et te dit pourquoi.', 'En fin d’année, ton année devient un film.'];
-  var SUR_INVITATION = { titre: 'Bientôt ouvert à tous.', texte: 'Pour l’instant, on entre sur invitation. Demande-la à la personne qui t’a envoyé son lien.' };
+  // Sous le bouton de la liste d'attente (26/12/2026) : la voie qui marche déjà.
+  var SUR_INVITATION = 'Tu connais quelqu’un qui l’a ? Demande-lui une invitation.';
   var LIEN_MORT = { titre: 'Cette invitation ne marche plus.', texte: 'Elle a déjà servi, ou elle a expiré. Demandes-en une autre à la personne qui te l’a envoyée.' };
   var PAS_LUE = { titre: 'L’invitation n’a pas pu être lue.', texte: 'Vérifie ta connexion, puis réessaie.' };
   var LECTURE = { titre: 'Je regarde ton invitation…', texte: '' };
 
+  // La lecture (`LECTURE`) se dit sur l'écran d'attente (`Ouverture.lire`), pas sur cette page.
   // `invitation` : null (aucune) · { etat: 'lecture' } · { etat: 'valide', pseudo } · { etat: 'morte' } · { etat: 'panne' }.
   function peutCreer(ouverte, invitation) { return ouverte === true || !!(invitation && invitation.etat === 'valide'); }
 
   function vue(ouverte, invitation) {
     var valide = !!(invitation && invitation.etat === 'valide');
-    var v = { titre: valide && invitation.pseudo ? invitation.pseudo + ' t’invite sur Trainbase.' : PROMESSE, lignes: LIGNES, creer: peutCreer(ouverte, invitation), mot: null, reessayer: false };
+    var v = { titre: valide && invitation.pseudo ? invitation.pseudo + ' t’invite sur TrainBase.' : PROMESSE, lignes: LIGNES, creer: peutCreer(ouverte, invitation), mot: null, sous: null, reessayer: false };
     if (v.creer) return v;
     var etat = invitation ? invitation.etat : null;
-    v.mot = etat === 'morte' ? LIEN_MORT : etat === 'panne' ? PAS_LUE : etat === 'lecture' ? LECTURE : SUR_INVITATION;
+    v.mot = etat === 'morte' ? LIEN_MORT : etat === 'panne' ? PAS_LUE : etat === 'lecture' ? LECTURE : null;
+    v.sous = etat ? null : SUR_INVITATION;   // sans invitation : la liste d'abord ; avec une invitation morte ou pas lue, son mot d'abord
     v.reessayer = etat === 'panne';
     return v;
   }
@@ -37,32 +40,46 @@
     return !o.installee && (vueDemandee === R.RACINE || vueDemandee === R.AMI);
   }
 
-  // `gestes` : { surCreer, surConnexion, surReessayer }.
+  function installee() {
+    try { return !!(racine.navigator && racine.navigator.standalone) || racine.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; }
+  }
+
+  // `gestes` : { surCreer, surConnexion, surReessayer, surListe }. LA MÊME VUE NE SE REDESSINE PAS (29/12/2026) : la page posée par `ouverture.js` avant
+  // l'app reste, image comprise ; seuls ses gestes changent. Rien ne clignote, rien ne bouge sous le doigt.
+  var posee = null;
   function rendre(cible, v, gestes) {
+    var cle = JSON.stringify(v);
+    if (posee && posee.cible === cible && posee.cle === cle && posee.haut.parentNode === cible) { posee.gestes = gestes; return; }
+    var page = posee = { cible: cible, cle: cle, haut: null, gestes: gestes };
+    var geste = function (nom) { return function (e) { page.gestes[nom](e); }; };
     var doc = racine.document;
     var el = function (nom, classe, texte) { var n = doc.createElement(nom); if (classe) n.className = classe; if (texte) n.textContent = texte; return n; };
     var bouton = function (classe, texte, sur) { var b = el('button', classe, texte); b.type = 'button'; b.addEventListener('click', sur); return b; };
     while (cible.firstChild) cible.removeChild(cible.firstChild);
-    var haut = el('div', 'arr-haut'), image = el('img', 'arr-image');
+    var haut = page.haut = el('div', 'arr-haut'), image = el('img', 'arr-image');
     image.src = '/arrivee/film.webp'; image.alt = ''; image.addEventListener('error', function () { image.hidden = true; });
     haut.appendChild(image);
-    haut.appendChild(bouton('arr-connexion', 'Se connecter', gestes.surConnexion));
+    haut.appendChild(bouton('arr-connexion', 'Se connecter', geste('surConnexion')));
     cible.appendChild(haut);
-    var marque = el('div', 'entree-marque', 'Train'); marque.appendChild(el('b', null, 'base'));
+    var marque = el('div', 'entree-marque', 'Train'); marque.appendChild(el('b', null, 'Base'));
     cible.appendChild(marque);
     cible.appendChild(el('h1', 'arr-titre', v.titre));
     var liste = el('ul', 'arr-lignes');
     v.lignes.forEach(function (l) { liste.appendChild(el('li', null, l)); });
     cible.appendChild(liste);
-    if (v.creer) { cible.appendChild(bouton('principal', 'Créer un compte', gestes.surCreer)); return; }
-    var mot = el('div', 'arr-mot'); mot.setAttribute('role', 'status');
-    mot.appendChild(el('b', null, v.mot.titre));
-    if (v.mot.texte) mot.appendChild(el('p', null, v.mot.texte));
-    if (v.reessayer) mot.appendChild(bouton('arr-reessayer', 'Réessayer', gestes.surReessayer));
-    cible.appendChild(mot);
+    if (v.creer) { cible.appendChild(bouton('principal', 'Créer un compte', geste('surCreer'))); return; }
+    if (v.mot) {
+      var mot = el('div', 'arr-mot'); mot.setAttribute('role', 'status');
+      mot.appendChild(el('b', null, v.mot.titre));
+      if (v.mot.texte) mot.appendChild(el('p', null, v.mot.texte));
+      if (v.reessayer) mot.appendChild(bouton('arr-reessayer', 'Réessayer', geste('surReessayer')));
+      cible.appendChild(mot);
+    }
+    cible.appendChild(bouton(v.mot ? 'arr-liste' : 'principal arr-liste-seule', 'Rejoindre la liste', geste('surListe')));
+    if (v.sous) cible.appendChild(el('p', 'arr-sous', v.sous));
   }
 
-  var api = { vue: vue, peutCreer: peutCreer, souvre: souvre, rendre: rendre, PROMESSE: PROMESSE };
+  var api = { vue: vue, peutCreer: peutCreer, souvre: souvre, installee: installee, rendre: rendre, LECTURE: LECTURE, PROMESSE: PROMESSE };
   racine.THArrivee = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

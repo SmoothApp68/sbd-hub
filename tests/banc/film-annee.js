@@ -31,8 +31,8 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
   await Verrou.prendre();
   const serveur = creer({ racine: path.join(R, 'v2') }), port = await Verrou.ecouter(serveur);
   const nav = await Garde.lancer(chromium, { executablePath: fs.existsSync(CHROME) ? CHROME : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ouvrir = async (vue, casse, muet, essai) => {   // `essai` : donné, `vue` est `faits.filmDeWinterArc`
-    const ctx = await nav.newContext({ viewport: { width: 240, height: 520 }, serviceWorkers: 'block', hasTouch: true, acceptDownloads: true });
+  const ouvrir = async (vue, casse, muet, essai, lecteur) => {   // `essai` : donné, `vue` est `faits.filmDeWinterArc`
+    const ctx = await nav.newContext({ viewport: { width: 240, height: 520 }, deviceScaleFactor: lecteur ? lecteur.points || 2 : 1, serviceWorkers: 'block', hasTouch: true, acceptDownloads: true });
     // ce que l'œil voit pendant la préparation : la toile du film, tant que la barre d'avance est là. Elle a clignoté sur un vrai téléphone (25/12/2026)
     await ctx.addInitScript(() => { window.TOILE = { images: 0, vues: 0 }; (function voir() { const c = document.getElementById('c'), a = document.getElementById('avance'); if (c && a && window.LecteurDuFilm && !a.hidden) { window.TOILE.images++; if (getComputedStyle(c).visibility !== 'hidden') window.TOILE.vues++; } setTimeout(voir, 4); })(); });
     const page = await ctx.newPage(), erreurs = [], lus = [];
@@ -41,6 +41,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     page.on('request', (q) => { if (/\/annee\/|annee-film/.test(q.url())) lus.push(q.url().replace(/.*\//, '')); });
     await page.route('**/film-banc', (r) => r.fulfill({ contentType: 'text/html', body: PAGE }));
     if (casse) await page.route('**/annee/' + casse, (r) => r.abort());
+    if (lecteur) await page.route('**/annee/lecteur.js', lecteur);
     if (muet) await page.route(muet, () => {});   // le réseau pend : ni réponse, ni échec
     await page.goto('http://localhost:' + port + '/film-banc');
     if (essai !== undefined) await page.evaluate(([w, e]) => { window.FERME = 0; window.ET = window.THAnnee.ouvrirLeWinterArc(document.getElementById('annee'), { faits: w, essai: e, surSortie: () => { window.FERME++; }, surRepli: (r) => { window.REPLI = r; } }); }, [vue, essai]);
@@ -87,7 +88,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     await f.click('#envoyer'); await b.page.waitForFunction(() => window.PARTIS.length >= 3, null, { timeout: 5000 }).catch(() => {});
     await f.click('#publier'); await b.page.waitForFunction(() => window.PARTIS.length >= 4, null, { timeout: 5000 }).catch(() => {});
     const partis = await b.page.evaluate(() => window.PARTIS.slice(1).join(' ~ '));
-    verifier(partis === 'Mon année 2026. Je t’invite sur Trainbase :\nhttps://app.test/i/JETON ~ partie ~ Mon année 2026.\nhttps://app.test', 'à un ami part l’invitation, en story le lien général', partis);
+    verifier(partis === 'Mon année 2026. Je t’invite sur TrainBase :\nhttps://app.test/i/JETON ~ partie ~ Mon année 2026.\nhttps://app.test', 'à un ami part l’invitation, en story le lien général', partis);
     await b.page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false }); });
     const [recu] = await Promise.all([b.page.waitForEvent('download', { timeout: 20000 }), f.click('#envoyer')]);
     verifier(recu.suggestedFilename() === 'trainbase-annee-2026-ouverture.png' && await f.waitForFunction(() => /Enregistré/.test(document.getElementById('fdit').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'l’image part par l’app, et le film le dit', recu.suggestedFilename());
@@ -169,6 +170,39 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     verifier(await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false) && b.lus.includes('statue-femme.js') && await b.page.evaluate(() => window.CHOIX.join() === 'femme') && await b.film().evaluate(() => !document.getElementById('silhouette')), '« Femme » : le choix est gardé, le film repart avec sa statue et ne redemande pas', b.lus.join(' '));
     verifier(!b.erreurs.length, 'aucune erreur', b.erreurs.join(' | '));
     await b.ctx.close();
+
+    // DES TÉLÉPHONES SIMULÉS (26/12/2026) : une image coûte `cout` ms à la finesse 2 (selon ses pixels), et la carte graphique qu'on attend met `reveil` ms de plus à se réveiller. Un vrai
+    // téléphone jouait le film à 59 images par seconde, mais l'essai, qui attendait après chaque image, le disait trop lent.
+    console.log('\n══ L’ESSAI DE VITESSE, SUR DES TÉLÉPHONES SIMULÉS');
+    const simule = async (cout, reveil, points, suite) => {
+      const joue = await ouvrir(F.vue({ film: '1' }), null, null, undefined, Object.assign((r) => r.fetch().then(async (x) => r.fulfill({ response: x, body: '(' + ((c, v) => {
+        const creer = Film.creer; let h = 0, file = 0; performance.now = () => h;
+        Film.creer = (toile, etape) => creer(toile, etape).then(() => { const large = toile.getBoundingClientRect().width * 2; Film.K.R.getContext().readPixels = () => { h += v + file; file = 0; };
+          Film.dessiner = () => { file += c * (window.ALLEGE ? .8 : 1) * Math.pow(Film.L()[0] / large, 2); }; const a = Film.alleger; Film.alleger = () => { window.ALLEGE = true; a(); }; });
+      }).toString() + ')(' + cout + ',' + reveil + ');' + await x.text() })), { points: points }));
+      const pret = await joue.page.waitForFunction(() => document.getElementById('annee').dataset.film || document.getElementById('annee').dataset.repli, null, { timeout: 100000 }).then(() => joue.page.evaluate(() => document.getElementById('annee').dataset.repli || ''), () => 'rien');
+      const e = pret ? { repli: pret } : await joue.film().evaluate(() => LecteurDuFilm.etat()); if (suite) e.fin = await suite(joue.page, joue.film()); await joue.ctx.close(); return e;
+    };
+    const honor = await simule(14, 32), moyen = await simule(110, 32), endormi = await simule(130, 90), lent = await simule(700, 32), dits = JSON.stringify([honor, moyen, endormi, lent]);
+    verifier(honor.echelle >= 1.3 && !honor.leger, 'un bon téléphone que l’attente endort : le film, en image nette, disques entiers', dits);
+    verifier(moyen.echelle >= .9 && moyen.leger && moyen.ms <= 42, 'un téléphone moyen : le film, image réduite et disques allégés', dits);
+    verifier(!endormi.repli && endormi.ms <= 42, 'un téléphone moyen dont la carte graphique est longue à se réveiller : le film aussi, le réveil ne compte pas', dits);
+    verifier(lent.repli === 'lent', 'un téléphone trop lent même au plus bas : les écrans d’avant', dits);
+
+    // LA DERNIÈRE PAGE EN PLEINE TAILLE (26/12/2026) : le film arrêté redessine sa seule image avec tous les points que l'écran et l'appareil permettent ; dès qu'elle rebouge, la taille du film revient.
+    const aLaFin = async (page, f) => {
+      const L = () => f.evaluate(() => Film.L()[0]), grande = (n) => f.waitForFunction((x) => Film.L()[0] > x, n, { timeout: 8000 }).then(L, () => 0), petite = await L(), out = { petite };
+      await f.click('#gomuet'); await f.evaluate(() => { for (let k = 1; k < Film.CHAPITRES.length; k++) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
+      await f.waitForSelector('#fin:not([hidden])', { timeout: 60000 }); out.grande = await grande(petite); out.film = await f.evaluate(() => LecteurDuFilm.etat().echelle * 240);
+      await f.evaluate(() => { window.VIDEES = 0; const t = Film.taille, d = Film.dessiner; let vide = false; Film.taille = (w, h) => { const l = Film.L().join(); t(w, h); if (Film.L().join() !== l) vide = true; }; Film.dessiner = (x) => { vide = false; d(x); }; (function voir() { requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => { if (vide) window.VIDEES++; voir(); }; c.port2.postMessage(0); }); })(); });
+      await page.mouse.move(120, 260); await page.mouse.down(); await page.mouse.move(150, 260, { steps: 4 }); await f.waitForFunction((x) => Film.L()[0] < x, out.grande, { timeout: 8000 }).catch(() => {}); out.tournee = await L(); await page.mouse.up(); out.lachee = await grande(out.tournee);
+      await page.mouse.click(120, 260); await page.waitForTimeout(200); out.touchee = await L();
+      await f.click('#revoir'); await page.waitForTimeout(200); out.revue = await L(); out.vides = await f.evaluate(() => window.VIDEES); return out;
+    };
+    const finMoyen = (await simule(200, 32, 3, aLaFin)).fin, finBon = (await simule(14, 32, 3, aLaFin)).fin, fins = JSON.stringify([finMoyen, finBon]), juste = (x) => x.lachee === x.grande && x.touchee === x.grande && x.tournee < x.grande && x.revue < x.grande && !x.vides;
+    verifier(finBon.grande === 720, 'un bon téléphone : la dernière page prend tous les points de l’écran', fins);
+    verifier(finMoyen.grande > finMoyen.petite * 1.5 && finMoyen.grande < 720, 'un téléphone moyen : elle est plus nette aussi, sans dépasser ce qu’il dessine en un quart de seconde', fins);
+    verifier(juste(finBon) && juste(finMoyen), 'le doigt ou « Revoir » : la taille du film revient, puis la pleine taille quand le doigt se lève, jamais une image vide', fins);
 
     console.log('\n══ LE SECOURS : LES ÉCRANS D’AVANT');
     b = await ouvrir(F.vue({ film: '1' })); const h0 = Date.now();

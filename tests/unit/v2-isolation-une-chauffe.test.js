@@ -105,18 +105,17 @@ describe('au plan', () => {
 });
 
 describe('une seule chauffe se dit au singulier', () => {
-  test('DISCRIMINANT — « Chauffe calée sur 200 kg : 140 kg × 3. » ; deux : « Chauffes calées sur … »', () => {
+  test('DISCRIMINANT — « Chauffe calée sur 200 kg : 150 kg × 3. » ; deux : « Chauffes calées sur … »', () => {
     const presse = { equipement: 'machine', reference: 200, cran: 5, reps: 10, coach: true };
-    expect(sp(M.chauffesDe(Object.assign({ routine: [3] }, presse)).phrase)).toBe('Chauffe calée sur 200 kg : 140 kg × 3.');
+    expect(sp(M.chauffesDe(Object.assign({ routine: [3] }, presse)).phrase)).toBe('Chauffe calée sur 200 kg : 150 kg × 3.');
     expect(sp(M.chauffesDe(Object.assign({}, presse, { reps: 8, routine: [6, 2] })).phrase)).toMatch(/^Chauffes calées sur 200 kg : /);
   });
-  test('DISCRIMINANT — « Chauffe posée sur … » pour une, « Montée posée sur … » pour plusieurs ; sans charge connue aussi', () => {
+  test('DISCRIMINANT — « Chauffe posée pour … », « adaptée à … » quand la charge tapée n’est pas celle du plan ; sans charge connue aussi', () => {
     const ref = { charge: 200, source: 'saisie' };
-    expect(sp(M.phraseDesChauffesPosees('posee', ref, 1))).toBe('Chauffe posée sur ta 1re série : 200 kg.');
-    expect(sp(M.phraseDesChauffesPosees('posee', { charge: 90, source: 'plan' }, 1))).toBe('Chauffe posée sur ta charge de travail : 90 kg.');
-    expect(sp(M.phraseDesChauffesPosees('posee', ref, 2))).toBe('Montée posée sur ta 1re série : 200 kg.');
-    expect(M.phraseDesChauffesPosees('posee', null, 1)).toBe('Chauffe posée.');
-    expect(M.phraseDesChauffesPosees('posee', null, 3)).toBe('Montée posée.');
+    expect(sp(M.phraseDesChauffesPosees('posee', { charge: 200, source: 'saisie', plan: 180 }))).toBe('Chauffe adaptée à 200 kg.');
+    expect(sp(M.phraseDesChauffesPosees('posee', { charge: 200, source: 'saisie', plan: 200 }))).toBe('Chauffe posée pour 200 kg.');
+    expect(sp(M.phraseDesChauffesPosees('posee', { charge: 90, source: 'plan', plan: 90 }))).toBe('Chauffe posée pour 90 kg.');
+    expect(M.phraseDesChauffesPosees('posee', null)).toBe('Chauffe posée.');
   });
 });
 

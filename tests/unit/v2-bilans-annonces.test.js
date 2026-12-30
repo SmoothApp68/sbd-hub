@@ -221,6 +221,7 @@ function appareil(base, o) {
     corpus: () => ({}), faits: { recordsDuMois: () => (opt.sansRecord ? [] : [{ nom: 'Squat' }]) },
     bilanPeriode: () => ({ vide: false, sousPlancher: !!opt.sousPlancher }), bilanDeLAnnee: () => ({ vide: false }),
     jourDesAnnonces: null, bilanAAnnoncer: null, bilansCherchesLe: null, jourDuJour: () => ctx.Moteur.jourCivil(ctx.Date.now()),
+    FilmAttendu: require('../../v2/js/film-attendu.js'), chargerLesNotifications: opt.notifs || (async () => {}),
     ouvrirBilan: () => {}, ouvrirAnnee: () => {}, anneeDemandee: () => null, periodeDemandee: () => null,
     generation: 1, generationValide: (g) => g === ctx.generation,
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1', identifiantDuProfil: async () => 'u1', metadonneesDuCompte: async () => null,

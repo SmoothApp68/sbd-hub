@@ -108,7 +108,7 @@ describe('PR 2 — la suite du constat suit la zone en vigueur', () => {
       seance: { id: 'S', debut: '2026-09-26T17:07:00Z' }, profil: { intention: 'progresser' },
       local: { exercices: [{ slug: 'couche', equipement: 'haltere' }], zones: [] },
       constats: null, etatsExercices: {}, rejeuEnCours: null,
-      Modele: { gabaritDe: () => ({ mesure: 'charge_reps' }), lesteDe: () => null, parentDe: () => null, natureDeCharge: () => null },
+      Modele: { gabaritDe: () => ({ mesure: 'charge_reps' }), lesteDe: () => null, natureDeCharge: () => null },
       Profil: { rythmeDe: () => 'normal', salleDeLExercice: () => null, estDebutant: () => false, ancienneteDuCoach: () => null, plus65DuProfil: () => null, objectifDe: () => null, prudenceDuProfil: () => ({ plafond: 0.15, unCran: false, raison: null }) },   // 108 — la salle (aucune ici)
       Seance: { partEnBase: () => true },
       Generateur: require('../../v2/js/generateur.js'),   // 187 : `optionsDeConsigne` lit la zone à ménager (A4)
@@ -123,10 +123,10 @@ describe('PR 2 — la suite du constat suit la zone en vigueur', () => {
       cleConsignes: () => 'k', exerciceFini: () => true,
       seriesDeTravailDe: (slug) => etat.series[slug],
       // 58-1 : les séances d'un exercice viennent du module des faits.
-      faits: { seancesDeLExercice: () => [], debutsDesSeances: () => [], groupeDuJour: (s, series) => ({ seance: { debut: s.debut, routine_id: s.routine_id || null }, series }) }, corpus: () => ({}),
+      faits: { barreRevenue: () => false, seancesDeLExercice: () => [], debutsDesSeances: () => [], groupeDuJour: (s, series) => ({ seance: { debut: s.debut, routine_id: s.routine_id || null }, series }) }, corpus: () => ({}),
       zoneDe: () => etat.zone, seancesSousConsigne: () => [], zonesRecues: () => ({}),
       // 193-3 : la zone que la routine fixe pour le jour (aucune ici : Automatique).
-      zonePlanDe: () => null, zonePlanOrigineDe: () => null, zonesDeRoutineDe: () => null,
+      zoneEcriteDe: () => null, zonePlanDe: () => null, zonePlanOrigineDe: () => null, zonesDeRoutineDe: () => null,
       periodesAllegees: () => etat.periodes, periodesSerieDePlusDe: () => [], enEdition: () => false,
       // 52-1 : la charge de départ de la routine (MOTEUR §9.21), lue par `optionsDeConsigne`.
       chargeDeDepartDe: () => null,

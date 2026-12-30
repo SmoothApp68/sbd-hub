@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // 23/12/2026 (MOTEUR §9.15 et §9.41, delta « Une seule chauffe hors barre à 9 reps et plus », I323 ; oui d'Aurélien) — presse 200 kg × 10 :
-// une chauffe au lieu de quatre. La barre, les charges à 8 reps ou moins et les lignes que la personne a posées ne bougent pas.
+// (26/12/2026 : cette chauffe est à 75 %, 80 au plus, × 5 ; elle était à 70 % au plus × 3) une chauffe au lieu de quatre. La barre, les charges à 8 reps ou moins et les lignes que la personne a posées ne bougent pas.
 process.env.TZ = 'Europe/Paris';
 global.self = global;
 require('../../v2/js/modele.js');
@@ -23,17 +23,17 @@ const presse = (extra) => Object.assign({ equipement: 'machine', reference: 200,
 const lg = (e) => P(presse(e)).lignes;
 
 describe('la règle : hors barre, à 9 reps et plus, une seule chauffe quand le coach choisit', () => {
-  test('DISCRIMINANT — presse 200 × 10 : 140 × 3 (avant : 65 × 6 · 95 × 6 · 120 × 3 · 150 × 3)', () => {
-    expect(lg()).toEqual([[140, 3]]);
+  test('DISCRIMINANT — presse 200 × 10 : 150 × 5 (avant le 23/12 : 65 × 6 · 95 × 6 · 120 × 3 · 150 × 3)', () => {
+    expect(lg()).toEqual([[150, 5]]);
   });
-  test('DISCRIMINANT — machine, Smith, poulie, haltères, un haltère : une seule, à 70 % au plus, à toute charge', () => {
+  test('DISCRIMINANT — machine, Smith, poulie, haltères, un haltère : une seule, à 80 % au plus (26/12/2026 ; 70 avant), à toute charge', () => {
     ['machine', 'machine_smith', 'poulie', 'haltere', 'haltere_seul'].forEach((equipement) => {
       [14, 20, 40, 60, 100, 160, 250].forEach((reference) => {
         [9, 10, 12, 15, 20].forEach((reps) => {
           const l = lg({ equipement, reference, reps, cran: 2 });
           expect(l.length).toBe(1);
           expect(l[0][0]).toBeGreaterThan(0);
-          expect(l[0][0]).toBeLessThanOrEqual(0.70 * reference + 1e-9);
+          expect(l[0][0]).toBeLessThanOrEqual(0.80 * reference + 1e-9);
         });
       });
     });
@@ -49,17 +49,17 @@ describe('la règle : hors barre, à 9 reps et plus, une seule chauffe quand le 
     expect(lg({ reps: null }).length).toBeGreaterThan(1);
   });
   test('DISCRIMINANT — pour tous : proposée à qui a écrit sa routine, en Forme, et demandée par « + Chauffe » (I185)', () => {
-    expect(P(presse({ duCoach: false })).lignes).toEqual([[140, 3]]);
-    expect(P(presse({ duCoach: false, premier: false, forme: true, deja_sollicite: true })).lignes).toEqual([[140, 3]]);
-    expect(P(presse({ demande: true })).lignes).toEqual([[140, 3]]);
+    expect(P(presse({ duCoach: false })).lignes).toEqual([[150, 5]]);
+    expect(P(presse({ duCoach: false, premier: false, forme: true, deja_sollicite: true })).lignes).toEqual([[130, 5]]);   // le muscle a déjà travaillé : plus petite
+    expect(P(presse({ demande: true })).lignes).toEqual([[150, 5]]);
   });
-  test('les lignes que la personne a posées sont gardées : 4 lignes, 4 marches, la dernière à 88 %', () => {
+  test('les lignes que la personne a posées sont gardées : 4 lignes, 4 marches, la dernière à 75 %, comme le coach', () => {
     const r = M.chauffesDe({ equipement: 'machine', reference: 200, cran: 5, reps: 10, routine: [null, null, null, null] });
     expect(r.lignes.map((l) => l.charge).filter((c) => c !== null).length).toBe(4);
-    expect(r.lignes[3].charge).toBe(175);
+    expect(r.lignes[3].charge).toBe(150);
   });
-  test('la chauffe suit la charge du JOUR : 250 tapés au lieu de 200 → 175, sans marche de plus', () => {
-    expect(lg({ reference: 250, referencePlan: 200, referenceSource: 'saisie' })).toEqual([[175, 3]]);
+  test('la chauffe suit la charge du JOUR : 250 tapés au lieu de 200 → 185, sans marche de plus', () => {
+    expect(lg({ reference: 250, referencePlan: 200, referenceSource: 'saisie' })).toEqual([[185, 5]]);
   });
   test('un muscle déjà échauffé : toujours rien hors barre', () => {
     expect(P(presse({ premier: false, deja_sollicite: true })).mode).toBe('rien');
@@ -69,7 +69,7 @@ describe('la règle : hors barre, à 9 reps et plus, une seule chauffe quand le 
 describe('« C’est mon maximum » : la même chauffe, et une raison qui dit vrai', () => {
   test('DISCRIMINANT — le Pourquoi ne dit plus « Ton temps est compté » d’une chauffe que tout le monde a', () => {
     const r = P(presse({ tempsMax: true }));
-    expect(r.lignes).toEqual([[140, 3]]);
+    expect(r.lignes).toEqual([[150, 5]]);
     expect(M.pourquoiDesChauffes(r)).not.toMatch(/temps est compté/);
   });
   test('la barre à 9 reps et plus reste resserrée par le temps, et le dit', () => {
@@ -84,8 +84,8 @@ describe('« C’est mon maximum » : la même chauffe, et une raison qui dit vr
 
 describe('le Pourquoi', () => {
   test('DISCRIMINANT — une chauffe seule se dit telle quelle, avec le geste qui en ajoute (avant : « la dernière chauffe est à … »)', () => {
-    expect(sp(M.pourquoiDesChauffes(P(presse())))).toBe('Dans le programme que je t’ai construit, je choisis tes chauffes. Tes séries visent 10 reps : une seule chauffe, à 140 kg, ' +
-      '70 % de 200 kg. « + Chauffe » en ajoute une. Ces pourcentages sont un repère de coach, pas une règle prouvée.');
+    expect(sp(M.pourquoiDesChauffes(P(presse())))).toBe('Dans le programme que je t’ai construit, je choisis tes chauffes. Tes séries visent 10 reps : une seule chauffe, à 150 kg, ' +
+      '75 % de 200 kg. « + Chauffe » en ajoute une. Ces pourcentages sont un repère de coach, pas une règle prouvée.');
   });
   test('sans reps connues : la phrase commence par une majuscule ; plusieurs chauffes : « la dernière »', () => {
     expect(sp(M.pourquoiDesChauffes(P(presse({ reps: null, reference: 30, cran: 10 }))))).toMatch(/ Une seule chauffe, à 20 kg, 67 % de 30 kg\./);
@@ -110,17 +110,17 @@ describe('au plan', () => {
   test('DISCRIMINANT — le programme du coach pose UNE chauffe (la durée dite lit ce nombre), sans erreur d’invariant', () => {
     const r = jouer(neuve());
     expect(r.x.proposition.mode).toBe('auto');
-    expect(r.x.proposition.lignes).toEqual([[140, 3]]);
-    expect(r.x.surDemande.lignes).toEqual([[140, 3]]);
+    expect(r.x.proposition.lignes).toEqual([[150, 5]]);
+    expect(r.x.surDemande.lignes).toEqual([[150, 5]]);
     expect(r.erreurs).toEqual([]);
   });
   test('posée par le coach, sa ligne garde la charge proposée ; « + Chauffe » en ajoute une au-dessus, puis dit qu’il n’y a plus de place', () => {
     let se = S.noterGeste(S.insererChauffes(neuve(), 0, jouer(neuve()).x.proposition.lignes, id), { geste: 'chauffes_auto', slug: 'presse', programme: true });
-    expect(charges(jouer(se).x)).toEqual([140]);
+    expect(charges(jouer(se).x)).toEqual([150]);
     const plus = (q) => { const i = id(); return S.noterGeste(S.insererChauffes(q, 0, [[null, null]], () => i), { geste: 'chauffe_plus', slug: 'presse', serie: i }); };
     se = plus(se);
     const r1 = jouer(se);
-    expect(charges(r1.x)).toEqual([140, 170]);
+    expect(charges(r1.x)).toEqual([150, 175]);
     expect(r1.erreurs).toEqual([]);
     const r2 = jouer(plus(se));
     expect(r2.erreurs).toEqual([]);

@@ -124,12 +124,12 @@ describe('§9.15.1 — les chauffes de la routine, remplies d\'office', () => {
       { slug: 'squat_barre', chauffes: [5, 2], consigne: consigne(100, 5) }
     ];
     const p = T.planDeSeance(entreesDe(seanceDe(exos), exos));
-    // Le soulevé au sol : 80 · 110 · 130 (pas de barre vide ; 20/11/2026 : la dernière à 90 % au plus, 140 en est au-dessus).
+    // Le soulevé au sol : 80 · 120 · 140 (pas de barre vide ; 27/12/2026 : 90 % à 5 reps, aux 5 kg).
     expect(p.exercices[0].chauffes.situation).toBe('sol');
-    expect(charges(p.exercices[0])).toEqual([80, 110, 130]);
-    // Le squat après lui : les fessiers sont déjà sollicités → 60 · 90.
+    expect(charges(p.exercices[0])).toEqual([80, 120, 140]);
+    // Le squat après lui : les fessiers sont déjà sollicités → 60 · 85 (plus petite).
     expect(p.exercices[1].chauffes.situation).toBe('deja_barre');
-    expect(charges(p.exercices[1])).toEqual([60, 90]);
+    expect(charges(p.exercices[1])).toEqual([60, 85]);
   });
 
   test('le squat AVANT le soulevé reste premier : c\'est l\'ordre de la séance', () => {
@@ -207,38 +207,17 @@ describe('§9.15.2 — sans ligne de chauffe, une proposition', () => {
   });
 
   test('« Non merci » retire la proposition pour la séance', () => {
-    const se = seanceDe(EXOS);
-    const memoire = T.refuserChauffes({}, 'developpe_couche_barre', 'S1');
-    const x = T.planDeSeance(entreesDe(se, EXOS, { refusChauffes: T.refusChauffesDe(memoire, 'S1') })).exercices[0];
-    expect(x.proposition).toBeNull();
-    // La séance suivante, elle revient (un refus seulement).
-    expect(T.refusChauffesDe(memoire, 'S2')).toEqual({});
+    const se = S.noterGeste(seanceDe(EXOS), { geste: 'chauffes_refusees', slug: 'developpe_couche_barre', place: 'premier' });
+    expect(T.planDeSeance(entreesDe(se, EXOS)).exercices[0].proposition).toBeNull();
   });
 
-  test('deux « Non merci » d\'affilée : silence 4 semaines, puis la proposition revient (237)', () => {
+  test('un silence de 4 semaines promis avant le 26/12/2026 (gardé sur l\'appareil) va à son terme, sur cet exercice seul', () => {
     const J = 24 * 3600 * 1000, t0 = Date.parse('2026-10-01T10:00:00Z');
-    let m = {};
-    m = T.refuserChauffes(m, 'developpe_couche_barre', 'S1', t0);
-    m = T.refuserChauffes(m, 'developpe_couche_barre', 'S1', t0);   // la même séance : un seul
-    expect(m.developpe_couche_barre.n).toBe(1);
-    expect(T.refusChauffesDe(m, 'S2', t0 + 7 * J)).toEqual({});
-    m = T.refuserChauffes(m, 'developpe_couche_barre', 'S2', t0 + 7 * J);
+    const m = { developpe_couche_barre: { n: 2, seance: 'S2', quand: t0 }, squat_barre: { n: 1, seance: 'S2', quand: t0 } };
+    expect(T.refusChauffesDe(m, 'S3', t0 + 27 * J)).toEqual({ developpe_couche_barre: true });
+    expect(T.refusChauffesDe(m, 'S9', t0 + 28 * J)).toEqual({});
+    expect(T.refusChauffesDe(T.sansAncienSilence(m, 'developpe_couche_barre'), 'S3', t0 + J)).toEqual({});
     expect(m.developpe_couche_barre.n).toBe(2);
-    expect(T.refusChauffesDe(m, 'S3', t0 + 8 * J)).toEqual({ developpe_couche_barre: true });
-    expect(T.refusChauffesDe(m, 'S3', t0 + 7 * J + 27 * J)).toEqual({ developpe_couche_barre: true });
-    expect(T.refusChauffesDe(m, 'S9', t0 + 7 * J + 28 * J)).toEqual({});
-    // … et sur lui seul ; un refus après le silence repart de 1.
-    expect(T.refusChauffesDe(m, 'S3', t0 + 8 * J).squat_barre).toBeUndefined();
-    const r = T.refuserChauffes(m, 'developpe_couche_barre', 'S9', t0 + 40 * J);
-    expect(r.developpe_couche_barre.n).toBe(1);
-  });
-
-  test('« Ajouter » remet le compte à zéro', () => {
-    let m = {};
-    ['S1', 'S2'].forEach((s) => { m = T.refuserChauffes(m, 'developpe_couche_barre', s); });
-    m = T.accepterChauffes(m, 'developpe_couche_barre');
-    m = T.refuserChauffes(m, 'developpe_couche_barre', 'S3');
-    expect(m.developpe_couche_barre.n).toBe(1);
   });
 
   test('une série de travail faite : la proposition n\'a plus d\'objet', () => {
@@ -323,9 +302,9 @@ describe('§9.15.3 — la dégressive', () => {
     const e = entreesDe(seanceDe(exos), exos);
     const p = T.planDeSeance(e);
     const x = p.exercices[0];
-    // 15/10 : un disque de 15 kg de chaque côté (le plus proche de −22,5 %).
-    expect(x.degressive.charge).toBe(110);
-    expect(x.degressive.phrase).toBe('Enlève 15' + NB + 'kg de chaque côté : 110' + NB + 'kg. Sans repos, jusqu\'au bout. Vise 3 à 5.');
+    // Salle inconnue (26/12/2026) : pas de disque de 15 supposé ; un 20 de chaque côté, le seul dans la fenêtre.
+    expect(x.degressive.charge).toBe(100);
+    expect(x.degressive.phrase).toBe('Enlève 20' + NB + 'kg de chaque côté : 100' + NB + 'kg. Sans repos, jusqu\'au bout. Vise 3 à 5.');
     ok(p, e);
   });
 
@@ -420,7 +399,7 @@ describe('9.15.2 — les chauffes de la routine ne dépendent pas du seuil', () 
     const exos = [{ slug: 'curl_barre', chauffes: [10, 2], consigne: consigne(40, 10) }];
     const e = entreesDe(seanceDe(exos), exos);
     const p = T.planDeSeance(e);
-    expect(charges(p.exercices[0])).toEqual([20, 35]);
+    expect(charges(p.exercices[0])).toEqual([20, 30]);
     ok(p, e);
   });
 });
@@ -515,8 +494,8 @@ describe('§9.15.5 (94) — la chauffe que la table ne prévoit pas, remplie qua
     return { p, e, x: p.exercices[1] };
   };
 
-  // 20/11/2026 (MOTEUR §9.15 delta) — la même montée : une ligne à froid à 70 % au plus ; deux, 60 % (muscle déjà sollicité) puis 88 % ;
-  // trois, 60 %, 70 %, 88 % ; la dernière jamais au-dessus de 90 % (27,5 en est au-dessus : 25).
+  // 20/11/2026 (MOTEUR §9.15 delta) — la même montée : une ligne à froid à 70 % au plus ; deux, 60 % (muscle déjà sollicité) puis la dernière selon
+  // les reps, 5 points de moins qu'à froid (27/12/2026).
   test('une chauffe → à froid, 70 % au plus (30 kg, cran 2,5 : 20)', () => {
     const { p, e, x } = ecarte(apres([8], 30, 2.5));
     expect(x.chauffes.situation).toBe('aucune');
@@ -525,22 +504,22 @@ describe('§9.15.5 (94) — la chauffe que la table ne prévoit pas, remplie qua
     ok(p, e);
   });
 
-  test('deux chauffes → ~60 % puis ~88 % (17,5 · 25)', () => {
+  test('deux chauffes → ~60 % puis la dernière à 10 reps, ~70 % (17,5 · 20)', () => {
     const { p, e, x } = ecarte(apres([8, 4], 30, 2.5));
-    expect(charges(x)).toEqual([17.5, 25]);
+    expect(charges(x)).toEqual([17.5, 20]);
     ok(p, e);
   });
 
-  test('trois chauffes → ~60, ~70, ~88 % (17,5 · 20 · 25)', () => {
+  test('trois chauffes → ~60, ~70 %, et la troisième dite trop légère (17,5 · 20)', () => {
     const { p, e, x } = ecarte(apres([6, 3, 1], 30, 2.5));
-    expect(charges(x)).toEqual([17.5, 20, 25]);
+    expect(charges(x)).toEqual([17.5, 20, null]);
     ok(p, e);
   });
 
-  test('sans reps à la routine : celles de la règle (3 jusqu\u2019à 75 %, 2 jusqu\u2019à 85 %)', () => {
+  test('sans reps à la routine : celles de la règle (3 jusqu\u2019à 75 %)', () => {
     const { x } = ecarte(apres([null, null], 30, 2.5));
     const ch = x.lignes.filter((l) => l.type === 'echauffement');
-    expect(ch.map((l) => l.prerempli.reps)).toEqual([3, 2]);
+    expect(ch.map((l) => l.prerempli.reps)).toEqual([3, 3]);
   });
 
   test('trop léger pour une marche distincte : la ligne reste vide, et la phrase le dit', () => {

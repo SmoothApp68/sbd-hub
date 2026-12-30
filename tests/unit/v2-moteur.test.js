@@ -1012,8 +1012,8 @@ describe('§9.13 — la consigne, en calcul pur', () => {
   // 74 (11/10/2026) — INVERSÉ : un test à RPE 10 compte ses reps faites.
   // N10, 130 × 5 à RPE 10 : 68B le comptait 4 (haut 130 × 4) ; il se garde à
   // 130 × 5 — pas de rep de plus (plafond 3), et toujours pas une de moins.
-  const CAS = require('./fixtures/consigne-48b5a2.json').map((c) => (c.id !== 'N10' ? c
-    : Object.assign({}, c, { attendu: Object.assign({}, c.attendu, { haut: [130, 5, 2] }) })));
+  // 27/12/2026 — une charge nouvelle se fait à TOUTES les séries (delta 2026-12-27-charge-nouvelle-des-la-premiere-serie) : les cas concernés sont réécrits dans le fichier.
+  const CAS = require('./fixtures/consigne-48b5a2.json');
   const CHAMPS = ['etat', 'zone', 'n', 'ligne', 'haut', 'raison'];
 
   const enObjet = (t, avecK) => {
@@ -1080,7 +1080,7 @@ describe('§9.13 — la consigne, en calcul pur', () => {
       { reglage: 'normal', equipement: 'barre', correction: 'hypertrophie' });
     // Sans correction : habitude 5 -> Lourd, le niveau touche le haut, test.
     expect(sans.zone).toBe('lourd');
-    expect(sans.etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(sans)).not.toBeNull();
     // Avec « Hypertrophie » (9-12), le même niveau de 5 est loin du haut : on
     // progresse d'une rep, et plus aucun test n'est proposé.
     expect(avec.zone).toBe('hypertrophie');
@@ -1163,9 +1163,9 @@ describe('§9.13 — la consigne, en calcul pur', () => {
     ];
     const r = pour(s, 'normal', 'machine');
     expect(r.zone).toBe('series_longues');
-    expect(r.etat).toBe('retest');
-    expect(r.ligne).toEqual({ charge: 200, vise: 30 });
-    expect(r.haut).toEqual({ charge: 205, vise: 13, k: 1 });
+    expect(r.fondement.monte).toMatchObject({ de: 200, cause: 'retest' });
+    expect(r.ligne).toEqual({ charge: 205, vise: 13 });
+    expect(r.haut).toBeNull();
   });
 
   test('DISCRIMINANT — Prudent exige les deux séances AU MÊME palier', () => {
@@ -1188,7 +1188,7 @@ describe('§9.13 — la consigne, en calcul pur', () => {
       seance('2026-09-06T18:00:00+00:00', 125, ...auPalier(125, 5, 3)),
       seance('2026-09-13T18:00:00+00:00', 125, ...auPalier(125, 5, 3))
     ]);
-    expect(pour(memePalier, 'prudent', 'barre').etat).toBe('test_propose');
+    expect(M.ligneQuiEssaie(pour(memePalier, 'prudent', 'barre'))).not.toBeNull();
   });
 
   test('DISCRIMINANT — l’épisode d’étirement s’arrête à un changement de palier', () => {
@@ -1212,8 +1212,8 @@ describe('§9.13 — la consigne, en calcul pur', () => {
   test('DISCRIMINANT — c’est la plus LOURDE exploration qui fait le test', () => {
     // Deux explorations le même jour : 130 × 4 (dans la zone) et 135 × 2 (sous
     // le bas). C'est la plus lourde qui juge — le test a été poussé jusque-là.
-    // Sur la plus légère, le moteur lirait un test réussi et rendrait `etend`,
-    // haut { 130 · 4 · 2 }, au lieu de réduire le cran.
+    // Sur la plus légère, le moteur lirait un essai réussi et installerait 130,
+    // au lieu de réduire le cran.
     const s = [
       seance('2026-07-19T18:00:00+00:00', 115, ...auPalier(115, 5, 3)),
       seance('2026-07-26T18:00:00+00:00', 117.5, ...auPalier(117.5, 5, 3)),
@@ -1223,16 +1223,14 @@ describe('§9.13 — la consigne, en calcul pur', () => {
              serie(130, 4, 'exploration'), serie(135, 2, 'exploration'))
     ];
     expect(pour(s, 'normal', 'barre')).toMatchObject({
-      etat: 'retest_un_cran', n: 4,
-      ligne: { charge: 125, vise: 5 }, haut: { charge: 127.5, vise: 3, k: 1 }
+      etat: 'progression', n: 4,
+      ligne: { charge: 127.5, vise: 3 }, haut: null, fondement: { monte: { de: 125, cause: 'un_cran' } }
     });
   });
 
-  test('DISCRIMINANT — après la bascule, « tout passe » couvre AUSSI les restes', () => {
+  test('DISCRIMINANT — après la bascule, une série restée en dessous ne retient pas la charge nouvelle', () => {
     // Franc, zone Hypertrophie, la charge a basculé et une série est restée à 90 :
-    // au haut de la zone, tout passe d'un coup — les trois séries, la restée
-    // comprise. Sur les seules séries au palier : k = 2, et la série de 90 ne
-    // recevrait jamais sa consigne.
+    // le haut de la zone est touché à 92,5, le cran d'après se fait aux trois séries, la restée comprise.
     const s = [
       seance('2026-07-19T18:00:00+00:00', 80, ...auPalier(80, 10, 3)),
       seance('2026-07-26T18:00:00+00:00', 82.5, ...auPalier(82.5, 10, 3)),
@@ -1243,8 +1241,8 @@ describe('§9.13 — la consigne, en calcul pur', () => {
              ...auPalier(92.5, 12, 2))
     ];
     expect(pour(s, 'franc', 'barre')).toMatchObject({
-      etat: 'tout_passe', zone: 'hypertrophie', n: 3,
-      ligne: null, haut: { charge: 92.5, vise: 12, k: 3 }
+      etat: 'progression', zone: 'hypertrophie', n: 3,
+      ligne: { charge: 95, vise: 9 }, haut: null
     });
   });
 
@@ -1319,25 +1317,10 @@ describe('§9.13 / ECRAN-SAISIE §3.12 et §3.10 — le fondement, les phrases e
   // 74 (11/10/2026) — INVERSÉS : la rep en moins ne compte plus que dans le
   // calcul prudent. Le reste du fichier est la consigne, ses phrases et son
   // « Pourquoi », à l'identique.
-  //   · N10 — le test 130 × 5 à RPE 10 vaut 5 (68B : 4), le haut vise 5, et
-  //     la phrase dit qu'il a touché le haut de la zone (68B : « dans ta zone ») ;
   //   · X1, X6, X10 — 125 × 5, 5, 4 avec une série à fond : la note « sans
   //     marge » reste (le calcul prudent revient par le plafond 2), mais le
   //     niveau dit dans le « Pourquoi » est celui des reps faites : 5 (68B : 4).
   const INVERSES_74 = {
-    N10: (c) => {
-      c.fondement.test.niveau = 5;
-      // 5 reps faites, le haut de la zone lourde (3-5) : il l'a touché.
-      c.phrases.gris = c.phrases.gris.replace('est dans ta zone', 'a touché le haut de ta zone');
-      c.phrases.jaune = c.phrases.jaune.map((l) => l.replace('130\u00a0kg\u00a0×\u00a04', '130\u00a0kg\u00a0×\u00a05'));
-      // Le « Pourquoi » : plus de « compté 4 » — « Ton test : 130 kg × 5, sans
-      // marge. » puis la suite (retouche 74), et le test est au haut de la zone.
-      c.pourquoi = JSON.parse(JSON.stringify(c.pourquoi)
-        .split('130\u00a0kg\u00a0×\u00a04').join('130\u00a0kg\u00a0×\u00a05')
-        .split('Ton test à 130\u00a0kg a fait 5 reps à RPE 10, compté 4, dans ta zone')
-        .join('Ton test\u00a0: 130\u00a0kg\u00a0×\u00a05, sans marge. Le haut de ta zone')
-        .split('test, dans ta zone').join('test, au haut de ta zone'));
-    },
     X1: (c) => { c.pourquoi.palier = c.pourquoi.palier.replace('validée à 4 reps', 'validée à 5 reps'); },
     X6: (c) => { c.pourquoi.palier = c.pourquoi.palier.replace('validée à 4 reps', 'validée à 5 reps'); },
     X10: (c) => { c.pourquoi.palier = c.pourquoi.palier.replace('validée à 4 reps', 'validée à 5 reps'); }
@@ -1346,8 +1329,10 @@ describe('§9.13 / ECRAN-SAISIE §3.12 et §3.10 — le fondement, les phrases e
   // 125 kg × 5 », la cause « sans marge » dite avec son rang). Les chiffres, les jaunes et le fondement (hors `sansMarge`) ne changent pas.
   const VERBE_4A = require('./fixtures/verbe-4a-48b7.json');
   const CAS = require('./fixtures/consigne-48b7.json').map((c) => {
-    if (!INVERSES_74[c.id] && !VERBE_4A[c.id]) return c;
+    if (!INVERSES_74[c.id] && !VERBE_4A[c.id] && c.id !== 'N15') return c;
     const k = JSON.parse(JSON.stringify(c));
+    // 26/12/2026 — un silence dit toujours sa raison (delta 2026-12-27-pourquoi-courbe) : avant, `null`, et la feuille « Pourquoi ? » s'ouvrait vide.
+    if (c.id === 'N15') k.pourquoi.etat = 'Je ne connais pas encore ta charge de travail ici\u00a0: ce que tu notes aujourd’hui servira de départ.';
     if (INVERSES_74[c.id]) INVERSES_74[c.id](k);
     if (VERBE_4A[c.id]) {
       if (VERBE_4A[c.id].gris) k.phrases.gris = VERBE_4A[c.id].gris;
@@ -1397,8 +1382,8 @@ describe('§9.13 / ECRAN-SAISIE §3.12 et §3.10 — le fondement, les phrases e
     // Tous les états du §9.13 sont représentés : un état sans cas est un état
     // dont la phrase n'a jamais été jouée.
     const etats = new Set(CAS.map((c) => c.attendu.etat));
-    ['progression', 'test_propose', 'garde', 'etend', 'rejoint', 'attend', 'tout_passe',
-     'retest_un_cran', 'etirement', 'retest', 'reprise_courte', 'reprise_longue',
+    // 27/12/2026 — l'échelle d'un gros cran (test, garde, étend, rejoint, attend, tout passe) se joue dans `v2-charge-nouvelle.test.js`.
+    ['progression', 'etirement', 'retest', 'reprise_courte', 'reprise_longue',
      'bord', 'silence'].forEach((e) => expect([e, etats.has(e)]).toEqual([e, true]));
   });
 
@@ -1506,8 +1491,7 @@ describe('§9.13 / ECRAN-SAISIE §3.12 et §3.10 — le fondement, les phrases e
     // bout de ligne à 360 px. Le test le voit ; l'œil, sur une maquette, non.
     const n2 = CAS.find((c) => c.id === 'N2');
     const p = M.libellesConsigne(pour(n2), n2.avant);
-    expect(p.jaune[0]).toBe('125' + NB + 'kg' + NB + '×' + NB + '5');
-    expect(p.jaune[1]).toBe('puis 127,5' + NB + 'kg' + NB + '×' + NB + '3 sur la dernière série');
+    expect(p.jaune).toEqual(['127,5' + NB + 'kg' + NB + '×' + NB + '3']);
     expect(p.gris).toContain('Le 13' + NB + 'sept.' + NB + ':');
     expect(p.gris).toContain('125' + NB + 'kg' + NB + '×' + NB + '5, 5, 5');
     // Contre-épreuve : aucune de ces chaînes ne porte l'espace ORDINAIRE au
@@ -1515,7 +1499,7 @@ describe('§9.13 / ECRAN-SAISIE §3.12 et §3.10 — le fondement, les phrases e
     expect(p.jaune[0]).not.toContain('125 kg');
     expect(p.jaune[0]).not.toContain('kg ×');
     const n7 = CAS.find((c) => c.id === 'N7');
-    expect(M.libellesConsigne(pour(n7), n7.avant).gris).toContain('130' + NB + 'kg' + NB + '×' + NB + '2');
+    expect(M.libellesConsigne(pour(n7), n7.avant).gris).toContain('127,5' + NB + 'kg' + NB + '×' + NB + '3');
   });
 
   test('sans consigne, la fonction rend des libellés vides plutôt que de casser', () => {

@@ -832,7 +832,7 @@
   // 224 (MOTEUR §9.27, amendé) — LA PLACE D'UN EXERCICE AJOUTÉ PAR UNE CARTE : UNE FONCTION, lue par la carte (« après Tirage vertical »)
   // ET par l'écriture (`ajoutDExercice`) — le texte dit la place réelle parce que les deux lisent celle-ci.
   //   1. juste après le dernier exercice de la même famille (un muscle principal en commun) ;
-  //   2. sinon avant les finitions de fin de séance ;
+  //   2. sinon, un gros mouvement après le dernier gros mouvement, avant les petits (27/12/2026) ; tout autre, avant les finitions de fin de séance ;
   //   3. jamais après une finition : une famille trouvée au-delà des finitions finales est ramenée avant elles.
   // Une FINITION : ce qui ne porte pas de volume (le cardio, le tapis : `Semaine.porteDuVolume`), un exercice au temps (une durée
   // cible), le gainage (le seul principal est les abdominaux — le rôle « T » du générateur). Seule la SUITE de finitions qui ferme
@@ -848,16 +848,21 @@
     if (prim.length === 1 && prim[0] === 'abdominaux') return true;
     return (ex.series || []).some(function (s) { return !!s && !!(s.duree_s || s.duree_cible_s); });
   }
+  function estGrosMouvement(slug, fiche) {
+    return !!fiche && racine.THMoteur.estPolyarticulaire({ slug: slug, prim: fiche.muscles_primaires, sec: fiche.muscles_secondaires, stab: fiche.muscles_stabilisateurs });
+  }
   function placeDAjout(routine, slug, cat) {
     var exercices = (routine && routine.exercices) || [];
     var n = exercices.length, fin = n;
     while (fin > 0 && estFinition(exercices[fin - 1], cat)) fin--;
     if (fin > 0) fin = blocDe(exercices, fin - 1).fin + 1;   // une finition liée à un exercice de travail travaille avec lui : l'ajout ne coupe jamais leur superset
-    var f = cat && cat[slug], prim = (f && f.muscles_primaires) || [], dernier = -1;
+    var f = cat && cat[slug], prim = (f && f.muscles_primaires) || [], dernier = -1, dernierGros = -1;
     for (var i = 0; i < fin; i++) {
       var g = cat && cat[exercices[i].exercise_slug];
       if (g && (g.muscles_primaires || []).some(function (m) { return prim.indexOf(m) >= 0; })) dernier = i;
+      if (estGrosMouvement(exercices[i].exercise_slug, g)) dernierGros = i;
     }
+    if (dernier < 0 && estGrosMouvement(slug, f)) dernier = dernierGros;
     var index = fin;
     if (dernier >= 0) index = blocDe(exercices, dernier).fin + 1;
     if (index > fin) index = fin;
@@ -907,7 +912,7 @@
     var n = nSeries >= 1 ? Math.floor(nSeries) : 1;
     var reps = opts && opts.reps >= 1 ? opts.reps : null;
     var series = [];
-    for (var i = 0; i < n; i++) series.push(enSaisie({ type_serie: 'travail', reps_visees: reps }));
+    for (var i = 0; i < n; i++) series.push(enSaisie({ type_serie: 'travail', reps_visees: reps, duree_cible_s: (opts && opts.duree_s) || null }));
     var neuf = { exercise_slug: slug, series: series, repos_cible_s: null, groupe_superset: null, note: null, zone: null };
     var place = opts && opts.cat ? placeDAjout(routine, slug, opts.cat).index : exercices.length;
     exercices.splice(place, 0, neuf);
@@ -1843,6 +1848,31 @@
   // main a été rangée exprès, elle ne se fait pas doubler par une inconnue.
   // Les routines EN SERVICE : visibles, ni archivées ni rangées dans les anciennes séances d'un changement de format. Tout lecteur qui
   // propose, compte une semaine prévue ou analyse le programme lit celle-ci ; la bibliothèque, elle, montre tout (`visibles`).
+  // CE QUI SUIT D'HABITUDE (carnet importé) : ses séances d'avant se rattachent à la routine qui leur ressemble (le seuil du programme déduit), puis la routine qui a le plus souvent suivi
+  // celle de la dernière séance ; à égalité, celle qui attend depuis le plus longtemps. `null` : la dernière séance ne ressemble à aucune routine, ou ce dossier n'est pas ses séances d'avant (une routine vue
+  // trop peu) ; un programme neuf commence par sa première.
+  function suiteHabituelle(groupe, passees) {
+    var profils = groupe.map(function (r) {
+      var p = {};
+      (r.exercices || []).forEach(function (x) { p[x.exercise_slug] = true; });
+      return p;
+    });
+    var rangs = (passees || []).map(function (s) {
+      var p = plusProche(s.signature, profils);
+      return p.jaccard >= DEDUIT.seuil ? p.groupe : -1;
+    });
+    var fin = rangs.length ? rangs[rangs.length - 1] : -1;
+    var connues = groupe.every(function (r, i) { return rangs.filter(function (g) { return g === i; }).length >= DEDUIT.seancesMin; });
+    if (fin < 0 || !connues) return null;
+    var suite = rangs.filter(function (g) { return g >= 0; }), apres = groupe.map(function () { return 0; });
+    for (var i = 1; i < suite.length; i++) if (suite[i - 1] === fin) apres[suite[i]]++;
+    var choix = null;
+    groupe.forEach(function (r, g) {
+      if (choix === null || apres[g] > apres[choix] || (apres[g] === apres[choix] && suite.lastIndexOf(g) < suite.lastIndexOf(choix))) choix = g;
+    });
+    return groupe[choix];
+  }
+
   function enService(routines) {
     return visibles(routines).filter(function (r) { return !r.archivee_a && dossierPropre(r.dossier) !== DOSSIER_DES_ANCIENNES; });
   }
@@ -1869,7 +1899,8 @@
   // dossier. `dossiersOrdonnes` : le dossier que le coach suit (`dossierSuivi`) (l'app les donne, le premier qui
   // a une routine gagne). Sans programme, rien ne se déduit (des routines faites à la main n'ont pas d'ordre voulu) : `null`.
   // `seances` : `[{ routine_id, gestes, debut }]`, dans n'importe quel ordre.
-  function routineSuivante(routines, seances, dossiersOrdonnes) {
+  // `passees` : fonction qui rend ses séances d'avant (`Faits.signaturesDesSeances`), lue seulement quand aucune routine n'est faite.
+  function routineSuivante(routines, seances, dossiersOrdonnes, passees) {
     var vis = enService(routines).filter(function (r) { return r.id; });
     var parId = {};
     vis.forEach(function (r) { parId[r.id] = r; });
@@ -1885,7 +1916,7 @@
     var duDossier = function (d) { return vis.filter(function (r) { return dossierPropre(r.dossier) === d; }); };
     if (!derniere) {
       var premier = (dossiersOrdonnes || []).filter(function (d) { return !!d && duDossier(d).length > 0; })[0];
-      return premier ? { routine: duDossier(premier)[0], derniere: null } : null;
+      return premier ? { routine: suiteHabituelle(duDossier(premier), passees ? passees() : []) || duDossier(premier)[0], derniere: null } : null;
     }
     var groupe = duDossier(dossierPropre(derniere.dossier));
     var i = groupe.indexOf(derniere);
@@ -2067,6 +2098,8 @@
     var l = b || [];
     return (a || []).some(function (m) { return l.indexOf(m) >= 0; });
   }
+  // Deux exercices qui travaillent un même muscle principal : le « pourquoi » d'un remplaçant conseillé (delta « un refus vaut partout »).
+  function memeMuscle(index, a, b) { return !!index[a] && !!index[b] && aEnCommun(index[a].muscles_primaires, index[b].muscles_primaires); }
   function nombre(faits, s) { var n = faits && faits[s]; return n > 0 ? n : 0; }
 
   // « Va avec le contexte » : 0 un frère (le même mouvement que l'exercice remplacé), 1 un muscle principal en commun
@@ -2452,7 +2485,7 @@
     ORIGINE_DEFAUT: ORIGINE_DEFAUT,
     ORIGINE_SUPERSET: ORIGINE_SUPERSET,
     ORIGINE_RACCOURCI: ORIGINE_RACCOURCI,
-    dossierPropre: dossierPropre,
+    dossierPropre: dossierPropre, memeMuscle: memeMuscle,
     dossierValide: dossierValide,
     planRenommageDossier: planRenommageDossier,
     phraseRenommage: phraseRenommage,

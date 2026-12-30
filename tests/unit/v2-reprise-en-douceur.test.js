@@ -118,14 +118,15 @@ const manquee = (k) => [[k.ligne.charge, k.ligne.vise - 1, 'reste_0'], [k.ligne.
 const charges = (l) => l.map((r) => r.consigne.ligne.charge);
 
 describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', () => {
-  test('DISCRIMINANT — 100 kg × 8 : 80, 82,5, 85, 87,5 kg, toute la ligne, sans test ; sans « Oui » : 80 kg et un test sur la dernière série', () => {
+  test('DISCRIMINANT — 100 kg × 8 : 80, 82,5, 85, 87,5 kg, aux reps d’avant ; sans « Oui » : la règle ordinaire, 82,5 kg au bas de la zone', () => {
     const oui = suivre(8, [reussie(), reussie(), reussie()]);
     expect(charges(oui)).toEqual([80, 82.5, 85, 87.5]);
     expect(oui.map((r) => r.consigne.haut)).toEqual([null, null, null, null]);
     const non = suivre(8, [reussie()], { depuis: null });
-    expect(non[1].consigne.etat).toBe('test_propose');
-    expect(non[1].consigne.ligne).toEqual({ charge: 80, vise: 8 });
-    expect(non[1].consigne.haut.charge).toBe(82.5);
+    expect(M.ligneQuiEssaie(non[1].consigne)).not.toBeNull();
+    expect(non[1].consigne.ligne).toMatchObject({ charge: 82.5, vise: 6 });
+    expect(non[1].consigne.fondement.parSeance).toBeUndefined();
+    expect(M.ligneQuiEssaie(non[1].consigne).charge).toBe(82.5);
   });
   test('les reps DEMANDÉES suffisent : 100 kg × 6 (zone 6-8) remonte aussi séance par séance, aux mêmes reps', () => {
     const l = suivre(6, [reussie(), reussie()]);
@@ -138,14 +139,15 @@ describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', 
   test('moins de 2 reps gardées, ou réserve non notée : la charge ne monte pas d’office', () => {
     for (const reste of ['reste_1', 'reste_0', null]) {
       const k = suivre(8, [(c) => trois(c.ligne.charge, c.ligne.vise, reste)])[1].consigne;
-      expect([reste, k.ligne.charge]).toEqual([reste, 80]);
+      // Réserve non notée, haut de la zone atteint : la règle ordinaire monte, au BAS de la zone.
+      expect([reste, k.ligne.charge, k.ligne.vise]).toEqual(reste === null ? [reste, 82.5, 6] : [reste, 80, 8]);
       expect(k.fondement.parSeance).toBeUndefined();
     }
   });
   test('le premier ralentissement — deux séances de suite sans monter — rend la règle ordinaire, pour cet exercice, définitivement', () => {
-    const juste = reussie('reste_1');
+    const juste = (k) => trois(k.ligne.charge, 7, 'reste_1');
     const l = suivre(8, [reussie(), reussie(), juste, juste, juste, reussie(), reussie()]);
-    // 80 au retour, 82,5, puis 85 trois fois (1 seule rep gardée : le coach garde la charge) : deux séances de suite sans monter.
+    // 80 au retour, 82,5, puis 85 trois fois (7 reps sur 8, 1 seule rep gardée : le coach garde la charge) : deux séances de suite sans monter.
     expect(charges(l).slice(0, 5)).toEqual([80, 82.5, 85, 85, 85]);
     expect(l.map((r) => r.consigne.fondement.repriseDouce === true)).toEqual([true, true, true, true, true, false, false, false]);
     // Ensuite, 2 reps gardées ne font plus monter d'office : la double progression, avec son test.
@@ -249,18 +251,18 @@ describe('la table des doses (`Moteur.doseDeReprise`) : une seule source', () =>
 describe('« Oui » après quatre semaines et plus : la dose, puis une marche par séance jusqu’à la charge d’avant', () => {
   test('DISCRIMINANT — 5 semaines : 90 kg, puis 100 kg sans rep de plus, puis la progression ordinaire ; la charge de travail reste 100 kg tout du long', () => {
     expect(lu(marches(35, [faite(), faite(), faite()]))).toEqual([
-      ['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100], ['test_propose', 100, 8, 100], ['test_propose', 100, 8, 100]]);
+      ['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100], ['progression', 102.5, 6, 100], ['progression', 102.5, 7, 102.5]]);
   });
   test('DISCRIMINANT — 8 semaines : 80, 90, puis 100 kg : trois séances, pas huit', () => {
     const l = marches(56, [faite(), faite(), faite()]);
-    expect(lu(l)).toEqual([['reprise_longue', 80, 8, 100], ['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100], ['test_propose', 100, 8, 100]]);
+    expect(lu(l)).toEqual([['reprise_longue', 80, 8, 100], ['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100], ['progression', 102.5, 6, 100]]);
     expect(l[0].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.8, remontee: 'marche', suivante: 90 });
     expect(l[1].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.9, remontee: 'marche', suivante: 100, faite: 80, lue: midi('2026-12-01') });
     expect(l[2].consigne.fondement.retour).toEqual({ faite: 90, lue: midi('2026-12-04') });
     expect(l.map((r) => r.consigne.haut)).toEqual([null, null, null, l[3].consigne.haut]);
   });
   test('« Non » ou sans réponse : la règle d’avant, la charge de travail sans rep de plus', () => {
-    expect(lu(marches(56, [faite()], { depuis: null }))).toEqual([['reprise_courte', 100, 8, 100], ['test_propose', 100, 8, 100]]);
+    expect(lu(marches(56, [faite()], { depuis: null }))).toEqual([['reprise_courte', 100, 8, 100], ['progression', 102.5, 6, 100]]);
   });
   test('jusqu’à 28 jours : aucune dose, même avec un « Oui »', () => {
     expect(marches(28, [])[0].consigne.fondement.retrouve).toBeUndefined();
@@ -273,7 +275,7 @@ describe('« Oui » après quatre semaines et plus : la dose, puis une marche pa
   });
   test('DISCRIMINANT — deux séances de suite où ça force : l’épisode se ferme, la charge tenue devient la charge de travail', () => {
     const l = marches(56, [faite('reste_1'), faite('reste_2'), faite()]);
-    expect(lu(l).slice(0, 3)).toEqual([['reprise_longue', 80, 8, 100], ['reprise_longue', 80, 8, 100], ['test_propose', 80, 8, 80]]);
+    expect(lu(l).slice(0, 3)).toEqual([['reprise_longue', 80, 8, 100], ['reprise_longue', 80, 8, 100], ['progression', 82.5, 6, 80]]);
     expect(l[2].consigne.fondement.retrouve).toBeUndefined();
   });
   test('DISCRIMINANT — des reps sous la visée ferment l’épisode : la séance vote, la progression ordinaire reprend à sa charge', () => {
@@ -283,7 +285,7 @@ describe('« Oui » après quatre semaines et plus : la dose, puis une marche pa
   });
   test('qui reprend tout de suite sa charge d’avant n’ouvre aucun épisode', () => {
     const l = marches(56, [() => trois(100, 8, null), faite()]);
-    expect([l[1].consigne.etat, l[1].consigne.palier]).toEqual(['test_propose', 100]);
+    expect([l[1].consigne.etat, l[1].consigne.palier]).toEqual(['progression', 100]);
   });
   test('qui prend moins que la marche proposée remonte à la première marche au-dessus de ce qu’il a fait', () => {
     expect(marches(56, [() => trois(70, 8, null)])[1].consigne.ligne.charge).toBe(80);
@@ -368,18 +370,18 @@ describe('l’écran', () => {
   // La carte de l'accueil, sa réponse et « Annuler », sur le vrai code de l'app ; `ecrits` : ce qui part par la file du profil.
   function accueil(o) {
     const noeud = document.createElement('div'), ecrits = [];
-    const ctx = { Accueil: require('../../v2/js/accueil.js'), Profil, Moteur: M, Modele: window.THModele, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => o.equilibre || null }, Date,
+    const ctx = { poserLaLigneDImport() {}, Accueil: require('../../v2/js/accueil.js'), FilmAttendu: { anneeAttendue: () => null }, Profil, Moteur: M, Modele: window.THModele, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => o.equilibre || null }, Date,
       seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, accueilPret: () => true, placeEnMemoire: () => null, garderLaPlace() {}, niveauDeLAccueil: () => null, bilanDeLAccueil: () => null, faitEquilibre: o.fait || null, garde: { active: false },
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' },
       // Ce que le coach dosera (`chargesADoser`, jouée plus bas sur le vrai code) : ici, la réponse seule.
       chargesADoser: () => (o.sansCharge === true ? { doses: 0, charges: 0 } : o.doses || { doses: 4, charges: 4 }),
       faits: { debutsDesSeances: () => o.debuts }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
       reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, questionsDuJour: () => [], programmeDeLInscriptionAProposer: () => null, programmeAProposer: () => null, questionDuDossier: () => null, pointAMontrerSurLAccueil: () => null, prioriteAProposer: () => null, prioritesEnAttente: () => [], suiteDeLaFigure: () => null, descentesAProposer: () => null, pointDeLaPriorite: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
-      afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
+      afficherLesEquilibres() {}, afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
     vm.createContext(ctx);
-    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'cartesDeLAccueil', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
+    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'lectureDeLaReprise', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'cartesDeLAccueil', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
     ctx.rendreCoachDeLAccueil();
     return { noeud, ecrits, ctx };
   }
@@ -539,6 +541,7 @@ describe('à l’ouverture de l’app : la carte du coach de l’accueil se repe
     expect(await ouvrir({ cartes_semaine: {} }, 'profilAEnvoyer = false; generation = 2;')).toEqual({ vus: [], lu: false });
   });
   test('et `repriseDuJour` attend bien ce fait (sinon le test du dessus ne garde rien)', () => {
-    expect(extraire('repriseDuJour')).toMatch(/!niveauProfilLu\b[^;]*\) return null;/);
+    expect(extraire('lectureDeLaReprise')).toMatch(/&& niveauProfilLu\b/);
+    expect(extraire('repriseDuJour')).toMatch(/!\(auDepart === true \|\| lectureDeLaReprise\(\)\)\) return null;/);
   });
 });

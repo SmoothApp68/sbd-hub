@@ -1,0 +1,5 @@
+[
+{"nom": "ef-marge-nulle", "fichier": "v2/js/moteur.js", "ancien": "+ Math.min(2, ratees)), reussies = 0", "nouveau": "+ 0), reussies = 0", "banc": "aucun", "unitaires": ["tests/unit/v2-essai-rate-en-force.test.js"]},
+{"nom": "ef-des-la-seance-de-l-essai", "fichier": "v2/js/moteur.js", "ancien": "tenue: testDe(L) === null && der !== null", "nouveau": "tenue: der !== null", "banc": "aucun", "unitaires": ["tests/unit/v2-essai-rate-en-force.test.js"]},
+{"nom": "ef-reps-qui-montent", "fichier": "v2/js/moteur.js", "ancien": "return rendre('etirement', ligneDe(P, cible(Math.min(niv + 1, hi))), null, f);", "nouveau": "return rendre('etirement', ligneDe(P, cible(niv + 1)), null, f);", "banc": "aucun", "unitaires": ["tests/unit/v2-essai-rate-en-force.test.js"]}
+]

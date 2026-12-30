@@ -412,7 +412,7 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
       rendreSaisie: () => {}, poserCran: () => {}, fermerVoile: () => {}, rendreFeuilleProgramme: () => {}
     };
     vm.createContext(ctx);
-    ['routinesDuDossier', 'blocChange', 'cocheDansLeBloc', 'creerBloc', 'terminerBloc', 'commencerBlocSuivant', 'validerProgramme', 'demanderLArret', 'arreterProgramme', 'zonesLues']
+    ['routinesDuDossier', 'blocChange', 'cocheDansLeBloc', 'creerBloc', 'terminerBloc', 'blocDApres', 'commencerBlocSuivant', 'validerProgramme', 'demanderLArret', 'arreterProgramme', 'arreterLeBloc', 'zonesLues']
       .forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, releve, run: (code) => vm.runInContext(code, ctx) };
   }

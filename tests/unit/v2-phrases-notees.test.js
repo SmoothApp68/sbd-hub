@@ -57,7 +57,7 @@ describe('2. « avec N en réserve » (VOIX), plus « en gardant N »', () => {
   });
   test('le recul, premier écart tiré de la table', () => {
     const t = sp(M.pourquoiRecul({ grosse: 132.5, charge: 112.5, ecart: 0.15, depart: true, deduit: true, grosseReps: 4, marge: 1, vise: 8 }));
-    expect(t).toMatch(/ta grosse série à 4 reps avec 1 en réserve, tes reculs à 8 avec 2 en réserve, plus 7,5 % pour la fatigue de ta grosse série\./);
+    expect(t).toMatch(/ta grosse série à 4 reps avec 1 en réserve, les plus légères à 8 avec 2 en réserve, plus 7,5 % pour la fatigue de ta grosse série\./);
   });
   test('l\'essai d\'une marche', () => {
     expect(sp(M.phraseEssaiDeMarche({ nom: 'Tractions', n: 3, faites: 0, nomDepart: 'Tractions (Élastique)' })))
@@ -119,7 +119,7 @@ describe('3 et 4. la semaine de mesure : les chauffes et le repos disent ce qui 
       const p = T.planDeSeance(e);
       const x = p.exercices[0];
       const montee = x.lignes.filter((l) => l.type === 'echauffement');
-      expect(montee.length).toBe(5);
+      expect(montee.length).toBe(mode === 'max' ? 5 : 3);   // 27/12/2026 : la montée d'une série de mesure s'arrête sous sa charge
       montee.forEach((l) => { expect(l.chauffe).toBeUndefined(); expect(l.fantome).toBeUndefined(); });
       expect(x.chauffes).toBeNull();
       expect(x.proposition).toBeNull();

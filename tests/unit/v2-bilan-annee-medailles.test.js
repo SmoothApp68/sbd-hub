@@ -21,7 +21,7 @@ const Bilans = global.THBilans;
 const Faits = require('../../v2/js/faits.js');
 
 const CATALOGUE = [
-  { slug: 'squat_barre', nom: 'Squat (Barre)', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['quadriceps'], muscles_secondaires: [] },
+  { slug: 'squat_barre', nom: 'Squat (Barre)', mouvement: 'squat', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['quadriceps'], muscles_secondaires: [] },
   { slug: 'developpe_couche_barre', nom: 'Développé Couché (Barre)', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['pectoraux'], muscles_secondaires: [] },
   { slug: 'developpe_militaire_barre', nom: 'Développé Militaire (Barre)', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['deltoide_anterieur'], muscles_secondaires: [] },
   { slug: 'rowing_barre', nom: 'Rowing (Barre)', equipement: 'barre', mesure: 'charge_reps', muscles_primaires: ['grand_dorsal'], muscles_secondaires: [] },
@@ -212,14 +212,14 @@ describe('faits.salleDeLaScene — la salle d’une scène (barre, disques prés
   const vide = corpusDe([]);
   test('la barre : sa masse et les disques PRÉSENTS de la salle, du plus lourd au plus léger (Basic-Fit)', () => {
     const s = f.salleDeLaScene(vide, BASIC_FIT, 'squat_barre', [140, 145], AUJ);
-    expect(s).toEqual({ kind: 'barre', barre: 20, disques: [20, 10, 5, 2.5, 1.25] });
+    expect(s).toEqual({ kind: 'barre', barre: 20, disques: [20, 10, 5, 2.5, 1.25], place: 'debout' });
   });
   test('les disques viennent de la salle : un autre profil, d’autres disques ; sans salle, ceux par défaut', () => {
     expect(f.salleDeLaScene(vide, { ma_salle: { barre_kg: 15, disques_absents: [25, 20, 15, 1, 0.5, 0.25] } }, 'squat_barre', [100], AUJ))
-      .toEqual({ kind: 'barre', barre: 15, disques: [10, 5, 2.5, 1.25] });
+      .toEqual({ kind: 'barre', barre: 15, disques: [10, 5, 2.5, 1.25], place: 'debout' });
     const defaut = f.salleDeLaScene(vide, {}, 'squat_barre', [100], AUJ);
     expect(defaut.barre).toBe(20);
-    expect(defaut.disques).toEqual([25, 20, 15, 10, 5, 2.5, 1.25]);
+    expect(defaut.disques).toEqual([20, 10, 5, 2.5, 1.25]);
   });
   test('le lest : les disques présents, sans barre', () => {
     expect(f.salleDeLaScene(vide, BASIC_FIT, 'dips_lestes', [20, 30], AUJ)).toEqual({ kind: 'lest', disques: [20, 10, 5, 2.5, 1.25] });

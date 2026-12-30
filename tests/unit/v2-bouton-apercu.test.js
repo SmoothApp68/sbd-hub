@@ -30,7 +30,7 @@ const lum = (hex) => {
 const contraste = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
 const jeton = (nom) => new RegExp('--' + nom + ':\\s*(#[0-9a-fA-F]{6})').exec(CSS)[1];
 
-describe('« Créer ces N routines » : l’ambre de la forge, par les jetons', () => {
+describe('« Créer ce programme » : l’ambre de la forge, par les jetons', () => {
   // `.principal` se dit en trois règles (la forme, l'ambre, la police des titres) : on les lit ensemble.
   const PRINCIPAL = [...CSS.matchAll(/(^|\n)\.principal(?:,[^{]*)?\{([^}]*)\}/g)].map((m) => m[2]).join(';');
 

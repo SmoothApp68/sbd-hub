@@ -32,22 +32,23 @@ function plan(seances, reglage, lignes, legeres) {
 }
 const PLURIEL = /dernière série|toutes tes séries|une à une|gagne une série|gagnera une série|série d['’]avant|une par séance|la dernière sans marge/;
 const s4 = (kg, r) => r.map((q) => [kg, q]);
-const H12 = s4(80, [12, 12, 12, 12]);
-const vingtPlus = (k, r) => [H12, s4(80, Array(4 - k).fill(12)).concat(s4(82.5, Array(k).fill(r)))];
+// 27/12/2026 : l'échelle des séries (un cran testé à la dernière) ne vaut plus que pour un gros cran : haltères, 20 → 24 kg.
+const H12 = s4(20, [12, 12, 12, 12]);
+const vingtPlus = (k, r) => [H12, s4(20, Array(4 - k).fill(12)).concat(s4(24, Array(k).fill(r)))];
 const CAS = [
-  ['test_propose', 'normal', [H12], 'On teste le cran au-dessus.'],
+  ['test_propose', 'normal', [H12], "t'y installer."],
   ['garde', 'normal', vingtPlus(1, 9), 'est au bas de ta zone : on le garde.'],
   ['etend', 'normal', vingtPlus(1, 11), 'est dans ta zone : on le garde.'],
-  ['rejoint', 'normal', vingtPlus(2, 10), 'Ta série passe à 82,5 kg.'],
-  ['attend', 'prudent', vingtPlus(2, 10), 'Ta série passe à 82,5 kg.'],
-  ['tout_passe', 'franc', vingtPlus(1, 12), 'tout passe à 82,5 kg.'],
-  ['progression', 'normal', [s4(80, [10, 8, 7, 6])], 'Ta cible : 80 kg × 8.']
+  ['rejoint', 'normal', vingtPlus(2, 10), 'Ta série passe à 24 kg.'],
+  ['attend', 'prudent', vingtPlus(2, 10), 'Ta série passe à 24 kg.'],
+  ['tout_passe', 'franc', vingtPlus(1, 12), 'tout passe à 24 kg.'],
+  ['progression', 'normal', [s4(20, [10, 8, 7, 6])], 'Ta cible : 20 kg × 8.']
 ];
 
 test.each(CAS)('⚠️ %s (%s) : une grosse série et trois plus légères, aucune phrase ne parle de plusieurs séries', (etat, reglage, h, fin) => {
   const seule = plan(h, reglage, 4, 3), quatre = plan(h, reglage, 4, 0);
   expect(seule.etat).toBe(etat);
-  expect(seule.gris.endsWith(fin)).toBe(true);
+  expect(seule.gris.slice(-fin.length)).toBe(fin);
   [seule.gris, seule.court, seule.pourquoi, seule.entete].forEach((t) => expect(t).not.toMatch(PLURIEL));
   expect(quatre.gris + quatre.pourquoi).toMatch(/séries?/);   // quatre séries : la consigne garde ses mots
   if (etat !== 'rejoint') expect(quatre.gris + quatre.pourquoi).toMatch(PLURIEL);
@@ -96,16 +97,16 @@ test('⚠️ l’annonce ne demande jamais une série « sans marge » : c’est
 });
 
 test('⚠️ l’annonce d’un test ne parle que de la série qui viendra ; la routine qui en compte trois garde ses mots', () => {
-  const h = [[[80, 12]]], fait = [80, 12, 'reste_2'];
+  const h = [[[20, 12]]], fait = [20, 12, 'reste_2'];
   const une = annonce(h, fait);
-  expect(une).toMatch(/^La prochaine fois : ≈ 82,5 kg × \d+\.$/);
+  expect(une).toMatch(/^La prochaine fois : (?:≈ )?22,5 kg × \d+\.$/);
   expect(annonce(h, fait, 1)).toBe(une);
-  expect(annonce(h, fait, 3)).toMatch(/puis ≈ 82,5 kg × \d+ sur une série\.$/);
+  expect(annonce(h, fait, 3)).toMatch(/puis (?:≈ )?22,5 kg × \d+ sur une série\.$/);
 });
 
 test('⚠️ « Pourquoi » : « Ta série … laissait 3 en réserve », « ta série passe à » sans majuscule au milieu de la phrase', () => {
   const une = plan([[[80, 10, 'reste_3_plus']]], 'normal', 4, 3);
   expect(une.pourquoi).toContain('Ta série, 80 kg × 10, laissait 3 en réserve');
   expect(plan([[[80, 10], [80, 10, 'reste_3_plus']]], 'normal', 4, 3).pourquoi).toContain('Ta dernière série, 80 kg × 10, laissait 3 en réserve');
-  expect(plan(vingtPlus(2, 10), 'normal', 4, 3).pourquoi).toContain('82,5 kg est maintenant ta charge de travail : ta série passe à 82,5 kg.');
+  expect(plan(vingtPlus(2, 10), 'normal', 4, 3).pourquoi).toContain('24 kg est maintenant ta charge de travail : ta série passe à 24 kg.');
 });

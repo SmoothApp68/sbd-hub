@@ -462,7 +462,7 @@ describe('UN SEUL réveil de durée, jamais un second intervalle', () => {
         arreterDuree: () => { ctx.arrets += 1; }, arreterMouvement: () => {}, poserLaPremiereLecture: () => {}, mesurerBarres: () => {}, montrerBandeauMaj: () => {},
         Routeur: { ongletDe: () => null, PROFIL: 'profil', SAISIE: 'saisie' }, appliquerJeu: () => {},
         vues: { seance: { hidden: false }, saisie: { hidden: true }, progression: { hidden: true }, connexion: { hidden: true } },
-        $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null }, seance: null
+        $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null }, Ouverture: { finir: () => {} }, seance: null
       };
       vm.createContext(ctx);
       vm.runInContext(extraire('montrer'), ctx);

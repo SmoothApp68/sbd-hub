@@ -29,8 +29,8 @@
   var LIBELLES_MUSCLE = {
     abdominaux: 'Abdominaux', abducteurs: 'Abducteurs', adducteurs: 'Adducteurs',
     avant_bras: 'Avant-bras', bas_du_dos: 'Bas du dos', biceps: 'Biceps',
-    deltoide_anterieur: 'Deltoïde antérieur', deltoide_lateral: 'Deltoïde latéral',
-    deltoide_posterieur: 'Deltoïde postérieur', fessiers: 'Fessiers',
+    deltoide_anterieur: 'Avant de l’épaule', deltoide_lateral: 'Côté de l’épaule',
+    deltoide_posterieur: 'Arrière de l’épaule', fessiers: 'Fessiers',
     grand_dorsal: 'Grand dorsal', haut_du_dos: 'Haut du dos',
     ischio_jambiers: 'Ischio-jambiers', mollets: 'Mollets', pectoraux: 'Pectoraux',
     quadriceps: 'Quadriceps', trapezes: 'Trapèzes', triceps: 'Triceps'
@@ -44,6 +44,19 @@
   function libelleMuscle(cle) {
     if (Object.prototype.hasOwnProperty.call(LIBELLES_MUSCLE, cle)) return LIBELLES_MUSCLE[cle];
     return String(cle == null ? '' : cle);
+  }
+
+  // LE MUSCLE DANS UNE PHRASE. Avec son article : « pour le côté de l’épaule », « pour les mollets » ; à toi : « ton grand dorsal », « tes mollets » (une partie de l’épaule se dit par sa
+  // place et garde l’article). Les muscles absents de la liste se disent au pluriel. Tous masculins.
+  var AU_SINGULIER = ['bas_du_dos', 'deltoide_anterieur', 'deltoide_lateral', 'deltoide_posterieur', 'grand_dorsal', 'haut_du_dos'];
+  function estAuSingulier(cle) { return AU_SINGULIER.indexOf(cle) >= 0; }
+  function muscleAvecArticle(cle) {
+    var nom = libelleMuscle(cle), petit = nom.charAt(0).toLowerCase() + nom.slice(1);
+    return !estAuSingulier(cle) ? 'les ' + petit : (/^[aeiouyéè]/.test(petit) ? 'l’' : 'le ') + petit;
+  }
+
+  function tonMuscle(cle) {
+    return /^deltoide_/.test(cle) ? muscleAvecArticle(cle) : muscleAvecArticle(cle).replace(/^les /, 'tes ').replace(/^le /, 'ton ');
   }
 
   // Lundi 00:00:00 et dimanche 23:59:59 de la semaine contenant `date`.
@@ -126,7 +139,7 @@
     return out;
   }
 
-  // ⚠️ LE COMPTAGE DES COMPOSÉS (convention Trainbase, 11/12/2026 ; étendue à tout compte de séries le 24/12/2026, réponse d'Aurélien du 16/12 :
+  // ⚠️ LE COMPTAGE DES COMPOSÉS (convention TrainBase, 11/12/2026 ; étendue à tout compte de séries le 24/12/2026, réponse d'Aurélien du 16/12 :
   // une seule règle partout). Un exercice ne met pas plus de DEUX muscles à 1 ; ses autres muscles principaux passent à ½ (squat : quadriceps et
   // fessiers 1, adducteurs ½ ; soulevé : ischios et fessiers 1, bas du dos ½). Les adducteurs et le bas du dos passent à ½ avant tout autre, sauf
   // quand la fiche les nomme en PREMIER (fente latérale, squat cosaque : c'est leur exercice). Secondaires et stabilisateurs ne changent pas.
@@ -286,6 +299,13 @@
 
   // Volume par zone, à partir du volume par muscle — donc la somme est la même
   // par construction, et le test le prouve plutôt que de le supposer.
+  // 26/12/2026 — les huit groupes, ceux à 0 compris, à la fin : un groupe oublié de la semaine se voit. Une semaine sans série reste vide.
+  function tousLesGroupes(zones) {
+    if (!zones || !zones.length) return [];
+    return zones.concat(ZONES.filter(function (g) { return !zones.some(function (z) { return z.zone === g.cle; }); })
+      .map(function (g) { return { zone: g.cle, libelle: g.libelle, series: 0, muscles: [], horsTable: false }; }));
+  }
+
   function volumeParZone(series, exercices) {
     var parMuscle = volumeParMuscle(series, exercices, { affichage: true });   // le relevé par zones est un AFFICHAGE : les abdominaux gardent leur ¼
     var paquets = {}, ordre = [];
@@ -523,10 +543,14 @@
 
   var api = {
     LIBELLES_MUSCLE: LIBELLES_MUSCLE,
+    muscleAvecArticle: muscleAvecArticle,
+    estAuSingulier: estAuSingulier,
+    tonMuscle: tonMuscle,
     libelleMuscle: libelleMuscle,
     ZONES: ZONES,
     zoneDuMuscle: zoneDuMuscle,
     volumeParZone: volumeParZone,
+    tousLesGroupes: tousLesGroupes,
     repartitionParGroupe: repartitionParGroupe,
     apportsParMuscle: apportsParMuscle,
     joursAvecSeances: joursAvecSeances,

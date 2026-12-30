@@ -82,7 +82,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       rangerSeances: () => {}, indexerParSeance: () => {}, recalculerEtats: () => {},
       lireModeRPE: () => {}, lireSourdine: () => {},
       reparerIdentifiantsManquants: () => Promise.resolve(), reparerFileHorsBornes: () => Promise.resolve(),
-      reparerFileRefusResolus: () => Promise.resolve(), reparerFileSchema: () => Promise.resolve(), chargerProfilLocal: () => Promise.resolve(),
+      reparerFileRefusResolus: () => Promise.resolve(), reparerFileSchema: () => Promise.resolve(), chargerProfilLocal: () => Promise.resolve(), lireLesAppareilsARetirer: () => Promise.resolve(), appareilsARetirer: null,
       // Le profil se charge avec l'identifiant de la MÉMOIRE de l'app à cet instant.
       chargerProfil: () => { journal.profils.push(ctx.sessionActive && ctx.sessionActive.user.id); return Promise.resolve(); },
       resoudreSeanceEnCoursDistante: () => Promise.resolve(),
@@ -451,7 +451,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       pseudoAInscrire: opt.pseudo === undefined ? 'test_0710' : opt.pseudo,
       versionProfil: 0, ligneACreer: false, envoiProfil: null, ecranCourant: 'saisie',
       rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {}, preparerLesFiches: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {}, premiereLecture: () => 'attente', lectureDuCompte: {}, Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: () => {}, ouvrirQuestionnaireSiDu: () => false,
-      sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
+      sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, pageRetenuNeuve: () => ({}), objectifsSuiventLeProfil: () => {},
       texteErreur: (e) => String(e && e.message || e)
     };
     vm.createContext(ctx);

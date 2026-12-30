@@ -1,0 +1,22 @@
+[
+  {
+    "nom": "modifier-oublie-la-legende",
+    "fichier": "v2/js/seance.js",
+    "ancien": "legende: session.legende || null,",
+    "nouveau": "",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-colonnes-relues.test.js"
+    ]
+  },
+  {
+    "nom": "modifier-oublie-l-elastique",
+    "fichier": "v2/js/seance.js",
+    "ancien": "elastique: ligne.elastique === undefined ? null : ligne.elastique,",
+    "nouveau": "",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-colonnes-relues.test.js"
+    ]
+  }
+]

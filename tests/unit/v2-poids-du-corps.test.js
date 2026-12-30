@@ -7,7 +7,7 @@
 // et qu'aucun cran n'existe, c'est soit la CARTE DU LEST (les deux dernières
 // séances au haut de la zone, aucune réponse : une fois, sans point
 // d'interrogation), soit l'ÉTIREMENT des reps (au-delà de la zone, sans ligne
-// haute). Le lesté démarre à 2,5 kg au bas de la zone. L'aide se tape en
+// haute). L'aide se tape en
 // positif, se range en négatif, s'affiche « Aide X kg » ; dessus : ni chauffes,
 // ni dégressive, ni repli, ni seconde charge, ni double saut. Entretenir se
 // choisit aussi par exercice (`modes_exercice`) et se comporte EXACTEMENT comme
@@ -116,13 +116,12 @@ const AVANT_AIDE = '2026-10-04T10:00:00Z';
 
 // ═══ 0. LE FICHIER DE CAS N'EST PAS RETOUCHÉ ════════════════════════════════
 describe('le fichier de cas', () => {
-  test('son empreinte est celle du fichier reçu de Claude.ai (zones du 13/12/2026 : B007 et depart_leste rejoués ; titre de la carte du lest : 23/12/2026, M52)', () => {
+  test('son empreinte est celle du fichier reçu de Claude.ai (zones du 13/12/2026 : B007 rejoué ; carte du lest : titre du 23/12/2026, M52, détail du 26/12/2026 ; le départ lesté retiré le 26/12/2026)', () => {
     const h = crypto.createHash('sha256').update(fs.readFileSync(CHEMIN)).digest('hex');
-    expect(h).toBe('c156c80216b41f256e1bcd0b7207c6b17525588361228d7923971e5fa21973ac');
+    expect(h).toBe('ac7f33fec06ca0ea2539888f45584cb94ace2cd1f2fe985a776b282cc1cecc2f');
   });
-  test('treize cas, les quatre listes', () => {
+  test('treize cas, les trois listes', () => {
     expect(F.cas).toHaveLength(13);
-    expect(F.depart_leste).toHaveLength(2);
     expect(F.aide).toHaveLength(4);
     expect(F.regles_sans_aide).toEqual(['chauffes', 'degressive', 'repli', 'seconde_charge', 'double_saut']);
   });
@@ -167,32 +166,8 @@ describe('50-1 — les 13 cas : le poids du corps suit la consigne des charges, 
   });
 });
 
-// ═══ 2. LE LESTÉ DÉMARRE À 2,5 KG AU BAS DE LA ZONE (§8.4) ═════════════════
-describe('50-1 — le départ de la version lestée', () => {
-  const libreDe = (zone) => () => ({ groupes: brutesDe(cas('B007'), 'tractions'), etat: undefined,
-    options: { mesure: 'reps', equipement: null, reglage: 'normal', correction: zone } });
-
-  F.depart_leste.forEach((d) => {
-    test(d.zone[0] + ' (' + d.zone[1] + ' à ' + d.zone[2] + ') : ' + d.attendu.jaune, () => {
-      const r = M.consigneDExercice([], undefined, cas('B007').avant, { mesure: 'charge_reps',
-        equipement: M.EQUIPEMENT_LEST, intention: 'progresser', reglage: 'normal',
-        libre: libreDe(d.zone[0]) });
-      expect(r.consigne.ligne).toEqual({ charge: d.attendu.ligne[0], vise: d.attendu.ligne[1] });
-      expect(r.consigne.zone).toBe(d.zone[0]);
-      expect(r.libelles.jaune.map(norm)).toEqual([norm(d.attendu.jaune)]);
-    });
-  });
-
-  test('sans exercice libre derrière lui, il reste « première fois ici » (rien d\'inventé)', () => {
-    const r = M.consigneDExercice([], undefined, cas('B007').avant, { mesure: 'charge_reps',
-      equipement: M.EQUIPEMENT_LEST, intention: 'progresser', reglage: 'normal', libre: null });
-    expect(r.consigne.etat).toBe('silence');
-    const sansHistoire = M.consigneDExercice([], undefined, cas('B007').avant, { mesure: 'charge_reps',
-      equipement: M.EQUIPEMENT_LEST, intention: 'progresser', reglage: 'normal',
-      libre: () => ({ groupes: [], etat: undefined, options: { mesure: 'reps', equipement: null, reglage: 'normal' } }) });
-    expect(sansHistoire.consigne.etat).toBe('silence');
-  });
-
+// ═══ 2. LE CRAN DU LEST (son premier lest se cherche : v2-premier-lest.test.js) ═════════════
+describe('50-1 — le cran du lest', () => {
   test('le cran du lest est 2,5 kg, écrit à UN seul endroit', () => {
     expect(M.SAUT_LEST).toBe(2.5);
     expect(M.equipementEffectif({ charge: 'ajoutee', equipement: 'aucun' })).toBe('lest');
@@ -696,20 +671,6 @@ describe('50-1 — la réponse du lest vit au profil, la version lestée au cata
     expect(Mo.lesteDe(index, 'tractions')).toBeNull();
     expect(Mo.lesteDe(index, 'inconnu')).toBeNull();
     expect(Mo.lesteDe(null, 'pompes')).toBeNull();
-  });
-
-  test('`parentDe` : l\'exercice libre d\'un lesté — jamais celui d\'une simple variante', () => {
-    const index = {
-      pompes: { slug: 'pompes', mesure: 'reps', charge: 'aucune', parent: null },
-      pompes_lestees: { slug: 'pompes_lestees', mesure: 'charge_reps', charge: 'ajoutee', parent: 'pompes' },
-      pompes_diamant: { slug: 'pompes_diamant', mesure: 'reps', charge: 'aucune', parent: 'pompes' },
-      orpheline: { slug: 'orpheline', mesure: 'charge_reps', charge: 'ajoutee', parent: 'disparue' }
-    };
-    expect(Mo.parentDe(index, 'pompes_lestees')).toBe('pompes');
-    expect(Mo.parentDe(index, 'pompes_diamant')).toBeNull();
-    expect(Mo.parentDe(index, 'pompes')).toBeNull();
-    expect(Mo.parentDe(index, 'orpheline')).toBeNull();
-    expect(Mo.parentDe(null, 'pompes_lestees')).toBeNull();
   });
 
   test('le lesté est un AUTRE exercice : son matériel effectif est le lest, son cran 2,5 kg', () => {

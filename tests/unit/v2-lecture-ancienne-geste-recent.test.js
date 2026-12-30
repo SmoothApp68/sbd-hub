@@ -19,7 +19,7 @@ function extraire(nom) {
   return APP.slice(debut.index).match(/^[\s\S]*?^  }/m)[0];
 }
 function bac(base, noms) {
-  const ctx = vm.createContext(Object.assign({ console: { warn: () => {}, log: () => {} }, Promise, Object, setTimeout, clearTimeout, Attente }, base));
+  const ctx = vm.createContext(Object.assign({ console: { warn: () => {}, log: () => {} }, Promise, Object, setTimeout, clearTimeout, compteDuMoment: () => () => true, Attente }, base));
   noms.forEach((n) => vm.runInContext(extraire(n), ctx));
   return ctx;
 }
@@ -90,6 +90,7 @@ describe('« Démarrer » : ce qui était vrai avant l’attente', () => {
 describe('une correction attend sa réponse à un seul endroit', () => {
   const monter = () => bac({ correctionsRetenues: { x1: { charge_kg: '125' } },
     seance: { id: 's', exercices: [{ series: [{ id: 'x1', charge_kg: 100 }] }] },
+    casesPerduesPar: () => [],
     questionDe: () => ({ mode: 'correction' }), questionDeCorrection: () => ({ genre: 'hausse' }), questionsDesCorrections: () => ({}), sauverSeance: () => {}, poserQuestionDeSaisie: () => {}, ecranCourant: 'seance', rendreSeance: () => {}, vus: [], amenerEnVue: function (p) { this.vus.push(p); },
     Seance: { partEnBase: () => true, modifierSerie: (s, i, j, c) => ({ id: s.id, exercices: [{ series: [Object.assign({}, s.exercices[0].series[0], c)] }] }) } },
   ['retirerLaCorrection', 'montrerLaCorrectionEnAttente', 'reglerLesCorrections', 'reglerLaCorrection']);

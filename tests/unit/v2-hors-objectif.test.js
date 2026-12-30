@@ -1,7 +1,6 @@
 /** @jest-environment node */
 //
-// 17/12/2026 — LES CATÉGORIES D'ACTIVITÉ et LES PAGES « HORS OBJECTIF » du bilan (`Modele.categorieDActivite`, `Modele.categoriesPrincipalesDe`,
-// `faits.activitesHorsObjectif`). Décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ». Des fixtures SYNTHÉTIQUES.
+// 17/12/2026 — LES CATÉGORIES D'ACTIVITÉ (`Modele.categorieDActivite`, `Modele.categoriesPrincipalesDe`). Décision d'Aurélien : « il y a notre objectif qu'on choisit, et le reste ». Des fixtures SYNTHÉTIQUES.
 
 process.env.TZ = 'Europe/Paris';
 
@@ -48,7 +47,6 @@ function corpusDe(seances) {
   return { seances: sc, series, exercices: CATALOGUE, seriesDe: (id) => series.filter((x) => x.session_id === id), catalogue: () => INDEX, journal: [] };
 }
 const f = () => Faits.creer();
-const FORCE = { categoriesPrincipales: Modele.categoriesPrincipalesDe(['force']) };
 
 describe('Modele.categorieDActivite — déduite de la nature et de la mesure du catalogue', () => {
   test('les cinq catégories', () => {
@@ -66,49 +64,6 @@ describe('Modele.categorieDActivite — déduite de la nature et de la mesure du
     expect(Modele.categoriesPrincipalesDe(['force', 'calisthenie'])).toEqual(['force', 'figures']);
     expect(Modele.categoriesPrincipalesDe(['muscle', 'forme']).sort()).toEqual(['force', 'mobilite', 'sorties', 'sports']);
     expect(Modele.categoriesPrincipalesDe(null)).toEqual(['force']);
-  });
-});
-
-describe('faits.activitesHorsObjectif — la plus belle chose de chaque catégorie hors objectif, avec sa vraie mesure', () => {
-  const s = [
-    seance('2026-03-01', [{ slug: 'squat_barre', charge: 100, reps: 5 }]),
-    seance('2026-04-10', [{ slug: 'randonnee', duree: 7200, distance: 8000 }]),
-    seance('2026-12-15', [{ slug: 'randonnee', duree: 10800, distance: 12000, denivele: 640 }]),
-    seance('2026-06-02', [{ slug: 'velo', duree: 3600, distance: 20000 }]),
-    seance('2026-05-12', [{ slug: 'tennis', duree: 7800 }]),
-    seance('2026-09-02', [{ slug: 'front_lever', duree: 8 }, { slug: 'poirier', duree: 30 }]),
-    seance('2026-11-09', [{ slug: 'yoga', duree: 3300 }])
-  ];
-  test('objectif force : une page par catégorie, la sortie la plus longue en durée (le vélo de 20 km ne bat pas la randonnée de 3 h), la tenue la plus longue pour les figures', () => {
-    const r = f().activitesHorsObjectif(corpusDe(s), ANNEE, AUJ, FORCE);
-    expect(r.categories.map((x) => x.categorie)).toEqual(['sorties', 'sports', 'figures', 'mobilite']);
-    expect(r.categories[0]).toMatchObject({ slug: 'randonnee', jour: '2026-12-15', distance: 12000, duree: 10800, denivele: 640 });
-    expect(r.categories[1]).toMatchObject({ slug: 'tennis', duree: 7800 });
-    expect(r.categories[2]).toMatchObject({ slug: 'poirier', duree: 30 });
-    expect(r.categories[3]).toMatchObject({ slug: 'yoga', duree: 3300 });
-  });
-  test('le but Forme garde le cardio et la mobilité (le programme) : il ne reste que les figures', () => {
-    const r = f().activitesHorsObjectif(corpusDe(s), ANNEE, AUJ, { categoriesPrincipales: Modele.categoriesPrincipalesDe(['forme']) });
-    expect(r.categories.map((x) => x.categorie)).toEqual(['figures']);
-  });
-  test('un objectif en entretien (calisthénie) retire la page des figures', () => {
-    const r = f().activitesHorsObjectif(corpusDe(s), ANNEE, AUJ, { categoriesPrincipales: Modele.categoriesPrincipalesDe(['force', 'calisthenie']) });
-    expect(r.categories.map((x) => x.categorie)).toEqual(['sorties', 'sports', 'mobilite']);
-  });
-  test('un plancher écarte l’échauffement : moins de 20 min ou 3 km, pas de page ; rien à montrer, pas de catégorie', () => {
-    const peu = [seance('2026-02-02', [{ slug: 'tennis', duree: 600 }, { slug: 'randonnee', duree: 900, distance: 2000 }, { slug: 'yoga', duree: 300 }])];
-    expect(f().activitesHorsObjectif(corpusDe(peu), ANNEE, AUJ, FORCE).categories).toEqual([]);
-    expect(f().activitesHorsObjectif(corpusDe([]), ANNEE, AUJ, FORCE).categories).toEqual([]);
-  });
-  test('sans distance saisie, une sortie se dit par sa durée (et sans durée, par sa distance) ; la période est respectée (2025 hors année)', () => {
-    const d = [seance('2026-07-07', [{ slug: 'randonnee', duree: 5400 }]), seance('2025-12-30', [{ slug: 'randonnee', duree: 9000, distance: 15000 }])];
-    const r = f().activitesHorsObjectif(corpusDe(d), ANNEE, AUJ, FORCE);
-    expect(r.categories).toHaveLength(1);
-    expect(r.categories[0]).toMatchObject({ slug: 'randonnee', duree: 5400, distance: null });
-  });
-  test('les figures en reps seulement : le plus de reps', () => {
-    const d = [seance('2026-03-03', [{ slug: 'muscle_up', reps: 3 }]), seance('2026-04-03', [{ slug: 'muscle_up', reps: 5 }])];
-    expect(f().activitesHorsObjectif(corpusDe(d), ANNEE, AUJ, FORCE).categories[0]).toMatchObject({ categorie: 'figures', slug: 'muscle_up', reps: 5 });
   });
 });
 

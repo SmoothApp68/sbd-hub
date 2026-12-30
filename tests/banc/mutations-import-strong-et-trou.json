@@ -1,0 +1,5 @@
+[
+ {"nom":"strong-echauffement-en-travail","fichier":"v2/js/importhevy.js","ancien":"type_serie: lettre ? TYPES_STRONG[ordre] : 'travail',","nouveau":"type_serie: 'travail',","banc":"aucun","unitaires":["tests/unit/v2-import-strong.test.js"]},
+ {"nom":"strong-chauffes-restees-dans-l-exercice-d-avant","fichier":"v2/js/importhevy.js","ancien":"while (recommence && exo.series.length","nouveau":"while (false && exo.series.length","banc":"aucun","unitaires":["tests/unit/v2-import-strong.test.js"]},
+ {"nom":"trou-seance-retapee-le-soir-en-double","fichier":"v2/js/importhevy.js","ancien":"return communes >= petite * PART_DES_MEMES_SERIES;","nouveau":"return false;","banc":"aucun","unitaires":["tests/unit/v2-import-trou.test.js"]}
+]

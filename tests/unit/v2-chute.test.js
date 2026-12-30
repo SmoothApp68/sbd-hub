@@ -140,8 +140,8 @@ describe('§9.2 bis — la séance d’Aurélien du 29/09 : 80 × 12, 12, 8 à R
   test('sans la chute (12-12-12), le coach testait plus lourd : c’est bien la règle qui tient', () => {
     const H2 = [H[0], H[1], seance('2026-09-29', [12, 12, 12])];
     const k2 = M.consignePour(H2, AVANT, { reglage: 'normal', equipement: 'haltere', correction: 'hypertrophie' });
-    expect(k2.etat).toBe('test_propose');
-    expect(k2.haut).not.toBeNull();
+    expect(M.ligneQuiEssaie(k2)).not.toBeNull();
+    expect(M.ligneQuiEssaie(k2)).not.toBeNull();
   });
 
   test('une échelle en cours n’est pas touchée : après un test tenu, pas de « tenir »', () => {

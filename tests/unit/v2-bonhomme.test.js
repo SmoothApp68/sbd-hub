@@ -146,10 +146,9 @@ const VOLUME = { deltoide_anterieur: 8.5, deltoide_lateral: 6, deltoide_posterie
 function rendre(extra) {
   const c = document.createElement('div');
   document.body.appendChild(c);
-  const ecrit = [];
-  const vue = Object.assign({ volume: VOLUME, libelles: Semaine.LIBELLES_MUSCLE, sexe: 'homme', surSexe: (s) => ecrit.push(s) }, extra || {});
+  const vue = Object.assign({ volume: VOLUME, libelles: Semaine.LIBELLES_MUSCLE, sexe: 'homme', travailles: true }, extra || {});
   const carte = Rendu.rendreBonhomme(c, vue);
-  return { c, carte, ecrit, vue };
+  return { c, carte, vue };
 }
 const partie = (carte, cle, cote) => carte.querySelector((cote ? '[data-cote="' + cote + '"] ' : '') + '[data-p="' + cle + '"]');
 
@@ -165,24 +164,20 @@ describe('218 — le rendu du bonhomme', () => {
     expect(l.valeurs.epaules).toBe(18);
     expect(partie(carte, 'epaules').getAttribute('fill')).not.toBe(partie(carte, 'mollets').getAttribute('fill'));
   });
-  test('la liste : les dix-huit muscles, leurs chiffres, les abducteurs « pas dessiné »', () => {
+  test('la liste d’une séance : ses muscles, leurs chiffres, les abducteurs « pas dessiné »', () => {
     const { carte } = rendre();
-    const lignes = [].slice.call(carte.querySelectorAll('.bh-liste li'));
-    expect(lignes.length).toBe(18);
     const parMuscle = {};
-    lignes.forEach((li) => { parMuscle[li.getAttribute('data-muscle')] = li.querySelector('b').textContent; });
+    [].slice.call(carte.querySelectorAll('.bh-liste li')).forEach((li) => { parMuscle[li.getAttribute('data-muscle')] = li.querySelector('b').textContent; });
     expect(parMuscle.grand_dorsal).toBe('10');
     expect(parMuscle.deltoide_lateral).toBe('6');
-    expect(parMuscle.fessiers).toBe('8');
-    expect(parMuscle.mollets).toBe('0');
     expect(texte(carte.querySelector('[data-muscle="abducteurs"]'))).toMatch(/pas dessiné/);
-    expect(Object.keys(parMuscle).sort()).toEqual(MUSCLES.slice().sort());
+    expect(Object.keys(parMuscle).sort()).toEqual(Object.keys(VOLUME).sort());
   });
-  test('le dessin est caché aux lecteurs d’écran (la liste dit la même chose), les cibles font 44 px', () => {
+  test('le dessin est caché aux lecteurs d’écran : la liste (séance) ou le relevé par groupes (Volume) dit la même chose', () => {
     const { carte } = rendre();
     expect(carte.querySelector('.bh-vues').getAttribute('aria-hidden')).toBe('true');
     expect(carte.querySelector('.bh-liste').closest('[aria-hidden]')).toBeNull();
-    expect(lire('v2/styles.css')).toMatch(/\.bh-choix\{flex:1;min-height:44px/);
+    expect(rendre({ travailles: false }).carte.querySelector('.bh-liste')).toBeNull();
   });
   test('toucher une partie : la bulle dit le fait en toutes lettres, sans jugement', () => {
     const { carte } = rendre();
@@ -204,25 +199,11 @@ describe('218 — le rendu du bonhomme', () => {
     partie(carte, 'mollets', 'avant').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     expect(texte(carte.querySelector('[data-cote="avant"] .bh-bulle'))).toBe('Mollets : 0 série sur la semaine');
   });
-  test('Homme / Femme : le dessin change, les chiffres non ; le choix est rendu à l’app, le rendu n’écrit rien d’autre', () => {
-    const { carte, ecrit } = rendre();
-    const avant = carte.querySelector('.bh-liste').textContent;
-    const dHomme = partie(carte, 'pectoraux', 'avant').getAttribute('d');
-    expect(carte.querySelector('[data-sexe="homme"]').getAttribute('aria-checked')).toBe('true');
-    carte.querySelector('[data-sexe="femme"]').click();
-    expect(ecrit).toEqual(['femme']);
-    expect(carte.querySelector('[data-sexe="femme"]').getAttribute('aria-checked')).toBe('true');
-    expect(carte.querySelector('[data-sexe="homme"]').getAttribute('aria-checked')).toBe('false');
-    expect(partie(carte, 'pectoraux', 'avant').getAttribute('d')).not.toBe(dHomme);
-    expect(carte.querySelector('.bh-liste').textContent).toBe(avant);
-    carte.querySelector('[data-sexe="femme"]').click();   // le même choix : rien de plus
-    expect(ecrit).toEqual(['femme']);
-  });
-  test('un sexe inconnu retombe sur Homme ; rendre deux fois ne déclenche aucun geste', () => {
-    const r = rendre({ sexe: 'autre' });
-    expect(r.carte.getAttribute('data-bonhomme')).toBe('homme');
-    rendre(); rendre();
-    expect(r.ecrit).toEqual([]);
+  test('Homme / Femme : le dessin change, les chiffres non ; un sexe inconnu retombe sur Homme', () => {
+    const h = rendre().carte, f = rendre({ sexe: 'femme' }).carte;
+    expect(partie(f, 'pectoraux', 'avant').getAttribute('d')).not.toBe(partie(h, 'pectoraux', 'avant').getAttribute('d'));
+    expect(f.querySelector('.bh-liste').textContent).toBe(h.querySelector('.bh-liste').textContent);
+    expect(rendre({ sexe: 'autre' }).carte.getAttribute('data-bonhomme')).toBe('homme');
   });
   test('sans aucune série : tout au fond de carte, « 0 série », rien ne casse', () => {
     const { carte } = rendre({ volume: {} });
@@ -232,12 +213,12 @@ describe('218 — le rendu du bonhomme', () => {
   test('220 — la carte n’est plus dans « Ta semaine et tes équilibres » (un seul endroit : Volume par muscle)', () => {
     const c = document.createElement('div');
     Rendu.rendreEquilibres(c, { analyse: { etat: 'carnet', cartes: [], constats: [], calmes: [], quand: null }, fait: null,
-      bonhomme: { volume: VOLUME, libelles: Semaine.LIBELLES_MUSCLE, sexe: 'femme', surSexe: () => {} } });
+      bonhomme: { volume: VOLUME, libelles: Semaine.LIBELLES_MUSCLE, sexe: 'femme' } });
     expect(c.querySelector('.bonhomme')).toBeNull();
   });
-  test('220 — le sous-titre dit la semaine affichée', () => {
-    const { carte } = rendre({ sous: 'Séries de travail, 19-25 oct.' });
-    expect(texte(carte.querySelector('.bh-sous'))).toBe('Séries de travail, 19-25 oct.');
+  test('le sous-titre se dit s’il est donné ; sinon la carte n’a que le dessin', () => {
+    expect(texte(rendre({ sous: 'Séries de travail de la séance' }).carte.querySelector('.bh-sous'))).toBe('Séries de travail de la séance');
+    expect(rendre().carte.querySelector('.bh-sous,.eq-titre')).toBeNull();
   });
 });
 

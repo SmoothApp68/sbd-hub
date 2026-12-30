@@ -318,8 +318,8 @@ describe('test 6 — aucune surface ne promet un moteur au présent', () => {
     expect(note).not.toBe(null);
     expect(note[1]).not.toMatch(/le moteur recalcule/);
     expect(note[1]).not.toMatch(/séance après séance/);
-    // Et elle dit ce qui est VRAI aujourd'hui : rien ne recalcule.
-    expect(note[1]).toMatch(/rien ne les recalcule/);
+    // Et elle dit ce qui est vrai aujourd'hui (26/12/2026) : le coach propose ses reps en séance, la routine garde les siennes.
+    expect(note[1]).toMatch(/Les reps sont des repères/);
   });
 
   // `seance.js` déclare en toutes lettres ce que la surface promettait :

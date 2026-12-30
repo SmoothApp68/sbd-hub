@@ -274,7 +274,7 @@ function bac(o) {
   const appels = { routine: [], recents: [] };
   const ctx = {
     Routines, Profil, Semaine, Modele, Import: { titreRattacher: (n) => '« ' + n + ' » chez Hevy, c’est…' },
-    profil: opts.profil || {}, local: { exercices: CAT_APP, alias: ALIAS_APP },
+    importHevy: null, profil: opts.profil || {}, local: { exercices: CAT_APP, alias: ALIAS_APP },
     seance: opts.seance || null, vues: { seance: { hidden: !opts.seance }, routine: { hidden: true } },
     brouillon: opts.brouillon || null, construit: opts.construit || null,
     faits: {

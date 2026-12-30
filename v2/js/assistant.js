@@ -331,7 +331,7 @@
   // la table n'a pas de colonne de compte, mais quelqu'un peut écrire son nom dans sa question.
   var JOURS_QUESTIONS = 30, JOURS_COMPTEUR = 3;
   var CONSERVATION = {
-    questions: 'Tes questions sont gardées ' + JOURS_QUESTIONS + ' jours chez Trainbase, sans lien avec ton compte',
+    questions: 'Tes questions sont gardées ' + JOURS_QUESTIONS + ' jours chez TrainBase, sans lien avec ton compte',
     compteur: 'Le nombre de messages que tu envoies au coach chaque jour est gardé avec ton compte, puis effacé au bout de ' + JOURS_COMPTEUR + ' jours.'
   };
   var TEXTES = {
@@ -419,7 +419,7 @@
 
   // ── Le contexte d'une ligne ─────────────────────────────────────────────
   // `e` : { nom, x, groupes, salle }
-  //   · x : l'exercice du plan (`planDuSlug`) : `x.pourquoi` (paragraphes, « Donc », lignes), `x.entete`, `x.consigne` ;
+  //   · x : l'exercice du plan (`planDuSlug`) : `x.pourquoi` (paragraphes, « Donc », lignes), `x.demande` (le titre), `x.consigne` ;
   //   · groupes : les séances de l'exercice lues dans `faits.js` (la plus récente d'abord), `[{ seance, series }]` ;
   //   · salle : n'est plus lue (179, B-B9 : les charges citables sont celles du plan).
   // Rend l'objet que la fonction revérifie (liste blanche) ; `null` si le plan ne dit rien de cet exercice.
@@ -428,7 +428,7 @@
     if (!x || !p || !x.consigne) return null;
     var Modele = racine.THModele;
     var ctx = { exercice: net(e.nom, 120) || 'cet exercice' };
-    var jaune = x.entete && Array.isArray(x.entete.jaune) ? x.entete.jaune.filter(Boolean).join(' ') : '';
+    var jaune = x.demande && Array.isArray(x.demande.jaune) ? x.demande.jaune.filter(Boolean).join(' ') : '';
     var consigne = net(jaune, 240);
     if (consigne) ctx.consigne = consigne;
     [['coach', p.donc, 300], ['zone', p.zone, 300], ['palier', p.palier, 300], ['etat', p.etat, 600],
@@ -475,7 +475,6 @@
     salle_max: ['Pourquoi je ne monte plus la charge ?', 'Pourquoi plus de reps ?', 'Et quand j’aurai fait le maximum ?'],
     silence: ['Pourquoi pas de charge proposée ?', 'Comment tu en choisiras une ensuite ?', 'Qu’est-ce que tu retiens de cette séance ?'],
     depart_routine: ['Pourquoi pas de charge proposée ?', 'Comment tu en choisiras une ensuite ?', 'Qu’est-ce que tu retiens de cette séance ?'],
-    depart_leste: ['Pourquoi ce départ ?', 'Pourquoi pas plus ?', 'Et ensuite ?'],
     montee: ['Pourquoi cette charge ?', 'Pourquoi pas plus ?', 'Et la semaine prochaine ?'],
     nouvelle_zone: ['Pourquoi cette charge ?', 'Pourquoi ma zone change ?', 'Et ensuite ?'],
     // PR 2 (MOTEUR §9.42) — après un zéro rep.

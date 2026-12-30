@@ -46,7 +46,7 @@ describe('193-5 — le plan : le recul sur le max du jour', () => {
     expect(R.max_du_jour).toBe(158);
     expect(R.marge).toBe(2);
     expect(R.correction).toBe(0);
-    expect(sp(R.phrase)).toBe('Recul : 117,5 kg, 74 % de ton max aujourd’hui.');
+    expect(sp(R.phrase)).toBe('Série plus légère : 117,5 kg, 74 % de ton max aujourd’hui.');
     expect(sp(R.pourquoi)).toBe('Ta grosse série, 132,5 kg × 4 avec 2 en réserve, dit que ton max aujourd’hui est d’environ 158 kg. ' +
       'Pour 8 reps avec 2 en réserve, c’est 74 % : 117,5 kg.');
     x.lignes.slice(1).forEach((l) => expect(l.fantome).toEqual({ charge: 117.5, reps: null, source: 'recul' }));
@@ -103,7 +103,7 @@ describe('193-5 — le plan : le recul sur le max du jour', () => {
     expect(sp(R.pourquoi)).toMatch(/Ta dernière série à 112,5 kg a fait 12 reps, 4 de plus que la table ne le prévoyait pour toi : je te compte 2,5 % de plus, donc 122,5 kg\.$/);
     // 24/12/2026 — la part dite est celle de la charge montrée, pas celle de la table.
     const max = 135 / (M.pctDuMax(4, R.marge) / 100);
-    expect(sp(R.phrase)).toBe('Recul : 122,5 kg, ' + Math.round(122.5 / max * 100) + ' % de ton max aujourd’hui.');
+    expect(sp(R.phrase)).toBe('Série plus légère : 122,5 kg, ' + Math.round(122.5 / max * 100) + ' % de ton max aujourd’hui.');
     expect(R.pctDit).not.toBe(R.pct);
     propre(p, e);
   });
@@ -114,7 +114,7 @@ describe('193-5 — le plan : le recul sur le max du jour', () => {
     const R = p.exercices[0].reculs;
     expect(R.charge).toBe(137.5);
     expect(R.mode).toBeUndefined();
-    expect(sp(R.phrase)).toBe('Recul : 137,5 kg, 7,5 % sous ta grosse série.');
+    expect(sp(R.phrase)).toBe('Série plus légère : 137,5 kg, 7,5 % sous ta grosse série.');
     expect(p.exercices[0].paris[1].fondement.max_du_jour).toBeUndefined();
     propre(p, e);
   });

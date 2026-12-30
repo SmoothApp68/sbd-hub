@@ -211,6 +211,14 @@
     _ecouteurs.slice().forEach(function (f) { try { f(); } catch (e) { /* un écouteur ne casse rien */ } });
   }
 
+  function repondre(type) { try { _canal.postMessage({ type: type }); } catch (e) { /* canal fermé */ } }
+  function rendreLeVerrou() {
+    var rendre = _rendreLeVerrou;
+    aPerduLeVerrou();
+    if (rendre) rendre();
+    repondre('verrou-rendu');
+  }
+
   function ouvrirCanal() {
     if (_canal || typeof racine.BroadcastChannel !== 'function') return _canal;
     try { _canal = new racine.BroadcastChannel(NOM_CANAL); } catch (e) { _canal = null; return null; }
@@ -218,15 +226,21 @@
     _canal.onmessage = function (ev) {
       var m = ev && ev.data;
       if (!m || m.type !== 'rends-le-verrou' || _ecrivain !== true) return;
+      // 27/12/2026 — SANS FORCER : l'autre fenêtre n'insistera pas. Le verrou ne se rend que si tout est enregistré ET que la demande vaut
+      // encore : une page qu'Android réveille après coup le rendrait à personne, et plus aucune fenêtre n'écrirait.
+      if (m.sansForcer) {
+        Promise.resolve().then(function () { return _avantDeRendre ? _avantDeRendre(true) : true; })
+          .then(function (oui) { return oui !== false; }, function () { return false; })
+          .then(function (oui) {
+            if (_ecrivain !== true || Date.now() > m.avant) return;
+            if (oui) rendreLeVerrou(); else repondre('verrou-garde');
+          });
+        return;
+      }
       // L'autre fenêtre demande la main : enregistrer, rendre le verrou, répondre.
       var enregistre = Promise.resolve().then(function () { return _avantDeRendre ? _avantDeRendre() : null; });
       enregistre.catch(function () { /* l'écriture a échoué : le brouillon écrit à chaque geste reste sur le disque */ })
-        .then(function () {
-          var rendre = _rendreLeVerrou;
-          aPerduLeVerrou();
-          if (rendre) rendre();
-          try { _canal.postMessage({ type: 'verrou-rendu' }); } catch (e) { /* canal fermé */ }
-        });
+        .then(rendreLeVerrou);
     };
     return _canal;
   }
@@ -301,6 +315,34 @@
       };
       if (canal.addEventListener) canal.addEventListener('message', ecoute);
       try { canal.postMessage({ type: 'rends-le-verrou' }); } catch (e) { clearTimeout(minuteur); prendre(); }
+    });
+  }
+  // 27/12/2026 — LA MAIN DEMANDÉE SANS TOUCHER (un fichier partagé, app déjà ouverte) : jamais `steal`. Pas de réponse, ou l'autre fenêtre a
+  // une saisie ouverte : `false`, et la personne décide (« Utiliser ici »).
+  var MARGE_MS = 300;             // l'autre fenêtre cesse de répondre avant que celle-ci cesse d'attendre
+  function demanderLaMainSansForcer(attenteMs) {
+    if (_ecrivain === true) return Promise.resolve(true);
+    var canal = peutPrendreLaMain() ? ouvrirCanal() : null;
+    if (!canal || !canal.addEventListener) return Promise.resolve(false);
+    var delai = typeof attenteMs === 'number' ? attenteMs : ATTENTE_VERROU_MS;
+    return new Promise(function (resoudre) {
+      var fini = false, minuteur = null;
+      var finir = function (gardee) {
+        if (fini) return;
+        fini = true;
+        clearTimeout(minuteur);
+        canal.removeEventListener('message', ecoute);
+        if (gardee) { resoudre(false); return; }
+        // Rendu, ou l'autre fenêtre s'est fermée entre-temps : le verrou se demande comme au démarrage, sans rien prendre à personne.
+        demanderLeVerrou({}, MARGE_MS, function (oui) { _ecrivain = oui; resoudre(oui); });
+      };
+      var ecoute = function (ev) {
+        var type = ev && ev.data && ev.data.type;
+        if (type === 'verrou-rendu' || type === 'verrou-garde') finir(type === 'verrou-garde');
+      };
+      minuteur = setTimeout(finir, delai + MARGE_MS);
+      canal.addEventListener('message', ecoute);
+      try { canal.postMessage({ type: 'rends-le-verrou', sansForcer: true, avant: Date.now() + delai }); } catch (e) { finir(true); }
     });
   }
   function surPerteDuVerrou(f) { if (typeof f === 'function') _ecouteurs.push(f); }
@@ -619,6 +661,7 @@
     devenirEcrivain: devenirEcrivain,
     estLecteur: estLecteur,
     prendreLaMain: prendreLaMain,
+    demanderLaMainSansForcer: demanderLaMainSansForcer,
     peutPrendreLaMain: peutPrendreLaMain,
     surPerteDuVerrou: surPerteDuVerrou,
     surRefusDEcriture: surRefusDEcriture,

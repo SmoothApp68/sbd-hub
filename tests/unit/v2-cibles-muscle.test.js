@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // PR 4a « création de programme » — `THCibles.ciblesPour` : les cibles de volume par muscle (Muscle seulement), en lecture.
-// Toutes les plages sont des CONVENTIONS de Trainbase (K) ; le plafond de 11 par séance est un consensus de coachs (C).
+// Toutes les plages sont des CONVENTIONS de TrainBase (K) ; le plafond de 11 par séance est un consensus de coachs (C).
 let T, G;
 beforeAll(() => {
   ['modele', 'semaine', 'palier', 'moteur', 'profil', 'generateur', 'construction-par-cibles'].forEach((f) => require('../../v2/js/' + f + '.js'));

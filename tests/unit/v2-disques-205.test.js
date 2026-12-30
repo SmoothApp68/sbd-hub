@@ -49,11 +49,11 @@ function rendre(seance, extra) {
 
 
 const vueDisques = (charge, extra) => {
-  const presents = Moteur.disquesPresentsDe({});
+  const presents = Moteur.disquesPresentsDe({ disques_absents: [1, 0.5, 0.25] });   // une salle qui a dit avoir des 25 et des 15
   const dec = (kg) => Moteur.decomposerCharge(kg, 20, presents);
   return Object.assign({
     nom: 'Squat', charge, barre: 20, decomposition: dec(charge),
-    charges: [20, 60, 130, 115].map((c) => ({ charge: c, libelle: c === 115 ? 'recul' : '', decomposition: dec(c) })),
+    charges: [20, 60, 130, 115].map((c) => ({ charge: c, libelle: c === 115 ? 'plus légère' : '', decomposition: dec(c) })),
     phraseIntrouvable: 'Je ne trouve pas ' + Modele.nombreSigne(charge) + ' kg avec tes disques et une barre de 20 kg.',
     choixBarre: false, barresProposees: Moteur.BARRES_PROPOSEES, surChoixBarre: () => {}, surBarre: () => {}, surCharge: () => {}
   }, extra || {});
@@ -68,7 +68,7 @@ describe('205 — la feuille « Disques »', () => {
     expect([...c.querySelectorAll('.dq-disque')].map((d) => d.textContent)).toEqual(['25', '25', '5']);
     expect(c.querySelector('.dq-disque').style.background).toBe('rgb(229, 72, 77)');   // le rouge de compétition
     expect([...c.querySelectorAll('.dq-item')].map((l) => l.textContent)).toEqual([
-      '20barre vide', '6020', '13025 + 25 + 5', '11525 + 20 + 2,5 · recul']);
+      '20barre vide', '6020', '13025 + 25 + 5', '11525 + 20 + 2,5 · plus légère']);
     expect(c.querySelector('.dq-item.act b').textContent).toBe('130');
     expect(c.querySelector('.dq-barre-choix').textContent).toBe('Barre20 kg ›');
   });

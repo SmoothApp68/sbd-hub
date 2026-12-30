@@ -26,14 +26,16 @@ const applique = (e, cible, r) => plusLongue(Object.assign({}, e, r.cle === 'sea
 // Le remède : le premier essai qui tient, comme l'aperçu les joue.
 const premier = (essais) => { const e = essais.find((x) => x.tient()); return e ? e.remede : null; };
 const cas = [];
-['force', 'les_deux', 'muscle', 'forme', 'calisthenie'].forEach((objectif) => ['moins_1_an', '3_a_5_ans'].forEach((anciennete) => [2, 3, 4, 6].forEach((jours) => [30, 45, 60].forEach((cible) => {
+['force', 'les_deux', 'muscle', 'forme', 'calisthenie'].forEach((objectif) => ['moins_1_an', '3_a_5_ans'].forEach((anciennete) => [2, 3, 4, 6].forEach((jours) => [20, 30, 45, 60].forEach((cible) => {
   const e = entree({ objectif, anciennete, jours });
   if (plusLongue(e, cible) > cible) cas.push({ e, cible, r: premier(C.remedesAEssayer(cat, e, ctx(e, cible))) });
 }))));
 
 describe('le remède d\'une limite de temps dépassée', () => {
-  test('DISCRIMINANT — chaque remède dit fait tenir le programme reconstruit, pour les cinq buts', () => {
-    expect(new Set(cas.map((x) => x.e.objectif)).size).toBe(5);
+  test('DISCRIMINANT — chaque remède dit fait tenir le programme reconstruit', () => {
+    // 30/12/2026 — la limite tient (`resserrerLaSemaine`) : il ne reste que les barres lourdes à 2 séances, en 30 min ; 20 min garde des cas où les deux remèdes servent.
+    expect(cas.length).toBeGreaterThan(0);
+    expect(cas.filter((x) => x.cible >= 30 && (x.e.jours !== 2 || x.cible !== 30 || !M.specialiteDe(x.e.objectif).programme.jourDeBarre)).map((x) => [x.e.objectif, x.e.anciennete, x.e.jours, x.cible])).toEqual([]);
     const faux = cas.filter((x) => x.r && !applique(x.e, x.cible, x.r)).map((x) => [x.e.objectif, x.e.jours, x.cible, x.r]);
     expect(faux).toEqual([]);
     ['seance', 'minutes'].forEach((cle) => expect(cas.some((x) => x.r && x.r.cle === cle)).toBe(true));

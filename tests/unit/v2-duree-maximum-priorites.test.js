@@ -17,7 +17,7 @@ beforeAll(() => {
 // La structure avec ses chauffes de coach (2 sur chaque barre) et ses repos conseillés : ce que l'aperçu compte.
 const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({
   exercise_slug: l.exercise_slug, groupe_superset: l.groupe_superset === undefined ? null : l.groupe_superset, repos_cible_s: null,
-  series: (/_barre$/.test(l.exercise_slug) ? [{ type: 'chauffe' }, { type: 'chauffe' }] : [])
+  series: (/_barre$/.test(l.exercise_slug) ? [{ type: 'echauffement' }, { type: 'echauffement' }] : [])
     .concat(Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' })))
 })), cat);
 const construire = (priorites, cible) => {
@@ -38,9 +38,9 @@ describe('« maximum » : une priorité ne fait pas déborder la séance', () =>
     const r = construire(['poitrine', 'bras'], 45);
     expect(r.faits.priorites.coupees.length).toBeGreaterThan(0);
     expect(r.faits.priorites.minutes).toBe(45);
-    // Ici une séance reste au-dessus de 45 min après les coupes (la tolérance du test précédent) : la phrase ne dit pas que la limite est gardée.
-    expect(Math.max(...durees(r).map(Math.round))).toBeGreaterThan(45);
-    expect(C.phraseDesPriorites(r.faits)).toMatch(/Priorité pectoraux et bras : j’ai déjà retiré des séries\./);
+    // 30/12/2026 — la limite tient, chauffes comprises, même avec deux priorités : la phrase le dit.
+    expect(Math.max(...durees(r).map(Math.round))).toBeLessThanOrEqual(45);
+    expect(C.phraseDesPriorites(r.faits)).toMatch(/Priorité pectoraux et bras : tout ne tient pas en 45\smin, j’ai gardé ta limite et retiré des séries\./);
     // La priorité garde plus de séries que sans elle.
     const poitrine = (p) => [].concat(...p.routines.map((rt) => rt.exercices))
       .filter((l) => cat[l.exercise_slug].muscles_primaires.some((m) => S.ZONES.find((z) => z.cle === 'poitrine').muscles.includes(m)))

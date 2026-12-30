@@ -59,6 +59,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `juger-une-seance` : un raté, un 0 rep, un jour sans, un blocage, un gros cran
 - `le-compte-est-toujours-le-meme` : une fonction d'`app.js` qui attend puis écrit (`encoreLui`)
 - `le-passe-dit-vrai` : une phrase du coach sur le passé (« la dernière fois »)
+- `limite-de-temps` : « C'est mon maximum », ce que le coach retire pour tenir la durée
 - `mesure-force-du-moment` : la semaine de mesure, proposer un max
 - `mon-exercice` : un exercice ajouté par la personne, le nom d'un exercice venu de quelqu'un d'autre, « Remplacer »
 - `mots-et-nombres` : écrire un poids, une date, un mois, un nombre en lettres, une reco

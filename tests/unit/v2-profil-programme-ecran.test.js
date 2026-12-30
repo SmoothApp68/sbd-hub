@@ -193,7 +193,7 @@ function bac(options) {
     afficherSaisie: () => { journal.saisie++; journal.ordre.push('saisie'); return Promise.resolve(); },
     ouvrirApercuProgramme: (a, but, sport, attente) => { journal.attente = attente; journal.apercus++; journal.ordre.push('apercu'); return Promise.resolve(); },
     habitudesDuProgramme: () => o.habitudes || null,
-    minutesDesIsolations: () => null, aDesRoutinesActivesConnu: () => true, gesteDInscription: () => {},
+    minutesDesIsolations: () => null, desExercicesEnPlus: (rep) => require('../../v2/js/questionnaire.js').isolationsProposees(rep).length > 0, aDesRoutinesActivesConnu: () => true, gesteDInscription: () => {},
     plusTardQuestionnaire: () => {}, saisirDansQuestionnaire: () => {},
     ouvrirDureeDuQuestionnaire: () => {}, changerDepuisLeRecap: () => {}, terminerQuestionnaire: () => {},
     Date, Object, Array, Promise

@@ -17,5 +17,7 @@ Tests : `tests/unit/v2-duree-visee-chauffes-comprises.test.js`, `v2-vraie-duree.
 
 ## Ce que dit l'aperçu
 
+**Remplacé le 30/12/2026** pour un programme que le coach construit (`2026-12-30-la-limite-de-temps-tient.md`) : la limite tient, il retire aussi de grands mouvements. Ce qui suit vaut pour les séances de la personne.
+
 - Séance encore plus longue que la limite : « Tu as dit 45 min au maximum, mais Haut prend environ 52 min, échauffements compris. Je n'ai pas coupé plus : je garde les grands mouvements et un exercice par muscle. Avec 4 séances par semaine, tout tient en 45 min : ça se choisit dans « Refaire mon programme ». » Le remède est vérifié en reconstruisant (`2026-12-24-remede-du-depassement.md`).
 - Muscle passé sous 4 séries par la coupe, pour les buts sans cibles : « Pour tenir 45 min, les biceps ont moins de 4 séries par semaine. »

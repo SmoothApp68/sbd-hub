@@ -25286,6 +25286,19 @@
     });
   }
 
+  // 30/12/2026 — ce que la durée au-dessus donnerait, compté en construisant une fois par programme, après le dessin de l'aperçu. `null` tant que ce n'est pas fait.
+  function programmeEnPlusDeTemps(c, poser) {
+    var cle = JSON.stringify([c.entree, cibleDuProgrammeConstruit()]);
+    if (c.enPlus && c.enPlus.cle === cle) { c.enPlus.poser = poser; return c.enPlus.val; }
+    var r = c.enPlus = { cle: cle, val: null, poser: poser };
+    racine.requestAnimationFrame(function () { setTimeout(function () {
+      if (construit !== c || c.enPlus !== r) return;
+      r.val = Construction.enPlusDeTemps(catalogueIndexe(), c.entree, ctxDeConstruction(c.entree));
+      if (r.val) r.poser();
+    }, 0); });
+    return null;
+  }
+
   // 66D — L'ASSEMBLAGE (§5 quater.5), la seule fonction qui calcule le programme d'un historique : `completer` (le
   // nombre de séances choisi quand il est valide — la personne décide ; ses séances cochées ne sont jamais
   // retirées) → `ranger` → chaque ligne habillée en place → les retouches de la personne réappliquées (retrouvées par
@@ -25528,7 +25541,9 @@
     // 23/12/2026 — la limite de temps dépassée : la durée vraie, pourquoi, et ce qui la ferait tenir (vérifié, 24/12/2026).
     var psD = parSerieDeConstruction(), durees = restantes.map(function (i) {
       return { nom: lecture[i].nom, sec: Moteur.dureeEstimee(structureDuProgramme(c.routines[i]), psD) };
-    }), depassement = function (remede) { return Construction.phraseDuDepassement(durees, cibleDuProgrammeConstruit(), remede); };
+    }), depassement = function (remede) { return Construction.phraseDuDepassement(durees, cibleDuProgrammeConstruit(), remede, !h); };
+    // 30/12/2026 — ce que la limite de temps a fait retirer, et ce que donnerait plus de temps.
+    var limiteDite = function (plus) { return h ? null : Construction.phraseDeLaLimite({ limite: c.limite, routines: c.routines, objectif: c.entree.objectif, catalogue: index, nommer: nommer, plus: plus }); };
     // 23/12/2026 (revue des écrans, M23) — ce qui explique la construction se range derrière « Comment il est construit » ; ce que la personne doit
     // savoir ou faire avant d'accepter (la barre fixe, la limite de temps dépassée, un muscle sous 4 séries, l'effet de son geste) reste devant.
     var construction = (phrases.famille || []).concat(phrases.hybride || [], c.explication || []);
@@ -25546,8 +25561,11 @@
       bascule: nombre && nombre.bouton && !c.enCours && !c.faites.some(Boolean)
         ? { libelle: nombre.bouton, surClic: function () { ouvrirApercuProgramme({ garder: !c.nombre.garder }).catch(function () {}); } } : null,
       voix: voix,
-      limite: depassement(null) ? function (poser) {
-        poser(depassement(remedeDuProgramme(c, function (remede) { poser(depassement(remede)); })));
+      limite: depassement(null) || limiteDite(null) ? function (poser) {
+        var plus = null, remede = null, dire = function () { poser([limiteDite(plus), depassement(remede)].filter(Boolean).join(' ')); };
+        if (depassement(null)) remede = remedeDuProgramme(c, function (r) { remede = r; dire(); });
+        if (limiteDite(null)) plus = programmeEnPlusDeTemps(c, function () { plus = c.enPlus.val; dire(); });
+        dire();
       } : null,
       construction: construction,
       changements: changements.length ? {
@@ -25933,7 +25951,7 @@
     if (deja && entree.supersets === null) entree.refus_stables = deja.entree.refus_stables;
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
     var historique = aide ? null : habitudesDuProgramme(entree.objectif);   // deux séances pour tout le corps : ce ne sont pas les siennes
-    var rts = [], dits = { devant: [], explique: [] }, paires = [];
+    var rts = [], dits = { devant: [], explique: [] }, paires = [], limite = null;
     // 23/12/2026 — moins de séances types que le nombre choisi : on construit le nombre choisi, sauf si la personne garde les siennes.
     var choisi = historique && Questionnaire.joursValides(lu && lu.seances_par_semaine) ? lu.seances_par_semaine : null;
     // 25/12/2026 — et quand le but a changé depuis : repartir de ses séances referait le programme de l'ancien but, alors que la feuille du but promet « je le construis pour ton nouveau but ».
@@ -25960,6 +25978,7 @@
       var batie = aide ? construireLAide(entree, aide) : Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction(entree));
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
       paires = batie.paires;
+      limite = (batie.faits && batie.faits.limite) || null;
       dits = Construction.annonces(catalogueIndexe(), entree, batie.faits, rts.length);
     }
     if (!rts.length) {
@@ -25979,7 +25998,7 @@
     }
     if (!construit) {
       construit = { entree: entree, routines: rts, faites: [], dossier: null, erreur: '', enCours: false,
-                    annonce: dits.devant, explication: dits.explique, neuf: {}, versCatalogue: false, historique: null, changements: [], ajouts: {}, reprises: {},
+                    annonce: dits.devant, explication: dits.explique, limite: limite, neuf: {}, versCatalogue: false, historique: null, changements: [], ajouts: {}, reprises: {},
                     paires: paires, derniereSeparee: null, sport: aide, poses: aide && batie ? batie.poses : [] };
     }
     construit.nombre = nombre;
@@ -27918,7 +27937,7 @@
       // La voie est celle de l'aperçu (`construitDuNeuf`), avec les jours qu'on vient de choisir, pas l'existence d'un historique (PRG-8).
       var butRefaire = Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif });
       var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !construitDuNeuf(habitudesDuProgramme(butRefaire), questionnaire.rep.seances, false, questionnaire.nouveauBut || butPlusRecentQueLeProgramme()), objectif: butRefaire, refaire: true,
-        materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions, isolations: Questionnaire.isolationsProposees(questionnaire.rep).length > 0,
+        materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions, isolations: desExercicesEnPlus(questionnaire.rep),
         anciennete: Profil.ancienneteDuCoach(profil) });
       // 23/12/2026 : « Enchaîner des exercices ? » se rejoue aussi ici (le choix reste réversible).
       // 25/12/2026 : d'abord ce qui n'a jamais été dit (`manque`, figé à l'ouverture) — sans la salle, qui est chez soi recevrait un programme de salle.
@@ -27933,7 +27952,7 @@
                                           depuis: questionnaire.rep.depuis,
                                           objectif: questionnaire.rep.objectif,
                                           anciennete: Reco.profilDesReponses(questionnaire.rep).anciennete,   // le niveau que le coach lit, comme « Refaire »
-                                          isolations: Questionnaire.isolationsProposees(questionnaire.rep).length > 0,
+                                          isolations: desExercicesEnPlus(questionnaire.rep),
                                           court: !!questionnaire.court, carnet: !!questionnaire.rep.carnet, affiner: !!questionnaire.rep.affiner,
                                           materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
                                           sportPrincipal: questionnaire.rep.sport_principal,
@@ -28023,6 +28042,22 @@
     catch (e) { console.warn('Durée des exercices en plus non estimée :', texteErreur(e)); }
     memoMinutesIsolations = { cle: cle, minutes: minutes };
     return minutes;
+  }
+
+  // 30/12/2026 — l'écran « Des exercices en plus ? » : quand la règle en propose, et que la semaine en reçoit un sans que le coach retire autre chose pour tenir la limite de
+  // temps dite (`Construction.placeDansLaLimite`). Mémorisé tant que ni les réponses ni la limite ne changent.
+  var memoPlaceIsolations = null;
+  function desExercicesEnPlus(rep) {
+    if (!Questionnaire.isolationsProposees(rep).length) return false;
+    var cible = cibleDuProgrammeConstruit();
+    if (cible === null || !catalogueIndexe() || !rep.objectif) return true;
+    var entree = Object.assign(entreeDuProgramme(profilDuProgramme()), { isolations: [] }), cle = JSON.stringify([cible, entree]);
+    if (memoPlaceIsolations && memoPlaceIsolations.cle === cle) return memoPlaceIsolations.place;
+    var place = true;
+    try { place = Construction.placeDansLaLimite(catalogueIndexe(), entree, ctxDeConstruction(entree), minutesDesIsolations(rep)); }
+    catch (e) { console.warn('Place des exercices en plus non estimée :', texteErreur(e)); }
+    memoPlaceIsolations = { cle: cle, place: place };
+    return place;
   }
 
   // UN ÉCRAN QUI ARRIVE NE PREND PAS LE TOUCHER DESTINÉ AU PRÉCÉDENT : les boutons se posent à la même place, et le second toucher d'un

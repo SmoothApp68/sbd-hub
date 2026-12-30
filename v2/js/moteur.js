@@ -1145,7 +1145,8 @@
   };
   // 30/12/2026 — un côté après l'autre, noté pour les deux : un cran de pile de chaque côté en fait deux sur la charge notée. Le pas est celui du matériel, doublé, jamais recopié.
   var SUFFIXE_UN_COTE = '_un_cote';
-  ['machine', 'poulie'].forEach(function (m) { REPLI_MATERIEL[m + SUFFIXE_UN_COTE] = { pas: 2 * REPLI_MATERIEL[m].pas }; });
+  var EQUIPEMENTS_UN_COTE = [];
+  ['machine', 'poulie'].forEach(function (m) { EQUIPEMENTS_UN_COTE.push(m + SUFFIXE_UN_COTE); REPLI_MATERIEL[m + SUFFIXE_UN_COTE] = { pas: 2 * REPLI_MATERIEL[m].pas }; });
   REPLI_MATERIEL[EQUIPEMENT_LEST] = { pas: SAUT_LEST };
   REPLI_MATERIEL[EQUIPEMENT_LEST_CHEVILLE] = { pas: SAUT_LEST_CHEVILLE };
 
@@ -20247,7 +20248,7 @@
     coachSeTait: coachSeTait,
     SAUT_LEST: SAUT_LEST,
     EQUIPEMENT_LEST: EQUIPEMENT_LEST, EQUIPEMENT_LEST_CHEVILLE: EQUIPEMENT_LEST_CHEVILLE, estLest: estLest, premierPoidsDuLest: premierPoidsDuLest,
-    EQUIPEMENT_HALTERE_SEUL: EQUIPEMENT_HALTERE_SEUL,
+    EQUIPEMENT_HALTERE_SEUL: EQUIPEMENT_HALTERE_SEUL, EQUIPEMENTS_UN_COTE: EQUIPEMENTS_UN_COTE,
     equipementEffectif: equipementEffectif, neDitQuePartout: neDitQuePartout, pasMaxDuMateriel: pasMaxDuMateriel,
     carteLest: carteLest,
     carteLestTitre: carteLestTitre,

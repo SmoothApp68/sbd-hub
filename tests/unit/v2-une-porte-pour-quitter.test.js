@@ -73,7 +73,7 @@ describe('une fenêtre qui n’a pas la main ne quitte rien, ne coche rien', () 
 describe('ce qui attend survit au départ', () => {
   test('⚠️ PER-3 — la séance ouverte est gardée avec le compte, en cours comme en correction, avec ce qui l’accompagne ; sans elle, rien', () => {
     const b = bac({ CLE_PROFIL_ENVOI: 'p', CLE_PROFIL: 'q', CLE_FILE_GROUPE: 'g', CLE_CONNUES: 'c', CLE_CONSIGNES: 'k', CLE_PAGE_DE_FIN: 'f', Profil: { lireEnAttente: () => null },
-      CLE_BROUILLON: 'routine', CLE_APPAREILS_A_RETIRER: 'r', Routines: { brouillonsASignaler: (l) => (l && l.brouillons) || [] }, Social: { fileDeMessages: () => [] } }, ['gardesDuCompte', 'preparerGardesDuCompte']);
+      CLE_BROUILLON: 'routine', CLE_CREATION: 'programme', CLE_APPAREILS_A_RETIRER: 'r', Routines: { brouillonsASignaler: (l) => (l && l.brouillons) || [] }, Social: { fileDeMessages: () => [] } }, ['gardesDuCompte', 'preparerGardesDuCompte']);
     const lues = JSON.parse(b.jouer('JSON.stringify(gardesDuCompte())')).map((x) => x.magasin + ':' + x.cle);
     expect(lues).toEqual(expect.arrayContaining(['brouillon:seance', 'brouillon:c']));
     b.base.__v = { 'brouillon:seance': { id: 's1', statut: Seance.TERMINEE }, 'brouillon:c': { s1: ['x'] } };

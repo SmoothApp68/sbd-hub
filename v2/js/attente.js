@@ -277,7 +277,8 @@
   // `contexte.sessionPerdue` : l'appelant sait que le jeton est expiré. Une session perdue envoie la clé anonyme,
   // et le RLS répond `42501` : ce n'est pas un refus, c'est « reconnecte-toi ».
   var CODES_PASSAGERS = /^(08|53|58|57|PGRST0)/;
-  var CODES_PASSAGERS_PRECIS = ['40001', '40P01', '55P03'];
+  // `LECTEUR` : une autre fenêtre a pris la main pendant l'envoi (`exigerLaMain`, donnees.js). Rien n'est refusé, elle enverra.
+  var CODES_PASSAGERS_PRECIS = ['40001', '40P01', '55P03', 'LECTEUR'];
   var CODES_SESSION = /^PGRST30[0-3]$/;
   var PLAFOND_INCONNUS = 8;
 

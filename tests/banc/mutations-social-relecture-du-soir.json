@@ -12,7 +12,7 @@
  {
   "nom": "M-un-message-confirme-disparait",
   "fichier": "v2/js/app.js",
-  "ancien": "if (parti) grp.partis =",
+  "ancien": "if (parti && !messageRetire(m.id)) grp.partis =",
   "nouveau": "if (false) grp.partis =",
   "banc": "aucun",
   "unitaires": [

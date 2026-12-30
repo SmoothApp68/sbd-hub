@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "M-geste-de-guilde-part-ailleurs",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (!laMienne || laMienne.id !== d.guilde) return true;",
+  "nouveau": "if (false) return true;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-gestes-jusqu-au-bout.test.js"
+  ]
+ },
+ {
+  "nom": "M-message-retire-hors-ligne-reste-chez-les-autres",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (m.geste === 'effacer') { await Donnees.groupeSupprimerMessage(m.message_id); return; }",
+  "nouveau": "if (m.geste === 'effacer') { return; }",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-gestes-jusqu-au-bout.test.js"
+  ]
+ },
+ {
+  "nom": "M-photo-supprimee-ailleurs-repart",
+  "fichier": "v2/js/donnees.js",
+  "ancien": "if (p.depose && await fichierSupprime(chemin))",
+  "nouveau": "if (false && await fichierSupprime(chemin))",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-gestes-jusqu-au-bout.test.js"
+  ]
+ }
+]

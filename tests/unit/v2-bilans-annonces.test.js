@@ -18,6 +18,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 global.self = global;
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
@@ -246,7 +247,7 @@ function appareil(base, o) {
       }
     }
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   vm.runInContext(VARS, ctx);
   ['annoncesDuJour', 'cleAnnonce', 'annonceDejaVue', 'noterAnnonces', 'annonceAutorisee', 'annoncerUnBilan', 'annoncerLAnnee', 'proposerLeBilan', 'repondreAuBilan', 'bilanDeLAccueil', 'apresSynchroAnnee', 'annoncerLesBilans', 'quandLeProfilEstLu',
     'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
@@ -323,7 +324,7 @@ describe('la place de l’accueil : rien de perdu, jamais deux cartes de suite',
   test('un niveau que la place n’a pas montré survit au départ de la séance ; montré, il se ferme', () => {
     const stock = {}, ctx = { userId: () => 'u1', CLE_NIVEAU_ANNONCE: 'n-', niveauAnnonceEnMemoire: null, Object, JSON, Profil: { annonceDeNiveau: () => ({}) },
       racine: { localStorage: { getItem: (k) => stock[k] || null, setItem: (k, v) => { stock[k] = v; }, removeItem: (k) => { delete stock[k]; } } } };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['annonceDeNiveauPosee', 'poserAnnonceDeNiveau', 'fermerLAnnonceDeNiveau', 'niveauDeLAccueil'].forEach((n) => vm.runInContext(extraire(n), ctx));
     ctx.poserAnnonceDeNiveau({ de: 'a', vers: 'b', sortDuDebutant: false });
     ctx.fermerLAnnonceDeNiveau();
@@ -348,7 +349,7 @@ describe('le lien d’essai du film (`?bilan=2026&film=essai`)', () => {
     const vus = [], m = APP.match(/^  var filmADonner = [\s\S]*?^  }\)\(\);/m);
     const ctx = Object.assign({ rechercheAuChargement: recherche, garde: { active: false }, seance: null, profil: { username: 'a' }, local: { seances: [1] }, Bilans, console, texteErreur: String,
       ouvrirBilan: (p, o) => { vus.push(p.cle); ctx.fermer = o.surSortie; } }, etat);
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     vm.runInContext(m[0] + extraire('jouerLeFilmDemande') + extraire('anneeDemandee'), ctx);
     return { ctx, vus };
   };
@@ -465,7 +466,7 @@ describe('« Nouveau niveau » dans la place de l’accueil', () => {
     const e = { rendus: 0, posee: annonce };
     e.ctx = { annonceDeNiveauPosee: () => e.posee, niveauAnnonceEnMemoire: enMemoire ? annonce : null,
       poserAnnonceDeNiveau: (a) => { e.posee = a; }, rendreCoachDeLAccueil: () => { e.rendus++; }, Profil: { annonceDeNiveau: () => ({ titre: 't', annule: 'Annulé.' }) } };
-    vm.createContext(e.ctx); vm.runInContext(extraire('niveauDeLAccueil'), e.ctx);
+    vm.createContext(mainLibre(e.ctx)); vm.runInContext(extraire('niveauDeLAccueil'), e.ctx);
     return e;
   };
   test('sans annonce : rien', () => expect(jouer(null).ctx.niveauDeLAccueil()).toBeNull());

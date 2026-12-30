@@ -10605,7 +10605,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const menu152 = await page.evaluate(() => (document.querySelector('#feuille-contenu .feuille-menu button:nth-child(4)') || {}).textContent);
     ok('[TY] 152 — le quatrième choix de la feuille dit « À l’échec » et sa règle',
       /^À l’échec/.test(menu152 || '') && /À 0 rep : une tentative manquée\./.test(menu152 || ''), JSON.stringify(menu152));
+    const depart152 = await departGeste();
     await page.click('#feuille-contenu .feuille-menu button:nth-child(4)');
+    // Le type changé redessine la séance deux fois (la feuille qui se ferme, puis le geste écrit) : sans attendre le second, une frappe
+    // du banc tombait entre les deux, les reps restaient vides et la validation était refusée (GitHub, 30/12/2026).
+    await calmeApres(depart152);
     // 30/12/2026 — tant que ses reps sont vides, elle est à faire : la lettre de son type, jamais « manquée ».
     await jusqua(async () => ((await lignes152())[2] || {}).no === 'E', 6000);
     const l152a = await lignes152();
@@ -33706,6 +33710,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[FP249] prémisse — la série faite à la charge proposée (' + kgP + ' kg) à 7 reps : son pari (moteur.consigne) est observé à 7, sur cette série',
       isFinite(kgP) && kgP > 0 && pari0.module === 'moteur.consigne' && pari0.valeur_observee === 7 && pari0.set_observe === setP &&
         (await questionSous(0)) === null, nb([propose, pari0.module, pari0.valeur_observee, pari0.set_observe === setP]));
+    // Une seconde série reste dans la séance : retirer la seule série d'une séance demande « Supprimer cette séance ? » (30/12/2026).
+    await saisirSerie(1, kgP, 7);
     await terminer();
     await enBase(() => (base.sessions.filter((x) => x.id === sidP)[0] || {}).statut === 'terminee', 10000, 'termineeFP249');
     await fileVide(null, 10000, 'fileVideTermineeFP249');   // le récap reste ouvert : la navigation suivante le quitte

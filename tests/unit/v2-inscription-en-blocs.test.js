@@ -194,3 +194,52 @@ describe('à l’écran (app.js)', () => {
     jest.useRealTimers();
   });
 });
+
+// 30/12/2026 — trois retouches (specs/deltas/2026-12-30-inscription-trois-retouches.md).
+describe('la barre de traction, demandée avec le lieu', () => {
+  const HORS_SALLE = Profil.MATERIELS.map((m) => m.cle).filter((c) => !Profil.enSalle(c));
+  const vue = (rep, o) => Q.vueDe(Q.SALLE, Object.assign({ rep: Object.assign(Q.reponsesInitiales({}, {}), rep), court: true, blocs: Q.blocsDInscription({ objectif: 'muscle', aDesRoutines: false }), textes: {}, erreurs: {} }, o));
+  const question = (v) => v.blocs.filter((b) => b.cle === 'barre_traction')[0];
+  const apres = (rep, cle, valeur) => Q.appliquerChoix(Object.assign(Q.reponsesInitiales({}, {}), rep), cle, valeur);
+
+  test('hors d’une salle seulement, sous les lieux, « Oui » ou « Non », et « Continuer » attend la réponse', () => {
+    expect(HORS_SALLE).toEqual(['maison_equipee', 'maison_minimal', 'poids_du_corps']);
+    HORS_SALLE.forEach((materiel) => {
+      const v = vue({ materiel });
+      expect(v.blocs.map((b) => b.cle)).toEqual(['materiel', 'barre_traction']);
+      expect(question(v)).toMatchObject({ titre: 'Une barre de traction, chez toi ou dehors\u00a0?', options: [{ cle: 'oui', libelle: 'Oui' }, { cle: 'non', libelle: 'Non' }] });
+      expect(v.bouton.actif).toBe(false);
+      ['oui', 'non'].forEach((r) => { const w = vue(apres({ materiel }, 'barre_traction', r)); expect([question(w).valeur, w.bouton.actif]).toEqual([r, true]); });
+    });
+    [null, 'salle_complete', 'salle_basique'].forEach((materiel) => expect([question(vue({ materiel })), vue({ materiel }).bouton.actif]).toEqual([undefined, !!materiel]));
+  });
+  test('la réponse s’écrit dans « Ma salle », avec le lieu', () => {
+    const ecrit = (r) => Q.champsDeLEcran(Q.SALLE, apres({ materiel: 'poids_du_corps' }, 'barre_traction', r), {}, { court: true, maintenant: JOUR }).champs;
+    expect(Profil.barreTractionDe(ecrit('oui'))).toBe(true);
+    expect(Profil.barreTractionDe(ecrit('non'))).toBe(false);
+    expect(ecrit('non').materiel).toBe('poids_du_corps');
+  });
+  test('⚠️ de la maison à la salle, la réponse s’oublie : un « Non » de chez soi ne retire pas les tractions à la salle ; d’une maison à l’autre, elle reste', () => {
+    const chezMoi = apres({ materiel: 'maison_minimal' }, 'barre_traction', 'non');
+    expect(Q.appliquerChoix(chezMoi, 'materiel', 'salle_complete').barreTraction).toBeNull();
+    expect(Q.appliquerChoix(chezMoi, 'materiel', 'poids_du_corps').barreTraction).toBe(false);
+    const p = { materiel: 'maison_minimal', ma_salle: Profil.champsSalle(Object.assign(Profil.brouillonSalle({}), { barre_traction: false, barre_kg: 15 })).ma_salle };
+    const ecrire = (entrees) => Object.assign({}, p, Profil.preparerChamps(p, entrees, JOUR));
+    expect([Profil.barreTractionDe(ecrire({ materiel: 'salle_basique' })), ecrire({ materiel: 'salle_basique' }).ma_salle.barre_kg]).toEqual([null, 15]);   // le Profil : le reste de « Ma salle » est gardé
+    expect(Profil.barreTractionDe(ecrire({ materiel: 'maison_equipee' }))).toBe(false);
+    expect(Profil.barreTractionDe(ecrire({ duree_seance_min: 30 }))).toBe(false);
+    // Le questionnaire complet : « Non » redit pour la salle elle-même tient.
+    const redit = Q.appliquerChoix(Q.appliquerChoix(Q.reponsesInitiales(p, {}), 'materiel', 'salle_basique'), 'barre_traction', 'non');
+    expect(Profil.barreTractionDe(Object.assign({}, p, Q.champsDeLEcran(Q.SALLE, redit, p, { maintenant: JOUR }).champs))).toBe(false);
+  });
+  test('le questionnaire complet garde sa ligne « Ajuster Ma salle », et n’exige rien', () => {
+    const v = Q.vueDe(Q.SALLE, { rep: Object.assign(Q.reponsesInitiales({}, {}), { materiel: 'maison_minimal' }), visibles: [Q.SALLE, Q.RECAP], textes: {}, erreurs: {} });
+    expect([v.blocs.map((b) => b.cle), v.bouton.actif]).toEqual([['materiel', 'salleOuverte'], true]);
+  });
+});
+
+test('30 minutes se choisissent d’une touche, et sont une vraie limite', () => {
+  expect(Q.PUCES_DUREES.map((p) => p.cle)).toEqual([30, 45, 60, 75, 90, 'plus']);
+  const e = Q.champsDeLEcran(Q.TEMPS, Object.assign(Q.reponsesInitiales({}, {}), { seances: 3, duree: 30 }), {}, { court: true, maintenant: JOUR }).champs;
+  expect(Moteur.cibleDuProgramme(e.temps_reponse, e.duree_seance_min, null)).toBe(30);
+});

@@ -31,8 +31,8 @@
     { cle: 'salle_complete', libelle: 'Salle complète', sous: 'Barres, machines, poulies' },
     { cle: 'salle_basique', libelle: 'Salle sans machines guidées', sous: 'Barres, haltères, poulies. Ni presse, ni machines (à pile ou à plaques), ni Smith.' },
     { cle: 'maison_equipee', libelle: 'Maison équipée', sous: 'Barre, rack, haltères' },
-    { cle: 'maison_minimal', libelle: 'Maison, minimum', sous: 'Haltères ou élastiques' },
-    { cle: 'poids_du_corps', libelle: 'Poids du corps', sous: 'Sans matériel, ou un élastique' }
+    { cle: 'maison_minimal', libelle: 'Maison, minimum', sous: 'Haltères, avec ou sans élastiques' },
+    { cle: 'poids_du_corps', libelle: 'Poids du corps', sous: 'Sans matériel, ou avec des élastiques' }
   ];
 
   // ── LE MATÉRIEL RANGE, IL NE CACHE JAMAIS (60-1, QUESTIONNAIRE-COACH-V2 §4) ──
@@ -81,6 +81,14 @@
   }
 
   // Une salle : ce que la table dit avoir une poulie (jamais une maison).
+  // D'une salle à un lieu qui n'en est pas une, ou l'inverse. Un lieu jamais dit n'est pas un changement.
+  function changeDeLieu(avant, apres) { return !!avant && !!apres && enSalle(avant) !== enSalle(apres); }
+  // Ce qu'un lieu qui change (ou s'efface) fait écrire : « Ma salle » sans la réponse sur la barre de traction, qui était celle du lieu d'avant ; le reste gardé.
+  function sansLaBarreDAvant(profil, materiel) {
+    var p = profil || {};
+    if (!p.materiel || (materiel && !changeDeLieu(p.materiel, materiel)) || barreTractionDe(p) === null) return {};
+    return { ma_salle: champsSalle(poserReglageMateriel(brouillonSalle(p), 'barre_traction', INCONNU)).ma_salle };
+  }
   function enSalle(materiel) { var a = equipementsDe(materiel); return a === null || a.indexOf('poulie') >= 0; }
 
   // Un équipement connu, que le matériel n'a pas.
@@ -1918,6 +1926,9 @@
     fermee('anciennete', ANCIENNETES);
     fermee('sexe', SEXES);
     fermee('materiel', MATERIELS);
+    // 30/12/2026 — la barre de traction est un fait du LIEU : passer de chez soi à la salle (ou l'inverse) oublie la réponse d'avant, sinon un « Non » de la maison
+    // retirait les tractions à la salle. Le questionnaire la pose avec le lieu (`barre_traction`) : sa réponse vaut alors pour le nouveau.
+    if (sortie.materiel && e.barre_traction === undefined) Object.assign(sortie, sansLaBarreDAvant(p, sortie.materiel));
     fermee('temps_reponse', TEMPS_REPONSES);
     fermee('rythme_progression', RYTHMES);
     fermee('intention', INTENTIONS);
@@ -2132,18 +2143,18 @@
 
   // ── « MOINS EN CE MOMENT » DEMANDE COMBIEN (60-2c, QUESTIONNAIRE §3) ──────────
   //
-  // Choisir « Moins en ce moment » fait apparaître JUSTE DESSOUS quatre durées, 45 · 60 · 75 ·
-  // 90 min : sans durée, la réponse n'a pas de lecteur (`Moteur.reponseDeTemps` ne lit que
+  // Choisir « Moins en ce moment » fait apparaître JUSTE DESSOUS les durées de `DUREES_DE_MOINS`
+  // (30 min depuis le 30/12/2026) : sans durée, la réponse n'a pas de lecteur (`Moteur.reponseDeTemps` ne lit que
   // `duree_seance_min`). UNE SEULE fonction compose ces puces pour l'écran 7 du questionnaire
   // ET pour la feuille « Ton temps » du Profil — elle ne dessine rien et ne lit rien :
   //   · `declaree`   — `duree_seance_min` (la durée visée, déclarée), ou `null` ;
   //   · `habituelle` — la durée habituelle MONTRÉE (la médiane des séances, un nombre), ou `null` ;
   //   · `choisie`    — la puce que la personne vient de toucher, ou `null`.
   // `valeur` (la puce cochée) : celle qu'on vient de toucher ; sinon la durée visée, SI elle est
-  // l'une des quatre ET plus courte que l'habituelle (« moins » que d'habitude) ; sinon aucune.
+  // l'une d'elles ET plus courte que l'habituelle (« moins » que d'habitude) ; sinon aucune.
   // L'écriture reste `preparerChamps` : `duree_seance_min` avec `temps_reponse`, et rien du tout
   // tant qu'aucune puce n'est touchée.
-  var DUREES_DE_MOINS = [45, 60, 75, 90];
+  var DUREES_DE_MOINS = [30, 45, 60, 75, 90];
   var TITRE_DUREES_DE_MOINS = 'Combien de temps par séance ?';
 
   function pucesDeMoins(declaree, habituelle, choisie) {
@@ -3270,7 +3281,7 @@
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
     lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
-    demandeDesBarresParalleles: demandeDesBarresParalleles, sansBarresParalleles: sansBarresParalleles, enSalle: enSalle,
+    demandeDesBarresParalleles: demandeDesBarresParalleles, sansBarresParalleles: sansBarresParalleles, enSalle: enSalle, changeDeLieu: changeDeLieu, sansLaBarreDAvant: sansLaBarreDAvant,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.
     ELASTIQUES_MAX: ELASTIQUES_MAX, peutAjouterElastique: peutAjouterElastique, ajouterElastique: ajouterElastique,
     retirerElastique: retirerElastique, deplacerElastique: deplacerElastique, poserParNom: poserParNom, PHRASE_GRANDS_ELASTIQUES: PHRASE_GRANDS_ELASTIQUES, PHRASE_MINI_BANDES: PHRASE_MINI_BANDES, PHRASE_PAR_NOM: PHRASE_PAR_NOM,

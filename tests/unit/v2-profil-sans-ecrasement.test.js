@@ -60,7 +60,7 @@ function appareil(base, o) {
     ecranCourant: 'saisie', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, dessinerAmis: () => {},
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1',
     identifiantDuProfil: async () => 'u1',
-    mesuresSuiventLeProfil: async () => {}, accordMesuresLu: false, vidanger: () => {}, sauverProfilLocal: async () => {},
+    mesuresSuiventLeProfil: async () => {}, sauverProfilLocal: async () => {},
     pseudoAInscrire: null, metadonneesDuCompte: async () => null,
     rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {},
     preparerLesFiches: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {},

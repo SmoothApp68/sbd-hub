@@ -243,7 +243,7 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
       Donnees: { monProfil: async () => ({ id: 'u1', intention: 'progresser', programme_construit_dossier: 'Mon programme' }) },
       faits: { seancesDEntrainement: () => [], seancesTenues: () => [], signaturesDesSeances: () => [] }, corpus: () => ({}), profil: null, routines: rs, local: { seances: [], blocs: [] }, ecranCourant: 'liste', Date, console, Object, Promise,
       generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false,
-      userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', mesuresSuiventLeProfil: async () => {}, accordMesuresLu: false, vidanger: () => {}, sauverProfilLocal: async () => {},
+      userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', mesuresSuiventLeProfil: async () => {}, sauverProfilLocal: async () => {},
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, preparerLesFiches: rien, jeuSuitLeProfil: rien,
       parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
       rendreCoachDeLAccueil: rien, routineDeLaQuestion: () => null, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; },

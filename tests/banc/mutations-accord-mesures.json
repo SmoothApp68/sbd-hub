@@ -30,10 +30,10 @@
   ]
  },
  {
-  "nom": "mesure-sans-attendre",
+  "nom": "retrait-ailleurs-pas-relu",
   "fichier": "v2/js/app.js",
-  "ancien": "((accordMesuresLu && !retraitMesures) || MESURES().indexOf(e.table) < 0)",
-  "nouveau": "true",
+  "ancien": "if (accord !== 'inchange' || retraitMesures) continue;",
+  "nouveau": "",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-accord-mesures.test.js"

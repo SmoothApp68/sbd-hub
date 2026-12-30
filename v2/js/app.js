@@ -258,7 +258,7 @@
     // Le profil, et son envoi en attente avec lui : le rejouer sur le compte suivant écrirait sa ligne `profiles`.
     profil = null; profilAEnvoyer = false; refusProfil = null;
     fermerQuestionnaire(); envoiProfil = null; versionProfil = 0; ligneACreer = false;
-    accordMesuresLu = false; retraitMesures = false; mesureEnVol = null; questionMesuresPosee = false;
+    retraitMesures = false; mesureEnVol = null; questionMesuresPosee = false;
     // 272 — le niveau d'entraînement.
     niveauSeancesCompletes = false; niveauProfilLu = false; niveauEvalue = false; niveauImportPropose = null; niveauAnnonceEnMemoire = null;
     // 23/12/2026 — LES ÉCRANS EN COURS : ce que la personne avait ouvert, tapé, choisi ou photographié. L'aperçu d'un import
@@ -1506,7 +1506,7 @@
 
   // ══ 30/12/2026 — L'ACCORD POUR LES MESURES DU CORPS (specs/deltas/2026-12-30-accord-pour-les-mesures.md) ═══════════════════════
   // La règle est pure (`THCorps.etatAccord`) ; ici, quand la question se pose, ce qui se coupe et le retrait. Toute saisie passe par `demanderLAccordMesures`.
-  var accordMesuresLu = false, retraitMesures = false, mesureEnVol = null, questionMesuresPosee = false;
+  var retraitMesures = false, mesureEnVol = null, questionMesuresPosee = false;
   function MESURES() { return [Attente.PESEES, Attente.MENSURATIONS]; }
 
   // Les lecteurs lisent `local.pesees` et `local.mensurations` : c'est LÀ que ça se coupe, jamais écran par écran. La copie du téléphone reste.
@@ -1523,6 +1523,20 @@
       if (!encoreLui()) return;
       local.pesees = pesees || []; local.mensurations = mensurations || [];
     }
+  }
+
+  // Avant d'envoyer une mesure : 'inchange' (elle peut partir), 'retire' (le téléphone vient de suivre un retrait fait ailleurs, sa file est triée), 'muet'.
+  async function accordAvantLEnvoi() {
+    var encoreLui = compteDuMoment(), id = userId(), ligne = null;
+    if (!profil) return 'muet';
+    try { ligne = await dansLeDelai(Donnees.monProfil(id)); } catch (e) { console.warn('Accord à relire :', texteErreur(e)); }
+    if (!ligne || !encoreLui()) return 'muet';
+    if (!Corps().retraitAilleurs(profil, ligne)) return 'inchange';
+    var avant = profil;
+    profil = Object.assign({}, profil, { mesures_accord_a: ligne.mesures_accord_a, mesures_question_a: ligne.mesures_question_a, mesures_retrait_a: ligne.mesures_retrait_a });
+    await mesuresSuiventLeProfil(avant);
+    if (encoreLui()) await sauverProfilLocal();
+    return 'retire';
   }
 
   // Le retrait, côté téléphone (fait ici, ou appris d'un autre) : la file, la copie, le décalage secret. L'accord redonné depuis : la base dit ce qui reste.
@@ -8616,13 +8630,7 @@
   // peut-être de celle qui vient d'échouer.
   // Le réseau revient, ou l'app revient au premier plan (134, I-13) : la file part, et le profil modifié hors ligne
   // avec elle. Sûr à répéter : une vidange en cours se relance après elle (`vidangeARelancer`).
-  // 30/12/2026 — ouverte sans réseau, l'app n'a pas lu l'accord du jour : une mesure qui attend le relit, sinon elle ne partirait qu'à l'ouverture suivante.
-  function renvoyerCeQuiAttend() {
-    vidanger();
-    if (profilAEnvoyer) envoyerProfil();
-    else if (!accordMesuresLu && sessionActive && attente.some(function (e) { return e && MESURES().indexOf(e.table) >= 0; })) chargerProfil();
-    if (appareilsARetirer) retirerMesAutresAppareils();
-  }
+  function renvoyerCeQuiAttend() { vidanger(); if (profilAEnvoyer) envoyerProfil(); if (appareilsARetirer) retirerMesAutresAppareils(); }
 
   // 02/12/2026 (lot D2) — le jeton de la session est expiré (le renouvellement a échoué) : le RLS répondra `42501`,
   // et ce n'est pas un refus, c'est « reconnecte-toi » : l'envoi attend (`Attente.classerLErreur`).
@@ -8667,9 +8675,18 @@
       // Une file pas encore lue se relit d'abord : envoyée puis fondue après coup, l'ancienne version repartirait derrière la neuve.
       if (!fileLue) { await reprendreLaLectureLocale(); if (!generationValide(g)) return; }
       var garde = Attente.gardeDeVidange(attente.length);   // lue au départ : une file qui ne rétrécit pas ne tourne pas sans fin, une file saine part entière (144-3)
+      var mesuresRetenues = false;
       while (garde-- > 0 && Cache.peutEnvoyer()) {   // DON-6 — la main prise par une autre fenêtre arrête l'envoi
-        var op = Attente.prochaine(fileEnvoyable(attente));
+        var op = Attente.prochaine(fileEnvoyable(attente, mesuresRetenues));
         if (!op) break;
+        // 30/12/2026 — l'accord se relit en base juste AVANT chaque mesure : retiré sur un autre téléphone, elle réécrirait ce qui vient d'être effacé.
+        // Sans réponse, elle attend la prochaine vidange ; le reste de la file part.
+        if (MESURES().indexOf(op.table) >= 0) {
+          var accord = await accordAvantLEnvoi();
+          if (!generationValide(g)) return;
+          if (accord === 'muet') mesuresRetenues = true;
+          if (accord !== 'inchange' || retraitMesures) continue;
+        }
         // ⚠️ LE CONFLIT « UNE SEULE EN COURS » SE RÉSOUT DANS L'ENVOI
         // (26/09/2026) : une autre séance encore ouverte en base est refermée
         // — la décision du chantier 36, puisque la nôtre est celle que le
@@ -8775,11 +8792,10 @@
   // dire « pas vide » au compte, et l'historique ne serait jamais rempli. Ses
   // entrées restent donc dans la file, sans rien retenir d'autre (rien ne
   // dépend d'elles), jusqu'à la décision.
-  // 30/12/2026 — une mesure du corps attend aussi que la base ait dit l'accord d'aujourd'hui (`accordMesuresLu`) : retiré sur un autre téléphone, elle ne
-  // doit pas se réécrire après l'effacement. Et rien ne part pendant un retrait.
-  function fileEnvoyable(file) {
+  // 30/12/2026 — aucune mesure du corps pendant un retrait, ni (`sansMesures`) quand la base n'a pas su dire si l'accord a été retiré ailleurs.
+  function fileEnvoyable(file, sansMesures) {
     return (file || []).filter(function (e) {
-      return e && (journalDecide || e.table !== Attente.RECORDS) && ((accordMesuresLu && !retraitMesures) || MESURES().indexOf(e.table) < 0);
+      return e && (journalDecide || e.table !== Attente.RECORDS) && ((!retraitMesures && !sansMesures) || MESURES().indexOf(e.table) < 0);
     });
   }
 
@@ -27488,8 +27504,6 @@
       if (!generationValide(g)) return;
       await sauverProfilLocal();
     }
-    accordMesuresLu = true;                    // 30/12/2026 : les mesures en attente peuvent partir, l'accord d'aujourd'hui est connu
-    vidanger();
     if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
     // Le bandeau de Saisie suit la ligne qui vient d'arriver (il ne s'ouvre pas toujours :
     // séance, feuille ou « Ranger » en cours).
@@ -27660,7 +27674,6 @@
       pseudoAInscrire = null;   // 93 — la ligne existe : le pseudo de l'inscription a fait son office
       await mesuresSuiventLeProfil(avantEnvoi);
       if (!generationValide(g)) return;
-      if (!accordMesuresLu) { accordMesuresLu = true; vidanger(); }
       await sauverProfilLocal();
       if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
       // 107 — « Compte privé » : « en attente du réseau » s'efface quand la ligne est partie.

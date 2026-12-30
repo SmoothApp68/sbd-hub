@@ -38,7 +38,7 @@ function bac(o) {
     console: { warn: () => {}, log: () => {} }, Promise, Date, Object, Array, Error, setTimeout: (f, ms) => (b.minuteurs || (b.minuteurs = [])).push([f, ms]),
     Attente, Poids, Corps: () => C,
     profil: b.avant, attente: b.file, local: { pesees: b.cache.slice(), mensurations: b.cacheM.slice() },
-    accordMesuresLu: b.lu !== false, retraitMesures: false, mesureEnVol: b.enVol || null, questionMesuresPosee: false, journalDecide: true, seance: null,
+    retraitMesures: false, mesureEnVol: b.enVol || null, questionMesuresPosee: false, journalDecide: true, seance: null,
     scoresPublies: { squat: 1 }, poidsRondPublie: 80, ecranCourant: b.ecran || 'reglages', CLE_DECALAGE_POIDS: 'dec-', CLE_MENSURATIONS: 'mens', Routeur: { POIDS: 'poids' },
     racine: { localStorage: { removeItem: (k) => j.retires.push(k) } },
     idUtilisateur: () => 'u1', userId: () => 'u1', compteDuMoment: () => () => b.compte !== 'autre', texteErreur: String,
@@ -54,11 +54,11 @@ function bac(o) {
     $: () => ({}), ouvrirVoile: () => {}, fermerVoile: () => { j.fermetures++; }, ouvrirFeuilleProfil: () => ctx.feuilleProfil({}), feuilleProfil: null, demanderLaMain: () => false, ouvrirExport: () => { j.export = true; },
     corpsDuProfil: () => ({}), rendreProfilEcran: () => { j.ecrans++; }, rendrePoids: () => { j.ecrans++; }, allerA: () => {}, rendreEtatSync: () => {}, ecrireLaFile: async () => {}, vidanger: () => { j.vidanges++; },
     gestesEnVol: {}, publierScoresForce: async () => { j.scores++; },
-    poserProfil: async (c) => { j.champs.push(c); ctx.profil = Object.assign({}, ctx.profil, c); }
+    sauverProfilLocal: async () => {}, poserProfil: async (c) => { j.champs.push(c); ctx.profil = Object.assign({}, ctx.profil, c); }
   };
   vm.createContext(ctx);
   ['MESURES', 'mesuresSuiventLeProfil', 'jeterLesMesures', 'lignesEnAttente', 'protegeesEtEnVol', 'aDesMesures', 'demanderLAccordMesures', 'ecrireLAccord', 'ouvrirLesMesures', 'demanderDeGarderLesMesures',
-   'confirmerLeRetrait', 'retirerLAccord', 'dansLeDelai', 'fileEnvoyable'].forEach((n) => vm.runInContext(extraire(n), ctx));
+   'confirmerLeRetrait', 'retirerLAccord', 'dansLeDelai', 'fileEnvoyable', 'accordAvantLEnvoi'].forEach((n) => vm.runInContext(extraire(n), ctx));
   return { b, j, ctx };
 }
 const tour = () => new Promise((r) => setImmediate(r));
@@ -160,10 +160,31 @@ describe('le second téléphone', () => {
     await adopter(x, P(ACCORD2, null, RETRAIT), P(ACCORD2, null, RETRAIT));
     expect([x.ctx.attente.length, x.ctx.local.pesees]).toEqual([1, L]);
   });
-  test('⚠️ DISCRIMINANT — tant que l’accord du jour n’est pas lu, ou pendant un retrait, une mesure attend ; une série part', () => {
-    const x = bac({ lu: false }), file = [pesee('2027-01-10', 80, ACCORD1), SERIE];
-    expect(x.ctx.fileEnvoyable(file)).toEqual([SERIE]);
-    x.ctx.accordMesuresLu = true; expect(x.ctx.fileEnvoyable(file)).toEqual(file);
+  test('une mesure attend pendant un retrait, ou quand la base est muette ; une série part', () => {
+    const x = bac(), file = [pesee('2027-01-10', 80, ACCORD1), SERIE];
+    expect(x.ctx.fileEnvoyable(file)).toEqual(file);
+    expect(x.ctx.fileEnvoyable(file, true)).toEqual([SERIE]);
     x.ctx.retraitMesures = true; expect(x.ctx.fileEnvoyable(file)).toEqual([SERIE]);
+  });
+  // La vraie vidange. `x.b.ligne` est la base ; `partis`, ce qui s'est écrit.
+  const vidange = async (o) => {
+    const x = bac(o), partis = [];
+    Object.assign(x.ctx, { envoyerLesErreurs: () => {}, envoyerLesMedias: () => {}, vidangeEnCours: false, vidangeARelancer: false, sessionActive: {}, generation: 1, generationValide: () => true, fileLue: true,
+      executer: async (op) => { partis.push(op.cle); }, refermerSeancesSauf: null, envoisDeSeries: 0, issueSociale: () => null, sessionExpiree: () => false, noterGesteSocial: () => {}, gestesEnVol: {}, profilAEnvoyer: false });
+    x.ctx.Cache.peutEnvoyer = () => true;
+    vm.runInContext(extraire('vidanger'), x.ctx);
+    if (o.pendant) o.pendant(x);
+    await vm.runInContext('vidanger()', x.ctx);
+    return { x, partis };
+  };
+  test('⚠️ DISCRIMINANT (Codex, 1458) — l’app est restée ouverte hors réseau, l’accord est retiré ailleurs : au retour, la pesée d’avant ne se réécrit pas, la série part', async () => {
+    const { x, partis } = await vidange({ cache: L, file: [pesee('2027-01-10', 80, ACCORD1), SERIE], pendant: (y) => { y.b.ligne = P(null, null, RETRAIT); } });
+    expect(partis).toEqual(['s1']);
+    expect([x.ctx.attente, x.b.cache, C.accordDonne(x.ctx.profil)]).toEqual([[], [], false]);
+  });
+  test('la base ne répond pas sur l’accord : la pesée attend, la série part ; accord inchangé : tout part', async () => {
+    const muet = await vidange({ rpc: 'muet', file: [pesee('2027-01-10', 80, ACCORD1), SERIE] });
+    expect([muet.partis, muet.x.ctx.attente.map((e) => e.cle)]).toEqual([['s1'], ['p2027-01-10']]);
+    expect((await vidange({ file: [pesee('2027-01-10', 80, ACCORD1), SERIE] })).partis).toEqual(['p2027-01-10', 's1']);
   });
 });

@@ -97,7 +97,7 @@ function bacEnvoi(o) {
     ecranCourant: 'profil', rendreProfilEcran: () => { etat.rendus = (etat.rendus || 0) + 1; }, objectifsSuiventLeProfil: () => {},
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1',
     identifiantDuProfil: async () => 'u1',
-    mesuresSuiventLeProfil: async () => {}, accordMesuresLu: false, vidanger: () => {}, sauverProfilLocal: async () => {},
+    mesuresSuiventLeProfil: async () => {}, sauverProfilLocal: async () => {},
     userEmail: () => null,
     pseudoAInscrire: null, metadonneesDuCompte: async () => null,
     rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {},

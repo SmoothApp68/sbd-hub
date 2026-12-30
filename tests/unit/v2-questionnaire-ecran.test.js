@@ -557,7 +557,7 @@ describe('60-2a — la décision se reprend quand la ligne de profil ARRIVE', ()
       rendreBandeauQuestionnaire: () => { ctx.bandeaux = (ctx.bandeaux || 0) + 1; },
       rendreBandeauPhase: () => { ctx.bandeauxPhase = (ctx.bandeauxPhase || 0) + 1; },
       rendreCarteCycles: () => {}, preparerLesFiches: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {},
-      mesuresSuiventLeProfil: async () => {}, accordMesuresLu: false, vidanger: () => {}, sauverProfilLocal: () => Promise.resolve(), ecranCourant: 'semaine', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
+      mesuresSuiventLeProfil: async () => {}, sauverProfilLocal: () => Promise.resolve(), ecranCourant: 'semaine', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
       envoyerProfil: () => Promise.resolve(),
       ouvrirQuestionnaireSiDu: () => { ouvertures.push(ctx.profil); return false; }, refermerLInscriptionFinie: () => {}, Questionnaire,
       // 60-3b — la création de la ligne lit les données du compte (`metadonneesDuCompte`) ; « pris entre-temps » est retenu en local.
@@ -616,7 +616,7 @@ describe('60-2a — l’envoi du profil : UN SEUL À LA FOIS, et une réponse n�
         departs.push(JSON.parse(JSON.stringify(champs)));
         attentes.push(() => ok(Object.assign({ id }, champs)));
       }) },
-      mesuresSuiventLeProfil: async () => {}, accordMesuresLu: false, vidanger: () => {}, sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, envoiProfil: null, versionProfil: 0, ligneACreer: false,
+      mesuresSuiventLeProfil: async () => {}, sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, envoiProfil: null, versionProfil: 0, ligneACreer: false,
       rendreBandeauQuestionnaire: () => {}, ouvrirQuestionnaireSiDu: () => false, Questionnaire
     };
     vm.createContext(mainLibre(ctx));
@@ -718,7 +718,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
 
   test('le retour du réseau ne renvoie le profil que s’il y a quelque chose à envoyer (un cache périmé n’écrase pas un autre appareil)', () => {
     // 134 (I-13) — le gestionnaire porte un nom, `renvoyerCeQuiAttend`, que le retour au premier plan appelle aussi.
-    expect(APP).toMatch(/function renvoyerCeQuiAttend\(\) \{\s*vidanger\(\);\s*if \(profilAEnvoyer\) envoyerProfil\(\);\s*else if \(!accordMesuresLu [^\n]*chargerProfil\(\);\s*if \(appareilsARetirer\) retirerMesAutresAppareils\(\);\s*\}/);
+    expect(APP).toMatch(/function renvoyerCeQuiAttend\(\) \{ vidanger\(\); if \(profilAEnvoyer\) envoyerProfil\(\); if \(appareilsARetirer\) retirerMesAutresAppareils\(\); \}/);
     expect(APP).toMatch(/addEventListener\('online', renvoyerCeQuiAttend\)/);
   });
 

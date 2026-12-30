@@ -29,8 +29,8 @@ profil adopté.
 3. `mesures_retirer()` efface en base, tout ou rien. L'interrupteur reste allumé jusque-là. Une réponse perdue n'est pas un refus : la date de retrait relue en base tranche.
 4. Alors seulement, le téléphone vide sa file de mesures, sa copie et son décalage secret. Sans confirmation : « Je n'ai pas la confirmation que c'est effacé. »
 
-**Un second téléphone** l'apprend par `mesures_retrait_a` : il jette sa copie et ses mesures en attente. Si l'accord a été redonné depuis, seules tombent les mesures saisies AVANT le retrait. Tant que le profil du
-jour n'est pas lu, une mesure attend dans la file (`fileEnvoyable`), sans jamais bloquer une séance. Un accord donné hors réseau puis retiré ailleurs arrive trop tard : il ne rallume rien.
+**Un second téléphone** l'apprend par `mesures_retrait_a` : il jette sa copie et ses mesures en attente. Si l'accord a été redonné depuis, seules tombent les mesures saisies AVANT le retrait. L'accord se relit en
+base juste avant chaque mesure envoyée (`accordAvantLEnvoi`) : une app restée ouverte hors réseau ne réécrit rien. Sans réponse, la mesure attend, jamais une séance. Un accord donné hors réseau puis retiré ailleurs arrive trop tard : il ne rallume rien.
 
 ## Ce qui reste ouvert
 - Effacer en base les tailles déjà notées (v2_210), sur sa propre carte.

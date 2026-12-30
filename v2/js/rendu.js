@@ -159,12 +159,10 @@
       // la distinction se fait par le style.
       var ligne = el('div', 'serie' + (s.estTravail ? '' : ' hors-travail') +
         (s.debutTour ? ' debut-tour' : ''));
-      var t = s.estTravail ? null : ETIQUETTE_TYPE[typeAffiche(s)];
-      // Hors superset, `etiquette` est vide sur une série qui n'est pas du
-      // travail : elle n'a pas de lettre à porter. On retombe alors sur le
-      // libellé de type — `W` pour une chauffe — plutôt que sur un badge nu.
+      var t = etiquetteDuType(s);
+      // Hors superset, la lettre du type passe avant le numéro ; dans un superset, la lettre de l'exercice et le tour.
       ligne.appendChild(el('span', 'tag' + (t ? ' ' + t.classe : ''),
-        s.etiquette || (t ? t.texte : '')));
+        bloc.superset || !t ? (s.etiquette || (t ? t.texte : '')) : t.texte));
       var mesure = el('span', 'mesure', M().formatMesure(s));
       var a = typeof ajout === 'function' ? ajout(s) : null;
       if (a) {
@@ -3492,23 +3490,27 @@
   // que les séries de travail, distinguée par la TEINTE : la colonne garde son
   // rythme, ce qui compte sur une colonne qu'on parcourt verticalement. Dans un
   // superset le badge porte la LETTRE de son exercice (voir `etiquetteDeSerie`) ;
-  // hors superset, un `W` — il n'y a pas de lettre à porter.
+  // hors superset, la lettre du type.
+  // 30/12/2026 (Aurélien) — UNE LETTRE PAR TYPE : C chauffe (« W » n'était compris de personne qui débute), D dégressive, E à l'échec, T test, L plus légère.
+  // La croix ne dit plus un type mais un résultat : une tentative à 0 rep. Une série de travail ordinaire garde son numéro.
   var ETIQUETTE_TYPE = {
-    echauffement: { texte: 'W', classe: 'c' },
+    echauffement: { texte: 'C', classe: 'c' },
     degressive: { texte: 'D', classe: 'd' },
-    echec: { texte: '✕', classe: 'x' },
-    // 27/12/2026 — un essai ou une série plus légère à 0 rep n'est plus du travail et n'a pas de rang : la même croix (l'écran écrivait « null »).
-    test: { texte: '✕', classe: 'x' },
-    recul: { texte: '✕', classe: 'x' },
+    echec: { texte: 'E', classe: '' },
+    test: { texte: 'T', classe: '' },
+    recul: { texte: 'L', classe: '' },
     // 185 (v2_116) — « Non, ne compte pas » : gardée au journal, hors du calcul.
     hors_calcul: { texte: '–', classe: 'h' }
   };
   // Le type qui s'AFFICHE : une série hors calcul garde son type en base (travail), mais se montre à part.
   function typeAffiche(s) { return s && s.horsCalcul ? 'hors_calcul' : (s && s.type_serie); }
 
-  function etiquetteSerie(type, nTravail) {
-    var e = ETIQUETTE_TYPE[type];
-    return e || { texte: String(nTravail), classe: '' };
+  var TENTATIVE_MANQUEE = { texte: '✕', classe: 'x' };
+  // L'étiquette d'une série hors superset. `null` : une série de travail ordinaire, elle porte son numéro.
+  function etiquetteDuType(s) {
+    var type = typeAffiche(s);
+    if (M().lireNombre(s.reps) === 0 && ['echec', 'test', 'recul'].indexOf(type) >= 0) return TENTATIVE_MANQUEE;
+    return ETIQUETTE_TYPE[type] || null;
   }
 
   // Un champ de saisie numérique. Il MUTE l'état sans redessiner : re-rendre à
@@ -3812,8 +3814,8 @@
 
   function texteEffort(serie) {
     if (serie.rpe !== null && serie.rpe !== undefined) return nombreFr(serie.rpe);
-    // UNE écriture : le signe, puis les mots du bouton (26/12/2026 : « −3-5 » ne se lisait pas). Espaces insécables : la case fait 44 px.
-    if (serie.ressenti) return '−' + serie.ressenti.replace('reste_', '').replace('3_plus', '3+').replace('3_5', '3\u00a0à\u00a05').replace('6_9', '6\u00a0à\u00a09').replace('10_plus', '10+');
+    // UNE écriture, les mots du bouton : le chiffre SEUL (30/12/2026, Aurélien : « −2 » se lisait « deux reps ratées »). Le titre « Effort » de la colonne le dit. Espaces insécables : la case fait 44 px.
+    if (serie.ressenti) return serie.ressenti.replace('reste_', '').replace('3_plus', '3+').replace('3_5', '3\u00a0à\u00a05').replace('6_9', '6\u00a0à\u00a09').replace('10_plus', '10+');
     return '';
   }
 
@@ -4452,9 +4454,9 @@
       // Carnet (11/12/2026, maquette « Tête d'exercice plus courte », validée par Aurélien) — un exercice seul qui a sa bande : la bande
       // porte le repos (« Jeudi : 85 kg × 8, 9 ······ ⏱ 3:00 ») et REMPLACE la ligne des titres KG / REPS (le chiffre du jour, juste
       // au-dessus, dit « 85 kg × 9 » dans l'ordre des cases ; l'unité des haltères garde sa ligne). Une ligne de moins avant la 1re série.
-      var bandePorte = !!(bande && reposSeul && !tours);
+      var bandePorte = !!(bande && reposSeul && !tours), uneFaite = bloc.series.some(function (q) { return q.faite; });
       var enTetes = bandePorte ? null : enTetesColonnes(gabarits[0], vue.programme, charges && charges.length ? charges[0] : null,
-        bloc.series.some(function (q) { return q.faite; }), reposSeul, aideRedite, !!bande);
+        uneFaite, reposSeul, aideRedite, !!bande);
       // Lot 4 (n° 1) — la bande, UNE ligne au-dessus des en-têtes.
       if (bande) {
         var nb = el('div', 'bande' + (bandePorte ? ' bande-repos' : ''));
@@ -4463,6 +4465,8 @@
         nbTexte.appendChild(doc.createTextNode(bande.jour + '\u00a0: '));
         nbTexte.appendChild(el('b', null, bande.phrase));
         nb.appendChild(nbTexte);
+        // 30/12/2026 — la bande remplace les titres KG / REPS, mais pas « EFFORT » : un chiffre seul dans sa case a besoin de son titre, dès la 1re série validée.
+        if (bandePorte && gabarits[0].effort && uneFaite) nb.appendChild(el('span', 'bande-effort', 'EFFORT'));
         if (bandePorte) nb.appendChild(boutonReposCible(reposSeul));
         noeud.appendChild(nb);
         if (bandePorte && gabarits[0].aide && aideRedite !== true) noeud.appendChild(el('div', 'aide-unite', gabarits[0].aide));
@@ -6206,7 +6210,8 @@
     var no = el('button', 'no-serie ' + eti.classe + (s.note ? ' a-note' : ''), eti.texte);
     no.type = 'button';
     // M05 (23/12/2026) — lus à voix haute, « 1 » et une case d'effort vide ne disaient pas de quoi ils parlent.
-    no.setAttribute('aria-label', 'Série ' + eti.texte + ', type, note, supprimer');
+    var numero = numeroDeSerie(bloc, s, eti);
+    no.setAttribute('aria-label', 'Série ' + numero + (s.estTravail ? motDuType(s) : '') + ', type, note, supprimer');
     no.addEventListener('click', function () { vue.surNumero(iExo, iSerie); });
     rangee.appendChild(no);
     // 261 — dans les tours, chaque ligne dit son exercice : la forme colorée (rond, carré, triangle) et le nom court ; une chauffe
@@ -6293,7 +6298,7 @@
       // `data-champ` : la case se retrouve par son nom (§3 bis.3 bis, `demanderCases`).
       if (c.saisie === 'chrono') {
         var chrono = champChrono(classe, s[c.cle], f[c.cle],
-          function (v) { vue.surChamp(iExo, iSerie, nom, v); }, { libelle: nomDeCase(c, g.nature, eti.texte) + ', en heures, minutes et secondes' });
+          function (v) { vue.surChamp(iExo, iSerie, nom, v); }, { libelle: nomDeCase(c, g.nature, numero) + ', en heures, minutes et secondes' });
         chrono.setAttribute('data-champ', nom);
         rangee.appendChild(chrono);
         return;
@@ -6317,7 +6322,7 @@
         versChamp(enUniteDeSaisie(f[c.cle], c.facteur)),
         c.unite,
         function (v) { vue.surChamp(iExo, iSerie, nom, aide && !vue.programme ? M().rangerAide(v) : v, v); },
-        { nom: nomDeCase(c, g.nature, eti.texte), indication: fourchette, max: M().maxDeSaisie(nom), plus: M().estSerieDeMesure(s) && c.cle === 'reps',
+        { nom: nomDeCase(c, g.nature, numero), indication: fourchette, max: M().maxDeSaisie(nom), plus: M().estSerieDeMesure(s) && c.cle === 'reps',
           ferme: c.cle === 'reps' && !vue.programme,
           selectionne: !!s.faite && !vue.programme,   // carnet (D2) : corriger une série validée remplace son chiffre
           surQuitte: typeof vue.surChampQuitte === 'function'
@@ -6334,7 +6339,7 @@
     if (g.effort && !vue.programme) {
       var eff = el('button', 'eff-serie num' + (texteEffort(s) ? ' plein' : '') + (texteEffort(s).length > 4 ? ' longue' : '') + (s.faite ? '' : ' eff-attente'), texteEffort(s));
       eff.type = 'button';
-      eff.setAttribute('aria-label', 'Effort de la série ' + eti.texte + (texteEffort(s) ? '\u00a0: ' + texteEffort(s) : ''));
+      eff.setAttribute('aria-label', 'Effort de la série ' + numero + (texteEffort(s) ? '\u00a0: ' + texteEffort(s) + (s.ressenti ? ' en réserve' : '') : ''));
       // Lot 4 (n° 4a) — le MOT « fait » est retiré (la ligne verte, le numéro plein et la coche le disent déjà) ; la case d'effort d'une série validée sans effort s'éteint seulement.
       if (s.faite && !texteEffort(s)) eff.classList.add('eff-vide');
       eff.addEventListener('click', function () { vue.surEffort(iExo, iSerie); });
@@ -6344,7 +6349,7 @@
     if (!vue.programme) {
       var ok = el('button', 'ok-serie' + (s.faite ? ' cochee' : ''));
       ok.type = 'button';
-      ok.setAttribute('aria-label', (s.faite ? 'Dévalider' : 'Valider') + ' la série ' + eti.texte);
+      ok.setAttribute('aria-label', (s.faite ? 'Dévalider' : 'Valider') + ' la série ' + numero);
       var v = svg('svg', null, { viewBox: '0 0 24 24' });
       v.appendChild(svg('path', null, { d: 'M5 13l4 4L19 7' }));
       ok.appendChild(v);
@@ -6378,8 +6383,8 @@
 
   // §2.3 — dans un superset, le numéro porte la LETTRE de l'exercice et le TOUR.
   // Le type ne s'y écrit plus en toutes lettres : il reste dans la couleur,
-  // exactement comme au détail de séance. Hors superset, rien ne change — `C`,
-  // `D`, `✕`, ou le numéro de la série de travail.
+  // exactement comme au détail de séance. Hors superset : la lettre du type, ou le
+  // numéro de la série de travail.
   // REN1-10 (23/12/2026) — LE TITRE DE LA FEUILLE D'UNE SÉRIE EST SON NUMÉRO À L'ÉCRAN (« Série 1 », « Série A2 ») ; une chauffe ou une
   // dégressive, qui n'ont pas de numéro, disent leur type.
   function titreDeSerie(blocs, iExo, iSerie) {
@@ -6389,16 +6394,22 @@
         (x.series || []).forEach(function (s) {
           if (s._iExo !== iExo || s._iSerie !== iSerie) return;
           var t = LIBELLE_TYPE.filter(function (l) { return l[0] === s.type_serie; })[0];
-          titre = b.superset || s.estTravail || !t ? 'Série ' + etiquetteDeSerie(b, s).texte : t[1];
+          titre = b.superset || s.estTravail || !t ? 'Série ' + numeroDeSerie(b, s, etiquetteDeSerie(b, s)) : t[1];
         });
       });
     });
     return titre;
   }
   function etiquetteDeSerie(bloc, s) {
-    if (!bloc.superset) return etiquetteSerie(s.estTravail ? 'travail' : typeAffiche(s), s.tour);
-    var e = s.estTravail ? null : ETIQUETTE_TYPE[typeAffiche(s)];
+    var e = etiquetteDuType(s);
+    if (!bloc.superset) return e || { texte: String(s.tour), classe: '' };
     return { texte: s.etiquette, classe: e ? e.classe : '' };
+  }
+  // Le nom d'une série, lu à voix haute et en titre : son NUMÉRO dès qu'elle en a un (« Série 3 », même si l'écran montre « L »).
+  function numeroDeSerie(bloc, s, eti) { return !bloc.superset && s.estTravail ? String(s.tour) : eti.texte; }
+  function motDuType(s) {
+    var l = LIBELLE_TYPE.filter(function (x) { return x[0] === typeAffiche(s) && x[0] !== 'travail'; })[0];
+    return l ? ' (' + l[1].toLowerCase() + ')' : '';
   }
 
   // 19/12/2026 — LA CARTE « POURQUOI CES CHARGES ? » sous les séries d'un exercice en reculs : les mots sont ceux du moteur (`c`), le bouton agit sur la routine
@@ -9237,7 +9248,7 @@
       var quoi = [M().formatDistance(hm.distance_m), M().formatDuree(hm.duree_s)].filter(Boolean);  // 131b
       t.appendChild(el('em', '', [hm.series + ' série' + (hm.series > 1 ? 's' : '') + ' enregistrée' +
         (hm.series > 1 ? 's' : '')].concat(quoi).join(' \u00b7 ')));
-    } else {
+    } else if (!vue.pointDeDepart) {   // la 1re séance (30/12/2026) : la tuile « séries » le dit déjà, une ligne de moins
       t.appendChild(el('em', '', nF + ' série' + (nF > 1 ? 's' : '') +
         ' de travail enregistrée' + (nF > 1 ? 's' : '')));
     }
@@ -9299,7 +9310,7 @@
     // 25/11/2026 (lot 3, changement 1) — LE RÉCAP COURT, AVANT « TERMINER » : les quatre chiffres, les records, ce que le coach avait
     // visé (la phrase et les paris ratés), « Détail » replié. Le même corps que le récap d'après (`recapCorps`), lu sur
     // `faits.recapDeLaSeance` : aucun calcul ici. Absent (`vue.recap` nul) : la feuille est celle d'avant.
-    if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre, premiersGains: vue.premiersGains }, { accord: false });
+    if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre, pointDeDepart: vue.pointDeDepart }, { accord: false });
 
     // 27/12/2026 — LES QUESTIONS SUR LA SUITE, SOUS LE RÉCAP, avant ce qu'on écrit : tout en bas, elles tombaient sous le pli. La version à garder passe d'abord ;
     // l'écart à la routine prend sa place quand elle n'est pas là, et reste sous les champs sinon : deux blocs n'enterrent pas le titre.
@@ -9617,8 +9628,6 @@
     }
     if (r.pesee_loin) cible.appendChild(el('p', 'recap-comp', M().phraseDeLaPesee(r.pesee_loin)));
     if (o && o.accord) placeDuPouls(cible, vue.surPlacePouls);
-    // La phrase des premiers gains (Profil.phraseDesPremiersGains) : seul l'écran « Terminer » la donne (`vue.premiersGains`), jamais le récap ni un partage.
-    if (vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 
     // 250 (L9) — « LIRE MES NOTES » : l'accord (une seule fois), puis le bloc « Dans tes notes ». Ce rendu ne calcule rien et n'écrit rien :
     // `vue.accord` et `vue.notes` viennent de `app.js`, les phrases de `notes-ia.js`. Absents, il n'y a RIEN (ni titre, ni bloc vide).
@@ -9683,10 +9692,10 @@
       });
     }
 
-    // 211 — la toute première séance : « Point de départ », à la place du bloc des paris (qui n'a pas de matière).
-    if (r.pointDeDepart) {
+    // 211 — la toute première séance : « Point de départ ». Seul l'écran « Terminer » le donne (`vue.pointDeDepart`) : le récap est un souvenir, « aujourd'hui » n'y serait plus vrai.
+    if (vue.pointDeDepart) {
       groupe('Point de départ', 'coach');
-      cible.appendChild(el('p', 'recap-voix recap-depart', r.pointDeDepart));
+      cible.appendChild(el('p', 'recap-voix recap-depart', vue.pointDeDepart));
     }
     // 24/12/2026 — UNE blague, celle d'un succès insolite gagné dans cette séance (`vue.insolite`, posé par l'app) : au récap d'après « Terminer » seulement, jamais sur
     // l'écran d'avant ni sur un partage. Un rendu qui échouerait ne coûte que son bloc.
@@ -16496,7 +16505,6 @@
     libelleSucces: libelleSucces,
     rendreBandeauJeu: rendreBandeauJeu,
     mmss: mmss,
-    etiquetteSerie: etiquetteSerie,
     texteEffort: texteEffort,
     rendreBandeauReprise: rendreBandeauReprise, rendreBandeauxReprise: rendreBandeauxReprise,
     champAPerdre: champAPerdre, saisieAPerdre: saisieAPerdre, direLaSaisieDuVoile: direLaSaisieDuVoile,

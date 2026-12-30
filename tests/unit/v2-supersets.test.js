@@ -202,9 +202,9 @@ describe('l’échauffement (§2.5)', () => {
     s = Seance.changerType(s, 0, 0, 'echauffement');
     s = valider(s, 0, 0);
     const c = rendre(s);
-    // §7 undecies.1 — hors superset le badge porte `W` : il n'y a pas de lettre
+    // §7 undecies.1 — hors superset le badge porte `C` : il n'y a pas de lettre
     // d'exercice à porter, et la chauffe doit rester lisible sans déchiffrage.
-    expect(etiquettes(c, 0)).toEqual(['W', '1']);
+    expect(etiquettes(c, 0)).toEqual(['C', '1']);
     expect(allumees(c, 0)).toEqual([true, false]);
   });
 

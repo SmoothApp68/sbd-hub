@@ -20086,10 +20086,13 @@
     }
   }
 
-  // 26/12/2026 — la phrase des premiers gains se lit ici, à la première séance du compte (historique lu en entier) : tout le monde passe par cet écran, le récap est facultatif. « Juste un carnet » : rien.
-  function premiersGainsDeLaFin() {
+  // « Point de départ » (30/12/2026), à la première séance du compte (historique lu en entier) : combien d'exercices ont trouvé leur charge, lu dans le plan. « Juste un carnet » : rien.
+  function pointDeDepartDeLaFin() {
     var r = lectureDuCompte.faite && !Moteur.coachSeTait(profil && profil.intention) ? recapDeFin() : null;
-    return r && r.premiere ? Profil.phraseDesPremiersGains(profil) : null;
+    var plan = r && r.premiere ? planActuel() : null;
+    if (!plan) return null;
+    var issues = (plan.exercices || []).map(function (x) { return x.calage && x.calage.issue; }).filter(Boolean);
+    return Bilan.phrasePointDeDepart(issues.length, issues.filter(function (i) { return i.etat === 'trouvee'; }).length);
   }
 
   // CE QUE LA SÉANCE CHANGERAIT À SA ROUTINE (§6.2), pour la question de fin : une lecture pour tous les chemins de « Terminer ».
@@ -20120,7 +20123,7 @@
       // 25/11/2026 (lot 3, changement 1) — décision 71 rouverte (ECRAN-SAISIE §7 septies.4 bis, delta) : les records du jour et ce que le
       // coach avait visé reviennent AVANT « Terminer » (le récap court) ; le récap complet reste derrière le toast « Voir le récap ».
       recap: vide ? null : recapDeFin(),
-      premiersGains: vide ? null : premiersGainsDeLaFin(),
+      pointDeDepart: vide ? null : pointDeDepartDeLaFin(),
       jeu: vide ? null : jeuDeLaFeuille(),
       sobre: modeSobre(),
       compte: Seance.compter(seance, local.exercices),

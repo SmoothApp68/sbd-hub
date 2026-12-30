@@ -3051,10 +3051,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   const fileB = await page.evaluate(() => window.THCache.lireAttente());
   ok('[B] et rien ne reste refusé ni en attente dans la file',
     fileB.length === 0, JSON.stringify(fileB.map((e) => e.cle + (e.bloquee ? ' BLOQUÉE' : ''))));
-  // §7 undecies.1 — hors superset, le badge porte `W` : il n'y a pas de lettre
+  // §7 undecies.1 — hors superset, le badge porte `C` : il n'y a pas de lettre
   // d'exercice à porter, et « C » se confondait avec la charge.
   ok('le numéro porte le type : la série devient une chauffe',
-    (await lire(0, '.no-serie')) === 'W' &&
+    (await lire(0, '.no-serie')) === 'C' &&
     sets().filter((s) => s.type_serie === 'echauffement').length === 1,
     'écran=' + (await lire(0, '.no-serie')) +
     ' base=' + JSON.stringify(sets().map((s) => s.type_serie)));
@@ -3788,7 +3788,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   const tractionsEnBase = base.sets.filter((x) => x.exercise_slug === 'tractions' &&
     x.session_id === idMesures)[0];
   ok('l’effort reste saisissable sur `reps`, et s’affiche en reps restantes',
-    (await effortTractions()) === '−1' && tractionsEnBase &&
+    (await effortTractions()) === '1' && tractionsEnBase &&
     tractionsEnBase.ressenti === 'reste_1',
     (await effortTractions()) + ' · base=' + JSON.stringify(tractionsEnBase && tractionsEnBase.ressenti));
 
@@ -5382,7 +5382,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // Hors superset le numéro porte le TYPE (« C »), pas la lettre : il n'y a
   // pas d'alternance à nommer. C'est la règle du §3 bis.1, inchangée.
   ok('hors superset, la chauffe reste en tête de son exercice',
-    JSON.stringify(await etiquettes(1)) === JSON.stringify(['W', '1']),
+    JSON.stringify(await etiquettes(1)) === JSON.stringify(['C', '1']),
     JSON.stringify(await etiquettes(1)));
 
   // ── §7 decies — un groupe ne descend jamais à un seul exercice ──────────
@@ -5605,10 +5605,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         .querySelectorAll('.ligne-serie')).map((r) => r.textContent).join(' '))),
     'aucun libellé de tour');
 
-  // Hors superset — non-régression : rien à séparer, rien de marqué, et un `W`.
+  // Hors superset — non-régression : rien à séparer, rien de marqué, et un `C`.
   await passerEnChauffe(1, 0);
   ok('hors superset : un « W », et aucune rangée marquée',
-    JSON.stringify(await badges(1)) === JSON.stringify(['W', '1']) &&
+    JSON.stringify(await badges(1)) === JSON.stringify(['C', '1']) &&
     JSON.stringify(await marques(1)) === JSON.stringify([false, false]),
     JSON.stringify(await badges(1)) + ' · ' + JSON.stringify(await marques(1)));
 
@@ -6792,7 +6792,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     Array.from(document.querySelectorAll('.ligne-serie .no-serie')).map((n) => n.textContent));
   ok('[F] l’exercice est ajouté avec SON HABITUDE — les séries de travail de la fois d’avant, aucune chauffe',
     (await compter('.ligne-serie')) === travailAvantRowing && travailAvantRowing >= 1 &&
-    badgesAjout.indexOf('W') < 0,
+    badgesAjout.indexOf('C') < 0,
     (await compter('.ligne-serie')) + ' ligne(s) · attendu ' + travailAvantRowing + ' · ' + JSON.stringify(badgesAjout));
 
   // Le fantôme s'affiche en `placeholder` du champ de charge.
@@ -7136,7 +7136,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   ok('[C] 2 chauffes + 2 séries de travail',
     (await page.evaluate(() =>
       Array.from(document.querySelectorAll('.ligne-serie .no-serie')).map((n) => n.textContent)
-    )).filter((b) => b === 'W').length === 2,
+    )).filter((b) => b === 'C').length === 2,
     JSON.stringify(await page.evaluate(() =>
       Array.from(document.querySelectorAll('.ligne-serie .no-serie')).map((n) => n.textContent))));
 
@@ -7145,7 +7145,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // montrerait 40, par type elle montre 120 — comme le fantôme.
   const colonneEtFantome = () => page.evaluate(() => {
     const l = Array.from(document.querySelectorAll('.ligne-serie'))
-      .filter((x) => x.querySelector('.no-serie').textContent !== 'W');
+      .filter((x) => x.querySelector('.no-serie').textContent !== 'C');
     const d = l[0];
     const lue = d && (d.querySelector('.prec') || d.closest('.bloc-seance').querySelector('.bande'));
     return d ? { colonne: lue.textContent.trim(),
@@ -7163,7 +7163,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // Même discriminant qu'avant (une chauffe ne montre pas la charge de travail), dans la forme d'aujourd'hui.
   const colonneChauffe = () => page.evaluate(() => {
     const d = Array.from(document.querySelectorAll('.ligne-serie'))
-      .filter((x) => x.querySelector('.no-serie').textContent === 'W')[0];
+      .filter((x) => x.querySelector('.no-serie').textContent === 'C')[0];
     const b = document.querySelector('.bloc-seance .bande');
     return d ? { prec: d.querySelector('.prec') ? d.querySelector('.prec').textContent.trim() : null,
                  bande: b ? b.textContent.trim() : null } : null;

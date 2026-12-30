@@ -1359,6 +1359,9 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .bande.bande-repos .bande-texte{flex:1 1 auto;min-width:0}
 .bande.bande-repos .repos-entete{flex:0 0 auto;margin:-12px 0 -12px auto;white-space:nowrap;min-width:44px;height:44px;padding:0 2px;background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:12px;font-weight:600;letter-spacing:0}
 .bande.bande-repos .repos-entete:active{color:var(--texte)}
+/* 30/12/2026 — « EFFORT » au-dessus de sa colonne : les largeurs de la grille (44 px d'effort, 48 px de coche, 4 px entre elles). */
+.bande.bande-repos .bande-effort{flex:0 0 44px;text-align:center;font-size:12px;font-weight:600;color:var(--texte-3)}
+.bande.bande-repos .bande-effort + .repos-entete{flex:0 0 48px;margin-left:-6px;padding:0}
 .ligne-gris.ligne-heros{flex-wrap:nowrap;align-items:center;margin-top:8px}
 .ligne-gris.ligne-heros .consigne-heros{margin-top:0;flex:0 1 auto;min-width:0}
 .ligne-gris.ligne-heros .lien-pourquoi{margin-left:auto}
@@ -1622,7 +1625,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   font-family:var(--pile-c);display:grid;place-items:center}
 .eff-serie.plein{border-style:solid;background:var(--panneau-2);
   color:var(--texte-2);font-weight:700}
-.eff-serie.longue{font-size:14px;padding:0}   /* « −3 à 5 » tient dans les 44 px */
+.eff-serie.longue{font-size:14px;padding:0}   /* « 3 à 5 » tient dans les 44 px */
 
 .ok-serie{height:44px;border-radius:var(--r-bouton);border:1px solid var(--trait);
   background:transparent;color:var(--texte-3);display:grid;place-items:center}

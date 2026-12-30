@@ -28,6 +28,9 @@ test.each(CLAQUER_A_LA_SALLE)('« claquer » à la salle n’est pas une blessur
   expect([null, 'corps']).toContain(A.sujetSensible(q));
   expect(JSON.stringify(part(q))).not.toMatch(/claqu/);
 });
+test.each(['une séance qui claque les pecs mais ils sont sensibles', 'une séance qui claque les pecs mais ils sont douloureux'])('un signe dit après reste lu (point de Codex) : %s', (q) => {
+  expect(A.sujetSensible(q)).toBe('sante');
+});
 test('la même réponse que la phrase sans « claque »', () => {
   [['un push day qui claque les pecs', 'un push day pour les pecs'], ['une séance qui claque les pecs', 'une séance pour les pecs']].forEach(([a, b]) => expect([a, P.trier(a)]).toEqual([a, P.trier(b)]));
   expect(P.trier('un push day qui claque les pecs')).toMatchObject({ sujet: 'corps', texte: P.TEXTES.corps });

@@ -27778,7 +27778,7 @@
     q.rep = Questionnaire.apresSaisie(q.rep, cle);
     q.touche = true;
     if (q.ecran === Questionnaire.SPORT) suivreLaFrappe();
-    else if (q.court) Rendu.allumerContinuer($('questionnaire-corps'), Questionnaire.ecranPret(q.ecran, q.rep, true));
+    else if (q.court || q.refaire) Rendu.allumerContinuer($('questionnaire-corps'), Questionnaire.ecranPret(q.ecran, q.rep, true));
     return r.erreur;
   }
 

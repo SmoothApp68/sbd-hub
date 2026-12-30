@@ -14,6 +14,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/moteur.js');   // `Profil.phraseRaides` lit `Moteur.MOBILITE_ZONES_MAX` (les nombres de la phrase ne sont plus écrits)
@@ -197,7 +198,7 @@ function bac(options) {
     ouvrirDureeDuQuestionnaire: () => {}, changerDepuisLeRecap: () => {}, terminerQuestionnaire: () => {},
     Date, Object, Array, Promise
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   FONCTIONS.concat('construitDuNeuf', 'choisirDansQuestionnaire').forEach((f) => vm.runInContext(extraire(f), ctx));
   return { ctx, journal, appel: (code) => vm.runInContext(code, ctx) };
 }
@@ -226,10 +227,12 @@ describe('les gestes : « Refaire mon programme »', () => {
     expect(b.ctx.__q.bouton.actif).toBe(false);
     b.ctx.__actions.surChoix('objectif', 'force'); b.ctx.continuerQuestionnaire();
     b.ctx.__actions.surChoix('depuis', '1_a_3_ans'); b.ctx.continuerQuestionnaire();
-    b.ctx.__actions.surChoix('materiel', 'maison_minimal'); b.ctx.continuerQuestionnaire();
+    b.ctx.__actions.surChoix('materiel', 'maison_minimal');
+    expect(b.ctx.__q.bouton.actif).toBe(false);                             // 30/12/2026 : la barre de traction se demande avec le lieu, hors d'une salle
+    b.ctx.__actions.surChoix('barre_traction', 'oui'); b.ctx.continuerQuestionnaire();
     expect(b.ctx.questionnaire.ecran).toBe('temps');
     expect(b.journal.poses).toEqual([]);
-    expect(b.appel('profilDuProgramme()')).toMatchObject({ objectif: 'force', anciennete: '1_a_3_ans', materiel: 'maison_minimal' });
+    expect(b.appel('profilDuProgramme()')).toMatchObject({ objectif: 'force', anciennete: '1_a_3_ans', materiel: 'maison_minimal', ma_salle: { barre_traction: true } });
   });
 
   test('les jours sans réponse : pré-cochés par le rythme des séances (arrondi, borné)', () => {

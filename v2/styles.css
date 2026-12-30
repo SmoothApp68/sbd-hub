@@ -1560,7 +1560,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .etape-aide{margin:var(--e3) 0 0;font-size:14px;line-height:1.5;color:var(--texte-2)}
 .etape-aide b{color:var(--texte)}
 /* §9.17 (50-1) — la carte du lest : le même composant, le titre dit la chose. */
-.proposition-lest .pc-texte{color:var(--texte);font-weight:600}
+.proposition-lest .pc-texte,.proposition-un-cote .pc-texte{color:var(--texte);font-weight:600}
 /* MOTEUR §14.4 (49-U14) — l'escalier en tête de la séance : la carte de la
    semaine allégée (deux gestes), ou le bandeau de la période. Le jaune reste
    à la suggestion du moteur ; aucune couleur d'alarme. */
@@ -4088,6 +4088,9 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .lien-pourquoi.pourquoi-neuf::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:var(--accent);vertical-align:middle}
 /* 30/12/2026 — pourquoi le gros chiffre a baissé : lu en marchant vers la barre, pas une note. */
 .consigne-dit.explique{color:var(--texte);font-size:15px;font-weight:600}
+.consigne-dit.par-cote{color:var(--texte);font-size:15px}
+.question-saisie .qs-detail{margin:-4px 0 8px;font-size:13px;color:var(--texte-2)}
+.uc-date{color-scheme:dark;background:var(--panneau-2);color:var(--texte);border:1px solid var(--trait);border-radius:10px;font-size:16px;min-height:44px;margin:var(--e2) 0;padding:0 var(--e3)}
 .consigne-dit.retrait-titre{color:var(--texte);font-weight:600}
 .recap-depart{line-height:1.45}
 

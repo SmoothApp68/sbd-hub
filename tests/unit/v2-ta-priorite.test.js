@@ -5,6 +5,7 @@
 //
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
 const fs = require('fs');
+const mainLibre = require('./helpers-main.js');
 const path = require('path');
 ['modele', 'semaine', 'palier', 'periode', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'priorite']
   .forEach((m) => require('../../v2/js/' + m + '.js'));
@@ -193,7 +194,7 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
     const ctx = Object.assign({ Priorite: P, JournalSeances: J, Moteur, Modele: window.THModele, Profil: window.THProfil, seuilDeLaFigureEnCours: () => ctx.seuilFigure || null, Object, Date, Promise, Array, profil: { intention: 'progresser', priorites: [], cartes_semaine: {} }, vu: true, enCours: null,
       changees: [{}], n: 1, etatRoutines: { code: 'ok' }, premiereLecture: () => false, prioriteEnCours: () => ctx.enCours, faitDesLestees: () => ctx.lestees === true, tractionsAMettre: () => (ctx.rien ? [] : [{}]), nombreDeTractions: () => ctx.n, tractionsVues: () => ctx.vu, meilleurDeTractions: () => ctx.n,
       faitsDeLaPriorite: () => ({}), routinesDuProgramme: () => ({ routines: [] }), reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, journal: [] }, o);
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     return ctx;
   };
   test('⚠️ DISCRIMINANT — la carte de l’accueil : une traction vue en séance, une seule fois, jamais en carnet, à 65 ans, ni sans rien à changer', () => {
@@ -484,7 +485,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
         faitsDeLaPriorite: () => faits(), prioriteEnCours: () => chemin || null, dureeEnMinutesDe: () => 30, lignesDesSeances: (s) => s, ecrituresDe: (s) => s.map((x) => ({ rt: { nom: x.routine_id, exercices: [] }, voulues: x.voulues })),
         Rendu: { rendreFeuilleDePriorite: (_, v) => { c.vue = v; } }, ecrireLaPriorite: (champs, t, texte, cartes) => { c.ecrit = { champs, muscles: cartes.ta_priorite_muscles, texte }; } };
       c.reponsesDesCartes = () => c.profil.cartes_semaine; c.routinesDuProgramme = () => ({ routines: c.routines }); c.tractionsVues = () => true; c.nombreDeTractions = () => 1; c.meilleurDeTractions = () => 1; c.ouvrirPrioritesProfil = () => {};
-      vm.createContext(c);
+      vm.createContext(mainLibre(c));
       vm.runInContext(['musclesEnCours', 'avecLaReponse', 'finirLaSeanceDAbord', 'aDesSeries', 'estUneBarre', 'prioritesSansEffet', 'musclesLaisses', 'barresSansJournal', 'figuresSansJournal', 'faitsDeLaFigure', 'tenuesDeLaFigure', 'figureEnPriorite', 'prioritesAMontrer', 'phraseDeLaBarre', 'dossierDeLaPriorite', 'musclesQuiChangent', 'poserLesMuscles', 'phraseDesManques', 'plusLongue', 'tempsDeLaPriorite', 'nomsDesSeances', 'rendreLaPrioriteAffichee', 'ouvrirLesMuscles', 'ouvrirLArretDeLaPriorite', 'ouvrirLaPriorite', 'prioritesAvecLesTractions'].map(f2).join('\n'), c);
       return c;
     };
@@ -587,7 +588,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
         deduiteDuProgramme: () => ({}), brouillonDe: (r) => Object.assign({}, r), creerDansUnDossier: async (g, choisies) => { choisies.forEach((x) => x.surFaite()); }, console, Promise, Object },
         ...['rendreAvantApres', 'noterLeChangement', 'chargerRoutines', 'adopterLaRoutineEcrite', 'rangerDansLOrdre', 'ecrireLeFormat', 'oublierLeChangement', 'fermerVoile', 'ouvrirBibliothequeSur', 'noterLeJournalDuProgramme', 'proposerLaSuiteDuProgramme'].map((n) => ({ [n]: rien })));
       ctx.poserProfil = (c) => { ecrits.push(c.cartes_semaine); Object.assign(ctx.profil, c); return Promise.resolve(); };
-      vm.createContext(ctx);
+      vm.createContext(mainLibre(ctx));
       ['reponsesDesCartes', 'cartesSansLeJournal', 'sortirDuJournal', 'remplacerMesSeances'].forEach((n) => vm.runInContext(lire(n), ctx));
       await vm.runInContext('remplacerMesSeances()', ctx);
       expect(f.erreur).toBe('');

@@ -32,7 +32,7 @@ const souffler = () => new Promise((r) => setTimeout(r, 5));
 describe('quitter : une routine modifiée se garde et se dit', () => {
   const Routines = { brouillonsASignaler: (l) => (l && l.liste) || [] };
   test('⚠️ le brouillon et la demande en attente restent avec le compte ; un brouillon vide ne reste pas', () => {
-    const b = bac({ Routines, CLE_BROUILLON: 'routine', CLE_APPAREILS_A_RETIRER: 'app', CLE_PROFIL_ENVOI: 'p', CLE_PROFIL: 'q', CLE_FILE_GROUPE: 'g',
+    const b = bac({ Routines, CLE_BROUILLON: 'routine', CLE_CREATION: 'programme', CLE_APPAREILS_A_RETIRER: 'app', CLE_PROFIL_ENVOI: 'p', CLE_PROFIL: 'q', CLE_FILE_GROUPE: 'g',
       CLE_CONNUES: 'c', CLE_CONSIGNES: 'k', CLE_PAGE_DE_FIN: 'f', Profil: { lireEnAttente: () => null }, Social: { fileDeMessages: () => [] },
       Seance: { TERMINEE: 'terminee' } }, ['gardesDuCompte', 'preparerGardesDuCompte']);
     const cles = JSON.parse(b.jouer('JSON.stringify(gardesDuCompte())')).map((x) => x.magasin + ':' + x.cle);

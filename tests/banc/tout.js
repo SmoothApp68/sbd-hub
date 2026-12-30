@@ -97,6 +97,8 @@ const BANCS = [
   { nom: 'banc de la fin de séance et de l’éditeur', fichier: 'fin-et-editeur.js', duree: 22 },
   { nom: 'banc des deux appareils', fichier: 'deux-appareils.js', duree: 42 },
   { nom: 'banc de la séance proposée', fichier: 'seance-proposee.js', duree: 27 },
+  // 30/12/2026 — un côté après l'autre : la question, « soit 32 par bras », l'oubli de doubler
+  { nom: 'banc d’un côté après l’autre', fichier: 'un-cote.js', duree: 25 },
   { nom: 'banc des étirements', fichier: 'etirements.js', duree: 25 },
   { nom: 'banc de la fiche des machines', fichier: 'fiche-machines.js', duree: 58 },
   // 215 / 225 — deux bancs écrits puis jamais joués : feuilles (un seul « Fermer », la barre des disques) et activités ; les captures vont hors du dépôt

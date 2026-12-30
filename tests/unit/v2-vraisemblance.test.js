@@ -15,6 +15,7 @@ require('../../v2/js/bilan.js');
 require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/moteur.js');
+require('../../v2/js/un-cote.js');
 require('../../v2/js/seance.js');
 require('../../v2/js/periode.js');
 const Faits = require('../../v2/js/faits.js').creer();
@@ -249,7 +250,8 @@ describe('185 — l’apprentissage : deux « Oui » au même genre sur le même
       baisse: [{ charge: 40, reps: 5, equipement: 'barre' }, { historique: H, chargeVisee: 100 }],
       zero: [{ charge: 100, reps: 0, equipement: 'barre' }, { historique: H }],
       reps_haut: [{ charge: 100, reps: 100, equipement: 'barre' }, { historique: H, cible: 8 }],
-      reps_bas: [{ charge: 100, reps: 2, equipement: 'barre' }, { historique: H, seance: [serie(100, 10)] }]
+      reps_bas: [{ charge: 100, reps: 2, equipement: 'barre' }, { historique: H, seance: [serie(100, 10)] }],
+      un_cote: [{ charge: 32, reps: 11, equipement: 'poulie_un_cote' }, { historique: [], cote: 'bras', chargeVisee: 64, cible: 11 }]
     };
     Faits.GENRES_DE_QUESTION.forEach((g) => {
       expect([g, v(cas[g][0], cas[g][1]) && v(cas[g][0], cas[g][1]).genre]).toEqual([g, g]);

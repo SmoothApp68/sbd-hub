@@ -68,7 +68,7 @@ describe('un message envoyé reste à l’écran (SOC-3)', () => {
     const bac = { grp, Social, texteErreur: String, generation: 1, generationValide: () => true, Cache: { peutEnvoyer: () => true }, garderFileGroupe: async () => {}, uuid: () => 'n' + (++bac_n),
       Donnees: { groupeEnvoyer: async () => {}, groupeMessages: lire }, redessinerGroupe: () => vus.push(montrer()) };
     let bac_n = 0;
-    return { grp, vus, montrer, f: jouer(bac, ['envoyerMessageGroupe', 'envoyerFileGroupe', 'lireLaDiscussion'], '{ envoyer: envoyerMessageGroupe, lire: lireLaDiscussion }') };
+    return { grp, vus, montrer, f: jouer(bac, ['envoyerMessageGroupe', 'messageRetire', 'envoyerFileGroupe', 'lireLaDiscussion'], '{ envoyer: envoyerMessageGroupe, lire: lireLaDiscussion }') };
   }
   test('⚠️ l’envoi passe, la relecture échoue : la bulle reste, sans « attend »', async () => {
     const d = discussion(async () => { throw new TypeError('Failed to fetch'); });

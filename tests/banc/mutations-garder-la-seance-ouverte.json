@@ -1,0 +1,5 @@
+[
+  { "nom": "la-pause-reste-dans-la-duree", "fichier": "v2/js/modele.js", "ancien": "Math.max(0, f - d - pauseMs(gestes))", "nouveau": "Math.max(0, f - d)", "banc": "aucun", "unitaires": ["tests/unit/v2-garder-la-seance-ouverte.test.js"] },
+  { "nom": "une-feuille-ouverte-par-erreur-est-une-pause", "fichier": "v2/js/seance.js", "ancien": "!(reprise - avant.fin > SEUIL_DERNIERE_SERIE_MS)", "nouveau": "!(reprise > avant.fin)", "banc": "aucun", "unitaires": ["tests/unit/v2-garder-la-seance-ouverte.test.js"] },
+  { "nom": "l-alerte-compte-la-pause", "fichier": "v2/js/seance.js", "ancien": "t1 - t0 - racine.THModele.pauseMs(pausesMesurees(seance))", "nouveau": "t1 - t0", "banc": "aucun", "unitaires": ["tests/unit/v2-garder-la-seance-ouverte.test.js"] }
+]

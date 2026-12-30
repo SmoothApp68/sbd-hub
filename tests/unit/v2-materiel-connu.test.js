@@ -13,7 +13,7 @@ const Profil = require('../../v2/js/profil.js');
 const Moteur = (['semaine', 'palier', 'moteur'].forEach((f) => require('../../v2/js/' + f + '.js')), globalThis.THMoteur);
 
 const JS = path.join(__dirname, '../../v2/js');
-const CONNUS = new Set(Profil.EQUIPEMENTS.concat([Moteur.EQUIPEMENT_HALTERE_SEUL]));
+const CONNUS = new Set(Profil.EQUIPEMENTS.concat([Moteur.EQUIPEMENT_HALTERE_SEUL], Moteur.EQUIPEMENTS_UN_COTE));
 
 // Des listes qui parlent d'autre chose que du champ `equipement`, chacune avec sa raison et TOUS les mots qu'elle a le droit de porter.
 const AUTRE_NOTION = {

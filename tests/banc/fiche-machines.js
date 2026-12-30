@@ -10,6 +10,7 @@ const fs = require('fs');
 const R = path.join(__dirname, '../..');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require('./garde-reseau.js');
+const { FINI } = require('./premier-chargement.js');
 const Verrou = require('./verrou.js');
 const Horloge = require('./horloge.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
@@ -74,7 +75,7 @@ const secondeSeance = (r, qui) => {
     page.on('console', (m) => { if (/\bI\d{1,3} — |invariant|non écrit/i.test(m.text())) erreurs.push(m.text().slice(0, 300)); });
     page.on('request', (r) => { const u = /widget\/(.+)\.webp/.exec(r.url()); if (u) images.push(u[1]); });
     await page.goto(base + '/', { waitUntil: 'load' });
-    await page.waitForFunction(() => window.THCache && window.THCache.lireMeta('profil').then((p) => !!p), null, { timeout: 60000 });
+    await page.waitForFunction(FINI, null, { timeout: 60000 });
     if (accueil) await accueil(page, '[' + qui + ' ' + largeur + '] ');
     await page.goto(base + '/saisie', { waitUntil: 'load' });
     await page.locator('button.demarrer').first().click({ timeout: 60000 });
@@ -254,7 +255,9 @@ const secondeSeance = (r, qui) => {
     for (const [qui, largeur, profil, attendu] of [['fin', 390, {}, '1 exercice revient, 1 est nouveau.'], ['fin', 360, {}, '1 exercice revient, 1 est nouveau.'], ['finneuf', 390, {}, null], ['fincarnet', 390, { intention: 'entretien' }, null]]) {
       const z = await ouvrir(qui, largeur, profil), zp = z.page, cases = zp.locator('#vue-seance .ligne-serie').first().locator('input:visible');
       for (let i = 0; i < 2; i++) await cases.nth(i).fill(i ? '10' : '40');
-      await z.valider();
+      // 30/12/2026 — le premier exercice en entier : arrêtée avant, la séance reste la prochaine (specs/deltas/2026-12-30-prochaine-seance-le-tour.md).
+      const aFaire = zp.locator('#vue-seance .bloc-seance[data-iexos="0"] .ok-serie:not(.cochee)');
+      for (let reste = await aFaire.count(); reste > 0; reste--) await z.valider();
       await zp.locator('#btn-terminer-bas').click();
       const enregistrer = zp.locator('button', { hasText: 'Enregistrer la séance' }).first();
       await enregistrer.waitFor();

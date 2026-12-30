@@ -4449,6 +4449,8 @@
       var xSeul = !vue.programme && !bloc.superset && typeof vue.surRepos === 'function' ? bloc.exercices[0] : null;
       // 21/11/2026 (« Simplifier », pilote 3+1) — l'unité (« kg, les deux haltères ») répète la question de la charge habituelle tant qu'elle est posée : elle revient ensuite.
       var aideRedite = !vue.programme && !bloc.superset && typeof vue.habituelle === 'function' && !!vue.habituelle(bloc.exercices[0]._iExo);
+      // 30/12/2026 — « Soit 32 kg × 11 par bras. » le dit déjà, sous le chiffre du jour.
+      if (!vue.programme && !bloc.superset && typeof vue.libelles === 'function' && gabarits[0].cote) aideRedite = aideRedite || !!(vue.libelles(bloc.exercices[0].slug, bloc.exercices[0]._iExo) || {}).cote;
       var bande = bandeDuBloc(bloc, vue, gabarits[0]);
       var reposSeul = xSeul ? { secondes: xSeul.repos_cible_s, nom: xSeul.nom, sur: function () { vue.surRepos(xSeul._iExo); } } : null;
       // Carnet (11/12/2026, maquette « Tête d'exercice plus courte », validée par Aurélien) — un exercice seul qui a sa bande : la bande
@@ -4503,6 +4505,8 @@
         // l'exercice), et le plan ne la pose jamais avec une carte de schéma.
         var pl = typeof vue.propositionLest === 'function' ? vue.propositionLest(s._iExo) : null;
         if (pl) hoteCartes.appendChild(propositionDeLest(pl, s._iExo, vue));
+        var puc = typeof vue.questionUnCote === 'function' ? vue.questionUnCote(s._iExo) : null;
+        if (puc) hoteCartes.appendChild(propositionUnCote(puc, s._iExo, vue));
         // 24/12/2026 (les essais guidés) — la charge pas trouvée : « Un essai de plus » ou « M'arrêter là » ; la barre vide trop lourde : ses gestes. Les mots viennent du plan.
         var pes = typeof vue.essaiDePlus === 'function' ? vue.essaiDePlus(s._iExo) : null;
         if (pes) hoteCartes.appendChild(propositionDExercice({
@@ -4629,6 +4633,8 @@
       // du coach sous la série : la phrase d'une figure, quand elle parle, garde la place.
       var mx = !vue.programme && !(info && (info.apres || info.message)) && typeof vue.mieux === 'function' ? vue.mieux(s._iExo, s._iSerie) : null;
       if (mx) hote.appendChild(phraseDeReaction({ type: 'mieux', phrase: mx }, false));
+      var nuc = !vue.programme && !mx && typeof vue.noteUnCote === 'function' ? vue.noteUnCote(s._iExo, s._iSerie) : null;
+      if (nuc) hote.appendChild(phraseDeReaction({ type: 'mieux', phrase: nuc }, false));
       // ECRAN §3 ter.5 (prompt 131, maquette mesures-cardio écran 1) — LE D+, SUR SA PROPRE LIGNE,
       // SOUS LA SÉRIE : une troisième colonne ne tient pas à 360 px à côté d'une durée en horloge.
       // Facultatif, sans chiffre gris ; jamais dans l'éditeur de routine.
@@ -4981,8 +4987,9 @@
           entree.replaceChild(rangHeros, heros);
           rangHeros.appendChild(heros);
           rangHeros.appendChild(lp);
+          if (lib.cote) entree.appendChild(el('div', 'consigne-dit par-cote', lib.cote));
           if (dite) entree.appendChild(avecLEffort(el('div', 'consigne-dit', dite)));
-        }
+        } else if (lib.cote) entree.appendChild(el('div', 'consigne-dit par-cote', lib.cote));
         if (surLeChiffre) { /* déjà posé sur la ligne du chiffre */ } else if (lib.gris) {
           var ligneGris = el('div', 'consigne-dit', lib.gris);
           avecLEffort(ligneGris);
@@ -5447,6 +5454,7 @@
     n.setAttribute('data-iserie', iSerie);
     n.setAttribute('data-genre', qs.genre);
     n.appendChild(el('p', 'qs-texte', qs.texte));
+    if (qs.detail) n.appendChild(el('p', 'qs-detail', qs.detail));
     if (qs.boutons && qs.boutons.length) {
       var bs = el('div', 'qs-boutons');
       qs.boutons.forEach(function (b, k) {
@@ -5891,6 +5899,17 @@
       surOui: function () { vue.surAjouterChauffes(iExo); },
       surNon: function () { vue.surRefuserChauffes(iExo); }
     }, iExo);
+  }
+
+  // 30/12/2026 — « 27 kg × 20 : un bras, ou les deux ? », puis la date de qui a changé en route. Les mots et les choix viennent de `THUnCote.question`.
+  function propositionUnCote(q, iExo, vue) {
+    if (q.etape !== 'date') return propositionDExercice({ classe: 'proposition-un-cote', texte: q.texte, detail: q.detail,
+      gestes: q.gestes.map(function (g) { return { texte: g.texte, secondaire: true, surClic: function () { vue.surUnCote(g.cle); } }; }) }, iExo);
+    var date = el('input', 'uc-date'), carte;
+    date.type = 'date'; date.value = q.date; date.setAttribute('aria-label', q.texte);
+    carte = propositionDExercice({ classe: 'proposition-un-cote', texte: q.texte, apres: date, oui: q.oui, non: q.non,
+      surOui: function () { if (date.value) vue.surUnCote('periode', date.value); else date.focus(); }, surNon: function () { vue.surUnCote(null); } }, iExo);
+    return carte;
   }
 
   // MOTEUR §9.17 (50-1) — la carte du lest : le titre et le détail viennent du
@@ -9311,7 +9330,7 @@
     // 25/11/2026 (lot 3, changement 1) — LE RÉCAP COURT, AVANT « TERMINER » : les quatre chiffres, les records, ce que le coach avait
     // visé (la phrase et les paris ratés), « Détail » replié. Le même corps que le récap d'après (`recapCorps`), lu sur
     // `faits.recapDeLaSeance` : aucun calcul ici. Absent (`vue.recap` nul) : la feuille est celle d'avant.
-    if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre, pointDeDepart: vue.pointDeDepart }, { accord: false });
+    if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre, pointDeDepart: vue.pointDeDepart, pasFaits: vue.pasFaits }, { accord: false });
 
     // 27/12/2026 — LES QUESTIONS SUR LA SUITE, SOUS LE RÉCAP, avant ce qu'on écrit : tout en bas, elles tombaient sous le pli. La version à garder passe d'abord ;
     // l'écart à la routine prend sa place quand elle n'est pas là, et reste sous les champs sinon : deux blocs n'enterrent pas le titre.
@@ -9615,7 +9634,8 @@
     tuile(dm === null || dm === undefined ? '—' : M().dureeEnMinutes(dm), 'durée');
     tuile(String(r.series || 0), M().pluriel(r.series, 'série'));
     tuile(r.volume_texte, 'volume');
-    tuile(String(r.exercices || 0), M().pluriel(r.exercices, 'exercice'));
+    var tous = (r.exercices || 0) + (vue.pasFaits || 0);   // avant « Terminer », s'il en reste : « 1 sur 3 »
+    tuile(vue.pasFaits ? (r.exercices || 0) + ' sur ' + tous : String(tous), M().pluriel(tous, 'exercice'));
     cible.appendChild(tuiles);
     if (r.non_comptees) {
       cible.appendChild(el('p', 'recap-comp', M().phraseNonComptees(r.non_comptees)));

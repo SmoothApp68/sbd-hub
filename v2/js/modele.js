@@ -1237,11 +1237,14 @@
   var NOM_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
                                      souleve_de_terre_barre: 'soulevé', developpe_militaire_barre: 'militaire' });
   // La forme LONGUE du nom (« soulevé de terre ») : les écrans qui ont la place (le parcours, les courbes) ; la courte reste `NOM_DE_BARRE`.
-  // Les deux tables se lisent par `nomDeBarre(slug, 'long' | 'court', majuscule)` : aucun écran ne recopie un nom de barre.
+  // 30/12/2026 — le nom ENTIER, dans une phrase lue seule (« ton couché tire devant ton militaire » ne se comprenait pas).
+  var NOM_ENTIER_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'développé couché',
+                                            souleve_de_terre_barre: 'soulevé de terre', developpe_militaire_barre: 'développé militaire' });
+  // Les tables se lisent par `nomDeBarre(slug, 'entier' | 'long' | 'court', majuscule)` : aucun écran ne recopie un nom de barre.
   var NOM_LONG_DE_BARRE = Object.freeze({ squat_barre: 'squat', developpe_couche_barre: 'couché',
                                           souleve_de_terre_barre: 'soulevé de terre', developpe_militaire_barre: 'militaire' });
   function nomDeBarre(slug, forme, majuscule) {
-    var t = (forme === 'long' ? NOM_LONG_DE_BARRE : NOM_DE_BARRE)[slug];
+    var t = (forme === 'entier' ? NOM_ENTIER_DE_BARRE : forme === 'long' ? NOM_LONG_DE_BARRE : NOM_DE_BARRE)[slug];
     if (!t) return null;
     return majuscule === true ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }

@@ -1077,7 +1077,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // `chargerProfil`), et la seconde répondait tout de suite. Toute lecture faite avant l'heure d'arrivée attend cette heure.
     if (req.method() === 'GET' && table === 'profiles') {
       if (base.lenteurProfil) { base.profilArriveA = Date.now() + base.lenteurProfil; base.lenteurProfil = 0; }
-      if (base.profilArriveA > Date.now()) await attendre(base.profilArriveA - Date.now());
+      const retenue = (base.profilArriveA || 0) - Date.now();
+      if (retenue > 0) await attendre(retenue);
     }
 
     // PR 8 de la consolidation — LA COURSE DE LA SYNCHRONISATION, FORCÉE

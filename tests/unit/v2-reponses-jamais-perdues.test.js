@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 ['modele', 'semaine', 'periode', 'moteur'].forEach((m) => require('../../v2/js/' + m + '.js'));   // `Questionnaire` les lit
 const Profil = require('../../v2/js/profil.js');
 
@@ -26,7 +27,7 @@ describe('1 — « Annuler » ne rend que ce que son geste a écrit', () => {
       reponsesDesCartes: () => ctx.profil.cartes_semaine, repeindreLesEquilibres: () => {},
       Equilibres: { reponse: () => non, contexteDesRefus: () => '', phraseDuSilence: () => 'Noté.' },
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); } };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'contexteDesReponses', 'repondreALaCarte', 'pasMaintenantEquilibre', 'direLEchecDeLaCarte'].map(extraire).join('\n'), ctx);
     return ctx;
   }
@@ -86,7 +87,7 @@ function appareil(base, disque) {
         if (base.perdre) throw new Error('Failed to fetch');
         return copie(base.ligne);
       } } };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   ['envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
   return { ctx, poser: async (cartes) => { await ctx.poserProfil({ cartes_semaine: cartes }); await ctx.envoiProfil; }, envoyer: () => ctx.envoyerProfil() };
 }

@@ -139,7 +139,7 @@ Les règles de chaque sujet (charge, décharge, réserve, générateur, bilans, 
 
 - **Les tests se lancent toujours sur l'état commité.** Pendant le travail : les tests ciblés (`npx jest tests/unit/…`) et le banc réduit aux sections concernées.
 - **Aucun test ne parle à la vraie base** ; un seul banc à la fois en local.
-- Avant toute fusion d'une PR qui touche `v2/` ou un banc : les coches de GitHub vertes sur son dernier commit ; une PR de banc : trois passages verts.
+- Avant toute fusion d'une PR qui touche `v2/` ou un banc : les coches de GitHub vertes sur son dernier commit ; une PR de banc : la même coche, un seul passage, qui rejoue ce qu'elle change (`.claude/rules/bancs-un-seul-passage.md`).
 - Lancer un banc, une mutation, lire la CI, ajouter une section : [`.claude/rules/verifier-vite.md`](.claude/rules/verifier-vite.md).
 
 ---

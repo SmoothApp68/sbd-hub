@@ -601,12 +601,13 @@
   // Une transaction en base (`routine_enregistrer`, v2_182) : la routine entière, ou rien. Lire l'état, fusionner, écrire en disant quelle
   // version on a lue ; la base a bougé entre les deux, on refait la fusion sur le nouvel état. L'éditeur, la file et les créations passent
   // tous ici.
-  //   `d` : { id, champs, etapes, voulues, creer }. `voulues` absente : les exercices ne changent pas.
+  //   `d` : { id, champs, etapes, voulues, creer, dejaEnvoyee }. `dejaEnvoyee` : cette création est peut-être arrivée, la réponse perdue ; la
+  // routine se lit d'abord, pour se fondre avec ce qu'un autre appareil y a mis depuis au lieu de l'écraser. `voulues` absente : les exercices ne changent pas.
   // Rend `{ routine }` (telle que la base la porte, brute) ou `{ absente: true }`. Une erreur remonte telle quelle.
   var ESSAIS_MAX = 3;
   async function ecrire(d, ecrivain) {
     var champs = ligneRoutine(d.champs || {});
-    var etat = d.creer ? null : await ecrivain.etatDeRoutine(d.id);
+    var etat = d.creer && !d.dejaEnvoyee ? null : await ecrivain.etatDeRoutine(d.id);
     if (!etat && !d.creer) return { absente: true };
     for (var essai = 0; essai < ESSAIS_MAX; essai++) {
       var lignes = null;
@@ -1892,36 +1893,86 @@
       });
   }
 
-  // 173 (refonte « Vivant », accueil) — LA PROCHAINE SÉANCE : la routine qui SUIT, dans l'ordre de la bibliothèque, la dernière
-  // routine faite. Le dossier en cours est celui de cette dernière routine (un dossier est une étiquette, sans ordre ni cycle :
-  // l'ordre est celui de `visibles`, que la personne range) ; après la dernière du dossier, on reprend la première.
-  // 23/12/2026 (revue des écrans, F10) — SANS SÉANCE FAITE d'une routine encore là, un PROGRAMME a un début : la première routine de son
-  // dossier. `dossiersOrdonnes` : le dossier que le coach suit (`dossierSuivi`) (l'app les donne, le premier qui
-  // a une routine gagne). Sans programme, rien ne se déduit (des routines faites à la main n'ont pas d'ordre voulu) : `null`.
-  // `seances` : `[{ routine_id, gestes, debut }]`, dans n'importe quel ordre.
-  // `passees` : fonction qui rend ses séances d'avant (`Faits.signaturesDesSeances`), lue seulement quand aucune routine n'est faite.
-  function routineSuivante(routines, seances, dossiersOrdonnes, passees) {
+  // ══ LA PROCHAINE SÉANCE ══ (173 ; le tour : 30/12/2026, delta 2026-12-30-prochaine-seance-le-tour.md)
+  // UN TOUR, C'EST CHAQUE SÉANCE DU DOSSIER UNE FOIS, dans l'ordre que la personne range (`visibles`). La prochaine est la première qui reste à faire dans le tour ; toutes faites,
+  // ou un tour neuf commencé, on repart : rien à rattraper. Avant, c'était la suivante de la dernière faite : après A, B, C, E, D, l'app annonçait E, qui venait d'être faite.
+  // `n` : combien de séances ; `faites` : leurs rangs (0 à n - 1), de la plus ancienne à la plus récente. Rend le rang de la prochaine. PURE.
+  // Chaque séance a une PLACE (tour × n + rang). Une séance faite prend sa place libre la plus proche de la dernière prise, à égale distance celle d'après, jamais dans un tour clos.
+  // La première séance, quand il ne restait qu'elle, ouvre le tour suivant.
+  function prochaineDuTour(n, faites) {
+    if (!faites.length) return 0;
+    var prises = {}, pos = faites[0], premiere = pos, loin = pos;
+    prises[pos] = true;
+    // Reste à faire : une place vide. Avant la dernière prise, c'est une séance laissée : elle reste à faire, sauf si elle l'était déjà au tour d'avant (une séance que la personne ne
+    // fait pas ne retient pas les autres, elle revient à son rang) ou si la personne a commencé le programme après elle.
+    var resteAFaire = function (q) { return !prises[q] && (q > loin || (q > premiere && !(q - n > premiere && !prises[q - n]))); };
+    // La première place du tour `t` qui reste à faire, à partir de `de` ; `null` : aucune.
+    var premierReste = function (t, de) {
+      for (var q = t * n + de; q < t * n + n; q++) if (resteAFaire(q)) return q;
+      return null;
+    };
+    for (var i = 1; i < faites.length; i++) {
+      var tour = Math.floor(loin / n), choix = null;
+      for (var t = tour; choix === null || t <= tour + 1; t++) {
+        var p = t * n + faites[i], ouvre = faites[i] === 0 && n > 1 && premierReste(t, 1) === null;
+        if (!prises[p] && !ouvre && (choix === null || Math.abs(p - pos) <= Math.abs(choix - pos))) choix = p;
+      }
+      prises[choix] = true;
+      pos = choix;
+      loin = Math.max(loin, pos);
+    }
+    var reste = premierReste(Math.floor(loin / n), 0);
+    return reste === null ? 0 : reste % n;
+  }
+
+  // LE DÉBUT DE SEMAINE (30/12/2026, règle commune des habitudes) : la semaine commence et le tour n'est pas fini. Repartir sur la première séance ('+') ou faire celle qui reste
+  // ('-') est un geste clair ; `Moteur.habitudeDesGestes` compte. Une habitude de la PERSONNE : un programme changé ne l'efface pas, ses séances d'avant se lisent dans leur
+  // programme à elles (même dossier, archivées le même jour). Deux semaines qui ne se suivent pas (une coupure) ne disent rien. `oubli` : effacée au Profil à cet instant.
+  function lundiDe(debut) { return racine.THModele.lundiDuJour(racine.THMoteur.jourCivil(new Date(debut))); }
+  function programmeDe(r) { return JSON.stringify([dossierPropre(r.dossier), r.archivee_a ? racine.THMoteur.jourCivil(new Date(r.archivee_a)) : null]); }
+  function marquesDuDebutDeSemaine(routines, seances, oubli) {
+    var groupes = {}, ou = {}, marques = [], efface = Date.parse(oubli);
+    visibles(routines).forEach(function (r) {
+      if (!r.id || dossierPropre(r.dossier) === DOSSIER_DES_ANCIENNES) return;
+      var g = groupes[programmeDe(r)] = groupes[programmeDe(r)] || { n: 0, faites: [], lundi: null };
+      ou[r.id] = { groupe: g, rang: g.n++ };
+    });
+    seancesDuProgramme(seances, ou).forEach(function (s) {
+      var g = ou[s.id].groupe, lundi = lundiDe(s.t);
+      if (g.lundi && racine.THMoteur.ajouterJours(g.lundi, 7) === lundi && !(s.t <= efface)) {
+        var reste = prochaineDuTour(g.n, g.faites);
+        if (reste !== 0 && (ou[s.id].rang === 0 || ou[s.id].rang === reste)) marques.push(ou[s.id].rang === 0 ? '+' : '-');
+      }
+      g.faites.push(ou[s.id].rang);
+      g.lundi = lundi;
+    });
+    return marques;
+  }
+  // Les séances de ces routines, de la plus ancienne à la plus récente : `[{ id: la routine tenue, t }]`. Une séance copiée « à la place de » fait avancer le programme.
+  function seancesDuProgramme(seances, parId) {
+    return (seances || []).map(function (s) { return { id: racine.THModele.routineTenue(s), t: s && s.debut ? new Date(s.debut).getTime() : NaN }; })
+      .filter(function (s) { return !!s.id && !!parId[s.id] && !isNaN(s.t); }).sort(function (a, b) { return a.t - b.t; });
+  }
+
+  // Le dossier en cours est celui de la dernière routine faite. SANS SÉANCE FAITE d'une routine encore là, un PROGRAMME a un début : la première routine de son dossier (23/12/2026,
+  // F10). `dossiersOrdonnes` : le dossier que le coach suit (`dossierSuivi`), le premier qui a une routine gagne. Sans programme, rien ne se déduit (des routines faites à la main
+  // n'ont pas d'ordre voulu) : `null`.
+  // `seances` : `[{ routine_id, gestes, debut }]`, dans n'importe quel ordre. `passees` : fonction qui rend ses séances d'avant (`Faits.signaturesDesSeances`), lue seulement quand
+  // aucune routine n'est faite. `semaine` : `{ jour: 'AAAA-MM-JJ', marques: fonction }` : le jour où la question se pose et l'habitude du début de semaine ; absent, elle ne joue pas.
+  function routineSuivante(routines, seances, dossiersOrdonnes, passees, semaine) {
     var vis = enService(routines).filter(function (r) { return r.id; });
     var parId = {};
     vis.forEach(function (r) { parId[r.id] = r; });
-    var derniere = null, quand = -Infinity;
-    (seances || []).forEach(function (s) {
-      var tenue = racine.THModele.routineTenue(s);   // une séance copiée « à la place de » fait avancer le programme
-      if (!tenue || !parId[tenue] || !s.debut) return;
-      var t = new Date(s.debut).getTime();
-      if (isNaN(t) || t <= quand) return;
-      quand = t;
-      derniere = parId[tenue];
-    });
     var duDossier = function (d) { return vis.filter(function (r) { return dossierPropre(r.dossier) === d; }); };
-    if (!derniere) {
+    var faites = seancesDuProgramme(seances, parId), fin = faites[faites.length - 1];
+    if (!fin) {
       var premier = (dossiersOrdonnes || []).filter(function (d) { return !!d && duDossier(d).length > 0; })[0];
       return premier ? { routine: suiteHabituelle(duDossier(premier), passees ? passees() : []) || duDossier(premier)[0], derniere: null } : null;
     }
-    var groupe = duDossier(dossierPropre(derniere.dossier));
-    var i = groupe.indexOf(derniere);
-    if (i < 0 || !groupe.length) return null;
-    return { routine: groupe[(i + 1) % groupe.length], derniere: derniere };
+    var derniere = parId[fin.id], groupe = duDossier(dossierPropre(derniere.dossier));
+    var i = prochaineDuTour(groupe.length, faites.map(function (s) { return groupe.indexOf(parId[s.id]); }).filter(function (k) { return k >= 0; }));
+    if (i > 0 && derniere !== groupe[0] && semaine && racine.THModele.lundiDuJour(semaine.jour) > lundiDe(fin.t) && racine.THMoteur.habitudeDesGestes(semaine.marques()) === 'toujours') i = 0;
+    return { routine: groupe[i], derniere: derniere };
   }
 
   // ══ LE DOSSIER QUE LE COACH SUIT (26/12/2026, delta 2026-12-26-le-coach-suit-un-dossier.md) ══ UNE réponse à « quel est ton programme ? », lue par l'accueil et par le coach.
@@ -2395,6 +2446,17 @@
     return { equipements: ordonner(eq, Profil.EQUIPEMENTS), muscles: ordonner(mu, radar) };
   }
 
+  // APRÈS L'ENVOI d'une copie (`envoye`) : la personne a-t-elle changé quelque chose entre-temps ? `false` : le brouillon a fini son travail.
+  // `true` : il repart de ce qui vient d'être écrit, la suite est ce qu'elle a changé depuis. Le point de départ est la version ENVOYÉE, jamais la
+  // routine relue : ce qu'un autre appareil y a ajouté se lirait comme un exercice retiré ici.
+  function suiteDeLEnvoi(brouillon, envoye, id) {
+    var lu = function (b) { return JSON.stringify([nomPropre(b.nom), dossierPropre(b.dossier), empreinteDesExercices(b.exercices), b.refus || []]); };
+    if (lu(brouillon) === lu(envoye)) return false;
+    Object.assign(brouillon, { id: id, existantes: envoye.exercices, envoyees: [], nomDepart: envoye.nom, nomChange: false, dossierDepart: dossierPropre(envoye.dossier), dossierChange: false });
+    delete brouillon.idNeuf;
+    return true;
+  }
+
   // ── Enregistrer un brouillon (l'éditeur, une copie, « En faire une routine », un programme) ──
   //
   // `ecrivain` est injecté : en production c'est `THDonnees`, au banc c'est une base de papier.
@@ -2410,6 +2472,8 @@
   }
 
   async function enregistrer(brouillon, ecrivain, contexte) {
+    // 30/12/2026 — un identifiant posé par un envoi d'avant : la création a pu arriver.
+    var dejaEnvoyee = !!(brouillon && !brouillon.id && (brouillon.envoyees || []).length);
     var b = identifier(brouillon, contexte.uuid), champs = {};
     if (!b.id || b.nomChange) champs.nom = nomPropre(b.nom);
     if (b.id ? b.dossierChange : dossierPropre(b.dossier) !== null) champs.dossier = dossierPropre(b.dossier);
@@ -2418,7 +2482,7 @@
     if (!b.id && Array.isArray(b.jours) && b.jours.length) champs.jours = b.jours.slice();
     var etapes = [b.existantes || []].concat(b.envoyees || []);
     try {
-      var r = await ecrire({ id: b.id || b.idNeuf, champs: champs, etapes: etapes, voulues: b.exercices, creer: !b.id }, ecrivain);
+      var r = await ecrire({ id: b.id || b.idNeuf, champs: champs, etapes: etapes, voulues: b.exercices, creer: !b.id, dejaEnvoyee: dejaEnvoyee }, ecrivain);
       if (r.absente) return { ok: false, erreur: 'absente' };
       return { ok: true, routine: r.routine };
     } catch (e) {
@@ -2448,6 +2512,7 @@
     if (code === '23505') {
       return /routines_user_nom_actif_uniq/.test(texte) ? 'doublon' : 'collision';
     }
+    if (code === 'LECTEUR') return 'lecture';
     if (code === '40001') return 'conflit';
     if (code === '42501' || /row-level security/i.test(texte)) return 'refuse';
     if (racine.THModele.estErreurReseau(texte)) return 'reseau';
@@ -2464,9 +2529,10 @@
     'refuse': 'Écriture refusée par le serveur.',
     'reseau': 'Le serveur n\u2019a pas répondu : l\u2019enregistrement n\u2019est pas confirmé. Réessaie, rien ne sera en double.',
     'hors-ligne': 'Pas de réseau : rien n\u2019a été enregistré.',
+    'lecture': 'Ouvert dans une autre fenêtre : ici, tu peux lire, pas modifier.',
     'inconnue': 'Enregistrement impossible.'
   };
-  var SE_SUFFISENT = ['reseau', 'hors-ligne', 'absente'];
+  var SE_SUFFISENT = ['reseau', 'hors-ligne', 'absente', 'lecture'];
 
   function messageErreur(resultat) {
     var cause = (resultat || {}).erreur;
@@ -2491,7 +2557,7 @@
     phraseRenommage: phraseRenommage,
     dossiersDe: dossiersDe,
     parDossier: parDossier,
-    routineSuivante: routineSuivante,
+    routineSuivante: routineSuivante, prochaineDuTour: prochaineDuTour, marquesDuDebutDeSemaine: marquesDuDebutDeSemaine,
     dossierSuivi: dossierSuivi, CARTE_DU_DOSSIER: CARTE_DU_DOSSIER, carteDuDossier: carteDuDossier, noteDuDossier: noteDuDossier, reponseRenommee: reponseRenommee, dossiersLaisses: dossiersLaisses,
     nomLibre: nomLibre,
     copieDeRoutine: copieDeRoutine, signatureDeRoutine: signatureDeRoutine,
@@ -2561,6 +2627,7 @@
     MESSAGES: MESSAGES,
     brouillonsASignaler: brouillonsASignaler,
     garderLeBrouillon: garderLeBrouillon,
+    suiteDeLEnvoi: suiteDeLEnvoi,
     retirerLeBrouillon: retirerLeBrouillon,
     brouillonReprenable: brouillonReprenable,
     visibles: visibles,

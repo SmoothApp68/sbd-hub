@@ -119,7 +119,7 @@ describe('l’écran (source de app.js et de index.html)', () => {
   test('l’adresse en attente se garde à l’ouverture et à chaque renvoi, s’oublie à l’entrée d’une session', () => {
     expect(app).toMatch(/function ouvrirCode[\s\S]{0,200}garderCodeEnAttente\(\)/);
     expect(app).toMatch(/codeEtat\.envoyeA = Date\.now\(\);\s*garderCodeEnAttente\(\)/);
-    expect(app).toMatch(/if \(session\) \{ oublierCodeEnAttente\(\); entrer\(session\); return; \}/);
+    expect(app).toMatch(/if \(session\) \{ codeUtilise\(\); entrer\(session\); return; \}/);
   });
 
   test('les boutons « Entrer le code » et « Renvoyer le code » existent, cachés d’abord, et le refus les montre', () => {

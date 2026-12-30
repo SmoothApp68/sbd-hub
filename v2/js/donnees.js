@@ -451,6 +451,15 @@
   // Trois fonctions de la base, chacune une transaction : l'état d'une routine et sa version, l'écriture de la routine entière, l'ordre de la
   // bibliothèque. Avant, une écriture faisait jusqu'à dix requêtes, et une coupure au milieu laissait des exercices sans série.
   // Qui les appelle, et comment deux versions se fondent : `Routines.ecrire`.
+  // 30/12/2026 — UNE FENÊTRE QUI LIT SEULEMENT N'ÉCRIT PAS NON PLUS AU SERVEUR. Son disque refuse déjà tout (`LECTEUR`, cache.js) : une routine
+  // partait quand même en base, sans ce qui l'accompagne sur le téléphone. Même code, donc la même phrase pour qui la dit.
+  function exigerLaMain() {
+    var C = racine.THCache;
+    if (!C || !C.peutEnvoyer || C.peutEnvoyer()) return;
+    var e = new Error('Une autre fenêtre a la main');
+    e.code = 'LECTEUR';
+    throw e;
+  }
   async function appelerRoutines(fonction, args) {
     var r = await client().rpc(fonction, args);
     if (r.error) throw r.error;
@@ -459,14 +468,16 @@
   // `{ routine, version }`, ou `null` : cette routine n'existe pas (ou plus).
   function etatDeRoutine(id) { return appelerRoutines('routine_etat', { p_id: id }); }
   // `{ etat }`, `{ conflit, etat }` (la base a bougé depuis `version`, rien n'est écrit) ou `{ absente }`.
-  function enregistrerRoutine(id, champs, exercices, version, creer) {
+  async function enregistrerRoutine(id, champs, exercices, version, creer) {
+    exigerLaMain();
     return appelerRoutines('routine_enregistrer', { p_id: id, p_champs: champs, p_exercices: exercices, p_version: version, p_creer: creer });
   }
-  function rangerRoutines(ids) { return appelerRoutines('routines_ranger', { p_ids: ids }); }
+  async function rangerRoutines(ids) { exigerLaMain(); return appelerRoutines('routines_ranger', { p_ids: ids }); }
 
   // Renommer un dossier : UNE requête, pour toutes les routines qui le portent EN BASE (celles créées ailleurs depuis comprises). Tout passe,
   // ou rien.
   async function renommerDossier(ancien, nouveau) {
+    exigerLaMain();
     var r = await client().from('routines').update({ dossier: nouveau, modifiee_a: new Date().toISOString() }).eq('dossier', ancien);
     if (r.error) throw r.error;
   }
@@ -476,6 +487,7 @@
     await ROUTINE_EXO.avec(async function () {
       var propres = ROUTINE_EXO.sans(champs);
       if (!Object.keys(propres).length) return;
+      exigerLaMain();
       var r = await client().from('routine_exercises').update(propres).eq('id', id);
       if (r.error) throw r.error;
     });
@@ -490,6 +502,7 @@
   //      DÉJÀ FAITES restent intactes, avec toutes leurs séries.
   // Rien de ce qui a été fait ne dépend de la routine dont c'est issu.
   async function supprimerRoutine(id) {
+    exigerLaMain();
     var r = await client().from('routines').delete().eq('id', id);
     if (r.error) throw r.error;
   }
@@ -577,6 +590,8 @@
     });
   }
 
+  // La main se relit avant CHAQUE écriture (`exigerLaMain`) : une autre fenêtre a pu la prendre, et corriger ces séries, pendant qu'on attendait la
+  // réponse d'avant. L'envoi reste alors dans la file, que cette autre fenêtre tient désormais.
   async function remplacerSeries(sessionId, lignes, connues) {
     var liste = lignes || [];
 
@@ -606,6 +621,7 @@
     // Si l'upsert échoue après la suppression, rien n'est perdu : tout est en
     // local, l'intention reste dans la file, et le prochain passage rejoue.
     if (aRetirer.length) {
+      exigerLaMain();
       var d = await client().from('sets').delete().in('id', aRetirer);
       if (d.error) throw d.error;
     }
@@ -613,6 +629,7 @@
     if (liste.length) {
       // 268 — la même ligne, sans la colonne facultative que la base dit absente (rien n'a été écrit).
       await SERIES.avec(async function () {
+        exigerLaMain();
         var r = await client().from('sets').upsert(liste.map(SERIES.sans), { onConflict: 'id' });
         if (r.error) throw r.error;
       });
@@ -1393,11 +1410,13 @@
     if (r.error) throw r.error;
   }
   // La liste d'attente (`liste-attente.js`, v2_200) : sans session. La base ne rend jamais une ligne ; le cle de l'écran permet seul de
-  // corriger ou de retirer.
-  async function listeInscrire(cle, r) {
-    var x = await client().rpc('liste_attente_inscrire', { p_cle: cle, p_email: r.email, p_telephone: r.telephone, p_depuis: r.depuis,
-      p_frequence: r.frequence, p_outil: r.outil, p_majeur: r.majeur === true, p_piege: r.piege || '' });
-    if (x.error) throw x.error;
+  // corriger ou de retirer. L'inscription passe par `functions/api/liste.js`, qui fait vérifier `jeton` (anti-robot) avant d'écrire (v2_206).
+  async function listeInscrire(cle, r, jeton) {
+    var x = await racine.fetch('/api/liste', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({}, r, { cle: cle, preuve: jeton })) });
+    if (x.status === 204) return;
+    var corps = await x.json().catch(function () { return null; });
+    throw new Error((corps && corps.erreur) || 'indisponible');
   }
   async function listeRetirer(cle) {
     var x = await client().rpc('liste_attente_retirer', { p_cle: cle });
@@ -1465,6 +1484,15 @@
     if (r.error) throw r.error;
     return !!(r.data && r.data.length);
   }
+  // 30/12/2026 — supprimer retire le fichier PUIS sa ligne (`retirerPhotoSeance`). Un fichier que ce téléphone a su en ligne et qui n'y est plus a
+  // donc été supprimé, ici ou ailleurs : le renvoyer le republierait. Une lecture qui échoue remonte : on ne décide rien sans savoir.
+  async function fichierSupprime(chemin) {
+    var ou = chemin.lastIndexOf('/'), nom = chemin.slice(ou + 1);
+    var r = await client().storage.from('seances').list(chemin.slice(0, ou), { limit: 1000 });
+    if (r.error) throw r.error;
+    return !(r.data || []).some(function (f) { return f.name === nom; });
+  }
+  // `p.depose` : son fichier a été déposé par un essai d'avant ; `p.noterDepot(oui)` le retient sur le téléphone.
   async function envoyerPhotosSeance(sessionId, moi, photos) {
     var faites = 0;
     for (var i = 0; i < photos.length; i++) {
@@ -1472,8 +1500,10 @@
       var ext = { 'image/webp': 'webp', 'video/mp4': 'mp4' }[p.blob.type] || 'jpg';
       // Le nom vient de l'identifiant du média (`p.id`) : un renvoi après une coupure retombe sur le MÊME fichier et la MÊME ligne.
       var chemin = moi + '/' + sessionId + '/' + (p.id || (i + '-' + Date.now())) + '.' + ext;
+      if (p.depose && await fichierSupprime(chemin)) { if (p.apres) await p.apres(); continue; }
       var up = await client().storage.from('seances').upload(chemin, p.blob, { contentType: p.blob.type });
       if (up.error && !fichierDejaEnvoye(up.error)) throw up.error;
+      if (p.noterDepot && !p.depose) await p.noterDepot(true);
       if (!(await mediaEnLigne(chemin))) {
         var ligne = { session_id: sessionId, user_id: moi, chemin: chemin, ordre: p.ordre != null ? p.ordre : i, selfie: !!p.selfie };
         if (p.genre === 'video') { ligne.genre = 'video'; ligne.duree_s = p.duree_s; }   // une photo est le défaut de la base
@@ -1481,7 +1511,8 @@
         // Une erreur ne dit pas que la ligne manque (la réponse a pu se perdre) : on relit. Absente = le fichier ne reste pas sans
         // ligne ; illisible = on ne touche à rien, le prochain essai reprendra.
         if (ins.error && !(await mediaEnLigne(chemin))) {
-          await client().storage.from('seances').remove([chemin]);
+          // Noté AVANT de le retirer : ce retrait-là n'est pas une suppression. Pas noté (téléphone plein), le fichier reste, l'essai suivant le retrouve.
+          if (!p.noterDepot || await p.noterDepot(false)) await client().storage.from('seances').remove([chemin]);
           throw ins.error;
         }
       }

@@ -34,7 +34,7 @@
   }
 
   // L'abonnement à ce navigateur. À appeler SUR UN GESTE (le toucher de l'interrupteur) : c'est lui qui montre la demande d'autorisation.
-  // Rend { endpoint, p256dh, auth, fuseau } ; échoue (rejet) si l'autorisation est refusée.
+  // Rend { endpoint, p256dh, auth, fuseau } ; échoue (rejet) sans l'autorisation (`pourquoiRate` dit pourquoi).
   async function abonner(env, cleVapid, fuseau) {
     var permission = env.Notification.permission;
     if (permission !== 'granted') permission = await env.Notification.requestPermission();
@@ -43,6 +43,12 @@
     var sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cleEnOctets(cleVapid) });
     return lireAbonnement(sub, fuseau);
+  }
+  // POURQUOI l'abonnement n'a pas abouti (30/12/2026) : 'refuse' (bloquées dans le téléphone) · 'sans_reponse' (la question fermée sans répondre : rien
+  // n'est bloqué, il suffit de retoucher) · 'echec' (le reste). UN lecteur pour l'interrupteur des Réglages et pour la carte du film.
+  function pourquoiRate(env, e) {
+    if (env.Notification && env.Notification.permission === 'denied') return 'refuse';
+    return e && e.message === 'autorisation_refusee' ? 'sans_reponse' : 'echec';
   }
   function lireAbonnement(sub, fuseau) {
     var j = sub.toJSON ? sub.toJSON() : sub;
@@ -128,7 +134,7 @@
     montrerAide: 'Les membres de ta guilde qui l’ont allumé sont prévenus quand tu commences une séance. Éteint d’office.'
   };
 
-  var api = { ESSAI: ESSAI, essayer: essayer, deuxFoisInstallee: deuxFoisInstallee, cleEnOctets: cleEnOctets, gere: gere, etat: etat, abonner: abonner,
+  var api = { ESSAI: ESSAI, essayer: essayer, deuxFoisInstallee: deuxFoisInstallee, cleEnOctets: cleEnOctets, gere: gere, etat: etat, abonner: abonner, pourquoiRate: pourquoiRate,
     abonnementActuel: abonnementActuel, desabonner: desabonner, lireAbonnement: lireAbonnement, fuseauDeLAppareil: fuseauDeLAppareil, MOTS: MOTS };
   racine.THPush = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

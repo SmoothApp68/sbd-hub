@@ -14,6 +14,7 @@
 process.env.TZ = 'Europe/Paris';
 
 const fs = require('fs');
+const mainLibre = require('./helpers-main.js');
 const path = require('path');
 const vm = require('vm');
 const R = require('./helpers-programmes-de-reference');
@@ -378,8 +379,9 @@ function extraire(n) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + n);
   return m[0];
 }
-const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'userId', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
+const FONCTIONS = ['gardesDuProgramme', 'freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'userId', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict', 'gardeMesReculs',
+  'profilDuProgramme', 'champsEnAttente', 'ecrireLesReponsesEnAttente', 'poserPourLeProgramme', 'oublierLApercu', 'garderMesChoix', 'mettrePartout', 'remettreLeModele', 'voirDansLApercu',
   'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'fichesDe', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
@@ -417,7 +419,9 @@ function bac(options) {
       rendreFeuilleConfirmer: (c, v) => { journal.confirmer.push(v); }
     },
     // 66D — sans historique par défaut (`habitudes` nul) : le gabarit, comme en 60-4.
-    faits: { versionGardee: () => null, essaiAZero: () => null, cardioACote: () => o.cardioACote || 0, remplacementsDe: () => ({}), historiqueDesExercices: () => (o.faits || {}), sansLesBarresQuittees: (c, l) => l, recentsDesExercices: () => (o.recents || {}), faitsDesMarches: () => ({}), marchesTenues: () => (o.marchesTenues || o.faits || {}), habitudes: () => o.habitudes || null,
+    reponsesEnAttente: null, TOUCHER_L_APERCU: /var TOUCHER_L_APERCU = '([^']+)'/.exec(APP)[1], FichesMachines: require('../../v2/js/fiches-machines.js'),
+    lireSilhouette: () => null, imageDuGeste: (s, d) => d + '/' + s, quitterLeGeste: () => {}, rendreLeGesteDansLaFeuille: (exo, retour) => { journal.geste = { exo, retour }; },
+    faits: { seancesDEntrainement: () => o.seances || [], versionGardee: () => null, essaiAZero: () => null, cardioACote: () => o.cardioACote || 0, remplacementsDe: () => ({}), historiqueDesExercices: () => (o.faits || {}), sansLesBarresQuittees: (c, l) => l, recentsDesExercices: () => (o.recents || {}), faitsDesMarches: () => ({}), marchesTenues: () => (o.marchesTenues || o.faits || {}), habitudes: () => o.habitudes || null,
              programmeDeduit: () => o.deduit || [], derniereSeance: () => o.derniere || null,
              datesDeLaFenetre: () => o.fenetre || null },
     Semaine: globalThis.THSemaine, Periode: globalThis.THPeriode,
@@ -428,7 +432,7 @@ function bac(options) {
     corpus: () => ({}),
     sportDeLaPersonne: () => o.sport || null,
     catalogueIndexe: () => INDEX,
-    local: { exercices: o.catalogueVide ? [] : CATALOGUE, blocs: o.blocs || [] },
+    local: { pesees: [], exercices: o.catalogueVide ? [] : CATALOGUE, blocs: o.blocs || [] },
     jourDuJour: () => '2026-11-02',
     questionDEffort: (q) => (o.effort ? { choix: q.choix || 'garder', bloc: q.bloc } : null),
     arreterLeBloc: async (b) => { journal.arrets.push(b.id); ctx.local.blocs = ctx.local.blocs.map((x) => (x.id === b.id ? Object.assign({}, x, { statut: 'arrete' }) : x)); },
@@ -478,7 +482,7 @@ function bac(options) {
     racine: { requestAnimationFrame: (f) => f() }, setTimeout: (f) => { journal.apres.push(f); },
     Date, Math, Promise, Object
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   FONCTIONS.forEach((f) => vm.runInContext(extraire(f), ctx));
   // L'historique vide : le nombre de tractions est celui du profil.
   if (o && o.tractions !== undefined) { ctx.nombreDeTractions = () => o.tractions; ctx.faitDesLestees = () => false; ctx.ouvrirLaPriorite = () => { journal.feuilleDesTractions = true; }; }
@@ -506,7 +510,7 @@ describe('les gestes : ouvrir l’aperçu', () => {
     expect(v.routines.every((r) => /^≈ \d+ min$/.test(r.duree))).toBe(true);
     expect(v.libelleCreer).toBe('Créer ce programme');
     // Lot 5, n° 5 : sans historique, l'aperçu dit la même chose que le récapitulatif (on ne « propose » pas une charge qu'on n'a pas).
-    expect(v.voix.slice(0, 2)).toEqual(['À ta première séance, on trouve ta charge ensemble. Tu peux toujours taper autre chose.', 'Touche un exercice pour le changer.']);
+    expect(v.voix.slice(0, 2)).toEqual(['À ta première séance, on trouve ta charge ensemble. Tu peux toujours taper autre chose.', 'Touche un nom pour changer l’exercice, l’image pour voir le geste.']);
     expect(v.voix.join(' ')).not.toMatch(/Je te propose tes charges/);
     expect(b.journal.voile).toBe(1);
     expect(b.journal.routines).toEqual([]);
@@ -1313,7 +1317,7 @@ describe('66D — « Construis-le-moi » avec un historique : le choix, l’aper
     const v = b.vue();
     expect(v.titre).toBe('2 séances par semaine.');
     expect(v.voix.slice(0, 2)).toEqual(['Ce sont tes séances des 12 dernières semaines.',
-      'Je te propose tes charges à chaque séance. Touche un exercice pour le changer.']);
+      'Je te propose tes charges à chaque séance.']);
     // « Bas » revient (G3) ; le tirage rattrape la poussée (G5 : 3 séries de rowing pour 7 de couché) jusqu'à 5 séries.
     expect(v.changements).toEqual({ titre: 'Ce que j’ai changé · 2',
       lignes: [{ texte: 'Bas revient.', retire: false, libelle: 'Retirer' },
@@ -1820,12 +1824,13 @@ describe('l\u2019aperçu dit ce qui a été demandé et n\u2019y est pas', () =>
 describe('le nombre choisi et les séances qui reviennent', () => {
   const avec = (n) => { const o = HISTORIQUE(); o.profil = { seances_par_semaine: n }; return o; };
   test('5 choisies, 2 qui reviennent : on en construit 5, on le dit, et « Garder mes 2 séances » y revient ; rien n’est écrit', async () => {
-    const b = bac(avec(5));
+    const b = bac(Object.assign(avec(5), { seances: [{}] }));
     await b.appel('ouvrirApercuProgramme()');
     let v = b.vue();
     expect(v.routines.length).toBe(5);
     expect(v.voix).toContain('Tu as choisi 5 séances et je n\u2019en lis que 2 qui reviennent chez toi : j\u2019en construis 5.');
-    expect(v.voix).toContain('À ta première séance, je te propose tes charges. Tu peux toujours taper autre chose.');
+    expect(v.titre).toBe('Ton programme : 5 séances par semaine.');
+    expect(v.voix.join(' ')).not.toMatch(/À ta première séance/);   // 30/12/2026 : ce n'est pas sa première
     expect(v.bascule.libelle).toBe('Garder mes 2 séances');
     v.bascule.surClic(); await new Promise((r) => setTimeout(r, 0));
     v = b.vue();
@@ -1899,5 +1904,74 @@ describe('25/12/2026 — une paire séparée le reste quand l’aperçu se recon
     b.ctx.__cle = 'remettre:' + p.a + ':' + p.b;
     b.appel('gererLesSupersets(__cle)');
     expect(clone(b.appel('construit.entree.refus_stables'))).toEqual([]);
+  });
+});
+
+// 30/12/2026 — « Refaire mon programme » : rien avant « Créer », les choix gardés et dits, l'image et le nom (delta `2026-12-30-seance-et-refaire-mon-programme.md`).
+describe('« Refaire mon programme » : l’aperçu', () => {
+  const attente = (rep, ecrans) => ({ rep, manque: [], ecrans: ecrans || ['temps'], gestes: {}, champs: {} });
+  const ouvrir = async (b, a) => {
+    b.ctx.__a = a; b.ctx.Questionnaire = require('../../v2/js/questionnaire.js');
+    a.champs = b.appel('champsEnAttente(__a)');
+    await b.appel('ouvrirApercuProgramme(null, false, null, __a)');
+  };
+  test('⚠️ DISCRIMINANT — l’aperçu suit les réponses neuves, le profil ne bouge qu’à « Créer ce programme »', async () => {
+    const b = bac({ profil: { seances_par_semaine: 4 } });
+    await ouvrir(b, attente({ seances: 2, duree: 45 }));
+    expect(b.vue().routines).toHaveLength(2);
+    expect(b.journal.profil).toEqual([]);
+    expect(b.ctx.profil.seances_par_semaine).toBe(4);
+    b.vue().surCreer(); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    expect(b.journal.profil[0]).toEqual({ seances_par_semaine: 2, duree_seance_min: 45, temps_reponse: 'max' });
+    expect(b.ctx.reponsesEnAttente).toBeNull();
+  });
+  test('« Garder mon programme actuel » oublie les réponses : ni le profil, ni l’aperçu suivant ne les lisent', async () => {
+    const b = bac({ profil: { seances_par_semaine: 4 }, routines: [{ id: 'r1', nom: 'Haut', dossier: 'Mon programme', rang: 0, exercices: [] }] });
+    await ouvrir(b, attente({ seances: 2, duree: 45 }));
+    expect(b.vue().libelleRefus).toBe('Garder mon programme actuel');
+    expect(b.vue().titre).toBe('Ton nouveau programme : 2 séances par semaine.');
+    b.vue().surPasMaintenant();
+    expect(b.ctx.reponsesEnAttente).toBeNull();
+    await b.appel('ouvrirApercuProgramme()');
+    expect(b.vue().routines).toHaveLength(4);
+    expect(b.journal.profil).toEqual([]);
+  });
+  test('un format changé dans l’aperçu attend avec les réponses ; sans réponses en attente, il s’écrit tout de suite', async () => {
+    const b = bac();
+    await ouvrir(b, attente({ seances: 3, duree: 60 }));
+    b.appel("poserPourLeProgramme({ format_semaine: 'ppl' })");
+    expect(b.journal.profil).toEqual([]);
+    expect(b.appel('profilDuProgramme()').format_semaine).toBe('ppl');
+    b.appel('oublierLApercu()');
+    b.appel("poserPourLeProgramme({ format_semaine: 'ppl' })");
+    expect(b.journal.profil).toEqual([{ format_semaine: 'ppl' }]);
+  });
+  test('⚠️ DISCRIMINANT — la presse choisie à la première séance est gardée, et dite ; « Remettre » la rend pour ce programme', async () => {
+    const profil = { seances_par_semaine: 2, objectif: 'muscle', anciennete: 'moins_1_an', cartes_semaine: { modele_presse: { r: 'presse_a_cuisses_horizontal', le: '2026-12-27' } } };
+    const avecLHorizontale = (b) => { const ix = Modele.indexerExercices(CATALOGUE.concat(Object.assign({}, INDEX.presse_a_cuisses, { slug: 'presse_a_cuisses_horizontal', nom: 'Presse à Cuisses Horizontale (Machine)' }))); b.ctx.catalogueIndexe = () => ix; return b; };
+    const slugs = (b) => [].concat(...b.ctx.construit.routines.map((rt) => rt.exercices.map((l) => l.exercise_slug)));
+    const temoin = avecLHorizontale(bac({ profil: Object.assign({}, profil, { cartes_semaine: null }) }));
+    await temoin.appel('ouvrirApercuProgramme()');
+    expect(slugs(temoin)).toContain('presse_a_cuisses');
+    expect(temoin.vue().gardes).toEqual([]);
+    const b = avecLHorizontale(bac({ profil }));
+    await b.appel('ouvrirApercuProgramme()');
+    expect(slugs(b)).toContain('presse_a_cuisses_horizontal');
+    expect(slugs(b)).not.toContain('presse_a_cuisses');
+    expect(b.vue().gardes.map((g) => [g.texte, g.remettre])).toEqual([['Presse horizontale, à la place de la presse inclinée', 'Remettre l’inclinée']]);
+    b.vue().gardes[0].surRemettre();
+    expect(slugs(b)).toEqual(slugs(temoin));
+    expect(b.vue().gardes).toEqual([]);
+    expect(b.journal.profil).toEqual([]);   // la réponse reste
+  });
+  test('l’image ouvre le geste dans la feuille, et le retour rend l’aperçu', async () => {
+    const b = bac();
+    await b.appel('ouvrirApercuProgramme()');
+    const v = b.vue(), x = v.routines[0].exercices[0], n = b.journal.feuilles.length;
+    expect(x.exo.slug).toBeTruthy();
+    v.voir.surVoir(x.exo);
+    expect(b.journal.geste.exo).toBe(x.exo);
+    b.journal.geste.retour();
+    expect(b.journal.feuilles.length).toBe(n + 1);
   });
 });

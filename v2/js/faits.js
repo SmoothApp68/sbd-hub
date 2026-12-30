@@ -534,6 +534,22 @@
       }
       return memoEntrainement.liste;
     }
+    // 30/12/2026 (delta 2026-12-30-prochaine-seance-le-tour.md) — LES SÉANCES QUI ONT PRIS LEUR PLACE DANS LE TOUR : celles d'entraînement, sauf une séance À PEINE COMMENCÉE :
+    // aucun exercice prévu n'est fini, et moins de séries de travail que le premier n'en prévoyait. Elle reste la prochaine. `prevu` (écrit au départ) manque avant le
+    // 23/12/2026, les séries peuvent ne pas être lues, « J'ai peu de temps » est un choix : dans le doute, la séance est faite.
+    var memoTenues = { cle: null, de: null, liste: [] };
+    function aPeineCommencee(c, s) {
+      var prevu = Array.isArray(s.prevu) ? s.prevu.filter(function (p) { return p && p.n > 0; }) : [], series = c.seriesDe(s.id) || [];
+      if (s.statut === 'en_cours' || !prevu.length || !series.length || (Array.isArray(s.gestes) ? s.gestes : []).some(function (g) { return g && g.geste === 'raccourci'; })) return false;
+      var faites = {}, total = 0;
+      series.filter(Modele.compteAuVolume).forEach(function (x) { faites[x.exercise_slug] = (faites[x.exercise_slug] || 0) + 1; total++; });
+      return total < prevu[0].n && !prevu.some(function (p) { return faites[p.slug] >= p.n; });
+    }
+    function seancesTenues(c) {
+      var de = seancesDEntrainement(c), cle = cleDuCorpus(c);
+      if (memoTenues.cle !== cle || memoTenues.de !== de) memoTenues = { cle: cle, de: de, liste: de.filter(function (s) { return !aPeineCommencee(c, s); }) };
+      return memoTenues.liste;
+    }
     // Les débuts des séances DE MUSCULATION : au moins une série de travail d'un exercice de force ou d'une figure (`Modele.categorieDActivite`). Un an de vélo
     // ne referme pas une coupure (`Moteur.coupureDuRetour`, `Moteur.sansHistorique`).
     // Mémorisée par état du cache : la prudence de chaque consigne la lit (`Profil.prudenceDuProfil`, l'arrêt auquel répond un « Oui » à la reprise).
@@ -1400,12 +1416,12 @@
       }
       return {
         id: seance.id,
-        // La première séance du compte : aucune autre séance n'existe (un import compte). Un fait, lu par la phrase des premiers gains.
+        // La première séance du compte : aucune autre séance n'existe (un import compte). Un fait, lu par « Point de départ » (`app.js`, `pointDeDepartDeLaFin`).
         premiere: (c.seances || []).every(function (x) { return x.id === seance.id; }),
         titre: seance.titre || null,
         debut: seance.debut,
         fin: seance.fin || null,
-        duree_min: Modele.dureeDeSeanceMin(debut, fin),
+        duree_min: Modele.dureeDeSeanceMin(debut, fin, seance.gestes),
         series: Seance.compter(seance, exercices).travail,
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
@@ -1425,8 +1441,6 @@
         }).map(function (slug) { return { slug: slug, nom: nomDe(slug), fait: faitDeLExercice(parSlug[slug]) }; }),
         records: records,
         mieux: mieux,
-        // 211 — la toute première séance : « Point de départ » (et pas de bloc des paris, qui n'a pas de matière).
-        pointDeDepart: estLaPremiereSeance(c, seance) ? Bilan.PHRASE_POINT_DE_DEPART : null,
         note: seance.note || null
       };
     }
@@ -1458,7 +1472,7 @@
       return {
         debut: ligne.debut || null,
         fin: ligne.fin || null,
-        duree_min: Modele.dureeDeSeanceMin(debut, fin),
+        duree_min: Modele.dureeDeSeanceMin(debut, fin, ligne.gestes),
         series: Semaine.compteSeriesTravail(series || [], exercices),
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
@@ -1837,7 +1851,7 @@
       out.volume_texte = Modele.tonnesTexte(out.volume_kg);
       return out;
     }
-    // Navigation PR 2 (20/12/2026) — « Mes chiffres · privé » : la durée et le volume de CHAQUE semaine, les `n` dernières (la semaine de
+    // Navigation PR 2 (20/12/2026) — « Mes chiffres » : la durée et le volume de CHAQUE semaine, les `n` dernières (la semaine de
     // `aujourdhui` comprise, la plus ancienne d'abord), pour le graphique du Profil. Aucun calcul propre : la durée d'une séance est
     // `Modele.dureeDeSeanceMin`, son volume `Bilan.volumeDetail` (la charge effective, une seule), les mêmes que `detailDeLaSeance` ; les
     // records, eux, ne sont pas lus (le graphique ne les montre pas). Une séance en cours n'y est pas ; une semaine sans séance vaut 0.
@@ -1854,7 +1868,7 @@
           j.seances.forEach(function (s) {
             if (!s || !s.id || s.statut === 'en_cours') return;
             nb++;
-            var d = Modele.dureeDeSeanceMin(Date.parse(s.debut), Date.parse(s.fin));
+            var d = Modele.dureeDeSeanceMin(s.debut, s.fin, s.gestes);
             if (typeof d === 'number') duree += d;
             volume += Number(Bilan.volumeDetail(c.seriesDe(s.id) || [], contexteDeCharge(c, s.debut)).kg) || 0;
           });
@@ -2000,7 +2014,7 @@
         // (`Semaine.estSeanceDeMusculation`, la règle de « à la salle ») : une randonnée de 2 h ou une séance
         // d'escalade ne la tirent plus. Le nombre de séances et le rythme, eux, comptent toujours les sorties.
         if (!Semaine.estSeanceDeMusculation(c.seriesDe ? c.seriesDe(s.id) : [], index)) return;
-        var minutes = (new Date(s.fin) - new Date(s.debut)) / MS_PAR_MINUTE;
+        var minutes = Modele.dureeDeSeanceMs(s.debut, s.fin, s.gestes) / MS_PAR_MINUTE;
         if (isFinite(minutes) && minutes > 0) durees.push(minutes);
       });
       var mediane = Modele.mediane(durees);
@@ -2853,7 +2867,7 @@
         var jour = Moteur.jourCivil(s.debut);
         if (!jour || (de && jour < de) || (a && jour > a)) return;
         if (!Semaine.estSeanceDeMusculation(c.seriesDe ? c.seriesDe(s.id) : [], index)) return;
-        var t0 = Date.parse(s.debut), ms = s.fin ? Date.parse(s.fin) - t0 : 0;
+        var t0 = Date.parse(s.debut), ms = s.fin ? Modele.dureeDeSeanceMs(s.debut, s.fin, s.gestes) : 0;
         out.push({ id: s.id, jour: jour, debut: t0, ms: ms > 0 && ms <= Modele.SEANCE_LONGUE_MS ? ms : 0 });
       });
       return out.sort(function (x, y) { return x.debut - y.debut; });
@@ -3112,7 +3126,7 @@
     var RECORD_ECART_RELATIF = 0.20;          // la question du record : plus de 20 % au-dessus du meilleur
     var CONFIRMATIONS_POUR_APPRENDRE = 2;     // deux « Oui » au même genre sur le même exercice : on ne le demande plus
     var EPSILON = 1e-9;                       // 100 × 1,15 vaut 114,99999… : une borne PILE n'est pas dépassée
-    var GENRES_DE_QUESTION = ['hausse', 'baisse', 'zero', 'reps_haut', 'reps_bas'];
+    var GENRES_DE_QUESTION = ['hausse', 'baisse', 'zero', 'reps_haut', 'reps_bas', 'un_cote'];
 
     function nombreOuNul(v) { return Modele.nombreFini(v); }
     function bouton(texte, action, principal, valeur) {
@@ -3234,6 +3248,14 @@
 
       var seuilHaltere = seuilAbsoluDesHalteres(s.equipement);
       var meilleur = meilleurDeLExercice(historique, c.seance, c.recordLourd);
+
+      // 30/12/2026 — UN SEUL CÔTÉ TAPÉ, sur un exercice qui se note pour les deux (`THUnCote.oubli`) : avant la question de la baisse, qui dirait la même chose sans donner la réponse.
+      var refCote = nombreOuNul(c.chargeVisee), dejaCote = seriesDeReference(c.seance);
+      var oubli = c.cote ? racine.THUnCote.oubli({ cote: c.cote, charge: charge, reps: reps, type: type, demandee: refCote, repsDemandees: cible, pas: Moteur.pasMaxDuMateriel(s.equipement),
+        dejaNotee: dejaCote.some(function (x) { return Math.abs(Number(x.charge_kg) - charge) < 0.005; }) }) : null;
+      var qCote = oubli ? question('un_cote', Modele.charge(charge) + ', c’est pour un' + (c.cote === 'jambe' ? 'e seule jambe' : ' seul bras') + '\u00a0?', [
+        bouton('Oui, noter ' + Modele.nombreTexte(oubli.double), 'charge', true, oubli.double), bouton('Non, garder ' + Modele.nombreTexte(charge), 'garder')]) : null;
+      if (qCote) return Object.assign(qCote, { detail: (nombreOuNul(c.derniereCharge) === refCote ? 'La dernière fois, tu avais noté ' : 'Je te demande ') + Modele.nombreTexte(refCote) + ' pour les deux.' });
 
       if (charge !== null && charge > 0) {
         // 245 — AUX HALTÈRES, LA CHARGE EST LA PAIRE (les deux ensemble) : c'est ce que tout le monde tape. Plus de question « par
@@ -3660,7 +3682,7 @@
           series.push(Object.assign({}, e, { exo: exo, charge: charge, reps: nombreOuNul(x.reps), duree: nombreOuNul(x.duree_s), distance: nombreOuNul(x.distance_m), elastique: !!x.elastique,
             heure: (x.validee_a ? new Date(x.validee_a) : debut).getHours(), petitsDisques: demandeLesPetitsDisques(e, charge) }));
         });
-        var minutes = Modele.dureeDeSeanceMin(se.debut, se.fin);   // plus de 5 h : un chrono oublié, la durée ne se connaît pas
+        var minutes = Modele.dureeDeSeanceMin(se.debut, se.fin, se.gestes);   // plus de 5 h : un chrono oublié, la durée ne se connaît pas
         return { id: se.id, jour: Moteur.jourCivil(se.debut), semaine: debut.getDay() || 7, heure: debut.getHours(),
           minutes: minutes === null || minutes * 60000 > Modele.SEANCE_LONGUE_MS ? null : minutes, salle: racine.THSalles.identite(se.salle, o.salles),
           activite: Semaine.estActivite(lignes, index), muscu: Semaine.estSeanceDeMusculation(lignes, index),
@@ -3734,7 +3756,7 @@
       essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
-      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, seancesDEntrainement: seancesDEntrainement, exercicesACharge: exercicesACharge, seancesRecentesDe: seancesRecentesDe,
+      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, seancesDEntrainement: seancesDEntrainement, seancesTenues: seancesTenues, exercicesACharge: exercicesACharge, seancesRecentesDe: seancesRecentesDe,
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,

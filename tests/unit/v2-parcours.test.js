@@ -108,7 +108,7 @@ describe('75 — la concordance avec `parcours75.py`', () => {
 
   test('⚠️ le cas réel : la phrase qu’affiche l’app pour aurel_br', () => {
     expect(Parcours.parcours(surSix(entreeReelle())).phrase).toBe('Tes 6 derniers mois : les cinq groupes que tu suis ' +
-      'progressent. Épaules : ce qui avance le plus lentement. Ton couché tire devant ton squat.');
+      'progressent. Épaules : ce qui avance le plus lentement. Ton développé couché est en avance sur ton squat.');
   });
 
   test('19/12/2026 — chaque équilibre se dit aussi en kilos : forces estimées, et le repère appliqué au dénominateur', () => {

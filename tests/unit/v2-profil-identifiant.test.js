@@ -24,6 +24,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
 const Profil = require('../../v2/js/profil.js');
@@ -84,6 +85,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       reparerIdentifiantsManquants: () => Promise.resolve(), reparerFileHorsBornes: () => Promise.resolve(),
       reparerFileRefusResolus: () => Promise.resolve(), reparerFileSchema: () => Promise.resolve(), chargerProfilLocal: () => Promise.resolve(), lireLesAppareilsARetirer: () => Promise.resolve(), appareilsARetirer: null,
       // Le profil se charge avec l'identifiant de la MÉMOIRE de l'app à cet instant.
+      lirePremierProfil: () => Promise.resolve(),
       chargerProfil: () => { journal.profils.push(ctx.sessionActive && ctx.sessionActive.user.id); return Promise.resolve(); },
       resoudreSeanceEnCoursDistante: () => Promise.resolve(),
       allerA: () => {}, montrer: () => {}, rendreRoute: () => {}, rendreEtatSync: () => {},
@@ -92,7 +94,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
         return journal.syncs.length === 1 ? new Promise((r) => { liberer = r; }) : Promise.resolve(); },
       vidanger: () => {}, lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}, appliquerLeLancement: () => Promise.resolve(), jouerLeFilmDemande: () => Promise.resolve(), ouvrirLePartage: () => Promise.resolve(), suivreLaMontre: () => {}, reprendreLaPageDeFin: () => Promise.resolve(), direLaSeanceTermineeAilleurs: () => {}
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'onEcrit', 'ecranTenu', 'chargerCache', 'adopterLaLecture', 'chargerSeanceLocale', 'chargerBrouillonLocal']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ctx, journal,
@@ -232,7 +234,7 @@ describe('l’identifiant d’une écriture de profil est celui de la session du
       sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
       envoyerProfil: () => vm.runInContext('envoyerProfil()', ctx), texteErreur: (e) => String(e && e.message || e)
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['idDeSession', 'identifiantDuProfil', 'metadonneesDuCompte', 'retenirPseudoPris', 'chargerProfil', 'envoyerProfil',
       'envoyerProfilMaintenant', 'poserProfil']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
@@ -410,7 +412,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
         lireMeta: () => Promise.resolve(opt.meta === undefined ? null : opt.meta),
         viderTout: () => { journal.vide++; return Promise.resolve(); },
         // 117 (06 #6) — le changement de compte vide le cache (la file du compte qui part, gardée à part).
-        changerDeCompte: () => { journal.vide++; return Promise.resolve({ rendue: [], gardees: {} }); },
+        changerDeCompte: (ancien, nouveau) => { journal.vide++; journal.pour = nouveau; return Promise.resolve({ rendue: [], gardees: {} }); },
         ecrireMeta: (cle, v) => { journal.meta.push([cle, v]); return Promise.resolve(); },
         ecrireMetas: (l) => { l.forEach((x) => journal.meta.push(x)); return Promise.resolve(); }
       },
@@ -454,7 +456,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, pageRetenuNeuve: () => ({}), objectifsSuiventLeProfil: () => {},
       texteErreur: (e) => String(e && e.message || e)
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['idDeSession', 'garantirProprietaire', 'viderEtatDuCompte', 'oublierLaMemoireDuCompte', 'localVide', 'identifiantDuProfil', 'metadonneesDuCompte', 'retenirPseudoPris', 'chargerProfil',
       'envoyerProfil', 'envoyerProfilMaintenant']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
@@ -474,7 +476,8 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
     expect(b.journal.vide).toBe(1);
     expect(b.journal.groupeOublie).toBe(1);
     expect(b.journal.socialOublie).toBe(1);
-    expect(b.journal.meta).toEqual([['proprietaire', { userId: 'B' }]]);
+    // 30/12/2026 — le propriétaire s'écrit dans l'échange même (`Cache.changerDeCompte`), jamais après.
+    expect([b.journal.pour, b.journal.meta]).toEqual(['B', []]);
   });
 
   test('⚠️ DISCRIMINANT — le cache est celui d’un AUTRE compte (A, sans « Quitter ») : le pseudo de l’inscription de B survit aussi', async () => {
@@ -604,7 +607,7 @@ describe('`soumettreEntree` : le pseudo est posé AVANT l’inscription, et une 
         connecter: async () => { appels.push(['connecter', ctx.pseudoAInscrire]); }
       }
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     vm.runInContext(extraire('soumettreEntree'), ctx);
     return { ctx, appels, noeuds, soumettre: () => vm.runInContext('soumettreEntree({ preventDefault: function () {} })', ctx) };
   }
@@ -707,7 +710,7 @@ describe('60-3b — le pseudo des données du compte, repris à la création de 
       sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
       texteErreur: (e) => String(e && e.message || e)
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['idDeSession', 'identifiantDuProfil', 'metadonneesDuCompte', 'retenirPseudoPris', 'chargerProfil', 'envoyerProfil', 'envoyerProfilMaintenant']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ctx, base, etat, stockage: ctx.racine.localStorage.cles,
@@ -843,7 +846,7 @@ describe('121 — `oublierSocial` : « Quitter » et un autre compte qui entre r
       scoresPublies: { squat: { score: 80 } }, baseExigeLaCharge: true, scoresGuildePublies: { semaine: '2026-10-12' },
       jetonEntreAmis: 5
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['majBadgeSocial', 'majPointActivite', 'oublierSocial'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ctx, onglet };
   }

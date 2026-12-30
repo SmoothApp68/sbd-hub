@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "la question fermée sans répondre dite « bloquées »",
+    "fichier": "v2/js/push.js",
+    "ancien": "? 'sans_reponse' : 'echec'",
+    "nouveau": "? 'refuse' : 'echec'",
+    "unitaires": [
+      "tests/unit/v2-push.test.js"
+    ],
+    "banc": "aucun"
+  },
+  {
+    "nom": "un vrai blocage n’est plus dit",
+    "fichier": "v2/js/push.js",
+    "ancien": "return 'refuse';\n    return e &&",
+    "nouveau": "return 'sans_reponse';\n    return e &&",
+    "unitaires": [
+      "tests/unit/v2-push.test.js"
+    ],
+    "banc": "aucun"
+  },
+  {
+    "nom": "l’image demandée avant de dire sa priorité",
+    "fichier": "v2/js/arrivee.js",
+    "ancien": "    image.fetchPriority = 'high';\n    image.src = '/arrivee/film.webp';",
+    "nouveau": "    image.src = '/arrivee/film.webp'; image.fetchPriority = 'high';",
+    "unitaires": [
+      "tests/unit/v2-premiere-ouverture.test.js"
+    ],
+    "banc": "aucun"
+  }
+]

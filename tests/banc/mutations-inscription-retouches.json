@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "barre-pas-exigee",
+  "fichier": "v2/js/questionnaire.js",
+  "ancien": "(!!r.materiel && (!demandeLaBarreDeTraction(r) || typeof r.barreTraction === 'boolean'))",
+  "nouveau": "!!r.materiel",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-inscription-en-blocs.test.js"
+  ]
+ },
+ {
+  "nom": "non-de-la-maison-suit-a-la-salle",
+  "fichier": "v2/js/profil.js",
+  "ancien": "&& enSalle(avant) !== enSalle(apres)",
+  "nouveau": "&& false",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-inscription-en-blocs.test.js"
+  ]
+ },
+ {
+  "nom": "non-redit-pour-la-salle-oublie",
+  "fichier": "v2/js/profil.js",
+  "ancien": "if (sortie.materiel && e.barre_traction === undefined)",
+  "nouveau": "if (sortie.materiel)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-inscription-en-blocs.test.js"
+  ]
+ },
+ {
+  "nom": "le-profil-garde-la-barre-du-lieu-d-avant",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (cle === 'materiel') Object.assign",
+  "nouveau": "if (false) Object.assign",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-questions-a-reposer.test.js"
+  ]
+ }
+]

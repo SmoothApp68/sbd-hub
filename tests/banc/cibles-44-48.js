@@ -21,6 +21,7 @@ const R = path.join(__dirname, '../..');
 const LARGEUR = +(process.env.LARGEUR || 360);
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require(path.join(R, 'tests/banc/garde-reseau.js'));
+const { FINI } = require('./premier-chargement.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const Verrou = require(path.join(R, 'tests/banc/verrou.js'));
 const Horloge = require(path.join(R, 'tests/banc/horloge.js'));
@@ -101,7 +102,8 @@ function fauxSupabase(decor) {
     const j = /^(\w+):(\w+)->(\w+)$/.exec(c); if (j) { const ob = l[j[2]]; o[j[1]] = ob && j[3] in ob ? ob[j[3]] : null; continue; } if (c in l) o[c] = l[c]; } return o; };
   const projeter = (d, url) => { const s = url.searchParams.get('select'); return !s || !Array.isArray(d) ? d : d.map((l) => une(l, decouper(s))); };
   const upsert = (liste, lignes) => { for (const l of lignes) { const i = liste.findIndex((x) => x.id === l.id); if (i >= 0) liste[i] = Object.assign({}, liste[i], l); else liste.push(Object.assign({}, l)); } };
-  return async (route) => {
+  // `repondre.base` : les lignes de la fausse base, pour jouer l'écriture d'un autre appareil.
+  return Object.assign(async (route) => {
     const req = route.request(), url = new URL(req.url()), table = url.pathname.split('/').pop();
     const unSeul = /vnd\.pgrst\.object/.test(req.headers()['accept'] || '');
     const json = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(unSeul && Array.isArray(d) ? (d[0] || null) : d) });
@@ -129,7 +131,7 @@ function fauxSupabase(decor) {
     if (table === 'routines') return json(projeter(routines, url));
     if (table === 'sessions' || table === 'sets' || table === 'blocs' || table === 'profiles' || table === 'predictions') return json(projeter(filtrer(base[table]), url));
     return json([]);
-  };
+  }, { base });
 }
 
 const calme = (page) => page.evaluate(() => new Promise((ok) => { let n = 0, prec = performance.now();
@@ -236,7 +238,7 @@ if (require.main === module) (async () => {
     await page.goto(base + '/', { waitUntil: 'load' });
     await page.waitForSelector('#vue-liste:not([hidden])', { timeout: 60000 }).catch(() => {});
     await calme(page);
-    await jusqua(page, 'le profil est rangé dans le cache', () => window.THCache.lireMeta('profil').then((p) => !!p));
+    await jusqua(page, 'le premier chargement est fini', FINI);
     // 1. « Démarrer » (la carte de la routine, sur Saisie)
     await page.goto(base + '/saisie', { waitUntil: 'load' });
     await page.waitForSelector('button.demarrer', { timeout: 60000 });

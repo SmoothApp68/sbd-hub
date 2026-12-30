@@ -57,8 +57,8 @@ describe('l’écran : la carte résumé', () => {
     expect([...c.querySelectorAll('.resume-l')].map((n) => n.textContent)).toEqual(['séries de travail', 'volume', 'records']);
     expect([...c.querySelectorAll('.resume-v')].map((n) => n.textContent)).toEqual(['34', '12,4 t', '7']);
     expect(c.querySelectorAll('.resume-c.record').length).toBe(1);
-    expect(c.querySelector('.resume-top').textContent).toMatch(/Jambes 20 · Bras 18,25 · Dos 9,5/);
-    expect(c.querySelector('.resume-top').textContent).not.toMatch(/Tronc/);
+    expect(c.querySelector('.resume-top').textContent).toMatch(/^Séries par muscle\s?: jambes 20 · bras 18,25 · dos 9,5/);
+    expect(c.querySelector('.resume-top').textContent).not.toMatch(/tronc/i);
   });
   test('sans record, pas de chiffre de record ; la durée n\'est plus sur la carte', () => {
     const c = rendre(vue({ records: 0, duree_min: null }));

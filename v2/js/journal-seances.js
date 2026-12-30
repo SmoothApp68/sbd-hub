@@ -126,12 +126,13 @@
   }
   function nouvelOp(routineId, rang) { return { r: routineId, o: rang || 0, plus: [], avant: [], reps: [], moins: [] }; }
   // Les séries de travail d'un exercice passent à `cible` reps, jamais plus qu'avant ; les séries plus légères qui suivent restent. Une ligne qui porte sa zone en change aussi : elle
-  // passe avant les reps (`Moteur.zoneRetenue`). `op.reps` : `[{ s, a: les nouvelles reps, avant: [celles de chaque série, `null` si elle n'a pas bougé], z: la zone d'avant, za: la nouvelle }]`.
+  // passe avant les reps (`Moteur.zoneRetenue`). `op.reps` : `[{ s, a: les nouvelles reps, avant: [celles de chaque série, `null` si elle n'a pas bougé], t: les rangs des séries de travail dans `avant`, z: la zone d'avant, za: la nouvelle }]`.
   function visees(e) { return liste(e.series).map(function (s) { return Modele().estTravailHorsRecul(s) && s.reps > 0 ? s.reps : null; }); }
   function baisserLesReps(e, cible, op) {
     var avant = visees(e).map(function (r) { return r !== null && r > cible ? r : null; });
     if (!avant.some(function (r) { return r !== null; })) return e;
-    var x = { s: e.exercise_slug, a: cible, avant: avant }, z = e.zone ? racine.THMoteur.zoneDe(cible) : null, neuve = Object.assign({}, e, { series: e.series.map(function (s, i) { return avant[i] === null ? s : Object.assign({}, s, { reps: cible }); }) });
+    var rangs = liste(e.series).map(function (s, i) { return Modele().estTravailHorsRecul(s) ? i : -1; }).filter(function (i) { return i >= 0; });
+    var x = { s: e.exercise_slug, a: cible, avant: avant, t: rangs }, z = e.zone ? racine.THMoteur.zoneDe(cible) : null, neuve = Object.assign({}, e, { series: e.series.map(function (s, i) { return avant[i] === null ? s : Object.assign({}, s, { reps: cible }); }) });
     if (z && z.cle !== e.zone) { x.z = e.zone; x.za = z.cle; neuve.zone = z.cle; }
     op.reps.push(x);
     return neuve;
@@ -139,9 +140,14 @@
   // L'inverse, sur la ligne d'aujourd'hui : une série encore à ces reps retrouve les siennes (une série ajoutée depuis, celles de la dernière) ; ce que la personne a changé reste.
   function rendreLesReps(e, x) {
     var derniere = x.avant.filter(function (r) { return r !== null; }).pop(), change = false;
+    // La première série de travail d'aujourd'hui répond à la première d'alors : une chauffe retirée ou ajoutée depuis ne décale rien.
+    var avant = x.t ? x.t.map(function (i) { return x.avant[i]; }) : null, n = 0;
+    if (!avant) { avant = x.avant.slice(); while (avant.length && avant[0] === null) avant.shift(); n = liste(e.series).length === x.avant.length ? null : 0; }   // un journal d'avant le 30/12/2026
     var series = liste(e.series).map(function (s, i) {
-      var r = i < x.avant.length ? x.avant[i] : derniere;
-      if (r === null || !Modele().estTravailHorsRecul(s) || s.reps !== x.a) return s;
+      if (!Modele().estTravailHorsRecul(s)) return s;
+      var k = n === null ? i - (x.avant.length - avant.length) : n++;
+      var r = k < 0 ? null : k < avant.length ? avant[k] : derniere;
+      if (r === null || s.reps !== x.a) return s;
       change = true;
       return Object.assign({}, s, { reps: r });
     });
@@ -181,10 +187,12 @@
       while (voisin !== null && indexDe(ex, voisin) < 0 && vus.indexOf(voisin) < 0 && gardees.some(pris)) { vus.push(voisin); voisin = gardees.filter(pris)[0].apres; }
       var i = voisin === null ? -1 : indexDe(ex, voisin);
       var ici = voisin !== null && i < 0 ? ex.length : i + 1, l = Routines().liens(ex);
+      // Ses supersets reviennent avec elle, si ses voisins sont encore là.
+      var avantLui = i >= 0 && !!a.liens && a.liens[0], apresLui = !!a.liens && a.liens[1] && !!ex[ici] && ex[ici].exercise_slug === a.suivi;
+      // Un superset fait depuis, à sa place : elle revient après lui, jamais au milieu.
+      if (ici > 0 && l[ici - 1] && !(avantLui && apresLui)) { while (l[ici - 1]) ici++; avantLui = apresLui = false; voisin = ex[ici - 1].exercise_slug; }
       gardees.forEach(function (g) { if (g.apres === voisin && vus.indexOf(g.e.exercise_slug) < 0) g.apres = a.e.exercise_slug; });   // prise en son absence : elle le suivait
       ex.splice(ici, 0, rendre(a.e));
-      // Ses supersets reviennent avec elle, si ses voisins sont encore là.
-      var avantLui = i >= 0 && !!a.liens && a.liens[0], apresLui = !!a.liens && a.liens[1] && !!ex[ici + 1] && ex[ici + 1].exercise_slug === a.suivi;
       if (ici > 0) l.splice(ici - 1, 1, avantLui, apresLui); else l.unshift(apresLui);
       ex = Routines().appliquerLiens(ex, l);
     });
@@ -257,7 +265,7 @@
   function changees(avant, apres) {
     return liste(avant).map(function (r) { return { r: r, n: liste(apres).filter(function (x) { return x.id === r.id; })[0] }; }).filter(function (x) {
       return !!x.n && Routines().signatureDesExercices(x.n.exercices) !== Routines().signatureDesExercices(x.r.exercices);
-    }).map(function (x) { return { routine_id: x.r.id, voulues: x.n.exercices }; });
+    }).map(function (x) { return { routine_id: x.r.id, avant: x.r.exercices, voulues: x.n.exercices }; });
   }
 
   // Arrêter sans rien à rendre : la personne a changé ses séances depuis, ou elles n'avaient pas bougé (une figure qu'elles travaillaient déjà).

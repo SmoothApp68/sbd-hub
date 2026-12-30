@@ -631,10 +631,12 @@
   // de séance (`publier`, ses exercices et son XP, nul jeu éteint) et mon départ à l'abandon (`quitter`). Ils partaient
   // une fois, sans retour : hors ligne, l'XP manquait au récap du groupe, et le départ n'arrivait jamais. Ils
   // attendent désormais ici, comme un message — gardés sur l'appareil, relus au démarrage, comptés par « Quitter ».
-  var GESTES_DU_GROUPE = ['publier', 'quitter'];
+  // 30/12/2026 — `effacer` : un message retiré alors que son envoi était peut-être arrivé (`message_id`). Il attend le réseau comme le reste.
+  var GESTES_DU_GROUPE = ['publier', 'quitter', 'effacer'];
   function gesteDuGroupeValide(m) {
     if (GESTES_DU_GROUPE.indexOf(m.geste) < 0) return false;
     if (m.geste === 'quitter') return true;
+    if (m.geste === 'effacer') return typeof m.message_id === 'string' && !!m.message_id;
     var exOk = m.exercices === null || (Array.isArray(m.exercices) && m.exercices.every(function (x) { return typeof x === 'string' && !!x; }));
     var xpOk = m.xp === null || (typeof m.xp === 'number' && isFinite(m.xp) && m.xp >= 0 && Math.round(m.xp) === m.xp);
     return exOk && xpOk;
@@ -923,6 +925,8 @@
   // Les gestes de guilde qui écrivent : les seules fonctions de la base qu'une entrée de la file peut appeler.
   var GESTES_DE_GUILDE = ['guilde_creer', 'guilde_modifier', 'guilde_inviter', 'guilde_repondre', 'guilde_quitter',
     'guilde_retirer_membre', 'guilde_transmettre', 'guilde_choisir_defi', 'guilde_choisir_rang'];
+  // Ceux que la base applique à « ma guilde du moment » : tous, sauf entrer dans une guilde.
+  function agitSurMaGuilde(fn) { return GESTES_DE_GUILDE.indexOf(fn) >= 0 && fn !== 'guilde_creer' && fn !== 'guilde_repondre'; }
   var EN_ATTENTE = 'en attente du réseau';
 
   // La clé d'un geste dans la file : la même pour deux gestes sur le même état (le dernier gagne, en fin de file), `null`
@@ -1315,7 +1319,7 @@
     GESTES: GESTES,
     GESTES_DE_GUILDE: GESTES_DE_GUILDE,
     EN_ATTENTE: EN_ATTENTE,
-    gesteValide: gesteValide,
+    gesteValide: gesteValide, agitSurMaGuilde: agitSurMaGuilde,
     cleDuGeste: cleDuGeste,
     liensAvecGestes: liensAvecGestes,
     profilAvecGestes: profilAvecGestes,

@@ -38,8 +38,8 @@
  {
   "nom": "parler-3-pre-rempli-ecrit-sans-valider",
   "fichier": "v2/js/app.js",
-  "ancien": "surChoix: pre ? function (v) { brouillon = v; redessiner(); } : function (v) { fermerVoile(); ecrireProfil(defObjet(cle, v)); },",
-  "nouveau": "surChoix: function (v) { fermerVoile(); ecrireProfil(defObjet(cle, v)); },",
+  "ancien": "surChoix: pre ? function (v) { brouillon = v; redessiner(); } : ecrire,",
+  "nouveau": "surChoix: ecrire,",
   "banc": "seance",
   "sections": [
    "saisie-avis"

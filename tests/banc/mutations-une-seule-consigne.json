@@ -11,7 +11,7 @@
  },
  {
   "nom": "us-gris-du-depart",
-  "ancien": "    var parle = nature === 'depart' || nature === 'essai';",
+  "ancien": "    var parle = !plusLeger && (nature === 'depart' || nature === 'essai');",
   "nouveau": "    var parle = true;",
   "fichier": "v2/js/plan.js",
   "banc": "aucun",

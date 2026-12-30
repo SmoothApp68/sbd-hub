@@ -136,6 +136,14 @@ describe('le cache : une transaction qui vide tout, sauf la file du compte qui p
     expect(Object.keys(await C.lireFilesGardees())).toEqual(['B']);
   });
 
+  test('⚠️ 30/12/2026 — le cache dit à qui il est dans la même transaction que l’échange', async () => {
+    const C = global.THCache;
+    await C.ecrireAttente([entree('sessions:s1', 1)]);
+    await C.changerDeCompte('A', 'B');
+    expect(await C.lireMeta('proprietaire')).toEqual({ userId: 'B' });
+    await C.changerDeCompte('B', null);
+    expect(await C.lireMeta('proprietaire')).toBeFalsy();
+  });
   test('⚠️ DISCRIMINANT — 118 : A → B → A, la réponse de profil et le message du groupe de A lui reviennent', async () => {
     const C = global.THCache;
     const AUTRES = [{ magasin: 'meta', cle: 'profil-a-envoyer' }, { magasin: 'meta', cle: 'profil' },
@@ -236,7 +244,7 @@ describe('le branchement dans app.js', () => {
   test('118 — ce qui attend hors de la file : la réponse de profil (avec sa ligne), les messages du groupe', () => {
     expect(corps('gardesDuCompte')).toMatch(/\{ magasin: 'meta', cle: CLE_PROFIL_ENVOI, dit: 'changement' \}, \{ magasin: 'meta', cle: CLE_PROFIL \},\s*\{ magasin: 'brouillon', cle: CLE_FILE_GROUPE, dit: 'changement' \}/);
     const q = corps('quitterSansRienPerdre');
-    expect(q).toMatch(/autres: function \(\) \{ return grp\.file\.length \+ \(appareilsARetirer \? 1 : 0\); \}/);
+    expect(q).toMatch(/autres: function \(\) \{ return grp\.file\.length \+ \(appareilsARetirer \? 1 : 0\) \+ \(creationAFinir\(\) \? 1 : 0\); \}/);
     expect(corps('envoyerAvantDeQuitter')).toMatch(/grp\.file\.length \? envoyerFileGroupe\(\)/);
   });
 

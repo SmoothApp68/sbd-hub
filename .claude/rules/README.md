@@ -20,6 +20,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `app-rouverte-un-autre-jour` : la semaine affichée, un écran à redessiner au retour dans l'app
 - `autre-sport` : le sport principal, le renfort, une séance décalée
 - `bancs-a-tour-de-role` : ajouter un banc à `tout.js`, un « page.click: Timeout »
+- `bancs-un-seul-passage` : une PR qui change un banc : ce qui se rejoue vingt fois, `repeter.js`
 - `barre-a-4-onglets` : les onglets, leurs ids, leurs URL
 - `bilans` : le bilan du mois ou de l'année, « Ton corps », le Winter Arc
 - `bloc-tenable` : un gros cran de machine, « ce saut est-il tenable ? »
@@ -40,6 +41,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `ecrans-legers` : tout écran neuf ou retouché
 - `effort-sur-le-bloc` : la réserve qui baisse au fil d'un bloc
 - `etirements` : un étirement, « Tu t'étires »
+- `exercices-a-un-bras` : un exercice à un bras ou à une jambe : le poids noté, les reps, un côté
 - `exercices-selon-le-profil` : un exercice que le coach choisit d'office
 - `fiche-des-machines` : la fiche d'une machine, son modèle, son réglage, « Ça ne va pas »
 - `film-de-l-annee` : le film de l'année et celui du Winter Arc
@@ -72,12 +74,14 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `pourquoi-en-courbe` : la feuille « Pourquoi ? », une raison neuve
 - `premier-essai` : la première charge d'un débutant
 - `premiere-ouverture` : ce qu'on voit pendant le chargement, l'ordre des scripts
+- `prochaine-seance` : quelle séance vient ensuite, le tour (`laSeanceDuJour`)
 - `questions-a-reposer` : une question ajoutée au questionnaire
 - `quitter-un-compte` : garder quelque chose sur le téléphone, quitter, supprimer
 - `recap-souvenir` : le récap de fin de séance
 - `recherche-de-charge` : le calage : trouver la charge, la réserve fine, la recherche rouverte
 - `records-et-paris` : un record, une médaille, le journal, « le coach en a tenu N »
 - `reculs` : les séries plus légères après la grosse série
+- `refaire-mon-programme` : « Refaire mon programme », l'aperçu avant « Créer ce programme », les lettres des séries
 - `repos-conseille` : le repos court, le repos conseillé, le minuteur
 - `reprise-des-figures` : la reprise d'une figure après un arrêt
 - `reprise-des-quatre-semaines` : la reprise des charges après un arrêt
@@ -93,6 +97,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `ta-priorite` : « Ma priorité » : muscle, barre, figure
 - `tenue-max-espacee` : la tenue max d'une figure
 - `tirage-vertical` : tractions ou poulie dans un programme
+- `un-geste-va-jusqu-au-bout` : une écriture au serveur hors de la file, une fenêtre qui lit seulement, une création en plusieurs envois
 - `verifier-vite` : lancer un banc, une mutation, la CI, ajouter une section
 - `voir-le-geste` : la 3D et l'image du geste, un mouvement neuf
 - `zone-demandee-ce-jour-la` : ranger une séance passée dans sa zone

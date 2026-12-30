@@ -176,13 +176,13 @@ describe('⚠️ l’éditeur rend les rangées de la séance, moins `PRÉC.` et
   });
 
   // 5. Le badge de chauffe est CELUI DE LA SÉANCE : même fonction
-  // (`etiquetteSerie`), même classe, même numérotation — les chauffes ne
+  // (`etiquetteDeSerie`), même classe, même numérotation — les chauffes ne
   // consomment pas de numéro de série de travail.
   test('le badge de chauffe et la dégressive sont ceux de la séance', () => {
     const badges = (n) => [...n.querySelectorAll('.no-serie')]
       .map((b) => b.textContent + ':' + b.className.replace('no-serie', '').trim());
     expect(badges(rendre([RAMPE()])))
-      .toEqual(['W:c', 'W:c', 'W:c', '1:', '2:', 'D:d']);
+      .toEqual(['C:c', 'C:c', 'C:c', '1:', '2:', 'D:d']);
     // Et le même écran en séance donne exactement les mêmes badges.
     expect(badges(rendreEnSeance([RAMPE()]))).toEqual(badges(rendre([RAMPE()])));
   });
@@ -192,7 +192,7 @@ describe('⚠️ l’éditeur rend les rangées de la séance, moins `PRÉC.` et
   test('le superset s’entrelace comme en séance, chauffes comprises', () => {
     const c = rendre(SUPERSET());
     expect(c.querySelectorAll('.bloc-seance.superset').length).toBe(1);
-    // ⚠️ `A` ET `B` SANS `W` : dans un superset, le badge porte la lettre et le
+    // ⚠️ `A` ET `B` SANS `C` : dans un superset, le badge porte la lettre et le
     // TOUR (§2.3), et une chauffe n'a pas de tour. Le type reste dans la
     // couleur, exactement comme au détail de séance — c'est la règle du
     // chantier 29, et l'éditeur n'en invente pas une autre.

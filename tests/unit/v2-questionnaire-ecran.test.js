@@ -16,6 +16,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/periode.js');
@@ -99,7 +100,7 @@ function bac(options) {
     fermerVoile: () => {},
     Date
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   FONCTIONS.forEach((f) => vm.runInContext(extraire(f), ctx));
   const appel = (code) => vm.runInContext(code, ctx);
   const ecran = () => ctx.questionnaire && ctx.questionnaire.ecran;
@@ -561,7 +562,7 @@ describe('60-2a — la décision se reprend quand la ligne de profil ARRIVE', ()
       // 60-3b — la création de la ligne lit les données du compte (`metadonneesDuCompte`) ; « pris entre-temps » est retenu en local.
       racine: { localStorage: { getItem: () => null, setItem: () => {} } }, CLE_PSEUDO_PRIS: 'th-v2-pseudo-pris-'
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['idDeSession', 'identifiantDuProfil', 'metadonneesDuCompte', 'retenirPseudoPris', 'chargerProfil']
       .forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, ouvertures };
@@ -617,7 +618,7 @@ describe('60-2a — l’envoi du profil : UN SEUL À LA FOIS, et une réponse n�
       sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, envoiProfil: null, versionProfil: 0, ligneACreer: false,
       rendreBandeauQuestionnaire: () => {}, ouvrirQuestionnaireSiDu: () => false, Questionnaire
     };
-    vm.createContext(ctx);
+    vm.createContext(mainLibre(ctx));
     ['idDeSession', 'identifiantDuProfil', 'poserProfil', 'envoyerProfil', 'envoyerProfilMaintenant']
       .forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, departs, attentes };
@@ -691,7 +692,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
         $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null }, Ouverture: { finir: () => {} },
         seance: null, poserLaPremiereLecture: () => {}, mesurerBarres: () => {}, marquerProfilVu: () => {}, toastRecap: null, cacherToastRecap: () => {}, arreterDuree: () => {}, arreterMouvement: () => {}, montrerBandeauMaj: () => {}
       };
-      vm.createContext(ctx);
+      vm.createContext(mainLibre(ctx));
       vm.runInContext(extraire('montrer'), ctx);
       return { ctx, fermes };
     }
@@ -979,7 +980,10 @@ describe('25/12/2026 — l’inscription en trois blocs, jouée', () => {
     expect(b.journal.profil[1]).toEqual({ sexe: 'femme', date_naissance: '1990-05-12' });
     expect(b.journal.profil[2]).toEqual({ anciennete: 'moins_1_an', historique_declare: 'debutant', cartes_semaine: { inscription: { ou: 'programme' } } });
     expect(b.ecran()).toBe('salle');
-    choix(b, 'materiel', 'maison_minimal'); cont(b);
+    choix(b, 'materiel', 'maison_minimal');
+    expect(b.vueCourante().bouton.actif).toBe(false);                              // 30/12/2026 : la barre de traction, hors d'une salle
+    choix(b, 'barre_traction', 'non'); cont(b);
+    expect(b.journal.profil[3]).toMatchObject({ materiel: 'maison_minimal', ma_salle: { barre_traction: false } });
     expect(b.ctx.profil.programme_choix).toBeUndefined();                          // fermée ici : rien ne dit qu'un programme est choisi
     choix(b, 'seances', 3);
     expect(b.vueCourante().bouton.actif).toBe(false);
@@ -1112,4 +1116,14 @@ describe('lot 5 — la reprise (n° 3)', () => {
     expect(b.ecran()).toBe('anciennete');
     expect(b.ctx.questionnaire.dejaRepondus).toEqual([]);
   });
+});
+
+// Codex, PR 1445 (30/12/2026) — « Refaire mon programme » : « Plus » vide la durée et éteint « Continuer » ; les minutes tapées doivent le rallumer.
+test('DISCRIMINANT — « Refaire mon programme », « Plus » puis 100 minutes : « Continuer » se rallume pendant la frappe ; 5 minutes : il reste éteint', () => {
+  const b = bac();
+  b.ctx.questionnaire = { refaire: true, court: false, ecran: 'temps', rep: { programme: 'construis', seances: 3, duree: null, dureePlus: true }, textes: {}, erreurs: {} };
+  b.appel("saisirDansQuestionnaire('duree', '100')");
+  expect([b.ctx.questionnaire.rep.duree, b.journal.allume]).toEqual([100, true]);
+  b.appel("saisirDansQuestionnaire('duree', '5')");
+  expect(b.journal.allume).toBe(false);
 });

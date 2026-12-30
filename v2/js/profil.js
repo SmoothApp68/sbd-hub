@@ -31,8 +31,8 @@
     { cle: 'salle_complete', libelle: 'Salle complète', sous: 'Barres, machines, poulies' },
     { cle: 'salle_basique', libelle: 'Salle sans machines guidées', sous: 'Barres, haltères, poulies. Ni presse, ni machines (à pile ou à plaques), ni Smith.' },
     { cle: 'maison_equipee', libelle: 'Maison équipée', sous: 'Barre, rack, haltères' },
-    { cle: 'maison_minimal', libelle: 'Maison, minimum', sous: 'Haltères ou élastiques' },
-    { cle: 'poids_du_corps', libelle: 'Poids du corps', sous: 'Sans matériel, ou un élastique' }
+    { cle: 'maison_minimal', libelle: 'Maison, minimum', sous: 'Haltères, avec ou sans élastiques' },
+    { cle: 'poids_du_corps', libelle: 'Poids du corps', sous: 'Sans matériel, ou avec des élastiques' }
   ];
 
   // ── LE MATÉRIEL RANGE, IL NE CACHE JAMAIS (60-1, QUESTIONNAIRE-COACH-V2 §4) ──
@@ -81,6 +81,14 @@
   }
 
   // Une salle : ce que la table dit avoir une poulie (jamais une maison).
+  // D'une salle à un lieu qui n'en est pas une, ou l'inverse. Un lieu jamais dit n'est pas un changement.
+  function changeDeLieu(avant, apres) { return !!avant && !!apres && enSalle(avant) !== enSalle(apres); }
+  // Ce qu'un lieu qui change (ou s'efface) fait écrire : « Ma salle » sans la réponse sur la barre de traction, qui était celle du lieu d'avant ; le reste gardé.
+  function sansLaBarreDAvant(profil, materiel) {
+    var p = profil || {};
+    if (!p.materiel || (materiel && !changeDeLieu(p.materiel, materiel)) || barreTractionDe(p) === null) return {};
+    return { ma_salle: champsSalle(poserReglageMateriel(brouillonSalle(p), 'barre_traction', INCONNU)).ma_salle };
+  }
   function enSalle(materiel) { var a = equipementsDe(materiel); return a === null || a.indexOf('poulie') >= 0; }
 
   // Un équipement connu, que le matériel n'a pas.
@@ -421,11 +429,6 @@
     if (reste > 0) dits.push(M.enLettres(reste) + ' ' + M.pluriel(reste, 'autre'));
     return M.enumerer(dits) + ' : aucune hausse depuis ' + Math.round(PLATEAU_JOURS / 7) + ' semaines.';
   }
-  // 18/12/2026 (décision d'Aurélien du 17/12, T02 Q1, M07 §6) — la phrase des premiers gains, dite UNE fois : au récap de la PREMIÈRE séance
-  // d'un débutant (« une fois » se lit dans les faits, jamais dans une colonne : la première séance ne se refait pas). Un fait et sa suite,
-  // aucune promesse (Škarabot 2021 : « thought to be primarily » nerveux ; rien sur le miroir ni sur la masse). Qui n'est pas débutant : rien.
-  var PHRASE_PREMIERS_GAINS = 'Au début, tes gains de force viennent en grande partie du système nerveux : tu apprends le geste.';
-  function phraseDesPremiersGains(profil) { return estDebutant(profil) ? PHRASE_PREMIERS_GAINS : null; }
   var PHRASE_DEBUTANT_FIN = 'Le coach monte maintenant selon ta zone et ta réserve.';
   // 23/12/2026 (Q63) — ce qui attend la personne à la sortie du statut débutant, avant un an ou à un an, dit UNE fois : sur cette carte, nulle
   // part ailleurs. Un fait, puis où regarder ; aucun reproche.
@@ -815,7 +818,7 @@
     return bouts.join(' · ');
   }
 
-  // ── Navigation PR 2 (20/12/2026) — le graphique de « Mes chiffres · privé » ─────────────────────────────────────────────────────────
+  // ── Navigation PR 2 (20/12/2026) — le graphique de « Mes chiffres » ─────────────────────────────────────────────────────────
   //
   // Barres par semaine, comme Hevy : la DURÉE ou le VOLUME des dernières semaines, une bascule. Les chiffres viennent de
   // `faits.chiffresParSemaine` (rien ne se calcule dans l'écran) ; ici on ne fait que les mettre en mots, par les formateurs uniques
@@ -1923,6 +1926,9 @@
     fermee('anciennete', ANCIENNETES);
     fermee('sexe', SEXES);
     fermee('materiel', MATERIELS);
+    // 30/12/2026 — la barre de traction est un fait du LIEU : passer de chez soi à la salle (ou l'inverse) oublie la réponse d'avant, sinon un « Non » de la maison
+    // retirait les tractions à la salle. Le questionnaire la pose avec le lieu (`barre_traction`) : sa réponse vaut alors pour le nouveau.
+    if (sortie.materiel && e.barre_traction === undefined) Object.assign(sortie, sansLaBarreDAvant(p, sortie.materiel));
     fermee('temps_reponse', TEMPS_REPONSES);
     fermee('rythme_progression', RYTHMES);
     fermee('intention', INTENTIONS);
@@ -2105,6 +2111,16 @@
     return { titre: nomDe ? 'Tu passes de ' + nomDe + ' à ' + nomVers + '.' : 'Ton but devient ' + nomVers + '.',
              lignes: lignes, options: x.sansRefaire ? [garder] : x.duCoach ? [refaire, garder] : [garder, refaire] };
   }
+  // 30/12/2026 — « MA SEMAINE » CHANGÉE, LE PROGRAMME NON : la question qui suit l'écriture. `n` : les séances du programme suivi. `null` : le programme suit déjà, ou rien n'est à refaire.
+  function semaineChangee(v, n) {
+    var G = racine.THGenerateur;
+    if (!(v >= G.JOURS_MIN && v <= G.JOURS_MAX) || !(n >= 1) || v === n) return null;
+    return { titre: 'Tu vises maintenant ' + v + ' séances', aide: 'Ton programme, lui, en a toujours ' + n + '. Le refaire pour ' + v + ' séances\u00a0?' };
+  }
+  function dureeChangee(v, avant) {
+    if (!(v >= 1) || v === avant) return null;
+    return { titre: 'Tu vises maintenant ' + v + '\u00a0min', aide: (avant ? 'Ton programme, lui, est toujours fait pour ' + avant + '\u00a0min.' : 'Ton programme, lui, n’a pas changé.') + ' Le refaire pour ' + v + '\u00a0min\u00a0?' };
+  }
   // 225 — ce que le coach fait d'un objectif en entretien (une phrase sous le titre de la feuille ; la voix : un fait, au tu).
   // Le nombre de la phrase se LIT (`ENTRETIEN_MAX`), jamais écrit : changer la borne change la phrase.
   // 25/12/2026 — elle dit ce qui est VRAI : `entreeDuProgramme` ne passe pas ces objectifs au générateur, aucune série ne s'ajoute (elle promettait « une à trois séries dures par semaine »).
@@ -2127,18 +2143,18 @@
 
   // ── « MOINS EN CE MOMENT » DEMANDE COMBIEN (60-2c, QUESTIONNAIRE §3) ──────────
   //
-  // Choisir « Moins en ce moment » fait apparaître JUSTE DESSOUS quatre durées, 45 · 60 · 75 ·
-  // 90 min : sans durée, la réponse n'a pas de lecteur (`Moteur.reponseDeTemps` ne lit que
+  // Choisir « Moins en ce moment » fait apparaître JUSTE DESSOUS les durées de `DUREES_DE_MOINS`
+  // (30 min depuis le 30/12/2026) : sans durée, la réponse n'a pas de lecteur (`Moteur.reponseDeTemps` ne lit que
   // `duree_seance_min`). UNE SEULE fonction compose ces puces pour l'écran 7 du questionnaire
   // ET pour la feuille « Ton temps » du Profil — elle ne dessine rien et ne lit rien :
   //   · `declaree`   — `duree_seance_min` (la durée visée, déclarée), ou `null` ;
   //   · `habituelle` — la durée habituelle MONTRÉE (la médiane des séances, un nombre), ou `null` ;
   //   · `choisie`    — la puce que la personne vient de toucher, ou `null`.
   // `valeur` (la puce cochée) : celle qu'on vient de toucher ; sinon la durée visée, SI elle est
-  // l'une des quatre ET plus courte que l'habituelle (« moins » que d'habitude) ; sinon aucune.
+  // l'une d'elles ET plus courte que l'habituelle (« moins » que d'habitude) ; sinon aucune.
   // L'écriture reste `preparerChamps` : `duree_seance_min` avec `temps_reponse`, et rien du tout
   // tant qu'aucune puce n'est touchée.
-  var DUREES_DE_MOINS = [45, 60, 75, 90];
+  var DUREES_DE_MOINS = [30, 45, 60, 75, 90];
   var TITRE_DUREES_DE_MOINS = 'Combien de temps par séance ?';
 
   function pucesDeMoins(declaree, habituelle, choisie) {
@@ -2427,14 +2443,14 @@
       return racine.THMoteur.DISQUES_STANDARD.map(function (kg) { return { cle: kg, libelle: libelleDisque(kg) }; });
     }
     if (cle === 'barre_kg') {
-      return racine.THMoteur.BARRES_PROPOSEES.map(function (kg) { return { cle: kg, libelle: libelleDisque(kg) }; });
+      return racine.THMoteur.BARRES_PROPOSEES.map(function (kg) { return { cle: kg, libelle: libelleDisque(kg) }; }).concat([inconnu]);
     }
     return [{ cle: 'oui', libelle: 'Oui' }, { cle: 'non', libelle: 'Non' }, inconnu];
   }
   // La clé de puce d'une valeur du brouillon (un disque qui n'est pas dans les puces — 0,75 — n'a pas de puce : aucune ne s'allume).
   function valeurDeLaLigne(brouillon, cle) {
     var b = brouillon || {};
-    if (cle === 'barre_kg') return racine.THMoteur.barreDeLaSalle(b);
+    if (cle === 'barre_kg') return b.barre_kg > 0 ? b.barre_kg : INCONNU;   // 30/12/2026 : sans réponse, aucun poids allumé (20 kg est supposé, l'aide le dit)
     return b.barre_traction === true ? 'oui' : b.barre_traction === false ? 'non' : INCONNU;
   }
   function lignesMateriel(brouillon) {
@@ -2459,7 +2475,8 @@
       b.disques_absents = Mo.DISQUES_STANDARD.filter(function (k) { return abs.indexOf(k) >= 0; });
       b.plus_petit_disque = null;
     } else if (cle === 'barre_kg') {
-      if (racine.THMoteur.BARRES_PROPOSEES.indexOf(valeur) >= 0) b.barre_kg = valeur;
+      if (valeur === INCONNU) b.barre_kg = null;
+      else if (racine.THMoteur.BARRES_PROPOSEES.indexOf(valeur) >= 0) b.barre_kg = valeur;
     } else if (cle === 'plus_petit_disque') {
       if (valeur === INCONNU) b.plus_petit_disque = null;
       else if (DISQUES_PROPOSES.indexOf(valeur) >= 0) b.plus_petit_disque = valeur;
@@ -3206,7 +3223,7 @@
     rythmeDe: rythmeDe, figureMuette: figureMuette, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
-    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, quiPourLeCoach: quiPourLeCoach, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
+    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, quiPourLeCoach: quiPourLeCoach, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, choixDe: choixDe, choixRepondu: choixRepondu, champsDuChoix: champsDuChoix, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,
@@ -3236,7 +3253,7 @@
     musclesPrioritaires: musclesPrioritaires, prioritesValides: prioritesValides,
     preparerChamps: preparerChamps,
     basculerPriorite: basculerPriorite, estUnExercicePrioritaire: estUnExercicePrioritaire, avecPriorite: avecPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
-    aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, optionsTemps: optionsTemps,
+    aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, semaineChangee: semaineChangee, dureeChangee: dureeChangee, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
     PHRASE_REFAIRE: PHRASE_REFAIRE,
@@ -3264,7 +3281,7 @@
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
     lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
     barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
-    demandeDesBarresParalleles: demandeDesBarresParalleles, sansBarresParalleles: sansBarresParalleles, enSalle: enSalle,
+    demandeDesBarresParalleles: demandeDesBarresParalleles, sansBarresParalleles: sansBarresParalleles, enSalle: enSalle, changeDeLieu: changeDeLieu, sansLaBarreDAvant: sansLaBarreDAvant,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.
     ELASTIQUES_MAX: ELASTIQUES_MAX, peutAjouterElastique: peutAjouterElastique, ajouterElastique: ajouterElastique,
     retirerElastique: retirerElastique, deplacerElastique: deplacerElastique, poserParNom: poserParNom, PHRASE_GRANDS_ELASTIQUES: PHRASE_GRANDS_ELASTIQUES, PHRASE_MINI_BANDES: PHRASE_MINI_BANDES, PHRASE_PAR_NOM: PHRASE_PAR_NOM,

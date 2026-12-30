@@ -20,6 +20,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 global.self = global;
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
@@ -79,7 +80,7 @@ function appareil(base, o) {
       }
     }
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   ['retenirPseudoPris', 'effacerPseudoPris', 'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil', 'chargerProfil']
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   return {

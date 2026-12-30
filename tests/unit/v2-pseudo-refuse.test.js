@@ -23,6 +23,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 global.self = global;
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
@@ -115,7 +116,7 @@ function bacEnvoi(o) {
       }
     }
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   ['retenirPseudoPris', 'effacerPseudoPris', 'pseudoPrisSignale', 'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil',
     'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
   return { ctx, etat, stock, envoyer: () => vm.runInContext('envoyerProfil()', ctx),
@@ -373,7 +374,7 @@ function bacFeuille(o) {
     fermerVoile: () => { etat.fermetures++; const a = etat.apres; etat.apres = null; if (a) a(); },
     ecrireProfil: (champs) => { etat.ecrits.push(champs); }
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   vm.runInContext(SAISIES, ctx);
   vm.runInContext(extraire('ouvrirFeuilleProfil'), ctx);
   vm.runInContext(extraire('ouvrirSaisieProfil'), ctx);

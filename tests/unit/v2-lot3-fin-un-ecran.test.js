@@ -25,7 +25,6 @@ const RECAP = {
   volume_kg: 13400, volume_texte: '13,4 t', exercices: 7, phraseVolume: '13,4 t soulevées : à peu près un ATR 72 à vide.',
   muscles: { premiers: [{ libelle: 'Pectoraux', series: 8 }], autres: null }, cardio: [],
   records: [{ nom: 'Développé couché', mesure: '100 kg × 5', phrase: ['Record à 5 reps : 100 kg.', 'Avant : 97,5 kg, le 3 nov.'] }],
-  pointDeDepart: null,
   note: null
 };
 const rendre = (vue) => {
@@ -113,7 +112,7 @@ describe('lot 3 — le parcours dans app.js (lu au source)', () => {
   });
   test('le toast dit « Séance enregistrée » et « Voir le récap », et s\'efface en quittant la semaine', () => {
     // Pas gardée : la phrase de l'échec d'abord, jamais une carte. Gardée, avec un gain et le jeu allumé : « Une carte t'attend. » (24/12/2026, succès insolites).
-    expect(corps('rendreToastRecap').replace(/\s+/g, ' ')).toContain("texte: !toastRecap.gardee ? PHRASE_SAUVEGARDE_IMPOSSIBLE : toastRecap.gains.length && jeuVisible() ? " +
+    expect(corps('rendreToastRecap').replace(/\s+/g, ' ')).toContain("texte: !toastRecap.gardee ? PHRASE_SAUVEGARDE_IMPOSSIBLE : enMemoire ? 'Séance enregistrée. ' + enMemoire : toastRecap.gains.length && jeuVisible() ? " +
       "'Séance enregistrée. Une carte t’attend.' : 'Séance enregistrée', libelle: 'Voir le récap'");
     expect(APP).toMatch(/if \(nom !== 'liste' && toastRecap\) cacherToastRecap\(\)/);
   });

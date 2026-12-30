@@ -68,7 +68,7 @@ describe('un message envoyé reste à l’écran (SOC-3)', () => {
     const bac = { grp, Social, texteErreur: String, generation: 1, generationValide: () => true, Cache: { peutEnvoyer: () => true }, garderFileGroupe: async () => {}, uuid: () => 'n' + (++bac_n),
       Donnees: { groupeEnvoyer: async () => {}, groupeMessages: lire }, redessinerGroupe: () => vus.push(montrer()) };
     let bac_n = 0;
-    return { grp, vus, montrer, f: jouer(bac, ['envoyerMessageGroupe', 'envoyerFileGroupe', 'lireLaDiscussion'], '{ envoyer: envoyerMessageGroupe, lire: lireLaDiscussion }') };
+    return { grp, vus, montrer, f: jouer(bac, ['envoyerMessageGroupe', 'messageRetire', 'envoyerFileGroupe', 'lireLaDiscussion'], '{ envoyer: envoyerMessageGroupe, lire: lireLaDiscussion }') };
   }
   test('⚠️ l’envoi passe, la relecture échoue : la bulle reste, sans « attend »', async () => {
     const d = discussion(async () => { throw new TypeError('Failed to fetch'); });
@@ -113,7 +113,7 @@ test('une vidéo prête pendant l’envoi d’une photo part dans la foulée (SO
       if (m.id === 'photo') { file.push({ id: 'video', genre: 'video', user_id: 'moi', session_id: 's', ordre: 4 }); relancer(true); }
       file.splice(file.findIndex((x) => x.id === m.id), 1); } } };
   relancer = jouer({ Donnees, Cache: { peutEnvoyer: () => true, lireTout: async () => file.slice() }, Video: () => ({ LIMITES: { parPersonne: 20 } }), mediasEnCours: null, mediasARelancer: false,
-    mediasDits: [], sessionActive: true, userId: () => 'moi', dessinerFil() {}, texteErreur: String }, ['envoyerLesMedias', 'envoyerLaFileDesMedias'], 'envoyerLesMedias');
+    mediasDits: [], sessionActive: true, userId: () => 'moi', dessinerFil() {}, texteErreur: String, mediasSansPlace: [] }, ['lireLesMedias', 'envoyerLesMedias', 'envoyerLaFileDesMedias'], 'envoyerLesMedias');
   await relancer(true);
   expect(envoyes).toEqual(['photo', 'video']);
 });

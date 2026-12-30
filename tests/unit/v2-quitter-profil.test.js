@@ -19,6 +19,7 @@ process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const mainLibre = require('./helpers-main.js');
 global.self = global;
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
@@ -75,7 +76,7 @@ function bac(o) {
     montrerFenetreDeSortie: async (vue) => { etat.fenetres.push(vue); return etat.choix; },
     deconnecter: async () => { etat.deconnexions++; ctx.profil = null; ctx.profilAEnvoyer = false; }
   };
-  vm.createContext(ctx);
+  vm.createContext(mainLibre(ctx));
   ['horsLigne', 'quitterSansRienPerdre', 'envoyerAvantDeQuitter', 'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil']
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   return {

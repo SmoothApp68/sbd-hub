@@ -53,11 +53,11 @@ function telephone(o) {
   const opt = o || {}, defauts = { reaction: true, commentaire: true, guilde_debut: false, film: true }, base = { types: Object.assign({}, opt.types), appareils: opt.appareils || 0 }, ordre = [];
   const lus = () => ({ types: Object.keys(defauts).map((t) => ({ type: t, actif: t in base.types ? base.types[t] : defauts[t] })) });
   const ctx = {
-    console: { warn: () => {} }, Object, Promise, FilmAttendu: F, generation: 1, generationValide: (g) => g === ctx.generation, faitEquilibre: null, repeindreLesEquilibres: () => {}, envPush: () => ({}),
+    console: { warn: () => {} }, Object, Promise, FilmAttendu: F, generation: 1, generationValide: (g) => g === ctx.generation, faitEquilibre: null, repeindreLesEquilibres: () => {}, envPush: () => ({ Notification: ctx.racine.Notification }),
     racine: { THConfig: { PUSH_VAPID_PUBLIQUE: 'k' }, Notification: { permission: opt.permission || 'granted' } }, texteErreur: String, notifsOuvertes: () => true,
     etatNotifs: { reglages: lus(), abonne: false, occupe: false }, reponsesDesCartes: () => ({}), jourDuJour: () => '2026-12-28', notes: [],
     noterLesReponses: (...a) => { ctx.notes.push(a); },
-    Push: { MOTS: Push.MOTS, etat: (e, ouvert, abonne) => (opt.permission === 'denied' ? 'bloquees' : abonne ? 'actif' : 'inactif'), fuseauDeLAppareil: () => 'Europe/Paris', abonnementActuel: async () => ({ endpoint: 'e' }), desabonner: async () => {},
+    Push: { MOTS: Push.MOTS, pourquoiRate: Push.pourquoiRate, etat: (e, ouvert, abonne) => (opt.permission === 'denied' ? 'bloquees' : abonne ? 'actif' : 'inactif'), fuseauDeLAppareil: () => 'Europe/Paris', abonnementActuel: async () => ({ endpoint: 'e' }), desabonner: async () => {},
       abonner: async () => { ordre.push('abonner'); if (opt.refus) throw new Error('autorisation_refusee'); return { endpoint: 'e' }; } },
     Donnees: { unAppareilPush: async () => base.appareils > 0, lireReglagesNotifs: async () => lus(),
       poserReglagesNotifs: async (p) => { ordre.push('types'); if (opt.panne === 'types') throw new Error('réseau'); Object.assign(base.types, p.types); },

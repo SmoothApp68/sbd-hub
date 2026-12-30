@@ -259,9 +259,9 @@ describe('5 — l’affichage rend la forme saisie, sans traduction', () => {
   });
 
   test('un ressenti saisi s’affiche en répétitions restantes', () => {
-    expect(effortRendu({ ressenti: 'reste_1' })).toBe('−1');
-    expect(effortRendu({ ressenti: 'reste_0' })).toBe('−0');
-    expect(effortRendu({ ressenti: 'reste_3_plus' })).toBe('−3+');
+    expect(effortRendu({ ressenti: 'reste_1' })).toBe('1');
+    expect(effortRendu({ ressenti: 'reste_0' })).toBe('0');
+    expect(effortRendu({ ressenti: 'reste_3_plus' })).toBe('3+');
   });
 
   // La preuve qu'il n'y a PAS de traduction : un RPE ne devient jamais un
@@ -271,7 +271,7 @@ describe('5 — l’affichage rend la forme saisie, sans traduction', () => {
     expect(s.exercices[0].series[0].ressenti).toBeNull();
     s = Seance.definirEffort(s, 0, 0, { ressenti: 'reste_1' });
     expect(s.exercices[0].series[0].rpe).toBeNull();
-    expect(effortRendu({ ressenti: 'reste_2' })).not.toMatch(/^\d/);
+    expect(effortRendu({ ressenti: 'reste_2' })).toBe('2');
   });
 });
 

@@ -1,0 +1,72 @@
+[
+ {
+  "nom": "ph-pas-de-premiere-lecture",
+  "fichier": "v2/js/app.js",
+  "ancien": "    lirePremierProfil().catch(function () {});\n",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reentree.test.js"
+  ]
+ },
+ {
+  "nom": "ph-attendue",
+  "fichier": "v2/js/app.js",
+  "ancien": "    lirePremierProfil().catch(function () {});",
+  "nouveau": "    await lirePremierProfil().catch(function () {});",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reentree.test.js"
+  ]
+ },
+ {
+  "nom": "ph-autre-compte",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (!ligne || profil || !encoreLui() || version !== versionProfil) return;",
+  "nouveau": "if (!ligne || profil || version !== versionProfil) return;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-profil-avant-l-historique.test.js"
+  ]
+ },
+ {
+  "nom": "ph-geste-ecrase",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (!ligne || profil || !encoreLui() || version !== versionProfil) return;",
+  "nouveau": "if (!ligne || profil || !encoreLui()) return;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-profil-avant-l-historique.test.js"
+  ]
+ },
+ {
+  "nom": "ph-une-suite-par-serie",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "return !k || k < m.cles.length - 1;",
+  "nouveau": "return true;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-profil-avant-l-historique.test.js"
+  ]
+ },
+ {
+  "nom": "ph-histoire-voisine-chassee",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "return !k || k < m.cles.length - 1;",
+  "nouveau": "return !k;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-profil-avant-l-historique.test.js"
+  ]
+ },
+ {
+  "nom": "ph-la-plus-ancienne-sort",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "    memoJugements.splice(memoJugements.indexOf(mieux), 1);\n    memoJugements.push(mieux);\n",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-profil-avant-l-historique.test.js"
+  ]
+ }
+]

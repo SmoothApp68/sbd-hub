@@ -77,7 +77,7 @@ function bac() {
     reparerFileRefusResolus: () => Promise.resolve(),
     reparerFileSchema: () => Promise.resolve(),
     chargerProfilLocal: () => Promise.resolve(), lireLesAppareilsARetirer: () => Promise.resolve(), appareilsARetirer: null,
-    chargerProfil: () => Promise.resolve(),
+    chargerProfil: () => Promise.resolve(), lirePremierProfil: () => Promise.resolve(),
     resoudreSeanceEnCoursDistante: () => Promise.resolve(),
     allerA: () => {}, montrer: () => {},
     rendreRoute: () => { journal.rendus++; },
@@ -107,6 +107,16 @@ describe('la ré-entrée du même utilisateur', () => {
     await b.entrer(b.session('u1'));
     DANGEREUSES.forEach((l) => expect(b.lectures).toContain(l));
     expect(b.ctx.entreeFaitePour).toBe('u1');
+  });
+
+  // 30/12/2026 — le profil se demande AVANT l'historique, et rien ne l'attend.
+  test('⚠️ DISCRIMINANT — la première entrée demande le profil avant de synchroniser, et ne l’attend pas', async () => {
+    const b = bac(), ordre = [], sync = b.ctx.synchroniser;
+    b.ctx.lirePremierProfil = () => { ordre.push('profil'); return new Promise(() => {}); };   // il ne répondra jamais
+    b.ctx.synchroniser = () => { ordre.push('historique'); return sync(); };
+    await b.entrer(b.session('u1'));
+    expect(ordre).toEqual(['profil', 'historique']);
+    expect(b.journal.vidanges).toBe(1);
   });
 
   test('⚠️ DISCRIMINANT — une seconde entrée du même compte ne relit RIEN de ce qui écrase la mémoire', async () => {

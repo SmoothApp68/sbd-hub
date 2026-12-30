@@ -125,11 +125,14 @@
   }
 
   // 211 — LES PREMIÈRES MINUTES : le coach DIT son mécanisme, sans rien prévoir. Deux phrases du récap, ici (une seule voix).
-  // « Point de départ » : la toute première séance de la personne, à la place du bloc des paris (qui n'a pas de matière).
+  // « Point de départ » : la toute première séance de la personne, sur « Terminer » seulement (30/12/2026 : le résultat du jour, un nombre lu dans le plan, plus une leçon sur le système nerveux).
   // (« Mon premier pari » en tête du récap est retiré : les paris vivent à Profil › À propos › À propos de ton coach.)
-  // PR 5a (A9) — « pour chaque exercice » était faux : le coach ne suit ni un tapis ni un gainage chronométré (`consigneDExerciceMenagee` rend `null` hors charge_reps / reps).
-  var PHRASE_POINT_DE_DEPART = 'Cette séance me sert de point de départ. La prochaine fois que tu feras ' +
-    'un des exercices que je sais suivre, je te proposerai une charge ou des reps.';
+  // `cherches` : les exercices dont le coach cherchait la charge aujourd'hui, `trouves` : ceux dont elle est trouvée (`Moteur.issueDuCalage`). Aucun cherché (poids du corps, cardio) : rien.
+  function phrasePointDeDepart(cherches, trouves) {
+    if (!(cherches > 0)) return null;
+    if (!(trouves > 0)) return 'Aujourd\u2019hui, on cherchait tes poids de départ. La prochaine fois, on continue.';
+    return 'Aujourd\u2019hui, on cherchait tes poids de départ\u00a0: c\u2019est fait pour ' + trouves + ' exercice' + (trouves > 1 ? 's' : '') + '. La prochaine fois, je pars de là.';
+  }
 
   // ══ LA COMPARAISON DU RÉCAP (71, ECRAN-SAISIE §7 septies.4 bis) ══════════
   //
@@ -227,7 +230,7 @@
     compteLe: compteLe,
     estTenu: estTenu,
     phraseParis: phraseParis,
-    PHRASE_POINT_DE_DEPART: PHRASE_POINT_DE_DEPART,
+    phrasePointDeDepart: phrasePointDeDepart,
     PARIS_DU_COACH: PARIS_DU_COACH,
     compteRamene: compteRamene,
     valeurParis: valeurParis,

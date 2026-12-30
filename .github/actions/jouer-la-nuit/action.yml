@@ -30,6 +30,14 @@ runs:
         NOM: ${{ inputs.nom }}
       run: |
         { echo "### $NOM"; echo '```'; grep -E '══ TOUT|contrôles ·|en échec|\[exception\]|✅|❌' banc-nuit.txt | tail -30; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+    # 30/12/2026 — comme pour une PR : le contrôle rouge se lit par l'API, sans télécharger un journal (six nuits rouges sur sept ne disaient pas lequel).
+    - name: Annotations (lisibles par l'API REST)
+      if: always()
+      shell: bash
+      env:
+        NOM: ${{ inputs.nom }}
+      run: |
+        node .github/annoter.js "$NOM" banc-nuit.txt $(grep -oP "code [1-9] .*journal \K\S+|journal : \K\S+" banc-nuit.txt | head -3)
     - uses: actions/upload-artifact@v4
       if: always()
       with:

@@ -67,7 +67,9 @@ function historique(zeros, oui) {
   const poids = exos.map((_, i) => 1 / Math.pow(i + 1, 1.0)); const tot = poids.reduce((a, b) => a + b, 0);
   const tire = () => { let r = alea() * tot; for (let i = 0; i < poids.length; i++) { r -= poids[i]; if (r <= 0) return i; } return 0; };
   const base = exos.map(() => 20 + Math.round(alea() * 16) * 5);
-  const decale = oui ? Math.floor((Date.now() - 2 * 86400000 - Date.parse('2026-11-02T05:00:00Z')) / 86400000) * 86400000 : 0;
+  // 30/12/2026 — les TROIS profils finissent avant-hier. Figé au 02/11/2026, l'historique devenait une coupure de plus de quatre semaines : le banc mesurait un retour de pause, et
+  // « On repart en douceur ? » s'ouvrait à « Démarrer » dès que le profil était là à temps.
+  const decale = Math.floor((Date.now() - 2 * 86400000 - Date.parse('2026-11-02T05:00:00Z')) / 86400000) * 86400000;
   const t0 = Date.parse('2023-06-05T17:00:00Z') + decale, t1 = Date.parse('2026-11-02T05:00:00Z') + decale;
   const seances = [], series = []; let n = 0; const N = 627;
   for (let k = 0; k < N; k++) {
@@ -142,13 +144,18 @@ async function passage(port, errs) {
       localStorage.setItem('th-v2-auth', JSON.stringify({ access_token: 'faux', refresh_token: 'faux', expires_at: 4102444800, token_type: 'bearer', user: { id: 'u-mesure', email: 'mesure@test' } }));
       const vr = Storage.prototype.removeItem; Storage.prototype.removeItem = function (c) { if (c === 'th-v2-auth') return; return vr.call(this, c); };
     });
+    const PROFIL = { id: 'u-mesure', username: 'mesure', onboarding_completed: true, intention: 'progresser', rythme_progression: 'franc', objectif: 'les_deux', questionnaire_fait_le: '2026-10-01T08:00:00.000Z', phase: 'maintien', sexe: 'homme', poids_kg: 82, cartes_semaine: OUI ? { reprises_douces: H.reprises } : null };
     await ctx.route(/supabase\.co/, (route) => {
       const req = route.request(), url = new URL(req.url()), table = url.pathname.split('/').pop();
       const json = (d, s) => route.fulfill({ status: s || 200, contentType: 'application/json', body: JSON.stringify(/vnd\.pgrst\.object/.test(req.headers()['accept'] || '') && Array.isArray(d) ? d[0] : d) });
       if (url.pathname.startsWith('/auth/')) return json({ error: 'x' }, 400);
       if (/count=exact/.test(req.headers()['prefer'] || '')) { const n = table === 'sessions' ? H.seances.length : table === 'sets' ? H.series.length : 0;
         return route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'content-range': '0-' + Math.max(0, n - 1) + '/' + n, 'access-control-expose-headers': 'content-range, content-length' }, body: '' }); }
-      if (req.method() !== 'GET') { let b = null; try { b = req.postDataJSON(); } catch (e) {} return json(Array.isArray(b) ? b : (b ? [b] : []), 201); }
+      if (req.method() !== 'GET') { let b = null; try { b = req.postDataJSON(); } catch (e) {}
+        // 30/12/2026 — la vraie base rend la LIGNE ENTIÈRE après un envoi. Ne rendre que les colonnes reçues effaçait le but et le rythme de la personne dans l'app, qui refaisait
+        // toutes ses consignes pendant un toucher : une des causes des rouges au hasard de « valider une série » (VIT-2), et ce n'était pas l'app.
+        if (table === 'profiles') return json([Object.assign(PROFIL, Array.isArray(b) ? b[0] : b)], 201);
+        return json(Array.isArray(b) ? b : (b ? [b] : []), 201); }
       const pag = (l, cle) => { const gt = url.searchParams.get(cle) || ''; if (gt.startsWith('gt.')) l = l.filter((q) => String(q[cle]) > gt.slice(3));
         l = l.slice().sort((a, b) => String(a[cle]).localeCompare(String(b[cle]))); const lim = Number(url.searchParams.get('limit') || 0); const r = lim ? l.slice(0, lim) : l; if (!lim || r.length < lim) fini[table] = true; return r; };
       if (table === 'sessions') return /statut=eq\.en_cours/.test(url.search) ? json([]) : json(pag(H.seances, 'id'));
@@ -157,7 +164,7 @@ async function passage(port, errs) {
       if (table === 'routines') return json(ROUTINES);
       if (table === 'blocs') return json(BLOCS);
       if (table === 'body_weight_log') return json(PESEES);
-      if (table === 'profiles') return json([{ id: 'u-mesure', username: 'mesure', onboarding_completed: true, intention: 'progresser', rythme_progression: 'franc', objectif: 'les_deux', questionnaire_fait_le: '2026-10-01T08:00:00.000Z', phase: 'maintien', sexe: 'homme', poids_kg: 82, cartes_semaine: OUI ? { reprises_douces: H.reprises } : null }]);
+      if (table === 'profiles') { fini.profiles = true; return json([PROFIL]); }
       return json([]);
     });
     const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
@@ -168,6 +175,9 @@ async function passage(port, errs) {
     // Le pas d'une boucle qui lit l'état (les pages servies), plafonné à 150 s.
     for (let i = 0; i < 1500 && !(fini.sessions && fini.sets); i++) await new Promise((r) => setTimeout(r, 100));
     if (!(fini.sessions && fini.sets)) throw new Error('historique non lu en entier');
+    // ET LE PROFIL (30/12/2026) : l'app le demande à part. Une séance démarrée avant lui refait ses consignes à son arrivée : le geste mesuré portait ce calcul, ou pas, selon la machine.
+    for (let i = 0; i < 300 && !fini.profiles; i++) await new Promise((r) => setTimeout(r, 100));
+    if (!fini.profiles) throw new Error('profil non lu');
     await calme(page);
     await page.evaluate(() => [...document.querySelectorAll('.onglet')].find((b) => b.textContent.trim() === 'Programme').click());
     await page.waitForSelector('button.demarrer', { timeout: 60000 });

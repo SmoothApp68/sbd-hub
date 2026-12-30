@@ -1400,7 +1400,7 @@
       }
       return {
         id: seance.id,
-        // La première séance du compte : aucune autre séance n'existe (un import compte). Un fait, lu par la phrase des premiers gains.
+        // La première séance du compte : aucune autre séance n'existe (un import compte). Un fait, lu par « Point de départ » (`app.js`, `pointDeDepartDeLaFin`).
         premiere: (c.seances || []).every(function (x) { return x.id === seance.id; }),
         titre: seance.titre || null,
         debut: seance.debut,
@@ -1425,8 +1425,6 @@
         }).map(function (slug) { return { slug: slug, nom: nomDe(slug), fait: faitDeLExercice(parSlug[slug]) }; }),
         records: records,
         mieux: mieux,
-        // 211 — la toute première séance : « Point de départ » (et pas de bloc des paris, qui n'a pas de matière).
-        pointDeDepart: estLaPremiereSeance(c, seance) ? Bilan.PHRASE_POINT_DE_DEPART : null,
         note: seance.note || null
       };
     }
@@ -1837,7 +1835,7 @@
       out.volume_texte = Modele.tonnesTexte(out.volume_kg);
       return out;
     }
-    // Navigation PR 2 (20/12/2026) — « Mes chiffres · privé » : la durée et le volume de CHAQUE semaine, les `n` dernières (la semaine de
+    // Navigation PR 2 (20/12/2026) — « Mes chiffres » : la durée et le volume de CHAQUE semaine, les `n` dernières (la semaine de
     // `aujourdhui` comprise, la plus ancienne d'abord), pour le graphique du Profil. Aucun calcul propre : la durée d'une séance est
     // `Modele.dureeDeSeanceMin`, son volume `Bilan.volumeDetail` (la charge effective, une seule), les mêmes que `detailDeLaSeance` ; les
     // records, eux, ne sont pas lus (le graphique ne les montre pas). Une séance en cours n'y est pas ; une semaine sans séance vaut 0.

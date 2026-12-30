@@ -1,4 +1,4 @@
-# « Parler au coach » : trois trous du tri
+# « Parler au coach » : quatre trous du tri
 
 Complète : ECRAN-SAISIE-V1.md
 
@@ -16,7 +16,8 @@ Complète : ECRAN-SAISIE-V1.md
 - Le muscle nommé reste lu : « un push day qui claque les pecs » reçoit la même réponse que « un push day pour les pecs » (« Tu veux le travailler davantage ? »).
 - **Rejoué contre `main`** sur les phrases des trois essais du PC et les noms du catalogue : aucune demande d'entraînement ne reçoit la réponse santé par erreur, aucune phrase
   de santé ne la perd.
-- La carte d'aide ne change pas (« le strict minimum », 24/12).
+- **La carte d'aide s'ouvre pour trois phrases de plus** (choix d'Aurélien, 30/12) : « je ne vaux rien », « je me déteste », « personne ne m'aime », avec ou sans demande à côté.
+  Pas quand la salle suit (« je ne vaux rien au squat »). « Plus envie de rien » et « je me sens vide » restent dehors : trop flous. Rien d'autre ne s'ajoute sans son accord.
 - La fonction `demander-coach` a la même liste : elle se redéploie AVANT la fusion, sinon elle refuse « deload » de son côté.
 
 Test : `tests/unit/v2-parler-trous-du-tri.test.js`.

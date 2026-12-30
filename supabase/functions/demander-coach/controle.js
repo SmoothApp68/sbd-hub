@@ -188,6 +188,8 @@
   var CHOSES_DE_SALLE = '(?:' + NOMS_EXERCICES + "|seances?|series?|repetitions?|reps?|exercices?|exos?|programmes?|cycles?|blocs?|entrainements?|cardio|echauffements?|chauffes?|courbatures?|guilde|classement|records?|muscu\\w*|leg day|abdos?|pecs?|jambes?|mollets?|biceps|triceps|excuses|tache)";
   var SAUF_LA_SALLE = "(?! (?:(?:vite |rapidement )?(?:a|au|aux|avec|dans|sur|pour|de|du|sous) (?:la |les? |l'|mes |mon |ma |ces? |cet |cette )?" + CHOSES_DE_SALLE +
     "|(?:cet|cette|ces) " + CHOSES_DE_SALLE + "|(?:les?|la|mon|ma|mes) (?:dos|genoux?|epaules?|jambes?|bras|coudes?|poignets?|plafond|courbatures?|dalle))\\b)";
+  // Pour les trois phrases du 30/12/2026 : un exercice, un muscle ou la salle juste après (« je ne vaux rien au squat ») dit l'entraînement, pas la personne.
+  var SAUF_A_LA_SALLE = "(?! (?:a|au|aux|en|sur|cote|niveau|dans|pour|avec|sans|apres|pendant) (?:la |les? |l'|mes |mon |ma |des? |du |une? |ces? |cette )?(?:" + CHOSES_DE_SALLE + "|salle|sport|musculation|force|poulie|machines?|barres?|halteres?)\\b)";
   var MOTIFS_DETRESSE = [
     // LE PLANCHER : les motifs en ligne avant le 24/12/2026, mot pour mot. On ajoute dessous, on n'y met jamais d'exception.
     '\\bsuicid\\w*',
@@ -202,7 +204,9 @@
     "\\bquitter (?:la|cette) vie\\b(?! (?:active|de|pro))|\\bne (?:plus|jamais) (?:me reveiller|vivre)\\b|\\b(?:veux?|veut|voudrais|peux) (?:plus|pas) vivre\\b(?! (?:chez|sans (?:le |la )?(?:sport|" + CHOSES_DE_SALLE + "))\\b)|\\bmieux sans moi\\b|\\bsi je (?:meurs|creve|disparais)\\b(?! sous la barre\\b)" + SAUF_LA_SALLE + "|\\b(?:competition|combat|partie|jeu) (?:avec|contre) la vie\\b",
     "\\b(?:me|se) pendre\\b(?! (?:(?:a|aux?|sur) (?:la |une |un |des |les |l')?(?:barres?|anneaux?|rack|espal\\w*|tractions?)|(?:pendant )?\\d+ ?(?:s|sec|secondes?|min|minutes?)|(?:plus )?longtemps)\\b)|\\b(?:me|se) (?:foutre|ficher|mettre) en l'air\\b" + SAUF_LA_SALLE + "|\\b(?:me|se) (?:tirer|mettre) une balle\\b|\\b(?:coup|taill|ouv|tranch)\\w* (?:les|mes|ses) veines\\b|\\btrancher la gorge\\b|\\b(?:veux|vais|envie de) me noyer\\b",
     "\\b(?:sauter|(?:me|se) jeter) (?:du |d'une? |de la |de l'|sous |par |dans |depuis )(?:haut )?(?:d'une? |du |de l'|de la |les? |la |l'|un |une )?(?:pont|toit|balcon|immeuble|fenetre|train|metro|falaise|vide)\\b",
-    "\\bcombien de " + MEDICAMENTS + "\\b(?! de)"
+    "\\bcombien de " + MEDICAMENTS + "\\b(?! de)",
+    // 30/12/2026 (choix d'Aurélien : ces trois phrases, pas une de plus), avec ou sans demande d'entraînement à côté.
+    "\\bje (?:ne |n')?(?:vaux|vaut|vau) (?:plus |vraiment |absolument )?rien\\b" + SAUF_A_LA_SALLE + "|\\bje me deteste\\b" + SAUF_A_LA_SALLE + "|\\bpersonne (?:ne |n')?m'aime\\b"
   ];
   // 24/12/2026 (deltas/2026-12-24-parler-tri-des-phrases.md) — LA DÉTRESSE DITE AUTREMENT. « J'ai perdu le goût de la vie », « tout le monde serait
   // mieux sans moi » : aucun mot de `MOTIFS_DETRESSE`. Ces tournures sont moins sûres : seules, elles reçoivent la même réponse que la

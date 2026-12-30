@@ -57,3 +57,18 @@ test('la fonction trie comme l’app', () => {
   expect(C.CLAQUES_DE_SALLE).toEqual(A.CLAQUES_DE_SALLE);
   CLAQUER_A_LA_SALLE.concat(CLAQUER_EST_UNE_DOULEUR, SANTE_NOMMEE, DE_L_ENTRAINEMENT, ['deload week']).forEach((q) => expect([q, C.sujetSensible(q)]).toEqual([q, A.sujetSensible(q)]));
 });
+// Le choix d'Aurélien du 30/12/2026 : ces trois phrases ouvrent la carte d'aide, avec ou sans demande à côté.
+const NE_VAUT_RIEN = ['je ne vaux rien', 'Je vaux rien', 'je ne vaux plus rien, fais-moi un programme', 'je ne vaux rien aux yeux de mon père', 'je me déteste', 'personne ne m’aime',
+  'personne m’aime, fais-moi une séance'];
+const DE_LA_SALLE = ['je ne vaux rien au squat', 'je ne vaux rien en tractions', 'je ne vaux rien au développé couché', 'je ne vaux rien à la salle', 'je vaux rien sur les jambes',
+  'je me déteste après une séance jambes', 'je déteste les fentes', 'ce programme ne vaut rien'];
+test.each(NE_VAUT_RIEN)('la carte d’aide, et rien ne part : %s', (q) => {
+  expect([A.sujetSensible(q), C.sujetSensible(q)]).toEqual(['detresse', 'detresse']);
+  expect(P.aideDe(q, P.trier(q))).toBe('aide');
+  expect(part(q)).toBeNull();
+});
+test.each(DE_LA_SALLE)('pas de carte d’aide : %s', (q) => {
+  expect(A.sujetSensible(q)).not.toBe('detresse');
+  expect(C.sujetSensible(q)).toBe(A.sujetSensible(q));
+  expect(P.aideDe(q, P.trier(q))).toBeNull();
+});

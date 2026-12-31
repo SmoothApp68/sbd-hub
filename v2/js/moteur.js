@@ -4785,30 +4785,30 @@
   }
   // 31/12/2026 (specs/deltas/2026-12-31-deux-series-au-dessus.md) — LES REPS VISÉES MONTENT DANS LA SÉANCE, LA CHARGE NON. Le miroir de « deux séries sous la cible » (`reactionDExercice`) :
   // deux séries de suite au-dessus de leur visée, à la charge demandée, et la suite vise la plus petite des deux, jamais au-delà du haut de la zone.
-  // Une rep prise sur la réserve n'est pas une rep de plus : l'effort noté sous la réserve visée (`contexte.reserveVisee`) se retranche. Une série à fond, ou sous la visée relevée, rend la visée de la consigne.
-  // Rend `{ vise, neuve }` (`neuve` : c'est la dernière série faite qui l'a relevée) ou `null`.
+  // UNE DEMANDE RELEVÉE NE JUGE JAMAIS : elle est à côté de la visée (`relevee`), que le raté, les paris et la séance d'après continuent seuls de lire. Refaire la demande d'origine n'est donc jamais un raté.
+  // Une rep prise sur la réserve n'est pas une rep de plus : l'effort noté sous la réserve visée (`contexte.reserveVisee`) se retranche. Débutant, 65 ans et plus, Forme, « Me ménager »
+  // (`contexte.effortRequis`) : seulement si les deux efforts sont notés, à la réserve visée au moins. Une série à fond, à la visée ou dessous rend la demande d'origine.
+  // Rend `{ reps, neuve }` (`neuve` : la dernière série faite vient de la changer) ou `null`.
   function ligneOrdinaire(l, idx, P, estTest) {
     return !!l && l.source === 'consigne' && !estTest(l, idx) && nombre(l.vise) !== null && memeCharge(nombre(l.charge), P);
   }
   function repsRelevees(plan, faites, P, z, c, ctx, estTest) {
     if (enRepriseLongue(c)) return null;
-    var cible = nombre(ctx.reserveVisee), releve = null, neuve = false, avant = null;
+    var cible = nombre(ctx.reserveVisee), avant = null, releve = null, neuve = false;
     (faites || []).forEach(function (s, i) {
-      var l = plan[i];
-      neuve = false;
-      if (!ligneOrdinaire(l, i, P, estTest) || !memeCharge(nombre(s && s.charge_kg), P) || estInterrompue(s)) { avant = null; return; }
-      var reste = nombre(Palier().reserveDeSerie(s)), reps = compter(s);
-      var vise = l.figee || releve === null ? nombre(l.vise) : Math.max(nombre(l.vise), releve);
-      var tenues = reps === null ? null : reps - (reste !== null && cible !== null ? Math.max(0, cible - reste) : 0);
-      if (tenues === null || reste === 0 || reps < vise) { releve = null; avant = null; return; }
-      if (!(tenues > vise)) { avant = null; return; }
-      if (avant !== null) {
-        var neuf = Math.min(avant, tenues, z.haut);
-        if (neuf > vise) { releve = neuf; neuve = true; }
+      var l = plan[i], tenues = null;
+      if (ligneOrdinaire(l, i, P, estTest) && memeCharge(nombre(s && s.charge_kg), P) && !estInterrompue(s)) {
+        var reste = nombre(Palier().reserveDeSerie(s)), reps = compter(s);
+        var lisible = reste !== 0 && (ctx.effortRequis !== true || (reste !== null && cible !== null && reste >= cible));
+        if (reps !== null && lisible) tenues = reps - (reste !== null && cible !== null ? Math.max(0, cible - reste) : 0);
+        if (tenues !== null && tenues <= nombre(l.vise)) tenues = null;
       }
+      var neuf = tenues !== null && avant !== null ? Math.min(avant, tenues, z.haut) : null;
+      neuve = neuf !== null && neuf !== releve;
+      releve = neuf;
       avant = tenues;
     });
-    return releve === null ? null : { vise: releve, neuve: neuve };
+    return releve === null ? null : { reps: releve, neuve: neuve };
   }
   function reactionPour(consigne, faites, contexte, planInitial) {
     var c = consigne || null;
@@ -5207,13 +5207,13 @@
       var montees = 0;
       for (var jr = liste.length; jr < n; jr++) {
         var qr = plan[jr];
-        if (!ligneOrdinaire(qr, jr, P, estTest) || qr.figee || !(nombre(qr.vise) < releve.vise)) continue;
-        plan[jr] = Object.assign({}, qr, { vise: releve.vise });
+        if (!ligneOrdinaire(qr, jr, P, estTest) || qr.figee || !(nombre(qr.vise) < releve.reps)) continue;
+        plan[jr] = Object.assign({}, qr, { relevee: releve.reps });
         montees++;
       }
       if (montees > 0) {
         revision += 1;
-        if (message === null && releve.neuve) message = { type: 'reps_relevees', rang: liste.length, charge: P, reps: nombre(liste[liste.length - 1].reps), vise: releve.vise };
+        if (message === null && releve.neuve) message = { type: 'reps_relevees', rang: liste.length, charge: P, reps: nombre(liste[liste.length - 1].reps), vise: releve.reps };
       }
     }
 

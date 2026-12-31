@@ -1,4 +1,4 @@
-# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I289, I290, I291, I292, I293, I321, I322, I323, I324, I325, I326, I327, I328, I329)
+# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I289, I290, I291, I292, I293, I321, I322, I323, I324, I325, I326, I327, I328, I329, I330)
 
 > **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l REGISTRE-INVARIANTS.md v2-atelier/specs/deltas/*.md`.
 
@@ -133,6 +133,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I327 | Une charge nouvelle (`fondement.monte`) est sur toutes les séries, sans ligne haute, plus lourde que celle où l'on revient, jamais sous le bas de la zone ; le retour attend une seconde série ratée seulement en « Me pousser », jamais pour une population protégée | `Plan.verifierChargeNouvelle`, `v2-charge-nouvelle.test.js` | Delta 2026-12-27-charge-nouvelle-des-la-premiere-serie | 27/12/2026 |
 | I328 | Le titre d'un exercice et « Donc … » disent la prochaine série à faire, à la charge et aux reps de sa case ; une demande qui a changé n'a plus la phrase grise du départ ; une série plus légère dit pourquoi le chiffre baisse, avec la série lourde faite (30/12/2026) | `Plan.verifierLaDemande`, `v2-une-seule-consigne.test.js` | Delta 2026-12-29-une-seule-consigne | 29/12/2026 |
 | I329 | La carte de la barre ne se pose que sur ce qui a été fait : trop lourde, une séance sous la zone et rien de coché ; le poids de la barre ne se demande pas quand « Ma salle » le dit ; le retour attend le poids de la barre et le bas de la zone à toutes les séries | `Plan.verifierLaBarre`, `v2-barre-trop-lourde.test.js` | Delta 2026-12-29-barre-trop-lourde | 29/12/2026 |
+| I330 | Une demande relevée dans la séance vient des deux dernières séries faites, à la même charge, au-dessus de la visée, aucune à fond ; jamais plus que la plus petite des deux ni que le haut de la zone ; la visée, qui juge, ne change pas | `Plan.verifierRepsRelevees` | §9.14, delta 2026-12-31-deux-series-au-dessus | 31/12/2026 |
 
 ### Numéros réservés, retirés, trous
 

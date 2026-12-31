@@ -1,0 +1,52 @@
+[
+ {
+  "nom": "DS-A-la-plus-grande",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "Math.min(avant, tenues, z.haut)",
+  "nouveau": "Math.min(Math.max(avant, tenues), z.haut)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-deux-series-au-dessus.test.js"
+  ]
+ },
+ {
+  "nom": "DS-B-la-reserve-prise-compte",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "reps - (reste !== null && cible !== null ? Math.max(0, cible - reste) : 0);",
+  "nouveau": "reps;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-deux-series-au-dessus.test.js"
+  ]
+ },
+ {
+  "nom": "DS-C-protege-sans-effort-note",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var lisible = reste !== 0 && (ctx.effortRequis !== true ||",
+  "nouveau": "var lisible = reste !== 0 && (true ||",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-deux-series-au-dessus.test.js"
+  ]
+ },
+ {
+  "nom": "DS-D-la-demande-relevee-juge",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "Object.assign({}, qr, { relevee: releve.reps })",
+  "nouveau": "Object.assign({}, qr, { vise: releve.reps })",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-deux-series-au-dessus.test.js"
+  ]
+ },
+ {
+  "nom": "DS-E-le-test-deplace-la-suite",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (s.test === true) {",
+  "nouveau": "if (false) {",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-deux-series-au-dessus.test.js"
+  ]
+ }
+]

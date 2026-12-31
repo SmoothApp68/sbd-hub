@@ -121,11 +121,13 @@
     return memeChargeOuVides(fait, prevue);
   }
 
+  // Les reps qu'une ligne demande maintenant : relevées dans la séance, sinon sa visée. Ce qui juge (raté, pari) lit `vise`.
+  function repsDemandees(l) { return nombre(l.relevee) !== null ? l.relevee : l.vise; }
   function poserFantomes(lignes) {
     lignes.forEach(function (l) {
       if (l.role === 'hors') return;
       l.fantome = l.validee ? null
-        : { charge: l.charge, reps: l.role === 'coach' || l.role === 'elan' ? null : l.vise, source: 'plan' };
+        : { charge: l.charge, reps: l.role === 'coach' || l.role === 'elan' ? null : repsDemandees(l), source: 'plan' };
     });
   }
 
@@ -290,7 +292,7 @@
       return M.reserveAffichee({ zone: consigne ? consigne.zone : null, role: role, reglage: o.reglage, protegee: o.protegee === true, repriseLongue: M.enRepriseLongue(consigne), famille: o.famille || null, montee: M.reserveDeLaMontee(consigne), grosse: o.grosse });
     };
     // `Object.create` : le contexte porte des lectures non énumérables (`jugement`), une copie les perdrait.
-    if (o.reglage !== undefined) contexte = Object.create(contexte || {}, { reserveVisee: { value: reserveDeLaLigne('ligne') } });
+    if (o.reglage !== undefined) contexte = Object.create(contexte || {}, { reserveVisee: { value: reserveDeLaLigne('ligne') }, effortRequis: { value: M.versLourdInterdit({ protegee: o.protegee === true, menager: M.prudence({ reglage: o.reglage }).menager }) !== null } });
     if (o.rateMuet) contexte = Object.create(contexte || {}, { rateMuet: { value: o.rateMuet } });
     // « Une seule voix après un zéro » (19/11/2026, I157) — sous une série à 0 rep, la réaction au zéro (`Moteur.reactionAuZero`) parle SEULE : la réaction §9.14 (le
     // message, l'élan, « plus léger ») ne se lit pas sur les séries d'avant ; les lignes qui restent sont celles de la consigne (`planInitial`).
@@ -307,6 +309,7 @@
       ligne.charge = p.charge === undefined ? null : p.charge;
       ligne.vise = p.vise === undefined ? null : p.vise;
       ligne.source = p.source || null;
+      if (!ligne.validee && nombre(p.relevee) !== null) ligne.relevee = p.relevee;   // la demande de la série, à côté de sa visée (`Moteur.repsRelevees`) : affichée, jamais jugée
       if (p.prises) { ligne.prises = p.prises; if (!ligne.validee) ligne.rate = { charge: p.charge }; }   // la marque d'une charge changée par un geste (I26, I116)
       ligne.figee = !!(planInitial[cov.position] && planInitial[cov.position].figee);
       ligne.proposee = p.source === 'coach' && !ligne.validee;
@@ -4022,6 +4025,7 @@
     var vise = nombre(t.vise);
     if (o.vise !== undefined && o.vise !== null && (vise === null || vise > o.vise)) {
       t.vise = o.vise;
+      delete t.relevee;
       if (t.fantome && t.fantome.reps !== undefined && t.fantome.reps !== null) t.fantome.reps = o.vise;
       if (t.prerempli && t.prerempli.reps !== undefined && t.prerempli.reps !== null) t.prerempli.reps = o.vise;
       if (pari) pari.valeur_predite = o.vise;
@@ -4641,7 +4645,7 @@
   // viennent de la ligne. `nature` : `depart` (la demande du départ), `essai` (l'essai plus lourd, son tour venu), `legere` (une série plus légère), `changee` (une série faite a changé la suite).
   function ditDeLaLigne(l) {
     var d = l.type === 'recul' && l.recul ? l.recul : l;
-    return { charge: nombre(d.charge), vise: nombre(d.vise), approchee: l.estimee === true };
+    return { charge: nombre(d.charge), vise: nombre(repsDemandees(d)), approchee: l.estimee === true };
   }
   // Les séries que la demande peut dire : celles du coach, et les séries plus légères (leur rôle est `hors`, elles ne jugent pas la charge ; elles se font quand même).
   function laLigneSeDemande(l) { return laLigneAUnSens(l) || (l.type === 'recul' && !!l.recul); }
@@ -4709,9 +4713,9 @@
       var err = function (m) { erreurs.push('I328 — exercice ' + x.iExo + ' (' + x.slug + ') : ' + m); };
       if (l.iSerie !== d.iSerie) err('le titre dit la série ' + d.iSerie + ', la prochaine à faire est la ' + l.iSerie);
       var voulue = l.type === 'recul' && l.recul ? l.recul : l, c = l.prerempli || {}, salleEl = salleElastiqueDuPlan(entrees, x.slug);
-      var kg = nombre(c.charge_kg) === null ? voulue.charge : c.charge_kg, reps = nombre(c.reps) === null ? voulue.vise : c.reps;
+      var kg = nombre(c.charge_kg) === null ? voulue.charge : c.charge_kg, reps = nombre(c.reps) === null ? repsDemandees(voulue) : c.reps;
       Voix().avecNoms(salleEl ? salleEl.noms : Mod.nomsDuZero(x.slug), function () {
-        [['la ligne', voulue.charge, voulue.vise], ['la case', kg, reps]].forEach(function (q) {
+        [['la ligne', voulue.charge, repsDemandees(voulue)], ['la case', kg, reps]].forEach(function (q) {
           var attendu = texte(Mod.chargeFois(q[1], q[2])).trim();
           [['le titre', (d.jaune || [])[0]], ['« Donc »', x.pourquoi && x.pourquoi.donc]].forEach(function (t) {
             if (!t[1]) return;
@@ -4830,6 +4834,20 @@
     var c = x.consigne || {};
     return (((x.entete || {}).jaune) || []).some(function (l) { return /^Si ça passe/.test(String(l)); }) && !!(x.pourquoi && x.pourquoi.etat) &&
       FAMILLES_DE_CALCUL.indexOf(Moteur().verbeDeLaConsigne(c).famille) >= 0 && !c.retourSeries;
+  }
+
+  // I330 — UNE DEMANDE RELEVÉE VIENT DE CE QUI VIENT D'ÊTRE FAIT. Relu sur les séries, sans passer par `Moteur.repsRelevees` : les deux dernières séries faites sont à la charge de la ligne, l'ont dépassée
+  // toutes les deux, aucune à fond, et la demande ne dépasse ni la plus petite des deux ni le haut de la zone. La visée, qui juge, reste dessous.
+  function verifierRepsRelevees(x, couvertes, err) {
+    var z = x.consigne ? Moteur().zoneParCle(x.consigne.zone) : null, faites = couvertes.filter(function (l) { return l.validee; }).slice(-2);
+    couvertes.forEach(function (l) {
+      if (nombre(l.relevee) === null) return;
+      if (l.validee || l.role !== 'ligne') err('I330', 'la ligne ' + l.iSerie + ' (' + l.role + ') porte une demande relevée');
+      if (!z || !(l.relevee > nombre(l.vise)) || l.relevee > z.haut) err('I330', 'la ligne ' + l.iSerie + ' relevée à ' + l.relevee + ' pour une visée de ' + l.vise);
+      if (faites.length < 2 || faites.some(function (f) {
+        return !f.faite || !memeChargeOuVides(f.faite.charge, l.charge) || nombre(f.faite.reps) < l.relevee || Palier().reserveDeSerie(f.faite) === 0;
+      })) err('I330', 'la ligne ' + l.iSerie + ' est relevée à ' + l.relevee + ' sans deux séries de suite qui l’ont fait');
+    });
   }
 
   // I329 — LA CARTE DE LA BARRE NE SE POSE QUE SUR CE QUI A ÉTÉ FAIT. Relu sur les faits, sans passer par `carteDeLaBarre` : la barre trop lourde a sa séance (ou sa série) sous la zone, la question du poids de la
@@ -6682,13 +6700,14 @@
       }
       if (!f) { err('I11', 'la série ' + l.iSerie + ' n\'a pas de fantôme'); return; }
       if (f.source !== 'plan') { err('I11', 'fantôme de source « ' + f.source + ' » (série ' + l.iSerie + ') : le fantôme est la ligne'); return; }
-      var repsPlan = l.role === 'coach' || l.role === 'elan' ? null : nombre(l.vise);
+      var repsPlan = l.role === 'coach' || l.role === 'elan' ? null : nombre(repsDemandees(l));
       if (!memeChargeOuVides(f.charge, l.charge) || nombre(f.reps) !== repsPlan) {
         err('I11', 'fantôme ' + f.charge + '×' + f.reps + ' pour une ligne ' + l.charge + '×' + repsPlan + ' (série ' + l.iSerie + ')');
       }
     });
 
     verifierEcarts(x, couvertes, init, cour, msg, err, avantX);
+    verifierRepsRelevees(x, couvertes, err);
 
     // I10 — le constat ne contredit jamais le plan du jour (49-U4). Relu ici à
     // la main, sans rappeler `faitsDuJour` :
@@ -8044,7 +8063,8 @@
     var k = x.consigne || {};
     var f = k.fondement || {};
     var couvertes = (x.lignes || []).filter(function (l) { return l.role !== 'hors'; });
-    var lignes = couvertes.map(function (l) { return { charge: l.charge, vise: l.vise }; })
+    var lignes = couvertes.concat(couvertes.filter(function (l) { return nombre(l.relevee) !== null; }).map(function (l) { return { charge: l.charge, vise: l.relevee }; }))
+      .map(function (l) { return { charge: l.charge, vise: l.vise }; })
       .concat((x.planInitial || []).filter(Boolean).map(function (p) { return { charge: p.charge, vise: p.vise }; }));
     // 122 (le défaut trouvé au 115) — UNE LIGNE D'ÉLAN FIGÉE TIENT LA PLACE D'UNE LIGNE DE LA CONSIGNE (§9.14 bis :
     // l'élan remplace une ligne, jamais une ligne du coach) : l'en-tête, qui décrit la consigne sur la disposition

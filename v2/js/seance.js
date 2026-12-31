@@ -92,6 +92,8 @@
     // DISTINCTE de la douleur (boolean NOT NULL DEFAULT false). FACULTATIVE tant que la migration n'est pas lancée (`donnees.js`,
     // COLONNES_SERIE_FACULTATIVES, le modèle de `pente_pct`) : la marque vit alors dans le brouillon local et dans `sessions.gestes`.
     'sans_coach',
+    // 31/12/2026 (v2_214) — la série faite sur une autre machine (boolean NOT NULL DEFAULT false), lue ET écrite, toujours envoyée. `Modele.estAutreMachine`, sa seule lecture.
+    'autre_machine',
     // ECRAN §3 ter.5 (prompt 131, v2_101) — les champs en plus : le D+ et les étages, lus
     // ET écrits, comme la durée et la distance. Ils viennent de `THModele.colonnesDeSerie()`
     // (`lignes()` les envoie par elle) ; `verifierColonnes()` vérifie l'accord au démarrage.
@@ -317,6 +319,7 @@
         var occ = o.vider ? null : uuidDOccurrence(exo.series.length ? exo.series[0].occurrence : null);
         var marque = false;   // PR Z2 : `sets.douleur` n'est plus lu
         var marqueSansCoach = !o.vider && !marque && exo.series.some(function (l) { return l.sans_coach === true; });
+        var marqueAutreMachine = !o.vider && exo.series.some(racine.THModele.estAutreMachine);
         acc.push(Object.assign({
           exercise_slug: exo.slug,
           // `sets` ne porte pas la ligne de routine : une séance reprise ou
@@ -367,7 +370,7 @@
               serie_de_mesure: ligne.serie_de_mesure === true
             });
           })
-        }, occ ? { occurrence: 'o-' + occ } : {}, marque ? { douleur: true } : {}, marqueSansCoach ? { sans_coach: true } : {}));
+        }, occ ? { occurrence: 'o-' + occ } : {}, marque ? { douleur: true } : {}, marqueSansCoach ? { sans_coach: true } : {}, marqueAutreMachine ? { autre_machine: true } : {}));
       });
       return acc;
     }, []);
@@ -2934,6 +2937,7 @@
           douleur: false,   // `sets.douleur` n'est plus lu (« J'ai mal » est retiré) ; la colonne reste écrite à false, comme avant
           // PR 2 — la marque « Sans coach cette fois » (colonne facultative, `donnees.js`) : toujours envoyée, `false` efface le geste.
           sans_coach: occurrenceSansCoachChoisie(p.exo),
+          autre_machine: occurrenceAutreMachine(p.exo),
           occurrence: uuidDOccurrence(p.exo.occurrence),
           // 185 (v2_116) — la série « Non, ne compte pas » : gardée au journal, exclue du calcul. Toujours envoyée, `false` compris
           // (la colonne est NOT NULL) ; jamais déduite d'autre chose que de ce que l'utilisateur a répondu.
@@ -2981,6 +2985,28 @@
     exos[iExo] = Object.assign({}, exo, { sans_coach: false,
       series: (exo.series || []).map(function (sr) { return Object.assign({}, sr, { sans_coach: false }); }) });
     return avecExercices(seance, exos);
+  }
+
+  // 31/12/2026 — « AUTRE MACHINE AUJOURD'HUI » : la marque de l'OCCURRENCE (toutes ses séries, faites et à venir). `occurrenceAutreMachine` est sa seule lecture dans la séance ;
+  // la règle (lesquelles, quand le demander) vit dans `autre-machine.js`.
+  function occurrenceAutreMachine(exo) {
+    return !!exo && (exo.autre_machine === true || (exo.series || []).some(racine.THModele.estAutreMachine));
+  }
+  // Pose (`oui`) ou retire la marque. Les séries faites repartent en base par la file ; leurs charges et leurs reps ne changent pas.
+  function marquerAutreMachine(seance, iExo, oui) {
+    var exos = (seance.exercices || []).slice(), exo = exos[iExo];
+    if (!exo || occurrenceAutreMachine(exo) === oui) return seance;
+    if (oui) { seance = quitterLaTentative(seance, iExo); exos = seance.exercices.slice(); exo = exos[iExo]; }
+    exos[iExo] = Object.assign({}, exo, { autre_machine: oui,
+      series: (exo.series || []).map(function (sr) { return Object.assign({}, sr, { autre_machine: oui }); }) });
+    var s = avecExercices(seance, exos);
+    // Sa réponse à « Ta charge habituelle ? » parlait de l'autre machine.
+    if ((s.habituelles || {})[exo.exercise_slug] !== undefined) {
+      var h = Object.assign({}, s.habituelles);
+      delete h[exo.exercise_slug];
+      s = Object.assign({}, s, { habituelles: h });
+    }
+    return s;
   }
 
   // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : la réponse de CETTE séance, par exercice — un nombre de kg, ou `0`
@@ -3232,8 +3258,12 @@
   // 27/12/2026 — « JE TENTE MON MAX » : `max_tente` (`{ slug, kg }`, la charge visée ; sans `kg`, une série de mesure), `max_arrete` (« Je m'arrête là ») et `max_annule`
   // (« Revenir à mes séries prévues »). `tentativeDeMax` est leur seule lecture : le dernier `max_tente` non annulé fait foi.
   var GESTES_MAX = ['max_tente', 'max_arrete', 'max_annule'];
+  // 31/12/2026 (`autre-machine.js`, leur seule lecture) — `autres_machines` (la liste validée : `suivent`, une machine ajoutée ensuite l'est aussi ; `sauf`, celles que la personne a laissées
+  // chez elle ; le dernier fait foi) ; à la fin, par salle : `memes_machines` (« Non, les mêmes »), `salle_de_passage` (« Non, de passage ») et `nouvelle_salle` (« Oui, repars de ces machines »).
+  var GESTE_AUTRES_MACHINES = 'autres_machines';
+  var GESTES_SALLE = ['memes_machines', 'salle_de_passage', 'nouvelle_salle'];
   var GESTE_PAUSE = 'pause';
-  var GESTES = ['raccourci', GESTE_PAUSE, 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_MOBILITE, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_BARRE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
+  var GESTES = ['raccourci', GESTE_PAUSE, 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE, GESTE_ETIREMENTS, GESTE_AUTRES_MACHINES], GESTES_SALLE, GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_MOBILITE, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_BARRE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3254,6 +3284,16 @@
       return o;
     }
     if (g.geste === GESTE_PROPOSEE || g.geste === GESTE_ETIREMENTS) return o;
+    if (g.geste === GESTE_AUTRES_MACHINES) {
+      o.suivent = g.suivent === true;
+      o.sauf = (Array.isArray(g.sauf) ? g.sauf : []).filter(function (x) { return slug(x); });
+      return o;
+    }
+    if (GESTES_SALLE.indexOf(g.geste) >= 0) {
+      if (!slug(g.salle)) return null;
+      o.salle = g.salle;
+      return o;
+    }
     if (GESTES_MOBILITE.indexOf(g.geste) >= 0) { if (g.neutre === true) o.neutre = true; return o; }
     if (g.geste === A_LA_PLACE) {
       if (!slug(g.routine)) return null;
@@ -3315,6 +3355,11 @@
     var g = gestePropre(geste);
     if (!g || !seance) return seance;
     return Object.assign({}, seance, { gestes: gestesPropres(seance.gestes).concat([g]) });
+  }
+
+  // Revenir sur une réponse donnée dans CETTE séance (« Annuler ») : ces gestes-là s'effacent, les autres restent.
+  function oublierGestes(seance, noms) {
+    return Object.assign({}, seance, { gestes: gestesPropres(seance.gestes).filter(function (g) { return noms.indexOf(g.geste) < 0; }) });
   }
 
   // LA TENTATIVE DE MAX d'un exercice dans une séance (`{ gestes }`) : `{ kg, arretee }` ou `null`. `kg` nul : la personne fait une série de mesure.
@@ -3414,12 +3459,13 @@
   //
   // On cherche la séance la plus récente qui contient cet exercice, en
   // excluant celle qui est en cours.
-  function precedent(slug, seances, seriesDe, saufId) {
+  // `garder` (31/12/2026, facultatif) : ne regarder que certaines séries (chez soi, ou sur une autre machine).
+  function precedent(slug, seances, seriesDe, saufId, garder) {
     for (var i = 0; i < (seances || []).length; i++) {
       var s = seances[i];
       if (!s || s.id === saufId) continue;
       var series = (seriesDe(s.id) || [])
-        .filter(function (x) { return x && x.exercise_slug === slug; })
+        .filter(function (x) { return x && x.exercise_slug === slug && (!garder || garder(x)); })
         .sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); });
       if (series.length) {
         return {
@@ -4586,6 +4632,7 @@
     occurrenceSansCoachChoisie: occurrenceSansCoachChoisie,
     marquerSansCoach: marquerSansCoach,
     retirerSansCoach: retirerSansCoach,
+    occurrenceAutreMachine: occurrenceAutreMachine, marquerAutreMachine: marquerAutreMachine, oublierGestes: oublierGestes, GESTES_SALLE: GESTES_SALLE,
     poserHabituelle: poserHabituelle,
     uuidDOccurrence: uuidDOccurrence,
     freresProposes: freresProposes, CHOISI_AU_MOINS: CHOISI_AU_MOINS, foisChoisi: foisChoisi, phraseDeLHabitude: phraseDeLHabitude,

@@ -59,12 +59,39 @@ describe('la limite de temps dite est tenue', () => {
     const r = batir({ objectif: 'muscle', jours: 3, priorites: ['bras'] }, 30);
     expect(Ci.seriesDirectes(r.routines, 'bras', cat)).toBeGreaterThan(0);
   });
-  test('⚠️ DISCRIMINANT (31/12) — les petits d\'abord : en Force à 45 min, le squat garde ses 4 séries lourdes, le couché à pause ou le leg curl cède', () => {
+  test('⚠️ DISCRIMINANT (31/12) — les petits d\'abord : en Force à 45 min, le squat garde ses 4 séries lourdes', () => {
     [2, 3, 4].forEach((j) => {
       const a = batir({ objectif: 'force', jours: j }, 45).routines[0].exercices;
       expect([j, a[0].exercise_slug, a[0].lourd, a[0].series]).toEqual([j, 'squat_barre', true, 4]);
-      expect(a.slice(1).every((l) => l.series === 2)).toBe(true);
     });
+  });
+  // Les chauffes comptées par la vraie règle, sans charge connue (`Moteur.chauffesSansCharge`), au lieu d'un nombre fixe.
+  const chauffesVraies = (rt) => {
+    const vus = {};
+    return rt.exercices.map((l, i) => {
+      const f = cat[l.exercise_slug], prim = f.muscles_primaires || [], premier = !prim.some((m) => vus[m]);
+      prim.forEach((m) => { vus[m] = 1; });
+      return Mo.chauffesSansCharge({ duCoach: true, tempsMax: true, equipement: f.equipement, reps: l.reps, premier, deja_sollicite: !premier, dejaTravaille: !premier, premierExercice: i === 0,
+        isolation: !Mo.estPolyarticulaire({ slug: l.exercise_slug, prim, sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [] }), sol: G.familleDeBarre(l.exercise_slug, cat) === 'souleve_de_terre_barre' });
+    });
+  };
+  const structureVraie = (rt) => {
+    const n = chauffesVraies(rt), st = R.routineDeduite({ nom: rt.nom, exercices: rt.exercices.map((l, i) => Object.assign({}, l, { chauffes: n[i], groupe_superset: l.groupe_superset || null })) }, { exercices: ROWS, routines: [], existants: [] });
+    return Mo.structureDeRoutine(R.renumeroter(st.exercices.map((e) => ({ id: null, exercise_slug: e.exercise_slug, series: e.series.map(R.enSaisie), repos_cible_s: e.repos_cible_s, groupe_superset: e.groupe_superset, note: null, zone: e.zone || null }))), cat);
+  };
+  test('⚠️ DISCRIMINANT (31/12) — la limite ne fait pas passer un grand muscle sous 4 séries par semaine : les petits partent avant', () => {
+    const groupes = {}; Ci.PRINCIPAUX.forEach((g) => { groupes[g] = { muscles: Ci.PLAGES[g].muscles, min: 0, max: 0 }; });
+    const vol = (r) => Ci.seriesParGroupe(r.routines, { groupes }, cat);
+    const vrai = (x, cible) => { const e = entree(x); return C.construireAvecFaits(cat, e, Object.assign(ctx(e, cible), { structureDe: structureVraie })); };
+    // Force et muscle, 2 séances de 60 min : l'écarté partait, les pectoraux tombaient de 6 à 3 séries.
+    expect(vol(vrai({ objectif: 'les_deux', jours: 2 }, 60)).pectoraux).toBeGreaterThanOrEqual(4);
+    ['force', 'muscle', 'les_deux'].forEach((objectif) => [2, 3, 4].forEach((jours) => {
+      const avant = vol(vrai({ objectif, jours }, null)), apres = vol(vrai({ objectif, jours }, 60));
+      Ci.PRINCIPAUX.forEach((g) => { if (avant[g] >= 4) expect([objectif, jours, g, apres[g] >= 4]).toEqual([objectif, jours, g, true]); });
+    }));
+    // Plus court, un nombre fixe de chauffes : les ischios et le dos gardent leurs séries, le premier exercice venu ne les paie pas.
+    expect(vol(batir({ objectif: 'force', jours: 2 }, 45)).ischio_jambiers).toBeGreaterThanOrEqual(4);
+    expect(vol(batir({ objectif: 'force', jours: 4 }, 30)).dos).toBeGreaterThanOrEqual(4);
   });
   test('sans limite, ou quand tout tient déjà : rien ne change et rien ne se dit', () => {
     expect(batir({ objectif: 'force', jours: 3 }, null).faits.limite).toBeUndefined();

@@ -109,7 +109,7 @@
       // 23/12/2026 — le temps manque : les deux places que la table a prévues pour s'enchaîner se groupent AVANT toute coupe. « Non » : le raccourci ne groupe rien.
       var ferme = ctx.supersets === 'non', ecartee = pairesEcartees(ctx, rt.nom);
       if (!ferme && Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) > cible * 60) rt = grouperLesPaires(rt, ctx, ecartee);
-      var options = { sansSuperset: ferme, parSerie: ctx.parSerie, separation: ecartee, opposes: function (x, y) { return Generateur.opposes(x, y, ctx.catalogue); } };
+      var options = { sansDegat: ctx.resserre === true, sansSuperset: ferme, parSerie: ctx.parSerie, separation: ecartee, opposes: function (x, y) { return Generateur.opposes(x, y, ctx.catalogue); } };
       semaine[rang] = racine.THModele.copieProfonde(rt);
       var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes,
         Object.assign({}, options, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, exemptes)));
@@ -221,8 +221,9 @@
     }); });
     return n;
   }
+  var SERIES_PLUS = 4;
   function resserrerLaSemaine(depart, entree, ctx, exemptes) {
-    var M = racine.THModele, Cibles = racine.THCibles, Moteur = ctx.Moteur || racine.THMoteur, cat = ctx.catalogue, plancher = M.PLANCHER_DE_SERIES;
+    var M = racine.THModele, Cibles = racine.THCibles, G = ctx.Generateur || racine.THGenerateur, Moteur = ctx.Moteur || racine.THMoteur, cat = ctx.catalogue, plancher = M.PLANCHER_DE_SERIES;
     var fiche = M.specialiteDe(entree.objectif).programme, demandes = fiche.jourDeBarre || {}, oublies = liste(fiche.petitsSiPresse);
     var minutes = function (rt) { return Math.round(Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) / 60); };
     var secondes = function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); };
@@ -234,12 +235,15 @@
       if (Cibles.PLAGES[g].lo > 0 && !contient(oublies, g)) groupes[g] = { muscles: Cibles.PLAGES[g].muscles, min: 0, max: 0 };
     });
     var gros = Object.keys(groupes).filter(function (g) { return Cibles.PLAGES[g].gros && servi(depart, g); });
+    var principaux = {};
+    Cibles.PRINCIPAUX.forEach(function (g) { principaux[g] = { muscles: Cibles.PLAGES[g].muscles, min: 0, max: 0 }; });
+    var joursPerdus = function (R) { var jours = joursParBarre(R, ctx); return Object.keys(demandes).filter(function (b) { return (jours[b] || 0) < Math.min(demandes[b], joursAvant[b] || 0); }).length; };
     // Ce qui manque à la semaine : les séries sous le repère bas, deux fois plus sous la moitié du repère, deux fois plus pour un gros groupe ; un jour de barre demandé coûte plus que tout.
     var manque = function (R) {
-      var v = Cibles.seriesParGroupe(R, { groupes: groupes }, cat), jours = joursParBarre(R, ctx);
+      var v = Cibles.seriesParGroupe(R, { groupes: groupes }, cat);
       return Object.keys(groupes).reduce(function (a, g) {
         return a + (Cibles.PLAGES[g].gros ? 2 : 1) * (Math.max(0, plancher - v[g]) + 2 * Math.max(0, plancher / 2 - v[g]));
-      }, 0) + 1000 * Object.keys(demandes).filter(function (b) { return (jours[b] || 0) < Math.min(demandes[b], joursAvant[b] || 0); }).length;
+      }, 0) + 1000 * joursPerdus(R);
     };
     // Les muscles des priorités, comptés comme partout (la moitié pour un muscle qui aide) : retirer un développé enlève aussi aux triceps.
     var choisis = {};
@@ -256,6 +260,10 @@
       return manque(R) + 2 * Object.keys(choisis).reduce(function (a, g) { return a + Math.max(0, volumeChoisi[g] - v[g]); }, 0) + 2 * liste(entree.priorites).reduce(function (a, z) { return a + Math.max(0, Cibles.seriesDirectes(depart, z, cat) - Cibles.seriesDirectes(R, z, cat)); }, 0) +
         (fiche.equilibre ? 50 * Math.max(0, Cibles.manqueDesRapports(R, cat) - desequilibre) : 0);
     };
+    var sousLeRepere = function (R) { var v = Cibles.seriesParGroupe(R, { groupes: principaux }, cat); return Object.keys(principaux).filter(function (g) { return v[g] < plancher - EPS; }); };
+    // Un grand muscle sous le repère bas compte pour un, sans aucun exercice direct pour deux.
+    var grandsEnManque = function (R) { return sousLeRepere(R).length + Object.keys(principaux).filter(function (g) { return !servi(R, g); }).length; };
+    var seriesChoisies = function (R) { return liste(entree.priorites).reduce(function (a, z) { return a + Cibles.seriesDirectes(R, z, cat); }, 0); };
     var garde = function (R) { var j = joursParBarre(R, ctx); return Object.keys(joursAvant).every(function (b) { return j[b] > 0; }); };
     var avec = function (k, lignes) { return rts.map(function (rt, i) { return i === k ? Object.assign({}, rt, { exercices: sansOrphelin(lignes) }) : rt; }); };
     var ligneA = function (k, i, plus) { return rts[k].exercices.map(function (l, j) { return j === i ? Object.assign({}, l, plus) : l; }); };
@@ -267,14 +275,17 @@
         if (l && x.slug === l.exercise_slug && !l.lourd && x.groupe == null && x.repos > REPOS_SERRE_S) rts = avec(k, ligneA(k, i, { repos_raccourci_s: REPOS_SERRE_S }));
       });
       var deBase = function (l) { var e = cat[l.exercise_slug] || {}; return Moteur.estPolyarticulaire({ slug: l.exercise_slug, prim: liste(e.muscles_primaires), sec: liste(e.muscles_secondaires), stab: liste(e.muscles_stabilisateurs) }); };
-      // 31/12/2026 — les petits d'abord : une série d'un exercice qui n'est pas lourd, ou une isolation entière. Le squat, le couché et le soulevé lourds, et un mouvement de base entier, en dernier.
-      var petit = function (l, retire) { return !l.lourd && (!retire || !deBase(l)); };
+      // 31/12/2026 — les petits d'abord, `rang` : 0, une série d'un exercice qui n'est pas une grande barre, une isolation, ou un mouvement de base dont un autre de la séance travaille
+      // les mêmes muscles (`double`) ; 1, une série plus légère d'une grande barre ; 2, le squat, le couché et le soulevé lourds, ou un mouvement de base entier ;
+      // 3, ce qui ferait passer un grand muscle (`THCibles.PRINCIPAUX`) sous le repère bas, ou lui prendrait son dernier exercice : une isolation peut être la seule à le tenir, ou coûter une série à une priorité ; 4, un jour de barre que le but demande.
+      var double = function (l) { return liste((cat[l.exercise_slug] || {}).muscles_primaires).every(function (m) { return rts[k].exercices.some(function (x) { return x !== l && contient(liste((cat[x.exercise_slug] || {}).muscles_primaires), m); }); }); };
+      var rang = function (l, retire) { var barre = G.estBarreLourde(l.exercise_slug, cat); return l.lourd || retire && deBase(l) && (barre || !double(l)) ? 2 : barre ? 1 : 0; };
       while (minutes(rts[k]) > ctx.cible) {
-        var mieux = null, base = prix(rts), t0 = secondes(rts[k]);
+        var mieux = null, enManque = grandsEnManque(rts), perdus = joursPerdus(rts), choisies = seriesChoisies(rts), base = prix(rts), t0 = secondes(rts[k]);
         var essayer = function (lignes, i, retire) {
           var R = avec(k, lignes), gain = (t0 - secondes(R[k])) / 60, l = rts[k].exercices[i];
           if (gain <= 0 || !garde(R)) return;
-          var note = [petit(l, retire) ? 0 : 1, Math.round((prix(R) - base) / gain * 100) / 100, retire, -M.seriesDeLaLigne(l), -i];
+          var note = [joursPerdus(R) > perdus ? 4 : grandsEnManque(R) > enManque || seriesChoisies(R) < choisies ? 3 : rang(l, retire), Math.round((prix(R) - base) / gain * 100) / 100, retire, -M.seriesDeLaLigne(l), -i];
           if (!mieux || moinsBon(mieux.note, note)) mieux = { note: note, rts: R };
         };
         rts[k].exercices.forEach(function (l, i) {
@@ -315,16 +326,17 @@
       }); });
       if (mieux) rts = mieux.rts;
     });
-    // Ce qui a été retiré en trop revient : une série, une grande barre d'abord, puis le repos.
+    // Ce qui a été retiré en trop revient : une série, puis le repos. Un grand muscle resté sous le repère bas passe devant (jusqu'à `SERIES_PLUS` séries), puis une grande barre.
     rts.forEach(function (rt, k) {
       for (;;) {
-        var mieux = null;
+        var mieux = null, manquants = sousLeRepere(rts), base = prix(rts);
         rts[k].exercices.forEach(function (l, i) {
           var o = depart[k].exercices.filter(function (x) { return x.exercise_slug === l.exercise_slug; })[0];
-          if (!o || l.series >= o.series) return;
+          var sert = !l.lourd && !(l.reculs > 0) && l.series < SERIES_PLUS && manquants.some(function (g) { return porte(l, g); });
+          if (!o || l.series >= o.series && !sert) return;
           var R = avec(k, ligneA(k, i, { series: l.series + 1 }));
-          if (minutes(R[k]) > ctx.cible) return;
-          var note = [l.lourd ? 0 : 1, prix(R), l.series, i];
+          if (minutes(R[k]) > ctx.cible || l.series >= o.series && prix(R) > base + EPS) return;
+          var note = [sert ? 0 : 1, l.lourd ? 0 : 1, prix(R), l.series, i];
           if (!mieux || moinsBon(mieux.note, note)) mieux = { note: note, rts: R };
         });
         if (!mieux) break;
@@ -382,7 +394,7 @@
     if (cible !== null) routines = sansLesFacultatives(routines, function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) > cible * 60; });
     var avantCoupe = routines, natifs = dejaEnSupersets(routines);
     var coupees = {};
-    var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees, pairesApres: prioriteDabord }));
+    var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees, pairesApres: prioriteDabord, resserre: cible !== null }));
     if (Object.keys(coupees).length) faits = Object.assign({}, faits, { priorites: Object.assign({ servies: {}, manques: [] }, faits && faits.priorites, { coupees: Object.keys(coupees), minutes: cible }) });
     var regard = { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60,
       // Les paires se posent après : la séance se mesure avec celles que ses exercices permettront.

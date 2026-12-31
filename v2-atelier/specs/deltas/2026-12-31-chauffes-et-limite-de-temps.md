@@ -17,10 +17,10 @@ Programme du coach, limite déclarée (`Moteur.aUneLimiteDeTemps`). Les reps dé
 |---|---|---|
 | 5 et moins | la montée d'un jour ordinaire | la même qu'un jour ordinaire |
 | 6 à 8 | la moitié, arrondie au-dessus, dès trois chauffes ; la dernière ne bouge pas | « peu de temps » |
-| 9 et plus, à la barre | une seule, à 70 % au plus | aucune |
+| 9 et plus, à la barre | une seule, la dernière de la montée (75 %) | aucune |
 | 9 et plus, hors barre | une seule (règle de tous) | aucune |
 
-Exemples : 150 kg × 4 : 20, 70, 110, 135. 150 kg × 6 : 90, 125 (au lieu de 20, 70, 100, 125). 150 kg × 10 : 100 (avant : 70, la plus légère de la montée).
+Exemples : 150 kg × 4 : 20, 70, 110, 135. 150 kg × 6 : 90, 125 (au lieu de 20, 70, 100, 125). 150 kg × 10 : 110 (avant : 70, la plus légère de la montée).
 Quand deux chauffes en remplacent plus, la première est à 25 points de la dernière, pour que le saut reste raisonnable.
 
 Le seuil entre 5 et 6 reps est une convention : c'est celui où la dernière chauffe change déjà (`CHAUFFE_LOURDE_REPS`). Aucune étude trouvée ne le compare à un autre. Garder la dernière chauffe est l'avis de coachs lus.
@@ -31,8 +31,18 @@ Sans charge connue, `Moteur.chauffesSansCharge` compte la montée qui sera posé
 
 ## 4. Ce qui part d'abord
 
-`Construction.resserrerLaSemaine` retire d'abord une série d'un exercice qui n'est pas lourd ou une isolation entière. Les séries lourdes du squat, du couché et du soulevé, et un mouvement de base entier, partent en dernier.
-Quand il reste des minutes, une série lourde revient en premier.
+`Construction.resserrerLaSemaine`, dans cet ordre :
+
+| Rang | Ce qui part |
+|---|---|
+| 0 | une série d'un exercice qui n'est pas une grande barre, une isolation, ou un mouvement de base dont un autre de la séance travaille les mêmes muscles |
+| 1 | une série plus légère d'une grande barre |
+| 2 | une série lourde du squat, du couché ou du soulevé, ou un mouvement de base entier |
+| 3 | ce qui ferait passer les pectoraux, le dos, les quadriceps ou les ischios sous 4 séries par semaine |
+| 4 | un jour de barre que le but demande |
+
+La première coupe (`Moteur.raccourcirRoutine`) s'arrête maintenant avant ce qui coûte à la semaine. Avant, elle retirait l'écarté parce que le couché travaille aussi les pectoraux, sans voir que la semaine tombait à 3 séries.
+Quand il reste des minutes, un grand muscle sous 4 séries passe devant (4 séries au plus par exercice), puis une série lourde.
 
 ## 5. Corrigé au passage
 

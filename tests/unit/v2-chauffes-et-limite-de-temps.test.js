@@ -23,9 +23,9 @@ describe('la limite de temps et les chauffes', () => {
     }));
     expect(kilos(base(150, 6))).toEqual([90, 125]);
   });
-  test('9 reps et plus : une seule, vers 70 %, jamais la plus légère de la montée (150 kg donnait 70 kg)', () => {
-    expect(kilos(base(150, 10))).toEqual([100]);
-    [100, 150, 190].forEach((kg) => { const k = kilos(base(kg, 10)); expect(k).toHaveLength(1); expect(k[0] / kg).toBeGreaterThan(0.6); });
+  test('9 reps et plus : une seule, la dernière de la montée (150 kg donnait 70 kg, la plus légère)', () => {
+    expect(kilos(base(150, 10))).toEqual([110]);
+    [60, 100, 150, 190].forEach((kg) => expect(kilos(base(kg, 10))).toEqual(kilos(base(kg, 10, { tempsMax: false })).slice(-1)));
   });
   test('⚠️ les lignes posées dans la séance reçoivent les charges annoncées', () => {
     ['barre', 'machine'].forEach((equipement) => [60, 100, 150, 190].forEach((kg) => [3, 5, 6, 8, 10, 12].forEach((reps) => {

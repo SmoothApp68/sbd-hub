@@ -4,5 +4,8 @@
  {"nom": "compte-court-a-la-creation", "fichier": "v2/js/moteur.js", "ancien": "CHAUFFE_REPERE_DE_COMPTE, e1rm: null }))", "nouveau": "CHAUFFE_REPERE_DE_COMPTE, e1rm: null, peuDeTemps: true }))", "banc": "aucun", "unitaires": ["tests/unit/v2-chauffes-et-limite-de-temps.test.js"]},
  {"nom": "lignes-posees-autres-charges", "fichier": "v2/js/moteur.js", "ancien": "if (entiere.reduite && entiere.marches.length === n)", "nouveau": "if (false)", "banc": "aucun", "unitaires": ["tests/unit/v2-chauffes-et-limite-de-temps.test.js"]},
  {"nom": "moins-de-temps-oublie", "fichier": "v2/js/moteur.js", "ancien": "|| disaitMoinsDeTemps(tempsReponse) || tempsReponse === 'varie'; }", "nouveau": "; }", "banc": "aucun", "unitaires": ["tests/unit/v2-chauffes-et-limite-de-temps.test.js"]},
- {"nom": "grande-barre-coupee-d-abord", "fichier": "v2/js/construction.js", "ancien": "var note = [petit(l, retire) ? 0 : 1, ", "nouveau": "var note = [0, ", "banc": "aucun", "unitaires": ["tests/unit/v2-limite-de-temps-tenue.test.js"]}
+ {"nom": "grande-barre-coupee-d-abord", "fichier": "v2/js/construction.js", "ancien": ": rang(l, retire), ", "nouveau": ": 0, ", "banc": "aucun", "unitaires": ["tests/unit/v2-limite-de-temps-tenue.test.js"]},
+ {"nom": "grand-muscle-vide", "fichier": "v2/js/construction.js", "ancien": "grandsEnManque(R) > enManque || seriesChoisies", "nouveau": "seriesChoisies", "banc": "aucun", "unitaires": ["tests/unit/v2-limite-de-temps-tenue.test.js"]},
+ {"nom": "premiere-coupe-va-trop-loin", "fichier": "v2/js/construction.js", "ancien": "resserre: cible !== null", "nouveau": "resserre: false", "banc": "aucun", "unitaires": ["tests/unit/v2-limite-de-temps-tenue.test.js"]},
+ {"nom": "chauffe-seule-trop-legere", "fichier": "v2/js/moteur.js", "ancien": "parts = [bv || sortie.reduite ? dR : null];", "nouveau": "parts = [bv ? dR : null];", "banc": "aucun", "unitaires": ["tests/unit/v2-chauffes-et-limite-de-temps.test.js"]}
 ]

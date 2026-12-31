@@ -6148,7 +6148,8 @@
     // 24/12/2026 — dans un programme (`options.degat`), seulement les reculs dont la semaine se passe sans dégât ; les autres attendent leur niveau, après les séries de l'étape 6. Sans
     // cela, la barre payait tout et un muscle finissait la semaine à deux séries quand les isolations gardaient les leurs.
     var degat = options && options.degat, noter = options && options.noter;
-    var niveaux = typeof degat === 'function' ? DEGATS_DE_COUPE : DEGATS_DE_COUPE.slice(-1);
+    // 31/12/2026 — `options.sansDegat` : un programme que le coach construit. La suite (`Construction.resserrerLaSemaine`) pèse toutes les coupes qui coûtent ; ici, celles sans dégât seulement.
+    var niveaux = typeof degat === 'function' ? (options.sansDegat === true ? DEGATS_DE_COUPE.slice(0, 1) : DEGATS_DE_COUPE) : DEGATS_DE_COUPE.slice(-1);
     var permiseA = function (niveau, i, n, rec) { return niveau === DEGAT_MAX || degat(i, n, rec) <= niveau; };
     var coupee = function (i, n, rec) { if (typeof noter === 'function') noter(i, n, rec); };
     var couperLesReculs = function (niveau) {
@@ -16933,14 +16934,14 @@
       if (uneSeuleChauffe(e)) k = Math.min(k, 1);
       // Six lignes au plus, barre vide comprise (TT5 et CONTRA-TT5 : 220 kg en fait six ; au-delà, une charge absurde).
       k = Math.min(k, CHAUFFE_LIGNES_MAX - (bv ? 1 : 0));
-      // 31/12/2026 — le temps est compté : `monteeReduite`. La dernière chauffe ne bouge pas (la chauffe seule garde sa charge à froid).
+      // 31/12/2026 — le temps est compté : `monteeReduite`. La dernière chauffe ne bouge pas.
       var moins = monteeReduite(e, deja, k + (bv ? 1 : 0));
       if (moins !== null) { k = moins; bv = false; sortie.reduite = true; }
     }
     var dR = D === null ? null : D / R;
     var lo = deja ? CHAUFFE_PREMIERE_DEJA : CHAUFFE_PREMIERE;
     var parts = [];
-    if (k === 1) parts = [bv ? dR : null];
+    if (k === 1) parts = [bv || sortie.reduite ? dR : null];
     // Deux chauffes qui en remplacent quatre : la première monte plus haut, sinon le saut vers la dernière est trop grand.
     else if (k === 2 && sortie.reduite && dR !== null) parts = [Math.max(lo, dR - CHAUFFE_REDUITE_ECART), dR];
     else if (k === 2) parts = [bv && grandSaut && R * lo < B + CHAUFFE_TROP_PRES_DE_LA_BARRE ? (B + D) / 2 / R : lo, dR];

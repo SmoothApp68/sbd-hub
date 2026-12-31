@@ -124,6 +124,8 @@
   // 23/12/2026 — CE QU'UNE COUPE ABÎME, la même règle pour les deux endroits qui coupent (le budget de `remplir`, le raccourci du programme). Mettre la ligne `l` à `n` séries et `rec` reculs
   // (0 : retirée) rend 0 quand la semaine reste en ordre ; 1 quand un groupe dont elle est le muscle principal finit sous le plancher (le détail attendra une semaine plus
   // longue) ; 2 quand un rapport s'aggrave (tirage et poussée, chaîne et quadriceps) ou qu'une priorité est touchée. On coupe toujours dans cet ordre. Lit les routines vivantes.
+  // 31/12/2026 — les grands muscles de la semaine : une limite de temps leur laisse le repère bas (`Construction.resserrerLaSemaine`).
+  var PRINCIPAUX = ['pectoraux', 'dos', 'quadriceps', 'ischio_jambiers'];
   function manqueDesRapports(rts, cat) {
     return racine.THEquilibres.rapportsSousLaMarche(rts, cat).reduce(function (a, x) { return a + 1 + Math.max(0, x.seuil * x.b - (x.a - racine.THEquilibres.MARGE_DU_COACH)); }, 0);
   }
@@ -1010,7 +1012,7 @@
     tableauDeLaSemaine: tableauDeLaSemaine,
     PRIORITE_PAR_SEMAINE: PRIORITE_PAR_SEMAINE,
     nomDuGroupe: nomDuGroupe,
-    gardienDeLaSemaine: gardienDeLaSemaine, lignesDeLaStructure: lignesDeLaStructure, groupesSousLePlancher: groupesSousLePlancher, phraseDeLaCoupe: phraseDeLaCoupe, avecArticle: avecArticle, motifsDuGroupe: function (g) { return liste(MOTIFS_DU_GROUPE[g]); },
+    PRINCIPAUX: PRINCIPAUX, gardienDeLaSemaine: gardienDeLaSemaine, lignesDeLaStructure: lignesDeLaStructure, groupesSousLePlancher: groupesSousLePlancher, phraseDeLaCoupe: phraseDeLaCoupe, avecArticle: avecArticle, motifsDuGroupe: function (g) { return liste(MOTIFS_DU_GROUPE[g]); },
     TOLERANCE: TOLERANCE,
     DUREE_DEFAUT_MIN: DUREE_DEFAUT_MIN,
     SERIES_MIN: SERIES_MIN,

@@ -217,6 +217,7 @@
     appui_reduit: ['split_squat_bulgare_poids_du_corps', 'squat_une_jambe_banc', 'squat_decline_une_jambe', 'step_up_peterson', 'step_up_poliquin', 'step_down_excentrique', 'pistol_squat', 'pistol_squat_leste', 'squat_crevette'],
     appui_reduit_charge: ['split_squat_bulgare', 'split_squat_bulgare_barre', 'split_squat_bulgare_machine_smith', 'squat_bulgare_kettlebell', 'souleve_de_terre_une_jambe_haltere', 'souleve_terre_une_jambe_kettlebell'],
     tete_en_bas: ['pompes_pike', 'pompes_pike_surelevees', 'pompes_equilibre_mur', 'pompes_equilibre_libre'],
+    epaule_en_arriere: ['dips_banc', 'dips_banc_lestes'],   // 31/12/2026
     impact: ['burpee', 'burpee_dessus_barre', 'burpee_sans_pompe', 'burpee_saut_box', 'fente_sautee', 'pompes_claquees', 'saut_box', 'saut_longueur_sans_elan', 'saut_pieds_joints_lateral', 'saut_profondeur',
              'saut_vertical', 'sauts_groupes', 'sauts_haies', 'squat_saute', 'squat_saute_leste_haltere', 'tractions_sautees', 'corde_a_sauter', 'corde_sauter_double_tour', 'bonds_lateraux', 'jumping_jack'],
     technique: ['arrache_barre', 'arrache_force_barre', 'arrache_haltere', 'arrache_kettlebell', 'arrache_muscle_barre', 'arrache_suspension_barre', 'epaule_jete', 'epaule_jete_kettlebell', 'epaule_barre', 'epaule_haltere',
@@ -233,6 +234,7 @@
     appui_reduit: function (q) { return q.plus65 === true; },
     appui_reduit_charge: function (q) { return q.plus65 === true || q.debutant === true; },
     descente: function (q) { return q.plus65 === true; },
+    epaule_en_arriere: function (q) { return q.plus65 === true; },   // le bras chargé loin derrière le corps : convention prudente, sans étude ; jamais dite à l'écran
     personnel: function () { return true; },   // ajouté par la personne : c'est elle qui le met, jamais le coach
     tete_en_bas: function (q) { return q.plus65 === true; }   // convention prudente, sans source ; jamais dite à l'écran
   });

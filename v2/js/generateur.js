@@ -3301,18 +3301,21 @@
     var mc = marcheDeLaPersonne(catalogue, echelle, faits, [], ecartes, ok, p.marches_tenues, pris, racine.THProfil.quiPourLeCoach(p));
     return mc && (!mc.depart || (pompes && tient(pompes.slug))) ? mc : null;
   }
-  // 31/12/2026 — ni barres parallèles, ni charge, et les pompes piquées pas encore à sa portée : le développé à l'élastique si elle a un élastique (noté dans « Ma salle », ou déjà servi), sinon les
-  // dips sur un banc ou une chaise, qui ne demandent rien. Jamais une deuxième pompe (I311). 65 ans et plus, « Me ménager » : l'élastique, comme avant, l'épaule ne part pas loin en arrière (prudence, sans
-  // étude). Sans cette place, la semaine avait deux fois moins de poussée que de tirage (specs/deltas/2026-12-31-cibles-de-calisthenie.md).
+  // 31/12/2026 — ni barres parallèles, ni charge, et les pompes piquées pas encore à sa portée : ce que la personne fait déjà ; sinon le développé à l'élastique si elle a un élastique (noté dans « Ma
+  // salle », ou déjà servi), sinon les dips sur un banc ou une chaise, qui ne demandent rien. Jamais une deuxième pompe (I311), jamais ce que le coach ne met pas d'office (`Modele.pasDOffice`).
+  // Sans cette place, la semaine avait deux fois moins de poussée que de tirage (specs/deltas/2026-12-31-cibles-de-calisthenie.md).
   var CAL_POUSSEE_SANS_RIEN = 'dips_banc';
   function aUnElastique(catalogue, p) {
     return p.elastiques === true || Object.keys(p.faits || {}).some(function (s) { return p.faits[s] > 0 && (catalogue[s] || {}).equipement === 'elastique'; });
   }
   function pousseeSansBarres(catalogue, p, ok, ecartes, pris) {
-    var bas = VERSIONS_DE_DEPART.epaules.bas, prudent = p.plus65 === true || p.menager_prudent === true;
-    var ordre = prudent ? bas : aUnElastique(catalogue, p) ? bas.concat(CAL_POUSSEE_SANS_RIEN) : [CAL_POUSSEE_SANS_RIEN].concat(bas);
-    var slug = ordre.filter(function (s) { return possede(catalogue, s) && ok(s) && !contient(ecartes, s) && !possede(pris, s); })[0];
-    return slug ? { slug: slug, depart: true } : null;
+    var bas = VERSIONS_DE_DEPART.epaules.bas, qui = racine.THProfil.quiPourLeCoach(p);
+    var fait = function (s) { return faitsDe(p.faits || {}, s); };
+    var libres = (aUnElastique(catalogue, p) ? bas.concat(CAL_POUSSEE_SANS_RIEN) : [CAL_POUSSEE_SANS_RIEN].concat(bas)).filter(function (s) {
+      return possede(catalogue, s) && ok(s) && !contient(ecartes, s) && !possede(pris, s) && !racine.THModele.pasDOffice(s, qui, catalogue[s], fait(s) > 0);
+    });
+    var slug = trier(libres, function (x, y) { return fait(y) - fait(x); })[0];
+    return slug ? { slug: slug, depart: !(fait(slug) > 0) } : null;
   }
   // L'échelle que la base de la figure visée ajoute à la poussée, ou `null` : une colonne « pousser » pas encore acquise, qu'aucune place du programme ne travaille déjà.
   function pousseeDeLaBase(catalogue, p) {
@@ -3372,7 +3375,10 @@
         if (!mc && possede(CAL_SANS_BARRE, m[0])) {
           var autre = choisir(CAL_SANS_BARRE[m[0]], memeSens(CAL_SANS_BARRE[m[0]]), ecartes, prises, faits, p.materiel, qui, prises, null, null, p.recents, null, null, depart);
           if (autre) mc = { slug: autre, depart: false };
-          else if (m[0] === 'cal_poussee') mc = pousseeSansBarres(catalogue, p, ok, ecartes, prises);
+          if (m[0] === 'cal_poussee' && !(autre && faitsDe(faits, autre) > 0)) {
+            var sienne = pousseeSansBarres(catalogue, p, ok, ecartes, prises);
+            if (sienne && (!mc || !sienne.depart)) mc = sienne;   // une charge jamais faite ne remplace pas ce qu'elle fait déjà
+          }
         }
         // Rien d'autre : la place ne reste pas vide. Sauf le tirage, qui a déjà le rowing : jamais la descente seule à qui le coach ne la met pas d'office (65 ans et plus).
         if (!mc && m[0] !== 'cal_tirage') mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises);

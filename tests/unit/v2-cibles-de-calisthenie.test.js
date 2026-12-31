@@ -78,9 +78,18 @@ describe('sans barres parallèles, autant de poussée que de tirage', () => {
     expect(slugs({})).not.toContain('pompes_pike');
     r.forEach((rt) => expect(rt.exercices.filter((l) => /^pompes/.test(l.exercise_slug)).length).toBeLessThan(2));
   });
-  test.each([[{ plus65: true }], [{ menager_prudent: true }]])('%j : le développé à l’élastique, jamais les dips sur banc', (q) => {
-    expect(slugs(q)).toContain(ELASTIQUE);
-    expect(slugs(q)).not.toContain('dips_banc');
+  test('65 ans et plus : jamais les dips sur banc d’office (`pasDOffice`) ; ceux qu’elle fait déjà restent, même l’élastique refusé', () => {
+    expect(slugs({ plus65: true })).toContain(ELASTIQUE);
+    expect(slugs({ plus65: true })).not.toContain('dips_banc');
+    expect(slugs({ plus65: true, ecartes: [ELASTIQUE] })).not.toContain('dips_banc');
+    const r = generer({ plus65: true, ecartes: [ELASTIQUE], faits: { dips_banc: 9 }, depart_calisthenie: { pompes: 5 } });
+    expect(lignes(r).map((l) => l.exercise_slug)).toContain('dips_banc');
+    expect(series(r, POUSSEE)).toBe(18);
+  });
+  test.each([[{}], [{ plus65: true }], [{ materiel: 'maison_minimal' }]])('ses dips sur banc passent devant l’élastique et une charge jamais faite, sans repartir de 5 (%j)', (q) => {
+    const r = generer(Object.assign({ elastiques: true, faits: { dips_banc: 9 }, depart_calisthenie: { pompes: 5 } }, q));
+    expect(reps(r, 'dips_banc')).toEqual([8]);
+    expect(lignes(r).map((l) => l.exercise_slug)).not.toContain(ELASTIQUE);
   });
   test('5 pompes, un élastique noté ou déjà servi : le développé à l’élastique', () => {
     expect(slugs({ elastiques: true })).toContain(ELASTIQUE);

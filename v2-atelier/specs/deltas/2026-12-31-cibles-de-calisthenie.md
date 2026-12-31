@@ -25,16 +25,19 @@ dès 6. Un contradicteur l'a relu le 31/12.
 étaient le seul candidat au poids du corps. La version du dessous, prévue par la table du 26/12 (développé à l'élastique), n'était donc jamais lue. La place restait vide.
 
 **La règle** (`pousseeSansBarres`). La place dépend de ce que la personne a :
+- ce qu'elle fait déjà (dips sur banc ou développé à l'élastique) passe devant, à ses reps, même devant une charge jamais faite ;
 - un élastique noté dans « Ma salle », ou un exercice à l'élastique déjà fait : le développé à l'élastique, comme aux autres buts ;
 - sinon : les dips sur un banc ou une chaise, qui ne demandent rien. Le matériel « Poids du corps » se lit « Sans matériel, ou avec des élastiques » : il ne dit pas qu'elle en a un ;
-- 65 ans et plus, « Me ménager » : le développé à l'élastique, comme avant (l'épaule part loin en arrière sur un banc : prudence, sans étude) ;
-- l'un refusé, l'autre prend la place ; les deux refusés, jamais les pompes piquées.
+- à 65 ans et plus, jamais les dips sur banc d'office (`Modele.pasDOffice`, propriété `epaule_en_arriere` : le bras chargé loin derrière le corps ; prudence, sans étude) : le développé à l'élastique, comme avant ;
+- l'un refusé, l'autre prend la place, sauf à 65 ans et plus si elle n'a jamais fait de dips sur banc : la place reste vide, comme avant ; jamais les pompes piquées.
+« Me ménager » règle l'effort, pas le choix des exercices : rien à part ici.
 Avec 8 pompes dites ou faites : les piquées, comme avant.
 
 Essayé et abandonné : une deuxième pompe facile (sur les genoux). Deux versions du même mouvement dans une séance sont interdites (I311). Les dips sur banc travaillent surtout les triceps : fiche des exercices
 par cœur, famille 07, « à la maison, sans rien » (*raisonnement*) ; les épaules y travaillent moins qu'avec un développé.
 
-**Mesuré.** 840 programmes (matériel, ancienneté, âge, pompes, dips, séances) : 60 avaient au moins 3 séries de poussée de moins que de tirage, 0 après, avec ou sans élastique. Aucun autre compte de séries ne bouge. Un programme déjà créé
+**Mesuré.** 840 programmes (matériel, ancienneté, âge, pompes, dips, séances) : 60 avaient au moins 3 séries de poussée de moins que de tirage, 0 après, avec ou sans élastique : de 3 à 6 séances, sans limite de temps. Avec 2 séances ou une limite, des écarts de 3 séries ou plus restent (118 cas sur 432 à la relecture,
+173 avant). Aucun autre compte de séries ne bouge. Un programme déjà créé
 ne change pas.
 
 ## Pourquoi 1 rep, et pas 2, pour un maximum de 3

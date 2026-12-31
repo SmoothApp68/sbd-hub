@@ -20347,7 +20347,7 @@
     carteMarcheEnSecondes: carteMarcheEnSecondes,
     seanceDuContrat: seanceDuContrat,
     consigneDExercice: consigneDExercice,
-    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, repsDepuisLeMax: repsDepuisLeMax, petitMaxDuBut: petitMaxDuBut, CORPS_SERIES_DURES: CORPS_SERIES_DURES, plafondDuDepartAuCorps: plafondDuDepartAuCorps, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
+    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, repsDepuisLeMax: repsDepuisLeMax, petitMaxDuBut: petitMaxDuBut, plafondDuDepartAuCorps: plafondDuDepartAuCorps, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
     INSECABLE: INSECABLE,
     // 201 — D'où ça vient, et les mots du coach.
     TYPES_DE_SOURCE: TYPES_DE_SOURCE,

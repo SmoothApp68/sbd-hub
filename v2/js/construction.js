@@ -174,7 +174,24 @@
   // chaque priorité a reçu), jamais une alerte ; `construireLeProgramme` rend les seules routines.
   // 24/12/2026 — la promesse des séries passe avant le jour pur : si des jours purs (pousser / tirer / jambes) laissent un muscle plus bas sous sa plage que des jours
   // mêlés (priorité, séance courte), le programme garde ses jours mêlés.
+  // 31/12/2026 — peu de tractions, et une aide derrière : une seule place. Une limite de temps qui a séparé la paire refait la semaine avec l'aide seule, aux reps du but.
   function construireAvecFaits(catalogue, entree, ctx) {
+    var G = ctx.Generateur || racine.THGenerateur, r = construireLaSemaine(catalogue, entree, ctx);
+    if (racine.THModele.specialiteDe((entree || {}).objectif).programme.gabarit === 'calisthenie') return r;   // sa table pose la sienne
+    if (ctx.cible && G.paireRompue(catalogue, entree || {}, r.routines)) r = construireLaSemaine(catalogue, Object.assign({}, entree, { aideSeule: true }), ctx);
+    return Object.assign({}, r, { routines: r.routines.map(aideJusteDerriere) });
+  }
+  // L'aide suit son exercice, ou le superset où il est ; une aide déjà enchaînée ne bouge pas.
+  function aideJusteDerriere(rt) {
+    var ex = liste(rt.exercices), i = ex.findIndex(function (l) { return !!l.aideDe && !l.groupe_superset; });
+    if (i < 0) return rt;
+    var aide = ex[i], reste = ex.filter(function (l) { return l !== aide; }), k = reste.findIndex(function (l) { return l.exercise_slug === aide.aideDe; });
+    if (k < 0) return rt;
+    while (reste[k].groupe_superset && reste[k + 1] && reste[k + 1].groupe_superset === reste[k].groupe_superset) k++;
+    reste.splice(k + 1, 0, aide);
+    return Object.assign({}, rt, { exercices: reste });
+  }
+  function construireLaSemaine(catalogue, entree, ctx) {
     var pur = construireUne(catalogue, entree, ctx), cibles = racine.THCibles.ciblesPour(entree || {});
     if (!cibles || !pur.routines.some(function (rt) { return liste(rt.exercices).some(function (l) { return l.jourPur; }); })) return pur;
     var sous = function (rts) {

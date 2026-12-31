@@ -734,6 +734,7 @@
     var n = tractionsDites(catalogue, p);
     if (n === null) return null;
     var table = MOTIFS.tirage_vertical.filter(function (s) { return s !== 'tractions'; });
+    if (p.aideSeule === true) return [aideDesTractions(catalogue, p)].concat(table);   // le temps manque pour la paire
     if (tientUneTraction(n)) return ['tractions'].concat(table);
     var ordre = p.plus65 === true ? table.concat(tiragesAides())
       : contient(p.priorites, 'tractions') ? tiragesAides().concat(table)
@@ -753,7 +754,7 @@
       return liste(routines).some(function (rt) { return liste(rt.exercices).some(function (l) { return contient(slugs, l.exercise_slug); }); });
     };
     var fait = 'Tu fais ' + (n === 0 ? 'zéro traction' : n + (n > 1 ? ' tractions' : ' traction')) + ' d’affilée';
-    if (tientUneTraction(n)) return dedans(['tractions']) ? fait + ' : je les mets dans ton programme.' : null;
+    if (tientUneTraction(n) && (dedans(['tractions']) || !dedans(tiragesAides()))) return dedans(['tractions']) ? fait + ' : je les mets dans ton programme.' : null;
     if (dedans(tiragesAides())) return fait + ' : je pars de tractions avec une aide, que tu baisses peu à peu.';
     if (dedans(['traction_negative'])) return fait + ' : je pars de négatives, tu descends en 3 à 5 secondes depuis le haut.';
     return dedans(MOTIFS.tirage_vertical) ? fait + ' : je pars d’un tirage vertical, dont la charge se règle.' : null;
@@ -836,16 +837,31 @@
   }
 
   // Peu de tractions d'affilée : deux séries pour garder le geste, puis les mêmes avec une aide, dans la même séance (la règle des petits maximums, `CORPS_SERIES_DURES`, dès le premier jour).
-  // `ligne` : celle des tractions, raccourcie ici ; rend la ligne de l'aide, ou `null` : pas concernée, déjà faites, ou aucune aide possible.
-  function aideDerriere(catalogue, ligneTractions, p, ok, ecartes, dejaLa) {
-    var s = ligneTractions.exercise_slug;
-    if (s !== 'tractions' || faitsDe(p.faits || {}, s) > 0 || !racine.THMoteur.petitMaxDuBut(maximumDit(s, p), p.objectif)) return null;
-    var qui = racine.THProfil.quiPourLeCoach(p);
-    var aide = tiragesAides().concat('traction_negative').filter(function (x) { return possede(catalogue, x) && ok(x) && !contient(ecartes, x) && !contient(dejaLa, x) && !racine.THModele.pasDOffice(x, qui, catalogue[x], faitsDe(p.faits || {}, x) > 0); })[0];
-    if (!aide) return null;
-    var dures = Math.min(ligneTractions.series, racine.THMoteur.CORPS_SERIES_DURES);
-    ligneTractions.series = dures;
-    return Object.assign(ligne(catalogue, aide, ligneTractions.motif, ligneTractions.role, p), { series: AIDE_SERIES, aideDe: s });
+  // L'aide de cette personne, ou `null` : pas concernée, tractions déjà faites, ou aucune aide possible.
+  function aideDesTractions(catalogue, p) {
+    if (faitsDe(p.faits || {}, 'tractions') > 0 || !racine.THMoteur.petitMaxDuBut(maximumDit('tractions', p), p.objectif)) return null;
+    var ok = faisable(catalogue, p.materiel, p.faits || {}, p.barre_traction), qui = racine.THProfil.quiPourLeCoach(p);
+    return tiragesAides().concat('traction_negative').filter(function (x) {
+      return possede(catalogue, x) && ok(x) && !contient(p.ecartes, x) && !racine.THModele.pasDOffice(x, qui, catalogue[x], faitsDe(p.faits || {}, x) > 0);
+    })[0] || null;
+  }
+  // `l` : la ligne des tractions, raccourcie ici ; rend la ligne de l'aide, ou `null`.
+  function aideDerriere(catalogue, l, p, dejaLa) {
+    var aide = l.exercise_slug === 'tractions' ? aideDesTractions(catalogue, p) : null;
+    if (aide === null || contient(dejaLa, aide)) return null;
+    l.series = Math.min(l.series, racine.THMoteur.CORPS_SERIES_DURES);
+    return Object.assign(ligne(catalogue, aide, l.motif, l.role, p), { series: AIDE_SERIES, aideDe: 'tractions' });
+  }
+  // La paire est UNE place : le temps qui manque ne laisse pas les tractions seules, et ne coupe pas les deux d'un coup. La construction (`construireAvecFaits`) lit cette rupture, et refait la semaine
+  // avec l'aide seule (`aideSeule`).
+  function paireRompue(catalogue, p, routines) {
+    if (!tientUneTraction(tractionsDites(catalogue, p)) || contient(p.ecartes, 'tractions')) return false;   // les tractions n'étaient pas son tirage
+    var paires = 0;
+    return aideDesTractions(catalogue, p) !== null && (liste(routines).some(function (rt) {
+      var suivie = liste(rt.exercices).some(function (l) { return l.aideDe === 'tractions'; }), la = liste(rt.exercices).some(function (l) { return l.exercise_slug === 'tractions'; });
+      if (la && suivie) paires++;
+      return la && !suivie;
+    }) || paires === 0);
   }
   var AIDE_SERIES = 2;   // comme en calisthénie
 
@@ -1209,7 +1225,7 @@
         var commune = gabarit[r][1][j][3];
         if (commune && !l.lien && tronc[commune] === s) l.lien = 'tronc:' + commune;
         ex.push(l);
-        var aide = aideDerriere(catalogue, l, p, ok, ecartes, gabarit[r][1].map(function (x, jj) { return choix[r + '-' + jj]; }));
+        var aide = aideDerriere(catalogue, l, p, gabarit[r][1].map(function (x, jj) { return choix[r + '-' + jj]; }));
         if (aide) ex.push(aide);
       });
       // Stable : l'exercice prioritaire d'abord, puis par rôle.
@@ -3533,7 +3549,7 @@
     phraseDuDebutantSeances: phraseDuDebutantSeances, tirageDeLaPersonne: tirageDeLaPersonne, phraseDesTractions: phraseDesTractions, faitDesTractions: faitDesTractions, barreDeTractionAbsente: barreDeTractionAbsente,
     phraseDuPlus65: phraseDuPlus65,
     phraseDesLonguesSeances65: phraseDesLonguesSeances65,
-    choisir: choisir, ligne: ligne, sousLeMaximumDit: sousLeMaximumDit,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
+    choisir: choisir, ligne: ligne, sousLeMaximumDit: sousLeMaximumDit, paireRompue: paireRompue,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
     generer: generer,
     neVeuxPas: neVeuxPas, remplacantDuCoach: remplacantDuCoach,
     lieesDe: lieesDe,

@@ -1,5 +1,7 @@
 [
  {"nom": "le-maximum-dit-ignore", "fichier": "v2/js/generateur.js", "ancien": "return n === null ? reps : Math.min(reps, n);", "nouveau": "return reps;", "banc": "aucun", "unitaires": ["tests/unit/v2-tractions-dites-tous-buts.test.js"]},
  {"nom": "sans-aide-derriere", "fichier": "v2/js/generateur.js", "ancien": "if (aide) ex.push(aide);", "nouveau": "if (false) ex.push(aide);", "banc": "aucun", "unitaires": ["tests/unit/v2-tractions-dites-tous-buts.test.js"]},
- {"nom": "l-aide-comptee-comme-un-doublon", "fichier": "v2/js/construction.js", "ancien": "&& !aide(sl, autre)) pousse('I311'", "nouveau": ") pousse('I311'", "banc": "aucun", "unitaires": ["tests/unit/v2-tractions-dites-tous-buts.test.js"]}
+ {"nom": "l-aide-comptee-comme-un-doublon", "fichier": "v2/js/construction.js", "ancien": "&& !aide(sl, autre)) pousse('I311'", "nouveau": ") pousse('I311'", "banc": "aucun", "unitaires": ["tests/unit/v2-tractions-dites-tous-buts.test.js"]},
+ {"nom": "la-limite-de-temps-separe-la-paire", "fichier": "v2/js/construction.js", "ancien": "if (ctx.cible && G.paireRompue(", "nouveau": "if (false && G.paireRompue(", "banc": "aucun", "unitaires": ["tests/unit/v2-tractions-dites-tous-buts.test.js"]},
+ {"nom": "l-aide-loin-derriere", "fichier": "v2/js/construction.js", "ancien": "routines: r.routines.map(aideJusteDerriere)", "nouveau": "routines: r.routines", "banc": "aucun", "unitaires": ["tests/unit/v2-tractions-dites-tous-buts.test.js"]}
 ]

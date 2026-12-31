@@ -19,6 +19,12 @@ Complète : MOTEUR-PROGRESSION-V2.md (§9.35), deltas/2026-12-23-combien-de-trac
 vrai geste, puis la version plus facile), appliquée dès le premier jour : sans elle, la semaine n'avait que 3 reps de tirage vertical, et le coach ne proposait la version plus facile qu'à la troisième séance. Une
 série de dos en plus dans la séance. Les deux lignes sont une seule place : `aideDe` le dit à I311 ; I320 accepte 1 ou 2 reps quand le maximum dit l'explique.
 
+**Avec une limite de temps** (30, 45, 60 min). La coupe voyait deux exercices et retirait l'aide : il restait 2 × 1 traction, seules. La paire est une seule place. Si la limite la sépare, ou la retire en entier, la semaine est
+refaite avec l'aide seule, aux reps du but (`Generateur.paireRompue`, `aideSeule`, lu par `construireAvecFaits`). L'aide suit toujours ses tractions, ou le superset où elles sont (`aideJusteDerriere`). La calisthénie garde sa propre
+table (26/12). Mesuré sur 384 programmes (sans limite, 30, 45, 60 min) : aucune traction raccourcie sans aide, aucun tirage vertical perdu, aucune séance au-delà de la limite.
+
+**Ce que la paire déplace.** L'aide compte pour le dos et les bras : sans limite de temps, d'autres lignes bougent un peu (un curl passe de 4 à 3 séries) et un petit exercice peut partir. Total de la semaine : 2 séries de moins à 2 de plus (3 de moins au plus avec une limite).
+
 **La zone.** 9 reps se rangent en hypertrophie, 1 à 5 en lourd : un repos plus long, ce qu'il faut à des tractions près du maximum. Ce qui monte ensuite ne vient pas de la zone mais de la première série (`consigneDuCorps`,
 bornes du but). Le travail pour le muscle est dans les séries aidées, aux reps du but.
 

@@ -3318,6 +3318,11 @@
   function departsDe(catalogue, p) {
     return departDeCalisthenie(p.depart_calisthenie, { qui: racine.THProfil.quiPourLeCoach(p), ok: faisableEnCalisthenie(catalogue, p), faits: p.faits, ecartes: p.ecartes, debutant: racine.THProfil.estDebutant(p) });
   }
+  // 31/12/2026 — les reps d'une marche de départ : d'après le maximum que la personne a dit pour CE mouvement, jamais pour une autre version ; rien de dit : `CAL_REPS_DEPART`.
+  function repsDuDepart(slug, p) {
+    var champ = racine.THModele.chiffreDuDepart(slug), d = racine.THProfil.departCalisthenieValide(p.depart_calisthenie), max = champ && d ? d[champ] : null;
+    return max > 0 ? racine.THMoteur.repsDepuisLeMax(max, p.objectif) : CAL_REPS_DEPART;
+  }
   function marcheDeRemplacement(catalogue, motif, p, ecartes, pris) {
     var echelle = echelleDuMotif(motif);
     if (echelle === null) return null;
@@ -3353,6 +3358,9 @@
         if (!mc && m[0] === 'cal_poussee') mc = marcheDePousseeHaute(catalogue, CAL_POUSSEE_HAUTE, p, departs, ecartes, ok, prises);
         if (!mc && possede(CAL_SANS_BARRE, m[0])) {
           var autre = choisir(CAL_SANS_BARRE[m[0]], memeSens(CAL_SANS_BARRE[m[0]]), ecartes, prises, faits, p.materiel, qui, prises, null, null, p.recents, null, null, depart);
+          // 31/12/2026 — aucune poussée au-dessus de la tête parmi les charges, et les pompes piquées pas encore à sa portée : la version d'en dessous de la même table (`VERSIONS_DE_DEPART.epaules`),
+          // comme aux autres buts. Sans elle, la semaine avait deux fois moins de poussée que de tirage (specs/deltas/2026-12-31-cibles-de-calisthenie.md).
+          if (!autre && m[0] === 'cal_poussee') autre = VERSIONS_DE_DEPART.epaules.bas.filter(function (s) { return horsEchelle(s) && !contient(ecartes, s) && !possede(prises, s); })[0] || null;
           if (autre) mc = { slug: autre, depart: false };
         }
         // Rien d'autre : la place ne reste pas vide. Sauf le tirage, qui a déjà le rowing : jamais la descente seule à qui le coach ne la met pas d'office (65 ans et plus).
@@ -3396,7 +3404,9 @@
         return slug ? Object.assign(ligne(catalogue, slug, motif, 'I', p), { series: series }) : null;
       }
       var mc = marches[motif];
-      return mc ? ligneCalisthenie(catalogue, versionDuJour(motif, mc.slug), motif === 'cal_pike' ? (mc === marches.cal_pompes ? 'cal_pompes' : 'cal_poussee') : motif, 'S', series, mc.depart && motif !== CAL_TRONC[0] ? CAL_REPS_DEPART : CAL_REPS) : null;
+      if (!mc) return null;
+      var version = versionDuJour(motif, mc.slug);
+      return ligneCalisthenie(catalogue, version, motif === 'cal_pike' ? (mc === marches.cal_pompes ? 'cal_pompes' : 'cal_poussee') : motif, 'S', series, mc.depart && motif !== CAL_TRONC[0] ? repsDuDepart(version, p) : CAL_REPS);
     };
     return semaine.map(function (jour) {
       var ex = [], groupe = 0;

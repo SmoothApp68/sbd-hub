@@ -1,5 +1,5 @@
 [
  {"nom": "le-maximum-dit-oublie", "fichier": "v2/js/generateur.js", "ancien": "return max > 0 ? racine.THMoteur.repsDepuisLeMax(max, p.objectif) : CAL_REPS_DEPART;", "nouveau": "return CAL_REPS_DEPART;", "banc": "aucun", "unitaires": ["tests/unit/v2-cibles-de-calisthenie.test.js"]},
  {"nom": "la-poussee-reste-vide", "fichier": "v2/js/generateur.js", "ancien": "if (!autre && m[0] === 'cal_poussee') autre =", "nouveau": "if (false) autre =", "banc": "aucun", "unitaires": ["tests/unit/v2-cibles-de-calisthenie.test.js"]},
- {"nom": "la-question-au-depart", "fichier": "v2/js/faits.js", "ancien": "var mesure = cible !== null && c.plafondDuDepart > cible ? c.plafondDuDepart : cible;", "nouveau": "var mesure = cible;", "banc": "aucun", "unitaires": ["tests/unit/v2-cibles-de-calisthenie.test.js"]}
+ {"nom": "la-question-au-depart", "fichier": "v2/js/faits.js", "ancien": "Math.max(REPS_PLAFOND_CIBLE * cible, c.plafondDuDepart || 0)", "nouveau": "REPS_PLAFOND_CIBLE * cible", "banc": "aucun", "unitaires": ["tests/unit/v2-cibles-de-calisthenie.test.js"]}
 ]

@@ -11960,6 +11960,7 @@
     var def = catalogueIndexe()[slug] || null;
     var lourde = Modele.recordsDeLExercice(passees, seance.debut, Modele.optionsDeRecord(def)).lourde;
     return { historique: historique, seance: duJour, confirmations: confirmationsDe(slug),
+             plafondDuDepart: Moteur.plafondDuDepartAuCorps((planDeLExercice(iExo) || {}).consigne),
              sansQuestionSous: ligne && prioriteEnCours() !== null && slug === Priorite.TRACTIONS ? Priorite.FIN : null,
              cote: def ? Modele.coteDouble(def, reglageDe(slug)) : null, derniereCharge: chargeDeLaDerniereFois(passees),
              recordLourd: lourde && lourde.charge > 0 ? lourde.charge : null,

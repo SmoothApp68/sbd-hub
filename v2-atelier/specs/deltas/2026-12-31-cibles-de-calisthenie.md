@@ -12,11 +12,12 @@ ce que la personne sait faire.
   12 au plus (le plafond du but). 22 pompes : 12. 7 tractions : 5. 3 tractions : 1.
 - Un nombre dit pour les pompes au sol ne dit rien d'une autre version (mains ou pieds surélevés) : 5, comme avant. Rien de dit : 5.
 - Dès la première séance, la première série décide (`consigneDuCorps`), rien ne change là.
-- La toute première fois au poids du corps, tous buts, les reps du programme sont un départ : « N reps ? » ne se demande qu'au-delà de 2,5 fois le plafond du but (30 en Calisthénie). « 100 » pour « 10 » se demande
-  toujours. Ensuite, la borne d'avant.
+- La toute première fois au poids du corps, tous buts, les reps du programme sont un départ : « N reps ? » ne se demande pas jusqu'à 30, le plus haut plafond des buts (ou 2,5 fois la cible si c'est plus).
+  « 100 » pour « 10 » se demande toujours. Ensuite, la borne d'avant.
 
-**Preuve.** Aucune étude. Coachs : environ 70 % du maximum, 4 ou 5 séries (Gravitus) ; de 2 à 3 reps pour qui en tient 5, à 2 reps au moins du maximum (Built With Science) ; 5 séries de 1 pour un maximum
-de 1 à 5, et jamais plus de la moitié (guide des Marines, bien plus prudent au-dessus de 5). *Convention* pour l'arrondi.
+**Preuve.** Aucune étude, et les coachs lus ne parlent que de tractions. 5 ou moins : 5 séries de 1 pour un maximum de 1 à 5, jamais plus de la moitié (guide des Marines) ; de 2 à 3 reps pour qui en tient 5 (Built With
+Science). Au-dessus : *convention*, 70 %. Gravitus le dit à partir de 8 tractions, en 4 ou 5 séries ; les Marines restent bien plus bas (un quart à un tiers) ; Built With Science garde 2 reps, ce que 70 % fait
+dès 6. Un contradicteur l'a relu le 31/12.
 
 ## 2. Sans barres parallèles : 18 séries de tirage, 9 de poussée
 
@@ -30,6 +31,8 @@ ne change pas.
 
 ## Pas fait, noté
 
+- 30 pompes ou plus : le départ est pieds surélevés, dont la personne n'a rien dit, donc 5.
+- 65 ans et plus, « Me ménager », 1 ou 2 au maximum : 1 par série (5 avant). Partir de la version aidée serait plus juste, mais change la table du 26/12.
 - Aux autres buts, 3 tractions dites reçoivent les reps de la zone (9 en Muscle) : même famille, mais changer ces reps change la zone de l'exercice.
 - Un mouvement sans chiffre (pont fessier, rowing inversé) part toujours de 5 ; la séance d'après suit la première série.
 

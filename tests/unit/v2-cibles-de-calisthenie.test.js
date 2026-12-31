@@ -37,18 +37,22 @@ describe('les reps d’un programme neuf suivent le maximum que la personne a di
 
 describe('la première fois au poids du corps, « 21 reps ? » ne se demande pas', () => {
   const question = (n, c) => Faits.vraisemblanceDeLaSerie({ charge: null, reps: n, type: 'travail' }, c);
-  const depart = Mo.plafondDuDepartAuCorps({ etat: 'depart_routine', fondement: { departRoutine: { charge: 0, reps: 5 } } }, 'calisthenie');
-  test('le plafond du but, à la première fois seulement', () => {
-    expect(depart).toBe(12);
-    expect(Mo.plafondDuDepartAuCorps({ etat: 'depart_routine', fondement: { departRoutine: { charge: 40 } } }, 'calisthenie')).toBeNull();
-    expect(Mo.plafondDuDepartAuCorps({ etat: 'corps_reps', fondement: { auCorps: {} } }, 'calisthenie')).toBeNull();
-    expect(Mo.plafondDuDepartAuCorps(null, 'calisthenie')).toBeNull();
+  const depart = Mo.plafondDuDepartAuCorps({ etat: 'depart_routine', fondement: { departRoutine: { charge: 0, reps: 5 } } });
+  test('30, à la première fois seulement', () => {
+    expect(depart).toBe(30);
+    expect(Mo.plafondDuDepartAuCorps({ etat: 'depart_routine', fondement: { departRoutine: { charge: 40 } } })).toBeNull();
+    expect(Mo.plafondDuDepartAuCorps({ etat: 'corps_reps', fondement: { auCorps: {} } })).toBeNull();
+    expect(Mo.plafondDuDepartAuCorps(null)).toBeNull();
   });
   test('29 passe ; 100, une faute de frappe, se demande toujours et propose 10', () => {
     expect(question(29, { cible: 5, plafondDuDepart: depart })).toBeNull();
     const q = question(100, { cible: 5, plafondDuDepart: depart });
     expect(q.genre).toBe('reps_haut');
     expect(q.boutons.map((b) => b.valeur)).toContain(10);
+  });
+  test('en Muscle, 10 demandées : 55 se demande toujours, la première fois aussi', () => {
+    expect(question(30, { cible: 10, plafondDuDepart: depart })).toBeNull();
+    expect(question(55, { cible: 10, plafondDuDepart: depart }).genre).toBe('reps_haut');
   });
   test('ensuite, sa cible est la sienne : la question revient à 2,5 fois', () => {
     expect(question(21, { cible: 5, plafondDuDepart: null }).genre).toBe('reps_haut');

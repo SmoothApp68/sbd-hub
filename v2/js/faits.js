@@ -3224,8 +3224,10 @@
       // L'absurde, pour tous : des reps au-delà de 2,5 fois la cible (la cible d'une série de travail). `sansQuestionSous` (« Ta priorité », « 1 rep ou plus ») : en faire
       // plus est ce que le coach demande, la question ne se pose qu'à partir de ce nombre.
       var travaille = Modele.estTravail({ type_serie: type, reps: reps });   // la lecture UNE : un échec à 1 rep ou plus est du travail
-      if (reps !== null && travaille && cible !== null && cible > 0 && reps > REPS_PLAFOND_CIBLE * cible && !(reps < c.sansQuestionSous)) {
-        var corrige = repsPlausible(reps, Math.floor(REPS_PLAFOND_CIBLE * cible));
+      // `plafondDuDepart` (31/12/2026) : à la première fois au poids du corps, la cible est un départ et pas ce que la personne sait faire ; l'absurde commence après ce plafond.
+      var auPlus = cible === null ? null : Math.max(REPS_PLAFOND_CIBLE * cible, c.plafondDuDepart || 0);
+      if (reps !== null && travaille && cible !== null && cible > 0 && reps > auPlus && !(reps < c.sansQuestionSous)) {
+        var corrige = repsPlausible(reps, Math.floor(auPlus));
         var bs = [bouton('Oui, ' + Modele.nombreTexte(reps), 'garder', corrige === null)];
         if (corrige !== null) bs.push(bouton(Modele.nombreTexte(corrige), 'reps', true, corrige));
         bs.push(bouton('Corriger', 'corriger'));

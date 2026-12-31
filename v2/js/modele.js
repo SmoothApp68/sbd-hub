@@ -2586,6 +2586,12 @@
     grand_ecart: { nom: 'Grand écart', le: 'le grand écart', a: 'Au grand écart', liens: [], propres: ['ecart_facial', 'ecart_lateral'], titres: { ecart_facial: 'Jambe devant', ecart_lateral: 'Jambes sur les côtés' }, sansViser: true,
                    note: 'Aucun délai : une marche se tient ou non. Tout le monde ne descend pas aussi bas, même avec du travail : ne pas arriver à une marche ne te retire rien.' }
   });
+  // Le chiffre du questionnaire (`profiles.depart_calisthenie`) qui dit le maximum de CET exercice (`tractions`, `pompes`, `dips`), ou `null`. Lu sur les liens : une seule table.
+  function chiffreDuDepart(slug) {
+    var trouve = null;
+    Object.keys(LIENS_DE_FIGURES).forEach(function (f) { LIENS_DE_FIGURES[f].liens.forEach(function (l) { if (l.depart && l.marche === slug) trouve = l.depart; }); });
+    return trouve;
+  }
   // Les échelles PROPRES d'une figure (celle qu'elle se montre à elle-même) : la clé de la figure, sauf mention `propres`. Une échelle absente du catalogue est écartée.
   function propresDeLaFigure(index, figure) {
     var def = LIENS_DE_FIGURES[figure];
@@ -5468,6 +5474,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
+    chiffreDuDepart: chiffreDuDepart,
     estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, seuilDuLien: seuilDuLien, figureAViser: figureAViser, estDeLaFigure: estDeLaFigure, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     versionPlusDure: versionPlusDure, rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures, estUneTenueDeForce: estUneTenueDeForce, tenueDeForce: tenueDeForce,

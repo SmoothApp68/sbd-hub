@@ -115,6 +115,26 @@ describe('la limite de temps dite est tenue', () => {
     expect([series(r), r.faits.priorites.coupees]).toEqual([0, ['tractions']]);
     expect(C.phraseDesPriorites(r.faits)).toMatch(/^Priorité tractions : /);
   });
+  // Relecture du 31/12 (R264-4 à 6), durées comptées avec les chauffes que la séance posera.
+  const dureesVraies = (r) => r.routines.map((rt) => Math.round(Mo.dureeEstimee(structureVraie(rt)) / 60));
+  const enForce = (x) => Object.assign({ objectif: 'force', barre_traction: true, depart_calisthenie: { tractions: 5 }, priorites: [] }, x);
+  test('⚠️ DISCRIMINANT (R264-4) — débutant, 2 × 30 min : aucune priorité ne fait déborder la séance', () => {
+    const vus = ['poitrine', 'mollets', 'bras', 'squat_barre'].map((z) => [z, Math.max(...dureesVraies(batirVrai(enForce({ jours: 2, anciennete: 'moins_1_an', priorites: [z] }), 30)))]);
+    expect(vus.filter((v) => v[1] > 30)).toEqual([]);
+  });
+  test('⚠️ DISCRIMINANT (R264-5) — 2 × 45 min : le squat garde ses deux jours, avec ou sans priorité, et la limite tient', () => {
+    const vus = [[], ['bras'], ['fessiers_ischios'], ['squat_barre']].map((priorites) => { const r = batirVrai(enForce({ jours: 2, anciennete: '3_a_5_ans', priorites }), 45);
+      return [priorites.join(), jours(r, 'squat_barre'), jours(r, 'developpe_couche_barre'), Math.max(...dureesVraies(r)) <= 45]; });
+    expect(vus).toEqual(vus.map((v) => [v[0], 2, 2, true]));
+  });
+  test('(R264-6) — débutant, 3 × 30 min : le tirage ne prend pas le second jour de squat', () => {
+    const r = batirVrai(enForce({ jours: 3, anciennete: 'moins_1_an' }), 30);
+    expect([jours(r, 'squat_barre'), jours(r, 'developpe_couche_barre'), servi(r, 'dos'), Math.max(...dureesVraies(r))]).toEqual([2, 2, true, 30]);
+  });
+  test('une séance passée sous la limite reprend ce qu\'elle a perdu en trop', () => {
+    const r = batirVrai(enForce({ jours: 4, anciennete: '3_a_5_ans', priorites: ['souleve_de_terre_barre', 'epaules'] }), 45);
+    expect(Math.min(...dureesVraies(r))).toBeGreaterThanOrEqual(40);
+  });
   test('sans limite, ou quand tout tient déjà : rien ne change et rien ne se dit', () => {
     expect(batir({ objectif: 'force', jours: 3 }, null).faits.limite).toBeUndefined();
     expect((batir({ objectif: 'force', jours: 3 }, 120).faits || {}).limite).toBeUndefined();

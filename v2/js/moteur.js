@@ -14321,6 +14321,16 @@
     var haut = z === null ? b.haut : seuilDeMarche(z.haut);
     return { bas: b.bas, haut: haut, plafond: Math.max(haut, b.plafond) };
   }
+  function estPetitMax(max, bas) { return max <= bas + 1; }
+  function moitieDuMax(max) { return Math.max(1, Math.floor(max / 2)); }
+  // 31/12/2026 (specs/deltas/2026-12-31-cibles-de-calisthenie.md) — LES REPS D'UN PROGRAMME NEUF QUAND LA PERSONNE A DIT SON MAXIMUM, les mêmes pour toutes les séries : petit max, la moitié ;
+  // sinon 70 % (repère de coachs, aucune étude), jamais plus que le plafond du but. Ensuite, la première série décide (`consigneDuCorps`).
+  var CORPS_PART_DU_MAX = 0.7;
+  function petitMaxDuBut(max, objectif) { return max > 0 && estPetitMax(max, Modele().specialiteDe(objectif).repsDuCorps.bas); }
+  function repsDepuisLeMax(max, objectif) {
+    var b = Modele().specialiteDe(objectif).repsDuCorps;
+    return petitMaxDuBut(max, objectif) ? moitieDuMax(max) : Math.min(b.plafond, Math.round(CORPS_PART_DU_MAX * max));
+  }
   // Ce qu'une séance dit : sa première série, sa réserve notée, le max qu'elle suppose, le niveau ramené à la réserve demandée.
   function lectureDuCorps(vue, reserve, bas) {
     // Une série à 0 rep ne dit rien du niveau, mais la séance n'est plus propre.
@@ -14329,7 +14339,7 @@
     var faites = nombre(A[0].reps), notee = Palier().reserveDeSerie(A[0]);
     var max = faites + (notee === null ? reserve : notee);
     return { debut: vue.debut, reps: A.map(function (s) { return nombre(s.reps); }), faites: faites, notee: notee, max: max, niveau: Math.max(1, max - reserve),
-             petitMax: max <= bas + 1,
+             petitMax: estPetitMax(max, bas),
              propre: toutes.every(function (s) { return nombre(s.reps) >= faites && Palier().reserveDeSerie(s) !== 0; }) };
   }
   // La toute première séance : aucun nombre à viser, le haut à ne pas dépasser et la marge à garder (la question suit la première série).
@@ -14348,7 +14358,7 @@
   // Petit max — les reps d'une série : la moitié du max ; ce qui a été fait proprement se garde ; deux séances propres de suite, une rep de plus, sauf si elle a raté depuis moins de 28 jours.
   function repsDuPetitMax(lues, avant) {
     var b = lues[lues.length - 1], a = lues.length > 1 ? lues[lues.length - 2] : null;
-    var r = Math.max(1, Math.floor(b.max / 2));
+    var r = moitieDuMax(b.max);
     if (!b.propre) return r;
     r = Math.max(r, b.faites);
     var ratee = lues.some(function (x) { return !x.propre && x.faites > b.faites && joursCivilsEntre(instant(x.debut), instant(avant)) < CORPS_JOURS_APRES_UN_RATE; });
@@ -14416,7 +14426,7 @@
     var vises;
     if (chemin) vises = reprise ? [1] : chemin.slice();
     else if (b.petitMax && c.protegee) vises = null;   // une rep de moins romprait leurs 2 en réserve : le coach ne donne pas de nombre, il propose la version plus facile
-    else if (b.petitMax) vises = [retente ? 1 : reprise ? Math.min(b.faites, Math.max(1, Math.floor(b.max / 2))) : repsDuPetitMax(lues, avant)];
+    else if (b.petitMax) vises = [retente ? 1 : reprise ? Math.min(b.faites, moitieDuMax(b.max)) : repsDuPetitMax(lues, avant)];
     else {
       var tete = Math.min(but.plafond, reprise ? Math.min(b.niveau, b.faites) : b.niveau);
       vises = b.reps.map(function (r, i) { return i === 0 ? tete : Math.min(tete, r); });
@@ -14431,6 +14441,10 @@
       etat: lest ? 'carte_lest' : reprise ? consigne.etat : 'corps_reps', niveau: b.niveau, haut: null, fondement: f,
       ligne: vises === null ? { charge: 0, vise: null } : { charge: 0, vise: vises[0], vises: vises }
     });
+  }
+  // 31/12/2026 — la première fois au poids du corps, les reps du programme sont un départ, pas une habitude : jusqu'au plus haut plafond (celui sans but, 30), aucun nombre tapé n'est absurde ; `null` ailleurs.
+  function plafondDuDepartAuCorps(c) {
+    return c && c.etat === 'depart_routine' && c.fondement && c.fondement.departRoutine && nombre(c.fondement.departRoutine.reps) !== null ? Modele().specialiteDe(null).repsDuCorps.plafond : null;
   }
   // Le fondement du poids du corps d'une consigne, ou `null` : une décharge ou un repli ont leurs propres phrases.
   function corpsDe(c) {
@@ -20350,7 +20364,7 @@
     carteMarcheEnSecondes: carteMarcheEnSecondes,
     seanceDuContrat: seanceDuContrat,
     consigneDExercice: consigneDExercice,
-    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
+    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, repsDepuisLeMax: repsDepuisLeMax, petitMaxDuBut: petitMaxDuBut, plafondDuDepartAuCorps: plafondDuDepartAuCorps, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
     INSECABLE: INSECABLE,
     // 201 — D'où ça vient, et les mots du coach.
     TYPES_DE_SOURCE: TYPES_DE_SOURCE,

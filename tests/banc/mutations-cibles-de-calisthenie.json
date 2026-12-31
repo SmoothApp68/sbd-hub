@@ -1,0 +1,8 @@
+[
+ {"nom": "le-maximum-dit-oublie", "fichier": "v2/js/generateur.js", "ancien": "return n === null ? CAL_REPS_DEPART : n;", "nouveau": "return CAL_REPS_DEPART;", "banc": "aucun", "unitaires": ["tests/unit/v2-cibles-de-calisthenie.test.js"]},
+ {"nom": "la-poussee-reste-vide", "fichier": "v2/js/generateur.js", "ancien": "? pousseeSansBarres(catalogue, p, ok, ecartes, prises) : null;", "nouveau": "? null : null;", "banc": "aucun", "unitaires": ["tests/unit/v2-cibles-de-calisthenie.test.js"]},
+ {"nom": "la-question-au-depart", "fichier": "v2/js/faits.js", "ancien": "Math.max(REPS_PLAFOND_CIBLE * cible, c.plafondDuDepart || 0)", "nouveau": "REPS_PLAFOND_CIBLE * cible", "banc": "aucun", "unitaires": ["tests/unit/v2-cibles-de-calisthenie.test.js"]},
+ {"nom": "l-elastique-suppose", "fichier": "v2/js/generateur.js", "ancien": "return p.elastiques === true || Object.keys(p.faits || {})", "nouveau": "return true || Object.keys(p.faits || {})", "banc": "aucun", "unitaires": ["tests/unit/v2-cibles-de-calisthenie.test.js"]},
+ {"nom": "ce-qu-elle-fait-deja-oublie", "fichier": "v2/js/generateur.js", "ancien": "trier(libres, function (x, y) { return fait(y) - fait(x); })[0]", "nouveau": "libres[0]", "banc": "aucun", "unitaires": ["tests/unit/v2-cibles-de-calisthenie.test.js"]},
+ {"nom": "une-charge-chassee", "fichier": "v2/js/generateur.js", "ancien": "mc = charge ?", "nouveau": "mc = false ?", "banc": "aucun", "unitaires": ["tests/unit/v2-cibles-de-calisthenie.test.js"]}
+]

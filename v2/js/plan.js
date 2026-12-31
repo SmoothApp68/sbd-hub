@@ -3075,7 +3075,7 @@
     var phase = phaseDuPlan(e.phase);
     var objectif = objectifDuPlan(e.objectif);
     // 237 (MOTEUR §9.41) — ce que la décision des chauffes lit de la séance et de l'historique (faits de l'app, jamais relus ici).
-    var ctxChauffes = { objectif: objectif, debutant: e.debutant === true, peuDeTemps: !!e.raccourci, tempsMax: Moteur().disaitSonMaximumDeTemps(e.tempsReponse),
+    var ctxChauffes = { objectif: objectif, debutant: e.debutant === true, peuDeTemps: !!e.raccourci, tempsMax: Moteur().aUneLimiteDeTemps(e.tempsReponse),
                         e1rms: e.e1rms || null, marques: e.marquesChauffes || null, gestes: seance.gestes,
                         duCoach: e.chauffesDuCoach || null, protegee: protegeeDeEntrees(e), menager: menagerDeEntrees(e), reglage: reglageDe(e),
                         sansCharge: e.chauffesSansCharge === true };

@@ -6529,6 +6529,8 @@
   function disaitMoinsDeTemps(tempsReponse) { return tempsReponse === 'moins'; }
   // 18/12/2026 (Q40) — « C'est mon maximum » : la lecture UNIQUE de cette déclaration pour les chauffes d'un programme du coach.
   function disaitSonMaximumDeTemps(tempsReponse) { return tempsReponse === 'max'; }
+  // 31/12/2026 — une limite de temps est posée (« maximum », « moins de temps », « ça varie ») : la même lecture pour construire le programme et pour poser ses chauffes.
+  function aUneLimiteDeTemps(tempsReponse) { return disaitSonMaximumDeTemps(tempsReponse) || disaitMoinsDeTemps(tempsReponse) || tempsReponse === 'varie'; }
   function reponseDeTemps(tempsReponse, dureeS, declareeMin, intentionProfil) {
     var rien = { ouvrir: null, ambre: false };
     if (coachSeTait(intentionProfil)) return rien;
@@ -6547,7 +6549,7 @@
   // varie » ; avec « J'ai de la marge » (ou sans réponse) il n'est pas raccourci, et « Juste un carnet » se tait.
   // Rend la durée visée en minutes, ou `null` : pas de raccourci. Les bornes sont celles de la durée déclarée.
   function cibleDuProgramme(tempsReponse, declareeMin, intentionProfil) {
-    if (tempsReponse !== 'max' && tempsReponse !== 'moins' && tempsReponse !== 'varie') return null;
+    if (!aUneLimiteDeTemps(tempsReponse)) return null;
     return dureeARemplir(declareeMin, intentionProfil);
   }
   // 23/12/2026 — la durée déclarée que le programme construit peut OCCUPER, même avec « J'ai de la marge » (où rien ne se raccourcit) : `null` sans durée ou sans coach.
@@ -16854,6 +16856,15 @@
 
   // `entree` : { reference, equipement, sol, deja_sollicite, cran, salle, barre (kg, sinon celle de la salle), reps (les reps visées de la
   //   1re ligne de travail), n (le nombre de lignes, ou rien : le coach choisit), origine ('routine' | 'coach'), peuDeTemps, isolation, demande, nature }.
+  // 31/12/2026 — le temps est compté, dans un programme du coach, au premier exercice du muscle, à 6 reps et plus : la montée se réduit.
+  // Une seule chauffe à la barre à 9 reps et plus (hors barre, c'est déjà la règle de tous) ; la moitié de 6 à 8, arrondie au-dessus. Rend le nombre, ou `null` : montée entière.
+  var CHAUFFE_REDUITE_ECART = 0.25;
+  function monteeReduite(e, deja, total) {
+    var reps = nombre(e.reps);
+    if (e.tempsMax !== true || e.duCoach !== true || deja || e.peuDeTemps === true || reps === null || reps <= CHAUFFE_LOURDE_REPS) return null;
+    if (repsHautes(reps)) return total > 1 && estBarre(e.equipement) ? 1 : null;
+    return total > 2 ? Math.ceil(total / 2) : null;
+  }
   function monteeDeChauffe(entree) {
     var e = entree || {};
     var R = nombre(e.reference);
@@ -16899,6 +16910,8 @@
     if (n !== null) {
       bv = bvPossible && (!fixee || n >= (R >= SEUIL_BARRE_LOURDE ? 4 : 2));
       if (fixee && n === 2 && grandSaut) bv = false;
+      // Les lignes que le coach a posées avec cette montée réduite gardent ses charges : sans la barre vide.
+      if (!fixee) { var entiere = monteeDeChauffe(Object.assign({}, e, { n: null })); if (entiere.reduite && entiere.marches.length === n) { bv = false; sortie.reduite = true; } }
       k = Math.max(0, n - (bv ? 1 : 0));
       if (peu && k > kPeu) { vides = n - kPeu; k = kPeu; }
     } else if (courte) {
@@ -16920,11 +16933,16 @@
       if (uneSeuleChauffe(e)) k = Math.min(k, 1);
       // Six lignes au plus, barre vide comprise (TT5 et CONTRA-TT5 : 220 kg en fait six ; au-delà, une charge absurde).
       k = Math.min(k, CHAUFFE_LIGNES_MAX - (bv ? 1 : 0));
+      // 31/12/2026 — le temps est compté : `monteeReduite`. La dernière chauffe ne bouge pas (la chauffe seule garde sa charge à froid).
+      var moins = monteeReduite(e, deja, k + (bv ? 1 : 0));
+      if (moins !== null) { k = moins; bv = false; sortie.reduite = true; }
     }
     var dR = D === null ? null : D / R;
     var lo = deja ? CHAUFFE_PREMIERE_DEJA : CHAUFFE_PREMIERE;
     var parts = [];
     if (k === 1) parts = [bv ? dR : null];
+    // Deux chauffes qui en remplacent quatre : la première monte plus haut, sinon le saut vers la dernière est trop grand.
+    else if (k === 2 && sortie.reduite && dR !== null) parts = [Math.max(lo, dR - CHAUFFE_REDUITE_ECART), dR];
     else if (k === 2) parts = [bv && grandSaut && R * lo < B + CHAUFFE_TROP_PRES_DE_LA_BARRE ? (B + D) / 2 / R : lo, dR];
     else if (k === 3 && lourde) parts = [lo, CHAUFFE_AVANT_DERNIERE, dR];
     else if (k === 3) parts = [lo, dR !== null && CHAUFFE_MILIEU <= dR - CHAUFFE_MILIEU_ECART + 1e-9 ? CHAUFFE_MILIEU : (dR === null ? null : (lo + dR) / 2), dR];
@@ -17109,7 +17127,7 @@
   // « 15 kg de lest » (CONTRA-TT5 : « 15 kg » seul se lirait comme la charge totale).
   function enKgDeLest(c) { return Modele().charge(c, undefined, regle('chauffe')) + ' de lest'; }
   var PHRASE_PEU_DE_TEMPS = { 1: 'Tu as peu de temps : une seule.', 2: 'Tu as peu de temps : deux chauffes.' };
-  var PHRASE_TEMPS_MAX = { 1: 'Ton temps est compté : une seule.', 2: 'Ton temps est compté : deux chauffes.' };
+  var PHRASE_TEMPS_MAX = { 1: 'Ton temps est compté : une seule.', 2: 'Ton temps est compté : deux chauffes.', 3: 'Ton temps est compté : trois chauffes.' };
 
   // ══ 265 (§9.15.7, 07/11/2026) — UNE CHAUFFE AJOUTÉE APRÈS UNE CHAUFFE FAITE ════════════════════════════════════════
   //
@@ -17298,17 +17316,18 @@
     // 5. peu de temps (règle 7 de `monteeDeChauffe`) : rien sur une isolation ni au poids du corps ; au lesté, la série
     //    au poids du corps seule. La demande, elle, en garde.
     var seule = e.peuDeTemps === true;
-    // 18/12/2026 (Q40, M13 §7) — « C'est mon maximum » : les chauffes d'UN programme du coach se resserrent. Le 1er exercice du muscle garde sa
-    // montée complète (une seule marche à ≥ 9 reps) ; ensuite 2 marches (règle 7) à ≤ 8 reps, rien à ≥ 9 reps et rien au poids du corps ni au lest.
+    // 31/12/2026 (Aurélien : « dans la force, c'est important d'en laisser », remplace Q40 du 18/12) — UNE LIMITE DE TEMPS : les reps décident, jamais le nom du but.
+    //   · 5 reps et moins : la montée d'un jour ordinaire ;   · 6 à 8 : la moitié au 1er exercice du muscle, la règle « peu de temps » ensuite ;
+    //   · 9 et plus : une au 1er exercice du muscle, rien ensuite, ni au poids du corps ni au lest.
     // 23/12/2026 — hors barre, « une seule marche à ≥ 9 reps » vaut pour tout le monde (`monteeDeChauffe`) : le temps n'en est plus la raison, le
     // « Pourquoi » ne la donne plus. Restent ici la barre, et l'isolation (rien quand le temps est compté, sauf demande).
-    var tempsMax = false, unique = false;
+    var tempsMax = false;
     if (e.tempsMax === true && e.duCoach === true && !sousLeSeuil) {
       // La demande (« + Chauffe ») suit la MÊME table que la proposition quand il y en a une (I185) ; là où la proposition se tait, elle garde sa montée.
-      var hautes = repsHautes(e.reps);
-      if (e.premier === true) { if (nature === 'charge' && hautes && (estBarre(e.equipement) || e.isolation === true)) { seule = true; unique = true; tempsMax = true; } }
+      var hautes = repsHautes(e.reps), lourdes = nombre(e.reps) !== null && nombre(e.reps) <= CHAUFFE_LOURDE_REPS;
+      if (e.premier === true) { if (nature === 'charge' && hautes && e.isolation === true) { seule = true; tempsMax = true; } }
       else if (nature !== 'charge') { if (!demande && !toujours) return rien; }
-      else if (nombre(e.reps) !== null) { if (hautes) { if (!demande && !toujours) return rien; } else { seule = true; tempsMax = true; } }
+      else if (nombre(e.reps) !== null) { if (hautes) { if (!demande && !toujours) return rien; } else if (!lourdes) { seule = true; tempsMax = true; } }
     }
     if (!demande && seule && (nature === 'corps' || e.isolation === true)) return rien;
     var lignes = [], situation, m = null;
@@ -17318,9 +17337,9 @@
       lignes = m.marches.map(function (q) { return [q.charge, q.reps]; });
     } else {
       situation = 'paliers';
-      m = monteeDeChauffe(Object.assign({}, e, { origine: 'coach', n: null, peuDeTemps: seule }));
+      m = monteeDeChauffe(Object.assign({}, e, { origine: 'coach', n: null, peuDeTemps: seule, deja_sollicite: e.deja_sollicite === true, tempsMax: e.tempsMax === true && !sousLeSeuil }));
+      if (m.reduite) { seule = true; tempsMax = true; }
       lignes = m.marches.filter(function (q) { return q.charge !== null; }).map(function (q) { return [q.charge, q.reps]; });
-      if (unique && lignes.length > 1) lignes = lignes.slice(0, 1);
     }
     if (!lignes.length) return rien;
     var texteLigne = function (x, i) {
@@ -17342,13 +17361,11 @@
                             visee: nombre(e.reps), derniere: derniere, reference: ref, nombre: lignes.length } };
   }
 
-  // 23/12/2026 — COMBIEN DE CHAUFFES AU MOINS quand aucune charge n'est connue : la même décision, lue avec la montée la plus courte (règle 7, « peu de temps »),
-  // dont le NOMBRE ne dépend pas de la charge. La charge de repère n'est jamais écrite ni dite.
-  var CHAUFFE_REPERE_DE_COMPTE = 100;
+  // 23/12/2026, 31/12/2026 — COMBIEN DE CHAUFFES quand aucune charge n'est connue : la même décision, à une charge de repère. Avant, la montée la plus courte :
+  // le programme tenait à la création, et débordait dès que la charge était trouvée. La charge de repère n'est jamais écrite ni dite.
+  var CHAUFFE_REPERE_DE_COMPTE = 100, CHAUFFE_REPERE_AU_SOL = 130;   // le soulevé de terre se charge plus que le squat et le couché : compté à 100 kg, il lui manquait une chauffe
   function chauffesSansCharge(entree) {
-    // 26/12/2026 — le muscle déjà travaillé, hors barre : la chauffe courte ne se fait pas « avec peu de temps », et son nombre ne dépend pas de la charge.
-    var courte = entree.deja_sollicite === true && !estBarre(entree.equipement);
-    return propositionDeChauffes(Object.assign({}, entree, { reference: CHAUFFE_REPERE_DE_COMPTE, e1rm: null, peuDeTemps: !courte })).lignes.length;
+    return propositionDeChauffes(Object.assign({}, entree, { reference: entree.sol === true ? CHAUFFE_REPERE_AU_SOL : CHAUFFE_REPERE_DE_COMPTE, e1rm: null })).lignes.length;
   }
 
   // Le Pourquoi des chauffes proposées, lu sur ce que la décision a rendu (`pourquoiSur`) : sa propre phrase, ses propres chiffres citables.
@@ -17379,7 +17396,7 @@
     }
     if (q.nature === 'corps') pourquoi += ' Le mouvement lui-même, avec de la marge.';
     if (q.nature === 'lest') pourquoi += ' Avec un lest, tu passes d’abord au poids du corps.';
-    if (q.peuDeTemps) pourquoi += ' ' + (q.tempsMax ? PHRASE_TEMPS_MAX : PHRASE_PEU_DE_TEMPS)[q.nombre === 1 ? 1 : 2];
+    if (q.peuDeTemps) pourquoi += ' ' + (q.tempsMax ? PHRASE_TEMPS_MAX : PHRASE_PEU_DE_TEMPS)[q.tempsMax && q.nombre === 3 ? 3 : q.nombre === 1 ? 1 : 2];
     if (q.auto) pourquoi += ' Tu en ajoutes d’habitude : c’est fait.';
     return pourquoi.trim();
   }
@@ -19802,7 +19819,7 @@
     appliquerRaccourci: appliquerRaccourci,
     tempsParSerie: tempsParSerie, MESURE_PAR_SERIE: MESURE_PAR_SERIE, enDuree: enDuree, dansPeriodes: dansPeriodes,
     texteDureeEstimee: texteDureeEstimee, texteDureeCourte: texteDureeCourte, texteDureeEnCarte: texteDureeEnCarte,
-    ciblesDeTemps: ciblesDeTemps, reponseDeTemps: reponseDeTemps, disaitMoinsDeTemps: disaitMoinsDeTemps, disaitSonMaximumDeTemps: disaitSonMaximumDeTemps, cibleDuProgramme: cibleDuProgramme, dureeARemplir: dureeARemplir,
+    ciblesDeTemps: ciblesDeTemps, reponseDeTemps: reponseDeTemps, disaitMoinsDeTemps: disaitMoinsDeTemps, disaitSonMaximumDeTemps: disaitSonMaximumDeTemps, aUneLimiteDeTemps: aUneLimiteDeTemps, cibleDuProgramme: cibleDuProgramme, dureeARemplir: dureeARemplir,
     libelleCibleTemps: libelleCibleTemps,
     CIBLES_TEMPS_PAR_DEFAUT: CIBLES_TEMPS_PAR_DEFAUT,
     texteDureeAllegee: texteDureeAllegee,

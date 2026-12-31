@@ -59,6 +59,13 @@ describe('la limite de temps dite est tenue', () => {
     const r = batir({ objectif: 'muscle', jours: 3, priorites: ['bras'] }, 30);
     expect(Ci.seriesDirectes(r.routines, 'bras', cat)).toBeGreaterThan(0);
   });
+  test('⚠️ DISCRIMINANT (31/12) — les petits d\'abord : en Force à 45 min, le squat garde ses 4 séries lourdes, le couché à pause ou le leg curl cède', () => {
+    [2, 3, 4].forEach((j) => {
+      const a = batir({ objectif: 'force', jours: j }, 45).routines[0].exercices;
+      expect([j, a[0].exercise_slug, a[0].lourd, a[0].series]).toEqual([j, 'squat_barre', true, 4]);
+      expect(a.slice(1).every((l) => l.series === 2)).toBe(true);
+    });
+  });
   test('sans limite, ou quand tout tient déjà : rien ne change et rien ne se dit', () => {
     expect(batir({ objectif: 'force', jours: 3 }, null).faits.limite).toBeUndefined();
     expect((batir({ objectif: 'force', jours: 3 }, 120).faits || {}).limite).toBeUndefined();
@@ -68,7 +75,7 @@ describe('la limite de temps dite est tenue', () => {
 describe('ce que l\'aperçu en dit', () => {
   const dire = (r, objectif, plus) => C.phraseDeLaLimite({ limite: r.faits.limite, routines: r.routines, objectif, catalogue: cat, nommer: (s) => cat[s].nom_fr || s, plus: plus || null });
   test('les exercices partis ne sont plus dans l\'aperçu ; une zone vide se dit', () => {
-    const r = batir({ objectif: 'muscle', jours: 3 }, 30), la = [].concat(...slugs(r));
+    const r = batir({ objectif: 'les_deux', jours: 2 }, 30), la = [].concat(...slugs(r));
     expect(r.faits.limite.partis.length).toBeGreaterThan(0);
     r.faits.limite.partis.forEach((s) => expect(la).not.toContain(s));
     expect(dire(batir({ objectif: 'force', jours: 3 }, 30), 'force')).toMatch(/je garde le squat et le couché 2\sfois, le soulevé 1\sfois\. Tu fais \d+/);

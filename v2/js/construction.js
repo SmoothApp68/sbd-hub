@@ -266,12 +266,15 @@
         var l = rts[k].exercices[i];
         if (l && x.slug === l.exercise_slug && !l.lourd && x.groupe == null && x.repos > REPOS_SERRE_S) rts = avec(k, ligneA(k, i, { repos_raccourci_s: REPOS_SERRE_S }));
       });
+      var deBase = function (l) { var e = cat[l.exercise_slug] || {}; return Moteur.estPolyarticulaire({ slug: l.exercise_slug, prim: liste(e.muscles_primaires), sec: liste(e.muscles_secondaires), stab: liste(e.muscles_stabilisateurs) }); };
+      // 31/12/2026 — les petits d'abord : une série d'un exercice qui n'est pas lourd, ou une isolation entière. Le squat, le couché et le soulevé lourds, et un mouvement de base entier, en dernier.
+      var petit = function (l, retire) { return !l.lourd && (!retire || !deBase(l)); };
       while (minutes(rts[k]) > ctx.cible) {
         var mieux = null, base = prix(rts), t0 = secondes(rts[k]);
         var essayer = function (lignes, i, retire) {
           var R = avec(k, lignes), gain = (t0 - secondes(R[k])) / 60, l = rts[k].exercices[i];
           if (gain <= 0 || !garde(R)) return;
-          var note = [Math.round((prix(R) - base) / gain * 100) / 100, retire, -M.seriesDeLaLigne(l), -i];
+          var note = [petit(l, retire) ? 0 : 1, Math.round((prix(R) - base) / gain * 100) / 100, retire, -M.seriesDeLaLigne(l), -i];
           if (!mieux || moinsBon(mieux.note, note)) mieux = { note: note, rts: R };
         };
         rts[k].exercices.forEach(function (l, i) {
@@ -312,7 +315,7 @@
       }); });
       if (mieux) rts = mieux.rts;
     });
-    // Ce qui a été retiré en trop revient : une série, puis le repos.
+    // Ce qui a été retiré en trop revient : une série, une grande barre d'abord, puis le repos.
     rts.forEach(function (rt, k) {
       for (;;) {
         var mieux = null;
@@ -321,7 +324,7 @@
           if (!o || l.series >= o.series) return;
           var R = avec(k, ligneA(k, i, { series: l.series + 1 }));
           if (minutes(R[k]) > ctx.cible) return;
-          var note = [prix(R), l.lourd ? 0 : 1, l.series, i];
+          var note = [l.lourd ? 0 : 1, prix(R), l.series, i];
           if (!mieux || moinsBon(mieux.note, note)) mieux = { note: note, rts: R };
         });
         if (!mieux) break;
@@ -570,7 +573,7 @@
     var r = remede, quoi = !r ? '' : r.cle === 'minutes' ? ' Avec ' + enMin(r.valeur) + ' par séance, tout tient : règle-le dans Profil › Mon coach, puis refais ton programme.'
       : ' Avec ' + r.valeur + ' séances par semaine, tout tient en ' + enMin(cible) + ' : ça se choisit dans « Refaire mon programme ».';
     return 'Tu as dit ' + enMin(cible) + ' au maximum, mais ' + pire.nom + ' prend environ ' + enMin(pire.sec / 60) +
-      ', échauffements compris. ' + (construit ? 'Je ne peux pas retirer plus.' : 'Je n\u2019ai pas coupé plus : je garde les grands mouvements et un exercice par muscle.') + quoi;
+      ', séries de chauffe comprises. ' + (construit ? 'Je ne peux pas retirer plus.' : 'Je n\u2019ai pas coupé plus : je garde les grands mouvements et un exercice par muscle.') + quoi;
   }
   // 30/12/2026 (maquette validée par Aurélien) — ce que la limite de temps a coûté, dit devant : les exercices partis, une zone restée sans exercice direct, les jours des grandes barres
   // quand la fiche du but les demande, les séries, et ce que donnerait la durée du dessus (`plus` : `{ minutes, series }`, compté en construisant, ou `null`). `null` : rien n'est parti.

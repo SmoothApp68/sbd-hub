@@ -272,7 +272,7 @@ describe('le plan — + Chauffe, le lesté, le programme du coach', () => {
     const avec = plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 10), { chauffesDuCoach: { squat_barre: true }, tempsReponse: 'max' });
     expect(avec.x.proposition.lignes.length).toBe(1);
     expect(avec.erreurs).toEqual([]);
-    const sans = plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 10), { chauffesDuCoach: { squat_barre: true }, tempsReponse: 'moins' });
+    const sans = plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 10), { chauffesDuCoach: { squat_barre: true }, tempsReponse: 'marge' });
     expect(sans.x.proposition.lignes.length).toBeGreaterThan(1);
     expect(sans.erreurs).toEqual([]);
   });

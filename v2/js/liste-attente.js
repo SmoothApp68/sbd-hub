@@ -50,7 +50,7 @@
   // `gestes` : { verifier(zone) : l'anti-robot se prépare dans `zone`, inscrire(cle, reponses, zone) → promesse, retirer(cle) → promesse, retour() }.
   function ouvrir(cible, gestes) {
     var doc = racine.document, cle = racine.crypto.randomUUID();
-    var r = { telephone: null, email: '', objectif: null, depuis: null, frequence: null, outil: null, majeur: false, piege: '' };
+    var r = { telephone: null, email: '', objectif: null, depuis: null, frequence: null, outil: null, majeur: false };
     var el = function (nom, classe, texte) { var n = doc.createElement(nom); if (classe) n.className = classe; if (texte) n.textContent = texte; return n; };
     var bouton = function (classe, texte, sur) { var b = el('button', classe, texte); b.type = 'button'; if (sur) b.addEventListener('click', sur); return b; };
     var vider = function () { while (cible.firstChild) cible.removeChild(cible.firstChild); };
@@ -123,10 +123,7 @@
       coche.addEventListener('change', function () { r.majeur = coche.checked; erreurs.majeur.textContent = ''; });
       ligne.appendChild(coche); ligne.appendChild(doc.createTextNode('J’ai 18 ans ou plus'));
       cible.appendChild(ligne); cible.appendChild(erreur('majeur'));
-      // Le piège des robots : hors de l'écran et hors du clavier, une personne ne le remplit jamais.
-      var piege = el('input', 'la-piege'); piege.tabIndex = -1; piege.autocomplete = 'off'; piege.name = 'site'; piege.setAttribute('aria-hidden', 'true');
-      piege.addEventListener('input', function () { r.piege = piege.value; });
-      cible.appendChild(piege);
+      // Aucun champ caché contre les robots (31/12/2026) : un téléphone le remplit tout seul. L'anti-robot est `zone`, plus bas.
       var usage = el('p', 'la-usage', USAGE + ' ');
       var lien = el('a', null, 'Confidentialité'); lien.href = '/confidentialite';
       usage.appendChild(lien); cible.appendChild(usage);

@@ -48,11 +48,15 @@ Quand il reste des minutes, un grand muscle sous 4 séries passe devant (4 séri
 
 Une ligne de chauffe posée dans une séance à la barre à 9 reps et plus restait sans charge : la proposition annonçait une chauffe, la ligne prenait la barre vide, puis rien.
 
-## 6. Limites connues
+## 6. La phrase à l'écran
+
+Sous chaque choix de la durée (inscription, « Refaire mon programme », « Moins en ce moment », Profil) : « 30 min de musculation, séries de chauffe comprises. L’échauffement et les étirements s’ajoutent. » Rien de choisi encore : « Le temps de musculation, … ». Validée par Aurélien le 31/12/2026. Une seule source : `Profil.phraseDeLaDuree`.
+
+## 7. Limites connues
 
 - Force et Force et muscle à 2 séances de 30 min : le couché et le soulevé lourds dans la même séance font 39 min. Rien d'autre à retirer.
 - Force et muscle à 30 min, 2 ou 4 séances : le dos, déjà à 3 séries par semaine, passe à 2.
 - En Force à 30 min, plusieurs séances font 31 min.
 - Une personne qui soulève beaucoup plus que les repères, sans charge connue à la création, déborde de 1 à 3 min.
 
-Tests : `tests/unit/v2-chauffes-et-limite-de-temps.test.js`, `tests/unit/v2-limite-de-temps-tenue.test.js`. Mutations : `tests/banc/mutations-chauffes-et-limite-de-temps.json`.
+Tests : `tests/unit/v2-chauffes-et-limite-de-temps.test.js`, `tests/unit/v2-limite-de-temps-tenue.test.js`, `tests/unit/v2-duree-phrase.test.js`. Mutations : `tests/banc/mutations-chauffes-et-limite-de-temps.json`.

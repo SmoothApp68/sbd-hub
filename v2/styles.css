@@ -2927,6 +2927,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .q-mod{background:none;border:0;color:var(--texte-2);font-size:13px;font-weight:500;padding:0;
   text-decoration:underline;text-underline-offset:3px}
 .q-note{font-size:13px;color:var(--texte-2);margin:var(--e2) 0 0}
+.q-puces>.q-note{flex:0 0 100%;margin:0}
 .q-champs{display:flex;flex-direction:column;gap:var(--e2)}
 .q-champ{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;
   background:var(--panneau);border:1px solid var(--trait);border-radius:12px;padding:10px 13px}

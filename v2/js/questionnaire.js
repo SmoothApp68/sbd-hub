@@ -743,7 +743,7 @@
   function blocsDeLaDuree(etat, titre) {
     var rep = etat.rep, erreurs = etat.erreurs || {};
     var plus = plusChoisie(rep);
-    var blocs = [{ type: 'puces', cle: 'duree', titre: titre, valeur: plus ? 'plus' : rep.duree, options: pucesDeDuree() }];
+    var blocs = [{ type: 'puces', cle: 'duree', titre: titre, valeur: plus ? 'plus' : rep.duree, options: pucesDeDuree(), note: Profil().phraseDeLaDuree(dureeValide(rep.duree) ? rep.duree : null) }];
     if (plus) {
       blocs.push({ type: 'champs', champs: [
         { cle: 'duree', libelle: 'Combien de minutes ?', unite: 'min', mode: 'numeric',

@@ -18,7 +18,8 @@
     for (var i = 0; i < cles.length; i++) {
       var r = await magasin.match(cles[i]);
       var le = r ? Number(r.headers.get('x-recu-le')) : NaN, age = maintenant - le;
-      if (!(age >= 0 && age < GARDE_MS)) await magasin.delete(cles[i]);
+      // `maintenant` date du début de la lecture : un fichier rangé pendant qu'elle court est PLUS RÉCENT qu'elle, pas périmé (31/12/2026 : il était effacé).
+      if (!(Math.abs(age) < GARDE_MS)) await magasin.delete(cles[i]);
       else if (!dernier || le >= dernier.le) dernier = { le: le, cle: cles[i], reponse: r };
     }
     if (!dernier) return null;

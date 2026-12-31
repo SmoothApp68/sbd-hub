@@ -234,12 +234,11 @@
   // La question « Qu'est-ce qui t'a arrêté ? » restée sans réponse : alléger répond « plus de force » (les autres causes gardent la charge). Tenir à nouveau la charge ratée efface tout.
   // Ce que le coach avait dit est RELU sur le plan de la séance arrêtée à cette série, jamais recalculé ni écrit : une série corrigée le change. Rend la séance, ses gestes complétés (`depuis`).
   function avecLesAllegements(e, seance) {
-    var S = Seance(), T = racine.THModele, vus = {}, gestes = Array.isArray(seance.gestes) ? seance.gestes : [];
+    var S = Seance(), T = racine.THModele, gestes = Array.isArray(seance.gestes) ? seance.gestes : [];
     if (e.sansAllegement === true || seance.edition) return seance;
     (seance.exercices || []).forEach(function (exo, iExo) {
       var slug = exo && exo.exercise_slug, series = (exo && exo.series) || [];
-      if (!slug || vus[slug]) return;
-      vus[slug] = true;
+      if (!slug || S.occurrenceCoachee(seance, slug, e.paris || []) !== iExo) return;   // le même exercice deux fois : celui que le coach suit, où qu'il soit
       var kg = function (s) { return nombre(s.charge_kg); };
       var compte = function (s) { return !!s && S.partEnBase(s) && (T.estTravail(s) || T.estRecul(s)) && !T.estTest(s) && kg(s) !== null; };
       series.forEach(function (s, i) {

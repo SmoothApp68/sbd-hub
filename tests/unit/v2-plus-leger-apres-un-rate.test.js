@@ -14,23 +14,29 @@ const passe = (kg, reps, n) => Array.from({ length: n || 3 }, (_, i) => ({ seanc
   series: reps.map((r, j) => ({ id: i + '-' + j, session_id: 'H' + i, exercise_slug: 'x', rang: j + 1, type_serie: 'travail', charge_kg: kg, reps: r, rpe: null, ressenti: 'reste_1', validee_a: jour(i) })) }));
 
 // `faites` : [charge, reps, effort] ; la consigne et son contexte viennent du moteur, comme dans l'app.
+// Chaque série validée écrit son pari, comme dans l'app : sa ligne est ensuite figée.
 function jouer(faites, o) {
   const c = Object.assign({ kg: 115, reps: [4, 4, 4], zone: 'lourd', reglage: 'normal', n: 4 }, o);
   let k = 0;
   const id = () => 's' + (++k);
   let se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: id }), 'x', id, { series: c.n });
   if (c.superset) se.exercices[0].groupe_superset = 1;
-  faites.forEach(([kg, reps, effort], j) => {
-    se = S.valider(S.modifierSerie(se, 0, j, { charge_kg: kg, reps }), 0, j, new Date(Date.parse(jour(3)) + j * 24e4));
-    if (effort) se.exercices[0].series[j].ressenti = effort;
-  });
-  const hist = passe(c.kg, c.reps), slug = { mesure: 'charge_reps', equipement: 'barre' };
+  const hist = passe(c.kg, c.reps), slug = { mesure: 'charge_reps', equipement: 'barre' }, paris = [];
   const consigne = M.consigneDExercice(hist, undefined, jour(3), Object.assign({ slug: 'x', reglage: c.reglage, intention: 'progresser', edition: false, objectif: 'muscle', debutant: !!c.debutant,
     protegee: !!c.protegee, anciennete: '1_3_ans', correction: c.zone, seancesSousConsigne: hist.map((h) => h.seance.id) }, slug));
-  const e = { seance: { id: 'S', debut: jour(3), edition: false, exercices: se.exercices, gestes: c.gestes || [] }, consignes: { x: consigne }, reglage: c.reglage, objectif: 'muscle', debutant: !!c.debutant,
-    protegee: !!c.protegee, paris: [], suites: {}, precedents: {}, reculs: {}, catalogue: { x: Object.assign({ nom: 'Couché', pas: 2.5, muscles_primaires: ['pectoraux'], muscles_secondaires: [], muscles_stabilisateurs: [] }, slug) } };
-  const avant = JSON.stringify(e.seance);
-  const p = T.planDeSeance(e), x = p.exercices[0];
+  const entrees = () => ({ seance: { id: 'S', debut: jour(3), edition: false, exercices: se.exercices, gestes: c.gestes || [] }, consignes: { x: consigne }, reglage: c.reglage, objectif: 'muscle', debutant: !!c.debutant,
+    protegee: !!c.protegee, paris: paris.slice(), suites: {}, precedents: {}, reculs: {}, catalogue: { x: Object.assign({ nom: 'Couché', pas: 2.5, muscles_primaires: ['pectoraux'], muscles_secondaires: [], muscles_stabilisateurs: [] }, slug) } });
+  let i = 0;   // l'exercice que le coach suit
+  faites.forEach(([kg, reps, effort], j) => {
+    se = S.valider(S.modifierSerie(se, i, j, { charge_kg: kg, reps }), i, j, new Date(Date.parse(jour(3)) + j * 24e4));
+    if (effort) se.exercices[i].series[j].ressenti = effort;
+    const q = (T.planDeSeance(entrees()).exercices[i].paris || [])[j];
+    if (q) paris.push(Object.assign({}, q, { id: 'p' + j, set_observe: se.exercices[i].series[j].id }));
+    // `doublon` : le même exercice, ajouté puis remonté AU-DESSUS de celui qui porte déjà ses paris.
+    if (c.doublon && j === 0) { se = S.deplacerVers(S.ajouterExercice(se, 'x', id, { series: 2 }), [1], 0); i = 1; expect(S.occurrenceCoachee(se, 'x', paris)).toBe(1); }
+  });
+  const e = entrees(), avant = JSON.stringify(e.seance);
+  const p = T.planDeSeance(e), x = p.exercices[i];
   expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   expect(JSON.stringify(e.seance)).toBe(avant);   // rien n'est écrit dans la séance : l'allègement se relit
   return { x, reste: x.lignes.filter((l) => !l.validee).map((l) => l.charge), message: x.message ? sp(x.message.phrase) : null };
@@ -68,6 +74,9 @@ describe('après un raté, une série plus légère fait baisser la suite', () =
   });
   test.each([['coupe'], ['recup']])('« %s » : le coach garde la charge, la suite aussi', (c) => {
     expect(jouer([[115, 1], [60, 15]], { gestes: cause(c, 1) }).reste).toEqual([115, 115]);
+  });
+  test('⚠️ DISCRIMINANT — le même exercice remonté au-dessus : la lecture suit celui que le coach suit', () => {
+    expect(jouer([[115, 1, Z], [60, 15]], { doublon: true }).reste).toEqual([X, X]);
   });
   test('0 rep : pareil quand le coach propose plus léger', () => {
     const zero = annonce([[115, 0]]);

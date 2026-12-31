@@ -99,7 +99,7 @@ describe('la limite de temps dite est tenue', () => {
   const series = (r) => Ci.seriesDirectes(r.routines, 'tractions', cat);
   test('⚠️ DISCRIMINANT (R264-1) — un jour de couché ne part pas avant une série de la priorité', () => {
     ['moins_1_an', '1_a_3_ans'].forEach((anciennete) => {
-      const r = batirVrai(Object.assign({}, tractions, { anciennete }), 60);
+      const r = batirVrai(Object.assign({}, tractions, { anciennete, depart_calisthenie: { tractions: 5 } }), 60);
       const couches = r.routines.filter((rt) => rt.exercices.some((l) => G.familleDeBarre(l.exercise_slug, cat) === 'developpe_couche_barre')).length;
       expect([anciennete, couches, series(r) >= 2]).toEqual([anciennete, 2, true]);
     });

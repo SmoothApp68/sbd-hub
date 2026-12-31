@@ -25,7 +25,8 @@ dès 6. Un contradicteur l'a relu le 31/12.
 étaient le seul candidat au poids du corps. La version du dessous, prévue par la table du 26/12 (développé à l'élastique), n'était donc jamais lue. La place restait vide.
 
 **La règle** (`pousseeSansBarres`). La place dépend de ce que la personne a :
-- ce qu'elle fait déjà (dips sur banc ou développé à l'élastique) passe devant, à ses reps, même devant une charge jamais faite ;
+- une charge possible (haltères à la maison) garde la place, comme avant : le développé au-dessus de la tête travaille plus les épaules ;
+- sinon, des dips sur banc et du développé à l'élastique, ce qu'elle fait déjà passe devant, à ses reps ;
 - un élastique noté dans « Ma salle », ou un exercice à l'élastique déjà fait : le développé à l'élastique, comme aux autres buts ;
 - sinon : les dips sur un banc ou une chaise, qui ne demandent rien. Le matériel « Poids du corps » se lit « Sans matériel, ou avec des élastiques » : il ne dit pas qu'elle en a un ;
 - à 65 ans et plus, jamais les dips sur banc d'office (`Modele.pasDOffice`, propriété `epaule_en_arriere` : le bras chargé loin derrière le corps ; prudence, sans étude) : le développé à l'élastique, comme avant ;

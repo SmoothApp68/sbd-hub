@@ -3301,7 +3301,7 @@
     var mc = marcheDeLaPersonne(catalogue, echelle, faits, [], ecartes, ok, p.marches_tenues, pris, racine.THProfil.quiPourLeCoach(p));
     return mc && (!mc.depart || (pompes && tient(pompes.slug))) ? mc : null;
   }
-  // 31/12/2026 — ni barres parallèles, ni charge, et les pompes piquées pas encore à sa portée : ce que la personne fait déjà ; sinon le développé à l'élastique si elle a un élastique (noté dans « Ma
+  // 31/12/2026 — ni barres parallèles, ni charge, et les pompes piquées pas encore à sa portée : ce que la personne fait déjà des deux ; sinon le développé à l'élastique si elle a un élastique (noté dans « Ma
   // salle », ou déjà servi), sinon les dips sur un banc ou une chaise, qui ne demandent rien. Jamais une deuxième pompe (I311), jamais ce que le coach ne met pas d'office (`Modele.pasDOffice`).
   // Sans cette place, la semaine avait deux fois moins de poussée que de tirage (specs/deltas/2026-12-31-cibles-de-calisthenie.md).
   var CAL_POUSSEE_SANS_RIEN = 'dips_banc';
@@ -3374,11 +3374,9 @@
         if (!mc && m[0] === 'cal_poussee') mc = marcheDePousseeHaute(catalogue, CAL_POUSSEE_HAUTE, p, departs, ecartes, ok, prises);
         if (!mc && possede(CAL_SANS_BARRE, m[0])) {
           var autre = choisir(CAL_SANS_BARRE[m[0]], memeSens(CAL_SANS_BARRE[m[0]]), ecartes, prises, faits, p.materiel, qui, prises, null, null, p.recents, null, null, depart);
-          if (autre) mc = { slug: autre, depart: false };
-          if (m[0] === 'cal_poussee' && !(autre && faitsDe(faits, autre) > 0)) {
-            var sienne = pousseeSansBarres(catalogue, p, ok, ecartes, prises);
-            if (sienne && (!mc || !sienne.depart)) mc = sienne;   // une charge jamais faite ne remplace pas ce qu'elle fait déjà
-          }
+          // 31/12/2026 — une charge possible garde la place ; sinon (rien, ou l'élastique), la poussée sans barres : ce qu'elle fait déjà y départage l'élastique et les dips sur banc.
+          var charge = autre && !(m[0] === 'cal_poussee' && catalogue[autre].equipement === 'elastique');
+          mc = charge ? { slug: autre, depart: false } : m[0] === 'cal_poussee' ? pousseeSansBarres(catalogue, p, ok, ecartes, prises) : null;
         }
         // Rien d'autre : la place ne reste pas vide. Sauf le tirage, qui a déjà le rowing : jamais la descente seule à qui le coach ne la met pas d'office (65 ans et plus).
         if (!mc && m[0] !== 'cal_tirage') mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises);

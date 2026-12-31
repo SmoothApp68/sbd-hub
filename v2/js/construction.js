@@ -109,7 +109,7 @@
       // 23/12/2026 — le temps manque : les deux places que la table a prévues pour s'enchaîner se groupent AVANT toute coupe. « Non » : le raccourci ne groupe rien.
       var ferme = ctx.supersets === 'non', ecartee = pairesEcartees(ctx, rt.nom);
       if (!ferme && Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) > cible * 60) rt = grouperLesPaires(rt, ctx, ecartee);
-      var options = { sansDegat: ctx.resserre === true, sansSuperset: ferme, parSerie: ctx.parSerie, separation: ecartee, opposes: function (x, y) { return Generateur.opposes(x, y, ctx.catalogue); } };
+      var options = { sansSuperset: ferme, parSerie: ctx.parSerie, separation: ecartee, opposes: function (x, y) { return Generateur.opposes(x, y, ctx.catalogue); } };
       semaine[rang] = racine.THModele.copieProfonde(rt);
       var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes,
         Object.assign({}, options, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, exemptes)));
@@ -326,6 +326,24 @@
       }); });
       if (mieux) rts = mieux.rts;
     });
+    // 31/12/2026 — un grand muscle est resté sous le repère bas : un petit exercice de la séance laisse sa place aux séries qui lui manquent. Le moins cher de ces échanges, et seulement s'il règle le manque.
+    for (;;) {
+      var echange = null, manque0 = grandsEnManque(rts), choisies0 = seriesChoisies(rts), jours0 = joursPerdus(rts);
+      rts.forEach(function (rt, k) { rt.exercices.forEach(function (l, i) {
+        if (l.lourd || l.reculs > 0 || !sousLeRepere(rts).some(function (g) { return porte(l, g); })) return;
+        rt.exercices.forEach(function (x, j) {
+          if (j === i || j === 0 || x.lourd || contient(exemptes, x.exercise_slug)) return;
+          for (var n = l.series + 1; n <= SERIES_PLUS; n++) {
+            var R = avec(k, ligneA(k, i, { series: n }).filter(function (y, m) { return m !== j; }));
+            if (R[k].exercices.length < 2 || minutes(R[k]) > ctx.cible || !garde(R) || grandsEnManque(R) >= manque0 || seriesChoisies(R) < choisies0 || joursPerdus(R) > jours0) continue;
+            var p = prix(R);
+            if (!echange || p < echange.p - EPS) echange = { p: p, rts: R };
+          }
+        });
+      }); });
+      if (!echange) break;
+      rts = echange.rts;
+    }
     // Ce qui a été retiré en trop revient : une série, puis le repos. Un grand muscle resté sous le repère bas passe devant (jusqu'à `SERIES_PLUS` séries), puis une grande barre.
     rts.forEach(function (rt, k) {
       for (;;) {
@@ -394,7 +412,7 @@
     if (cible !== null) routines = sansLesFacultatives(routines, function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) > cible * 60; });
     var avantCoupe = routines, natifs = dejaEnSupersets(routines);
     var coupees = {};
-    var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees, pairesApres: prioriteDabord, resserre: cible !== null }));
+    var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees, pairesApres: prioriteDabord }));
     if (Object.keys(coupees).length) faits = Object.assign({}, faits, { priorites: Object.assign({ servies: {}, manques: [] }, faits && faits.priorites, { coupees: Object.keys(coupees), minutes: cible }) });
     var regard = { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60,
       // Les paires se posent après : la séance se mesure avec celles que ses exercices permettront.

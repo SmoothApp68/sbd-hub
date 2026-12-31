@@ -6148,8 +6148,7 @@
     // 24/12/2026 — dans un programme (`options.degat`), seulement les reculs dont la semaine se passe sans dégât ; les autres attendent leur niveau, après les séries de l'étape 6. Sans
     // cela, la barre payait tout et un muscle finissait la semaine à deux séries quand les isolations gardaient les leurs.
     var degat = options && options.degat, noter = options && options.noter;
-    // 31/12/2026 — `options.sansDegat` : un programme que le coach construit. La suite (`Construction.resserrerLaSemaine`) pèse toutes les coupes qui coûtent ; ici, celles sans dégât seulement.
-    var niveaux = typeof degat === 'function' ? (options.sansDegat === true ? DEGATS_DE_COUPE.slice(0, 1) : DEGATS_DE_COUPE) : DEGATS_DE_COUPE.slice(-1);
+    var niveaux = typeof degat === 'function' ? DEGATS_DE_COUPE : DEGATS_DE_COUPE.slice(-1);
     var permiseA = function (niveau, i, n, rec) { return niveau === DEGAT_MAX || degat(i, n, rec) <= niveau; };
     var coupee = function (i, n, rec) { if (typeof noter === 'function') noter(i, n, rec); };
     var couperLesReculs = function (niveau) {

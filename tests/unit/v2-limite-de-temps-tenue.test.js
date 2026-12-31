@@ -72,7 +72,7 @@ describe('la limite de temps dite est tenue', () => {
       const f = cat[l.exercise_slug], prim = f.muscles_primaires || [], premier = !prim.some((m) => vus[m]);
       prim.forEach((m) => { vus[m] = 1; });
       return Mo.chauffesSansCharge({ duCoach: true, tempsMax: true, equipement: f.equipement, reps: l.reps, premier, deja_sollicite: !premier, dejaTravaille: !premier, premierExercice: i === 0,
-        isolation: !Mo.estPolyarticulaire({ slug: l.exercise_slug, prim, sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [] }), sol: G.familleDeBarre(l.exercise_slug, cat) === 'souleve_de_terre_barre' });
+        isolation: !Mo.estPolyarticulaire({ slug: l.exercise_slug, prim, sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [] }), sol: Mo.SOULEVES_AU_SOL.includes(l.exercise_slug) });
     });
   };
   const structureVraie = (rt) => {
@@ -83,8 +83,8 @@ describe('la limite de temps dite est tenue', () => {
     const groupes = {}; Ci.PRINCIPAUX.forEach((g) => { groupes[g] = { muscles: Ci.PLAGES[g].muscles, min: 0, max: 0 }; });
     const vol = (r) => Ci.seriesParGroupe(r.routines, { groupes }, cat);
     const vrai = (x, cible) => { const e = entree(x); return C.construireAvecFaits(cat, e, Object.assign(ctx(e, cible), { structureDe: structureVraie })); };
-    // Force et muscle, 2 séances de 60 min : l'écarté partait, les pectoraux tombaient de 6 à 3 séries.
-    expect(vol(vrai({ objectif: 'les_deux', jours: 2 }, 60)).pectoraux).toBeGreaterThanOrEqual(4);
+    // Force et muscle, 2 séances de 45 min : le dos tombait de 5 à 2 séries.
+    expect(vol(vrai({ objectif: 'les_deux', jours: 2 }, 45)).dos).toBeGreaterThanOrEqual(4);
     ['force', 'muscle', 'les_deux'].forEach((objectif) => [2, 3, 4].forEach((jours) => {
       const avant = vol(vrai({ objectif, jours }, null)), apres = vol(vrai({ objectif, jours }, 60));
       Ci.PRINCIPAUX.forEach((g) => { if (avant[g] >= 4) expect([objectif, jours, g, apres[g] >= 4]).toEqual([objectif, jours, g, true]); });

@@ -41,7 +41,7 @@ Sans charge connue, `Moteur.chauffesSansCharge` compte la montée qui sera posé
 | 3 | ce qui ferait passer les pectoraux, le dos, les quadriceps ou les ischios sous 4 séries par semaine |
 | 4 | un jour de barre que le but demande |
 
-La première coupe (`Moteur.raccourcirRoutine`) s'arrête maintenant avant ce qui coûte à la semaine. Avant, elle retirait l'écarté parce que le couché travaille aussi les pectoraux, sans voir que la semaine tombait à 3 séries.
+Si un grand muscle reste sous 4 séries après la coupe, un petit exercice de la même séance lui laisse sa place (Force et muscle, 2 séances de 45 min : le développé militaire part, le tirage passe de 2 à 4 séries).
 Quand il reste des minutes, un grand muscle sous 4 séries passe devant (4 séries au plus par exercice), puis une série lourde.
 
 ## 5. Corrigé au passage
@@ -51,6 +51,7 @@ Une ligne de chauffe posée dans une séance à la barre à 9 reps et plus resta
 ## 6. Limites connues
 
 - Force et Force et muscle à 2 séances de 30 min : le couché et le soulevé lourds dans la même séance font 39 min. Rien d'autre à retirer.
+- Force et muscle à 30 min, 2 ou 4 séances : le dos, déjà à 3 séries par semaine, passe à 2.
 - En Force à 30 min, plusieurs séances font 31 min.
 - Une personne qui soulève beaucoup plus que les repères, sans charge connue à la création, déborde de 1 à 3 min.
 

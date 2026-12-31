@@ -93,6 +93,12 @@ describe('ce qui ne change pas', () => {
     libre.series.forEach((s) => { s.sans_coach = true; });
     expect(charge(g.concat([libre]))).toBe(100);
   });
+  // Codex, PR 1463 — ce que la personne a DÉCLARÉ ne juge pas : la séance se lit sur ses séries de travail, comme avant.
+  test.each(['test', 'recul', 'hors_calcul', 'degressive', 'echauffement'])('⚠️ une série déclarée « %s » à la charge demandée ne juge pas la séance', (type) => {
+    const s = seance(2, FIN);
+    s.series[0].type_serie = type;
+    expect(charge([seance(0, TENUES[0]), seance(1, TENUES[1]), s])).toBe(60);
+  });
   test('s’alléger sans toucher la charge demandée est un choix : le coach suit', () => { expect(charge(TENUES.concat([fois(80, 5, 2)]))).toBe(82.5); });
   test('une charge prise au-dessus de la demande et abandonnée : la charge d’avant reste', () => { expect(charge(TENUES.concat([[[110, 0]].concat(fois(60, 15, 2, 2))]))).toBe(100); });
 });

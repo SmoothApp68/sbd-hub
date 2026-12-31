@@ -9000,8 +9000,11 @@
       // ne comptent pas » et « dégressive, ne compte pas » sont deux phrases
       // différentes, et les distinguer après coup serait rejouer `analyser`.
       // « Au max » disparaît (20/11/2026, I251) : `au_max_reserve` ne suit plus la série dans le contrat (aucun lecteur ne la lit).
-      return { charge_kg: s.charge_kg, reps: s.reps, rpe: s.rpe, ressenti: s.ressenti,
-               role: role, origine: d && d.role === undefined ? null : d.role };
+      var lue = { charge_kg: s.charge_kg, reps: s.reps, rpe: s.rpe, ressenti: s.ressenti,
+                  role: role, origine: d && d.role === undefined ? null : d.role };
+      // 31/12/2026 — `hors_palier` a deux portes (`palier.js`) : la personne l'a dit (type `test`), ou une série à 1 ou 2 reps bien plus lourde l'est devenue. Seule la première n'est pas un essai de la charge demandée.
+      if (Modele().estTest(s)) lue.test = true;
+      return lue;
     });
     return { debut: debut, palier: r.palier === undefined ? null : r.palier, series: series };
   }
@@ -9312,10 +9315,10 @@
   // 24/12/2026 — UNE SÉANCE RATÉE N'EST PAS UNE SÉANCE ABSENTE (I321 : une séance se juge sur ce qui a été demandé). Aucune série dans la zone, mais une série de travail à la charge que le coach
   // demandait (56 kg × 13 demandés ; 56 × 11, puis 54, 52, 48 kg) : la séance compte, à cette charge. Neutre, elle disparaissait, et le coach redemandait la même chose sans fin, sans le dire.
   // Seulement une séance que le coach a suivie : une séance importée n'a rien reçu, elle garde la règle du §7.6 (mesure S1).
-  // 31/12/2026 — ce qui a été ESSAYÉ : ni chauffe, ni série dégressive, ni descente ; une série manquée, à 0 rep ou à 1 rep (« hors de ta charge de travail ») en est une.
-  var PAS_UN_ESSAI = { chauffe: true, chauffe_probable: true, degressive: true, descente_choisie: true };
+  // 31/12/2026 — ce qui a été ESSAYÉ : ni chauffe, ni série dégressive, ni descente, ni recul, ni série de test, ni « Non, ne compte pas » (la personne l'a dit). Une série manquée, à 0 rep ou à 1 rep en est une.
+  var PAS_UN_ESSAI = { chauffe: true, chauffe_probable: true, degressive: true, descente_choisie: true, recul: true, hors_calcul: true };
   function essais(se) {
-    return ((se && se.series) || []).filter(function (s) { return !!s && PAS_UN_ESSAI[s.origine] !== true && estUneCharge(nombre(s.charge_kg)) && nombre(s.reps) !== null; });
+    return ((se && se.series) || []).filter(function (s) { return !!s && PAS_UN_ESSAI[s.origine] !== true && s.test !== true && estUneCharge(nombre(s.charge_kg)) && nombre(s.reps) !== null; });
   }
   function laPlusLourde(series, garde) {
     return series.reduce(function (C, s) { var kg = nombre(s.charge_kg); return (C === null || kg > C) && garde(kg) ? kg : C; }, null);

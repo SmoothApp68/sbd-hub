@@ -71,19 +71,26 @@ describe('sans barres parallèles, autant de poussée que de tirage', () => {
   });
   const slugs = (o) => lignes(generer(Object.assign({ depart_calisthenie: { pompes: 5 } }, o))).map((l) => l.exercise_slug);
   const ELASTIQUE = 'developpe_epaules_elastique';
-  test.each([[{}], [{ plus65: true }], [{ menager_prudent: true }]])('5 pompes, aucun élastique noté : l’autre pompe facile, qui ne demande rien (%j)', (q) => {
-    expect(slugs(q)).toEqual(expect.arrayContaining(['pompes_inclinees', 'pompes_genoux']));
-    expect(slugs(q)).not.toContain(ELASTIQUE);
-    expect(slugs(q)).not.toContain('pompes_pike');
+  test('5 pompes, aucun élastique noté : les dips sur banc, qui ne demandent rien ; jamais les pompes piquées, jamais deux pompes le même jour (I311)', () => {
+    const r = generer({ depart_calisthenie: { pompes: 5 } });
+    expect(slugs({})).toContain('dips_banc');
+    expect(slugs({})).not.toContain(ELASTIQUE);
+    expect(slugs({})).not.toContain('pompes_pike');
+    r.forEach((rt) => expect(rt.exercices.filter((l) => /^pompes/.test(l.exercise_slug)).length).toBeLessThan(2));
+  });
+  test.each([[{ plus65: true }], [{ menager_prudent: true }]])('%j : le développé à l’élastique, jamais les dips sur banc', (q) => {
+    expect(slugs(q)).toContain(ELASTIQUE);
+    expect(slugs(q)).not.toContain('dips_banc');
   });
   test('5 pompes, un élastique noté ou déjà servi : le développé à l’élastique', () => {
     expect(slugs({ elastiques: true })).toContain(ELASTIQUE);
     expect(slugs({ faits: { rowing_elastique: 3 } })).toContain(ELASTIQUE);
     expect(slugs({ faits: { rowing_elastique: 0 } })).not.toContain(ELASTIQUE);
   });
-  test('refusé, l’élastique laisse la place à la pompe : jamais remis, jamais une place vide', () => {
-    expect(slugs({ elastiques: true, ecartes: [ELASTIQUE] })).toContain('pompes_genoux');
-    expect(slugs({ elastiques: true, ecartes: [ELASTIQUE] })).not.toContain(ELASTIQUE);
+  test('refusé, l’un laisse la place à l’autre : jamais remis, jamais une place vide', () => {
+    expect(slugs({ elastiques: true, ecartes: [ELASTIQUE] })).toContain('dips_banc');
+    expect(slugs({ ecartes: ['dips_banc'] })).toContain(ELASTIQUE);
+    expect(slugs({ ecartes: ['dips_banc', ELASTIQUE] })).not.toEqual(expect.arrayContaining(['pompes_pike']));
   });
   test('20 pompes : les pompes piquées, comme avant', () => {
     expect(slugs({ depart_calisthenie: { pompes: 20 } })).toContain('pompes_pike');

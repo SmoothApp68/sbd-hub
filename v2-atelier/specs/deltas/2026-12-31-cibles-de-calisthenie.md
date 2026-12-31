@@ -24,12 +24,15 @@ dès 6. Un contradicteur l'a relu le 31/12.
 **La cause.** Sans barres, la place des dips va aux pompes piquées, fermées à qui n'a pas dit au moins 8 pompes (26/12). La recherche d'un remplaçant écarte les marches d'une échelle ; or les pompes piquées
 étaient le seul candidat au poids du corps. La version du dessous, prévue par la table du 26/12 (développé à l'élastique), n'était donc jamais lue. La place restait vide.
 
-**La règle** (`pousseeDEnDessous`). La place prend une version d'en dessous, selon ce que la personne a :
+**La règle** (`pousseeSansBarres`). La place dépend de ce que la personne a :
 - un élastique noté dans « Ma salle », ou un exercice à l'élastique déjà fait : le développé à l'élastique, comme aux autres buts ;
-- sinon, ou s'il est refusé : l'autre pompe facile de la table (sur les genoux, à côté des mains surélevées), qui ne demande aucun matériel. Le matériel « Poids du corps » se lit « Sans matériel, ou avec des
-  élastiques » : il ne dit pas qu'elle en a un. À 65 ans et plus et en « Me ménager », le développé était déjà mis d'office : même règle désormais.
+- sinon : les dips sur un banc ou une chaise, qui ne demandent rien. Le matériel « Poids du corps » se lit « Sans matériel, ou avec des élastiques » : il ne dit pas qu'elle en a un ;
+- 65 ans et plus, « Me ménager » : le développé à l'élastique, comme avant (l'épaule part loin en arrière sur un banc : prudence, sans étude) ;
+- l'un refusé, l'autre prend la place ; les deux refusés, jamais les pompes piquées.
+Avec 8 pompes dites ou faites : les piquées, comme avant.
 
-Avec 8 pompes dites ou faites : les piquées, comme avant. Deux pompes faciles dans la même séance : *convention*, faute de mieux sans matériel ; les épaules y travaillent moins qu'avec un développé.
+Essayé et abandonné : une deuxième pompe facile (sur les genoux). Deux versions du même mouvement dans une séance sont interdites (I311). Les dips sur banc travaillent surtout les triceps : fiche des exercices
+par cœur, famille 07, « à la maison, sans rien » (*raisonnement*) ; les épaules y travaillent moins qu'avec un développé.
 
 **Mesuré.** 840 programmes (matériel, ancienneté, âge, pompes, dips, séances) : 60 avaient au moins 3 séries de poussée de moins que de tirage, 0 après, avec ou sans élastique. Aucun autre compte de séries ne bouge. Un programme déjà créé
 ne change pas.

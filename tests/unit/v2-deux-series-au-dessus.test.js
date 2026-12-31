@@ -95,6 +95,10 @@ describe('un test déclaré', () => {
     expect(r.message).toBe('75 kg × ' + reps + '. La suite : 65 kg × 4.');
     expect(r.suite).toEqual(Array(5).fill('65×4'));
   });
+  test('fait à la charge de travail, il ne compte pas dans les deux séries', () => {
+    expect(jouer(MIX, [f(40, 7), f(40, 7, null, 'test')]).suite).toEqual(Array(3).fill('40×6'));
+    expect(jouer(MIX, [f(40, 7, null, 'test'), f(40, 7), f(40, 7)]).suite).toEqual(Array(2).fill('40×7'));
+  });
   test('la même série rangée en travail garde la règle d’avant', () => {
     expect(jouer(LOURD, [f(75, 2)]).message).toMatch(/pas encore/);
   });

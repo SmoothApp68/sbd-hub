@@ -4797,7 +4797,7 @@
     var cible = nombre(ctx.reserveVisee), avant = null, releve = null, neuve = false;
     (faites || []).forEach(function (s, i) {
       var l = plan[i], tenues = null;
-      if (ligneOrdinaire(l, i, P, estTest) && memeCharge(nombre(s && s.charge_kg), P) && !estInterrompue(s)) {
+      if (ligneOrdinaire(l, i, P, estTest) && memeCharge(nombre(s && s.charge_kg), P) && s.test !== true && !estInterrompue(s)) {
         var reste = nombre(Palier().reserveDeSerie(s)), reps = compter(s);
         var lisible = reste !== 0 && (ctx.effortRequis !== true || (reste !== null && cible !== null && reste >= cible));
         if (reps !== null && lisible) tenues = reps - (reste !== null && cible !== null ? Math.max(0, cible - reste) : 0);

@@ -25311,7 +25311,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const r = document.getElementById('repos');
       const q = r && !r.hidden ? r.querySelector('.repos-q') : null;
       if (!q) return null;
-      return { texte: q.querySelector('.repos-q-t').textContent,
+      return { texte: (q.querySelector('.repos-q-t') || q.firstChild).textContent,   // répondue, elle tient en une ligne (31/12/2026)
         boutons: Array.from(q.querySelectorAll('button')).map((b) => b.textContent),
         choisi: Array.from(q.querySelectorAll('button.sel')).map((b) => b.getAttribute('data-ressenti')) };
     });
@@ -25345,10 +25345,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await valider78(0, 1);
     const q2 = await question78();
     const fA = await faite78(0, 1);
-    ok('[Q78] après la dernière série de A : « Dernière série : ' + fA + '. Il t’en restait combien ? », 0 · 1 · 2 · 3 ou +',
+    ok('[Q78] après la dernière série de A : « ' + fA + '. Il te restait combien de reps ? », 0 · 1 · 2 · 3+',
       /^60 kg × \d+$/.test(fA.replace(/\s/g, ' ')) &&
-      nb78(q2) === nb78({ texte: 'Dernière série : ' + fA + '. Il t’en restait combien ?',
-        boutons: ['0', '1', '2', '3 ou +', 'Sans réponse'], choisi: [] }), nb78([fA, q2]));
+      nb78(q2) === nb78({ texte: fA + '. Il te restait combien de reps ?',
+        boutons: ['0', '1', '2', '3+', 'Sans réponse'], choisi: [] }), nb78([fA, q2]));
 
     const idA2 = p0[0].ids[1], idA1 = p0[0].ids[0];
     // 136 (audit du 16/10, E13 ; audit iPhone I-06) — LA PAGE RECHARGÉE PENDANT LE REPOS : le décompte reprend où il en
@@ -25382,17 +25382,19 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('#repos .repos-q button[data-ressenti="reste_1"]');
     await attendre(2200);
     const q3 = await question78();
-    ok('[Q78] un tap : le bouton s’allume, la question reste tant que le repos dure',
-      nb78(q3 && q3.choisi) === nb78(['reste_1']), nb78(q3));
+    ok('[Q78] un tap : la question se replie en une ligne, avec « Changer », tant que le repos dure',
+      nb78(q3) === nb78({ texte: fA + ' : il te restait 1 rep', boutons: ['Changer'], choisi: [] }), nb78(q3));
     ok('[Q78] DISCRIMINANT — la file écrit `reste_1` sur la DERNIÈRE série de A, et sur elle seule',
       ressentiEnBase(idA2) === 'reste_1' && ressentiEnBase(idA1) === null,
       nb78({ A1: ressentiEnBase(idA1), A2: ressentiEnBase(idA2) }));
 
+    await page.click('#repos .repos-q-changer');
+    ok('[Q78] « Changer » rouvre la question, la réponse donnée allumée', nb78((await question78()).choisi) === nb78(['reste_1']), nb78(await question78()));
     await page.click('#repos .repos-q button[data-ressenti="reste_2"]');
     await attendre(2200);
     const q4 = await question78();
     ok('[Q78] un deuxième tap change d’avis : `reste_2`, en base comme à l’écran',
-      ressentiEnBase(idA2) === 'reste_2' && nb78(q4 && q4.choisi) === nb78(['reste_2']), nb78({ base: ressentiEnBase(idA2), q4 }));
+      ressentiEnBase(idA2) === 'reste_2' && nb78(q4 && q4.texte) === nb78(fA + ' : il te restait 2 reps'), nb78({ base: ressentiEnBase(idA2), q4 }));
 
     await valider78(1, 0);
     await valider78(1, 1);
@@ -25407,7 +25409,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const fB = await faite78(2, 1);
     ok('[Q78] B : rien après sa première série, la question après sa dernière (' + fB + ')',
       /^40 kg × \d+$/.test(fB.replace(/\s/g, ' ')) &&
-      q6 === null && q7 !== null && q7.texte === 'Dernière série : ' + fB + '. Il t’en restait combien ?', nb78([q6, q7]));
+      q6 === null && q7 !== null && q7.texte === fB + '. Il te restait combien de reps ?', nb78([q6, q7]));
 
     const v78 = await page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;
@@ -28742,8 +28744,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     await jusqua(async () => (await barre259()) !== null, 6000);
     const b259 = await barre259();
-    ok('[EV154] DISCRIMINANT (259) — après la dernière série : « Il t’en restait combien ? » UNE SEULE FOIS, dans la barre de repos : 0 · 1 · 2 · 3 ou + · Sans réponse',
-      !!b259 && /Il t’en restait combien \?$/.test(sp154(b259.texte)) && sp154(b259.boutons.join('|')) === '0|1|2|3 ou +|Sans réponse', JSON.stringify(b259));
+    ok('[EV154] DISCRIMINANT (259) — après la dernière série : « Il te restait combien de reps ? » UNE SEULE FOIS, dans la barre de repos : 0 · 1 · 2 · 3+ · Sans réponse',
+      !!b259 && /Il te restait combien de reps \?$/.test(sp154(b259.texte)) && sp154(b259.boutons.join('|')) === '0|1|2|3+|Sans réponse', JSON.stringify(b259));
     const p1 = await puces154();
     ok('[EV154] DISCRIMINANT (259) — la carte de l’exercice ne pose plus la question d’office (ni puces ni « Sans réponse » sous la troisième ligne)',
       p1 === null || (p1.question === null && p1.boutons.length === 0 && p1.phrase === null), JSON.stringify(p1));
@@ -32446,10 +32448,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     // 13/12/2026 (C6, « reps d'abord ») : 20 kg × 12 six fois, le cran au-dessus (haltère +2 kg, ≈ +10 %) n'est plus tenable à 12 reps : l'état est « progression », la visée
     // monte à 13 reps (haut de zone + 1) ; la phrase de baisse dit donc « 5 au lieu de 13 ». Même chemin (cas D), même baisse au max du jour.
-    // 23/12/2026 (un jour sans) : 20 kg est tenu depuis six séances, un premier raté de loin ne change pas la charge de travail : « On finit à », jamais « On passe à ».
+    // 23/12/2026 (un jour sans) : 20 kg est tenu depuis six séances, un premier raté de loin ne change pas la charge de travail : « Pour finir aujourd’hui », jamais « On passe à ».
     ok('[RT236] DISCRIMINANT — 5 au lieu de 13, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
       !!apres236.rate && apres236.rate.charge && apres236.rate.charge.action === 'baisse' && apres236.rate.charge.kg < 20 &&
-      /^5 au lieu de 13\. On finit à [\d,]+ kg : vise 9 à 11 reps, garde 1 rep sous le pied\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
+      /^5 au lieu de 13\. Pour finir aujourd’hui : [\d,]+ kg, 9 à 11 reps, garde 1 en réserve\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
     ok('[RT236] l’écran dit la phrase du plan, UNE fois, annoncée poliment (role status, aria-live polite)',
       !!dom236 && dom236.nb === 1 && dom236.role === 'status' && dom236.live === 'polite' && sp236(dom236.texte) === sp236(apres236.rate.phrase), nb236(dom236));
     ok('[RT236] les gestes tiennent au doigt (44 px), « Prendre X kg » en fait partie',
@@ -32746,7 +32748,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendreQue(() => lire251(0).then((p) => !!p.rate), 15000, 'francPT251');
     const franc251 = await lire251(0);
     ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 97,5 kg » est proposé (I322 : la charge reste, on finit un peu plus léger)',
-      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /On finit à 97,5 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
+      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /Pour finir aujourd’hui : 97,5 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
     const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 97,5[\s\u00a0\u202f]kg/.test(b.textContent)));
     ok('[PT251] le bouton « Prendre 97,5 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
     // ── TÉMOIN : le 2e exercice, dans la zone (107,5 × 4), garde sa ligne de test à 110.

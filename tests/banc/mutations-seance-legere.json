@@ -1,0 +1,5 @@
+[
+ {"nom": "legere-repondue-reste-ouverte", "fichier": "v2/js/rendu.js", "ancien": "if (vue.choisi && resteDit(vue.choisi) !== null && cible._rouverte !== vue.cle) return", "nouveau": "if (false) return", "banc": "aucun", "unitaires": ["tests/unit/v2-seance-legere.test.js"]},
+ {"nom": "legere-cible-baissee-tue", "fichier": "v2/js/moteur.js", "ancien": "if (t === 'Tu restes à ' + titre + '.') return null;", "nouveau": "if (t.indexOf(titre) >= 0) return null;", "banc": "aucun", "unitaires": ["tests/unit/v2-seance-legere.test.js"]},
+ {"nom": "legere-verdict-tu-sans-la-bande", "fichier": "v2/js/rendu.js", "ancien": "noeud.hidden = !!(constat.dejaDit && constat.suite && legende.hasAttribute('data-bande'));", "nouveau": "noeud.hidden = !!constat.dejaDit;", "banc": "aucun", "unitaires": ["tests/unit/v2-seance-legere.test.js"]}
+]

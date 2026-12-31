@@ -139,7 +139,7 @@ describe('en séance', () => {
     expect(r.x.message).toBeNull();
     expect(r.x.rate.charge.action).toBe('baisse');
   });
-  test('⚠️ RJB-2 — il ne reste que la ligne de test, qui garde sa charge : ni « On finit à » ni « Prendre »', () => {
+  test('⚠️ RJB-2 — il ne reste que la ligne de test, qui garde sa charge : ni « Pour finir aujourd’hui » ni « Prendre »', () => {
     const quatre = fois(fois('60x8:1', 4), 4), o = { objectif: 'force', equipement: 'machine' };
     const avec = (faites) => seance(quatre, o, faites, { reps_visees: 8 }).x;
     const fin = avec([[60, 11], [65, 8], [65, 5]]);

@@ -67,10 +67,10 @@ describe('le premier raté de loin d’une charge tenue', () => {
     expect(c.etat).not.toBe('retour_jour_sans');
     expect(c.ligne.charge).toBe(40);
   });
-  test('⚠️ en séance : « On finit à », jamais « On passe à »', () => {
+  test('⚠️ en séance : « Pour finir aujourd’hui », jamais « On passe à »', () => {
     const r = seance([tenue, tenue, tenue], MIX, [[40, 3, '0']]);
     expect(r.x.rate.pourFinir).toBe(true);
-    expect(sain(r.x.rate.phrase)).toMatch(/On finit à 35 kg/);
+    expect(sain(r.x.rate.phrase)).toMatch(/Pour finir aujourd’hui : 35 kg/);
     expect(r.erreurs).toEqual([]);
   });
   test.each([['débutant', { debutant: true }], ['65 ans et plus, Forme', { protegee: true }]])('%s : le même recul, sans retour imposé (un cran à la fois)', (_, p) => {

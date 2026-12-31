@@ -63,7 +63,7 @@ function bacChrono(cible) {
     signalerEcheance: () => {},
     mesurerBarres: () => {},
     // 78 — la question de réserve de la carte de repos : hors de ce test.
-    vueDeLaQuestion: () => null, questionDuRepos: () => null, suivreLExerciceOuvert: () => {},
+    vueDeLaQuestion: () => null, marquerLaQuestion: () => {}, questionDuRepos: () => null, suivreLExerciceOuvert: () => {},
     basculerSourdine: () => {},
     sourdine: false,
     // Le MÊME nœud à chaque passage : c'est son `hidden` qui dit si la barre est

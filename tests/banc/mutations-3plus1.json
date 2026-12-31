@@ -22,8 +22,8 @@
  {
   "nom": "3plus1-decharge-courte-coupee-par-rendu",
   "fichier": "v2/js/rendu.js",
-  "ancien": "var ligneGris = el('div', 'consigne-dit', lib.gris);",
-  "nouveau": "var ligneGris = el('div', 'consigne-dit', lib.gris.replace(/ au lieu de.*$/, '.'));",
+  "ancien": "var ligneGris = el('div', 'consigne-dit', dite);",
+  "nouveau": "var ligneGris = el('div', 'consigne-dit', dite.replace(/ au lieu de.*$/, '.'));",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-simplifier-3plus1.test.js"

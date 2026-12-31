@@ -25,5 +25,7 @@ test('un seul bouton secondaire : .btn-sec', () => {
   // 260-c : rayon 10 (--r-bouton), 44 px, 15 px ; la règle canonique absorbe les six variantes de l'audit du 06/11.
   expect(css).toMatch(/\.btn-sec,[^{]*\{[^}]*border-radius:var\(--r-bouton\)[^}]*min-height:44px[^}]*font-size:15px/);
   const regle = css.match(/\.btn-sec,[^{]*\{/)[0];
-  ['.barre-fl', '.repos-b', '.ajout-serie button', '.discret', '.rate-bouton'].forEach((sel) => expect(regle).toContain(sel));
+  ['.barre-fl', '.discret', '.rate-bouton'].forEach((sel) => expect(regle).toContain(sel));
+  // 31/12/2026 (séance allégée) — les gestes secondaires de la séance sont du texte : sans cadre, 44 px.
+  expect(css).toMatch(/\.repos-b,\.repos-h \.discret,\.ajout-serie button,[^{]*\{border:0;background:none;[^}]*min-height:44px/);
 });

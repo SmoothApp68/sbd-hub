@@ -77,6 +77,12 @@ describe('après plusieurs ratés, la charge continue de descendre', () => {
 describe('le retour à la charge de travail', () => {
   const RATE = TENUES.concat([[[100, 1, 0]].concat(fois(60, 15, 2, 2))]);
   test.each([[95, 5], [90, 5]])('%i kg réussis (95 proposés) : retour à 100', (kg, reps) => { expect(charge(RATE.concat([fois(kg, reps, 2)]))).toBe(100); });
+  test('la charge proposée existe sur la machine (85 et 100 déjà faits) : 70 réussis ne font pas revenir à 100, 85 oui', () => {
+    const h = [fois(85, 5, 2), fois(100, 4, 2), fois(100, 4, 2), [[100, 1, 0]]], o = { equipement: 'machine' };
+    expect(charge(h, o)).toBe(85);
+    expect(charge(h.concat([fois(70, 5, 2)]), o)).toBeLessThan(100);
+    expect(charge(h.concat([fois(85, 5, 2)]), o)).toBe(100);
+  });
   test('⚠️ 60 kg réussis ne prouvent rien sur 100, après 1 rep comme après 0', () => {
     expect(charge(RATE.concat([fois(60, 8, 2)]))).toBeLessThan(95);
     expect(charge(TENUES.concat([[[100, 0]].concat(fois(60, 15, 2, 2)), fois(60, 8, 2)]))).toBeLessThan(95);
@@ -101,6 +107,19 @@ describe('ce qui ne change pas', () => {
   });
   test('s’alléger sans toucher la charge demandée est un choix : le coach suit', () => { expect(charge(TENUES.concat([fois(80, 5, 2)]))).toBe(82.5); });
   test('une charge prise au-dessus de la demande et abandonnée : la charge d’avant reste', () => { expect(charge(TENUES.concat([[[110, 0]].concat(fois(60, 15, 2, 2))]))).toBe(100); });
+});
+
+// Relecture de la PR 1463 (R263-1) : une aide est rangée en kilos négatifs, plus d'aide = plus léger.
+describe('une machine assistée suit l’aide choisie', () => {
+  const o = { equipement: 'machine', zoneEcrite: 'mix', correction: 'mix' }, aide = (kg, reps, r) => fois(-kg, reps, r);
+  const T2 = [aide(20, 7, 2), aide(20, 7, 2)];
+  test.each([
+    ['choisie et réussie', T2.concat([aide(30, 8, 2)])],
+    ['après un raté', T2.concat([aide(20, 2, 0), aide(30, 8, 2)])],
+    ['après un 0 rep', T2.concat([aide(20, 0), aide(30, 8, 2)])],
+    ['dans la séance du raté', T2.concat([[[-20, 2, 0]].concat(fois(-30, 8, 2, 2))])],
+    ['quatre séances de suite', T2.concat([aide(30, 8, 2), aide(30, 8, 2), aide(30, 8, 2), aide(30, 8, 2)])]
+  ])('⚠️ 30 kg d’aide, %s : le coach ne redemande pas 20', (nom, h) => { expect(lire(h, o).consigne.palier).toBe(-30); });
 });
 
 describe('une charge n’apprend un cran que si elle n’en a sauté aucun', () => {

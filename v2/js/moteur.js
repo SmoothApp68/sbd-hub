@@ -2898,9 +2898,12 @@
     if (p !== null) return p;
     return parRole(se && se.series, ROLES_RETENUS).reduce(function (m, s) { var c = nombre(s.charge_kg); return c !== null && c > m ? c : m; }, 0);
   }
-  // 31/12/2026 — la séance plus légère d'un jour sans ne fait revenir à la charge de travail `P` que si elle a été faite à la charge proposée `vers`, ou pas plus loin sous elle que `vers` ne l'est sous `P`
-  // (95 proposés pour 100 : dès 90, le cran que la salle a) ; 60 kg réussis ne prouvent rien sur 100.
-  function procheDeLaDemande(faite, vers, P) { return nombre(vers) === null || nombre(faite) >= 2 * nombre(vers) - nombre(P) - 1e-9; }
+  // 31/12/2026 — la séance plus légère d'un jour sans ne fait revenir à la charge de travail `P` que si elle a été faite à la charge proposée (60 kg réussis ne prouvent rien sur 100). Une charge ESTIMÉE
+  // (« ≈ 95 kg », jamais faite ici) n'existe peut-être pas : la plus proche que la salle a compte, pas plus loin sous elle qu'elle ne l'est sous `P` (95 pour 100 : dès 90).
+  function procheDeLaDemande(faite, ligne, P) {
+    var vers = nombre(ligne && ligne.charge);
+    return vers === null || nombre(faite) >= vers - (ligne.approchee === true ? nombre(P) - vers : 0) - 1e-9;
+  }
   // L'histoire avant `avant` : `ouverts[débutDuZéro]` (les jours sans ouverts) et `legeres[débutDeLaSéance]` (les séances légères PASSÉES, neutres, avec leur zéro `z`).
   function jourSansDe(seances, avant, opt, protegee) {
     var coupure = instant(avant);
@@ -2922,7 +2925,7 @@
         if (memo[t] === undefined) {
           var recue = consigneApresUnZero(triees.slice(0, i), se.debut, opt);
           var estLegere = !!recue && recue.etat === 'zero_rep' && !!(recue.fondement && recue.fondement.zeroRep && recue.fondement.zeroRep.jourSans);
-          memo[t] = estLegere ? (recue.ligne ? nombre(recue.ligne.charge) : 0) : null;   // la charge proposée ce jour-là ; `null` : la séance n'était pas la légère
+          memo[t] = estLegere ? recue.ligne || {} : null;   // la ligne proposée ce jour-là ; `null` : la séance n'était pas la légère
         }
         // Elle n'est LA séance légère que si sa charge est STRICTEMENT sous la charge de travail `P` (`ouvert.palier`) : faite à `P` ou au-dessus (140, 145), c'est une séance
         // ordinaire, elle vote ; entre la ligne proposée et `P` (137,5 pour une ligne à 132,5 et `P` = 140), elle reste la légère (neutre).
@@ -4189,7 +4192,7 @@
     //     à la fois (95 kg × 2, × 3, × 4 en zone 9-12, cinq mois).
     //   · un jour sans (premier raté de loin d'une charge tenue) : une séance plus légère d'un recul, aux reps demandées ; passée, la charge de travail revient (`retour_jour_sans`), comme après un 0 rep.
     var sansP = ant.length > 1 && nombre(ant[ant.length - 2].palier) > P ? reculDUnJourSans(consigneRecue()) : null;
-    if (sansP !== null && P < sansP.depuis && procheDeLaDemande(P, sansP.vers, sansP.depuis) && !memeCharge(P, sansP.depuis) && legerePasse(L, lo)) {
+    if (sansP !== null && P < sansP.depuis && procheDeLaDemande(P, consigneRecue().ligne, sansP.depuis) && !memeCharge(P, sansP.depuis) && legerePasse(L, lo)) {
       var tenait = sansP.jourSans, retour = rendre('progression', ligneDe(sansP.depuis, cible(tenait.reps)), null), foR = fondementGarde(retour.fondement, FONDEMENT_SANS_SEANCE);
       // La séance que la consigne lit est la dernière TENUE à cette charge : le raté et la séance plus légère sont dits « jour sans, pas lus », comme après un 0 rep.
       var tenueLa = ant.filter(function (se) { return instant(se.debut) === instant(tenait.tenue); })[0];
@@ -9389,7 +9392,9 @@
       if (se.decharge === true || se.montee === true) { empiler(se, i); return; }   // les semaines faciles d'une montée finie, pareil (`sansLesMontees`)
       // 31/12/2026 — UNE SÉRIE PLUS LÉGÈRE NE REMPLACE LA CHARGE DEMANDÉE QUE SI ELLE A TENU PLUS LOURD QUE CE QUE LE RATÉ FAIT PROPOSER (100 × 1, puis deux fois 60 × 15 : 95, pas 60). Une séance que le coach a
       // suivie seulement ; revenir à sa charge d'avant après un essai plus lourd n'est pas s'alléger. Une charge prise au-dessus de la demande et abandonnée : séance neutre, la charge d'avant reste.
-      if (suivies && suivies[i] && nombre(se.palier) !== null && laPlusLourde(essais(se), estUneCharge) > nombre(se.palier)) {
+      // Une aide (en kilos négatifs) n'a pas de charge à juger ici : `lourde` y est `null`, elle garde la lecture d'avant.
+      var lourde = suivies && suivies[i] && nombre(se.palier) !== null ? laPlusLourde(essais(se), estUneCharge) : null;
+      if (lourde !== null && lourde > nombre(se.palier)) {
         var recueIci = consigneAvantAvecZeros(se.debut), dAvantIci = nombre(recueIci && recueIci.palier), ligneIci = nombre(recueIci && recueIci.ligne && recueIci.ligne.charge), autre = null;
         if (ligneIci !== null && (dAvantIci === null || nombre(se.palier) < dAvantIci - 1e-9)) {
           var aLaDemande = seanceALaDemande(se, recueIci);
@@ -9397,7 +9402,7 @@
             var apresElle = consignePour(faitesZ.concat([Object.assign({ sousConsigne: true }, aLaDemande)]), new Date(instant(se.debut) + JOUR).toISOString(), optsZ);
             var proposee = nombre(apresElle && apresElle.ligne && apresElle.ligne.charge);
             if (proposee !== null && nombre(se.palier) < proposee - 1e-9) autre = aLaDemande;
-          } else if (laPlusLourde(essais(se), estUneCharge) > ligneIci) autre = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series }, se.fin ? { fin: se.fin } : {});
+          } else if (lourde > ligneIci) autre = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series }, se.fin ? { fin: se.fin } : {});
         }
         if (autre !== null) {
           sortie[i] = autre;

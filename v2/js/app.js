@@ -3227,7 +3227,7 @@
     return [[Moteur.MARCHE_REPOS, 'plus de repos'], [Moteur.MARCHE_SERIE_DE_PLUS, 'une série en plus'], [Moteur.MARCHE_DEGRESSIVE, 'une dégressive']]
       .filter(function (x) { return fait(x[0]); }).map(function (x) { return x[1]; });
   }
-  // Les séries de travail d'un exercice, hors semaines légères : `[{ jour, charge_kg, reps }]`.
+  // Les séries de travail d'un exercice, hors semaines légères : `[{ jour, charge_kg, reps }]`. Ses kilos ne se lisent que pour une barre libre, jamais « autre machine » ; ses jours comptent partout.
   function seriesHorsAllege(slug) {
     var allegees = periodesAllegeesDuRendu(), sortie = [];
     faits.seancesDeLExercice(corpus(), slug).forEach(function (g) {
@@ -4709,7 +4709,7 @@
         faits.seancesDeLExercice(c, slug).forEach(function (g) {
           if (g.seance.statut === 'en_cours' || !g.seance.debut || Seance.dansUnePeriodeAllegee(g.seance, allegees)) return;
           var j = Moteur.jourCivil(g.seance.debut);
-          g.series.forEach(function (x) { if (Modele.estTravail(x)) series.push({ jour: j, charge_kg: x.charge_kg, reps: x.reps, duree_s: x.duree_s }); });
+          g.series.forEach(function (x) { if (Modele.estTravail(x) && !Modele.estAutreMachine(x)) series.push({ jour: j, charge_kg: x.charge_kg, reps: x.reps, duree_s: x.duree_s }); });
         });
         sortie.push({ slug: slug, mesure: exo.mesure, porte: corps ? Modele.chargeEffective({ charge_kg: 0 }, exo, poids).kg : 0, series: series,
           garde: priorites.indexOf(slug) >= 0 || Moteur.coachSeTait(null, modeDe(slug)),
@@ -19314,7 +19314,7 @@
       conv.saisie = '';
       var contexte = Assistant.contexteDe({
         nom: Modele.nommer(index, slug), x: x, prives: local.exercices.filter(Modele.estPersonnel).map(function (e) { return e.nom; }),
-        groupes: faits.seancesDeLExercice(corpus(), slug),
+        groupes: faits.seancesDeLExercice(corpus(), slug).filter(function (g) { return !Seance.occurrenceAutreMachine(g); }),
         salle: Profil.salleDeLExercice(profil, slug, index)
       });
       // 24/12/2026 — ce qui part est RECOMPOSÉ, comme dans « Parler au coach » (`Parler.epurerQuestion`). Rien ne part : la réponse est locale.
@@ -27105,8 +27105,11 @@
     }
     var changees = Sync.seriesQuiEffacent(avant, lignes).concat(Sync.seriesNouvelles(avant, lignes))
       .filter(function (id) { return perdues.indexOf(id) < 0; });
-    if (!changees.length && !perdues.length) return;
+    // 31/12/2026 — dite (ou plus dite) « autre machine » : le pari d'objectif se relit. Ses lignes de records restent, et un pari de consigne déjà jugé ne bouge pas.
+    var ailleurs = Sync.seriesQuiChangentDeMachine(avant, lignes);
+    if (!changees.length && !perdues.length && !ailleurs.length) return;
     var ids = {}, touchees = {};
+    ailleurs.forEach(function (id) { touchees[id] = true; });
     changees.forEach(function (id) { ids[id] = true; touchees[id] = true; });
     perdues.forEach(function (id) { touchees[id] = true; });
     for (var i = 0; i < (s.exercices || []).length; i++) {

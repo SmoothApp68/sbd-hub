@@ -105,7 +105,11 @@
     return uneMarquee(s) ? null : { sorte: SORTES.machines };
   }
   // « C'est ta nouvelle salle ? » « Oui » : la séance redevient ordinaire. La même pour celle du jour et pour les séances reprises.
-  function redevenirSiennes(seance) { return slugsDe(seance).reduce(function (s, slug) { return marquer(s, slug, false); }, seance); }
+  // La liste validée ne se suit plus : sans cela, `suivre` remettrait la marque au geste d'après.
+  function redevenirSiennes(seance) {
+    var g = laListeValidee(seance), s = slugsDe(seance).reduce(function (acc, slug) { return marquer(acc, slug, false); }, seance);
+    return g && g.suivent === true ? Seance().noterGeste(s, { geste: 'autres_machines', suivent: false, sauf: g.sauf || [] }) : s;
+  }
 
   // « Annuler » : ces séries-là (`{ id: true }`) reprennent leur marque.
   function remettre(seance, series) {

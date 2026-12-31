@@ -143,11 +143,45 @@ describe('la question de fin', () => {
     const l = MOI.concat(LYON.slice(0, 3), [passe(9, 'Lyon', { gestes: [{ geste: 'nouvelle_salle', salle: 'Lyon' }] })]);
     expect([q('Lyon', { seances: l }), q('Ma salle', { seances: l })]).toEqual([null, { sorte: 'machines' }]);
   });
+  test('⚠️ « Oui, repars de ces machines » avec une liste validée le jour même : la marque ne revient pas au geste d’après', () => {
+    const s = A.redevenirSiennes(A.poser(seance(['rowing', 'tirage']), ['rowing', 'tirage'], CAT));
+    expect(marques(A.suivre(s, CAT))).toEqual([]);
+  });
   test('« Annuler » après « ta nouvelle salle » : seules les séries d’avant reprennent leur marque', () => {
     const s = A.poser(seance(['rowing', 'tirage']), ['rowing'], CAT), ids = {};
     s.exercices.forEach((x) => x.series.forEach((r) => { if (r.autre_machine) ids[r.id] = true; }));
     const siennes = A.redevenirSiennes(s);
     expect([marques(siennes), marques(A.remettre(siennes, ids))]).toEqual([[], ['rowing']]);
+  });
+});
+
+describe('ce qui se lit dans l’app', () => {
+  const APP = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const sortir = (nom) => APP.match(new RegExp('^  (async )?function ' + nom + '\\b[\\s\\S]*?^  }', 'm'))[0];
+  test('⚠️ R268-1 — le point des 8 semaines : une semaine ailleurs ne fait ni avancer ni reculer', () => {
+    const Point = require('../../v2/js/point.js') && global.THPoint;
+    const point = (f) => {
+      const l = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const [kg, ailleurs] = f(i); const g = groupe(i, trois(kg, 10), ailleurs); g.seance.debut = new Date(DEPART + i * 7 * JOUR).toISOString(); return g; });
+      const bornes = { debut: '2026-10-05', fin: '2026-11-29' }, rien = () => null;
+      const lus = new Function('catalogueIndexe', 'periodesAllegeesDuRendu', 'Poids', 'jourDuJour', 'Profil', 'profil', 'essaisDuCoach', 'Modele', 'faits', 'Seance', 'Moteur', 'modeDe', 'essaiDuCoachSur', 'essaiDePlaceDe', 'periodesSerieDePlusDe',
+        sortir('exercicesDuPoint') + '; return exercicesDuPoint;')(() => CAT, () => [], { dernierPoidsConnu: rien }, rien, { prioritesDe: () => [] }, {}, () => ({ marches: [] }), Mo, { seancesDeLExercice: () => l }, S,
+        Object.assign({}, M, { coachSeTait: () => false }), rien, () => false, rien, () => [])([{ exercices: [{ exercise_slug: 'rowing' }] }], {}, bornes);
+      return Point.relire({ bornes, seche: false, propose: true, cartes: {}, exercices: lus });
+    };
+    const avance = (f) => point(f).lus.map((x) => x.etat);
+    expect([avance((i) => [i < 4 ? 80 : 90]), avance(() => [80])]).toEqual([['avance'], ['egal']]);
+    expect(avance((i) => [i === 6 ? 110 : 80, i === 6])).toEqual(['egal']);
+    expect(avance((i) => [i < 3 ? 80 : i < 5 ? 90 : 60, i >= 5])).toEqual(['avance']);
+  });
+  test('⚠️ marquée après coup : l’objectif se relit, les records du journal restent', () => {
+    const Sync = require('../../v2/js/sync.js');
+    const a = [{ id: 'x', charge_kg: 100, reps: 5 }, { id: 'y', charge_kg: 100, reps: 5, autre_machine: false }], b = [Object.assign({}, a[0], { autre_machine: true }), a[1]];
+    expect([Sync.seriesQuiChangentDeMachine(a, b), Sync.seriesQuiChangentDeMachine(b, a), Sync.seriesQuiChangentDeMachine(a, a), Sync.seriesQuiEffacent(a, b)]).toEqual([['x'], ['x'], [], []]);
+    expect(sortir('reobserverLesParisCorriges')).toMatch(/ailleurs\.forEach\(function \(id\) \{ touchees\[id\] = true; \}\)/);
+  });
+  test('le bilan d’un bloc (`chargesDeTravailDe`) ne lit pas la séance marquée', () => {
+    const l = [groupe(0, trois(80, 9)), groupe(1, trois(80, 10))], o = { slug: 'rowing', mesure: 'charge_reps', equipement: 'machine', zonePlan: 'hypertrophie' }, de = (x) => M.chargesDeTravailDe(x, {}, o).map((y) => [y.date, y.palier]);
+    expect(de(l.concat([groupe(2, trois(120, 10), true)]))).toEqual(de(l));
   });
 });
 

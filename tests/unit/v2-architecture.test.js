@@ -994,7 +994,7 @@ const NOTIONS = [
     raison: 'une séance marquée ne vote pas pour la charge et reste une présence pour le rythme : ' +
       'le même chemin que la séance sans travail dans la zone, pas une seconde notion.' },
   { notion: 'une série faite SUR UNE AUTRE MACHINE (ses kilos ne se comparent pas à ceux de la machine d’habitude)', pr: 'correctif 31/12/2026',
-    module: 'modele.js', fonction: 'estAutreMachine', lecteurs: ['app.js', 'autre-machine.js', 'bilans.js', 'faits.js', 'moteur.js', 'objectif.js', 'priorite.js', 'seance.js'],
+    module: 'modele.js', fonction: 'estAutreMachine', lecteurs: ['app.js', 'autre-machine.js', 'bilans.js', 'faits.js', 'moteur.js', 'objectif.js', 'priorite.js', 'seance.js', 'sync.js'],
     raison: 'Autre salle, autres machines : la charge, les records, les paris et la courbe sautent ces séries par cette seule lecture ; le volume, les muscles, le tonnage et l’assiduité les comptent.' },
   { notion: 'l’occurrence faite SUR UNE AUTRE MACHINE dans la séance', pr: 'correctif 31/12/2026',
     module: 'seance.js', fonction: 'occurrenceAutreMachine', lecteurs: ['app.js', 'autre-machine.js', 'faits.js', 'plan.js'],

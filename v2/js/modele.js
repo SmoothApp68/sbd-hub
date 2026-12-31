@@ -481,6 +481,10 @@
   // record, ni palier, ni niveau, ni cran voisin, ni pari, ni jeu — tout ce qui demande « est-ce du travail ? » passe par
   // `estTravail`, et le palier par `roleDuTag` (`palier.js`), qui lit la même marque. La personne l'a dit ; rien ne la déduit.
   function estHorsCalcul(serie) { return !!serie && serie.hors_calcul === true; }
+  // 31/12/2026 (v2_214) — « AUTRE MACHINE » : UNE LECTURE, ICI. La série a été faite sur une autre machine que celle de la personne (autre salle, appareil remplacé) : ses kilos ne se
+  // comparent pas. C'est une série de travail pour tout ce qui compte ce qui a été fait (volume, muscles, tonnage, jeu : `estTravail` reste vrai) ; elle ne fait ni record, ni base de
+  // charge, ni pari, ni recul, ni courbe. La personne le dit ; rien ne le déduit.
+  function estAutreMachine(serie) { return !!serie && serie.autre_machine === true; }
   // ⚠️ 186 (v2_117, décision d'Aurélien du 29/10/2026) — « SÉRIE DE TEST » : UNE LECTURE, ICI. Un max tenté, un single de test : la
   // personne le dit (menu ⋯ de la série, type `test`), rien ne le déduit. C'est UNE SÉRIE DE TRAVAIL pour tout ce qui compte ce qui
   // a été fait (records, maximum estimé, volume, jeu : `estTravail` reste vrai, « comme aujourd'hui »), mais elle ne décide JAMAIS
@@ -3530,6 +3534,7 @@
         // chaque série), pour le détail d'une séance. Un fait, ses mots tels quels.
         var notee = exo.series.filter(function (x) { return x && typeof x.note === 'string' && x.note.trim() !== ''; })[0];
         exo.note = notee ? notee.note.trim() : null;
+        exo.autreMachine = exo.series.some(estAutreMachine);
         bloc.nbTravail += tour;
         if (tour > bloc.nbTours) bloc.nbTours = tour;
       });
@@ -4380,7 +4385,7 @@
     var o = options || {};
     var series = [];
     seancesDuPerimetre(seances, aDate, o, ancre).forEach(function (h) {
-      (h.series || []).forEach(function (x) { series.push(Object.assign({}, x, { _debut: h.debut, _allegee: h.allegee === true })); });
+      (h.series || []).forEach(function (x) { if (!estAutreMachine(x)) series.push(Object.assign({}, x, { _debut: h.debut, _allegee: h.allegee === true })); });
     });
     var table = tableCumulee(series, function (x) { return x._debut; }, { corps: o.corps });
     // §9.51 — UNE éligibilité (`eligibilite1RM`), DEUX champs : `unRM` (la meilleure PROJECTION de 3 à 10 reps, ou le max mesuré
@@ -4647,7 +4652,7 @@
     var se = seance || {};
     var series = se.series || [];
     var s = series[indice];
-    if (!s || !estTravail(s) || o.sansRecord === true) return aucunRecord();
+    if (!s || !estTravail(s) || estAutreMachine(s) || o.sansRecord === true) return aucunRecord();
     // 132 (MOTEUR §10 ter, I51) — UNE SÉRIE NOTÉE PAR NOM NE FAIT AUCUN RECORD (ni médaille, ni ligne du journal) :
     // un record est immuable, et l'ordre d'une liste d'élastiques peut changer. Elle ne sert pas non plus de base à
     // battre (ci-dessous, `siennes`). Le meilleur d'un tel exercice se lit à l'affichage (`THProfil.meilleurElastique`).
@@ -4657,7 +4662,7 @@
     if (t0 === null) return aucunRecord();
     var corps = !!o.corps;
     var siennes = function (liste) {
-      return (liste || []).filter(function (x) { return x && x.exercise_slug === slug && estTravail(x) && !notee(x); });
+      return (liste || []).filter(function (x) { return x && x.exercise_slug === slug && estTravail(x) && !notee(x) && !estAutreMachine(x); });
     };
     // Les séances antérieures qui ont fait cet exercice, toute la vie.
     // 232 — CE QUI NE DÉPEND QUE DES SÉANCES D'AVANT SE LIT UNE FOIS PAR SÉANCE ET PAR EXERCICE : les séries d'une même séance
@@ -5343,7 +5348,7 @@
     estTest: estTest,
     estRecul: estRecul,
     estSerieDeMesure: estSerieDeMesure,
-    estHorsCalcul: estHorsCalcul,
+    estHorsCalcul: estHorsCalcul, estAutreMachine: estAutreMachine,
     estAEchec: estAEchec,
     estManquee: estManquee,
     seanceAZero: seanceAZero,

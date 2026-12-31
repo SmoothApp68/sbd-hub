@@ -217,7 +217,7 @@ describe('5 bis. rouvrir puis enregistrer rend chaque colonne', () => {
     id: 'l1', session_id: 'sess-pleine', user_id: 'u-1', exercise_slug: 'squat', type_serie: 'travail',
     charge_kg: 100, reps: 5, duree_s: 30, distance_m: 400, rpe: 8, ressenti: 'reste_2', note: 'Une note', groupe_superset: 1,
     validee_a: '2026-09-01T17:10:00.000Z', rang: 1, repos_s: 120, source: 'app',
-    occurrence: '11111111-1111-4111-8111-111111111111', sans_coach: true,
+    occurrence: '11111111-1111-4111-8111-111111111111', sans_coach: true, autre_machine: true,
     denivele_m: 12, etages: 3, pente_pct: 2.5, elastique: 'Rouge', hors_calcul: true, serie_de_mesure: true
   };
   const vide = (v) => v === undefined || v === null || v === false || (Array.isArray(v) && !v.length);

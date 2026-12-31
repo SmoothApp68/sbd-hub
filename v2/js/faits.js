@@ -139,7 +139,7 @@
         var j = s.debut ? jourDeLaSeance(s.debut) : null;
         if (!j || (de && j < de) || (a && j > a)) return;
         s.series.forEach(function (x) {
-          if (!x || x.exercise_slug !== slug || !Modele.estTravail(x)) return;
+          if (!x || x.exercise_slug !== slug || !Modele.estTravail(x) || Modele.estAutreMachine(x)) return;
           var ch = nombreOuNul(x.charge_kg), r = nombreOuNul(x.reps);
           if (r !== null && r >= 1) out.push({ charge: ch !== null && ch > 0 ? ch : null, reps: r, jour: j });
         });
@@ -607,7 +607,7 @@
         if (!jr || jr < plancher || jr > J) return;
         var ici = {};   // la meilleure série de travail de la séance, par exercice : la charge, puis les reps à cette charge
         (c.seriesDe(s.id) || []).forEach(function (x) {
-          if (!x || !x.exercise_slug || !Modele.estTravail(x)) return;
+          if (!x || !x.exercise_slug || !Modele.estTravail(x) || Modele.estAutreMachine(x)) return;
           var e = { t: d, kg: Number(x.charge_kg) || 0, reps: Number(x.reps) || 0 };
           if (!ici[x.exercise_slug] || faitMieux(e, ici[x.exercise_slug])) ici[x.exercise_slug] = e;
         });
@@ -743,7 +743,7 @@
           seancesDeLExercice(c, slug).forEach(function (g) {
             var meilleur = null;
             g.series.forEach(function (x) {
-              if (!x || !Modele.estTravail(x)) return;
+              if (!x || !Modele.estTravail(x) || Modele.estAutreMachine(x)) return;
               var rp = Number(x.reps), du = Number(x.duree_s);
               var v = null, mode = null, ch = null;
               if (genre === 'charge') {
@@ -1137,7 +1137,7 @@
         (exo.series || []).forEach(function (s, j) {
           if (!Seance.partEnBase(s)) return;
           positions[i + ':' + j] = series.length;
-          series.push(Object.assign({}, s, { exercise_slug: exo.exercise_slug }));
+          series.push(Object.assign({}, s, { exercise_slug: exo.exercise_slug }, Seance.occurrenceAutreMachine(exo) ? { autre_machine: true } : {}));
         });
       });
       return { debut: seance ? seance.debut : null, series: series, positions: positions };
@@ -1730,13 +1730,26 @@
     function estLueDuJournal(l) {
       return estUnRecord(l) && !(l.type === 'volume_seance' && !Modele.avantLaBasculeDuJeu(l.battu_le));
     }
+    // 31/12/2026 — LES SÉRIES FAITES SUR UNE AUTRE MACHINE, lues une fois par état du cache : `ids` (chaque série) et `exos` (`séance|exercice`).
+    var memoAilleurs = { liste: null, n: -1, val: null };
+    function seriesAilleurs(c) {
+      var l = c.series || [];
+      if (memoAilleurs.liste !== l || memoAilleurs.n !== l.length) {
+        var v = { ids: {}, exos: {} };
+        l.forEach(function (x) { if (Modele.estAutreMachine(x)) { v.ids[x.id] = true; v.exos[x.session_id + '|' + x.exercise_slug] = true; } });
+        memoAilleurs = { liste: l, n: l.length, val: v };
+      }
+      return memoAilleurs.val;
+    }
     function recordsDuJournal(c, filtre) {
       var f = filtre || {};
       var instant = function (x) { var t = Date.parse(x); return isNaN(t) ? null : t; };
       var depuis = f.depuis ? instant(f.depuis) : null, jusqua = f.jusqua ? instant(f.jusqua) : null;
       // La ligne d'une série qui ne porte plus
       // la médaille de son exercice et de sa séance n'est pas lue (`Modele.medaillesDuJournal`).
-      var lues = (c.journal || []).filter(estLueDuJournal), gagnantes = {};
+      // 31/12/2026 — ni celle d'une série dite « autre machine » APRÈS coup : la ligne reste au journal, elle ne se lit plus.
+      var ailleurs = seriesAilleurs(c);
+      var lues = (c.journal || []).filter(function (l) { return estLueDuJournal(l) && !(l.set_id && ailleurs.ids[l.set_id]); }), gagnantes = {};
       Modele.medaillesDuJournal(lues).forEach(function (m) { gagnantes[m.id] = true; });
       return lues.filter(function (l) {
         if (l.set_id && !gagnantes[l.set_id]) return false;
@@ -2602,7 +2615,7 @@
       seances.forEach(function (s) { debutDe[s.id] = s.debut; });
       var parSlug = {};
       series.forEach(function (x) {
-        if (!x || !x.exercise_slug || !Modele.estTravailHorsRecul(x)) return;
+        if (!x || !x.exercise_slug || !Modele.estTravailHorsRecul(x) || Modele.estAutreMachine(x)) return;
         var exo = index[x.exercise_slug];
         if (!exo || exo.mesure !== 'charge_reps' || Modele.natureDeCharge(exo) === 'aide' || exo.equipement === 'elastique') return;
         var charge = Number(x.charge_kg), reps = Number(x.reps);
@@ -2779,7 +2792,7 @@
         (c.seriesDe(s.id) || []).forEach(function (x) {
           if (!x || !x.exercise_slug || !Modele.estTravail(x)) return;
           series.push({ debut: jour, seance: s.id, slug: x.exercise_slug,
-                        reps: x.reps === undefined ? null : x.reps, charge: x.charge_kg === undefined ? null : x.charge_kg });
+                        reps: x.reps === undefined ? null : x.reps, charge: x.charge_kg === undefined || Modele.estAutreMachine(x) ? null : x.charge_kg });
         });
       });
       return {
@@ -2995,7 +3008,7 @@
       if (kind === 'barre') { out.barre = Profil.barreDe(profil); out.disques = Profil.disquesPresentsDuProfil(profil); out.place = Modele.placeDuGeste(exo).barre; }
       if (kind === 'lest') out.disques = Profil.disquesPresentsDuProfil(profil);
       if (kind === 'machine') {
-        var cran = Moteur.cranDeLExercice(seancesDuSlug(c, slug).map(function (g) { return { debut: g.debut, votantes: g.series }; }), aujourdhui, exo.equipement);
+        var cran = Moteur.cranDeLExercice(seancesDuSlug(c, slug).map(function (g) { return { debut: g.debut, votantes: g.series.filter(function (x) { return !Modele.estAutreMachine(x); }) }; }), aujourdhui, exo.equipement);
         out.pas = cran !== null ? cran.pas : Moteur.REPLI_MATERIEL[exo.equipement].pas;
         out.nb = max > 0 ? Math.ceil(max / out.pas - 1e-9) : 0;
       }
@@ -3360,7 +3373,7 @@
         if (!jr || jr < plancher || jr > J) return;
         var vues = {};
         (c.seriesDe(s.id) || []).forEach(function (x) {
-          if (!x || !x.exercise_slug) return;
+          if (!x || !x.exercise_slug || Modele.estAutreMachine(x)) return;
           var e = parSlug[x.exercise_slug] || (parSlug[x.exercise_slug] = { slug: x.exercise_slug, seances: [] });
           var g = vues[x.exercise_slug];
           if (!g) { g = vues[x.exercise_slug] = { jour: jr, series: [] }; e.seances.push(g); }
@@ -3716,7 +3729,7 @@
     }
 
     return {
-      activiteDeLaVeille: activiteDeLaVeille,
+      activiteDeLaVeille: activiteDeLaVeille, seriesAilleurs: seriesAilleurs,
       marquesDesChauffes: marquesDesChauffes, exercicesAuxChauffesDites: exercicesAuxChauffesDites, marquesDeLaMobilite: marquesDeLaMobilite,
       semaineDeForme: semaineDeForme,
       joursDeCardioReguliers: joursDeCardioReguliers,

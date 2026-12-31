@@ -1345,10 +1345,12 @@
     r.issue = M.issueDuCalage(r, lu.entree);
     r.finie = porteuse === null;
     r.essaiPropose = null;
+    // 31/12/2026 — « Autre machine aujourd'hui » : la charge se cherche pour la séance du jour, et pour elle seule.
+    r.autreMachine = !!((c.consigne || {}).fondement || {}).autreMachine;
     if (r.finie) {
       var s0 = r.suivante, essaye = geste('essai_de_plus');
       r.prochaineFois = departDeLaSuite(exo, c, e, slug);
-      if (r.issue && r.issue.etat === 'pas_encore' && r.issue.reps > 0 && s0 && !lu.entree.retour && !M.memeCharge(s0.charge, r.issue.charge) && (s0.charge > r.issue.charge) === (r.issue.reps >= r.issue.bande.bas) && !tempsCompte(e, gestes)
+      if (!r.autreMachine && r.issue && r.issue.etat === 'pas_encore' && r.issue.reps > 0 && s0 && !lu.entree.retour && !M.memeCharge(s0.charge, r.issue.charge) && (s0.charge > r.issue.charge) === (r.issue.reps >= r.issue.bande.bas) && !tempsCompte(e, gestes)
           && !geste('essai_refus') && !(essaye && series.some(function (sr) { return sr.id === essaye.serie; }))) {
         r.essaiPropose = Object.assign({ charge: s0.charge, reps: s0.reps }, M.carteEssaiDePlus(s0, r.prochaineFois));
       }
@@ -1374,7 +1376,8 @@
     // 27/12/2026 (maquette validée le 26/12, delta « le premier essai ») — UN DÉBUTANT, sur un exercice jamais fait à la machine, à la poulie ou aux haltères, CHOISIT une charge facile ; le plus petit cran
     // n'est plus que le secours (« Je ne sais pas : 2,5 kg »). À la barre et sur une machine qui pèse déjà sans disque, rien ne change : on commence à vide.
     // 30/12/2026 — ET QUI REPREND SANS CARNET (`retour`), à la barre aussi : sa charge d'avant n'est plus un repère, il en choisit une facile. Il n'est pas traité en débutant pour autant.
-    r.demandeFacile = (e.debutant === true || lu.entree.retour) && r.faites === 0 && r.habituelle === null && lu.tapee === null && !declinee && !lu.entree.depart && (cat.equipement !== 'barre' || lu.entree.retour) && cat.charge !== 'assistance' && !!r.suivante && r.suivante.pourquoi === 'plancher';
+    // 31/12/2026 — et sur une autre machine, à tout niveau : personne n'y a de charge habituelle.
+    r.demandeFacile = (e.debutant === true || lu.entree.retour || r.autreMachine) && r.faites === 0 && r.habituelle === null && lu.tapee === null && !declinee && !lu.entree.depart && (cat.equipement !== 'barre' || lu.entree.retour) && (r.autreMachine || (cat.charge !== 'assistance' && !!r.suivante && r.suivante.pourquoi === 'plancher'));
     r.demandeHabituelle = r.demandeHabituelle || r.demandeFacile;
     // 26/11/2026 (lot 5 n° 6, MOTEUR §9.42 delta) — où se tape la réponse : dans la case de charge de la LIGNE 1 (la première ligne non validée), SEULEMENT si c'est une série de travail ;
     // si c'est une chauffe (la routine en porte déjà), la ✓ validerait une approche, pas la charge de travail : la carte garde son champ et « Partir de là ».
@@ -1395,6 +1398,8 @@
         pour: 'Dans le doute, plus légère. Tape le double' + dansLaCase + '\u00a0: 8 par ' + cat.cote + ', tu notes 16.' });
       else Object.assign(r.libelles, { titre: 'Essai 1 : ' + racine.THModele.repsTexte(r.n) + ' faciles', question: paire ? 'Prends deux haltères qui te semblent faciles.' : 'Prends une charge qui te semble facile.',
         pour: 'Dans le doute, plus ' + (paire ? 'légers. Tape le poids des deux ensemble' : 'légère. Tape-la') + dansLaCase + ', je pars de là.' });
+      if (cat.charge === 'assistance') Object.assign(r.libelles, { question: 'Prends une aide qui te semble facile.', pour: 'Dans le doute, plus d’aide. Tape-la' + dansLaCase + ', je pars de là.' });
+      if (r.autreMachine && c.consigne.fondement.autreMachine.connu) r.libelles.question = 'Tes kilos habituels ne valent pas ici. ' + (cat.charge === 'assistance' ? 'Mets une aide facile pour ' : 'Mets une charge facile pour ') + racine.THModele.repsTexte(r.n) + '.';
     }
     return r;
   }
@@ -3280,6 +3285,9 @@
           var lTenue = (x.lignes || []).filter(function (l) { return laLigneAUnSens(l) && !l.validee; })[0];
           x.tenueZero = { iSerie: lTenue ? lTenue.iSerie : null, tente: tenteZ, charge: tenueZ.charge, bouton: tenueZ.bouton, annuler: tenueZ.annuler };
         }
+        // 31/12/2026 — « AUTRE MACHINE AUJOURD'HUI » : aucun pari ne se tient ni ne se perd (ses paris sont posés sur la machine d'habitude).
+        x.autreMachine = Seance().occurrenceAutreMachine(exo);
+        if (x.autreMachine) { x.paris = (x.paris || []).map(function () { return null; }); x.premierPari = null; }
         x.veilleLegere = null;
         if (legereX) {
           x.veilleLegere = { charge: legereX.charge, reps: legereX.reps, reserve: legereX.reserve, plan: legereX.plan, baisse: legereX.baisse,
@@ -4079,7 +4087,7 @@
       figure: !!x.figure,
       lest: !!(cat && cat.charge === 'ajoutee'), aide: !!(cat && cat.charge === 'assistance'),
       peuDeTemps: gs.concat(Array.isArray(seance.gestes) ? seance.gestes : []).some(function (g) { return g && g.geste === 'raccourci'; }),
-      autreSalle: e.autreSalle === true, tempoLent: !!x.tempo,
+      tempoLent: !!x.tempo,
       barre: equip === 'barre', materiel: equip, isolation: isolation,
       pas: cs ? nombre(cs.pas) : null
     };
@@ -6812,7 +6820,9 @@
     // de l'être (séance reprise d'un autre appareil, séance d'avant 49-C,
     // série injectée), est NON PARIÉE : I7 ne l'exige pas, et personne ne
     // l'écrit après coup. Sans plan d'avant, rien ne « vient » d'être validé.
-    if (parisSeance) {
+    // 31/12/2026 — une occurrence marquée « Autre machine » ne parie rien : un pari posé avant la marque visait la machine d'habitude,
+    // il reste écrit tel quel et ne se compare à aucune ligne de ce plan-ci.
+    if (parisSeance && !x.autreMachine) {
       var valideeAvant = {};
       ((avantX && avantX.lignes) || []).forEach(function (la) {
         if (la && la.id) valideeAvant[la.id] = !!la.validee;

@@ -452,6 +452,13 @@
     }).map(function (s) { return s.id; });
   }
 
+  // 31/12/2026 — les séries dont la marque « autre machine » a changé. À part de `seriesQuiEffacent` : leurs records restent au journal (la base ne les retire pas).
+  function seriesQuiChangentDeMachine(avant, apres) {
+    var parId = {}, marque = racine.THModele.estAutreMachine;
+    (apres || []).forEach(function (s) { if (s && s.id) parId[s.id] = s; });
+    return (avant || []).filter(function (s) { return s && s.id && parId[s.id] && marque(s) !== marque(parId[s.id]); }).map(function (s) { return s.id; });
+  }
+
   // Retire du journal les lignes de ces séries.
   function retirerDuJournal(journal, idsSeries) {
     var partent = {};
@@ -478,6 +485,7 @@
     seriesQuiEffacent: seriesQuiEffacent,
     seriesNouvelles: seriesNouvelles,
     seriesQuiNObserventPlus: seriesQuiNObserventPlus,
+    seriesQuiChangentDeMachine: seriesQuiChangentDeMachine,
     retirerDuJournal: retirerDuJournal,
     purgerJournal: purgerJournal,
     doitResynchroniser: doitResynchroniser,

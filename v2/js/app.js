@@ -69,6 +69,7 @@
   var Priorite = racine.THPriorite;   // 25/12/2026 — « Ta priorité » : ce qu'elle change dans les séances, et l'inverse
   var Figure = racine.THFigure;   // 26/12/2026 — une figure en priorité : ce qu'elle met dans les séances, et la suite
   var MaPriorite = racine.THMaPriorite;   // 26/12/2026 — l'écran « Ma priorité » : la liste et la recherche
+  var AutreMachine = racine.THAutreMachine;   // 31/12/2026 — autre salle, autres machines : lesquelles, et quand le demander
   var UnCote = racine.THUnCote;   // 30/12/2026 — un côté après l'autre : comment la personne le note
   var AutreSport = racine.THAutreSport;   // 26/12/2026 — « Mon sport principal », quand ce n'est pas la muscu : ce qu'il change à la séance du jour et aux séances de jambes
   var Equilibres = racine.THEquilibres;
@@ -236,7 +237,7 @@
     etatsExercices = {}; constats = null; lecturesDuPourquoi = null; consignes = null; planMemo = null; memoPoint = null; memoPlaces = null; catalogueMemo = null;
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     compteTitres = null; visiteInsolites = null;   // le compte des titres en cours s'arrête, celui du suivant repart de rien
-    parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
+    parisRatesMemo = { cle: '', val: {} }; memoFatigue = null;
     maxTestMemo = { cle: '', val: {} }; tentativesMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
     jourDesAnnonces = null; bilanAAnnoncer = null; bilansCherchesLe = null; memoireDeLaPlace = null;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
@@ -736,8 +737,11 @@
     (local.predictions || []).forEach(function (l) {
       if (l && l.id) parId[l.id] = { l: l, seance: l.fondement ? l.fondement.seance : null };
     });
+    // 31/12/2026 — un pari de l'exercice fait sur une autre machine ne se compte pas : il était posé sur la machine d'habitude.
+    var ailleurs = faits.seriesAilleurs(corpus()).exos;
+    var surAutre = function (x) { return enCours && x.seance === enCours.id ? marqueeAilleurs(enCours, x.l.exercise_slug) : ailleurs[x.seance + '|' + x.l.exercise_slug] === true; };
     return Object.keys(parId).map(function (k) { return parId[k]; }).filter(function (x) {
-      return x.l.module === Moteur.MODULE_CONSIGNE && x.l.valeur_observee !== null && x.l.valeur_observee !== undefined &&
+      return x.l.module === Moteur.MODULE_CONSIGNE && !surAutre(x) && x.l.valeur_observee !== null && x.l.valeur_observee !== undefined &&
         x.seance && debutDe[x.seance] &&
         // 27/12/2026 — le pari d'une série interrompue n'est ni tenu ni perdu.
         !Moteur.avecLesCauses([{ id: x.l.set_observe, reps: x.l.valeur_observee }], gestesDe[x.seance], x.l.exercise_slug).some(Moteur.estInterrompue);
@@ -3223,7 +3227,7 @@
     return [[Moteur.MARCHE_REPOS, 'plus de repos'], [Moteur.MARCHE_SERIE_DE_PLUS, 'une série en plus'], [Moteur.MARCHE_DEGRESSIVE, 'une dégressive']]
       .filter(function (x) { return fait(x[0]); }).map(function (x) { return x[1]; });
   }
-  // Les séries de travail d'un exercice, hors semaines légères : `[{ jour, charge_kg, reps }]`.
+  // Les séries de travail d'un exercice, hors semaines légères : `[{ jour, charge_kg, reps }]`. Ses kilos ne se lisent que pour une barre libre, jamais « autre machine » ; ses jours comptent partout.
   function seriesHorsAllege(slug) {
     var allegees = periodesAllegeesDuRendu(), sortie = [];
     faits.seancesDeLExercice(corpus(), slug).forEach(function (g) {
@@ -4705,7 +4709,7 @@
         faits.seancesDeLExercice(c, slug).forEach(function (g) {
           if (g.seance.statut === 'en_cours' || !g.seance.debut || Seance.dansUnePeriodeAllegee(g.seance, allegees)) return;
           var j = Moteur.jourCivil(g.seance.debut);
-          g.series.forEach(function (x) { if (Modele.estTravail(x)) series.push({ jour: j, charge_kg: x.charge_kg, reps: x.reps, duree_s: x.duree_s }); });
+          g.series.forEach(function (x) { if (Modele.estTravail(x) && !Modele.estAutreMachine(x)) series.push({ jour: j, charge_kg: x.charge_kg, reps: x.reps, duree_s: x.duree_s }); });
         });
         sortie.push({ slug: slug, mesure: exo.mesure, porte: corps ? Modele.chargeEffective({ charge_kg: 0 }, exo, poids).kg : 0, series: series,
           garde: priorites.indexOf(slug) >= 0 || Moteur.coachSeTait(null, modeDe(slug)),
@@ -8918,6 +8922,8 @@
     var o = options || {};
     if (remplacementFait && !remplacementFait.dit && !remplacementFait.routineSeule && !remplacementTient(remplacementFait)) fermerLeRemplacement();
     suivreLeMax();
+    // Une machine arrivée après « Autre salle, autres machines » (ajout, remplaçant) suit la liste validée.
+    if (seance) seance = AutreMachine.suivre(seance, catalogueIndexe());
     await sauverSeance();
     if (o.structure !== false) await poserSeries();
     if (o.rendre !== false) rendreSeance();
@@ -11955,8 +11961,10 @@
     var exo = seance.exercices[iExo];
     var slug = exo.exercise_slug;
     var debut = String(seance.debut || '');
+    // 31/12/2026 — une charge ne se compare qu'à la même machine : sur une autre, à rien.
+    var ailleurs = Seance.occurrenceAutreMachine(exo), chezSoi = function (g) { return Object.assign({}, g, { series: g.series.filter(function (x) { return !Modele.estAutreMachine(x); }) }); };
     // Lu par le mémo des records (`historiqueDesRecords`, hors séance en cours) : un seul calcul par validation.
-    var passees = UnCote.dansLUnite(catalogueIndexe()[slug], reponsesDesCartes(), faits.historiqueDesRecords(corpus(), seance, slug).filter(function (g) { return String(g.debut || '') < debut; }));
+    var passees = UnCote.dansLUnite(catalogueIndexe()[slug], reponsesDesCartes(), faits.historiqueDesRecords(corpus(), seance, slug).filter(function (g) { return String(g.debut || '') < debut; }).map(chezSoi).filter(function (g) { return g.series.length && !ailleurs; }));
     var historique = passees.map(function (g) { return { series: g.series }; });
     var duJour = (exo.series || []).filter(function (x, k) { return k !== iSerie && Seance.partEnBase(x); });
     var ligne = (planDeLExercice(iExo) || { lignes: [] }).lignes[iSerie];
@@ -12373,13 +12381,21 @@
     return null;
   }
 
+  // 31/12/2026 — « AUTRE MACHINE AUJOURD'HUI » (`autre-machine.js`) : l'exercice porte-t-il la marque dans cette séance, dans celle qui est ouverte ?
+  function marqueeAilleurs(s, slug) { return !!s && (s.exercices || []).some(function (x) { return x && x.exercise_slug === slug && Seance.occurrenceAutreMachine(x); }); }
+  function surAutreMachine(slug) { return marqueeAilleurs(seance, slug); }
+
+  // Chez soi, la dernière fois chez soi ; sur une autre machine, la dernière fois ailleurs : deux charges qui ne se comparent pas ne se montrent jamais l'une pour l'autre.
   function precedentDe(slug) {
-    return Seance.precedent(slug, local.seances, seriesDe, seance ? seance.id : null);
+    var ailleurs = surAutreMachine(slug);
+    return Seance.precedent(slug, local.seances, seriesDe, seance ? seance.id : null, function (x) { return Modele.estAutreMachine(x) === ailleurs; });
   }
   // Celle qui remplit les cases : la même, dans l'unité d'aujourd'hui (30/12/2026, `THUnCote.dansLUnite`) ; sinon un 32 d'un seul bras se validerait pour les deux.
   // La colonne PRÉC. et « Jeudi : … », elles, montrent ce qui a été fait.
+  // Sur une autre machine, rien à remplir : la charge se cherche.
   function precedentARemplir(slug) {
-    return Seance.precedent(slug, UnCote.dansLUnite(catalogueIndexe()[slug], reponsesDesCartes(), local.seances), seriesDe, seance ? seance.id : null);
+    if (surAutreMachine(slug)) return null;
+    return Seance.precedent(slug, UnCote.dansLUnite(catalogueIndexe()[slug], reponsesDesCartes(), local.seances), seriesDe, seance ? seance.id : null, function (x) { return !Modele.estAutreMachine(x); });
   }
 
   // ── §9.13 — LA CONSIGNE DE CHAQUE EXERCICE DE LA SÉANCE OUVERTE ────────────
@@ -12395,7 +12411,7 @@
   // salle il n'y en a pas. Le plan, lui, se dérive à chaque rendu depuis cette
   // consigne et la liste ACTUELLE des séries — c'est `Seance.planDe`, et c'est
   // de l'arithmétique sur trois entiers, pas le moteur.
-  var consignes = null;   // { cle, index, parSlug }
+  var consignes = null;   // { cle, index, parSlug, ailleurs : les exercices dont la consigne a été calculée « autre machine » }
 
   // ⚠️ LA RÉPONSE AU LEST N'EST PLUS DANS LA CLÉ (prérequis d'« adapter »,
   // 04/10/2026). Elle y était : répondre à la carte recalculait TOUTES les
@@ -12454,7 +12470,7 @@
   function sauverConsignes() {
     // L'outil de rejeu (développement) ne fige rien sur le disque.
     if (!seance || !consignes || rejeuEnCours) return;
-    consignesSauvees = { seanceId: seance.id, cle: consignes.cle, parSlug: consignes.parSlug,
+    consignesSauvees = { seanceId: seance.id, cle: consignes.cle, parSlug: consignes.parSlug, ailleurs: consignes.ailleurs,
                          phase: phaseDeLaSeance(), objectif: objectifDeLaSeance(),
                          priorites: prioritesDeLaSeance(), debutant: debutantDeLaSeance(),
                          prudence: prudenceDeLaSeance() };
@@ -12738,6 +12754,7 @@
                charges: g.series.filter(function (q) { return Modele.estTravailHorsRecul(q); }).map(function (q) { return q.charge_kg; }),
                degressives: g.series.filter(function (q) { return q.type_serie === 'degressive'; }).length,
                neutre: (g.seance.gestes || []).some(function (q) { return q && q.geste === 'raccourci'; }) || Seance.occurrenceSansCoach({ series: g.series }) ||
+                 Seance.occurrenceAutreMachine({ series: g.series }) ||
                  allegees.some(function (p) { return jour >= p.debut && jour <= p.fin; }) };
     });
     if (allegee) return Object.assign({}, m, { faite: Moteur.chargeAllegeeFaite(m, vues) });
@@ -12859,7 +12876,7 @@
       var sauvees = consignesSauvees && consignesSauvees.seanceId === seance.id &&
         cleSauveeValable(consignesSauvees.cle, cle) && consignesSauvees.parSlug ? consignesSauvees.parSlug : null;
       consignes = { cle: cle, index: Modele.indexerExercices(local.exercices),
-                    parSlug: sauvees ? Object.assign({}, sauvees) : {} };
+                    parSlug: sauvees ? Object.assign({}, sauvees) : {}, ailleurs: sauvees ? Object.assign({}, consignesSauvees.ailleurs) : {} };
       versionConsignes++;
     }
     // §9.17 (prérequis d'« adapter ») — LA RÉPONSE AU LEST NE RECALCULE QUE
@@ -12870,7 +12887,13 @@
     // celles figées à l'ouverture. Les autres exercices ne bougent pas.
     var seriesFigees, reculsFigesAvant;
     var attendait = consignes.parSlug[slug];
-    if (attendait && attendait.consigne && attendait.consigne.etat === 'carte_lest' &&
+    // 31/12/2026 — LA MACHINE A CHANGÉ (« Autre machine aujourd'hui », ou « C'est ma machine ») : la consigne se recalcule. Les séries de la routine restent celles figées à l'ouverture.
+    if ((consignes.ailleurs[slug] === true) !== surAutreMachine(slug)) {
+      if (attendait) { seriesFigees = attendait.seriesRoutine; reculsFigesAvant = attendait.reculsRoutine; }
+      delete consignes.parSlug[slug];
+      consignes.ailleurs[slug] = surAutreMachine(slug);
+    }
+    else if (attendait && attendait.consigne && attendait.consigne.etat === 'carte_lest' &&
         lestReponseDeLExercice(slug) !== null) {
       seriesFigees = attendait.seriesRoutine;
       reculsFigesAvant = attendait.reculsRoutine;
@@ -13024,6 +13047,8 @@
   // mêmes séries. Tout le reste ne change pas. Sans salle d'élastiques : l'historique et l'état tels quels.
   function estSalleElastique(salle) { return !!salle && salle.materiel === 'elastique'; }
   function groupesDuMoteur(slug, salle) {
+    // 31/12/2026 — sur une autre machine, le coach repart de zéro : aucune séance de chez soi ne vaut, et une machine de passage n'a pas d'identité à suivre.
+    if (surAutreMachine(slug)) return [];
     // 30/12/2026 — « J'ai changé en route » : les séances d'avant sont dans une autre unité, le moteur part de celles d'après (rien n'est converti, rien n'est effacé).
     var g = UnCote.dansLUnite(catalogueIndexe()[slug], reponsesDesCartes(), faits.seancesDeLExercice(corpus(), slug));
     return estSalleElastique(salle) ? Profil.seancesPourLeMoteur(salle, g) : g;
@@ -13074,6 +13099,7 @@
     if (Seance.partEnBase(s0)) await observerSerie(iExo, iSerie);
   }
   function etatDuMoteur(slug, salle, groupes) {
+    if (surAutreMachine(slug)) return undefined;
     if (!estSalleElastique(salle)) return etatsExercices[slug];
     return Palier.etatsExercices((groupes || []).map(function (x) { return { slug: slug, series: x.series }; }))[slug];
   }
@@ -13209,7 +13235,8 @@
     var g = Modele.gabaritDe(exo);
     var index = catalogueIndexe();
     var marcheX = exo ? marcheAProposer(index, slug) : null;
-    var salleX = Profil.salleDeLExercice(profil, slug, index);
+    var ailleurs = surAutreMachine(slug);
+    var salleX = ailleurs ? null : Profil.salleDeLExercice(profil, slug, index);   // les crans de sa machine ne sont pas ceux d'une autre
     return {
       // 23/12/2026 — le slug : la recherche rouverte lit les gestes `calage_question` de CET exercice.
       slug: slug,
@@ -13234,7 +13261,7 @@
       lestReponse: lestReponseDeLExercice(slug),
       lestPossible: exo ? Modele.lesteDe(index, slug) !== null : false,
       // 175 (MOTEUR §10 bis) — la visée acceptée (le levier « Viser N reps »), qui rallonge le plafond de la plus lourde.
-      rallonge: rallongeDe(slug),
+      rallonge: ailleurs ? null : rallongeDe(slug),
       // 02/12/2026 (Q4, I293) — « Retenter » posé dans CETTE séance (le geste `gros_retente`, non annulé) : le gros cran d'une personne qui ne le teste qu'une fois revient une série.
       retenter: retenteDeLExercice(slug),
       // 175 (MOTEUR §9.7) — l'exercice est-il une ISOLATION (la définition du moteur) ? Le plancher d'un gros cran ne descend
@@ -13275,6 +13302,8 @@
       // par `recalculerEtats`, qui fait déjà de même.
       correction: zoneDe(slug),
       zoneEcrite: zoneEcriteDe(slug),
+      // 31/12/2026 — « Autre machine aujourd'hui » ; `connu` : elle a des charges sur la sienne, et elles ne valent pas ici.
+      autreMachine: ailleurs ? { connu: faits.seancesDeLExercice(corpus(), slug).some(function (g) { return !g.series.every(Modele.estAutreMachine); }) } : null,
       barreRevenue: faits.barreRevenue(corpus(), slug, seance),   // « Repasser à la barre » : sa charge se cherche de nouveau
       // 193-3 (MOTEUR §9.29) — LA ZONE QUE LA ROUTINE FIXE pour ce jour (`zone_plan` de l'exercice de la séance en cours, copiée de
       // la ligne de routine au démarrage, ou réécrite par « Juste pour aujourd'hui »), `null` : Automatique. Elle passe avant la
@@ -13310,7 +13339,7 @@
       edition: enEdition(),
       // §9.21 (52-1) — la charge de départ de la routine, la première fois. 132 : jamais sur un exercice noté par nom
       // (l'éditeur de routine n'a pas de colonne d'élastique ; une aide de départ en kg n'est pas un nom).
-      depart: estSalleElastique(salleX) ? null : chargeDeDepartDe(slug),
+      depart: estSalleElastique(salleX) || ailleurs ? null : chargeDeDepartDe(slug),
       // MOTEUR §10 bis (108) — la salle déclarée pour cet exercice (barre fixe,
       // haltères), ou `null` : non renseignée, rien ne change. 132 — ou la liste de ses élastiques (§10 ter).
       salle: salleX,
@@ -13996,26 +14025,6 @@
     if (parisRatesMemo.cle !== cle) parisRatesMemo = { cle: cle, val: faits.parisRatesALaSuite(parisDeConsigneConnus(), seance.id, seancesAjusteesALaForme().map(function (x) { return x.id; })) };
     return parisRatesMemo.val;
   }
-  // 236 — la salle de cette séance n'est pas celle où l'on s'entraîne d'habitude (la plus fréquente, au moins 3 séances). La salle se
-  // DÉCLARE (`sessions.salle`) : sans salle déclarée aujourd'hui, ou sans habitude connue, `false`.
-  var salleHabitudeMemo = { cle: '', val: null };
-  function autreSalleDuJour() {
-    var du = seance ? Salles.identite(seance.salle, local.sallesPerso) : null;
-    if (!du) return false;
-    var cle = (local.seances || []).length + '|' + seance.id;
-    if (salleHabitudeMemo.cle !== cle || salleHabitudeMemo.perso !== local.sallesPerso) {
-      var n = {};
-      (local.seances || []).forEach(function (x) {
-        var t = x && x.id !== seance.id ? Salles.identite(x.salle, local.sallesPerso) : null;
-        if (t) n[t] = (n[t] || 0) + 1;
-      });
-      var meilleur = null;
-      Object.keys(n).forEach(function (k) { if (n[k] >= 3 && (meilleur === null || n[k] > n[meilleur])) meilleur = k; });
-      salleHabitudeMemo = { cle: cle, perso: local.sallesPerso, val: meilleur };
-    }
-    return salleHabitudeMemo.val !== null && salleHabitudeMemo.val !== du;
-  }
-
   function chutesDeRepsDeLaSeance(exos) {
     var sortie = {}, c = corpus();
     (exos || []).forEach(function (x) {
@@ -14046,8 +14055,8 @@
     (exos || []).forEach(function (x) {
       var slug = x && x.exercise_slug;
       if (!slug || Object.prototype.hasOwnProperty.call(sortie, slug)) return;
-      if (!(x.series || []).some(function (s) { return Modele.estRecul(s); })) return;
-      var lues = function (garder) { return Seance.seancesAReculs(slug, lesSeancesHorsPeriodesAllegees, seriesDe, seance ? seance.id : null, 12, garder).map(function (prec) {
+      if (Seance.occurrenceAutreMachine(x) || !(x.series || []).some(function (s) { return Modele.estRecul(s); })) return;
+      var lues = function (garder) { return Seance.seancesAReculs(slug, lesSeancesHorsPeriodesAllegees, function (id) { return seriesDe(id).filter(function (s) { return !Modele.estAutreMachine(s); }); }, seance ? seance.id : null, 12, garder).map(function (prec) {
         // 24/12/2026 — une cible par recul, dans l'ordre de la routine (8 puis 20) : `cible`, la première, vaut pour les séances d'avant ; `cibles` pour chaque série.
         var cibles = [];
         var rt = prec.routine_id ? (routines || []).filter(function (r) { return r && r.id === prec.routine_id; })[0] : null;
@@ -14308,10 +14317,9 @@
       // 188-2 (I76) — les chutes de reps de chaque exercice de la séance (les 3 dernières séances, un fait de `faits.js`) : le plan
       // décide de la ligne du repos, il ne relit pas l'historique.
       chutesDeReps: chutesDeRepsDeLaSeance(exos),
-      // 236 (MOTEUR §9.39) — les paris ratés à la suite de chaque exercice (un fait de `faits.js`) et « autre salle que d'habitude » : le plan
-      // décide de la carte « un cran dessous » et de la phrase ; il ne relit rien.
+      // 236 (MOTEUR §9.39) — les paris ratés à la suite de chaque exercice (un fait de `faits.js`) : le plan
+      // décide de la carte « un cran dessous » ; il ne relit rien.
       parisRates: parisRatesDesEntrees(),
-      autreSalle: autreSalleDuJour(),
       reposReels: reposReelsDeLaSeance(exos),
       paris: (local.predictions || []).filter(function (l) {
         return l && l.fondement && l.fondement.seance === seance.id;
@@ -14903,7 +14911,8 @@
   // l'une change, la suite se recalcule. Et l'objet `constats` est REMPLACÉ, pas
   // modifié : le mémo du plan le reconnaît à son identité.
   function suiteDe(slug) {
-    if (!seance || !exerciceFini(slug)) return null;
+    // Sur une autre machine, rien à annoncer pour la prochaine fois : chez soi, rien n'a bougé.
+    if (!seance || surAutreMachine(slug) || !exerciceFini(slug)) return null;
     var cle = cleConsignes();
     if (!constats || constats.cle !== cle) constats = { cle: cle, parSlug: {} };
     var exo = catalogueIndexe()[slug];
@@ -17637,6 +17646,7 @@
       precedent: function (slug, iExo) { return Seance.precedentDeLOccurrence(precedentDe(slug), seance ? seance.exercices : [], iExo); },
       // 09/12/2026 (décision 183) — les périodes allégées, pour « (décharge) » sur la bande de PRÉC. (mémo : même corpus, même rendu ; jamais recalculé à la frappe).
       periodesAllegees: periodesAllegeesDuRendu,
+      autreMachine: autreMachineDe,
       fantome: function (i, j) {
         return fantomeDe(i, j);
       },
@@ -19304,7 +19314,7 @@
       conv.saisie = '';
       var contexte = Assistant.contexteDe({
         nom: Modele.nommer(index, slug), x: x, prives: local.exercices.filter(Modele.estPersonnel).map(function (e) { return e.nom; }),
-        groupes: faits.seancesDeLExercice(corpus(), slug),
+        groupes: faits.seancesDeLExercice(corpus(), slug).filter(function (g) { return !Seance.occurrenceAutreMachine(g); }),
         salle: Profil.salleDeLExercice(profil, slug, index)
       });
       // 24/12/2026 — ce qui part est RECOMPOSÉ, comme dans « Parler au coach » (`Parler.epurerQuestion`). Rien ne part : la réponse est locale.
@@ -19533,7 +19543,7 @@
     $('btn-fermer-feuille').textContent = 'Fermer';
     // « Terminer la séance » est une page (voile plein écran) ; les autres feuilles restent des fenêtres.
     $('feuille-seance').classList.toggle('voile-page', feuille.quoi === 'fin');
-    if (feuille.quoi === 'fin') return feuille.salle ? rendreChoixDeSalle(cible) : rendreFeuilleFin(cible, index);
+    if (feuille.quoi === 'fin') return feuille.machines ? rendreFeuilleMachinesApp(cible, index, function () { feuille.machines = false; rendreFeuille(); }) : feuille.salle ? rendreChoixDeSalle(cible) : rendreFeuilleFin(cible, index);
     if (feuille.quoi === 'abandon') return rendreFeuilleAbandon(cible);
     if (feuille.quoi === 'annuler-modifs') return rendreFeuilleAnnulerModifs(cible);
     if (feuille.quoi === 'heure-fin') return rendreFeuilleHeureDeFin(cible, index);
@@ -19554,6 +19564,7 @@
           surClic: function () { if (montre().etat() === 'eteint') connecterLaMontre(); else deconnecterLaMontre(); fermerVoile(); } } : null,
         // 23/12/2026 — « Un imprévu » : seulement s'il reste quelque chose à faire (jamais en correction d'une séance passée).
         surImprevu: !enEdition() && Seance.nombreDeSeriesAFaire(seance) > 0 ? function () { feuille.quoi = 'imprevu'; rendreFeuille(); } : null,
+        machines: !enEdition() && Seance.nombreDeSeriesAFaire(seance) > 0 ? null : entreeAutresMachines(),
         // Revue de l'app (P1-3) — le MÊME geste que « Abandonner et tout effacer » de la feuille de fin : la confirmation
         // dès qu'une série est faite, immédiat sinon ; « Annuler » revient à ce menu.
         surAnnulerModifications: modificationAnnulable() ? function () { feuille.quoi = 'annuler-modifs'; rendreFeuille(); } : null,
@@ -19564,6 +19575,7 @@
         }
       });
     }
+    if (feuille.quoi === 'machines') return rendreFeuilleMachinesApp(cible, index, fermerVoile);
     if (feuille.quoi === 'imprevu') return rendreFeuilleImprevuApp(cible, index);
     if (feuille.quoi === 'tente-max') return rendreFeuilleTenteMax(cible, index);
     if (feuille.quoi === 'temps-restant') return rendreFeuilleTempsRestantApp(cible);
@@ -20246,7 +20258,9 @@
     return { texte: texte, seVoit: Salles.seVoit(texte, local.sallesPerso),
       surOuvrir: function () { feuille.salle = { etape: 'choix', q: '', position: null }; chargerAnnuaire(); rendreFeuille(); },
       avant: !avant ? null : { texte: avant, surOui: function () { repondre(avant, true); }, surNon: function () { repondre(avant, false); } },
-      reuni: !salleFin.reuni ? null : { surAnnuler: function () { repondre(salleFin.reuni, null); } } };
+      reuni: !salleFin.reuni ? null : { surAnnuler: function () { repondre(salleFin.reuni, null); } },
+      // Une question à la fois : « C'est la même salle ? » d'abord, les machines ensuite.
+      machines: avant || enEdition() ? null : vueMachinesDeFin(texte) };
   }
   // La liste : le fichier de l'app (gardé par le service worker, donc lu hors ligne après la première fois), puis les salles ajoutées si la base répond.
   function annuaireNeuf() { return { liste: null, maj: null, officielles: null, erreur: false }; }
@@ -20272,7 +20286,8 @@
   function ecrireLaSalle(texte) {
     seance = Seance.decrire(seance, { salle: texte });
     salleFin.effacee = !seance.salle;   // vidée à la main : la proposition ne revient pas
-    salleFin.reuni = null;
+    salleFin.reuni = null; salleFin.machines = null;   // une autre salle : la question se repose
+    seance = Seance.oublierGestes(seance, Seance.GESTES_SALLE);
     sauverSeance();
     fermerLaSalle();
   }
@@ -20549,8 +20564,87 @@
         sous: 'Ce qui reste à faire, et ce que le coach peut garder',
         surClic: function () { feuille = { quoi: 'temps-restant', minutes: null }; rendreFeuille(); }
       } : null,
+      machines: entreeAutresMachines(),
       surFermer: fermerVoile
     });
+  }
+
+  // ══ AUTRE SALLE, AUTRES MACHINES (31/12/2026, `autre-machine.js`, maquette validée) ══
+  // Une séance importée n'en a pas l'entrée : ses séries ne repartent pas en base.
+  function entreeAutresMachines() {
+    if ((seance.source && seance.source !== 'app') || !AutreMachine.possible(seance, catalogueIndexe())) return null;
+    return { titre: AutreMachine.TEXTES.entree, sous: AutreMachine.TEXTES.entreeSous, surClic: function () { feuille = { quoi: 'machines' }; rendreFeuille(); } };
+  }
+  function rendreFeuilleMachinesApp(cible, index, retour) {
+    if (feuille.quoi === 'fin') poserCran(retour);
+    Rendu.rendreFeuilleMachines(cible, {
+      titre: AutreMachine.TEXTES.titre, valider: AutreMachine.TEXTES.valider, annuler: AutreMachine.TEXTES.annuler,
+      liste: AutreMachine.liste(seance, catalogueIndexe()).map(function (m) { return { slug: m.slug, coche: m.coche, nom: Modele.nommer(index, m.slug) }; }),
+      surAnnuler: retour,
+      surValider: async function (coches) {
+        seance = AutreMachine.poser(seance, coches, catalogueIndexe());
+        if (feuille.quoi === 'fin') salleFin.machines = coches.length ? 'autres_machines' : null;
+        await apresGeste();
+        retour();
+      }
+    });
+  }
+  // La ligne sous le nom d'un exercice marqué, ou `null`.
+  function autreMachineDe(iExo) {
+    var exo = seance && seance.exercices[iExo];
+    if (!Seance.occurrenceAutreMachine(exo)) return null;
+    return { marque: AutreMachine.TEXTES.marque, retour: AutreMachine.TEXTES.retour, derniere: AutreMachine.derniereAilleurs(precedentDe(exo.exercise_slug)),
+      surRetour: function () { seance = AutreMachine.retirer(seance, exo.exercise_slug); return apresGeste(); } };
+  }
+  // La question de l'écran de fin, posée AVANT que les records s'écrivent ; sans réponse, tout compte comme d'habitude.
+  function vueMachinesDeFin(texte) {
+    var T = AutreMachine.TEXTES, faite = salleFin.machines;
+    var ouvrir = function () { feuille.machines = true; rendreFeuille(); };
+    var refaire = function () { rendreFeuille(); };
+    var repondre = function (geste) { salleFin.machines = geste; seance = Seance.noterGeste(seance, { geste: geste, salle: texte }); };
+    var effacer = function () { salleFin.machines = null; seance = Seance.oublierGestes(seance, Seance.GESTES_SALLE); };
+    if (faite) {
+      return { sous: T.faites[faite], gestes: [{ texte: faite === 'autres_machines' ? 'Changer' : 'Annuler', classe: 's-b3', sur: function () {
+        if (faite === 'autres_machines') return ouvrir();
+        effacer();
+        if (faite !== 'nouvelle_salle') return apresGeste({ structure: false }).then(refaire);
+        var avant = salleFin.avantNouvelle || { ids: [], marques: [] };
+        seance = AutreMachine.poser(seance, avant.marques, catalogueIndexe());
+        return apresGeste().then(function () { return corrigerLesSeances(avant.ids, function (s) { return AutreMachine.remettre(s, avant.series); }); }).then(refaire);
+      } }] };
+    }
+    var q = AutreMachine.question({ seance: seance, seances: local.seances, seriesDe: seriesDe, salle: texte, sallesPerso: local.sallesPerso, catalogue: catalogueIndexe() });
+    if (!q) return null;
+    var t = T[q.sorte];
+    return { titre: t.titre, sous: t.sous, gestes: q.sorte === AutreMachine.SORTES.machines ? [
+      { texte: t.oui, classe: 's-b1', sur: ouvrir },
+      { texte: t.non, classe: 's-b3', sur: function () { repondre('memes_machines'); return apresGeste({ structure: false }).then(refaire); } }] : [
+      { texte: t.oui, classe: 's-b1', sur: function () {
+        var series = {};
+        q.seances.forEach(function (id) { seriesDe(id).forEach(function (x) { if (Modele.estAutreMachine(x)) series[x.id] = true; }); });
+        salleFin.avantNouvelle = { ids: q.seances, series: series, marques: AutreMachine.liste(seance, catalogueIndexe()).filter(function (m) { return surAutreMachine(m.slug); }).map(function (m) { return m.slug; }) };
+        seance = AutreMachine.redevenirSiennes(seance);
+        repondre('nouvelle_salle');
+        return apresGeste().then(function () { return corrigerLesSeances(q.seances, AutreMachine.redevenirSiennes); }).then(refaire);
+      } },
+      { texte: t.non, classe: 's-b3', sur: function () {
+        repondre('salle_de_passage');
+        salleFin.machines = AutreMachine.uneMarquee(seance) ? 'autres_machines' : null;
+        return apresGeste({ structure: false }).then(salleFin.machines ? refaire : ouvrir);
+      } }] };
+  }
+  // Des séances passées reprises sans les ouvrir, une par une, par le seul chemin d'écriture d'une correction (`enregistrerCorrection`). Une séance pas encore arrivée en entier reste telle quelle.
+  async function corrigerLesSeances(ids, changer) {
+    var encoreLui = compteDuMoment();
+    for (var i = 0; i < ids.length; i++) {
+      var ligne = (local.seances || []).filter(function (s) { return s && s.id === ids[i]; })[0], series = seriesDe(ids[i]);
+      if (!ligne || Seance.seriesIncompletes(series)) continue;
+      connaitre(ids[i], series.map(function (x) { return x.id; }));
+      await enregistrerCorrection(changer(Seance.reprendre(ligne, Modele.construireBlocs(series, local.exercices))));
+      if (!encoreLui()) return;
+      await oublierConnues(ids[i]);
+      if (!encoreLui()) return;
+    }
   }
 
   // LE TEMPS RESTANT : la MÊME compression que « J'ai peu de temps » (`Moteur.raccourcirRoutine`), lue sur ce qui reste à faire
@@ -24283,8 +24377,10 @@
   function derniereSeanceDe(slug, groupes) {
     var g = groupes || faits.seancesDeLExercice(corpus(), slug);
     if (!g.length) return null;
-    var d = Modele.meilleureSerieDe(slug, g[0].series, local.exercices, Palier, etatsExercices, meilleurNomme);
-    d.date = g[0].seance.debut;
+    // 31/12/2026 — la dernière sur SA machine ; un exercice fait seulement ailleurs garde sa dernière fois, il a bien été fait.
+    var la = g.filter(function (x) { return !x.series.some(Modele.estAutreMachine); })[0] || g[0];
+    var d = Modele.meilleureSerieDe(slug, la.series, local.exercices, Palier, etatsExercices, meilleurNomme);
+    d.date = la.seance.debut;
     return d;
   }
 
@@ -24327,7 +24423,7 @@
     var dansLePerimetre = [];
     Modele.seancesDuPerimetre(pourRecords, maintenant, optionsRecords).forEach(function (h) {
       // 132 — une série notée par nom n'entre dans aucun record, ni dans la table par reps (MOTEUR §10 ter).
-      h.series.forEach(function (x) { if (!(x && x.elastique)) dansLePerimetre.push(x); });
+      h.series.forEach(function (x) { if (!(x && x.elastique) && !Modele.estAutreMachine(x)) dansLePerimetre.push(x); });
     });
     var table = Modele.tableParReps(dansLePerimetre, mesure, function (x) { return debutDe[x.id] || null; });
     // Un jour de record se DÉDUIT de la table, il ne se recalcule pas : ce sont
@@ -24512,6 +24608,7 @@
           titre: g.seance.titre,
           debut: g.seance.debut,
           note: g.seance.note || '',
+          etiquette: g.series.some(Modele.estAutreMachine) ? AutreMachine.etiquette(g.seance.salle) : null,
           // 115 (D8) — plus de « Repos moyen » : `repos_s` n'est pas un vrai repos (MODIFICATEURS §4).
           record: (g.seance.debut && joursRecord[g.seance.debut]) || 0,
           blocs: Modele.construireBlocs(g.series, local.exercices)
@@ -27008,8 +27105,11 @@
     }
     var changees = Sync.seriesQuiEffacent(avant, lignes).concat(Sync.seriesNouvelles(avant, lignes))
       .filter(function (id) { return perdues.indexOf(id) < 0; });
-    if (!changees.length && !perdues.length) return;
+    // 31/12/2026 — dite (ou plus dite) « autre machine » : le pari d'objectif se relit. Ses lignes de records restent, et un pari de consigne déjà jugé ne bouge pas.
+    var ailleurs = Sync.seriesQuiChangentDeMachine(avant, lignes);
+    if (!changees.length && !perdues.length && !ailleurs.length) return;
     var ids = {}, touchees = {};
+    ailleurs.forEach(function (id) { touchees[id] = true; });
     changees.forEach(function (id) { ids[id] = true; touchees[id] = true; });
     perdues.forEach(function (id) { touchees[id] = true; });
     for (var i = 0; i < (s.exercices || []).length; i++) {

@@ -1308,6 +1308,10 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .fiche-choix-t{display:flex;flex-direction:column;min-width:0;font-size:14px;line-height:1.35}
 .fiche-choix-t span{color:var(--texte-2)}
 .fiche-gestes{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+/* 31/12/2026 — « Autre machine aujourd'hui », sous le nom de l'exercice ; la liste à cocher et la question de fin reprennent des formes connues. */
+.autre-machine-l{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 var(--e3);font-size:14px;color:var(--texte-2)}
+.autre-machine-retour{min-height:44px;padding:0;border:0;background:none;color:var(--texte-2);font:inherit;text-decoration:underline;text-underline-offset:3px}
+.autre-machine-avant{margin:0 0 var(--e2);font-size:14px;line-height:1.4;color:var(--texte-2)}
 .fiche-machine .fiche-ne-va-pas{min-height:44px;padding:0 2px;border:none;background:none;color:var(--texte-2);font:inherit;font-size:13px;text-align:left;text-decoration:underline;text-underline-offset:3px}
 /* 25/12/2026 — « Ta première séance, comment ça se passe ». */
 .prochaine-premiere{display:block;width:100%;min-height:44px;margin-top:var(--e2);padding:0;border:none;background:none;color:var(--texte-2);font:inherit;font-size:14px;text-align:left;text-decoration:underline;text-underline-offset:3px}

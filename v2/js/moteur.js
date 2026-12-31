@@ -5510,7 +5510,7 @@
     var T = Modele(), par = [];
     (series || []).forEach(function (x) {
       var kg = x ? nombre(x.charge_kg) : null, reps = x ? nombre(x.reps) : null;
-      if (!estUneCharge(kg) || !(reps > 0) || !T.estTravailHorsRecul(x) || T.estTest(x) || T.estHorsCalcul(x)) return;
+      if (!estUneCharge(kg) || !(reps > 0) || !T.estTravailHorsRecul(x) || T.estTest(x) || T.estHorsCalcul(x) || T.estAutreMachine(x)) return;
       var g = par.filter(function (q) { return memeCharge(q.palier, kg); })[0];
       if (!g) par.push(g = { debut: debut, palier: kg, retenues: [] });
       g.retenues.push(x);
@@ -7597,6 +7597,7 @@
         if (c.raison === 'premiere_fois' && f.premiereAuCorps) {
           return 'Première fois ici' + DEUX_POINTS + 'autant que tu peux proprement, jusqu\'à ' + repsDites(f.premiereAuCorps.haut, 'corps.haut') + ', avec ' + nombreFr(f.premiereAuCorps.reserve, regle('corps.reserve')) + ' en réserve.';
         }
+        if (c.raison === 'premiere_fois' && kilosDAilleurs(f)) return KILOS_AILLEURS;
         if (c.raison === 'premiere_fois') {
           return (f.dejaFait ? phraseDuDejaFait(f.dejaFait, reference) : 'Première fois ici') + DEUX_POINTS + 'ce que tu notes aujourd\'hui servira de départ.';
         }
@@ -8129,10 +8130,15 @@
     return essai ? e + ' ' + essai : e;
   }
 
+  // 31/12/2026 — « Autre machine aujourd'hui », chez qui a des charges sur la sienne (`fondement.autreMachine`).
+  var KILOS_AILLEURS = 'Tes kilos habituels ne valent pas ici.';
+  function kilosDAilleurs(f) { return !!(f && f.autreMachine && f.autreMachine.connu); }
+
   // 26/12/2026 — UN SILENCE DIT TOUJOURS SA RAISON : la feuille « Pourquoi ? » n'a que cette phrase quand il n'y a ni charge ni courbe. La ligne grise la dit quand elle en a une.
   function pourquoiDuSilence(c, reference) {
     var f = c.fondement || {};
     if (c.raison === 'zero_au_corps') return POURQUOI_ZERO_AU_CORPS;
+    if (c.raison === 'premiere_fois' && kilosDAilleurs(f)) return KILOS_AILLEURS + ' On cherche ta charge du jour.';
     if (c.raison === 'premiere_fois' && !f.rouvert && !f.dejaFait) return 'Rien avant aujourd\'hui' + DEUX_POINTS + 'ce que tu notes servira de départ.';
     if (c.raison === 'zero_plancher' && f.zeroRep) {
       return 'Aucune rep à ' + enKg(f.zeroRep.charge, cite(FAIT, { quoi: 'zero_rep' })) + ' ' + quand(f.date, reference, false, cite(FAIT, { quoi: 'zero_rep' })) +
@@ -9291,8 +9297,9 @@
   }
 
   // PR 2 — UNE SÉANCE-EXERCICE SANS COACH : une série porte la douleur OU la marque du geste. Le silence et la neutralité, jamais un fait.
+  // 31/12/2026 — faite sur une AUTRE MACHINE, elle est neutre par le même chemin : elle garde sa date (le rythme) et ne vote pas.
   function seanceSansCoach(series) {
-    return (series || []).some(function (s) { return !!s && (s.douleur === true || s.sans_coach === true); });
+    return (series || []).some(function (s) { return !!s && (s.douleur === true || s.sans_coach === true || Modele().estAutreMachine(s)); });
   }
   function neutreSansCoach(se) {
     return !!se && se.sansCoach === true;
@@ -13752,6 +13759,7 @@
       var tranche = { seance: g.seance.id || null, debut: g.seance.debut || null, jour: jourCivil(g.seance.debut) };
       if (g.seance.id !== m.seance && Object.prototype.hasOwnProperty.call(parSeance, g.seance.id) &&
           parSeance[g.seance.id] >= prochain) return Object.assign({ valeur: 0 }, tranche);
+      if ((g.series || []).some(Modele().estAutreMachine)) continue;   // 31/12/2026 : ses kilos ne se comparent pas
       var travail = (g.series || []).filter(function (s) { return Modele().estTravail(s); });
       var tient = travail.length >= attendues && travail.every(function (s) {
         var ch = nombre(s.charge_kg), r = nombre(s.reps);
@@ -14904,7 +14912,7 @@
     (series || []).forEach(function (x) {
       if (!x || !T.estTravailHorsRecul(x) || T.estTest(x) || T.estHorsCalcul(x) || !x.validee_a) return;
       var kg = nombre(x.charge_kg), r = nombre(x.reps);
-      if (!estUneCharge(kg) || r === null || r < 0 || x.sans_coach === true) return;
+      if (!estUneCharge(kg) || r === null || r < 0 || x.sans_coach === true || T.estAutreMachine(x)) return;
       var seuil = attendues ? attendues(kg) : bas;
       if (r < seuil) echecs.push(kg);   // un 0 rep compte ici : c'est la mesure la plus nette
       if (r === 0) return;
@@ -15001,7 +15009,7 @@
         gA.sort(function (a, b) { return instant(a.seance.debut) - instant(b.seance.debut); });
         var prem = gA.length > 1 ? gA[gA.length - 2] : null, lourdeP = null;
         ((prem && prem.series) || []).forEach(function (x) {
-          if (!x || !Modele().estTravailHorsRecul(x) || Modele().estHorsCalcul(x) || !x.validee_a) return;
+          if (!x || !Modele().estTravailHorsRecul(x) || Modele().estHorsCalcul(x) || Modele().estAutreMachine(x) || !x.validee_a) return;
           if (lourdeP === null || nombre(x.charge_kg) > nombre(lourdeP.charge_kg)) lourdeP = x;
         });
         var zz = lourdeP && nombre(lourdeP.reps) > 0 ? zoneDe(nombre(lourdeP.reps)) : null;
@@ -15371,7 +15379,7 @@
   function libellesCalage(c) {
     if (!c) return null;
     var s = c.suivante, f = c.issue || null, titre = 'On trouve ta charge', consigne = null, pourquoi = null, court = null, demande = null;
-    var suite = ' ' + annonceDuDepart(c.prochaineFois, f && f.charge);
+    var suite = ' ' + (c.autreMachine ? 'Tes charges habituelles n’ont pas bougé.' : annonceDuDepart(c.prochaineFois, f && f.charge));
     if (c.auPlancher && c.equipement === 'barre' && (c.barrePropose || !s)) {
       titre = 'La barre est trop lourde pour l’instant';
       pourquoi = faitDuCalage(c.auPlancher, true) + '. Il n’y a pas plus léger à cette barre.' + (c.finie ? suite : '');
@@ -16280,6 +16288,7 @@
       else if (lourde.charge <= vide + 1e-9) consigne = avecUnFait(consigne, { barreLourde: lourde });
       else if (consigne.ligne && memeCharge(consigne.ligne.charge, vide)) consigne = avecUnFait(consigne, { barreLegere: vide });
     }
+    if (o.autreMachine && consigne && consigne.etat === 'silence' && consigne.raison === 'premiere_fois') consigne = avecUnFait(consigne, { autreMachine: o.autreMachine });
     var rejeu = rejeuDuCompteur(seances, groupes, avant, o);
     var marquees = rejeu.marquees;
     var compteur = compteurFige(rejeu.complet);
@@ -18316,14 +18325,14 @@
   // rend les séances plus récentes que celle que la consigne lit (`fondement.date`) et avant `avant`, avec LA raison de chacune ; UNE SEULE
   // phrase (`pourquoiNonLues`) les dit. Aucune consigne, aucune charge, aucun verdict ne change : seule l'explication s'ajoute, et la
   // colonne PRÉC. reste « la dernière fois ». Les raisons, dans l'ordre où elles sont lues :
-  //   douleur (« J'ai mal »), sans_coach, decharge, autre_routine / autre_zone (la zone du plan écarte la séance : `sousHistoireDeZone`),
+  //   autre_machine (31/12/2026), douleur (« J'ai mal »), sans_coach, decharge, autre_routine / autre_zone (la zone du plan écarte la séance : `sousHistoireDeZone`),
   //   reprise (24/12/2026 : la séance d'une reprise d'avant, que la dose d'un nouveau retour ne lit pas ; le calcul la nomme, `fondement.reprisesNonLues`),
   //   jour_sans (la séance légère d'un jour sans), hors_calcul (toutes ses séries « ne comptent pas »), sans_serie (aucune série comptée).
   // `groupes` : les séances de l'exercice, TOUTES ; `contrat` : leur contrat (`contratDe`, décharges marquées), dans le même ordre ;
   // `horsZone` : `{ rang: true }` des séances que la zone du plan écarte (ou `null`) ; `consigne` : celle qui sort du calcul ;
   // `jugees` : les séances telles que la consigne les a jugées, DANS la zone du plan (une séance peut voter dans l'histoire mêlée et être neutre ici) ;
   // `zonesDeRoutine` : `{ routine_id: zone }`. Rend `[{ debut, jour, cause }]` (la plus récente d'abord), ou `null` si rien n'est sauté.
-  var CAUSES_NON_LUES = { sans_coach: 'sans coach', decharge: 'décharge', montee: 'début de bloc plus facile', reprise: 'reprise', jour_sans: 'jour sans', autre_routine: 'autre routine',
+  var CAUSES_NON_LUES = { autre_machine: 'autre machine', sans_coach: 'sans coach', decharge: 'décharge', montee: 'début de bloc plus facile', reprise: 'reprise', jour_sans: 'jour sans', autre_routine: 'autre routine',
     autre_zone: 'autres répétitions', hors_calcul: 'non comptée', sans_serie: 'rien de compté' };
   function seancesNonLues(groupes, contrat, horsZone, consigne, avant, zonesDeRoutine, jugees, zonePlan) {
     var f = consigne && consigne.fondement ? consigne.fondement : null;
@@ -18339,7 +18348,8 @@
       if (t === null || t <= lue || t >= coupure) return;
       var g = (groupes || [])[i];
       var cause;
-      if (se.sansCoach === true) cause = 'sans_coach';
+      if (((g && g.series) || []).some(T.estAutreMachine)) cause = 'autre_machine';
+      else if (se.sansCoach === true) cause = 'sans_coach';
       else if (se.decharge === true) cause = 'decharge';
       else if (se.montee === true) cause = 'montee';
       else if (horsZone && horsZone[i] === true) {
@@ -18994,7 +19004,7 @@
     var M = Modele(), fin = new Date(avant).getTime();
     if (!isFinite(fin) || !M.exerciceAUnMax(exo)) return null;
     var lues = (seances || []).map(function (h) {
-      return { debut: h && h.debut, t: h && h.debut ? new Date(h.debut).getTime() : NaN, series: ((h && h.series) || []).filter(function (q) { return M.estTravailOuEssai(q); }) };
+      return { debut: h && h.debut, t: h && h.debut ? new Date(h.debut).getTime() : NaN, series: ((h && h.series) || []).filter(function (q) { return M.estTravailOuEssai(q) && !M.estAutreMachine(q); }) };
     }).filter(function (x) { return x.t < fin && x.series.length > 0; }).sort(function (a, b) { return a.t - b.t; });
     if (!lues.length) return null;
     // `preuve` : le meilleur calcul, sans mesure ni plafond ; `lourde` : la charge la plus lourde tenue ; `mesure` : la charge mesurée à fond, ou `null`.
@@ -19640,8 +19650,7 @@
       cas: role === 'recul' ? 'H' : lettre, base: lettre,
       charge: baisse ? { action: 'baisse', kg: kgBaisse } : { action: 'garde', kg: charge },
       garde: zeroCorps ? null : garde, fourchette: fourchette, leviers: leviers, recale: premiere && !zeroCorps, zero: zeroCorps ? true : undefined,
-      approche: approche, plusUneMinute: leviers.indexOf('repos') >= 0, causes: causes, cause: c.cause || null,
-      autreSalle: c.autreSalle === true
+      approche: approche, plusUneMinute: leviers.indexOf('repos') >= 0, causes: causes, cause: c.cause || null
     });
   }
   // Le verdict sur la charge de cette série : celui du plan (`c.verdict()`, les crans et l'historique de l'exercice). Sans plan, la même fonction sur la grille du matériel.
@@ -19796,9 +19805,7 @@
     }
     // 19/11/2026 (I236) — une série à 0 rep (poids du corps, lest, aide) : « 0 au lieu de 8. », ni charge, ni « garde », ni fourchette.
     if (d.zero === true) {
-      var z0 = rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
-      if (d.autreSalle) z0 += ' Autre salle que d’habitude.';
-      return z0;
+      return rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
     }
     if (d.cas === 'K') return 'Noté. Cette série ne change rien' + DEUX_POINTS + chargeFois(d.charge.kg, d.visees, regle('rate.charge')) + '.';
     var s = d.cas === 'M' || (d.sansMarge === true && d.faites === d.visees) ? 'Pile sur la cible, sans marge.' : d.sansMarge === true ? rateReps(d.faites) + ' reps, sans marge.' : rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
@@ -19808,7 +19815,6 @@
     if (d.cause === 'geste' && d.charge.action === 'baisse') s += (pourFinir ? ',' : '') + ' pour garder le même geste';
     if (d.cause === 'recup' && d.plusUneMinute) s += ', une minute de repos en plus';
     s += DEUX_POINTS + (pourFinir ? enKg(d.charge.kg, regle('rate.charge')) + ', ' : 'vise ') + (d.fourchette[0] === d.fourchette[1] ? rateReps(d.fourchette[0]) : rateReps(d.fourchette[0]) + ' à ' + rateReps(d.fourchette[1])) + (d.fourchette[1] > 1 ? ' reps' : ' rep') + rateClauseGarde(d.garde) + '.';
-    if (d.autreSalle) s += ' Autre salle que d’habitude.';
     return s;
   }
   // Le libellé d'un bouton de la réaction : « +1 min », « Prendre 80 kg »…

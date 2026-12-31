@@ -142,6 +142,7 @@
       }
       exos.appendChild(ligne);
       // Carnet (10/12/2026, relevé D3) — la note de l'exercice, dans le détail d'une séance et l'historique de l'exercice : ses mots.
+      if (x.autreMachine) exos.appendChild(el('div', 'note-bloc', 'Autre machine'));   // 31/12/2026
       if (x.note) exos.appendChild(el('div', 'note-bloc', '\u00ab\u00a0' + x.note + '\u00a0\u00bb'));
     });
     section.appendChild(exos);
@@ -1169,6 +1170,7 @@
       var tete = el('span', 'exo-jour-d', dateLongue(s.debut));
       tete.appendChild(el('em', null, ' \u00b7 ' + (s.titre || 'Séance')));
       carte.appendChild(tete);
+      if (s.etiquette) carte.appendChild(el('span', 'exo-jour-note', s.etiquette));
       (s.blocs || []).forEach(function (b) {
         carte.appendChild(el('span', 'exo-jour-series num', M().seriesEnLigne(b.series)));
         b.exercices.forEach(function (x) { if (x.note) carte.appendChild(el('span', 'exo-jour-note', '\u00ab\u00a0' + x.note + '\u00a0\u00bb')); });
@@ -1312,6 +1314,15 @@
     p.lignes.forEach(function (l) { dl.appendChild(el('dt', null, l.nom)); dl.appendChild(el('dd', null, l.texte)); });
     n.appendChild(dl);
     n.appendChild(el('p', 'fiche-aide', 'D\u2019o\u00f9 \u00e7a vient\u00a0: ' + p.source));
+    return n;
+  }
+  // `m` : `{ marque, retour, surRetour, derniere }` ; les mots viennent d'`autre-machine.js`.
+  function ligneAutreMachine(m) {
+    var n = el('div', 'autre-machine'), l = el('div', 'autre-machine-l');
+    l.appendChild(el('span', null, m.marque));
+    l.appendChild(boutonDeFiche('autre-machine-retour', m.retour, m.surRetour));
+    n.appendChild(l);
+    if (m.derniere) n.appendChild(el('p', 'autre-machine-avant', m.derniere));
     return n;
   }
   function ficheSousLeNom(f) {
@@ -4368,6 +4379,7 @@
   function bandeDuBloc(bloc, vue, g) {
     if (vue.programme || bloc.superset || !bloc.exercices || bloc.exercices.length !== 1) return null;
     if (g.mesure !== 'charge_reps' || g.elastique || typeof vue.precedent !== 'function') return null;
+    if (typeof vue.autreMachine === 'function' && vue.autreMachine(bloc.exercices[0]._iExo)) return null;   // 31/12/2026 — « La dernière fois ailleurs » le dit déjà, sous le nom
     // 09/12/2026 (décision 183) — « (décharge) » : la séance de PRÉC. tombe dans une période allégée, que l'app donne (`vue.periodesAllegees`) ; l'écran ne la calcule pas.
     return S().bandeDePrecedent(vue.precedent(bloc.exercices[0].slug, bloc.exercices[0]._iExo), undefined, typeof vue.periodesAllegees === 'function' ? vue.periodesAllegees() : null);
   }
@@ -4855,6 +4867,9 @@
       // 25/12/2026 — la fiche de la machine, juste sous le nom : la première fois, c'est ce qu'il faut avant tout chiffre.
       var fiche = !vue.programme && typeof vue.fiche === 'function' && !enCoursDeSelection(vue) ? vue.fiche(x.slug, x._iExo) : null;
       if (fiche) entree.appendChild(ficheSousLeNom(fiche));
+      // 31/12/2026 — « Autre machine aujourd'hui », et le geste qui revient sur la sienne.
+      var autreMachine = !vue.programme && typeof vue.autreMachine === 'function' && !enCoursDeSelection(vue) ? vue.autreMachine(x._iExo) : null;
+      if (autreMachine) entree.appendChild(ligneAutreMachine(autreMachine));
 
       // LES NOTES DE L'EXERCICE, posées APRÈS le chiffre du jour (plus bas, après la voix du coach) : d'abord la ligne de ce jour (« Ma note », ou « Consigne : »
       // quand le texte vient de la routine), puis la note d'une autre fois, datée (« Ma note du 10 déc. ») : jamais « Ma note · Ma note du … ».
@@ -8000,6 +8015,7 @@
     }
     // 23/12/2026 — UN SEUL point d'entrée pour un imprévu (machine prise, temps qui manque) : discret, jamais une fenêtre qui surgit.
     if (vue.surImprevu) entreeMenu(menu, 'Un imprévu', { classe: 'menu-imprevu', surClic: vue.surImprevu });
+    if (vue.machines) entreeMenu(menu, vue.machines.titre, { classe: 'menu-machines', surClic: vue.machines.surClic });   // plus rien à faire, ou une séance passée qu'on corrige
     cible.appendChild(menu);
     // SEA-6 (23/12/2026) — en Modification d'une séance passée : sortir sans enregistrer, jamais « Abandonner » (qui supprime).
     if (vue.surAnnulerModifications) {
@@ -8444,10 +8460,26 @@
     var menu = el('div', 'feuille-menu machine-prise imprevu');
     if (vue.machine) choixMachinePrise(menu, 'La machine est prise', vue.machine.sous, vue.machine.surClic).classList.add('imprevu-machine');
     if (vue.temps) choixMachinePrise(menu, 'Je manque de temps', vue.temps.sous, vue.temps.surClic).classList.add('imprevu-temps');
+    if (vue.machines) choixMachinePrise(menu, vue.machines.titre, vue.machines.sous, vue.machines.surClic).classList.add('imprevu-machines');
     cible.appendChild(menu);
     var bas = el('div', 'feuille-menu');
     entreeMenu(bas, 'Fermer', { classe: 'annuler-imprevu', surClic: vue.surFermer });
     cible.appendChild(bas);
+    return cible;
+  }
+
+  // 31/12/2026 — « QUELLES MACHINES CHANGENT ? » : la même liste en séance et à la fin. `vue` : `{ titre, liste: [{ slug, nom, sous, coche }], valider, annuler, surValider(slugs), surAnnuler }`.
+  function rendreFeuilleMachines(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    var coches = {}, liste = el('div', 'bilan-cases machines-cases');
+    vue.liste.forEach(function (m) {
+      coches[m.slug] = m.coche;
+      liste.appendChild(caseACocher(m.nom, null, m.coche, function (oui) { coches[m.slug] = oui; }));
+    });
+    cible.appendChild(liste);
+    piedFeuille(cible, [{ classe: 'sec annuler-machines', texte: vue.annuler, surClic: vue.surAnnuler },
+      { classe: 'pri valider-machines', texte: vue.valider, surClic: function () { vue.surValider(Object.keys(coches).filter(function (s) { return coches[s]; })); } }]);
     return cible;
   }
 
@@ -9559,6 +9591,14 @@
       r.appendChild(el('p', 'salle-petit', 'Tes séances d’avant comptent dans cette salle. Ce que tu avais écrit est gardé.'));
       r.appendChild(boutonFeuille('Annuler', 's-b3', s.reuni.surAnnuler));
       champs.appendChild(r);
+    }
+    // 31/12/2026 (`autre-machine.js`) — la question sur les machines, puis sa réponse, qui se change.
+    if (s.machines) {
+      var m = el('div', 'salle-carte salle-machines');
+      if (s.machines.titre) m.appendChild(el('p', 'question-t', s.machines.titre));
+      m.appendChild(el('p', 'salle-petit', s.machines.sous));
+      s.machines.gestes.forEach(function (g) { m.appendChild(boutonFeuille(g.texte, g.classe, g.sur)); });
+      champs.appendChild(m);
     }
   }
   function enteteDeSalle(cible, titre, surRetour, message) {
@@ -13905,7 +13945,7 @@
     var marque = el('span', 'bilan-marque');
     var g = el('span', 'bilan-g');
     g.appendChild(el('span', 'bilan-t', titre));
-    g.appendChild(el('span', 'bilan-s', sous));
+    if (sous) g.appendChild(el('span', 'bilan-s', sous));
     b.appendChild(marque); b.appendChild(g);
     var peindre = function () { b.setAttribute('aria-checked', coche ? 'true' : 'false'); marque.className = 'bilan-marque' + (coche ? ' on' : ''); };
     peindre();
@@ -16696,7 +16736,7 @@
     rendreFeuilleExercice: rendreFeuilleExercice,
     rendreFeuilleDisques: rendreFeuilleDisques,
     rendreFeuilleMachinePrise: rendreFeuilleMachinePrise,
-    rendreFeuilleImprevu: rendreFeuilleImprevu,
+    rendreFeuilleImprevu: rendreFeuilleImprevu, rendreFeuilleMachines: rendreFeuilleMachines,
     rendreFeuilleTempsRestant: rendreFeuilleTempsRestant,
     rendreFeuilleSecurite: rendreFeuilleSecurite,
     texteFaitFrere: texteFaitFrere,

@@ -730,7 +730,7 @@ const NOTIONS = [
     raison: 'aucun écran ne lit le palier brut : les faits passent par `Modele`, les mots du ' +
       'coach par la consigne. La page et Progression l’appelaient chacune à part.' },
   { notion: 'la série de travail (le type, `travail` quand il manque)', pr: 'PR 6',
-    module: 'modele.js', fonction: 'estTravail', lecteurs: ['un-cote.js', 'tenues.js', 'figure.js', 'journal-seances.js', 'seance.js', 'semaine.js', 'plan.js', 'app.js', 'bilan.js', 'faits.js', 'routines.js', 'jeu.js', 'generateur.js', 'reserve.js', 'bilans.js', 'deraille.js', 'objectif.js', 'moteur.js', 'equilibres.js', 'tours.js', 'partage-image.js', 'priorite.js'],
+    module: 'modele.js', fonction: 'estTravail', lecteurs: ['un-cote.js', 'autre-machine.js', 'tenues.js', 'figure.js', 'journal-seances.js', 'seance.js', 'semaine.js', 'plan.js', 'app.js', 'bilan.js', 'faits.js', 'routines.js', 'jeu.js', 'generateur.js', 'reserve.js', 'bilans.js', 'deraille.js', 'objectif.js', 'moteur.js', 'equilibres.js', 'tours.js', 'partage-image.js', 'priorite.js'],
     motif: /\.\s*estTravail\s*\(/g,
     par: ['exercicesFaits', 'tableParReps', 'construireBlocs'],
     interditAilleurs: { motif: /type_serie\s*[!=]==?\s*(['"])travail\1|typeDe\([^()]*\)\s*[!=]==?\s*(['"])travail\2|\|\|\s*(['"])travail\3\s*\)\s*[!=]==?/,
@@ -841,7 +841,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I198, F-01) : trois formateurs de tonnes (`rendu.tonnes` : « 12 t » ; `Bilan.tonnesDuRecap` : « 12,3 t » ; `annee.tonnes` : « 123 t ») ' +
       'et deux règles d’arrondi : le bloc du mois de Progression et sa story disaient deux chiffres pour le même mois.' },
   { notion: 'un jour : « 1er nov. », « 2 nov. », avec ou sans année, nom du jour, mois long (« 1er » seulement le premier du mois)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'jourDit', lecteurs: ['annee.js', 'annee-film.js', 'equilibres.js', 'faits.js', 'importhevy.js', 'objectif.js', 'partage-image.js', 'profil.js', 'rendu.js', 'pourquoi.js'],
+    module: 'modele.js', fonction: 'jourDit', lecteurs: ['autre-machine.js', 'annee.js', 'annee-film.js', 'equilibres.js', 'faits.js', 'importhevy.js', 'objectif.js', 'partage-image.js', 'profil.js', 'rendu.js', 'pourquoi.js'],
     par: ['jourMois', 'jourCourt', 'jourNomme', 'plageDeSeance', 'quandTexte', 'jourEtMois', 'dateDeLaMedaille', 'dateCourte'],
     interditAilleurs: {
       // Le quantième d'un jour collé à un mois (`getDate() + ' '`), le « 1er » écrit à la main, un mois indexé pour écrire une date.
@@ -993,6 +993,13 @@ const NOTIONS = [
     par: ['contratDe'],
     raison: 'une séance marquée ne vote pas pour la charge et reste une présence pour le rythme : ' +
       'le même chemin que la séance sans travail dans la zone, pas une seconde notion.' },
+  { notion: 'une série faite SUR UNE AUTRE MACHINE (ses kilos ne se comparent pas à ceux de la machine d’habitude)', pr: 'correctif 31/12/2026',
+    module: 'modele.js', fonction: 'estAutreMachine', lecteurs: ['app.js', 'autre-machine.js', 'bilans.js', 'faits.js', 'moteur.js', 'objectif.js', 'priorite.js', 'seance.js', 'sync.js'],
+    raison: 'Autre salle, autres machines : la charge, les records, les paris et la courbe sautent ces séries par cette seule lecture ; le volume, les muscles, le tonnage et l’assiduité les comptent.' },
+  { notion: 'l’occurrence faite SUR UNE AUTRE MACHINE dans la séance', pr: 'correctif 31/12/2026',
+    module: 'seance.js', fonction: 'occurrenceAutreMachine', lecteurs: ['app.js', 'autre-machine.js', 'faits.js', 'plan.js'],
+    parAilleurs: { 'faits.js': ['seanceDesRecords'], 'plan.js': ['planDeSeance'], 'app.js': ['marqueeAilleurs', 'contexteDeVraisemblance', 'marcheAvecSonHistoire', 'reculsDeLaSeance', 'autreMachineDe'] },
+    raison: 'Autre salle, autres machines : la marque vaut pour tout l’exercice du jour, séries faites et à venir. Lesquelles marquer, et quand le demander : `autre-machine.js`.' },
   { notion: 'l’occurrence SANS COACH en séance : le geste « Sans coach cette fois » (le silence et la neutralité, I202, I203)', pr: 'correctif 16/11/2026',
     module: 'seance.js', fonction: 'occurrenceSansCoach', lecteurs: ['plan.js', 'app.js'],
     par: ['occurrenceSansCoachChoisie'],
@@ -1614,8 +1621,8 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['chargerComparaison'] },
     raison: '« Sur ses traces » : mon carnet et celui d’un ami passent par les mêmes fonctions de `traces.js` ; le mien sort d’ici, sur la même règle que la base.' },
   { notion: 'la salle qu’un texte désigne (l’annuaire, « chez moi », sinon le texte replié)', pr: 'correctif 24/12/2026',
-    module: 'salles.js', fonction: 'identite', lecteurs: ['app.js', 'faits.js'],
-    parAilleurs: { 'app.js': ['autreSalleDuJour'], 'faits.js': ['lectureDesInsolites'] },
+    module: 'salles.js', fonction: 'identite', lecteurs: ['autre-machine.js', 'faits.js'],
+    parAilleurs: { 'autre-machine.js': ['salleHabituelle', 'question'], 'faits.js': ['lectureDesInsolites'] },
     raison: 'L’annuaire des salles : deux textes désignent la même salle par cette seule fonction ; plus aucune comparaison de textes de salle ailleurs. ' +
       'Succès insolites (24/12/2026) : « Double vie » compare des salles, jamais des noms tapés.' },
   { notion: 'le même niveau de deux carnets, et la suite de celui qui y est passé le premier', pr: 'correctif 23/12/2026',
@@ -3245,11 +3252,11 @@ describe('architecture — un seul coach, un seul câblage', () => {
     poserUnCote: 1,         // 30/12/2026 : la personne dit comment elle note un exercice fait un côté après l'autre : ces consignes se recalculent
     poserReglageExercice: 1,   // 15/12/2026 (v2_164) : la personne dit son matériel (paire ou un haltère, une pile ou deux câbles) : la consigne de CET exercice se recalcule
     poserZoneDePlanDe: 1,   // 193-3 : la personne change la zone du jour (routine ou « juste pour aujourd'hui »)
-    consigneDe: 5,          // 29/12/2026 : + la barre trop lourde, quand « Ma salle » en a une plus légère (`fondement.barreLourde`)
+    consigneDe: 6,          // 31/12/2026 : + « Autre machine aujourd'hui » posé ou retiré (`consignes.ailleurs`) ; 29/12/2026 : + la barre trop lourde, quand « Ma salle » en a une plus légère (`fondement.barreLourde`)
     //          // la réponse au lest (`carte_lest`), la salle qui change le plafond (`salle_max`), « Retenter » posé ou annulé sur un gros cran (Q4, I293 : le geste de la séance change la ligne haute), et l'essai de « Ta priorité » posé ou annulé (25/12/2026 : le geste change la première série)
     calculerRejeu: 1        // le rejeu d'une séance reprise
   };
-  test('⚠️ B-M3 — les dégels de consigne d’app.js sont douze, tous inscrits : un treizième échoue', () => {
+  test('⚠️ B-M3 — les dégels de consigne d’app.js sont treize, tous inscrits : un quatorzième échoue', () => {
     const app = FICHIERS.filter((f) => f.nom === 'app.js')[0];
     const code = nettoyer(app.src, false);
     const re = /delete\s+[\w.]*parSlug\s*\[/g;
@@ -3259,7 +3266,7 @@ describe('architecture — un seul coach, un seul câblage', () => {
     const vus = {};
     idx.forEach((i) => { const n = dans[i] || '(hors fonction)'; vus[n] = (vus[n] || 0) + 1; });
     expect(vus).toEqual(DEGELS);
-    expect(idx).toHaveLength(12);
+    expect(idx).toHaveLength(13);
     // aucun autre fichier servi ne dégèle une consigne
     FICHIERS.filter((f) => f.nom !== 'app.js').forEach((f) =>
       expect([f.nom, /delete\s+[\w.]*parSlug\s*\[/.test(nettoyer(f.src, false))]).toEqual([f.nom, false]));

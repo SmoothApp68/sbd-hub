@@ -19593,7 +19593,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('#feuille-contenu .menu-imprevu');
     await page.waitForSelector('#feuille-contenu .imprevu', { timeout: 5000 });
     const imprevu = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .imprevu .mp-titre')).map((b) => b.textContent));
-    ok('[salle] 23/12 — « Un imprévu » propose « La machine est prise » et « Je manque de temps »', JSON.stringify(imprevu) === '["La machine est prise","Je manque de temps"]', JSON.stringify(imprevu));
+    ok('[salle] 23/12 — « Un imprévu » propose « La machine est prise », « Je manque de temps », et depuis le 31/12 « Autre salle, autres machines » (la séance a une machine)', JSON.stringify(imprevu) === '["La machine est prise","Je manque de temps","Autre salle, autres machines"]', JSON.stringify(imprevu));
     await page.click('#feuille-contenu .imprevu-temps');
     await page.waitForSelector('#feuille-contenu .champ-temps-restant', { timeout: 5000 });
     ok('[salle] 23/12 — « Je manque de temps » demande les minutes restantes', true);

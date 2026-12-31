@@ -130,6 +130,12 @@
     if (L.vise >= z.haut) return dit(normale, 'Tu y es presque. ' + (seuil && seuil.reps === L.vise ? seuil.reps + partout + deuxFois + ', et j’essaie ' + kg(seuil.vers, seuil.approchee) + enDernier + '.' : 'On confirme ' + L.vise + ' à chaque série.'));
     return dit(encore, quand + ' : ' + repsFaites + ' à ' + kg(P) + '. On les refait avant d’en demander plus.');
   }
+  // 31/12/2026 — plus d'une rep gagnée d'un coup : l'effort noté qui l'explique, à la suite de la raison, quel que soit l'état qui attend un poids plus lourd.
+  function avecLesRepsFaciles(k, r) {
+    var facile = r === null ? null : M().repsFaciles(k), seuil = M().RESERVE_GRILLE_MAX;
+    if (!facile) return r;
+    return { question: r.question, garder: r.garder, raison: r.raison + ' À ' + kg(ligneDe(k.ligne).charge) + ', il t’en restait ' + facile.reserve + (facile.reserve >= seuil ? ' ou plus' : '') + ' : ' + Mo().enLettres(facile.plus) + ' reps de plus.' };
+  }
   function raisonDuChangement(e, d) {
     var L = ligneDe(e.consigne.ligne) || ligneDe(e.consigne.haut), avant = d.nature === 'changee' && L !== null && L.vise !== null ? 'Au départ, je demandais ' + fois(L) + '.' : '';
     return { question: 'Pourquoi ' + fois(d) + ' ?', raison: [d.raison, avant].filter(Boolean).join(' ') || 'C’est ta prochaine série.', garder: null };
@@ -262,9 +268,12 @@
     return Mo().avecNoms(Mo().nomsDuZero(e.slug), function () {
       // 29/12/2026 — une série faite a changé la suite (`x.demande`, le titre) : la question porte sur la série à faire, la demande du départ se dit une fois, au passé.
       var d = e.exercice && e.exercice.demande, change = d && (d.nature === 'changee' || d.nature === 'legere') ? d : null;
-      var p = e.pourquoi || {}, r = change ? raisonDuChangement(e, change) : raisonDe(e), jour = ligneDe(e.consigne.haut || e.consigne.ligne), notes = [];
+      var p = e.pourquoi || {}, r = change ? raisonDuChangement(e, change) : avecLesRepsFaciles(e.consigne, raisonDe(e)), jour = ligneDe(e.consigne.haut || e.consigne.ligne), notes = [];
       var donc = p.donc ? maj(p.donc.replace(/^Donc /, '')) : null, courbe = r === null || change || e.consigne.etat === 'silence' ? null : courbeDe(e);
-      var dire = function (cle, texte) { if (texte) notes.push({ cle: cle, texte: texte }); };
+      // 31/12/2026 — la raison du haut d'abord : une note qui la répète mot pour mot ne se dit pas (une information, une seule fois).
+      var raison = r ? insec(r.raison) : p.etat || p.zone || null;
+      var nu = function (t) { return String(t).replace(/\s/g, ' '); };
+      var dire = function (cle, texte) { if (texte && nu(texte) !== nu(raison)) notes.push({ cle: cle, texte: texte }); };
       // Ce que le coach a changé aujourd'hui reste sous les yeux ; le reste se lit dans le détail.
       dire('veille', p.veille);
       dire('porte', p.porte);
@@ -285,7 +294,7 @@
       var questions = [pourquoiCesReps(e), pourquoiCetteChauffe(e), queChangeMonReglage(e), pourquoiCesSeries(e), siCaNAvancePlus(e)].filter(Boolean);
       return {
         question: insec(r ? r.question : donc || (jour ? 'Pourquoi ' + fois(jour) + ' ?' : 'Pourquoi ?')),
-        raison: r ? insec(r.raison) : p.etat || p.zone || null,
+        raison: raison,
         courbe: courbe,
         suite: r === null || change ? null : (function (t) { return t === null ? null : insec(t); })(suiteDe(e, r.garder)),
         notes: notes,

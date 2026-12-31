@@ -1827,13 +1827,13 @@ qui règlent la séance suivante. **Aucun ne montre si ses prévisions étaient 
    mesure (« Tapis roulant · 20 min · 3,2 km ») ; et la feuille « Terminer » d'une séance sans série de musculation
    dit « 1 série enregistrée · 20 min · 3,2 km » au lieu de « 0 série de travail enregistrée »
    (`Seance.compter().horsMusculation`).
-3. **La comparaison** (demandée par Aurélien, cinquante objets pour qu'elle change d'une séance à l'autre) :
+3. **La comparaison** (demandée par Aurélien, cinquante-sept objets pour qu'elle change d'une séance à l'autre) :
    « 10,1 t soulevées : à peu près un tricératops. » — le volume de la tuile, comparé à un objet de la table
    ci-dessous. **Le choix** : les objets dont la masse est à ±20 % du volume (écart des logarithmes ≤ ln 1,2), dans
    l'ordre (masse, libellé) ; parmi eux, celui d'indice `FNV-1a 32 bits(identifiant de la séance) mod leur nombre` —
    **le même pour une même séance, à chaque affichage**, différent d'une séance à l'autre. Aucun à ±20 % : le plus
-   proche. Sous 1 t : pas de ligne. Au-delà de 50 t : « plus qu’un semi-remorque chargé ». De 1 à 50 t, il y a
-   toujours au moins un objet à ±20 %, et 4 à 6 le plus souvent. Référence : `comparaison71.py`.
+   proche. Sous 1 t : pas de ligne. Au-delà de 200 t : « plus qu’un Boeing 747 à vide ». De 1 à 200 t, il y a
+   toujours au moins un objet à ±20 %. Référence : `comparaison71.py`.
    Les masses sont des **ordres de grandeur courants** (« à peu près ») : une masse à vide pour un véhicule, un
    adulte pour un animal, une estimation récente pour un dinosaure, le maximum légal français pour un camion chargé.
 
@@ -1889,6 +1889,13 @@ qui règlent la séance suivante. **Aucun ne montre si ses prévisions étaient 
    | un Airbus A320 à vide | 42,0 t |
    | un semi-remorque chargé | 44,0 t |
    | un cachalot mâle | 45,0 t |
+   | un char Leclerc | 57,0 t |
+   | une locomotive diesel | 70,0 t |
+   | une navette spatiale à vide | 78,0 t |
+   | un Concorde à vide | 79,0 t |
+   | une baleine bleue | 100,0 t |
+   | un Airbus A330 à vide | 120,0 t |
+   | un Boeing 747 à vide | 170,0 t |
 
 4. **Les séries par muscle** : `THSemaine.volumeParMuscle` sur les séries de la séance — **la fonction du bloc
    Volume** (deux muscles principaux au plus comptent la série entière, les autres la moitié ; un stabilisateur, rien) ;

@@ -1,5 +1,5 @@
 {
-"source": "tests/unit/fixtures/comparaison71.py (random.Random(71), uuid4, volumes uniformes de 1 000 à 50 000 kg au dixième)",
+"source": "tests/unit/fixtures/comparaison71.py (random.Random(71), uuid4, volumes uniformes de 1 000 à 50 000 kg au dixième) ; 31/12/2026 : 200 cas de plus de 47 500 à 215 000 kg (random.Random(3112))",
 "cas": [
 {
 "id": "cc73abe9-9eba-409f-822a-87dc52e17fd9",
@@ -9,7 +9,7 @@
 {
 "id": "c1b49f1b-d278-4adc-a7a0-04fdfb9c9161",
 "kg": 49952.0,
-"objet": "un cachalot mâle"
+"objet": "un Airbus A320 à vide"
 },
 {
 "id": "8321aa14-3311-4035-9634-dd0d436aecf3",
@@ -109,7 +109,7 @@
 {
 "id": "24660157-dfbc-4c11-851c-35aa3e68b602",
 "kg": 49157.8,
-"objet": "un cachalot mâle"
+"objet": "un char Leclerc"
 },
 {
 "id": "3d103f5b-77aa-42ed-89ab-dbb07fed55d0",
@@ -189,7 +189,7 @@
 {
 "id": "5d22047b-40ad-45a7-9e7a-ceb3ac3a491e",
 "kg": 49134.7,
-"objet": "un Airbus A320 à vide"
+"objet": "un char Leclerc"
 },
 {
 "id": "9b357012-7333-4313-90bc-57781aeab20f",
@@ -324,7 +324,7 @@
 {
 "id": "e288bedc-cd3b-4011-b148-9713f0c4540c",
 "kg": 47907.4,
-"objet": "un Boeing 737 à vide"
+"objet": "un semi-remorque chargé"
 },
 {
 "id": "a0265e7c-8b81-481f-9bda-057692718a09",
@@ -439,7 +439,7 @@
 {
 "id": "4eabb806-2bfb-42d8-8dd1-918aa401ffc6",
 "kg": 48029.8,
-"objet": "un Boeing 737 à vide"
+"objet": "un semi-remorque chargé"
 },
 {
 "id": "bc99c7ba-090f-48e3-8834-f427ead5d38b",
@@ -654,7 +654,7 @@
 {
 "id": "83d34e42-96b5-4c16-99a4-d9f7f70b7f02",
 "kg": 49920.6,
-"objet": "un cachalot mâle"
+"objet": "un char Leclerc"
 },
 {
 "id": "e2c4d110-94b6-481b-8829-aa5b273a5caf",
@@ -949,7 +949,7 @@
 {
 "id": "79c7ac3c-8aad-4696-ad2f-46ca6fa75b2c",
 "kg": 47765.5,
-"objet": "un cachalot mâle"
+"objet": "un Airbus A320 à vide"
 },
 {
 "id": "65ed64f3-e659-4ec5-b215-868a95f27e7d",
@@ -1079,7 +1079,7 @@
 {
 "id": "696409a4-49e9-4fd7-bdb5-0bc28412da23",
 "kg": 47774.5,
-"objet": "un Airbus A320 à vide"
+"objet": "un char Leclerc"
 },
 {
 "id": "523b5f3e-9484-4b79-8dc8-57a63b0f781b",
@@ -1209,7 +1209,7 @@
 {
 "id": "7b4d1e80-6942-4fa3-9497-06a8065d669f",
 "kg": 47591.7,
-"objet": "un Airbus A320 à vide"
+"objet": "un cachalot mâle"
 },
 {
 "id": "35796470-3359-4784-998e-24bcaf1088fa",
@@ -1239,7 +1239,7 @@
 {
 "id": "3b858ca9-7229-445c-9065-d1b4948391ad",
 "kg": 48160.2,
-"objet": "un semi-remorque chargé"
+"objet": "un cachalot mâle"
 },
 {
 "id": "2da90172-391d-4ec2-abdd-2cc9ffd9d21c",
@@ -1269,7 +1269,7 @@
 {
 "id": "32d133c9-d9a0-4019-b89d-ca52a15480f9",
 "kg": 48598.4,
-"objet": "un Airbus A320 à vide"
+"objet": "un cachalot mâle"
 },
 {
 "id": "497d2f8a-25d6-4cc6-8685-a4872468cc9f",
@@ -1779,7 +1779,7 @@
 {
 "id": "901fe6f3-f031-4ea8-92dc-ccaa4ff91db0",
 "kg": 48833.1,
-"objet": "un Airbus A320 à vide"
+"objet": "un semi-remorque chargé"
 },
 {
 "id": "7fed15b6-283d-4f53-b1ed-6678e886f32b",
@@ -1869,7 +1869,7 @@
 {
 "id": "9d061c64-fbdd-4ff5-8feb-bf971bf21129",
 "kg": 49551.9,
-"objet": "un cachalot mâle"
+"objet": "un Airbus A320 à vide"
 },
 {
 "id": "c72f61ba-cc35-45bd-931a-3002a1dc689e",
@@ -1929,7 +1929,7 @@
 {
 "id": "8e8de84c-280f-4054-b1cd-f2a6a84677c2",
 "kg": 47788.7,
-"objet": "un semi-remorque chargé"
+"objet": "un Boeing 737 à vide"
 },
 {
 "id": "7f2d44d7-001a-4c8f-8f84-df72d80bf98e",
@@ -1959,7 +1959,7 @@
 {
 "id": "a7957fe8-8c02-4d85-b8f9-1e7255d40a5b",
 "kg": 48249.5,
-"objet": "un Airbus A320 à vide"
+"objet": "un cachalot mâle"
 },
 {
 "id": "a9795b7e-08e9-4cd7-860c-bcc498ac468a",
@@ -1989,7 +1989,7 @@
 {
 "id": "4eddcd72-9906-4ba1-b41b-93f000888bc3",
 "kg": 48654.9,
-"objet": "un Airbus A320 à vide"
+"objet": "un char Leclerc"
 },
 {
 "id": "e27f0f83-fc35-4f77-80ee-c5752283831d",
@@ -2014,7 +2014,7 @@
 {
 "id": "f50f77ba-6f11-4ccb-a2cc-9030f938b0e7",
 "kg": 48227.1,
-"objet": "un semi-remorque chargé"
+"objet": "un char Leclerc"
 },
 {
 "id": "cf24ccab-e37f-4882-b0d0-ad5ab027f182",
@@ -2074,7 +2074,7 @@
 {
 "id": "0422f071-68b2-4773-b9ea-b1b9232cfd78",
 "kg": 49865.8,
-"objet": "un Airbus A320 à vide"
+"objet": "un cachalot mâle"
 },
 {
 "id": "9e7fb215-67eb-437b-a42f-1caeabfbe5d1",
@@ -2084,7 +2084,7 @@
 {
 "id": "9fc89ad1-3954-4226-86e7-4a753d4e5121",
 "kg": 49799.8,
-"objet": "un semi-remorque chargé"
+"objet": "un char Leclerc"
 },
 {
 "id": "ffa0e2cb-2c3e-4275-bab8-e54fa5c0b150",
@@ -2249,7 +2249,7 @@
 {
 "id": "d83d62eb-2405-496c-9068-a8428f8fea10",
 "kg": 48350.6,
-"objet": "un cachalot mâle"
+"objet": "un Boeing 737 à vide"
 },
 {
 "id": "a68b0e0d-b96c-45e5-8a24-0cfa31758370",
@@ -2419,7 +2419,7 @@
 {
 "id": "f0ceae81-6498-460e-b084-876ba6b8836e",
 "kg": 49729.2,
-"objet": "un cachalot mâle"
+"objet": "un Airbus A320 à vide"
 },
 {
 "id": "63dd39b7-41c2-41ee-9137-262956beaafb",
@@ -2494,7 +2494,7 @@
 {
 "id": "c09a0a99-3106-437c-bf0b-9ee2133ca170",
 "kg": 49209.3,
-"objet": "un cachalot mâle"
+"objet": "un Airbus A320 à vide"
 },
 {
 "id": "b95a89bf-4fc2-4db1-8bf9-e87dc119ae2b",
@@ -2644,7 +2644,7 @@
 {
 "id": "cebbcc54-6b3a-44ee-a6bd-9f1b6160cb1a",
 "kg": 49524.5,
-"objet": "un Airbus A320 à vide"
+"objet": "un char Leclerc"
 },
 {
 "id": "6636d632-6c4f-4571-bbca-f7a81028ec0a",
@@ -2664,7 +2664,7 @@
 {
 "id": "63cef9e3-382a-49de-8b5d-69cabe91e470",
 "kg": 49303.9,
-"objet": "un semi-remorque chargé"
+"objet": "un Airbus A320 à vide"
 },
 {
 "id": "303510ff-d60c-4c4e-a67a-5fb9c8bd9b73",
@@ -2694,7 +2694,7 @@
 {
 "id": "4e22ece0-1358-4a8d-88ff-776959e95f5c",
 "kg": 47895.6,
-"objet": "un cachalot mâle"
+"objet": "un Airbus A320 à vide"
 },
 {
 "id": "73411eef-8a71-4477-b0aa-59011fc2a512",
@@ -2829,7 +2829,7 @@
 {
 "id": "68d43213-042e-4944-9bff-e763a0de136b",
 "kg": 48686.9,
-"objet": "un semi-remorque chargé"
+"objet": "un Boeing 737 à vide"
 },
 {
 "id": "a9911ef9-1b8e-413f-bde2-57693a97863c",
@@ -2904,7 +2904,7 @@
 {
 "id": "7b580391-9c53-4d68-be86-af2d03de2121",
 "kg": 49476.0,
-"objet": "un semi-remorque chargé"
+"objet": "un cachalot mâle"
 },
 {
 "id": "90b33d9a-31c3-45c0-be79-ec3740b8b1c4",
@@ -2969,7 +2969,7 @@
 {
 "id": "d6027bf6-cf4d-4698-95af-892504da202c",
 "kg": 48057.0,
-"objet": "un cachalot mâle"
+"objet": "un char Leclerc"
 },
 {
 "id": "3ae545cf-27f7-4fbc-bed6-a2245ed3f78d",
@@ -3009,7 +3009,7 @@
 {
 "id": "b57c6219-c42e-4cea-8f7e-aa13f2a6fd96",
 "kg": 48952.3,
-"objet": "un cachalot mâle"
+"objet": "un Boeing 737 à vide"
 },
 {
 "id": "7fdf7a3c-567a-4b18-8fc4-ea13ebfcb410",
@@ -3084,7 +3084,7 @@
 {
 "id": "04335a3d-9ce2-4b85-b03a-f350c43e3f43",
 "kg": 49920.2,
-"objet": "un cachalot mâle"
+"objet": "un semi-remorque chargé"
 },
 {
 "id": "19f8984c-ee0a-464d-a689-7826c328dd76",
@@ -3324,7 +3324,7 @@
 {
 "id": "f3c27718-6161-46e3-b80c-a05c0e0915d0",
 "kg": 49324.4,
-"objet": "un cachalot mâle"
+"objet": "un Airbus A320 à vide"
 },
 {
 "id": "bd736960-8274-4faf-add5-862685c23688",
@@ -3499,7 +3499,7 @@
 {
 "id": "ea566f55-c36a-403e-85da-f6a806f5a032",
 "kg": 48751.5,
-"objet": "un Airbus A320 à vide"
+"objet": "un semi-remorque chargé"
 },
 {
 "id": "8af6300d-f04a-4134-a2cd-f04e7dacf6e0",
@@ -3514,7 +3514,7 @@
 {
 "id": "274552fe-f666-4257-8888-1bfd36520cc3",
 "kg": 49499.4,
-"objet": "un cachalot mâle"
+"objet": "un semi-remorque chargé"
 },
 {
 "id": "200388de-cb04-44dc-b9e4-bcce5dedbb0f",
@@ -3624,7 +3624,7 @@
 {
 "id": "a5170758-c808-4500-8e01-306215a1d949",
 "kg": 47895.3,
-"objet": "un semi-remorque chargé"
+"objet": "un cachalot mâle"
 },
 {
 "id": "f3ec2ea5-6e61-46c7-b7d8-e4e04a5e53f3",
@@ -3809,7 +3809,7 @@
 {
 "id": "66c2b3cf-6019-4986-b599-88069e4ac3b7",
 "kg": 48988.9,
-"objet": "un Boeing 737 à vide"
+"objet": "un semi-remorque chargé"
 },
 {
 "id": "3fd845c6-3e86-4631-8833-9e2d03811d5b",
@@ -3839,7 +3839,7 @@
 {
 "id": "38b7212b-76b3-42c3-b09f-b54d781ca80f",
 "kg": 48963.6,
-"objet": "un Boeing 737 à vide"
+"objet": "un semi-remorque chargé"
 },
 {
 "id": "54caa444-b1fe-4d93-aa6e-b573db38eddb",
@@ -3869,7 +3869,7 @@
 {
 "id": "72e729e1-8806-4f0d-978d-399729371d87",
 "kg": 48801.6,
-"objet": "un Boeing 737 à vide"
+"objet": "un semi-remorque chargé"
 },
 {
 "id": "67ce9021-7d25-403b-a79b-559757443308",
@@ -4014,7 +4014,7 @@
 {
 "id": "21c5e72b-95d8-44f6-8c6a-9b2f6ac520d5",
 "kg": 48650.5,
-"objet": "un Airbus A320 à vide"
+"objet": "un semi-remorque chargé"
 },
 {
 "id": "474f869f-2dd6-4d4a-9eb7-3864e70877a6",
@@ -4064,7 +4064,7 @@
 {
 "id": "e1986348-f88e-4014-8f9f-8d1be511dcde",
 "kg": 47822.8,
-"objet": "un Airbus A320 à vide"
+"objet": "un cachalot mâle"
 },
 {
 "id": "7dbb2b54-36c1-42b2-a6d3-275672666460",
@@ -4244,12 +4244,12 @@
 {
 "id": "c371ff28-ab6d-4959-b6e6-1efe323ea5fe",
 "kg": 47605.0,
-"objet": "un cachalot mâle"
+"objet": "un char Leclerc"
 },
 {
 "id": "3059750a-22ba-4581-9b9f-f3e4fffa41dc",
 "kg": 49134.9,
-"objet": "un Airbus A320 à vide"
+"objet": "un cachalot mâle"
 },
 {
 "id": "374c7fd8-316c-4403-a93b-f42054f724cd",
@@ -4719,7 +4719,7 @@
 {
 "id": "29472c8f-42ba-46a2-8508-983be1b6c9f0",
 "kg": 49111.5,
-"objet": "un Airbus A320 à vide"
+"objet": "un cachalot mâle"
 },
 {
 "id": "2ae6594e-a692-491c-a384-13ba762f0c11",
@@ -4734,7 +4734,7 @@
 {
 "id": "15da8562-f845-45d0-ac33-4f6d1d2d6d4b",
 "kg": 48832.0,
-"objet": "un semi-remorque chargé"
+"objet": "un Boeing 737 à vide"
 },
 {
 "id": "f619c3e3-5117-4895-9e3e-f3e5ed5a3ad2",
@@ -5000,6 +5000,1006 @@
 "id": "0bfcb783-ad84-4d70-b4ff-6a0fa85cca71",
 "kg": 26153.5,
 "objet": "un VBCI"
+},
+{
+"id": "7b2a781d-68bb-4b9c-b0d0-831e760c5a49",
+"kg": 53322.5,
+"objet": "un char Leclerc"
+},
+{
+"id": "02bb2118-39a5-4467-9bb1-a9fe7d5706a2",
+"kg": 191931.8,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "650099a5-011d-4be5-989f-1c76cdc1e2ef",
+"kg": 183849.2,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "7d128929-58db-478c-8639-7b21f1a19f51",
+"kg": 112912.7,
+"objet": "une baleine bleue"
+},
+{
+"id": "d2496de4-a929-4def-9a51-540c6156cfe4",
+"kg": 146022.7,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "b353ab0b-9d38-4ac1-ae33-3c0abab90a45",
+"kg": 119717.3,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "a2cd6e89-d42e-4066-8d2c-25433458c234",
+"kg": 163248.7,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "c8ac4da0-bed0-4c69-8180-3f3ea3eb272a",
+"kg": 190720.5,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "42704f75-738d-45d4-a465-51cd8883df9d",
+"kg": 209456.8,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "3a3e4d55-f569-466e-a9c8-9e14cf2fbf3a",
+"kg": 187955.6,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "a73ba26b-f602-4549-a513-740e8af9a006",
+"kg": 62489.5,
+"objet": "un char Leclerc"
+},
+{
+"id": "8ea3261b-ae64-46f0-a03e-d354123616db",
+"kg": 49194.8,
+"objet": "un char Leclerc"
+},
+{
+"id": "fcbf74a3-3556-4b36-9961-d684959c7171",
+"kg": 200684.9,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "a67651f4-96cc-4d9e-836f-26d82ebdd9b4",
+"kg": 74803.0,
+"objet": "un Concorde à vide"
+},
+{
+"id": "fd11f26a-703b-48f8-8cc0-819f54802787",
+"kg": 142818.1,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "607f72a8-d63d-4cf8-8d17-f70b2a388993",
+"kg": 72253.9,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "7b7bdb58-fd88-418d-91a7-a0ad034b702c",
+"kg": 49356.4,
+"objet": "un cachalot mâle"
+},
+{
+"id": "cec37e0a-a9f9-4743-a014-653b7b06f9d4",
+"kg": 135430.3,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "df8aec29-d990-4166-b5af-7a3c20bc765c",
+"kg": 88899.4,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "577af837-d0cc-457f-9c7a-fc93c1b36308",
+"kg": 127886.5,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "98f08c5f-adb9-4aad-a358-6ed8eac3eb3d",
+"kg": 49433.0,
+"objet": "un Airbus A320 à vide"
+},
+{
+"id": "64924451-82d7-4d7f-a030-83d3d98c090d",
+"kg": 132922.8,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "38850306-3639-444e-8f56-1815fef901b9",
+"kg": 142301.6,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "000c9e2c-565a-436c-bf65-16b7b3e3370e",
+"kg": 127314.1,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "8421a9de-028e-47d7-885d-cb33ec408147",
+"kg": 154292.2,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "e8547bd1-eadc-40fb-b1b3-1e716b2b7810",
+"kg": 177005.0,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "1e664875-7a98-46aa-b988-bca5d64c8ac2",
+"kg": 109751.2,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "4b631808-5df6-46a2-b54a-2ca7891fcff9",
+"kg": 73160.1,
+"objet": "une locomotive diesel"
+},
+{
+"id": "6b68024e-f328-48d6-8b6c-d3c7d6f3a882",
+"kg": 50873.7,
+"objet": "un semi-remorque chargé"
+},
+{
+"id": "4ffd47db-7050-4a86-bb20-20dde7b68ce7",
+"kg": 52028.6,
+"objet": "un char Leclerc"
+},
+{
+"id": "f4c2406e-f78f-45d6-95c0-4af73f6e00a6",
+"kg": 120349.6,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "feb22d7e-98b6-45a6-8504-eed18e61d6a8",
+"kg": 60542.5,
+"objet": "un char Leclerc"
+},
+{
+"id": "230a5cff-95bc-463d-a788-0d3e738d6062",
+"kg": 106174.8,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "393ee899-0e57-467b-853e-f4dc18507cb3",
+"kg": 179212.5,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "db7410c4-73b2-4690-a292-3d79227c354d",
+"kg": 108279.1,
+"objet": "une baleine bleue"
+},
+{
+"id": "12c212b6-cc4e-415c-ada2-bab669f1ce1f",
+"kg": 47915.7,
+"objet": "un Boeing 737 à vide"
+},
+{
+"id": "d8236e4e-b7d1-4729-b091-ffa54637d954",
+"kg": 129953.4,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "8f1df238-ad45-430a-b5f4-d5c1b29a105f",
+"kg": 131851.2,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "2b25ac91-aeb9-451b-bbfe-ee6c68a8e470",
+"kg": 89152.9,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "644ed7d9-1c88-4695-8628-c99a3f60cab0",
+"kg": 81975.0,
+"objet": "un Concorde à vide"
+},
+{
+"id": "0792d61f-30f5-4265-9e86-591c12b7c1af",
+"kg": 86440.4,
+"objet": "une baleine bleue"
+},
+{
+"id": "cfafe78a-c171-4b32-b78e-1a6651cc0d71",
+"kg": 171984.2,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "013d7a5d-9654-459b-aff2-9073897e2f19",
+"kg": 58188.4,
+"objet": "un char Leclerc"
+},
+{
+"id": "e90b50ba-572e-4af8-b5c1-83d31473eb58",
+"kg": 161758.7,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "2f167f57-24c5-4dbd-b944-febccda75613",
+"kg": 173596.6,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "f9391519-c4f6-4345-8a5c-303e6824d1d9",
+"kg": 116267.2,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "28f6f24d-8561-4a3d-a0e6-81afe53e8aff",
+"kg": 137013.7,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "292ebfde-84b5-40ee-b1f5-505d252a4ee7",
+"kg": 117797.4,
+"objet": "une baleine bleue"
+},
+{
+"id": "da7c6af3-9724-4791-8424-e0c50ddd0aca",
+"kg": 102937.0,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "f0c39b69-8a21-47f2-86ab-ea3c0b6db9f7",
+"kg": 90185.6,
+"objet": "une baleine bleue"
+},
+{
+"id": "aeb735fd-3c9a-4093-b9db-b7515e41f32e",
+"kg": 54934.7,
+"objet": "un char Leclerc"
+},
+{
+"id": "a54c8731-d5da-47dd-ae02-2cf3ed4690ac",
+"kg": 120001.8,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "c912b6c3-5ccf-4a9f-8fc8-d48c3432aca5",
+"kg": 59759.8,
+"objet": "une locomotive diesel"
+},
+{
+"id": "e9c8701e-184a-4583-9baa-dee2ca71fed3",
+"kg": 67913.7,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "3318b363-90a6-4f4a-97ed-3b427b599723",
+"kg": 176151.9,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "3e6147e8-0361-40e4-ab8e-c5bc8b346292",
+"kg": 147202.2,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "92ac805c-d302-43dd-9769-33306d23b7b7",
+"kg": 145992.2,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "12300546-9015-4151-97ca-b166c1e6fb29",
+"kg": 130102.2,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "8aa57d7b-3de9-4135-8fae-1ed2e8c3fab9",
+"kg": 121769.8,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "7d70d455-6b16-4003-9806-546277dcb0c7",
+"kg": 63784.7,
+"objet": "un char Leclerc"
+},
+{
+"id": "81167df1-9a86-4bbb-bce2-aad96c2deb65",
+"kg": 160044.2,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "e8b75c65-6ea8-42aa-a7f5-04612c58e3d1",
+"kg": 188456.0,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "4ee6041a-0a4b-4b20-995f-dc12e94d4fc0",
+"kg": 100136.4,
+"objet": "une baleine bleue"
+},
+{
+"id": "98d11447-e0be-41bb-ab8d-e5001d11d542",
+"kg": 142231.3,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "73dcd05e-bba4-450d-8de8-09038a8214c5",
+"kg": 143083.2,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "4f30f632-a8de-468b-9ae4-f3a57ef22695",
+"kg": 207019.3,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "2b8f2ec4-9697-4ea4-9170-6e8ff74b740b",
+"kg": 204022.1,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "a06df2b2-37a7-47cf-bfaa-1fc8e6ea5219",
+"kg": 195272.1,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "9dc7c02b-a05a-4cd1-a3f4-1d12a642e71a",
+"kg": 126155.2,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "8cfa1bf6-39d1-4954-a54f-4470c18e00fb",
+"kg": 204698.4,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "30130382-6645-456e-ab31-26aa3c925d1b",
+"kg": 73170.0,
+"objet": "une locomotive diesel"
+},
+{
+"id": "a8425bb8-e01b-4263-8ce6-4bc5e4b345fd",
+"kg": 123545.0,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "3e5e51a1-a674-4cce-bf37-0d57cf2c627b",
+"kg": 163462.1,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "e29df863-fd56-4121-85b4-9ad24bf60d99",
+"kg": 60762.2,
+"objet": "un char Leclerc"
+},
+{
+"id": "d1a3521a-0015-4da5-863c-11a6bfbad2f8",
+"kg": 119502.5,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "75205120-a97b-4e74-827e-c2ca73d32044",
+"kg": 172889.6,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "846b2523-87f9-4820-9d29-ea652c79c472",
+"kg": 101749.4,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "3ee39761-4c94-482b-bec2-ac0d8aeb4888",
+"kg": 173024.4,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "150732cb-378a-4d6b-ae55-8030323bf1b9",
+"kg": 145631.5,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "d6cd52b9-6cea-49d6-a79a-c9d09f940917",
+"kg": 207914.1,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "58b01b9a-bfb6-423d-885c-9ee03f955a14",
+"kg": 103986.3,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "ec267c22-df01-4f41-8ca7-8363d9583331",
+"kg": 166638.6,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "ab26608a-bbc1-48cb-93e0-71730dbc4150",
+"kg": 214954.0,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "2fcfae31-af63-491b-995b-c12b3cb40514",
+"kg": 125201.9,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "58863aca-5a12-4edc-b5d7-e8bbe8e8d6e6",
+"kg": 83761.4,
+"objet": "une baleine bleue"
+},
+{
+"id": "0d23a27c-c612-40ad-8abf-58522f57e316",
+"kg": 86414.7,
+"objet": "une baleine bleue"
+},
+{
+"id": "f05917fd-4a1c-45a1-b7f1-8a6d9267b32d",
+"kg": 204616.2,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "db9b6965-a9c0-4d5c-a5c7-8e981f677048",
+"kg": 146375.7,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "f19233ae-49f3-44e7-8ceb-9a44f32e8708",
+"kg": 208829.8,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "b6e3dfde-98ba-47a3-9174-98f7ab12c4a3",
+"kg": 206350.6,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "4f2ee8ab-6d2d-41d6-a67e-ecf6f02cd458",
+"kg": 62296.2,
+"objet": "un char Leclerc"
+},
+{
+"id": "bf941657-208b-4dcc-9158-0ecfa6ea15a7",
+"kg": 179879.4,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "21dcc32d-a2a7-46af-b177-49341ecc2c60",
+"kg": 107761.3,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "a564efe9-129f-4db1-8d13-9af73160148a",
+"kg": 159384.2,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "7b3085aa-1604-47aa-92ec-8e434b273699",
+"kg": 96544.0,
+"objet": "une baleine bleue"
+},
+{
+"id": "56cf2b55-0934-4b5c-acda-479fd091317f",
+"kg": 58781.5,
+"objet": "une locomotive diesel"
+},
+{
+"id": "7a75a2c6-88e8-41f2-94ef-4b33d8ff95c8",
+"kg": 196905.6,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "d23742df-bca6-4f56-9a32-ab80b66773bf",
+"kg": 174882.0,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "9150f18b-e540-4d83-bfec-41474cfdf961",
+"kg": 126784.8,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "1b2c24f5-9bb2-4f51-9687-2151a6ceaede",
+"kg": 141518.2,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "b0544d1c-dbb5-45ad-8cbf-8cac8cd25ee9",
+"kg": 187589.6,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "a68894fb-4494-42d1-8ec3-ea3869837ce5",
+"kg": 90727.9,
+"objet": "un Concorde à vide"
+},
+{
+"id": "4777784c-cb29-4e16-b1c2-4626e6dc28c1",
+"kg": 86189.3,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "80a98ff6-bfb2-4db7-8ed9-3367fb3c7a79",
+"kg": 201530.3,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "ee772b8d-16e7-4735-aca1-11395d7a5a98",
+"kg": 74330.5,
+"objet": "un Concorde à vide"
+},
+{
+"id": "4283531f-a552-4bef-9681-76482f836d82",
+"kg": 125629.9,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "02f1d816-754e-433b-8cbe-8ab94325944e",
+"kg": 125599.9,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "53992263-c155-4fa2-b860-8d65bcb71bd0",
+"kg": 112010.4,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "98493bc4-3460-43a5-92e8-12d7b3358de7",
+"kg": 201440.0,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "0d03446e-60b1-4ae2-b243-d4bb13915312",
+"kg": 47759.1,
+"objet": "un semi-remorque chargé"
+},
+{
+"id": "ca08a486-d7fb-411c-8e55-c87959a13ff6",
+"kg": 100030.0,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "70e3ccdd-d52e-4fc3-b98c-09f057ac3132",
+"kg": 180836.7,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "d44490a5-8ca9-42ec-9da4-6b921cbe4325",
+"kg": 210626.7,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "3c16241f-fa44-42dd-aac8-8e02766c7934",
+"kg": 152506.6,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "b2eb881c-9ce2-4ada-8ed5-eb0603ede6b8",
+"kg": 150970.3,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "fce9e92e-8d56-4595-9823-febb5d339d9c",
+"kg": 61688.8,
+"objet": "un char Leclerc"
+},
+{
+"id": "0317b148-08fb-4172-b2d1-f7cc3be07833",
+"kg": 147954.6,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "15b64754-3eeb-498d-9e38-857d5ff54c0a",
+"kg": 116279.8,
+"objet": "une baleine bleue"
+},
+{
+"id": "cbdee0ff-aad4-4d5d-afc1-ec92bbea0fd3",
+"kg": 186600.5,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "8c8d08fe-c6ee-4e0b-8070-b9e6f6d54e58",
+"kg": 110493.2,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "136d2539-e45a-4016-b3e9-113fda3d5d2f",
+"kg": 70737.6,
+"objet": "un Concorde à vide"
+},
+{
+"id": "c40f9e34-06d7-4b63-a30f-f497e091490f",
+"kg": 176462.6,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "2416e319-e50e-4dc4-9292-2ffd6e5af57a",
+"kg": 205285.6,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "0182c091-9204-4b01-b8f2-93fa96117bff",
+"kg": 120322.9,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "45748e0c-51c4-4722-b490-1223979b75b9",
+"kg": 190063.3,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "dddfb718-125d-48ee-b9c6-8271310f5ecc",
+"kg": 111071.3,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "25ab3188-cf8b-437b-a7fd-5384976d140c",
+"kg": 126230.8,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "0a4f1710-b196-48d4-ac73-d56c998d47fe",
+"kg": 122387.9,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "7ecd3f55-d669-4f11-8def-0f5ce06b68e1",
+"kg": 206204.0,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "ffffc479-7697-45f5-92d6-257d9c8b4cbc",
+"kg": 68035.8,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "d140eed4-afdb-4b13-a977-8c141bf22336",
+"kg": 190432.3,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "0dca4dca-71fc-4eee-be0e-def3438c31a3",
+"kg": 165780.1,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "ae373e55-f72c-4aae-b6ad-088e87f853c1",
+"kg": 157439.9,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "c362cdb3-08b7-4a90-b348-f20a585540f6",
+"kg": 138225.3,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "d4cdd42e-a0cb-4f46-a788-1b706b7422d6",
+"kg": 164421.4,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "d3a07d84-4b0d-4c31-900d-25791cbe81eb",
+"kg": 131339.1,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "6586e688-2bc7-4d39-98ea-ffc0a98abef9",
+"kg": 139949.5,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "a8bcfe6a-3ce1-4ea4-a870-a0d691c40688",
+"kg": 177615.5,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "8ef21332-83fa-46bb-9654-33a2025bd8bb",
+"kg": 59349.4,
+"objet": "une locomotive diesel"
+},
+{
+"id": "368c3752-47b7-437e-b642-0683d350257a",
+"kg": 191197.1,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "26fa7618-8a2a-43f1-98c6-12c3ed92f0b2",
+"kg": 147588.9,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "c5f14277-af7a-413d-82f1-af43fdb3bbaa",
+"kg": 198189.7,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "eba5f31e-bdc1-484c-ac03-46df5e1d8c56",
+"kg": 48134.5,
+"objet": "un Airbus A320 à vide"
+},
+{
+"id": "fa8b33c5-d1f9-456d-9b5b-f1763e3cc926",
+"kg": 202213.1,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "925051a1-aae4-452e-bc3a-1a4a50d552f4",
+"kg": 135393.1,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "b83e6d1a-1171-45e0-8996-29a5b40edcfc",
+"kg": 96953.0,
+"objet": "une baleine bleue"
+},
+{
+"id": "86b1ab4b-3816-4f13-8fac-719889d2201e",
+"kg": 126196.6,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "312e95e9-bf28-4198-bbe8-4f6da7e93e40",
+"kg": 121639.2,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "0830d895-aaf8-473a-8380-ff44f479728d",
+"kg": 145935.5,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "71955b94-ed20-4bc6-8b76-f820221dd349",
+"kg": 201546.7,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "67abe501-0681-442c-8d9d-031add97bf9c",
+"kg": 85474.3,
+"objet": "un Concorde à vide"
+},
+{
+"id": "29007956-9704-4151-916e-183694201fa8",
+"kg": 67379.8,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "abacb605-54ce-46a3-9b5c-06191e592b8a",
+"kg": 212351.6,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "185f9be3-b734-4c35-ad0a-a3bf32b95456",
+"kg": 163379.9,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "5e3cee62-6655-4679-95ae-31f4c150a336",
+"kg": 146320.5,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "d11fb09f-9772-4854-a351-323f9b7a2e1d",
+"kg": 108531.9,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "41e6e54b-3b9e-4f6c-95bf-2018fbc70ae5",
+"kg": 205232.3,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "50764426-347a-4af5-82e0-77c949883ad5",
+"kg": 67114.1,
+"objet": "une locomotive diesel"
+},
+{
+"id": "2fc68540-0b7d-40e6-9eeb-d3cb1b319015",
+"kg": 148605.4,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "a84a3156-5629-4285-b4ed-efba4727eff2",
+"kg": 95622.4,
+"objet": "une baleine bleue"
+},
+{
+"id": "a7523fdd-fe05-4a26-9f8d-68e3b4568db9",
+"kg": 75871.4,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "9b74c194-0b75-4700-a933-02669f82ed6c",
+"kg": 76857.5,
+"objet": "un Concorde à vide"
+},
+{
+"id": "0938d991-2c48-4f2a-a9d4-828892d9496d",
+"kg": 180495.1,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "112d8c69-3dd2-4f96-b70d-4559929a4c1e",
+"kg": 146416.8,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "492faaa4-8387-4bd9-9791-42394b9baf64",
+"kg": 101577.7,
+"objet": "une baleine bleue"
+},
+{
+"id": "690674ee-6e8c-4d04-9d5f-2a2f6229f07d",
+"kg": 126445.3,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "164999f8-02c9-460c-8025-3f92bb742bd1",
+"kg": 204051.4,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "4652462c-e5cb-470d-be57-560fbbd57d45",
+"kg": 155098.8,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "16418daa-f9b4-4afd-9e2a-339dcf0259bc",
+"kg": 152255.3,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "3a8710c9-3580-49ee-848b-3da4e5d632c2",
+"kg": 82252.4,
+"objet": "une locomotive diesel"
+},
+{
+"id": "2f900204-08be-496d-9afd-bc1ae16b3cd6",
+"kg": 102365.4,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "7764888d-c446-496e-b328-3dada255f6dc",
+"kg": 102282.1,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "96470ffe-0645-42e8-9e88-0e3c2c8c8fcf",
+"kg": 115392.2,
+"objet": "une baleine bleue"
+},
+{
+"id": "4b0d1e4a-eff8-4bbf-9f72-87f798ff0c5d",
+"kg": 65965.7,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "e736e588-8c7c-4ab5-8bb2-c69bb4aebe2b",
+"kg": 152731.0,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "91fe0d8e-453d-45de-8b77-1733053b57b3",
+"kg": 155529.0,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "29b0fe38-d50a-4757-a39c-08cb69ac7cd8",
+"kg": 90752.3,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "c7ff9110-f254-424f-a3b3-08455740d395",
+"kg": 110625.6,
+"objet": "une baleine bleue"
+},
+{
+"id": "d4155538-1af7-46a2-a82a-95a1a35ff938",
+"kg": 50886.5,
+"objet": "un char Leclerc"
+},
+{
+"id": "14fdfc4a-9bec-4e8d-8080-651fc66bda0f",
+"kg": 154144.3,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "b78477f2-ba0c-4928-a8dd-f92d70fcc6b7",
+"kg": 139313.7,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "c9e2feb0-ad7c-4e14-b07f-4c425f2839bd",
+"kg": 191026.8,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "d64ffe9f-1cbc-4c16-a0a1-8fbb81138992",
+"kg": 171229.0,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "d1f434c9-4797-44bc-a4b5-18e7c0ae6670",
+"kg": 63710.3,
+"objet": "un char Leclerc"
+},
+{
+"id": "1fffd488-df9e-465b-915b-77a8adcd32bb",
+"kg": 152046.3,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "3f83304b-8f6a-4464-bb15-b1de7153bd66",
+"kg": 86428.2,
+"objet": "une baleine bleue"
+},
+{
+"id": "7da373c1-0561-4e20-b874-b444619f608f",
+"kg": 208494.4,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "d2a3f8ba-c5aa-44fa-94de-0151287e4e1c",
+"kg": 60040.3,
+"objet": "une locomotive diesel"
+},
+{
+"id": "f12618a5-e295-4fb2-8981-1a8927bfbaf5",
+"kg": 100692.4,
+"objet": "une baleine bleue"
+},
+{
+"id": "f368a645-433c-4e43-ab02-8bcdef1972dc",
+"kg": 101286.4,
+"objet": "une baleine bleue"
+},
+{
+"id": "38bea4d2-f3e2-4d23-9ea9-b629f2377682",
+"kg": 81805.1,
+"objet": "une locomotive diesel"
+},
+{
+"id": "0419e099-2eff-4c03-aa62-b4bf4dfecd7f",
+"kg": 205479.4,
+"objet": "plus qu’un Boeing 747 à vide"
+},
+{
+"id": "38baafd1-5e07-4909-a9e7-ef514934bfed",
+"kg": 84584.6,
+"objet": "une navette spatiale à vide"
+},
+{
+"id": "cb318c04-b000-4d22-bcb6-03233e2e9efc",
+"kg": 82591.1,
+"objet": "une locomotive diesel"
+},
+{
+"id": "564211cc-aa54-4f5e-b4a0-f1e400281789",
+"kg": 153548.0,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "b97d29d8-b5ca-4d10-b341-15058e6265e5",
+"kg": 123683.3,
+"objet": "un Airbus A330 à vide"
+},
+{
+"id": "56b12c9a-5256-4b09-b062-bdeb64d017b1",
+"kg": 54901.9,
+"objet": "un char Leclerc"
+},
+{
+"id": "e247b0e8-6ffc-4fe3-952e-36069535ba9c",
+"kg": 157981.9,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "cb880eb8-093e-453c-9dd0-4e4f057aca6b",
+"kg": 151788.7,
+"objet": "un Boeing 747 à vide"
+},
+{
+"id": "25f333e4-4c77-47ee-a1d9-5d63a3e43ec7",
+"kg": 87107.7,
+"objet": "une navette spatiale à vide"
 }
 ]
 }

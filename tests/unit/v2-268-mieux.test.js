@@ -25,11 +25,11 @@ describe('une durée qui bat la meilleure', () => {
   });
   test('la phrase est un fait, sur la ligne du coach : « Gainage : 2:10, ton meilleur. Avant : 1:55, le 12 oct. »', () => {
     const r = battus(hist, [S('planche', { duree_s: 130 })], 0);
-    expect(norm(Modele.phraseDuMeilleur(r, 'Gainage (Planche)', '2026-11-07T10:00:00.000Z'))).toBe('Gainage : 2:10, ton meilleur. Avant : 1:55, le 12 oct.');
+    expect(norm(Modele.phraseDuMeilleur(r, 'Gainage (Planche)', '2026-11-07T10:00:00.000Z').join(' '))).toBe('Gainage : 2:10, ton meilleur. Avant : 1:55, le 12 oct.');
   });
   test('jamais un bravo, jamais un point d’exclamation', () => {
     const t = Modele.phraseDuMeilleur(battus(hist, [S('planche', { duree_s: 130 })], 0), 'Gainage (Planche)', '2026-11-07T10:00:00.000Z');
-    expect(t).not.toMatch(/!|bravo|félicit/i);
+    expect(t.join(' ')).not.toMatch(/!|bravo|félicit/i);
   });
   test('moins bien ou égal : rien', () => {
     expect(battus(hist, [S('planche', { duree_s: 115 })], 0)).toEqual([]);
@@ -47,7 +47,7 @@ describe('une durée qui bat la meilleure', () => {
   });
   test('à plus d’une heure : la prose du journal', () => {
     const r = [{ type: 'duree_s', valeur: 3900, ancien: 3600, ancien_le: '2026-10-12T10:00:00.000Z' }];
-    expect(norm(Modele.phraseDuMeilleur(r, 'Marche', '2026-11-07T10:00:00.000Z'))).toBe('Marche : 1 h 05, ton meilleur. Avant : 1 h, le 12 oct.');
+    expect(norm(Modele.phraseDuMeilleur(r, 'Marche', '2026-11-07T10:00:00.000Z').join(' '))).toBe('Marche : 1 h 05, ton meilleur. Avant : 1 h, le 12 oct.');
   });
 });
 
@@ -71,7 +71,7 @@ describe('une charge portée : à charge égale ou plus', () => {
   });
   test('la phrase dit la charge, et celle de l’ancien', () => {
     const r = battus(hist, [S('fermier', { charge_kg: 64, distance_m: 60 })], 0);
-    expect(norm(Modele.phraseDuMeilleur(r, 'Marche du Fermier (Haltères)', '2026-11-07T10:00:00.000Z'))).toBe('Marche du Fermier : 60 m à 64 kg, ton meilleur. Avant : 40 m à 64 kg, le 3 oct.');
+    expect(norm(Modele.phraseDuMeilleur(r, 'Marche du Fermier (Haltères)', '2026-11-07T10:00:00.000Z').join(' '))).toBe('Marche du Fermier : 60 m à 64 kg, ton meilleur. Avant : 40 m à 64 kg, le 3 oct.');
   });
   test('la médaille du récap : « Plus longue distance, à 64 kg ou plus : 60 m. »', () => {
     const r = battus(hist, [S('fermier', { charge_kg: 64, distance_m: 60 })], 0);

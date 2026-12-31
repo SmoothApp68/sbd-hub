@@ -5,6 +5,8 @@ require('../../v2/js/routeur.js');
 require('../../v2/js/semaine.js');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/palier.js');
+require('../../v2/js/profil.js');
+require('../../v2/js/periode.js');
 require('../../v2/js/seance.js');
 require('../../v2/js/rendu.js');
 const M = require('../../v2/js/moteur.js');
@@ -127,5 +129,16 @@ describe('au poids du corps, l’étiquette dit aussi la réserve', () => {
     expect(M.sousLEtiquette(corps([9], { reprise: true }))).toBeNull();
     expect(M.sousLEtiquette(corps([9], { reserve: 0 }))).toBeNull();
     expect(M.sousLEtiquette({ ligne: { charge: 34, vise: 12 }, fondement: {} })).toBeNull();
+  });
+});
+
+describe('« Pourquoi ? » pendant la recherche de charge', () => {
+  const Pourquoi = require('../../v2/js/pourquoi.js');
+  const notes = (etat, pourquoi) => Pourquoi.feuille({ slug: 'x', consigne: { etat: 'silence', n: 3 }, lecture: null, plan: null, pourquoi: { etat }, exercice: { calage: { libelles: { pourquoi, court: 'Je garde cette charge.' } } }, reglage: 'normal', debut: '2026-12-31T19:00:00Z', fini: false, premierPari: null }).notes.map((n) => n.texte);
+  const dit = '40 kg × 10, 1 en réserve : je garde cette charge.';
+  test('la raison du haut ne se redit pas en note, une autre reste', () => {
+    expect(notes(dit, dit)).toEqual([]);
+    expect(notes(dit.replace(/40 kg/, '40\u00a0kg'), dit)).toEqual([]);
+    expect(notes('Première fois ici.', dit)).toEqual([dit]);
   });
 });

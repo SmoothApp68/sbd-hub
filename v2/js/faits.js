@@ -1167,11 +1167,24 @@
 
     // `{ records, mieux }` d'une série de la séance en cours : la médaille (le journal, les comptes), ou le progrès qui se dit d'une phrase.
     function recordsDeLaSerie(c, seance, iExo, iSerie, lue) {
+      var x = serieFaceAuPasse(c, seance, iExo, iSerie, lue);
+      return x ? Modele.recordsBattus(x.passe, x.seance, x.rang, x.options) : { records: [], mieux: [], types: [] };
+    }
+    // Ce que toute lecture des records d'une série demande : ses séances d'avant, sa place parmi les séries validées, les options de l'exercice. `null` : pas encore validée.
+    function serieFaceAuPasse(c, seance, iExo, iSerie, lue) {
       var v = lue || seanceDesRecords(seance);
       var k = v.positions[iExo + ':' + iSerie];
-      if (k === undefined) return { records: [], mieux: [], types: [] };
+      if (k === undefined) return null;
       var slug = v.series[k].exercise_slug;
-      return Modele.recordsBattus(historiqueDesRecords(c, seance, slug), v, k, optionsDesRecords(c, slug, seance ? seance.debut : null));
+      return { slug: slug, passe: historiqueDesRecords(c, seance, slug), seance: v, rang: k, options: optionsDesRecords(c, slug, seance ? seance.debut : null) };
+    }
+
+    // 31/12/2026 — ce qui se dit SOUS une série dès qu'elle est validée (`Modele.ligneDuRecord`) : la médaille, ou la phrase sans médaille. `null` sinon.
+    function recordSousLaSerie(c, seance, iExo, iSerie) {
+      var x = seance ? serieFaceAuPasse(c, seance, iExo, iSerie) : null;
+      if (!x) return null;
+      var lu = Modele.recordsDansLaSeance(x.passe, x.seance, x.rang, x.options), nomDe = nomCompletDuCatalogue(c);
+      return Modele.avecNoms(Modele.nomsDuZero(x.slug), function () { return Modele.ligneDuRecord(lu, nomDe(x.slug), seance.debut, nomDe); });
     }
 
     // Les records du jour : une ligne par série médaillée, « Développé couché
@@ -3790,7 +3803,7 @@
       dernierRecord: dernierRecord,
       historiqueDesRecords: historiqueDesRecords,
       seanceDesRecords: seanceDesRecords,
-      recordsDeLaSerie: recordsDeLaSerie,
+      recordsDeLaSerie: recordsDeLaSerie, recordSousLaSerie: recordSousLaSerie,
       medaillesDeLaListe: medaillesDeLaListe,
       repartitionDesMedailles: repartitionDesMedailles,
       medaillesDuSommaire: medaillesDuSommaire,

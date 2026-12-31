@@ -16136,7 +16136,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       let i = -1;
       Array.from(b.querySelectorAll('.ligne-serie, .record-serie')).forEach((n) => {
         if (n.classList.contains('ligne-serie')) i++;
-        else out.push({ apres: i, gras: n.querySelector('b').textContent,
+        else out.push({ apres: i, medaille: !!b.querySelectorAll('.ligne-serie')[i].querySelector('.ok-serie.medaillee .medaille-gravee'), gras: n.querySelector('b').textContent,
                         gris: n.querySelector('.record-avant') ? n.querySelector('.record-avant').textContent : null });
       });
       return out;
@@ -16165,10 +16165,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify(await medailles()));
     await valider55(0, 125, 5);
     const m1 = await medailles();
-    // 200-8 — UNE SEULE CARTE à la fois sous la série : la médaille ne se pose plus sous la rangée ; elle est dite au récap de fin de séance
-    // (le contrôle « les records du jour … dans le récap (71) » plus bas porte la phrase, « Record à 125 kg : 5 reps. »).
-    ok('[P55] DISCRIMINANT (200-8) — 125 × 5 bat un record : plus de médaille sous la rangée 1 (elle passe au récap)',
-      m1 && m1.length === 0, JSON.stringify([m1, dateJ13]));
+    // 31/12/2026 (remplace 200-8) — le record se dit dès la série validée : la coche devient une médaille, l'ancien et sa date dessous.
+    ok('[P55] DISCRIMINANT — 125 × 5 bat un record : la coche devient une médaille, la ligne dit l’ancien et sa date',
+      m1 && m1.length === 1 && m1[0].apres === 0 && m1[0].medaille && sp(m1[0].gris).startsWith('Avant : ') && sp(m1[0].gris).includes(dateJ13.replace(/\.$/, '')),
+      JSON.stringify([m1, dateJ13]));
     await capturer55('1-medaille');
     // 58-2 — le journal des records existe désormais (`records`), mais il ne
     // s'écrit qu'à « Terminer » : la médaille, en séance, n'écrit toujours rien.
@@ -16187,24 +16187,24 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       b.querySelectorAll('.ligne-serie')[0].querySelector('.ok-serie').click();
     });
     await attendre(1000);
-    ok('[P55] dévalider la série : toujours aucune médaille sous la rangée', JSON.stringify(await medailles()) === '[]',
+    ok('[P55] dévalider la série retire la médaille', JSON.stringify(await medailles()) === '[]',
       JSON.stringify(await medailles()));
     await page.evaluate(() => {
       const b = Array.from(document.querySelectorAll('.bloc-seance')).filter((x) => /Médaillé U55/.test(x.textContent))[0];
       b.querySelectorAll('.ligne-serie')[0].querySelector('.ok-serie').click();
     });
     await attendre(1000);
-    ok('[P55] revalider : toujours aucune médaille sous la rangée (200-8)', ((await medailles()) || []).length === 0, JSON.stringify(await medailles()));
+    ok('[P55] revalider rend la même médaille', JSON.stringify(await medailles()) === JSON.stringify(m1), JSON.stringify(await medailles()));
 
     // ── C. LA SÉRIE QUI NE BAT RIEN, PUIS CELLE QUI FAIT DÉPASSER LE VOLUME.
     await valider55(1, 100, 5);
     const m2 = await medailles();
     ok('[P55] 100 × 5 ne bat rien : pas de médaille sous la rangée 2 (le volume, 1 125 kg, reste sous 1 200)',
-      m2 && m2.length === 0, JSON.stringify(m2));
+      JSON.stringify(m2) === JSON.stringify(m1), JSON.stringify(m2));
     await valider55(2, 100, 5);
     const m3 = await medailles();
-    ok('[P55] DISCRIMINANT — la série 3 fait dépasser le volume de la séance (1 625 kg contre 1 200) : une médaille, une fois, sans « Avant »',
-      m3 && m3.length === 0,   // 200-8 : le volume de la séance se dit au récap, plus sous la rangée
+    ok('[P55] DISCRIMINANT — la série 3 fait dépasser le volume de la séance (1 625 kg contre 1 200) : rien de plus sous les rangées',
+      JSON.stringify(m3) === JSON.stringify(m1),   // le volume de la séance se dit au récap, jamais sous une rangée
       JSON.stringify(m3));
 
     // ── D. LES RECORDS DU JOUR : 71 (ECRAN-SAISIE §7 septies.4 bis) — la feuille « Terminer » ne les montre plus,
@@ -17008,7 +17008,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { jaune: Array.from(b.querySelectorAll('.consigne')).filter(vu).map((x) => x.textContent),
         gris: Array.from(b.querySelectorAll('.consigne-dit')).filter(vu).map((x) => x.textContent),
         validees: b.querySelectorAll('.ok-serie.cochee').length,
-        medailles: b.querySelectorAll('.record-serie').length,
+        medailles: b.querySelectorAll('.record-serie').length, gravees: b.querySelectorAll('.ok-serie.medaillee .medaille-gravee').length,
         zone: !!b.querySelector('.legende-exo .puce-zone, .exo-tete .puce-zone') };
     });
 
@@ -17031,9 +17031,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await saisirSerie(await indice(1), 105, 8);
     await attendre(900);
     const seance56 = await bloc56();
-    ok('[forge] prémisse : la séance porte la ligne jaune, deux séries validées (la médaille est au récap, plus sous la rangée)',
+    ok('[forge] prémisse : la séance porte la ligne jaune, deux séries validées, une seule médaille à la place d’une coche',
       lignes === 3 && avant56 && avant56.jaune.length >= 1 && seance56 && seance56.jaune.length >= 1 &&
-        seance56.validees === 2 && seance56.medailles === 0,   // 200-8 : la médaille passe au récap
+        seance56.validees === 2 && seance56.medailles === 1 && seance56.gravees === 1,   // 31/12/2026 (remplace 200-8)
       JSON.stringify([lignes, avant56, seance56]));
     await relever('seance', '1-seance');
 
@@ -21915,7 +21915,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         // 182 — le récap qui raconte la séance (`detail`) : `.g-part` = « Chacun » (« toi : 14 t · 12 séries +140 XP »).
         detaille: !!r.querySelector('.g-tuiles'),
         tuiles: Array.from(r.querySelectorAll('.g-tuiles .recap-tuile')).map((x) => x.querySelector('b').textContent + ' ' + x.querySelector('span').textContent),
-        phrase: t('.g-phrase'), exos: Array.from(r.querySelectorAll('.g-exo')).map((x) => ({ slug: x.getAttribute('data-slug'),
+        total: t('.g-tuiles + .recap-comp'), phrase: t('.g-phrase'), exos: Array.from(r.querySelectorAll('.g-exo')).map((x) => ({ slug: x.getAttribute('data-slug'),
           nom: x.querySelector('.g-exo-nom').textContent, lignes: Array.from(x.querySelectorAll('.g-exo-ligne')).map((l) => l.textContent) })),
         recordsDuJour: Array.from(r.querySelectorAll('.g-record')).map((x) => x.textContent), aucunRecord: t('.g-aucun-record'),
         parts: Array.from(r.querySelectorAll('.g-part')).map((x) => x.querySelector('b')
@@ -21979,6 +21979,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       g1.detaille && g1.titre === 'Séance en groupe' && g1.exos.length >= 1 && g1.exos.every((e) => e.nom && e.nom !== e.slug &&
         e.lignes.every((l, i) => i === 0 || !/^toi/.test(l))) && (g1.recordsDuJour.length > 0 || g1.aucunRecord === 'Pas de record aujourd’hui.') &&
         !/vainqueur|gagnant|classement|bravo/i.test(g1.texte), JSON.stringify(g1));
+    ok('[groupe] 31/12/2026 — ce que pèse le total : « À vous …, … soulevées : … », le même objet en direct et dans le récap figé',
+      /^À vous (deux|trois), [\d,]+\s?t soulevées : à peu près .+\.$/.test(f1.total || '') && g1.total === f1.total, JSON.stringify([f1.total, g1.total]));
     S.grecaps.filter((r) => r.session_id === maSeance).forEach((r) => { r.recap.membres.forEach((m) => { delete m.detail; }); });
     await page.evaluate(() => { try { sessionStorage.clear(); } catch (e) { /* aucun */ } });
     await aller('/seance/' + maSeance);
@@ -28612,7 +28614,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await remplir153(0, 'duree', 700);
     await remplir153(0, 'distance_km', 1);
     await valider153(0);
-    // 200-8 — UNE SEULE CARTE à la fois : aucune médaille sous les rangées ; les trois records se disent au récap (D, plus bas).
     await remplir153(1, 'duree', 3000);
     await remplir153(1, 'distance_km', 5);
     await valider153(1);
@@ -28622,9 +28623,14 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await remplir153(3, 'distance_km', 1);
     await valider153(3);
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.ligne-serie .ok-serie.cochee').length >= 4), 8000);
-    ok('[H153] DISCRIMINANT (200-8) — 1 000 m en 7:00, 5 km en 30:00, Muscle-Up, course à pied : aucune médaille sous les rangées (elles passent au récap)',
-      (await medaille153(0)) === null && (await medaille153(1)) === null && (await medaille153(2)) === null && (await medaille153(3)) === null,
-      JSON.stringify([await medaille153(0), await medaille153(1), await medaille153(2), await medaille153(3), dateAvant153]));
+    // 31/12/2026 (remplace 200-8) — chaque record se dit sous sa série, la médaille à la place de la coche ; sur le tapis, la seconde série (5 km) la prend à la première (1 km).
+    const dits153 = [await medaille153(0), await medaille153(1), await medaille153(2), await medaille153(3)];
+    const net153 = (x) => (x || []).map((t) => String(t).replace(/[\u00a0\u202f]/g, ' ')).join(' ');
+    const gravees153 = await page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie')).slice(0, 4).map((l) => !!l.querySelector('.ok-serie.medaillee .medaille-gravee')));
+    ok('[H153] DISCRIMINANT — 1 km puis 5 km sur le tapis, Muscle-Up, course à pied : trois médailles, sur 5 km, la première fois et l’allure ; rien sur la série dépassée',
+      dits153[0] === null && net153(dits153[1]) === 'Tapis de Course : 5 km, ton meilleur. Avant : 1 km, ' + dateAvant153.replace(/\.$/, '') + '.' &&
+        net153(dits153[2]) === 'Première fois : Muscle-Up. Une habileté.' && /^Record d’allure sur 1 km ou plus : 7:00 \/km\. Avant : 7:13 \/km, /.test(net153(dits153[3])) &&
+        JSON.stringify(gravees153) === '[false,true,true,true]', JSON.stringify([dits153, gravees153, dateAvant153]));
     // D. LE RÉCAP : les trois médailles, et le bloc « Le jeu » avec le cap de 5 km.
     await garderRecap(true);
     await page.click('#bandeau-seance .bandeau-fin');

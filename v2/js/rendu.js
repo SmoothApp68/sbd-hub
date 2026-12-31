@@ -4630,8 +4630,12 @@
       // PR 4b (R-A) — « Tenter 102,5 kg » / « Annuler », au-dessus de la première ligne de travail à faire : le texte vient du plan.
       var tn = !vue.programme && typeof vue.tenue === 'function' ? vue.tenue(s._iExo, s._iSerie) : null;
       if (tn) hote.appendChild(dessinerLaTenue(tn, s._iExo, vue));
-      var rangee = rangeeDeSerie(bloc, s, complets, vue, info);
+      // 31/12/2026 — LE RECORD : la médaille à la place de la coche, et sa ligne juste sous la rangée (lu sur l'app, jamais calculé ici). La phrase d'une figure, quand elle parle, garde la place de la ligne.
+      var rec = !vue.programme && s.faite && typeof vue.record === 'function' ? vue.record(s._iExo, s._iSerie) : null;
+      var dit = rec && !(info && (info.apres || info.message)) ? rec : null;
+      var rangee = rangeeDeSerie(bloc, s, complets, vue, info, !!rec && rec.medaille);
       hote.appendChild(rangee);
+      if (dit) hote.appendChild(ligneDeRecord(dit, rangee));
       // 236 (MOTEUR §9.39) — la réaction du coach sous la série validée (une phrase, des gestes d'un toucher), lue sur le plan.
       var rt = !vue.programme && typeof vue.rate === 'function' ? vue.rate(s._iExo, s._iSerie) : null;
       if (rt) hote.appendChild(reactionDeRate(rt, s._iExo, s._iSerie, vue));
@@ -4652,12 +4656,7 @@
       // max validée, la phrase du coach sous elle. Lues sur le plan (`info`), jamais recomposées.
       if (info && info.etiquette) hote.appendChild(el('div', 'fig-eti', info.etiquette));
       if (info && info.apres) hote.appendChild(phraseDeReaction({ type: 'figure', phrase: info.apres }, false));
-      // 268 (D) — « MIEUX UN JOUR » : sous la série qui bat la meilleure durée ou la meilleure distance, un fait sur la ligne du coach
-      // (« Gainage : 2:10, ton meilleur. Avant : 1:55, le 12 oct. »). Lu sur l'app (`vue.mieux`), jamais calculé ici ; une seule ligne
-      // du coach sous la série : la phrase d'une figure, quand elle parle, garde la place.
-      var mx = !vue.programme && !(info && (info.apres || info.message)) && typeof vue.mieux === 'function' ? vue.mieux(s._iExo, s._iSerie) : null;
-      if (mx) hote.appendChild(phraseDeReaction({ type: 'mieux', phrase: mx }, false));
-      var nuc = !vue.programme && !mx && typeof vue.noteUnCote === 'function' ? vue.noteUnCote(s._iExo, s._iSerie) : null;
+      var nuc = !vue.programme && !dit && typeof vue.noteUnCote === 'function' ? vue.noteUnCote(s._iExo, s._iSerie) : null;
       if (nuc) hote.appendChild(phraseDeReaction({ type: 'mieux', phrase: nuc }, false));
       // ECRAN §3 ter.5 (prompt 131, maquette mesures-cardio écran 1) — LE D+, SUR SA PROPRE LIGNE,
       // SOUS LA SÉRIE : une troisième colonne ne tient pas à 360 px à côté d'une durée en horloge.
@@ -5555,6 +5554,14 @@
   // La phrase du coach. `propose` en couleur du coach ; `tenue` et `haut` en
   // blanc, précédés de la coche verte ; `pas_encore` en gris. Le texte vient
   // de `phraseReaction` — le rendu n'en écrit pas un mot.
+  // Ce que la série vient de battre, et l'ancien (`Modele.ligneDuRecord`). Sur le fond de la série : c'est elle qui parle, pas le coach.
+  function ligneDeRecord(r, rangee) {
+    var serie = rangee.classList.contains('serie') ? rangee : rangee.querySelector('.serie');
+    var n = el('div', 'record-serie' + ['faite', 'sous-cible'].map(function (c) { return serie && serie.classList.contains(c) ? ' ' + c : ''; }).join(''));
+    n.appendChild(el('b', null, r.gras));
+    if (r.gris) { n.appendChild(doc.createTextNode(' ')); n.appendChild(el('span', 'record-avant', r.gris)); }
+    return n;
+  }
   function phraseDeReaction(message, debutTour) {
     var n = el('div', 'reaction-serie ' + message.type + (debutTour ? ' debut-tour' : ''));
     if (message.type === 'tenue' || message.type === 'haut') {
@@ -6240,7 +6247,7 @@
   function chronoDansLaLigne(vue, bloc, iExo) {
     return !vue.programme && !bloc.superset && typeof vue.tenuePossible === 'function' && vue.tenuePossible(iExo);
   }
-  function rangeeDeSerie(bloc, s, complets, vue, reaction) {
+  function rangeeDeSerie(bloc, s, complets, vue, reaction, medaille) {
     var iExo = s._iExo, iSerie = s._iSerie;
     var g = gabaritDe(vue, s.exercise_slug);
     var noms = colonnesDe(g);
@@ -6446,12 +6453,15 @@
     // Une série validée n'a plus de chrono : sa place reste, les cases ne bougent pas.
     if (avecChrono && !enMarche) rangee.appendChild(info233 ? boutonChrono(info233, vue, iExo, iSerie) : el('span'));
     if (!vue.programme && !enMarche) {
-      var ok = el('button', 'ok-serie' + (s.faite ? ' cochee' : ''));
+      var ok = el('button', 'ok-serie' + (s.faite ? ' cochee' : '') + (medaille ? ' medaillee' : ''));
       ok.type = 'button';
-      ok.setAttribute('aria-label', (s.faite ? 'Dévalider' : 'Valider') + ' la série ' + numero);
-      var v = svg('svg', null, { viewBox: '0 0 24 24' });
-      v.appendChild(svg('path', null, { d: 'M5 13l4 4L19 7' }));
-      ok.appendChild(v);
+      ok.setAttribute('aria-label', (s.faite ? 'Dévalider' : 'Valider') + ' la série ' + numero + (medaille ? ', record' : ''));
+      if (medaille) ok.appendChild(medailleGravee());
+      else {
+        var v = svg('svg', null, { viewBox: '0 0 24 24' });
+        v.appendChild(svg('path', null, { d: 'M5 13l4 4L19 7' }));
+        ok.appendChild(v);
+      }
       ok.addEventListener('click', function (ev) { vue.surValider(iExo, iSerie, ev); });
       rangee.appendChild(ok);
     }
@@ -16582,6 +16592,7 @@
       tuiles.appendChild(x);
     });
     cible.appendChild(tuiles);
+    if (d.total) cible.appendChild(el('p', 'recap-comp', d.total));
     if (d.phrase) cible.appendChild(el('p', 'recap-voix g-phrase', d.phrase));
     cible.appendChild(el('p', 's-gris g-titre-s', 'Exercice par exercice'));
     d.exercices.forEach(function (e) {

@@ -1509,7 +1509,12 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 /* 149 (MOTEUR §9.17 ter) — LES FIGURES EN SECONDES : la phrase du coach, en gris (un fait, pas un bravo), et
    l'étiquette « max » / « après ton max » sous la rangée de la tenue. */
 .reaction-serie.figure{color:var(--texte-2);font-weight:500}
-.reaction-serie.mieux{color:var(--texte);font-weight:560}   /* 268 (D) : un fait, pas une fanfare */
+/* 31/12/2026 — LE RECORD DÈS LA SÉRIE VALIDÉE : la médaille à la place de la coche (`.medaillee`), et sa ligne sur le fond de la série. */
+.record-serie{color:var(--texte);font-size:14px;line-height:1.35;padding:0 12px 10px}
+.record-serie.faite{background:var(--fond-serie-faite)}
+.record-serie.sous-cible{background:var(--panneau-2)}
+.record-serie b{font-weight:620}
+.record-avant{color:var(--texte-2)}
 .fig-eti{color:var(--texte-2);font-size:12px;font-weight:620;line-height:1.2;padding:0 2px 2px 35px}
 /* MOTEUR §9.23 (55-1) — LA MÉDAILLE (maquette-progression-v1, « La médaille »).
    Un fait, pas la voix du coach : l'or de la médaille, jamais l'accent. Sous la
@@ -1666,8 +1671,12 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 /* 27/12/2026 — une série faite SOUS la cible du coach : faite, donc numéro et coche pleins, mais en gris clair. Le vert dit « toutes les reps y sont ». */
 .serie.fait.sous-cible{background:var(--panneau-2)}
 .serie.fait.sous-cible .ok-serie.cochee{background:var(--sous-cible);border-color:var(--sous-cible);color:var(--fond)}
+/* 31/12/2026 — la série a battu un record : la médaille remplace la coche, même place, même toucher. */
+.ok-serie.cochee.medaillee,.serie.fait.sous-cible .ok-serie.cochee.medaillee{background:transparent;border-color:transparent}
+.ok-serie.medaillee .medaille-gravee{width:34px;height:34px;margin:auto}
+.ok-serie.medaillee .medaille-gravee svg{width:20px;height:20px;stroke:#5a3b0b}
 @media (prefers-reduced-motion: no-preference){
-  .ok-serie.cochee svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:tracer-coche .2s ease-out forwards}
+  .ok-serie.cochee:not(.medaillee) svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:tracer-coche .2s ease-out forwards}
   @keyframes tracer-coche{to{stroke-dashoffset:0}}}
 
 .ajout-serie{padding:var(--e2) var(--e3) var(--e3);display:flex;flex-wrap:wrap;gap:6px}

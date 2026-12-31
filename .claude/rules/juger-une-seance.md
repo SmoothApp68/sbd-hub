@@ -3,6 +3,7 @@ paths:
   - "v2/js/moteur.js"
   - "v2/js/plan.js"
   - "tests/unit/v2-charge-demandee-juge.test.js"
+  - "tests/unit/v2-deux-series-au-dessus.test.js"
   - "tests/unit/v2-echec-repos-cran.test.js"
   - "tests/unit/v2-escalier-21-jours.test.js"
   - "tests/unit/v2-gros-cran-isolation-exercice.test.js"
@@ -25,3 +26,4 @@ paths:
 - **Le plancher d'un gros cran d'isolation** (02/12/2026, MOTEUR §9.7 bis) : `isolation` traverse `consigneDExercice` jusqu'à `consigneApresAFond` (la liste d'options l'écartait : plancher 6 au lieu de 8 en Hypertrophie) ; une seule fonction, `plancherDuGros`. Test : `tests/unit/v2-gros-cran-isolation-exercice.test.js`.
 - **La charge demandée juge la séance** (31/12/2026, `v2-atelier/specs/deltas/2026-12-31-la-charge-demandee-juge-la-seance.md`) : sous consigne, la charge demandée et essayée juge la séance, 0 rep compris (`seanceALaDemande`) ; une série plus légère ne l'emporte que si elle a tenu plus lourd que ce que le raté fait proposer. Soulever plus ne fait jamais baisser la charge proposée. Le cran d'une machine ne s'apprend ni d'un repli ni d'un saut de recherche (`chargesQuiFontLeCran`). Test : `tests/unit/v2-charge-demandee-juge.test.js`.
 - **Les reps suivent l'effort quand le cran suivant est trop gros** (31/12/2026, `v2-atelier/specs/deltas/2026-12-31-les-reps-suivent-l-effort.md`) : UNE lecture, `enAttendant` (dans `consignePour`), pour tous les états qui attendent un cran (essai gardé ou étendu, zone étirée, cran pas tenable, essai unique) : à « 3 ou plus » pour 1 visée, deux reps de plus au lieu d'une, jusqu'au haut + 6 ; les reps déjà faites restent ; sans réponse, une rep comme avant. Le « Pourquoi ? » le dit (`fondement.facile`). Test : `tests/unit/v2-reps-suivent-l-effort.test.js`.
+- **Deux séries au-dessus relèvent les reps, jamais la charge** (31/12/2026, I330, `v2-atelier/specs/deltas/2026-12-31-deux-series-au-dessus.md`) : `Moteur.repsRelevees` ; la demande relevée vit dans `ligne.relevee`, à côté de `vise` ; un écran lit `x.demande` ou le fantôme, ce qui juge lit `vise`. Un test déclaré (`type_serie` `test`) plus lourd que sa ligne ne change pas la suite et ne reçoit jamais « pas encore ». Test : `tests/unit/v2-deux-series-au-dessus.test.js`.

@@ -171,3 +171,30 @@ describe('182 — un ancien récap, sans `detail`, garde l’affichage d’avant
     expect(r.tonnage_kg).toBe(26500);
   });
 });
+
+describe('31/12/2026 — ce que pèse le total du groupe (delta `2026-12-31-recap-de-groupe-comparaison.md`)', () => {
+  const o2 = Object.assign({}, outils, { poidsEnObjet: Bilan.phraseComparaison });
+  const d = () => detail(D1[0], D1[1], [ex('squat', 2, { charge_kg: 100, reps: 5 })]);
+  const LE = '2026-10-28T13:30:00Z';
+  const phrase = (membres, le) => Social.recapDetaille(membres, o2, le === undefined ? LE : le).total;
+  const objet = Bilan.phraseComparaison(26500, String(Date.parse(LE)));
+
+  test('« À vous deux, 26,5 t soulevées : … », la phrase de `Bilan`, sur le total', () => {
+    expect(objet).toMatch(/^26,5\s?t soulevées : à peu près /);
+    expect(phrase([moi(d()), alizee(d())])).toBe('À vous deux, ' + objet);
+  });
+  test('⚠️ le même objet pour chacun, en direct comme relu plus tard : ni l’ordre, ni l’écriture de la date ne comptent', () => {
+    const autre = [Object.assign(moi(d()), { moi: false }), Object.assign(alizee(d()), { moi: true })].reverse();
+    expect(phrase(autre, '2026-10-28T13:30:00.000+00:00')).toBe('À vous deux, ' + objet);
+  });
+  test('on compte ceux qui ont soulevé du poids : trois, puis un seul (rien)', () => {
+    const leo = (t) => alizee(d(), { pseudo: 'leo', tonnage_kg: t });
+    expect(phrase([moi(d()), alizee(d()), leo(3000)])).toMatch(/^À vous trois, 29,5\s?t/);
+    expect(phrase([moi(d()), alizee(d()), leo(0)])).toBe('À vous deux, ' + objet);
+    expect(phrase([moi(d()), leo(0)])).toBeNull();
+  });
+  test('rien : moins d’une tonne à deux, ou un groupe sans date', () => {
+    expect(phrase([moi(d(), { tonnage_kg: 400 }), alizee(d(), { tonnage_kg: 500 })])).toBeNull();
+    expect(phrase([moi(d()), alizee(d())], null)).toBeNull();
+  });
+});

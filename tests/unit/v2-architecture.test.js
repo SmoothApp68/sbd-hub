@@ -648,6 +648,9 @@ const NOTIONS = [
   { notion: 'ce qui vient si les reps du jour sont faites (« j’essaie 62,5 kg la prochaine fois »)', pr: 'correctif 26/12/2026',
     module: 'moteur.js', fonction: 'annonceSiTesRepsSontFaites', lecteurs: ['pourquoi.js'],
     raison: 'une annonce s’écrit dans la région « L’ANNONCE » du moteur ; la feuille « Pourquoi ? » la pose après « Si tu fais tes reps ».' },
+  { notion: 'plus d’une rep gagnée d’un coup, et l’effort noté qui l’explique', pr: 'correctif 31/12/2026',
+    module: 'moteur.js', fonction: 'repsFaciles', lecteurs: ['pourquoi.js'],
+    raison: 'la feuille « Pourquoi ? » dit le fait à la suite de sa raison courte ; la même lecture que le paragraphe du calcul.' },
   { notion: 'le pré-remplissage d’une ligne (ce qui s’écrit en base à la validation d’un champ vide)', pr: 'PR 3',
     module: 'seance.js', fonction: 'fantome', lecteurs: ['plan.js'],
     motif: /(?:\bSeance|\bS|\bSeance\(\)|\bS\(\)|racine\.THSeance)\s*\.\s*fantome\b/g,
@@ -1384,10 +1387,22 @@ const NOTIONS = [
     raison: 'MOTEUR §9.23 : les mots de la médaille, une fois — le cap rond, la charge pour N reps, le volume, ' +
       'la durée, et le record d’avant avec sa date (120, D1 : plus le 1RM estimé).' },
   { notion: 'la ligne « mieux un jour » (une durée ou une distance qui bat la meilleure : un fait sur la ligne du coach)', pr: '268-U1',
-    module: 'modele.js', fonction: 'phraseDuMeilleur', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['mieuxSurLigne'] },
+    module: 'modele.js', fonction: 'phraseDuMeilleur', lecteurs: [],
+    par: ['ligneDuRecord'],
     raison: '268 (lot 2, D) : « Gainage : 2:10, ton meilleur. Avant : 1:55, le 12 oct. » — les mots d’un record de durée ou de distance, ' +
       'dits une fois, lus sur les records de la médaille (`recordsDeLaSerie`) ; jamais un bravo, jamais une décision du coach.' },
+  { notion: 'ce qu’une série dit de ses records pendant la séance (la médaille, sinon la meilleure phrase sans médaille)', pr: 'correctif 31/12/2026',
+    module: 'modele.js', fonction: 'recordsDansLaSeance', lecteurs: ['faits.js'],
+    parAilleurs: { 'faits.js': ['recordSousLaSerie'] },
+    raison: 'MOTEUR §9.23, delta du 31/12/2026 : la médaille reste celle de `recordsBattus` ; la phrase sans médaille se dit une fois, même quand une autre série a la médaille.' },
+  { notion: 'la ligne sous la série qui vient d’être validée (la médaille, ou la phrase sans médaille)', pr: 'correctif 31/12/2026',
+    module: 'modele.js', fonction: 'ligneDuRecord', lecteurs: ['faits.js'],
+    parAilleurs: { 'faits.js': ['recordSousLaSerie'] },
+    raison: 'MOTEUR §9.23, delta du 31/12/2026 : les mots du record en séance, écrits une fois ; la règle reste `recordsBattus`.' },
+  { notion: 'ce qui se dit sous une série de la séance en cours (la médaille à la place de la coche)', pr: 'correctif 31/12/2026',
+    module: 'faits.js', fonction: 'recordSousLaSerie', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['recordSurLigne'] },
+    raison: 'MOTEUR §9.23, delta du 31/12/2026 : l’écran lit la médaille, il ne la calcule pas.' },
   { notion: 'les nouveaux au catalogue (la liste, la date d’arrivée, trente jours ou la première séance)', pr: '268-U2',
     module: 'modele.js', fonction: 'nouveauxDuCatalogue', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['rendreCatalogue'] },
@@ -1498,19 +1513,18 @@ const NOTIONS = [
     raison: 'MOTEUR §9.23 : « Le dernier » du bloc Records est un fait, assemblé une fois.' },
   { notion: 'l’historique d’un exercice pendant la séance (sans la séance en cours)', pr: '58-U1',
     module: 'faits.js', fonction: 'historiqueDesRecords', lecteurs: ['app.js'],
-    par: ['recordsDeLaSerie'],
+    par: ['serieFaceAuPasse'],
     raison: 'MOTEUR §9.23 : la médaille compare une série à l’historique sans la séance en cours, ' +
       'lu une fois par exercice et par état. 245 (D-Q1) : les questions de vraisemblance (`contexteDeVraisemblance`, app.js) le lisent par le même mémo, ' +
       'au lieu de recalculer l’historique à chaque validation.' },
   { notion: 'la séance en cours telle que les records la lisent (ses séries validées)', pr: '58-U1',
     module: 'faits.js', fonction: 'seanceDesRecords', lecteurs: [],
-    par: ['recordsDeLaSerie', 'recordsDuJour'],
+    par: ['serieFaceAuPasse', 'recordsDuJour'],
     raison: 'MOTEUR §9.23 : la médaille et la feuille « Terminer » lisent les mêmes séries validées, ' +
       'dans le même ordre.' },
   { notion: 'les records d’une série de la séance en cours (la médaille)', pr: '58-U1',
-    module: 'faits.js', fonction: 'recordsDeLaSerie', lecteurs: ['app.js'],
+    module: 'faits.js', fonction: 'recordsDeLaSerie', lecteurs: [],
     par: ['recordsDuJour', 'journalDuJour'],
-    parAilleurs: { 'app.js': ['mieuxSurLigne'] },
     raison: 'MOTEUR §9.23 : la médaille sous une rangée et la feuille « Terminer » lisent le même ' +
       'calcul.' },
   { notion: 'les records du jour (la feuille « Terminer »)', pr: '58-U1',
@@ -1548,7 +1562,7 @@ const NOTIONS = [
   { notion: 'la comparaison du volume à un objet connu (« à peu près un tricératops »)', pr: '71-U1',
     module: 'bilan.js', fonction: 'comparaison', lecteurs: ['bilans.js'],
     par: ['phraseComparaison'],
-    raison: 'ECRAN-SAISIE §7 septies.4 bis : la table des cinquante objets et le choix par l’empreinte de la ' +
+    raison: 'ECRAN-SAISIE §7 septies.4 bis : la table des objets et le choix par l’empreinte de la ' +
       'séance vivent à un seul endroit (`comparaison71.py` est la référence).' },
   { notion: 'la semaine affichée (ses jours, séances, séries, bilan, zones)', pr: '58-U1',
     module: 'faits.js', fonction: 'semaineDe', lecteurs: ['app.js'],
@@ -3596,7 +3610,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(70);   // 24/12/2026 succès insolites : + heuresParSeance, + lectureDesInsolites ; 24/12/2026 « Tes médailles » : + medaillesDuSommaire ; le cycle dès la création : + seancesRecentesDe ; 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
+    expect(FAITS.length).toBe(71);   // 31/12/2026 le record dès la série validée : + recordSousLaSerie ; 24/12/2026 succès insolites : + heuresParSeance, + lectureDesInsolites ; 24/12/2026 « Tes médailles » : + medaillesDuSommaire ; le cycle dès la création : + seancesRecentesDe ; 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

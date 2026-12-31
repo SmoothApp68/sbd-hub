@@ -7594,6 +7594,7 @@
         var phrase = Modele.avecNoms(Modele.nomsDuZero(r.slug), function () { return Modele.phraseDeRecord([r], Modele.nomCourt(nomComplet(r.slug)), null, nomComplet); });
         return { nom: Modele.nomParle(nomComplet(r.slug)), phrase: phrase ? phrase[0] : null };
       },
+      poidsEnObjet: Bilan.phraseComparaison,
       tonnes: tonnesSociales, duree: Modele.formatDuree, nombre: function (n) { return Modele.nombreTexte(n, 0); },
       jour: function (iso) { return Modele.jourNomme(Routeur.versDate(new Date(iso))); }, heure: Modele.heureMinute
     };
@@ -7641,7 +7642,7 @@
         var d = v.le ? new Date(v.le) : null;
         var jour = d && !isNaN(d.getTime()) ? Modele.jourNomme(Routeur.versDate(d)) : '';
         // 182 — le récap qui raconte la séance (chacun porte son `detail`) ; un ancien récap figé garde l'affichage d'avant.
-        var detaille = Social.recapDetaille(v.lignes, outilsDuRecapDeGroupe());
+        var detaille = Social.recapDetaille(v.lignes, outilsDuRecapDeGroupe(), v.le);
         if (detaille) vue.detaille = detaille;
         vue.recap = {
           titre: 'Ensemble' + (jour ? ' · ' + jour : ''),
@@ -17504,14 +17505,10 @@
 
 
 
-  // 268 (D) — « MIEUX UN JOUR » : la phrase du coach sous la série dont la durée ou la distance bat la meilleure d'avant (un FAIT :
-  // « Gainage : 2:10, ton meilleur. Avant : 1:55, le 12 oct. »), ou rien. Lue sur les records (`faits.recordsDeLaSerie`, la fonction de la
-  // médaille et du journal) et dite par le formateur (`Modele.phraseDuMeilleur`) : l'écran ne calcule rien.
-  function mieuxSurLigne(iExo, iSerie) {
-    if (!seance) return null;
-    var rm = faits.recordsDeLaSerie(corpus(), seance, iExo, iSerie);
-    var exo = catalogueIndexe()[seance.exercices[iExo].exercise_slug];
-    return Modele.phraseDuMeilleur(rm.records.concat(rm.mieux), exo ? exo.nom : '', seance.debut);
+  // LE RECORD, DÈS LA SÉRIE VALIDÉE (31/12/2026) : `{ medaille, gras, gris }` ou rien, lu sur les faits (`faits.recordSousLaSerie`, la règle de la médaille). Tant que « Je l'inscris ? » attend sa
+  // réponse, rien n'est annoncé.
+  function recordSurLigne(iExo, iSerie) {
+    return questionDe(iExo, iSerie) ? null : faits.recordSousLaSerie(corpus(), seance, iExo, iSerie);
   }
 
 
@@ -17786,7 +17783,7 @@
       },
       effortVise: effortViseSurLigne,
       // 268 (D) — « mieux un jour » : une durée ou une distance qui bat la meilleure, dite comme un fait sur la ligne du coach.
-      mieux: mieuxSurLigne,
+      record: recordSurLigne,
       // ⚠️ CORRIGER AU CLAVIER UNE SÉRIE VALIDÉE REDESSINE LE BLOC (P10), mais
       // à la SORTIE du champ, pas à chaque frappe : redessiner à la frappe
       // volerait le focus au milieu de « 130 ». La réaction se refait alors sur

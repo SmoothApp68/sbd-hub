@@ -86,10 +86,19 @@ describe('sans barres parallèles, autant de poussée que de tirage', () => {
     expect(lignes(r).map((l) => l.exercise_slug)).toContain('dips_banc');
     expect(series(r, POUSSEE)).toBe(18);
   });
-  test.each([[{}], [{ plus65: true }], [{ materiel: 'maison_minimal' }]])('ses dips sur banc passent devant l’élastique et une charge jamais faite, sans repartir de 5 (%j)', (q) => {
+  test.each([[{}], [{ plus65: true }]])('ses dips sur banc passent devant l’élastique, sans repartir de 5 (%j)', (q) => {
     const r = generer(Object.assign({ elastiques: true, faits: { dips_banc: 9 }, depart_calisthenie: { pompes: 5 } }, q));
     expect(reps(r, 'dips_banc')).toEqual([8]);
     expect(lignes(r).map((l) => l.exercise_slug)).not.toContain(ELASTIQUE);
+  });
+  test('des haltères : le développé au-dessus de la tête reste, dips sur banc ou élastique déjà faits ou non (semaine entière)', () => {
+    ['maison_minimal', 'maison_equipee'].forEach((materiel) => [null, true].forEach((plus65) => [{}, { dips_banc: 1 }, { [ELASTIQUE]: 1 }, { dips_banc: 9, [ELASTIQUE]: 9 }].forEach((faits) => {
+      const r = generer({ materiel, plus65, faits, elastiques: true, depart_calisthenie: { pompes: 5 } }), s = lignes(r).map((l) => l.exercise_slug);
+      expect(s).not.toContain('dips_banc');
+      // 65 ans et plus : l’élastique qu’elle fait déjà reste, comme avant (`choisir`) ; lui aussi se pousse au-dessus de la tête.
+      expect(s).toContain(plus65 && faits[ELASTIQUE] ? ELASTIQUE : 'developpe_militaire_haltere');
+      expect(series(r, POUSSEE)).toBe(18);
+    })));
   });
   test('5 pompes, un élastique noté ou déjà servi : le développé à l’élastique', () => {
     expect(slugs({ elastiques: true })).toContain(ELASTIQUE);

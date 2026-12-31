@@ -4165,6 +4165,18 @@
     // (96 × 8 refait avant de viser 96 × 9). Sous le haut de la zone seulement : au haut, la montée de charge suit sa règle.
     var vise = cible(Math.min(niv + (opt.reconfirme === true && niv < hi ? 0 : 1), hi));
 
+    // 31/12/2026 (specs/deltas/2026-12-31-les-reps-suivent-l-effort.md) — LE CRAN SUIVANT EST TROP GROS OU PAS ENCORE TENU : seules les reps peuvent rendre la série assez dure. UNE lecture pour tous les
+    // états qui attendent (essai gardé ou étendu sur un gros cran, zone étirée, cran pas tenable, essai unique) : au signal de l'effort visé (`reserveAtteintLeSeuil`, « 3 ou + » pour 1 visée), les reps qu'il
+    // reste au-dessus de la visée ; sinon une rep, comme avant ; jamais au-delà de `borne`, jamais moins que les reps déjà faites. Comme au §9.26, la table seule fait le signal. La séance d'après une
+    // décharge reconfirme : elle ne lit pas l'effort, et sous le haut de la zone elle ne gagne rien.
+    var enAttendant = function (borne) {
+      var R = A.length ? Palier().reserveDeSerie(A[A.length - 1]) : null, de = niv === null ? 0 : niv, reconfirme = opt.reconfirme === true;
+      var VT = reserveVisee({ zone: zone.cle, role: 'ligne', reglage: reglage, grosse: grosseDuCalcul(opt) });
+      var facile = !reconfirme && R !== null && VT !== null && reserveAtteintLeSeuil(R, VT, { reglage: reglage });
+      var reps = Math.max(de, Math.min(de + (facile ? Math.floor(R - VT) : reconfirme && de < hi ? 0 : 1), borne));
+      return { facile: facile, reps: reps, fait: facile && reps - de > 1 ? { facile: { reserve: R, plus: reps - de } } : {} };
+    };
+
     // Q4 (02/12/2026, I293) — le gros cran d'une personne qui ne le teste qu'UNE fois (`essaisDuGrosCran`).
     var essaisDuGros = function (g) {
       return essaisDuGrosCran({ de: g.de, vers: g.vers, corps: g.corps, plus65: plus65DuCalcul(opt), reglage: reglage });
@@ -4174,13 +4186,12 @@
     // (`retenterPossible` : un seul essai raté jusqu'ici) ; ratée, la consigne revient ici, aux reps. `fait` : le fait du test pour la phrase (branche 8) ; absent, `rendre` le lit sur la dernière séance.
     var apresUnEssai = function (g, ratees, chargeTest, faitTest) {
       var cap = cibleMaxDuGros(zone);
-      var nv = niv === null ? 0 : niv;
-      var visee = ligneDe(P, cible(nv >= cap ? nv : nv + 1));
+      var attenteQ4 = enAttendant(cap), visee = ligneDe(P, cible(attenteQ4.reps));
       var retenterPossible = ratees <= 1;
       if (opt.retenter === true && retenterPossible) {
         return rendre('test_propose', visee, hautDe(chargeTest, g.plancher, 1), { cranGros: Object.assign({ retente: true }, g) });
       }
-      var plus = { cranGros: Object.assign({ ratees: ratees, plafond: cap, essais: 1, unEssai: true, carte: true, retenterPossible: retenterPossible }, g) };
+      var plus = Object.assign({ cranGros: Object.assign({ ratees: ratees, plafond: cap, essais: 1, unEssai: true, carte: true, retenterPossible: retenterPossible }, g) }, attenteQ4.fait);
       if (faitTest) plus.test = faitTest;
       return rendre('progression', visee, null, plus);
     };
@@ -4268,6 +4279,12 @@
       var c1Gros = voisine(P, 1);
       var gros = c1Gros !== null && !memeCharge(c1Gros, T) && c1Gros < T ? null : grosCran(P, T, zone, isolation, corps);
       var seuilTest = gros ? gros.plancher : lo;
+      // Sous un gros cran, l'ancienne charge ne s'arrête plus au haut de la zone tant qu'elle est notée facile ; les reps déjà faites au-dessus restent, comme dans la zone étirée.
+      var attente = enAttendant(cibleMaxDuGros(zone)), ligneGagne = {};
+      if (gros) {
+        vise = cible(Math.max(vise, attente.facile ? attente.reps : niv));
+        ligneGagne = attente.fait;
+      }
 
       if ((monteeRecue !== null && memeCharge(T, monteeRecue.vers) && premiereALaMontee !== null ? premiereALaMontee : lvl) >= seuilTest) {
         var partout = monter(P, T, 'tenue', null);
@@ -4282,21 +4299,21 @@
           // alors, et alors seulement, la précédente la rejoint (§9.8).
           if (lvl >= hi) {
             return rendre('etend', ligneDe(P, vise),
-              hautDe(T, cible(Math.min(lvl, hi)), Math.min(k + 1, n)));
+              hautDe(T, cible(Math.min(lvl, hi)), Math.min(k + 1, n)), ligneGagne);
           }
           return rendre('garde', ligneDe(P, vise), hautDe(T, cible(Math.min(lvl + 1, hi)), k),
-            lvl < lo ? { cranGros: Object.assign({ valide: true, niveau: lvl }, gros) } : null);
+            Object.assign(lvl < lo ? { cranGros: Object.assign({ valide: true, niveau: lvl }, gros) } : {}, ligneGagne));
         }
         // Normal et Franc : au BAS de la zone le test est gardé — il a passé,
         // mais tout juste ; au-dessus du bas, il gagne une série de plus.
         // 175 — validé au plancher d'un gros cran (sous le bas de la zone) : la charge reste T, la double progression reprend à T.
         if (lvl < lo) {
           return rendre('garde', ligneDe(P, vise), hautDe(T, cible(lvl + 1), k),
-            { cranGros: Object.assign({ valide: true, niveau: lvl }, gros) });
+            Object.assign({ cranGros: Object.assign({ valide: true, niveau: lvl }, gros) }, ligneGagne));
         }
-        if (lvl === lo) return rendre('garde', ligneDe(P, vise), hautDe(T, cible(lvl + 1), k));
+        if (lvl === lo) return rendre('garde', ligneDe(P, vise), hautDe(T, cible(lvl + 1), k), ligneGagne);
         return rendre('etend', ligneDe(P, vise),
-          hautDe(T, cible(Math.min(lvl, hi)), Math.min(k + 1, n)));
+          hautDe(T, cible(Math.min(lvl, hi)), Math.min(k + 1, n)), ligneGagne);
       }
 
       // Test RATÉ. D'abord réduire le cran : un test à deux crans qui tombe se
@@ -4327,10 +4344,10 @@
           return monter(P, T, 'retest', { cible: cibleEtirement }) || rendre('retest', ligneDe(P, niv), hautDe(T, gros ? gros.plancher : lo, 1),
             Object.assign({ cible: cibleEtirement }, plusEtirement || {}));
         }
-        return rendre('etirement', ligneDe(P, cible(Math.min(niv + 1, cibleEtirement))), null,
-          Object.assign({ cible: cibleEtirement }, plusEtirement || {}));
+        return rendre('etirement', ligneDe(P, cible((attente = enAttendant(cibleEtirement)).reps)), null,
+          Object.assign({ cible: cibleEtirement }, plusEtirement || {}, attente.fait));
       }
-      return rendre('progression', ligneDe(P, vise), null);
+      return rendre('progression', ligneDe(P, vise), null, ligneGagne);
     }
 
     // 7. APRÈS LA BASCULE : la charge a pris la majorité, des séries sont
@@ -4388,8 +4405,9 @@
         if (niv >= cibleEnCours) {
           return monter(P, episode.test.charge, 'retest', faitEpisode) || rendre('retest', ligneDe(P, niv), hautDe(episode.test.charge, grosEnCours ? grosEnCours.plancher : lo, 1), faitEpisode);
         }
-        return rendre('etirement', ligneDe(P, cible(Math.min(niv + 1, cibleEnCours))), null,
-          faitEpisode);
+        var attenteEnCours = enAttendant(cibleEnCours);
+        return rendre('etirement', ligneDe(P, cible(attenteEnCours.reps)), null,
+          Object.assign(faitEpisode, attenteEnCours.fait));
       }
     }
 
@@ -4580,8 +4598,9 @@
     if (grosPropose && !calageContinu && !chargeAvantLesRepsDe(prudence, famille, zone) && !grosCranTenable(grosPropose, zone, niv)) {
       var capC6 = cibleMaxDuGros(zone);
       var nvC6 = niv === null ? 0 : niv;
-      return rendre('progression', ligneDe(P, cible(nvC6 >= capC6 ? nvC6 : nvC6 + 1)), null,
-        { cranGros: Object.assign({ intenable: true, ratees: 0, essais: 0, plafond: capC6, carte: nvC6 >= capC6 }, grosPropose, { reps: repsDEcartTenable(grosPropose) }) });
+      var attenteC6 = enAttendant(capC6);
+      return rendre('progression', ligneDe(P, cible(attenteC6.reps)), null,
+        Object.assign({ cranGros: Object.assign({ intenable: true, ratees: 0, essais: 0, plafond: capC6, carte: nvC6 >= capC6 }, grosPropose, { reps: repsDEcartTenable(grosPropose) }) }, attenteC6.fait));
     }
     if (grosPropose) {
       // La Force monte par la charge et le débutant à qui il en reste beaucoup teste quand même : la raison est portée, I68 la lit.
@@ -8092,6 +8111,7 @@
       return ga.charAt(0).toUpperCase() + ga.slice(1) + '.';
     }
     var e = etatBrutDuPourquoi(c, reglage, reference);
+    if (e) e += phraseDesRepsFaciles(c);
     var essai = c.serieDePlus && e ? phraseDeLEssai(c.serieDePlus.essai) : null;
     return essai ? e + ' ' + essai : e;
   }
@@ -8106,6 +8126,14 @@
         ', et je n’ai pas plus léger à te proposer. Note ce que tu fais, je repars de là.';
     }
     return phraseGrise(c, reference) || 'Je ne connais pas encore ta charge de travail ici' + DEUX_POINTS + 'ce que tu notes aujourd’hui servira de départ.';
+  }
+  // 31/12/2026 — pourquoi la ligne gagne plus d'une rep d'un coup : le fait noté, puis ce qu'il change. « Il t'en restait 3 ou plus à 15 kg : deux reps de plus. » Le verbe de la progression dit déjà le
+  // nombre : le fait seul. S'il ne demande pas plus que la fois d'avant (« Tu restes à »), il n'y a rien à expliquer.
+  function phraseDesRepsFaciles(c) {
+    var k = c.fondement && c.fondement.facile, progression = c.etat === 'progression';
+    if (!k || !c.ligne || (progression && verbeDeLaConsigne(c).verbe !== VERBES.MONTE_REPS)) return '';
+    return ' Il t\'en restait ' + nombreFr(k.reserve, cite(FAIT, { quoi: 'facile.reserve' })) + (k.reserve === RESERVE_GRILLE_MAX ? ' ou plus' : '') +
+      (c.ligne.charge > 0 ? ' à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) : '') + (progression ? '' : DEUX_POINTS + dePlus(k.plus)) + '.';
   }
   function etatBrutDuPourquoi(c, reglage, reference) {
     if (corpsDe(c)) return pourquoiDuCorps(c);
@@ -8209,8 +8237,8 @@
                    nombreFr(t.reps, cite(FAIT, { quoi: 'test', champ: 'reps' })) + ' ' + Modele().uniteReps(t.reps) + DEUX_POINTS +
                    'pas encore dans ta zone' + (f.chargeDabord ? '' : ', et ' + ditPasDePlusPetitCran(f.equipement, false)) + '. ') +
                (f.chargeDabord ? 'Tu gardes ' + chargeFois(c.ligne.charge, c.ligne.vise, cL) + '. ' + quandRetenter(f.chargeDabord, true) : '') +
-               (f.chargeDabord ? '' : 'Ta zone s\'étire' + DEUX_POINTS + 'à ' + enKg(c.ligne.charge, cL) + ', tu vises une rep ' +
-               'de plus à chaque séance, jusqu\'à ' + nombreFr(f.cible, regle('cible')) + '. Alors on retestera ' +
+               (f.chargeDabord ? '' : 'Ta zone s\'étire' + DEUX_POINTS + 'à ' + enKg(c.ligne.charge, cL) + ', les reps montent ' +
+               'à chaque séance, jusqu\'à ' + nombreFr(f.cible, regle('cible')) + '. Alors on retestera ' +
                enKg(t.charge, cT) + '.');
 
       case 'retest':

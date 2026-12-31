@@ -8096,6 +8096,7 @@
     if (f.palierPrecedent !== undefined && f.palierPrecedent !== null) fait.reste = { charge: f.palierPrecedent };
     if (f.serieAFond) fait.a_fond = { charge: f.serieAFond.charge, reps: [f.serieAFond.reps] };
     if (f.monte) fait['monte.de'] = { valeur: f.monte.de };   // la charge d'avant une montée, où l'on revient
+    if (f.facile) fait['facile.reserve'] = { valeur: f.facile.reserve };   // 31/12/2026 : la réserve notée qui fait gagner plus d'une rep
     if (f.parSeance) fait['par_seance.reserve'] = { valeur: f.parSeance.reserve };   // Q22 et Q64 : la réserve gardée qui fait monter d'un cran
     // 23/12/2026 — la reprise en marches : la charge de la séance d'épisode que la consigne a lue, et la réserve notée qui garde la marche.
     var marcheFaite = f.retrouve && f.retrouve.faite !== undefined ? f.retrouve : f.retour && f.retour.faite !== undefined ? f.retour : null;

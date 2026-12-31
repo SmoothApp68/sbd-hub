@@ -192,9 +192,13 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
     'franc|hack_squat_machine#9': { etat: 'progression', zone: 'hypertrophie', palier: 122.6, niveau: 10, ligne: { charge: 127.6, vise: 10 }, haut: null },
     'franc|ecarte_machine#11': { etat: 'progression', zone: 'series_longues', palier: 107, niveau: 12, ligne: { charge: 107, vise: 13 }, haut: null }
   };
+  // 31/12/2026 — SOUS UN GROS CRAN, LES REPS DÉJÀ FAITES RESTENT (delta 2026-12-31-les-reps-suivent-l-effort) : 50 kg × 15 fait, la série restée à 50 kg vise 15, plus 12. Un cas sur 79.
+  const REPS_QUI_RESTENT_3112 = {
+    'franc|extensions_une_jambe#9': { etat: 'etend', zone: 'hypertrophie', palier: 50, niveau: 15, ligne: { charge: 50, vise: 15 }, haut: { charge: 54.6, vise: 11, k: 2 } }
+  };
   const auCorps = (r) => !!r && r.palier === 0;
   test('0 écart avec `aujourdhui_74` (état, zone, palier, niveau, ligne, haut)', () => {
-    const attendu = (c) => CHARGE_NOUVELLE_2712[c.cle + '#' + c.jusqua] || UNE_SEANCE_2712[c.cle + '#' + c.jusqua] || TENABLE_C6[c.cle + '#' + c.jusqua] || RESERVE_14_12[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
+    const attendu = (c) => REPS_QUI_RESTENT_3112[c.cle + '#' + c.jusqua] || CHARGE_NOUVELLE_2712[c.cle + '#' + c.jusqua] || UNE_SEANCE_2712[c.cle + '#' + c.jusqua] || TENABLE_C6[c.cle + '#' + c.jusqua] || RESERVE_14_12[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
     const ecarts = D.cas
       .map((c) => ({ c, r: consigneDuCas(c) }))
       .filter(({ c, r }) => !auCorps(r) && JSON.stringify(r) !== JSON.stringify(attendu(c)))

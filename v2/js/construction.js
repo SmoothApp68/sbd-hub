@@ -174,7 +174,14 @@
   // chaque priorité a reçu), jamais une alerte ; `construireLeProgramme` rend les seules routines.
   // 24/12/2026 — la promesse des séries passe avant le jour pur : si des jours purs (pousser / tirer / jambes) laissent un muscle plus bas sous sa plage que des jours
   // mêlés (priorité, séance courte), le programme garde ses jours mêlés.
+  // 31/12/2026 — peu de tractions, et une aide derrière : une seule place. Une limite de temps qui a séparé la paire refait la semaine avec l'aide seule, aux reps du but.
   function construireAvecFaits(catalogue, entree, ctx) {
+    var G = ctx.Generateur || racine.THGenerateur, r = construireLaSemaine(catalogue, entree, ctx);
+    if (racine.THModele.specialiteDe((entree || {}).objectif).programme.gabarit === 'calisthenie') return r;   // sa table pose la sienne
+    if (ctx.cible && G.paireRompue(catalogue, entree || {}, r.routines)) r = construireLaSemaine(catalogue, Object.assign({}, entree, { aideSeule: true }), ctx);
+    return r;
+  }
+  function construireLaSemaine(catalogue, entree, ctx) {
     var pur = construireUne(catalogue, entree, ctx), cibles = racine.THCibles.ciblesPour(entree || {});
     if (!cibles || !pur.routines.some(function (rt) { return liste(rt.exercices).some(function (l) { return l.jourPur; }); })) return pur;
     var sous = function (rts) {
@@ -863,12 +870,14 @@
       if (!faisable(l.exercise_slug)) pousse('I310', 'bloquant', 'logique', l.exercise_slug + ' n’est pas faisable avec ce matériel.', { routine: rt.nom });
     }); });
 
-    // I311 — un exercice par mouvement et par séance : jamais deux frères (`Modele.freresDe`) dans la même séance.
+    // I311 — un exercice par mouvement et par séance : jamais deux frères (`Modele.freresDe`) dans la même séance. Sauf l'aide posée derrière un exercice dont la personne tient peu de reps
+    // (`aideDe`, 31/12/2026) : deux séries du vrai geste, puis le même avec une aide, c'est une seule place.
     routines.forEach(function (rt) {
+      var aide = function (a, b) { return liste(rt.exercices).some(function (l) { return !!l.aideDe && (l.exercise_slug === a && l.aideDe === b || l.exercise_slug === b && l.aideDe === a); }); };
       var slugs = liste(rt.exercices).map(function (l) { return l.exercise_slug; });
       slugs.forEach(function (sl, i) {
         var freres = Mo.freresDe(cat, sl);
-        slugs.forEach(function (autre, j) { if (j > i && autre !== sl && contient(freres, autre)) pousse('I311', 'bloquant', 'C', sl + ' et ' + autre + ' sont le même mouvement.', { routine: rt.nom }); });
+        slugs.forEach(function (autre, j) { if (j > i && autre !== sl && contient(freres, autre) && !aide(sl, autre)) pousse('I311', 'bloquant', 'C', sl + ' et ' + autre + ' sont le même mouvement.', { routine: rt.nom }); });
       });
     });
 
@@ -919,7 +928,8 @@
     if (opts && opts.avecTests) routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
       if (l.reps === null || l.reps === undefined) return;
       var haut = l.role === 'P' ? 12 : 20;
-      if (l.reps < 3 || l.reps > haut) pousse('I320', 'test', 'S', l.exercise_slug + ' : ' + l.reps + ' reps pour le rôle ' + l.role + '.', { routine: rt.nom });
+      if (l.reps < G.sousLeMaximumDit(3, l.exercise_slug, e) || l.reps > haut)   // un maximum dit de 3 tractions : 1 rep est ce qu'il permet
+        pousse('I320', 'test', 'S', l.exercise_slug + ' : ' + l.reps + ' reps pour le rôle ' + l.role + '.', { routine: rt.nom });
     }); });
 
     return faits;

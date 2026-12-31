@@ -41,8 +41,15 @@ describe('l\'essai est gardé, les autres séries ne s\'arrêtent plus au haut d
     expect(c.ligne.vise).toBe(18);
     expect(mots(c)).not.toContain('reps de plus.');
   });
-  test('la visée tenue (2 en réserve) : 16 reste 16, pas de retour à 12', () => {
-    expect(pour([seance(0, 16, 'reste_2', 7)]).ligne.vise).toBe(16);
+  test('⚠️ les reps déjà faites restent, quoi que dise la note : jamais 16 puis 12', () => {
+    ['reste_2', 'reste_1', 'reste_0', null].forEach((r) => expect(pour([seance(0, 16, r, 7)]).ligne.vise).toBe(16));
+  });
+  test('⚠️ après une décharge, on reconfirme : 16 reste 16, et 10 reste 10 dans tous les états, sans lire l\'effort', () => {
+    const o = { reconfirme: true };
+    expect(pour([seance(0, 16, 'reste_3_plus', 7)], o).ligne.vise).toBe(16);
+    expect(pour([seance(0, 10, 'reste_3_plus', 7)], o).ligne.vise).toBe(10);
+    const autre = Object.assign({ debutant: false, protegee: false, prudence: { plafond: 0.10, unCran: false, raison: null } }, o);
+    expect(pour([seance(0, 10, 'reste_3_plus')], autre).ligne.vise).toBe(10);
   });
   test('témoins — sans réponse, ou sans marge : le haut de la zone, comme avant', () => {
     [null, 'reste_0'].forEach((r) => expect(pour([seance(0, 12, r, 7)]).ligne.vise).toBe(12));
@@ -87,4 +94,22 @@ test('⚠️ une vie de débutant à 15 kg, une série tenue à 20 kg : plus de 
     h.push(seance(i, c.ligne.vise, 'reste_3_plus', 7));
   }
   expect(vus).toEqual([14, 16, 18, 18]);
+});
+
+// La personne fait ce qui est demandé tant qu'elle le peut (17 reps au plus à 15 kg) et note ce qu'il lui reste ; aucune zone n'est donnée par la routine.
+test('⚠️ une personne honnête, au plus 17 reps à 15 kg : la ligne monte puis tient, sans zigzag, dans la même zone, et l\'essai reste', () => {
+  let n = 0;
+  const brute = (kg, reps, ressenti) => ({ id: 'r' + (++n), rang: n, charge_kg: kg, reps, rpe: null, ressenti: ressenti || null, type_serie: 'travail', exercise_slug: 'cp' });
+  const note = (reste) => (reste >= 3 ? 'reste_3_plus' : 'reste_' + Math.max(0, reste));
+  const g = [{ seance: { id: 'H0', debut: jour(0) }, series: [brute(15, 12), brute(15, 12), brute(15, 12, 'reste_3_plus')] }], ids = ['H0'], vus = [];
+  for (let i = 1; i <= 9; i++) {
+    const c = M.consigneDExercice(g, undefined, jour(i), Object.assign({}, OPT, { zonePlan: undefined, seancesSousConsigne: ids.slice() })).consigne;
+    expect(c.zone).toBe('hypertrophie');
+    expect(c.haut.charge).toBe(20);
+    vus.push(c.ligne.vise);
+    const r = Math.min(17, c.ligne.vise);
+    g.push({ seance: { id: 'H' + i, debut: jour(i) }, series: [brute(15, r), brute(15, r, note(17 - r)), brute(20, 8, 'reste_0')] });
+    ids.push('H' + i);
+  }
+  expect(vus).toEqual([12, 14, 16, 16, 16, 16, 16, 16, 16]);
 });

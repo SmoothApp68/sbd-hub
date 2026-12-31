@@ -4167,14 +4167,14 @@
 
     // 31/12/2026 (specs/deltas/2026-12-31-les-reps-suivent-l-effort.md) — LE CRAN SUIVANT EST TROP GROS OU PAS ENCORE TENU : seules les reps peuvent rendre la série assez dure. UNE lecture pour tous les
     // états qui attendent (essai gardé ou étendu sur un gros cran, zone étirée, cran pas tenable, essai unique) : au signal de l'effort visé (`reserveAtteintLeSeuil`, « 3 ou + » pour 1 visée), les reps qu'il
-    // reste au-dessus de la visée ; sinon une rep, comme avant ; jamais au-delà de `borne`. Comme au §9.26, la table seule fait le signal, la visée affichée (le plancher des populations protégées) fait la garde.
-    // `tient` : la visée est tenue, les reps déjà gagnées restent.
+    // reste au-dessus de la visée ; sinon une rep, comme avant ; jamais au-delà de `borne`, jamais moins que les reps déjà faites. Comme au §9.26, la table seule fait le signal. La séance d'après une
+    // décharge reconfirme : elle ne lit pas l'effort, et sous le haut de la zone elle ne gagne rien.
     var enAttendant = function (borne) {
-      var R = A.length ? Palier().reserveDeSerie(A[A.length - 1]) : null, de = niv === null ? 0 : niv;
-      var VT = reserveVisee({ zone: zone.cle, role: 'ligne', reglage: reglage, grosse: grosseDuCalcul(opt) }), V = plancherDeReserve(VT, protegee || douce, famille);
-      var facile = R !== null && VT !== null && reserveAtteintLeSeuil(R, VT, { reglage: reglage });
-      var reps = Math.max(de, Math.min(de + (facile ? Math.floor(R - VT) : 1), borne));
-      return { facile: facile, tient: R !== null && V !== null && R >= V, reps: reps, fait: facile && reps - de > 1 ? { facile: { reserve: R, plus: reps - de } } : {} };
+      var R = A.length ? Palier().reserveDeSerie(A[A.length - 1]) : null, de = niv === null ? 0 : niv, reconfirme = opt.reconfirme === true;
+      var VT = reserveVisee({ zone: zone.cle, role: 'ligne', reglage: reglage, grosse: grosseDuCalcul(opt) });
+      var facile = !reconfirme && R !== null && VT !== null && reserveAtteintLeSeuil(R, VT, { reglage: reglage });
+      var reps = Math.max(de, Math.min(de + (facile ? Math.floor(R - VT) : reconfirme && de < hi ? 0 : 1), borne));
+      return { facile: facile, reps: reps, fait: facile && reps - de > 1 ? { facile: { reserve: R, plus: reps - de } } : {} };
     };
 
     // Q4 (02/12/2026, I293) — le gros cran d'une personne qui ne le teste qu'UNE fois (`essaisDuGrosCran`).
@@ -4279,11 +4279,11 @@
       var c1Gros = voisine(P, 1);
       var gros = c1Gros !== null && !memeCharge(c1Gros, T) && c1Gros < T ? null : grosCran(P, T, zone, isolation, corps);
       var seuilTest = gros ? gros.plancher : lo;
-      // Sous un gros cran, l'ancienne charge ne s'arrête plus au haut de la zone tant qu'elle est notée facile ; les reps gagnées au-dessus restent tant que la visée est tenue.
+      // Sous un gros cran, l'ancienne charge ne s'arrête plus au haut de la zone tant qu'elle est notée facile ; les reps déjà faites au-dessus restent, comme dans la zone étirée.
       var attente = enAttendant(cibleMaxDuGros(zone)), ligneGagne = {};
-      if (gros && opt.reconfirme !== true && attente.tient) {
-        vise = cible(Math.max(vise, attente.facile ? attente.reps : Math.min(niv, cibleMaxDuGros(zone))));
-        if (attente.facile) ligneGagne = attente.fait;
+      if (gros) {
+        vise = cible(Math.max(vise, attente.facile ? attente.reps : niv));
+        ligneGagne = attente.fait;
       }
 
       if ((monteeRecue !== null && memeCharge(T, monteeRecue.vers) && premiereALaMontee !== null ? premiereALaMontee : lvl) >= seuilTest) {
@@ -8129,8 +8129,8 @@
   function phraseDesRepsFaciles(c) {
     var k = c.fondement && c.fondement.facile;
     if (!k || !c.ligne) return '';
-    return ' Il t\'en restait ' + nombreFr(k.reserve, cite(FAIT, { quoi: 'facile.reserve' })) + (k.reserve === RESERVE_GRILLE_MAX ? ' ou plus' : '') + ' à ' +
-      enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) + DEUX_POINTS + dePlus(k.plus) + '.';
+    return ' Il t\'en restait ' + nombreFr(k.reserve, cite(FAIT, { quoi: 'facile.reserve' })) + (k.reserve === RESERVE_GRILLE_MAX ? ' ou plus' : '') +
+      (c.ligne.charge > 0 ? ' à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) : '') + DEUX_POINTS + dePlus(k.plus) + '.';
   }
   function etatBrutDuPourquoi(c, reglage, reference) {
     if (corpsDe(c)) return pourquoiDuCorps(c);

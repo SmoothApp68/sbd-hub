@@ -2347,7 +2347,6 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .la-case input{width:24px;height:24px;accent-color:var(--accent)}
 .la-usage{margin:var(--e3) 0 0;font-size:13px;line-height:1.45;color:var(--texte-2)}
 .la-usage a{color:var(--texte)}
-.la-piege{position:absolute;left:-200vw;width:1px;height:1px;opacity:0}
 .la-lien{min-height:44px;border:0;background:none;color:var(--texte);font:inherit;font-size:14px;text-decoration:underline}
 .la-retour{align-self:flex-start;padding:0;text-decoration:none}
 .la-adresse{display:block;overflow-wrap:anywhere}

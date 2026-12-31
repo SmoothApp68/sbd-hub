@@ -141,7 +141,8 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     verifier(b.liste.length === 0, 'rien n’est parti');
     await page.click('[data-telephone="android"]');
     await b.attendre(/Gmail, celle du Play Store/, 'Android : l’adresse du Play Store');
-    await page.fill('#la-email', 'Neuf@Exemple.fr');
+    // 31/12/2026 : dans Instagram, le téléphone remplit TOUS les champs qu'il trouve, cachés compris.
+    await page.evaluate(() => document.querySelectorAll('#arrivee input:not([type=checkbox])').forEach((c) => { c.value = 'Neuf@Exemple.fr'; c.dispatchEvent(new Event('input', { bubbles: true })); }));
     await b.attendre(/Vérifie que c’est bien l’adresse/, 'hors Gmail : on prévient sans bloquer');
     await page.click('[data-objectif="force"]'); await page.click('[data-objectif="calisthenie"]');
     verifier(await page.evaluate(() => Array.from(document.querySelectorAll('[data-objectif].on')).map((x) => x.dataset.objectif).join()) === 'calisthenie', 'une seule réponse, et on change d’avis en touchant une autre pastille');
@@ -161,7 +162,7 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     await page.click('#arrivee .principal');
     await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, 'l’écran d’après, avec l’adresse');
     const envoi = b.liste[b.liste.length - 1];
-    verifier(envoi.f === 'api/liste' && /^jeton-/.test(envoi.args.preuve) && envoi.args.email === 'neuf@exemple.fr' && envoi.args.telephone === 'android' && envoi.args.objectif === 'calisthenie' && envoi.args.depuis === 'moins_1_an' && envoi.args.frequence === '3' && envoi.args.outil === 'papier' && envoi.args.majeur === true && envoi.args.piege === '', 'ce qui part', JSON.stringify(envoi));
+    verifier(envoi.f === 'api/liste' && /^jeton-/.test(envoi.args.preuve) && envoi.args.email === 'neuf@exemple.fr' && envoi.args.telephone === 'android' && envoi.args.objectif === 'calisthenie' && envoi.args.depuis === 'moins_1_an' && envoi.args.frequence === '3' && envoi.args.outil === 'papier' && envoi.args.majeur === true && !envoi.args.piege, 'ce qui part', JSON.stringify(envoi));
     await b.photo('liste-merci');
     await page.click('.la-corriger'); await page.fill('#la-email', 'pas-envoyee@gmail.com'); await page.click('#arrivee .la-retour');
     await b.attendre(/Tu es sur la liste[\s\S]*neuf@exemple\.fr/, '« Retour » de la correction : l’adresse envoyée reste');

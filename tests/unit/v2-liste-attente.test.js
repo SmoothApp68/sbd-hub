@@ -42,6 +42,22 @@ test('l’objectif : les cinq clés de l’app, les mêmes dans la base', () => 
   expect(Liste.OBJECTIFS.map((o) => o.cle).sort()).toEqual(base);
   expect(THProfil.OBJECTIFS.map((o) => o.cle).sort()).toEqual(base);
 });
+test('31/12 : le remplissage automatique écrit dans TOUS les champs, l’inscription part quand même, sans champ caché', async () => {
+  document.body.innerHTML = '<div id="x"></div>';
+  if (!global.crypto || !global.crypto.randomUUID) Object.defineProperty(global, 'crypto', { configurable: true, value: { randomUUID: () => 'cle' } });
+  global.scrollTo = () => {};
+  const x = document.getElementById('x'), envois = [];
+  Liste.ouvrir(x, { verifier() {}, inscrire: (c, r) => { envois.push(r); return Promise.resolve(); }, retirer: () => Promise.resolve(), retour() {} });
+  x.querySelectorAll('input:not([type=checkbox])').forEach((c) => { c.value = 'a@gmail.com'; c.dispatchEvent(new Event('input', { bubbles: true })); });
+  ['telephone', 'objectif', 'depuis', 'frequence', 'outil'].forEach((q) => x.querySelector('[data-' + q + ']').click());
+  x.querySelector('#la-majeur').click();
+  x.querySelector('.principal').click();
+  await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+  expect(envois).toHaveLength(1);
+  expect(envois[0].email).toBe('a@gmail.com');
+  expect(envois[0].piege || '').toBe('');
+  expect(x.textContent).toContain('Tu es sur la liste.');
+});
 test('table fermée, et une adresse ne change que depuis l’écran qui l’a inscrite', () => {
   expect(SQL).toMatch(/revoke all on public\.liste_attente from public, anon, authenticated/);
   expect(SQL).toMatch(/enable row level security/);

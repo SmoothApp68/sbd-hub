@@ -1,6 +1,6 @@
 // functions/api/liste.js — la porte de la LISTE D'ATTENTE (30/12/2026, Cloudflare Pages Function).
 //
-// POST /api/liste { cle, email, telephone, objectif, depuis, frequence, outil, majeur, piege, preuve } → 204, ou { erreur }. Elle fait vérifier le jeton
+// POST /api/liste { cle, email, telephone, objectif, depuis, frequence, outil, majeur, preuve } → 204, ou { erreur }. Elle fait vérifier le jeton
 // anti-robot (Turnstile) par Cloudflare, puis inscrit par `liste_attente_inscrire_verifiee`, que la base n'ouvre qu'à qui porte le secret des
 // ponts (le même que `push.js` : `push_config.secret`). Elle ne juge aucune réponse, ne garde rien, n'écrit aucune adresse dans un journal.
 //
@@ -47,7 +47,10 @@ export async function onRequestPost(contexte) {
     const cle = env.SUPABASE_CLE_PUBLIQUE || CLE_PAR_DEFAUT;
     const x = await poster(base + '/rest/v1/rpc/liste_attente_inscrire_verifiee', { apikey: cle, Authorization: 'Bearer ' + cle }, {
       p_secret: env.PUSH_SECRET, p_cle: r.cle, p_email: r.email, p_telephone: r.telephone, p_depuis: r.depuis, p_frequence: r.frequence,
-      p_outil: r.outil, p_majeur: r.majeur === true, p_piege: r.piege || '',
+      p_outil: r.outil, p_majeur: r.majeur === true,
+      // Toujours vide : rempli, la base jette l'inscription sans rien dire (v2_200). Une page restée en cache a encore ce champ caché, que le
+      // téléphone remplit tout seul (31/12/2026) ; qui arrive ici a déjà passé l'anti-robot.
+      p_piege: '',
       // Une page restée en cache ne connaît pas l'objectif : sans lui, la base prend l'ancienne fonction (v2_206), jamais un refus.
       p_objectif: r.objectif || undefined
     });

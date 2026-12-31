@@ -11960,6 +11960,7 @@
     var def = catalogueIndexe()[slug] || null;
     var lourde = Modele.recordsDeLExercice(passees, seance.debut, Modele.optionsDeRecord(def)).lourde;
     return { historique: historique, seance: duJour, confirmations: confirmationsDe(slug),
+             plafondDuDepart: Moteur.plafondDuDepartAuCorps((planDeLExercice(iExo) || {}).consigne),
              sansQuestionSous: ligne && prioriteEnCours() !== null && slug === Priorite.TRACTIONS ? Priorite.FIN : null,
              cote: def ? Modele.coteDouble(def, reglageDe(slug)) : null, derniereCharge: chargeDeLaDerniereFois(passees),
              recordLourd: lourde && lourde.charge > 0 ? lourde.charge : null,
@@ -25324,6 +25325,7 @@
       phase: Profil.phaseDe(p),
       materiel: p.materiel,
       barre_traction: Profil.barreTractionDe(p),   // 190 — Ma salle : `true`, `false`, ou `null` (inconnue)
+      elastiques: Profil.aDesElastiques(p),   // 31/12/2026 — notés dans « Ma salle » : sans eux, la poussée d'un programme de calisthénie n'en suppose pas
       plus65: Profil.plus65DuProfil(p, new Date()),   // 197 : `true` / `false` / `null` (pas de date de naissance : rien de deviné)
       anciennete: Profil.ancienneteDuCoach(p),   // 60-6 : « moins d'un an » = débutant (le profil en cache, rien de lu en plus)
       priorites: Profil.prioritesDe(p),

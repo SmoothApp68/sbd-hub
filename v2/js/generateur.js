@@ -3301,6 +3301,22 @@
     var mc = marcheDeLaPersonne(catalogue, echelle, faits, [], ecartes, ok, p.marches_tenues, pris, racine.THProfil.quiPourLeCoach(p));
     return mc && (!mc.depart || (pompes && tient(pompes.slug))) ? mc : null;
   }
+  // 31/12/2026 — ni barres parallèles, ni charge, et les pompes piquées pas encore à sa portée : ce que la personne fait déjà des deux ; sinon le développé à l'élastique si elle a un élastique (noté dans « Ma
+  // salle », ou déjà servi), sinon les dips sur un banc ou une chaise, qui ne demandent rien. Jamais une deuxième pompe (I311), jamais ce que le coach ne met pas d'office (`Modele.pasDOffice`).
+  // Sans cette place, la semaine avait deux fois moins de poussée que de tirage (specs/deltas/2026-12-31-cibles-de-calisthenie.md).
+  var CAL_POUSSEE_SANS_RIEN = 'dips_banc';
+  function aUnElastique(catalogue, p) {
+    return p.elastiques === true || Object.keys(p.faits || {}).some(function (s) { return p.faits[s] > 0 && (catalogue[s] || {}).equipement === 'elastique'; });
+  }
+  function pousseeSansBarres(catalogue, p, ok, ecartes, pris) {
+    var bas = VERSIONS_DE_DEPART.epaules.bas, qui = racine.THProfil.quiPourLeCoach(p);
+    var fait = function (s) { return faitsDe(p.faits || {}, s); };
+    var libres = (aUnElastique(catalogue, p) ? bas.concat(CAL_POUSSEE_SANS_RIEN) : [CAL_POUSSEE_SANS_RIEN].concat(bas)).filter(function (s) {
+      return possede(catalogue, s) && ok(s) && !contient(ecartes, s) && !possede(pris, s) && !racine.THModele.pasDOffice(s, qui, catalogue[s], fait(s) > 0);
+    });
+    var slug = trier(libres, function (x, y) { return fait(y) - fait(x); })[0];
+    return slug ? { slug: slug, depart: !(fait(slug) > 0) } : null;
+  }
   // L'échelle que la base de la figure visée ajoute à la poussée, ou `null` : une colonne « pousser » pas encore acquise, qu'aucune place du programme ne travaille déjà.
   function pousseeDeLaBase(catalogue, p) {
     if (!p.figure_visee || p.plus65 === true || p.menager_prudent === true) return null;
@@ -3317,6 +3333,11 @@
   }
   function departsDe(catalogue, p) {
     return departDeCalisthenie(p.depart_calisthenie, { qui: racine.THProfil.quiPourLeCoach(p), ok: faisableEnCalisthenie(catalogue, p), faits: p.faits, ecartes: p.ecartes, debutant: racine.THProfil.estDebutant(p) });
+  }
+  // 31/12/2026 — les reps d'une marche de départ : d'après le maximum que la personne a dit pour CE mouvement, jamais pour une autre version ; rien de dit : `CAL_REPS_DEPART`.
+  function repsDuDepart(slug, p) {
+    var champ = racine.THModele.chiffreDuDepart(slug), d = racine.THProfil.departCalisthenieValide(p.depart_calisthenie), max = champ && d ? d[champ] : null;
+    return max > 0 ? racine.THMoteur.repsDepuisLeMax(max, p.objectif) : CAL_REPS_DEPART;
   }
   function marcheDeRemplacement(catalogue, motif, p, ecartes, pris) {
     var echelle = echelleDuMotif(motif);
@@ -3353,7 +3374,9 @@
         if (!mc && m[0] === 'cal_poussee') mc = marcheDePousseeHaute(catalogue, CAL_POUSSEE_HAUTE, p, departs, ecartes, ok, prises);
         if (!mc && possede(CAL_SANS_BARRE, m[0])) {
           var autre = choisir(CAL_SANS_BARRE[m[0]], memeSens(CAL_SANS_BARRE[m[0]]), ecartes, prises, faits, p.materiel, qui, prises, null, null, p.recents, null, null, depart);
-          if (autre) mc = { slug: autre, depart: false };
+          // 31/12/2026 — une charge possible garde la place ; sinon (rien, ou l'élastique), la poussée sans barres : ce qu'elle fait déjà y départage l'élastique et les dips sur banc.
+          var charge = autre && !(m[0] === 'cal_poussee' && catalogue[autre].equipement === 'elastique');
+          mc = charge ? { slug: autre, depart: false } : m[0] === 'cal_poussee' ? pousseeSansBarres(catalogue, p, ok, ecartes, prises) : null;
         }
         // Rien d'autre : la place ne reste pas vide. Sauf le tirage, qui a déjà le rowing : jamais la descente seule à qui le coach ne la met pas d'office (65 ans et plus).
         if (!mc && m[0] !== 'cal_tirage') mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises);
@@ -3396,7 +3419,9 @@
         return slug ? Object.assign(ligne(catalogue, slug, motif, 'I', p), { series: series }) : null;
       }
       var mc = marches[motif];
-      return mc ? ligneCalisthenie(catalogue, versionDuJour(motif, mc.slug), motif === 'cal_pike' ? (mc === marches.cal_pompes ? 'cal_pompes' : 'cal_poussee') : motif, 'S', series, mc.depart && motif !== CAL_TRONC[0] ? CAL_REPS_DEPART : CAL_REPS) : null;
+      if (!mc) return null;
+      var version = versionDuJour(motif, mc.slug);
+      return ligneCalisthenie(catalogue, version, motif === 'cal_pike' ? (mc === marches.cal_pompes ? 'cal_pompes' : 'cal_poussee') : motif, 'S', series, mc.depart && motif !== CAL_TRONC[0] ? repsDuDepart(version, p) : CAL_REPS);
     };
     return semaine.map(function (jour) {
       var ex = [], groupe = 0;

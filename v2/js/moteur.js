@@ -1663,6 +1663,16 @@
     }
     return chargeVoisineDuMateriel(seances, avant, p, equipement, dir);
   }
+  // 31/12/2026 (specs/deltas/2026-12-31-la-charge-demandee-juge-la-seance.md) — UNE CHARGE N'APPREND UN CRAN QUE SI ELLE N'EN A SAUTÉ AUCUN. Dans une séance : une série plus légère que sa charge de travail
+  // (un repli après un raté, un recul) est descendue exprès de plusieurs crans ; pendant une recherche de charge, le coach en saute lui-même deux ou plus (17,5 puis 27,5 : 22,5 n'a jamais été essayé, et
+  // « ta machine ne permet pas un plus petit cran » était faux). `repli` : le cran estimé du matériel.
+  function chargesQuiFontLeCran(se, repli) {
+    var P = nombre(se && se.palier), recherche = !!(se && se.recherche);
+    return chargesDe(se).filter(function (c) {
+      if (P === null || memeCharge(c, P)) return true;
+      return c > P && !(recherche && repli !== null && c - P >= 2 * repli - 1e-9);
+    });
+  }
   function chargeVoisineDuMateriel(seances, avant, p, equipement, dir) {
     var pas = pasDeSalle(seances, avant, equipement, p, dir);
     if (pas && pas.nature === 'exact') return surLeMateriel(p, auCentieme(p + dir * pas.pas), equipement);
@@ -1679,12 +1689,12 @@
     // irréguliers. Sur une barre, la charge « déjà utilisée juste au-dessus » prenait un single de test (150 × 5, puis 190 × 1) ou
     // une faute de frappe pour un cran : 190 kg, +27 % — et l'étirement concluait « ta machine ne permet pas un plus petit
     // cran », six séances de suite (A4 de la contre-vérification).
-    var voisine = null;
+    var voisine = null, repli = repliDe(equipement, p, dir);
     if (!MATERIEL_AU_PAS_CONNU[equipement]) {
       var plancher = dir > 0 ? plancherDuMateriel(equipement, avant) : null;
       anterieures(seances, avant).forEach(function (se) {
         if (plancher !== null && instant(se.debut) < plancher) return;
-        chargesDe(se).forEach(function (c) {
+        chargesQuiFontLeCran(se, repli).forEach(function (c) {
           if (dir > 0 ? c <= p : c >= p) return;
           if (voisine === null || (dir > 0 ? c < voisine : c > voisine)) voisine = c;
         });
@@ -1692,7 +1702,6 @@
     }
     // 23/12/2026 — UNE CHARGE DÉJÀ NOTÉE N'EST LE CRAN QUE SI ELLE EN EST PROCHE : 80 kg sur la presse d'une autre salle n'est pas « le cran au-dessus » de 45 kg.
     // Au-delà de `cranLePlusLarge`, on repasse au repli du matériel, dit « ≈ ». Sans repli connu (disque, élastique), rien ne la remplace : elle reste.
-    var repli = repliDe(equipement, p, dir);
     if (voisine !== null && (repli === null || Math.abs(voisine - p) <= cranLePlusLarge(p, repli) + 1e-9)) return voisine;
 
     if (repli !== null) return surLeMateriel(p, auCentieme(p + dir * repli), equipement);
@@ -2909,11 +2918,13 @@
       if (ouvert !== undefined && Modele().vote(se, 'jetonDuJourSans')) {
         if (memo[t] === undefined) {
           var recue = consigneApresUnZero(triees.slice(0, i), se.debut, opt);
-          memo[t] = !!recue && recue.etat === 'zero_rep' && !!(recue.fondement && recue.fondement.zeroRep && recue.fondement.zeroRep.jourSans);
+          var estLegere = !!recue && recue.etat === 'zero_rep' && !!(recue.fondement && recue.fondement.zeroRep && recue.fondement.zeroRep.jourSans);
+          memo[t] = estLegere ? (recue.ligne ? nombre(recue.ligne.charge) : 0) : null;   // la charge proposée ce jour-là ; `null` : la séance n'était pas la légère
         }
         // Elle n'est LA séance légère que si sa charge est STRICTEMENT sous la charge de travail `P` (`ouvert.palier`) : faite à `P` ou au-dessus (140, 145), c'est une séance
         // ordinaire, elle vote ; entre la ligne proposée et `P` (137,5 pour une ligne à 132,5 et `P` = 140), elle reste la légère (neutre).
-        if (memo[t] === true && chargeDeLaSeance(se) < ouvert.palier - 1e-9 && legerePasse(se, ouvert.zoneBas, ouvert.niveau)) { legeres[t] = { z: instant(prec.debut) }; return; }
+        // 31/12/2026 : faite SOUS la charge proposée (60 pour 95), elle ne prouve rien sur la charge de travail : pas de retour.
+        if (memo[t] !== null && chargeDeLaSeance(se) < ouvert.palier - 1e-9 && chargeDeLaSeance(se) >= memo[t] - 1e-9 && legerePasse(se, ouvert.zoneBas, ouvert.niveau)) { legeres[t] = { z: instant(prec.debut) }; return; }
       }
       // Le jeton ne se lève que sur une séance ORDINAIRE RÉUSSIE, quelle que soit sa charge (jamais un retour imposé, ni un neutre, une légère ou une décharge ; jamais sous le bas
       // de la zone). Le retour imposé ne le relève pas : l'étape qui échoue (140 × 4) n'a pas été réussie. Sans zone connue (`zoneBas` nul), la lecture d'avant : une séance au palier.
@@ -4176,7 +4187,7 @@
     //     à la fois (95 kg × 2, × 3, × 4 en zone 9-12, cinq mois).
     //   · un jour sans (premier raté de loin d'une charge tenue) : une séance plus légère d'un recul, aux reps demandées ; passée, la charge de travail revient (`retour_jour_sans`), comme après un 0 rep.
     var sansP = ant.length > 1 && nombre(ant[ant.length - 2].palier) > P ? reculDUnJourSans(consigneRecue()) : null;
-    if (sansP !== null && P < sansP.depuis && !memeCharge(P, sansP.depuis) && legerePasse(L, lo)) {
+    if (sansP !== null && P < sansP.depuis && P >= nombre(sansP.vers) - 1e-9 && !memeCharge(P, sansP.depuis) && legerePasse(L, lo)) {
       var tenait = sansP.jourSans, retour = rendre('progression', ligneDe(sansP.depuis, cible(tenait.reps)), null), foR = fondementGarde(retour.fondement, FONDEMENT_SANS_SEANCE);
       // La séance que la consigne lit est la dernière TENUE à cette charge : le raté et la séance plus légère sont dits « jour sans, pas lus », comme après un 0 rep.
       var tenueLa = ant.filter(function (se) { return instant(se.debut) === instant(tenait.tenue); })[0];
@@ -9169,7 +9180,7 @@
       var p = entier ? { charge: z.charge, n: z.n } : M.zeroPartiel(series, { porte: true });
       if (p === null) return;
       var ajout = {};
-      if (entier) ajout.zero = { n: z.n, charge: z.charge };
+      if (entier && !se.zero) ajout.zero = { n: z.n, charge: z.charge };   // sinon il est déjà lu, à la charge demandée (`sansPalierRetenues`)
       var importee = !!(g && g.seance && g.seance.source_ref !== undefined && g.seance.source_ref !== null);
       if (!importee) ajout.plafondZero = { charge: p.charge, n: p.n, suivantes: suivantesDuZero(groupes, i, p.charge) };
       if (!Object.keys(ajout).length) return;
@@ -9299,13 +9310,30 @@
   // 24/12/2026 — UNE SÉANCE RATÉE N'EST PAS UNE SÉANCE ABSENTE (I321 : une séance se juge sur ce qui a été demandé). Aucune série dans la zone, mais une série de travail à la charge que le coach
   // demandait (56 kg × 13 demandés ; 56 × 11, puis 54, 52, 48 kg) : la séance compte, à cette charge. Neutre, elle disparaissait, et le coach redemandait la même chose sans fin, sans le dire.
   // Seulement une séance que le coach a suivie : une séance importée n'a rien reçu, elle garde la règle du §7.6 (mesure S1).
+  // 31/12/2026 — ce qui a été ESSAYÉ : ni chauffe, ni série dégressive, ni descente ; une série manquée, à 0 rep ou à 1 rep (« hors de ta charge de travail ») en est une.
+  var PAS_UN_ESSAI = { chauffe: true, chauffe_probable: true, degressive: true, descente_choisie: true };
+  function essais(se) {
+    return ((se && se.series) || []).filter(function (s) { return !!s && PAS_UN_ESSAI[s.origine] !== true && estUneCharge(nombre(s.charge_kg)) && nombre(s.reps) !== null; });
+  }
+  function laPlusLourde(series, garde) {
+    return series.reduce(function (C, s) { var kg = nombre(s.charge_kg); return (C === null || kg > C) && garde(kg) ? kg : C; }, null);
+  }
   function chargeDemandeeEtFaite(se, recue) {
-    var C = null;
-    parRole(se.series, { travail: true }).forEach(function (s) {
-      var kg = nombre(s.charge_kg);
-      if (estUneCharge(kg) && nombre(s.reps) > 0 && (C === null || kg > C) && demandeDeLaConsigne(recue, kg) !== null) C = kg;
-    });
-    return C;
+    return laPlusLourde(parRole(essais(se), { travail: true }).filter(function (s) { return nombre(s.reps) > 0; }), function (kg) { return demandeDeLaConsigne(recue, kg) !== null; });
+  }
+  // 31/12/2026 (specs/deltas/2026-12-31-la-charge-demandee-juge-la-seance.md) — LA CHARGE DEMANDÉE, ESSAYÉE, JUGE LA SÉANCE, 0 rep compris : la séance lue à cette charge, comme si rien n'avait suivi.
+  // Rend `null` quand la demande n'a pas été essayée. À 0 rep la séance est neutre et porte son zéro À LA CHARGE DEMANDÉE, jamais à la plus légère essayée ensuite.
+  function seanceALaDemande(se, recue) {
+    var series = essais(se), C = laPlusLourde(series, function (kg) { return demandeDeLaConsigne(recue, kg) !== null; });
+    if (C === null) return null;
+    var la = series.filter(function (s) { return nombre(s.charge_kg) === C; }), faite = la.some(function (s) { return nombre(s.reps) > 0; });
+    var lue = { debut: se.debut, palier: faite ? C : null, series: se.series.map(function (s) {
+      var role = faite && la.indexOf(s) >= 0 ? 'palier' : s.role === 'palier' ? 'travail' : s.role;
+      return role === s.role ? s : Object.assign({}, s, { role: role });
+    }) };
+    if (se.fin) lue.fin = se.fin;
+    if (!faite) { lue.neutre = true; lue.zero = { n: la.length, charge: C }; }
+    return lue;
   }
   function sansPalierRetenues(seances, options, zeros, suivies) {
     var o = options || {};
@@ -9320,9 +9348,13 @@
     // légère n'est jamais un palier de comparaison. `zeros` : le contrat avec ses drapeaux, mêmes indices (absent : l'histoire d'avant).
     var faitesZ = [];
     var optsZ = Object.assign({}, opts, { protegee: o.protegee === true, rallonge: o.rallonge });
+    // L'histoire rejouée sait quelles séances le coach a suivies : sans ça, la consigne relue après un raté n'est pas celle que l'écran a écrite (95 kg redemandé sans fin, 31/12/2026).
     function empiler(x, i) {
-      faites.push(x);
-      faitesZ.push(zeros && zeros[i] && zeros[i].zero ? Object.assign({}, x, { zero: zeros[i].zero }) : x);
+      var y = suivies && suivies[i] && x.sousConsigne !== true ? Object.assign({}, x, { sousConsigne: true }) : x;
+      var zero = y.zero || (zeros && zeros[i] && zeros[i].zero) || null, sans = y;
+      if (y.zero) { sans = Object.assign({}, y); delete sans.zero; }
+      faites.push(sans);
+      faitesZ.push(zero === null ? y : Object.assign({}, y, { zero: zero }));
     }
     function consigneAvantAvecZeros(debut) {
       return faitesZ.some(function (x) { return !!x && !!x.zero; }) ? consignePour(faitesZ, debut, optsZ) : consignePour(faites, debut, opts);
@@ -9350,6 +9382,24 @@
       }
       // §9.22 — une séance de décharge ne se juge pas : elle est déjà neutre (`sansLesAllegees`), elle garde ses séries et sa date.
       if (se.decharge === true || se.montee === true) { empiler(se, i); return; }   // les semaines faciles d'une montée finie, pareil (`sansLesMontees`)
+      // 31/12/2026 — UNE SÉRIE PLUS LÉGÈRE NE REMPLACE LA CHARGE DEMANDÉE QUE SI ELLE A TENU PLUS LOURD QUE CE QUE LE RATÉ FAIT PROPOSER (100 × 1, puis deux fois 60 × 15 : 95, pas 60). Une séance que le coach a
+      // suivie seulement ; revenir à sa charge d'avant après un essai plus lourd n'est pas s'alléger. Une charge prise au-dessus de la demande et abandonnée : séance neutre, la charge d'avant reste.
+      if (suivies && suivies[i] && nombre(se.palier) !== null && laPlusLourde(essais(se), estUneCharge) > nombre(se.palier)) {
+        var recueIci = consigneAvantAvecZeros(se.debut), dAvantIci = nombre(recueIci && recueIci.palier), ligneIci = nombre(recueIci && recueIci.ligne && recueIci.ligne.charge), autre = null;
+        if (ligneIci !== null && (dAvantIci === null || nombre(se.palier) < dAvantIci - 1e-9)) {
+          var aLaDemande = seanceALaDemande(se, recueIci);
+          if (aLaDemande !== null) {
+            var apresElle = consignePour(faitesZ.concat([Object.assign({ sousConsigne: true }, aLaDemande)]), new Date(instant(se.debut) + JOUR).toISOString(), optsZ);
+            var proposee = nombre(apresElle && apresElle.ligne && apresElle.ligne.charge);
+            if (proposee !== null && nombre(se.palier) < proposee - 1e-9) autre = aLaDemande;
+          } else if (laPlusLourde(essais(se), estUneCharge) > ligneIci) autre = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series }, se.fin ? { fin: se.fin } : {});
+        }
+        if (autre !== null) {
+          sortie[i] = autre;
+          empiler(autre, i);
+          return;
+        }
+      }
       // 180 (A-F-01, 28/10/2026, décision d'Aurélien, MOTEUR §7.5) — UNE EXPLORATION RATÉE N'EST JAMAIS LE PALIER. Une
       // séance dont la SEULE série à la charge du palier reste sous le bas de la zone, alors qu'une série plus légère
       // l'a tenu, n'a pas de palier : elle suit le §7.6 (la plus lourde charge tenue dans la zone) et la série plus
@@ -9410,7 +9460,8 @@
         if (C === null) C = demandee;
         else if (demandee !== null && pAvantI !== null && pAvantI > C && demandee >= pAvantI) C = pAvantI;
         if (C === null) {
-          se = { debut: se.debut, palier: null, neutre: true, series: se.series || [] };
+          var essayee = suivies && suivies[i] ? seanceALaDemande(se, consigneAvantAvecZeros(se.debut)) : null;
+          se = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series || [] }, essayee !== null && essayee.zero ? { zero: essayee.zero } : {});
           sortie[i] = se;
           empiler(se, i);
           return;

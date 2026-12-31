@@ -3080,7 +3080,7 @@
     var phase = phaseDuPlan(e.phase);
     var objectif = objectifDuPlan(e.objectif);
     // 237 (MOTEUR §9.41) — ce que la décision des chauffes lit de la séance et de l'historique (faits de l'app, jamais relus ici).
-    var ctxChauffes = { objectif: objectif, debutant: e.debutant === true, peuDeTemps: !!e.raccourci, tempsMax: Moteur().disaitSonMaximumDeTemps(e.tempsReponse),
+    var ctxChauffes = { objectif: objectif, debutant: e.debutant === true, peuDeTemps: !!e.raccourci, tempsMax: Moteur().aUneLimiteDeTemps(e.tempsReponse),
                         e1rms: e.e1rms || null, marques: e.marquesChauffes || null, gestes: seance.gestes,
                         duCoach: e.chauffesDuCoach || null, protegee: protegeeDeEntrees(e), menager: menagerDeEntrees(e), reglage: reglageDe(e),
                         sansCharge: e.chauffesSansCharge === true };
@@ -10915,8 +10915,8 @@
             if (avecBarre && chargees.length !== attendu) erreurs.push('I246' + nom + ' : ' + q[0] + ' compte ' + chargees.length + ' chauffes, la règle en donne ' + attendu);
           }
         }
-        // I248 — une marche seule à froid : 70 % au plus, 80 % pour la chauffe unique hors barre à 9 reps et plus (26/12/2026).
-        var partFroide = seuleHorsBarre && !isolationX ? 0.80 : 0.70;
+        // I248 — une marche seule à froid : 70 % au plus, 80 % pour la chauffe unique à 9 reps et plus (hors barre 26/12/2026, à la barre avec une limite de temps 31/12/2026 : la dernière de la montée).
+        var partFroide = !isolationX && (seuleHorsBarre || bandeV === 'hautes' || bandeV === 'longues') ? 0.80 : 0.70;
         var ch = m.lignes.filter(function (l) { return nombre(l[0]) !== null && nombre(l[0]) > 0; });
         if (m.situation === 'paliers' && ch.length === 1 && ref !== null && !(barre && !sol && nombre(ch[0][0]) <= B + 1e-9) && !courteX && nombre(ch[0][0]) > partFroide * ref + 1e-9) {
           erreurs.push('I248' + nom + ' : ' + q[0] + ' : une seule chauffe à froid à ' + ch[0][0] + ' kg, au-dessus de ' + Math.round(partFroide * 100) + ' % de ' + ref + ' kg');

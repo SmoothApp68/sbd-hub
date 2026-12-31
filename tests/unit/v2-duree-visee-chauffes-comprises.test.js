@@ -53,7 +53,7 @@ describe('ce que l\'aperçu dit quand la limite ne tient pas', () => {
 
   test('DISCRIMINANT — la plus longue séance au-dessus de la limite : la vraie durée, ce qui n\'est pas coupé, et rien d\'autre sans remède vérifié', () => {
     const t = C.phraseDuDepassement(s(52 * 60), 45, null);
-    expect(t).toBe('Tu as dit 45 min au maximum, mais Haut A prend environ 52 min, échauffements compris. Je n\u2019ai pas coupé plus : je garde les grands mouvements et un exercice par muscle.');
+    expect(t).toBe('Tu as dit 45 min au maximum, mais Haut A prend environ 52 min, séries de chauffe comprises. Je n\u2019ai pas coupé plus : je garde les grands mouvements et un exercice par muscle.');
   });
   test('la séance tient, ou aucune limite : rien, même avec un remède', () => {
     const remede = { cle: 'minutes', valeur: 60 };

@@ -12894,6 +12894,7 @@
       g.appendChild(n);
     });
     if (b.reco) g.appendChild(noteDeReco(b.reco));
+    if (b.note) g.appendChild(el('p', 'q-note', b.note));
     return g;
   }
 
@@ -13270,6 +13271,7 @@
     });
     if (menu.childNodes.length) cible.appendChild(menu);
     if (vue.reco) cible.appendChild(noteDeReco(vue.reco));
+    if (vue.note) cible.appendChild(el('p', 'q-note', vue.note));
     piedFeuille(cible, [
       vue.surEffacer ? { classe: 'des', texte: 'Effacer', surClic: vue.surEffacer } : null,
       { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },

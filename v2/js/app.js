@@ -29517,6 +29517,7 @@
         valeur: pre ? brouillon : valeurProfil(cle),
         // 18/12/2026 — la reco du coach selon ton profil (`THReco`) : seulement pour les séances par semaine (la durée n'a pas de source lue).
         reco: seances ? Reco.vue('seances', Profil.profilDuCoach(profil), pre ? brouillon : valeurProfil(cle)) : null,
+        note: seances ? null : Profil.phraseDeLaDuree(pre ? brouillon : valeurProfil(cle)),
         surChoix: pre ? function (v) { brouillon = v; redessiner(); } : ecrire,
         surValider: pre ? function () { ecrire(brouillon); } : null,
         surEffacer: function () { fermerVoile(); ecrireProfil(defObjet(cle, null)); },

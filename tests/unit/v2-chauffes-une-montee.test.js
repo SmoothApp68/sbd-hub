@@ -272,7 +272,7 @@ describe('le plan — + Chauffe, le lesté, le programme du coach', () => {
     const avec = plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 10), { chauffesDuCoach: { squat_barre: true }, tempsReponse: 'max' });
     expect(avec.x.proposition.lignes.length).toBe(1);
     expect(avec.erreurs).toEqual([]);
-    const sans = plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 10), { chauffesDuCoach: { squat_barre: true }, tempsReponse: 'moins' });
+    const sans = plan(seanceDe('squat_barre'), 'squat_barre', consigne(135, 10), { chauffesDuCoach: { squat_barre: true }, tempsReponse: 'marge' });
     expect(sans.x.proposition.lignes.length).toBeGreaterThan(1);
     expect(sans.erreurs).toEqual([]);
   });
@@ -469,10 +469,10 @@ describe('Q40 — « C’est mon maximum » : les chauffes du programme du coach
   test('DISCRIMINANT — le 1er exercice du muscle à ≤ 8 reps garde sa montée complète (barre vide comprise)', () => {
     expect(lg(P(base()))).toEqual([20, 70, 100, 120]);
   });
-  test('DISCRIMINANT — le 1er exercice du muscle à ≥ 9 reps : UNE marche, sous 70 % (avant : la montée complète, 4 chauffes)', () => {
+  test('DISCRIMINANT — le 1er exercice du muscle à ≥ 9 reps : UNE marche, la dernière de la montée, 75 % (avant : la montée complète, 4 chauffes)', () => {
     const r = P(base({ reps: 10 }));
     expect(r.lignes.length).toBe(1);
-    expect(r.lignes[0][0]).toBeLessThanOrEqual(0.70 * 135);
+    expect(r.lignes[0]).toEqual(P(base({ reps: 10, tempsMax: false })).lignes.slice(-1)[0]);
     expect(lg(P(base({ reps: 10, tempsMax: false }))).length).toBeGreaterThan(1);
     expect(sp(r.pourquoiSur && r.phrase)).toMatch(/^Chauffe : /);
   });

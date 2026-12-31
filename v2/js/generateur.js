@@ -823,6 +823,32 @@
     return reps;
   }
 
+  // 31/12/2026 — le maximum que la personne a dit pour CE mouvement (jamais pour une autre version), et ses reps ; `null` : rien de dit.
+  function maximumDit(slug, p) {
+    var champ = racine.THModele.chiffreDuDepart(slug), d = racine.THProfil.departCalisthenieValide(p.depart_calisthenie), max = champ && d ? d[champ] : null;
+    return max > 0 ? max : null;
+  }
+  function repsDuMaximumDit(slug, p) { var max = maximumDit(slug, p); return max === null ? null : racine.THMoteur.repsDepuisLeMax(max, p.objectif); }
+  // Aux autres buts, un plafond : jamais plus que ce que son maximum permet (3 tractions dites, 9 demandées). Un mouvement déjà fait ne lit plus le questionnaire (specs/deltas/2026-12-31-tractions-dites-tous-buts.md).
+  function sousLeMaximumDit(reps, slug, p) {
+    var n = typeof reps === 'number' && !(faitsDe(p.faits || {}, slug) > 0) ? repsDuMaximumDit(slug, p) : null;
+    return n === null ? reps : Math.min(reps, n);
+  }
+
+  // Peu de tractions d'affilée : deux séries pour garder le geste, puis les mêmes avec une aide, dans la même séance (la règle des petits maximums, `CORPS_SERIES_DURES`, dès le premier jour).
+  // `ligne` : celle des tractions, raccourcie ici ; rend la ligne de l'aide, ou `null` : pas concernée, déjà faites, ou aucune aide possible.
+  function aideDerriere(catalogue, ligneTractions, p, ok, ecartes, dejaLa) {
+    var s = ligneTractions.exercise_slug;
+    if (s !== 'tractions' || faitsDe(p.faits || {}, s) > 0 || !racine.THMoteur.petitMaxDuBut(maximumDit(s, p), p.objectif)) return null;
+    var qui = racine.THProfil.quiPourLeCoach(p);
+    var aide = tiragesAides().concat('traction_negative').filter(function (x) { return possede(catalogue, x) && ok(x) && !contient(ecartes, x) && !contient(dejaLa, x) && !racine.THModele.pasDOffice(x, qui, catalogue[x], faitsDe(p.faits || {}, x) > 0); })[0];
+    if (!aide) return null;
+    var dures = Math.min(ligneTractions.series, racine.THMoteur.CORPS_SERIES_DURES);
+    ligneTractions.series = dures;
+    return Object.assign(ligne(catalogue, aide, ligneTractions.motif, ligneTractions.role, p), { series: AIDE_SERIES, aideDe: s });
+  }
+  var AIDE_SERIES = 2;   // comme en calisthénie
+
   // Une ligne : séries et reps du rôle. Les tractions en priorité ajoutent une série ici ; une barre ou une ZONE (les pectoraux, les bras…) se sert
   // APRÈS, sur la semaine entière (`THCibles.servirLesPriorites`, 23/12/2026) : posée place par place, elle se perdait dans 43 programmes sur 100.
   function ligne(catalogue, slug, motif, role, p, spec) {
@@ -839,16 +865,16 @@
     // 26/12/2026 — une BARRE en priorité se sert aussi sur la semaine entière (`THCibles.servirLesPriorites`) : ici, elle passe devant et ne se coupe pas.
     var enPlus = prioEx && !contient(priorites, barreDeLaPause(slug) || (contient(racine.THModele.BARRES, slug) ? slug : null)) ? 1 : 0;
     n += enPlus;
-    if (spec) return ligneDeFamille(fiche, slug, motif, role, spec, prioEx, enPlus);
-    reps = repsDeLaPlace(reps, motif, slug);
+    if (spec) return ligneDeFamille(fiche, slug, motif, role, spec, prioEx, enPlus, p);
+    reps = sousLeMaximumDit(repsDeLaPlace(reps, motif, slug), slug, p);
     return { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps,
              prioritaire: prioEx, barre_fixe: demandeUneBarreFixe(slug, fiche) };
   }
 
   // 193-2 — une place de FAMILLE : séries, reps et zone viennent de la table. Les tractions en priorité ajoutent UNE série.
-  function ligneDeFamille(fiche, slug, motif, role, spec, prioEx, enPlus) {
+  function ligneDeFamille(fiche, slug, motif, role, spec, prioEx, enPlus, p) {
     var n = spec.n + enPlus, reps = spec.reps, zone = spec.zone || null;
-    reps = repsDeLaPlace(reps, motif, slug);
+    reps = sousLeMaximumDit(repsDeLaPlace(reps, motif, slug), slug, p);
     var l = { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps, prioritaire: prioEx,
               barre_fixe: demandeUneBarreFixe(slug, fiche), spec: spec };
     if (zone) l.zone = zone;
@@ -1183,6 +1209,8 @@
         var commune = gabarit[r][1][j][3];
         if (commune && !l.lien && tronc[commune] === s) l.lien = 'tronc:' + commune;
         ex.push(l);
+        var aide = aideDerriere(catalogue, l, p, ok, ecartes, gabarit[r][1].map(function (x, jj) { return choix[r + '-' + jj]; }));
+        if (aide) ex.push(aide);
       });
       // Stable : l'exercice prioritaire d'abord, puis par rôle.
       ex = trier(ex, function (x, y) {
@@ -3334,11 +3362,8 @@
   function departsDe(catalogue, p) {
     return departDeCalisthenie(p.depart_calisthenie, { qui: racine.THProfil.quiPourLeCoach(p), ok: faisableEnCalisthenie(catalogue, p), faits: p.faits, ecartes: p.ecartes, debutant: racine.THProfil.estDebutant(p) });
   }
-  // 31/12/2026 — les reps d'une marche de départ : d'après le maximum que la personne a dit pour CE mouvement, jamais pour une autre version ; rien de dit : `CAL_REPS_DEPART`.
-  function repsDuDepart(slug, p) {
-    var champ = racine.THModele.chiffreDuDepart(slug), d = racine.THProfil.departCalisthenieValide(p.depart_calisthenie), max = champ && d ? d[champ] : null;
-    return max > 0 ? racine.THMoteur.repsDepuisLeMax(max, p.objectif) : CAL_REPS_DEPART;
-  }
+  // 31/12/2026 — les reps d'une marche de départ de la calisthénie : d'après le maximum dit pour CE mouvement ; rien de dit : `CAL_REPS_DEPART`.
+  function repsDuDepart(slug, p) { var n = repsDuMaximumDit(slug, p); return n === null ? CAL_REPS_DEPART : n; }
   function marcheDeRemplacement(catalogue, motif, p, ecartes, pris) {
     var echelle = echelleDuMotif(motif);
     if (echelle === null) return null;
@@ -3444,7 +3469,7 @@
       complements.forEach(function (c) {
         if (!ex.some(function (l) { return l.motif === c.motif; }) || ex.some(function (l) { return l.exercise_slug === c.slug; })) return;
         ex = ex.filter(function (l) { return l.motif !== CAL_TRONC[0]; });
-        ex.push(ligneCalisthenie(catalogue, c.slug, c.motif, 'T', 2, 3));
+        ex.push(Object.assign(ligneCalisthenie(catalogue, c.slug, c.motif, 'T', AIDE_SERIES, 3), { aideDe: marches[c.motif].slug }));
       });
       return { nom: jour.nom, exercices: ex };
     });
@@ -3510,7 +3535,7 @@
     phraseDuDebutantSeances: phraseDuDebutantSeances, tirageDeLaPersonne: tirageDeLaPersonne, phraseDesTractions: phraseDesTractions, faitDesTractions: faitDesTractions, barreDeTractionAbsente: barreDeTractionAbsente,
     phraseDuPlus65: phraseDuPlus65,
     phraseDesLonguesSeances65: phraseDesLonguesSeances65,
-    choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
+    choisir: choisir, ligne: ligne, sousLeMaximumDit: sousLeMaximumDit,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
     generer: generer,
     neVeuxPas: neVeuxPas, remplacantDuCoach: remplacantDuCoach,
     lieesDe: lieesDe,

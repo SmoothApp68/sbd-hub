@@ -14324,9 +14324,10 @@
   // 31/12/2026 (specs/deltas/2026-12-31-cibles-de-calisthenie.md) — LES REPS D'UN PROGRAMME NEUF QUAND LA PERSONNE A DIT SON MAXIMUM, les mêmes pour toutes les séries : petit max, la moitié ;
   // sinon 70 % (repère de coachs, aucune étude), jamais plus que le plafond du but. Ensuite, la première série décide (`consigneDuCorps`).
   var CORPS_PART_DU_MAX = 0.7;
+  function petitMaxDuBut(max, objectif) { return max > 0 && estPetitMax(max, Modele().specialiteDe(objectif).repsDuCorps.bas); }
   function repsDepuisLeMax(max, objectif) {
     var b = Modele().specialiteDe(objectif).repsDuCorps;
-    return estPetitMax(max, b.bas) ? moitieDuMax(max) : Math.min(b.plafond, Math.round(CORPS_PART_DU_MAX * max));
+    return petitMaxDuBut(max, objectif) ? moitieDuMax(max) : Math.min(b.plafond, Math.round(CORPS_PART_DU_MAX * max));
   }
   // Ce qu'une séance dit : sa première série, sa réserve notée, le max qu'elle suppose, le niveau ramené à la réserve demandée.
   function lectureDuCorps(vue, reserve, bas) {
@@ -20346,7 +20347,7 @@
     carteMarcheEnSecondes: carteMarcheEnSecondes,
     seanceDuContrat: seanceDuContrat,
     consigneDExercice: consigneDExercice,
-    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, repsDepuisLeMax: repsDepuisLeMax, plafondDuDepartAuCorps: plafondDuDepartAuCorps, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
+    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, repsDepuisLeMax: repsDepuisLeMax, petitMaxDuBut: petitMaxDuBut, CORPS_SERIES_DURES: CORPS_SERIES_DURES, plafondDuDepartAuCorps: plafondDuDepartAuCorps, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
     INSECABLE: INSECABLE,
     // 201 — D'où ça vient, et les mots du coach.
     TYPES_DE_SOURCE: TYPES_DE_SOURCE,

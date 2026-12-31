@@ -1,0 +1,12 @@
+[
+ {
+  "nom": "le-fichier-plus-recent-que-la-lecture-est-efface",
+  "fichier": "v2/js/fichier-recu.js",
+  "ancien": "if (!(Math.abs(age) < GARDE_MS))",
+  "nouveau": "if (!(age >= 0 && age < GARDE_MS))",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-fichier-recu.test.js"
+  ]
+ }
+]

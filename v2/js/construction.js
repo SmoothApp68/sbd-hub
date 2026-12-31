@@ -179,17 +179,7 @@
     var G = ctx.Generateur || racine.THGenerateur, r = construireLaSemaine(catalogue, entree, ctx);
     if (racine.THModele.specialiteDe((entree || {}).objectif).programme.gabarit === 'calisthenie') return r;   // sa table pose la sienne
     if (ctx.cible && G.paireRompue(catalogue, entree || {}, r.routines)) r = construireLaSemaine(catalogue, Object.assign({}, entree, { aideSeule: true }), ctx);
-    return Object.assign({}, r, { routines: r.routines.map(aideJusteDerriere) });
-  }
-  // L'aide suit son exercice, ou le superset où il est ; une aide déjà enchaînée ne bouge pas.
-  function aideJusteDerriere(rt) {
-    var ex = liste(rt.exercices), i = ex.findIndex(function (l) { return !!l.aideDe && !l.groupe_superset; });
-    if (i < 0) return rt;
-    var aide = ex[i], reste = ex.filter(function (l) { return l !== aide; }), k = reste.findIndex(function (l) { return l.exercise_slug === aide.aideDe; });
-    if (k < 0) return rt;
-    while (reste[k].groupe_superset && reste[k + 1] && reste[k + 1].groupe_superset === reste[k].groupe_superset) k++;
-    reste.splice(k + 1, 0, aide);
-    return Object.assign({}, rt, { exercices: reste });
+    return r;
   }
   function construireLaSemaine(catalogue, entree, ctx) {
     var pur = construireUne(catalogue, entree, ctx), cibles = racine.THCibles.ciblesPour(entree || {});

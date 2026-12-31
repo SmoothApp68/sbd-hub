@@ -20,7 +20,7 @@ vrai geste, puis la version plus facile), appliquée dès le premier jour : sans
 série de dos en plus dans la séance. Les deux lignes sont une seule place : `aideDe` le dit à I311 ; I320 accepte 1 ou 2 reps quand le maximum dit l'explique.
 
 **Avec une limite de temps** (30, 45, 60 min). La coupe voyait deux exercices et retirait l'aide : il restait 2 × 1 traction, seules. La paire est une seule place. Si la limite la sépare, ou la retire en entier, la semaine est
-refaite avec l'aide seule, aux reps du but (`Generateur.paireRompue`, `aideSeule`, lu par `construireAvecFaits`). L'aide suit toujours ses tractions, ou le superset où elles sont (`aideJusteDerriere`). La calisthénie garde sa propre
+refaite avec l'aide seule, aux reps du but (`Generateur.paireRompue`, `aideSeule`, lu par `construireAvecFaits`). L'aide suit ses tractions, ou le superset où elles sont (tractions et développé incliné enchaînés, puis l'aide). La calisthénie garde sa propre
 table (26/12). Mesuré sur 384 programmes (sans limite, 30, 45, 60 min) : aucune traction raccourcie sans aide, aucun tirage vertical perdu, aucune séance au-delà de la limite.
 
 **Ce que la paire déplace.** L'aide compte pour le dos et les bras : sans limite de temps, d'autres lignes bougent un peu (un curl passe de 4 à 3 séries) et un petit exercice peut partir. Total de la semaine : 2 séries de moins à 2 de plus (3 de moins au plus avec une limite).

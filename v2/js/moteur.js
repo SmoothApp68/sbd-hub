@@ -7030,6 +7030,19 @@
     var nu = function (t) { return String(t).replace(/\s/g, ' '); };
     return typeof texte === 'string' && !!jaune && nu(texte) === nu(dePlusDuVerbe({ partout: true }, true) + DEUX_POINTS + jaune[0] + '.');
   }
+  // 31/12/2026 (l'écran de séance allégé) — LA PHRASE COURTE SANS CE QUE LE TITRE DIT DÉJÀ. Égalité stricte avec le titre : « Tu restes à 34 kg × 12. » tombe, « Une rep de plus : 34 kg × 12. »
+  // garde « Une rep de plus. ». « Ta cible passe à… » reste (c'est un changement du jour), comme tout ce qui dit autre chose que le titre.
+  function sansRedite(texte, jaune) {
+    if (typeof texte !== 'string' || !jaune || !jaune.length) return texte;
+    if (neDitQuePartout(texte, jaune)) return null;
+    var nu = function (t) { return String(t).replace(/\s/g, ' '); };
+    var t = nu(texte), titre = nu(jaune[0]).replace(/^Aujourd'hui : /, '').replace(/\.$/, '');
+    if (t === 'Tu restes à ' + titre + '.') return null;
+    var fin = ' : ' + titre + '.', tete = t.slice(0, -fin.length);
+    if (t.slice(-fin.length) === fin && /^\S+ reps? de plus$/.test(tete)) return texte.slice(0, tete.length) + '.';
+    var leger = 'je pars plus léger', i = t.indexOf(leger + ', ' + titre + '.');
+    return i < 0 ? texte : texte.slice(0, i + leger.length) + texte.slice(i + leger.length + 2 + titre.length);
+  }
   function dePlusDuVerbe(v, majuscule, seule) { return v.partout && seule ? (majuscule ? 'Ta cible' : 'ta cible') : v.partout ? (majuscule ? 'À' + PARTOUT.slice(1) : PARTOUT) : dePlus(v.plus, majuscule); }
   // « tu restes à 80 kg × 10 » : le verbe de la cible gardée (une seule écriture, dans cette région).
   function tuRestes(c, nature) { return 'tu restes à ' + ligneDeLaConsigne(c, nature); }
@@ -8395,6 +8408,13 @@
   //
   // `reference` : la date de la séance du jour — « 3 reps mardi » se lit contre
   // elle, jamais contre l'horloge.
+  // 31/12/2026 — LE VERDICT QUI NE DIT RIEN DE PLUS QUE L'ÉCRAN : « 34 kg : 11, 11, 10 jeudi, puis 12, 11, 10 aujourd'hui. », quand la ligne de la fois d'avant (même jour, même charge, mêmes
+  // reps) est au-dessus du tableau. Une position (« en haut de ta zone »), une autre séance ou d'autres reps : il reste.
+  function verdictDejaDit(verdict, avant, reference) {
+    if (typeof verdict !== 'string' || !avant || !avant.reps || !avant.reps.length) return false;
+    var debut = enKg(avant.charge) + DEUX_POINTS + avant.reps.map(function (r) { return nombreFr(r); }).join(', ') + ' ' + quand(avant.date, reference) + ', puis ';
+    return verdict.indexOf(debut) === 0 && /^[\d, ]+ aujourd'hui\.$/.test(verdict.slice(debut.length));
+  }
   function constatDe(consigneAvant, consigneApres, reglage, cranSuivant, reference, cranApproche, testConfirme) {
     var d = constatEnDeux(consigneAvant, consigneApres, reglage, cranSuivant, reference, cranApproche, null, testConfirme);
     if (!d) return null;
@@ -14600,6 +14620,17 @@
     if (k.niveau > k.plafond) return 'Première série' + DEUX_POINTS + repsDites(k.plafond, 'corps.plafond') + ' propres, et tu t\'arrêtes là, même s\'il t\'en reste. ' + derniere();
     return 'Première série' + DEUX_POINTS + 'autant que tu peux proprement' + (k.niveau >= k.plafond ? ', jusqu\'à ' + repsDites(k.plafond, 'corps.plafond') : '') + '. ' + (k.reserve > 0 ? marge() + ' ' : '') + 'Les suivantes peuvent baisser. ' + derniere();
   }
+  // 31/12/2026 — sous le grand chiffre, l'étiquette dit les reps ET la réserve (« 4 à 12 reps, garde 2 en réserve ») : `court` est la phrase qu'elle remplace, `reste` ce qui se dit encore,
+  // c'est-à-dire ce que le haut ouvre, une fois ce haut touché à la première série. `null` : la phrase dit autre chose, elle reste entière.
+  // En décharge, elle prend la phrase du jour (« 9 à 12 reps, décharge : 2 séries au lieu de 4. ») : `suite`.
+  function sousLEtiquette(c) {
+    var decharge = grisAllegee(c, true);
+    if (decharge !== null) return { court: decharge, reserve: null, reste: null, suite: decharge.charAt(0).toLowerCase() + decharge.slice(1) };
+    var k = corpsDe(c);
+    if (!k || k.chemin || k.petitMax || k.reprise || k.niveau > k.plafond || !(k.reserve > 0)) return null;
+    var court = phraseDuCorps(c, true), garde = 'Garde ' + repsDites(k.reserve, 'corps.reserve') + ' en réserve. ', faites = (c.fondement.reps || []).map(nombre);
+    return { court: court, reserve: k.reserve, reste: k.ouvre && faites.length && faites[0] >= k.haut && court.indexOf(garde) === 0 ? court.slice(garde.length) : null, suite: null };
+  }
   var REPERE_DE_COACHS = ' C\'est un repère de coachs, pas une règle prouvée.';
   // 0 rep à la dernière séance : le fait, puis quoi faire. Une seule séance à 0 chez qui en faisait : un jour sans, on réessaie. Sinon la version plus facile, ou son absence.
   // La forme courte dit la dernière fois où des reps passaient : la colonne PRÉC. montre déjà les 0, et la carte, quand elle est là, le dit.
@@ -15325,13 +15356,21 @@
       case 'trop_lourd': return faitDuCalage(fait, true) + ' : je descends ' + pas + '.';
       case 'retour': return faitDuCalage(fait, true) + ' : je reviens à ' + enKg(s.charge) + ', qui tenait.';
       case 'plus_bas': return faitDuCalage(fait, true) + '. Je n’ai pas plus léger ici : je garde cette charge.';
-      case 'tenue': return fait ? faitDuCalage(fait) + ' : je garde cette charge.' + (fait.ressenti ? '' : ' Dis-moi combien il t’en restait.') : null;
+      case 'tenue': return fait ? faitDuCalage(fait) + ' : je garde cette charge.' + (fait.ressenti ? '' : ' ' + DIS_MOI + '.') : null;
       default: return 'Sans ta réponse, je garde cette charge.';
     }
   }
+  // 31/12/2026 — LA RAISON EN COURT, pour l'écran : les chiffres de la série faite sont dans le tableau, la phrase entière dans « Pourquoi ? ». `null` : la raison entière reste.
+  var DIS_MOI = 'Dis-moi combien il t’en restait';
+  function raisonCourteDuCalage(s) {
+    var fait = nombre(s.repsFaites) !== null, plus = fait ? s.reps - s.repsFaites : 0;
+    if (s.pourquoi === 'facile' || s.pourquoi === 'un_cran') return 'Je monte ' + (s.crans > 1 ? 'de ' + enKg(Math.abs(s.charge - s.depuis)) : 'd’un cran') + '.';
+    if (s.pourquoi === 'bloc_loin') return 'Même charge' + (plus > 0 ? ', ' + dePlus(plus) : '') + '.';
+    return s.pourquoi === 'tenue' && fait ? 'Je garde cette charge.' : null;
+  }
   function libellesCalage(c) {
     if (!c) return null;
-    var s = c.suivante, f = c.issue || null, titre = 'On trouve ta charge', consigne = null, pourquoi = null;
+    var s = c.suivante, f = c.issue || null, titre = 'On trouve ta charge', consigne = null, pourquoi = null, court = null, demande = null;
     var suite = ' ' + annonceDuDepart(c.prochaineFois, f && f.charge);
     if (c.auPlancher && c.equipement === 'barre' && (c.barrePropose || !s)) {
       titre = 'La barre est trop lourde pour l’instant';
@@ -15343,7 +15382,9 @@
         pourquoi = (reste !== null ? 'Il t’en restait ' + reste + '.' : '') + suite;
       } else if (f.etat === 'inconnue') {
         titre = 'Ta dernière série : ' + chargeFois(f.charge, f.reps);
-        pourquoi = 'Dis-moi combien il t’en restait : je saurai si c’est ta charge.' + suite;
+        demande = DIS_MOI + ' : je saurai si c’est ta charge.';
+        court = suite.trim();
+        pourquoi = demande + suite;
       } else {
         titre = 'Pas encore ta charge';
         // Trop lourd : les reps visées le disent ; trop léger : ce qu'il restait.
@@ -15355,12 +15396,16 @@
     } else if (s) {
       if (s.role !== CALAGE_ROLE_APPROCHE) titre = (f && f.etat === 'trouvee' && memeCharge(s.charge, f.charge) ? 'Ta charge : ' : 'Essai ' + c.essai + ' : ') + chargeFois(s.charge, s.reps);
       pourquoi = raisonDuCalage(c, s);
+      court = raisonCourteDuCalage(s);
+      if (s.pourquoi === 'tenue' && court !== null && !s.ressenti) demande = DIS_MOI + '.';
     } else if (f && f.etat === 'trouvee') titre = 'Ta charge : ' + chargeFois(f.charge, f.reps);   // après 0 rep, la réaction à l'échec a la parole : le titre garde la charge
     pourquoi = pourquoi && pourquoi.trim() || null;
     // « approches » ne se dit que s'il en reste une à faire (`approcheRestante`).
     if (c.mode === 'approches' && c.approcheRestante) consigne = phraseDesApproches(c.chauffes) + ' ; puis, après chaque série, dis-moi combien il t’en restait : je te propose la suivante.';
     // 18/12/2026 — l'explication de la question d'effort (les 3 premières séries de la 1re séance, `x.calage.explique` du plan) : la note d'effort s'apprend sur la série, au moment où elle sert.
-    return { titre: titre, consigne: consigne, question: 'Il t’en restait combien ?', pour: null, passer: null, pourquoi: pourquoi,
+    return { titre: titre, consigne: consigne, question: 'Il te restait combien de reps ?', pour: null, passer: null, pourquoi: pourquoi,
+      // `court` : ce que l'écran montre à la place de `pourquoi` ; `demande` : la même question que la barre de repos, dite seulement quand la barre ne la pose pas.
+      court: court, demande: demande,
       explication: 'Je règle la charge de la série suivante sur tes reps, et sur ta réponse quand tu me la donnes. Plus tu en fais au-dessus de la visée, plus je monte.',
       zero: '0 = tu n’aurais pas pu en faire une de plus, même en forçant.' };
   }
@@ -19398,7 +19443,7 @@
   }
   // La clause « , garde N » d'une phrase de raté ; à garde 0, rien (« garde 0 » se lirait mal à côté de « je garde 70 kg » : c'est la puce qui le dit).
   function rateClauseGarde(g, dejaVise) {   // 20/11/2026 : « vise 1 en réserve » (la réserve, un seul mot) ; « avec 1 en réserve » quand la phrase dit déjà « vise »
-    return nombre(g) === 0 ? '' : dejaVise === true ? ', avec ' + rateGarde(g) + ' en réserve' : ', garde ' + rateGarde(g) + (nombre(g) > 1 ? ' reps' : ' rep') + ' sous le pied';
+    return nombre(g) === 0 ? '' : dejaVise === true ? ', avec ' + rateGarde(g) + ' en réserve' : ', garde ' + rateGarde(g) + ' en réserve';
   }
   // Le contexte où le coach ne dit rien du tout (Entretenir, décharge, test, calage, « J'ai mal », 1re fois, figure).
   // 251 (D2, MOTEUR §9.39) — « SOUS LA ZONE » : UNE notion, lue trois fois — le niveau 1 (`reactionDeSerie`, le cas D et le cas L), le niveau 2
@@ -19758,10 +19803,11 @@
     if (d.cas === 'K') return 'Noté. Cette série ne change rien' + DEUX_POINTS + chargeFois(d.charge.kg, d.visees, regle('rate.charge')) + '.';
     var s = d.cas === 'M' || (d.sansMarge === true && d.faites === d.visees) ? 'Pile sur la cible, sans marge.' : d.sansMarge === true ? rateReps(d.faites) + ' reps, sans marge.' : rateReps(d.faites) + ' au lieu de ' + rateReps(d.visees) + '.';
     if (d.causes) return s + ' Qu’est-ce qui t’a arrêté\u00a0?';
-    s += d.charge.action === 'baisse' ? (d.pourFinir === true ? ' On finit à ' : ' On passe à ') + enKg(d.charge.kg, regle('rate.charge')) : ' Même charge';
-    if (d.cause === 'geste' && d.charge.action === 'baisse') s += ' pour garder le même geste';
+    var pourFinir = d.pourFinir === true && d.charge.action === 'baisse';   // 31/12/2026 : la charge pour finir la séance, jamais dite comme la nouvelle
+    s += pourFinir ? ' Pour finir aujourd’hui' : d.charge.action === 'baisse' ? ' On passe à ' + enKg(d.charge.kg, regle('rate.charge')) : ' Même charge';
+    if (d.cause === 'geste' && d.charge.action === 'baisse') s += (pourFinir ? ',' : '') + ' pour garder le même geste';
     if (d.cause === 'recup' && d.plusUneMinute) s += ', une minute de repos en plus';
-    s += DEUX_POINTS + 'vise ' + (d.fourchette[0] === d.fourchette[1] ? rateReps(d.fourchette[0]) : rateReps(d.fourchette[0]) + ' à ' + rateReps(d.fourchette[1])) + (d.fourchette[1] > 1 ? ' reps' : ' rep') + rateClauseGarde(d.garde) + '.';
+    s += DEUX_POINTS + (pourFinir ? enKg(d.charge.kg, regle('rate.charge')) + ', ' : 'vise ') + (d.fourchette[0] === d.fourchette[1] ? rateReps(d.fourchette[0]) : rateReps(d.fourchette[0]) + ' à ' + rateReps(d.fourchette[1])) + (d.fourchette[1] > 1 ? ' reps' : ' rep') + rateClauseGarde(d.garde) + '.';
     if (d.autreSalle) s += ' Autre salle que d’habitude.';
     return s;
   }
@@ -20403,7 +20449,7 @@
     SAUT_LEST: SAUT_LEST,
     EQUIPEMENT_LEST: EQUIPEMENT_LEST, EQUIPEMENT_LEST_CHEVILLE: EQUIPEMENT_LEST_CHEVILLE, estLest: estLest, premierPoidsDuLest: premierPoidsDuLest,
     EQUIPEMENT_HALTERE_SEUL: EQUIPEMENT_HALTERE_SEUL, EQUIPEMENTS_UN_COTE: EQUIPEMENTS_UN_COTE,
-    equipementEffectif: equipementEffectif, neDitQuePartout: neDitQuePartout, pasMaxDuMateriel: pasMaxDuMateriel,
+    equipementEffectif: equipementEffectif, neDitQuePartout: neDitQuePartout, sansRedite: sansRedite, sousLEtiquette: sousLEtiquette, verdictDejaDit: verdictDejaDit, pasMaxDuMateriel: pasMaxDuMateriel,
     carteLest: carteLest,
     carteLestTitre: carteLestTitre,
     carteLestDetail: carteLestDetail,

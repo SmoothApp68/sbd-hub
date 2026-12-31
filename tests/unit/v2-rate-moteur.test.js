@@ -39,7 +39,7 @@ describe('niveau 1 — la grille A à O', () => {
   });
 
   test('D : la baisse tient au max du jour, au cran du matériel, strictement sous la charge faite', () => {
-    // 100 × 8 pour 9 à 12 : la charge reste la bonne (I321), la baisse ne rend que la réserve, et la phrase dit « On finit à »
+    // 100 × 8 pour 9 à 12 : la charge reste la bonne (I321), la baisse ne rend que la réserve, et la phrase dit « Pour finir aujourd’hui »
     const d = r({ reps: 8, vise: 10, bas: 9, charge: 100 });
     expect(d.charge.action).toBe('baisse');
     expect(d.pourFinir).toBe(true);
@@ -288,9 +288,9 @@ describe('les mots, la pureté', () => {
       expect(t).toMatch(/^\S/);
       expect(t).not.toMatch(/bravo|super|génial|!|null|undefined|NaN/i);
     });
-    expect(textes[0].replace(/\s/g, ' ')).toBe('9 au lieu de 10. Même charge : vise 8 à 10 reps, garde 1 rep sous le pied.');
-    expect(textes[1].replace(/\s/g, ' ')).toMatch(/^6 au lieu de 10\. On passe à \d+(,\d+)? kg : vise 9 à 11 reps, garde 1 rep sous le pied\.$/);
-    expect(M.phraseDeRate(r({ reps: 8, bas: 9 })).replace(/\s/g, ' ')).toMatch(/^8 au lieu de 10\. On finit à \d+(,\d+)? kg : vise 9 à 11 reps, garde 1 rep sous le pied\.$/);
+    expect(textes[0].replace(/\s/g, ' ')).toBe('9 au lieu de 10. Même charge : vise 8 à 10 reps, garde 1 en réserve.');
+    expect(textes[1].replace(/\s/g, ' ')).toMatch(/^6 au lieu de 10\. On passe à \d+(,\d+)? kg : vise 9 à 11 reps, garde 1 en réserve\.$/);
+    expect(M.phraseDeRate(r({ reps: 8, bas: 9 })).replace(/\s/g, ' ')).toMatch(/^8 au lieu de 10\. Pour finir aujourd’hui : \d+(,\d+)? kg, 9 à 11 reps, garde 1 en réserve\.$/);
   });
   test('les boutons : « Repos : +1 min », « Prendre X kg », « Une série légère d’abord » ; plus de « Rest-pause »', () => {
     const d = r({ reps: 6, vise: 10, bas: 8, charge: 100 });

@@ -1122,7 +1122,9 @@ html{scroll-padding-top:var(--h-barre-seance, 0px)}
    qu'il reste à faire. Le verdict au ton du texte, la suite en secondaire. */
 .constat{color:var(--texte);font-size:15px;font-weight:650;line-height:1.3;
   margin-top:var(--e1)}
-.constat-suite{color:var(--texte-2);font-size:12px;line-height:1.4;margin-top:3px}
+.constat[hidden]{display:none}
+.constat-suite{color:var(--texte);font-size:16px;font-weight:600;line-height:1.35;margin-top:6px;text-wrap:pretty}
+.constat-suite.constat-escalier,.constat-suite.constat-reculs{color:var(--texte-2);font-size:14px;font-weight:400;line-height:1.4;margin-top:3px}
 
 /* §3.8 (48b-7) — L'ÉTIQUETTE EST UNE PORTE. Même dessin qu'au contour, plus
    l'état « choisie » : fond plein et un point, pour qu'on voie d'un coup d'œil
@@ -1140,6 +1142,12 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .puce-zone.choisie::before{content:"";width:5px;height:5px;border-radius:50%;
   background:var(--texte);margin-right:6px;flex:0 0 auto}
 .puce-seule{display:inline-flex}
+/* 31/12/2026 — SOUS LE GRAND CHIFFRE, la même étiquette est une phrase : la taille du texte, aucun cadre, la même zone de toucher de 44 px. */
+.puce-zone.en-phrase,button.puce-zone.en-phrase{display:flex;width:100%;min-height:24px;padding:0;margin-top:3px;background:none;border:0;font-family:var(--pile);font-size:15px;font-weight:500;
+  line-height:1.4;letter-spacing:0;text-align:left;white-space:normal;color:var(--texte)}
+/* La question de la barre de repos ne se redit pas sous le nom tant que la barre la pose ; et la charge de l'essai suivant dépend de la réponse. */
+.question-posee .demande-effort{display:none}
+.question-cherche .consigne-heros.avec-mot::before{content:attr(data-mot) " \00B7  selon ta réponse"}
 
 /* Le menu des cinq zones. Une option est une ligne tapable : le rond, le nom,
    les reps — et, sous la zone déduite seulement, sa raison. */
@@ -1226,7 +1234,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   background:none;color:var(--accent);font-size:14px;font-weight:700}
 .assistant-envoyer:disabled{opacity:.6;cursor:default}
 
-.consigne-dit{color:var(--texte-2);font-size:12px;line-height:1.4;margin-top:3px;
+.consigne-dit{color:var(--texte);font-size:15px;line-height:1.4;margin-top:3px;text-wrap:pretty;
   overflow-wrap:anywhere}
 
 /* ── LES DEUX RÉGLAGES DE L'EXERCICE (§7 septies.1 et .2) ──────────────────
@@ -1260,9 +1268,9 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   display:inline-flex;align-items:center;justify-content:center;padding:0}
 :is(#vue-seance,#vue-routine) .legende-haut .nom-exo.lien{min-height:44px;display:inline-flex;align-items:center;text-align:left}
 :is(#vue-seance,#vue-routine) .legende-haut .exo-seance{align-items:center}
-.aide-unite{padding:0 var(--e3) var(--e1);font-size:12px;color:var(--texte-2)}
+.aide-unite{padding:0 var(--e3) var(--e1);font-size:13px;color:var(--texte-2)}
 .cols-seance .repos-entete{justify-self:end;white-space:nowrap;min-width:44px;height:44px;margin:-10px 0 -10px;padding:0 2px;
-  background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:12px;font-weight:600;letter-spacing:0}
+  background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:13px;font-weight:600;letter-spacing:0}
 .cols-seance .repos-entete:active{color:var(--texte)}
 .note-sous-nom{display:block;width:100%;margin-top:2px;min-height:30px;padding:6px 10px;border-radius:var(--r-petit);border:1px solid var(--trait-case);
   background:var(--panneau-2);color:var(--texte-2);font-size:13px;text-align:left;
@@ -1300,7 +1308,6 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .fiche-choix-t{display:flex;flex-direction:column;min-width:0;font-size:14px;line-height:1.35}
 .fiche-choix-t span{color:var(--texte-2)}
 .fiche-gestes{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.fiche-gestes .discret{min-height:44px;padding-left:8px;padding-right:8px;font-size:14px}
 .fiche-machine .fiche-ne-va-pas{min-height:44px;padding:0 2px;border:none;background:none;color:var(--texte-2);font:inherit;font-size:13px;text-align:left;text-decoration:underline;text-underline-offset:3px}
 /* 25/12/2026 — « Ta première séance, comment ça se passe ». */
 .prochaine-premiere{display:block;width:100%;min-height:44px;margin-top:var(--e2);padding:0;border:none;background:none;color:var(--texte-2);font:inherit;font-size:14px;text-align:left;text-decoration:underline;text-underline-offset:3px}
@@ -1357,7 +1364,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 /* Carnet (11/12/2026, maquette « Tête d'exercice plus courte ») — la bande porte le repos et remplace les titres KG / REPS ; « Pourquoi ? » sur la ligne du chiffre. */
 .bande.bande-repos{display:flex;align-items:center;column-gap:10px;padding-bottom:4px}
 .bande.bande-repos .bande-texte{flex:1 1 auto;min-width:0}
-.bande.bande-repos .repos-entete{flex:0 0 auto;margin:-12px 0 -12px auto;white-space:nowrap;min-width:44px;height:44px;padding:0 2px;background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:12px;font-weight:600;letter-spacing:0}
+.bande.bande-repos .repos-entete{flex:0 0 auto;margin:-12px 0 -12px auto;white-space:nowrap;min-width:44px;height:44px;padding:0 2px;background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:13px;font-weight:600;letter-spacing:0}
 .bande.bande-repos .repos-entete:active{color:var(--texte)}
 /* 30/12/2026 — « EFFORT » au-dessus de sa colonne : les largeurs de la grille (44 px d'effort, 48 px de coche, 4 px entre elles). */
 .bande.bande-repos .bande-effort{flex:0 0 44px;text-align:center;font-size:12px;font-weight:600;color:var(--texte-3)}
@@ -1418,7 +1425,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .grille.programme.g-reps{grid-template-columns:30px 1fr 12px}
 .grille.programme.g-temps{grid-template-columns:30px 1fr 12px}
 .grille.programme.g-distance_temps,.grille.programme.g-charge_distance,.grille.programme.g-charge_temps{grid-template-columns:30px 1fr 1fr 12px}
-.cols-seance{padding:var(--e2) var(--e3) 3px;font-size:12px;font-weight:600;
+.cols-seance{padding:var(--e2) var(--e3) 3px;font-size:13px;font-weight:600;
   color:var(--texte-3);letter-spacing:.02em}
 .cols-seance .centre{text-align:center}
 .cols-seance .droite{text-align:right}
@@ -1660,9 +1667,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   @keyframes tracer-coche{to{stroke-dashoffset:0}}}
 
 .ajout-serie{padding:var(--e2) var(--e3) var(--e3);display:flex;flex-wrap:wrap;gap:6px}
-.ajout-serie button{flex:1 1 120px;height:44px;border-radius:var(--r-bouton);
-  border:1px dashed var(--trait);background:transparent;color:var(--texte-3);
-  font-size:13px;font-weight:400;line-height:normal;font-family:inherit}
+.ajout-serie button{flex:1 1 120px;min-height:44px;border-radius:var(--r-bouton);font-family:inherit}
 
 /* ── LES MENUS DE DÉVIATION (§5 bis) ───────────────────────────────────────
    Le « ⋯ » du bloc, et celui de chaque branche d'un superset. Cible de 34 px :
@@ -1833,6 +1838,14 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .tenue-t{font-size:32px;font-weight:700;line-height:1;font-family:"Barlow Condensed",inherit;color:var(--texte)}
 .tenue-t.atteinte{color:var(--teinte)}
 .tenue-annuler{border:none;background:transparent;color:var(--texte-3)}
+/* 31/12/2026 — hors superset, tout tient dans la rangée : ▶ avant la coche, puis « Annuler · 0:32 / 0:50 · Stop » pendant la tenue. Cibles de 44 px. */
+.avec-chrono.g-temps{grid-template-columns:30px 62px 1fr 44px 44px}
+.cols-seance.avec-chrono>:last-child{grid-column:span 2}
+.serie .tenue-go{height:44px;padding:0;border-radius:var(--r-bouton);color:var(--texte);display:grid;place-items:center}
+.tenue-go svg{width:22px;height:22px;fill:currentColor}
+.en-tenue .tenue-annuler{height:44px;padding:0;border:none;font-size:14px;min-width:0}
+.tenue-temps{display:flex;align-items:baseline;justify-content:center;gap:6px;min-width:0}
+.en-tenue .tenue-stop{grid-column:span 2;height:44px;min-height:44px;padding:0;margin:0;width:auto}
 /* La légende : le nom n'apparaît QU'UNE FOIS par exercice (§2.3), et c'est ce
    qui règle la largeur à 360 px. Les entrées se séparent par un filet plutôt
    que par un écart — l'écart les ferait passer pour des blocs distincts. */
@@ -1866,27 +1879,28 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .repos-g{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1;font-family:var(--pile-c)}
 .repos-g,.g-disc-repos-b b{color:var(--accent)}
 /* Arrêté à l'échéance, pas planté (§7 septies.3). */
-.repos-c{font-size:12px;color:var(--texte-3);white-space:nowrap}
+.repos-c{font-size:13px;color:var(--texte-3);white-space:nowrap}
 /* −15 / +15 / son : des commandes, pas des boutons d'action. Discrètes, mais
    204 : la cible de tap fait 48 px de haut — on les vise entre deux séries, en sueur. */
 .repos-b{min-width:48px;height:48px;padding:0 6px;border-radius:var(--r-petit);
-  border:1px solid var(--trait);background:transparent;color:var(--texte-2);
-  font-size:13px;font-weight:400;line-height:normal;font-family:inherit;flex:0 0 auto}
-.repos-b.coupe{color:var(--texte-3);border-style:dashed}
+  color:var(--texte-2);font-family:inherit;flex:0 0 auto}
+.repos-b[hidden]{display:none}
+.repos-b.coupe{color:var(--texte-3)}
 .piste{height:4px;background:var(--panneau-2);border-radius:2px;overflow:hidden}
 .piste i{display:block;height:100%;background:var(--accent)}
 /* MOTEUR §17.2 bis (78) — la question de réserve, dans la carte de repos : la voix du coach (ambre). Quatre
    boutons à la largeur égale, 40 px de haut — on les vise entre deux séries, en sueur. */
 .repos-q{margin-top:var(--e3);padding-top:var(--e2);border-top:1px solid var(--trait)}
-.repos-q-t{margin:0 0 var(--e2);font-size:15px;color:var(--texte-2)}
-.repos-q-t b{color:var(--accent);font-weight:600}
-.repos-q-why{margin:0 0 var(--e2);font-size:14px;color:var(--texte-2);line-height:1.4}
-.repos-q-zero{margin:var(--e2) 0 0;font-size:13px}
+.repos-q-t{margin:0 0 var(--e2);font-size:16px;font-weight:600;color:var(--texte)}
+.repos-q-t b{font-weight:600}
+.repos-q-pied{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin-bottom:-10px;font-size:14px;line-height:1.3;color:var(--texte-2)}
+.repos-q-pied button,.repos-q-changer{flex:0 0 auto;min-height:44px;background:none;border:0;font-family:inherit;white-space:nowrap}
+.repos-q-faite{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin:6px 0 -8px;padding-top:4px;font-size:15px;color:var(--texte)}
 .repos-q-b{display:flex;gap:var(--e2)}
 /* ECR-08 (03/12/2026, Q79) : 40 → 44 px, la réponse de réserve se touche au pouce comme le reste de la séance. */
 .repos-q-b button{flex:1;height:44px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau-2);
   color:var(--texte);font-family:var(--pile-c);font-size:18px;font-weight:600}
-.repos-q-b button.passer{flex:1.4;padding:0 4px;font-size:13px;line-height:1.15;background:none;color:var(--texte-2);font-weight:400}
+.repos-q-b button.passer{border:0;background:none;flex:1.4;padding:0 4px;color:var(--texte-2);font-family:inherit;font-weight:400;font-size:15px;line-height:1.15}
 .repos-q-b button.sel{background:var(--accent);border-color:var(--accent);color:var(--sur-accent)}
 
 /* ── Les feuilles ─────────────────────────────────────────────────────────── */
@@ -4206,14 +4220,18 @@ button[id^="btn-retour"]{padding:0 14px 0 2px;border-color:transparent;font-size
 .btn-sec,.discret,.fermer,.cal-pied button,.peu-de-temps,.seance.sortie,
 .proposition-exercice .pc-refuser,.carte-escalier .ce-refuser,.carte-fin-bloc .cfb-ajuster,.carte-fin-bloc .cfb-apres,.carte-fin-bloc .cfb-arreter,
 .feuille-pied .sec,
-.barre-fl,.repos-b,.ajout-serie button,.rate-bouton{
+.barre-fl,.rate-bouton{
   background:transparent;border:1px solid var(--trait);border-radius:var(--r-bouton);min-height:44px;
   box-sizing:border-box;font-size:15px;font-weight:600;line-height:1.2}
+/* 31/12/2026 (l'écran de séance allégé) — les gestes secondaires de la séance sont du texte : 44 px pour le doigt, aucun cadre. */
+.repos-b,.repos-h .discret,.ajout-serie button,.fiche-gestes .discret{border:0;background:none;box-sizing:border-box;min-height:44px;font-size:15px;font-weight:600;line-height:1.2}
 .btn-sec,.ajout-serie button{color:var(--texte-2)}
+.fiche-gestes .discret,.repos-q-changer,.repos-q-pied button{padding:0;font-size:15px;font-weight:400;color:var(--texte-2);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--trait-controle)}
+.fiche-gestes{column-gap:20px}
 
 /* 236 (MOTEUR §9.39) — la réaction du coach après un raté : une phrase sous la série, des gestes d'un toucher (44 px). */
 .rate-reaction{padding:var(--e2) var(--e3) var(--e1)}
-.rate-phrase{margin:0;font-size:14px;line-height:1.4;color:var(--texte-2)}
+.rate-phrase{margin:0;font-size:15px;line-height:1.4;color:var(--texte);text-wrap:pretty}
 .rate-boutons{display:flex;flex-wrap:wrap;gap:var(--e2);margin-top:6px}
 .rate-bouton{padding:0 14px;color:var(--texte);
   font-family:inherit;cursor:pointer}
@@ -4286,11 +4304,11 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
    le texte --sur-accent, soit 1,29:1. Un carré plein contre un carré vide : une forme, lisible en niveaux de gris (10,61:1). */
 .bloc-seance .serie.fait .no-serie:not(.c):not(.d){background:var(--reussi);border-color:var(--reussi);color:var(--sur-accent)}
 .bloc-seance .serie.fait.sous-cible .no-serie:not(.c):not(.d){background:var(--sous-cible);border-color:var(--sous-cible);color:var(--fond)}
-.bloc-seance .ajout-serie button{border-style:dashed;font-size:14px;font-weight:400;color:var(--texte-3)}
+.bloc-seance .ajout-serie button{font-weight:400}
 .ajouts{display:flex;flex-wrap:wrap;gap:6px;padding:var(--e2) var(--e3) var(--e3)}
 .ajouts .ajout-serie{flex:1 1 auto;padding:0}
-.bloc-seance .ajout-chauffe{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:var(--r-bouton);border:1px dashed #2B3442;background:transparent;
-  color:var(--texte-3);font-family:inherit;font-size:14px;font-weight:400}
+.bloc-seance .ajout-chauffe{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:var(--r-bouton);border:0;background:none;
+  color:var(--texte-2);font-family:inherit;font-size:15px;font-weight:400}
 .bloc-seance .choix-chauffe-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border-radius:var(--r-bouton);
   border:1px dashed #2B3442;background:transparent;color:var(--texte-2);font-family:inherit;font-size:14px}
 .choix-chauffe{flex:1 1 100%;display:flex;flex-direction:column;gap:6px;margin-top:4px;padding:10px;border-radius:var(--r-bouton);background:var(--panneau-2)}

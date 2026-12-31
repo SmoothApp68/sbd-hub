@@ -92,6 +92,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `reserve-zones-prudence` : la réserve visée, les zones de reps, le plafond de saut, 65 ans, « Me ménager », la dégressive
 - `rien-d-ecrit-ne-disparait` : un brouillon de routine, fermer une feuille avec une saisie
 - `seance-jamais-faite` : des muscles sans série parce qu'une séance n'est pas faite
+- `seance-legere` : la barre de repos, la phrase sous le grand chiffre, le chrono d'une tenue
 - `seance-proposee` : « Le coach te propose une séance »
 - `securites-au-couche` : les sécurités, la première fois sur une barre
 - `semaine-de-decharge` : la semaine allégée, prévue ou demandée

@@ -3681,10 +3681,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     JSON.stringify([['kg', ''], [''], [''], ['', 'km']]),
     JSON.stringify(g4.map((x) => x.champs)));
   // 204 — « CHARGE × REPS » est retiré en séance (le grand chiffre et l'en-tête KG · REPS se lisent seuls) ; lot 4 (n° 5) : « REPS SEULES »
-  // aussi (la tête dit « Poids du corps × 9 », l'en-tête « REPS ») ; la durée et la distance gardent le leur.
-  ok('le type de mesure est rappelé sous le nom (sauf « CHARGE × REPS » et « REPS SEULES », retirés en séance)',
+  // aussi (la tête dit « Poids du corps × 9 », l'en-tête « REPS ») ; 31/12/2026 : la durée seule non plus (sa colonne le dit).
+  ok('le type de mesure est rappelé sous le nom (sauf quand la tête ou la colonne le dit déjà : « CHARGE × REPS », « REPS SEULES », « DURÉE »)',
     JSON.stringify(g4.map((x) => x.type)) ===
-      '[null,null,"DURÉE","DURÉE · DISTANCE"]',
+      '[null,null,null,"DURÉE · DISTANCE"]',
     JSON.stringify(g4.map((x) => x.type)));
 
   // §3 — la colonne d'effort n'existe que là où il y a des répétitions.
@@ -3702,7 +3702,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // Lot 4 (n° 1) : le 1er exercice a la bande, donc UNE colonne de moins (PRÉC.) que « reps seules » : il est plus large que lui,
     // et la chaîne continue (reps < durée) ; sans bande, l'ordre d'avant (kg < reps < durée) reste exigé.
     ((await page.evaluate(() => !!document.querySelector('.bloc-seance .bande')))
-      ? largeurs[0] > largeurs[1] : largeurs[0] < largeurs[1]) && largeurs[1] < largeurs[2] && largeurs[0] >= 70,
+      ? largeurs[0] > largeurs[1] : largeurs[0] < largeurs[1]) && largeurs[1] <= largeurs[2] && largeurs[0] >= 70,   // 31/12/2026 : la tenue rend la place gagnée à son chrono, dans la ligne
     'kg=' + largeurs[0] + ' reps=' + largeurs[1] + ' durée=' + largeurs[2] +
     ' durée(sortie)=' + largeurs[3] + ' px');
 
@@ -3971,7 +3971,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     'sous la barre : ' + geometrie.erreurDessous);
   // La barre de repos se posait à `bottom:56px` alors que les onglets font
   // ~69 px : elle mordait leurs 13 px hauts, et son z-index les recouvrait.
-  const piedRepos = await page.evaluate(() => Array.from(document.querySelectorAll('#repos .repos-b')).map((b) => {
+  const piedRepos = await page.evaluate(() => Array.from(document.querySelectorAll('#repos .repos-b:not([hidden])')).map((b) => {
     const q = b.getBoundingClientRect(); return [b.textContent, Math.round(q.width), Math.round(q.height)]; }));
   ok('[204] les boutons −15 / +15 du minuteur mesurent 48 px de haut au moins',
     piedRepos.length >= 2 && piedRepos.every((x) => x[2] >= 48), JSON.stringify(piedRepos));
@@ -7886,7 +7886,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await demarrerRoutine('Terre');
     const avantCorrection = await enTete();
     ok('[Z] l’étiquette est un BOUTON, au contour, et dit la zone déduite',
-      JSON.stringify(await puce()) === JSON.stringify({ balise: 'BUTTON', texte: '3-5\u00a0reps · réserve\u00a01', choisie: false }),
+      JSON.stringify(await puce()) === JSON.stringify({ balise: 'BUTTON', texte: '3 à 5\u00a0reps, garde 1 en réserve', choisie: false }),
       JSON.stringify(await puce()));
 
     await ouvrirMenu();
@@ -12486,7 +12486,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         carte: z && z.querySelector('.carte-escalier .ce-phrase') ? z.querySelector('.carte-escalier .ce-phrase').textContent : null,
         bandeau: z && z.querySelector('.bandeau-allegee') ? z.querySelector('.bandeau-allegee').textContent : null,
         jaune: l ? Array.from(l.querySelectorAll('.consigne')).map((n) => n.textContent) : [],
-        gris: l && l.querySelector('.consigne-dit') ? l.querySelector('.consigne-dit').textContent : null,
+        // 31/12/2026 : en décharge, l'étiquette sous le chiffre porte la phrase.
+        gris: l && l.querySelector('.consigne-dit, .puce-zone.en-phrase') ? l.querySelector('.consigne-dit, .puce-zone.en-phrase').textContent : null,
         couvertes: x ? x.lignes.filter((li) => li.role !== 'hors').map((li) => [li.role, li.charge, li.vise]) : null,
         // La consigne NORMALE du jour (entrée du plan) : la ligne, sinon la haute.
         normale: (() => {
@@ -12525,7 +12526,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const d2 = await lireEscalier();
     ok('[U14] 0 — « Décharge 7 jours » : le bandeau, la séance allégée, et AUCUN pari écrit',
       d2.carte === null && /^Décharge jusqu’au /.test(esp(d2.bandeau)) && base.predictions.length === parisAvant &&
-      esp(d2.gris) === 'Décharge : 2 séries au lieu de 3.',
+      /(^D|, d)écharge : 2 séries au lieu de 3\.$/.test(esp(d2.gris)),
       JSON.stringify({ bandeau: d2.bandeau, gris: d2.gris, paris: base.predictions.length - parisAvant }));
     await abandonner();
     await aller('/saisie?escalier=0');
@@ -12549,7 +12550,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[U14] A — acceptée hier : le bandeau en tête de la séance, et pas de carte',
       a.visible && a.carte === null && esp(a.bandeau) === esp(bandeauAttendu(hier)), JSON.stringify(a));
     ok('[U14] A — la consigne allégée : la charge de la consigne normale, 2 reps de moins (« 125 kg × 3 » au décor seul), « Décharge : 2 séries au lieu de 4. »',
-      a.jaune.length === 1 && a.jaune[0] === jauneAttendu(a) && esp(a.gris) === 'Décharge : 2 séries au lieu de 4.',
+      a.jaune.length === 1 && a.jaune[0] === jauneAttendu(a) && /(^D|, d)écharge : 2 séries au lieu de 4\.$/.test(esp(a.gris)),
       JSON.stringify([a.jaune, a.gris, a.normale]));
     // Décision d'Aurélien (01/10/2026, #345) : pendant la période, la séance
     // ne contient QUE les lignes allégées — les 2 séries en trop de la routine
@@ -12597,14 +12598,14 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const a4 = await page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;
       const x = d && d.plan.exercices.filter((e) => e.slug === 'rowing-u14')[0];
-      const l = document.querySelector('.legende-exo .consigne-dit');
+      const l = document.querySelector('.legende-exo .consigne-dit, .legende-exo .puce-zone.en-phrase');
       return { roles: x ? x.lignes.map((li) => li.role) : null, allegee: !!(x && x.consigne && x.consigne.allegee),
         series: x && x.consigne && x.consigne.allegee ? x.consigne.allegee.series : null, gris: l ? l.textContent : null,
         couche: d ? d.plan.exercices.filter((e) => e.slug === 'couche-u14').length : null };
     });
     ok('[U14] A — PR 4, DISCRIMINANT : un remplacement pendant la semaine n’allège qu’une fois (2 lignes couvertes sur la routine de 4 du couché)',
       a4.couche === 0 && a4.allegee && a4.series === 2 && JSON.stringify(a4.roles) === JSON.stringify(['ligne', 'ligne']) &&
-      esp(a4.gris) === 'Décharge : 2 séries au lieu de 4.' && (await compter('.ligne-serie')) === 2,
+      /(^D|, d)écharge : 2 séries au lieu de 4\.$/.test(esp(a4.gris)) && (await compter('.ligne-serie')) === 2,
       JSON.stringify(a4));
     await abandonner();
     base.predictions = base.predictions.filter((l) => l.module !== 'escalier');
@@ -13182,7 +13183,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { puce: (document.querySelector('.legende-exo .puce-zone') || {}).textContent || null,
         vise: k ? (k.ligne || k.haut || {}).vise : null };
     });
-    const bornesE = (t) => ((String(t).match(/\d+-\d+/) || [null])[0]);
+    const bornesE = (t) => ((String(t).replace(/(\d+) à (\d+)/, '$1-$2').match(/\d+-\d+/) || [null])[0]);   // la séance dit « 9 à 12 reps », la page « 9-12 »
     await aller('/exercice/ecrans-u5');
     const puceAvec = await puceE();
     const tB = await tableE();
@@ -14777,7 +14778,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         sp(b0.gris) === 'Nouvelle zone : Mix. Estimée depuis ton 100 kg × 5, un peu en dessous pour démarrer.' &&
         eb.dit.map(sp).indexOf(sp(b0.gris)) >= 0 && !/\b1\s?RM\b|\bmax/i.test(JSON.stringify(eb)), JSON.stringify([b0, eb]));
     ok('[R53] l’étiquette dit Mix, choisie ; le jaune dit la ligne',
-      eb.puce && eb.puce.texte === '6-8\u00a0reps · réserve\u00a02' && eb.puce.choisie && JSON.stringify((b0.jaune || []).map(sp)) === JSON.stringify(['90 kg × 6']),
+      eb.puce && eb.puce.texte === '6 à 8\u00a0reps, garde 2 en réserve' && eb.puce.choisie && JSON.stringify((b0.jaune || []).map(sp)) === JSON.stringify(['90 kg × 6']),
       JSON.stringify([eb.puce, b0.jaune]));
     ok('[R53] DISCRIMINANT — le compteur repart à zéro (§12.2 bis, déjà câblé)', b0.compteur === 0, String(b0.compteur));
 
@@ -15475,7 +15476,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify(b0 && b0.x));
     const etiqB = [await puceC('cyc-squat-u53'), await puceC('cyc-curl-u53')];
     ok('[C53] DISCRIMINANT (D3) — l’étiquette porte l’origine : « Mix 6-8 · bloc » ; l’exercice hors bloc, la sienne',
-      sp(etiqB[0]) === '6-8 reps · réserve 2' && !!etiqB[1] && !/bloc/.test(etiqB[1]), JSON.stringify(etiqB));
+      sp(etiqB[0]) === '6 à 8 reps, garde 2 en réserve' && !!etiqB[1] && !/bloc/.test(etiqB[1]), JSON.stringify(etiqB));
     ok('[C53] l’exercice décoché garde sa zone (pas de report)', bCurl && bCurl.x.etat !== 'nouvelle_zone' && bCurl.x.zone !== 'mix',
       JSON.stringify(bCurl && bCurl.x));
     await abandonner();
@@ -15528,7 +15529,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return n ? { texte: n.textContent, choisie: n.classList.contains('choisie') } : null;
     });
     ok('[C53] DISCRIMINANT — une correction de la personne en plein bloc l’emporte (la plus récente) : Lourd',
-      d1 && d1.x.zone === 'lourd' && puceD && /^3-5\u00a0reps/.test(puceD.texte) && puceD.choisie &&
+      d1 && d1.x.zone === 'lourd' && puceD && /^3 à 5\u00a0reps/.test(puceD.texte) && puceD.choisie &&
         base.zones[base.zones.length - 1].origine === 'personne', JSON.stringify([d1 && d1.x, puceD]));
     await abandonner();
     const d2 = await dossier('Alpha U53');
@@ -15607,7 +15608,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const i0 = await planC('cyc-couche-u53');
     const etiqI = await puceC('cyc-couche-u53');
     ok('[C53] DISCRIMINANT (D3) — entre la fin et le choix : la zone du bloc tient (Mix · bloc), aucune décharge de plus',
-      i0 && i0.x.zone === 'mix' && sp(etiqI) === '6-8 reps · réserve 2' && i0.allegee === null && i0.carte === null &&
+      i0 && i0.x.zone === 'mix' && sp(etiqI) === '6 à 8 reps, garde 2 en réserve' && i0.allegee === null && i0.carte === null &&
         i0.x.couvertes === 3 && i0.enBloc && i0.enBloc['cyc-couche-u53'] === true, JSON.stringify([i0, etiqI]));
     await abandonner();
     await sauter(31);
@@ -15717,7 +15718,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return n ? { texte: n.textContent, choisie: n.classList.contains('choisie') } : null;
     });
     ok('[C53] DISCRIMINANT (53-2 ter) — en séance, la barre corrigée avant le programme retrouve SA zone (Lourd, choisie), sans « bloc »',
-      l1 && l1.x.zone === 'lourd' && puceL && /^3-5\u00a0reps/.test(puceL.texte) && puceL.choisie,
+      l1 && l1.x.zone === 'lourd' && puceL && /^3 à 5\u00a0reps/.test(puceL.texte) && puceL.choisie,
       JSON.stringify([l1 && l1.x, puceL]));
     await abandonner();
 
@@ -15758,7 +15759,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const m1 = [await planC('cyc-couche-u53'), await planC('cyc-squat-u53')];
     const etiqM = [await puceC('cyc-couche-u53'), await puceC('cyc-squat-u53')];
     ok('[C53] après l’arrêt : la correction tient (Mix, sans « bloc »), l’autre barre retrouve sa zone d’après ses séances',
-      m1[0] && m1[0].x.zone === 'mix' && /^6-8 reps/.test(sp(etiqM[0])) && m1[1] &&
+      m1[0] && m1[0].x.zone === 'mix' && /^6 à 8 reps/.test(sp(etiqM[0])) && m1[1] &&
         !/bloc/.test(etiqM[1] || '') && m1[1].enBloc && Object.keys(m1[1].enBloc).length === 0,
       JSON.stringify([m1.map((x) => x && x.x), etiqM]));
     await abandonner();
@@ -15801,7 +15802,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // 53-2 ter : la ligne du bloc arrêté est IGNORÉE, pas lue « sans zone » —
     // la zone en vigueur reste celle que la personne a choisie (Lourd, choisie).
     ok('[C53] DISCRIMINANT (D3, 53-2 ter) — le lundi passé, le bloc arrêté avant son début n’a rien changé : la zone choisie tient (Lourd, choisie)',
-      n2 && n2.x.zone === 'lourd' && etiqN2 && /^3-5\u00a0reps/.test(etiqN2.texte) && etiqN2.choisie &&
+      n2 && n2.x.zone === 'lourd' && etiqN2 && /^3 à 5\u00a0reps/.test(etiqN2.texte) && etiqN2.choisie &&
         n2.enBloc && !n2.enBloc['cyc-terre-u53'], JSON.stringify([n2 && n2.x, etiqN2]));
     await abandonner();
 
@@ -15946,7 +15947,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     }
     ok('[E53] DISCRIMINANT — 3, 2 puis 1 rep en réserve, toujours 4 reps, la charge monte, et la fin de l’exercice dit la semaine d’après par son numéro',
       JSON.stringify(semainesE.map((x) => [x[0], x[1], x[2]])) === JSON.stringify([['montee', 3, '95×4 95×4 95×4'], ['montee', 2, '97.5×4 97.5×4 97.5×4'], ['montee', 1, '100×4 100×4 100×4']]) &&
-        semainesE.every((x, i) => x[3] === '3-5 reps · réserve ' + (3 - i)) &&
+        semainesE.every((x, i) => x[3] === '3 à 5 reps, garde ' + (3 - i) + ' en réserve') &&
         semainesE[0][4] === 'Semaine 2 : garde 2 reps en réserve.' && semainesE[1][4] === 'Semaine 3 : garde 1 rep en réserve.', JSON.stringify(semainesE));
     await sauter(56);
     await demarrerRoutine('Effort U53');
@@ -19567,7 +19568,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         /^⏱\s/.test(cibles0.texteRepos), JSON.stringify(cibles0));
     await ouvrirMenuSeance();
     const menuS = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent));
-    ok('[salle] 204 — le « ⋯ » de la séance propose Voir la routine, Modifier, Un exercice à la fois, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Voir la routine","Modifier","Un exercice à la fois","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
+    ok('[salle] 204 — le « ⋯ » de la séance propose Voir la routine, Modifier, Un exercice à la fois, Couper le son du repos, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Voir la routine","Modifier","Un exercice à la fois","Couper le son du repos","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
     await capture204('menu-de-la-seance');
     // 23/12/2026 (specs/deltas/2026-12-23-fiche-de-routine.md) — la fiche de la routine, par le menu puis par le nom (44 px à toucher).
     const fiche = () => page.evaluate(() => ({ eti: (document.querySelector('#feuille-contenu .fiche-eti') || {}).textContent || null,
@@ -25300,7 +25301,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
           repos_cible_s: 90, groupe_superset: null, note: null },
         { id: 'r-q78-b', routine_id: 'r-q78', exercise_slug: 'q78-b', rang: 2, routine_sets: progr(2, 12),
           repos_cible_s: 90, groupe_superset: null, note: null }] });
-    const nb78 = (x) => JSON.stringify(x).replace(/[  ]/g, ' ');
+    const nb78 = (x) => JSON.stringify(x).replace(/\s/g, ' ');
     const plan78 = () => page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;
       if (!d) return null;
@@ -25311,7 +25312,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const r = document.getElementById('repos');
       const q = r && !r.hidden ? r.querySelector('.repos-q') : null;
       if (!q) return null;
-      return { texte: q.querySelector('.repos-q-t').textContent,
+      return { texte: (q.querySelector('.repos-q-t') || q.firstChild).textContent,   // répondue, elle tient en une ligne (31/12/2026)
         boutons: Array.from(q.querySelectorAll('button')).map((b) => b.textContent),
         choisi: Array.from(q.querySelectorAll('button.sel')).map((b) => b.getAttribute('data-ressenti')) };
     });
@@ -25345,10 +25346,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await valider78(0, 1);
     const q2 = await question78();
     const fA = await faite78(0, 1);
-    ok('[Q78] après la dernière série de A : « Dernière série : ' + fA + '. Il t’en restait combien ? », 0 · 1 · 2 · 3 ou +',
+    ok('[Q78] après la dernière série de A : « ' + fA + '. Il te restait combien de reps ? », 0 · 1 · 2 · 3+',
       /^60 kg × \d+$/.test(fA.replace(/\s/g, ' ')) &&
-      nb78(q2) === nb78({ texte: 'Dernière série : ' + fA + '. Il t’en restait combien ?',
-        boutons: ['0', '1', '2', '3 ou +', 'Sans réponse'], choisi: [] }), nb78([fA, q2]));
+      nb78(q2) === nb78({ texte: fA + '. Il te restait combien de reps ?',
+        boutons: ['0', '1', '2', '3+', 'Sans réponse'], choisi: [] }), nb78([fA, q2]));
 
     const idA2 = p0[0].ids[1], idA1 = p0[0].ids[0];
     // 136 (audit du 16/10, E13 ; audit iPhone I-06) — LA PAGE RECHARGÉE PENDANT LE REPOS : le décompte reprend où il en
@@ -25382,17 +25383,19 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.click('#repos .repos-q button[data-ressenti="reste_1"]');
     await attendre(2200);
     const q3 = await question78();
-    ok('[Q78] un tap : le bouton s’allume, la question reste tant que le repos dure',
-      nb78(q3 && q3.choisi) === nb78(['reste_1']), nb78(q3));
+    ok('[Q78] un tap : la question se replie en une ligne, avec « Changer », tant que le repos dure',
+      nb78(q3) === nb78({ texte: fA + ' : il te restait 1 rep', boutons: ['Changer'], choisi: [] }), nb78(q3));
     ok('[Q78] DISCRIMINANT — la file écrit `reste_1` sur la DERNIÈRE série de A, et sur elle seule',
       ressentiEnBase(idA2) === 'reste_1' && ressentiEnBase(idA1) === null,
       nb78({ A1: ressentiEnBase(idA1), A2: ressentiEnBase(idA2) }));
 
+    await page.click('#repos .repos-q-changer');
+    ok('[Q78] « Changer » rouvre la question, la réponse donnée allumée', nb78((await question78()).choisi) === nb78(['reste_1']), nb78(await question78()));
     await page.click('#repos .repos-q button[data-ressenti="reste_2"]');
     await attendre(2200);
     const q4 = await question78();
     ok('[Q78] un deuxième tap change d’avis : `reste_2`, en base comme à l’écran',
-      ressentiEnBase(idA2) === 'reste_2' && nb78(q4 && q4.choisi) === nb78(['reste_2']), nb78({ base: ressentiEnBase(idA2), q4 }));
+      ressentiEnBase(idA2) === 'reste_2' && nb78(q4 && q4.texte) === nb78(fA + ' : il te restait 2 reps'), nb78({ base: ressentiEnBase(idA2), q4 }));
 
     await valider78(1, 0);
     await valider78(1, 1);
@@ -25407,7 +25410,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const fB = await faite78(2, 1);
     ok('[Q78] B : rien après sa première série, la question après sa dernière (' + fB + ')',
       /^40 kg × \d+$/.test(fB.replace(/\s/g, ' ')) &&
-      q6 === null && q7 !== null && q7.texte === 'Dernière série : ' + fB + '. Il t’en restait combien ?', nb78([q6, q7]));
+      q6 === null && q7 !== null && nb78(q7.texte) === nb78(fB + '. Il te restait combien de reps ?'), nb78([q6, q7]));
 
     const v78 = await page.evaluate(() => {
       const d = window.THPlan && window.THPlan.dernier;
@@ -28742,8 +28745,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     await jusqua(async () => (await barre259()) !== null, 6000);
     const b259 = await barre259();
-    ok('[EV154] DISCRIMINANT (259) — après la dernière série : « Il t’en restait combien ? » UNE SEULE FOIS, dans la barre de repos : 0 · 1 · 2 · 3 ou + · Sans réponse',
-      !!b259 && /Il t’en restait combien \?$/.test(sp154(b259.texte)) && sp154(b259.boutons.join('|')) === '0|1|2|3 ou +|Sans réponse', JSON.stringify(b259));
+    ok('[EV154] DISCRIMINANT (259) — après la dernière série : « Il te restait combien de reps ? » UNE SEULE FOIS, dans la barre de repos : 0 · 1 · 2 · 3+ · Sans réponse',
+      !!b259 && /Il te restait combien de reps \?$/.test(sp154(b259.texte)) && sp154(b259.boutons.join('|')) === '0|1|2|3+|Sans réponse', JSON.stringify(b259));
     const p1 = await puces154();
     ok('[EV154] DISCRIMINANT (259) — la carte de l’exercice ne pose plus la question d’office (ni puces ni « Sans réponse » sous la troisième ligne)',
       p1 === null || (p1.question === null && p1.boutons.length === 0 && p1.phrase === null), JSON.stringify(p1));
@@ -32446,10 +32449,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     // 13/12/2026 (C6, « reps d'abord ») : 20 kg × 12 six fois, le cran au-dessus (haltère +2 kg, ≈ +10 %) n'est plus tenable à 12 reps : l'état est « progression », la visée
     // monte à 13 reps (haut de zone + 1) ; la phrase de baisse dit donc « 5 au lieu de 13 ». Même chemin (cas D), même baisse au max du jour.
-    // 23/12/2026 (un jour sans) : 20 kg est tenu depuis six séances, un premier raté de loin ne change pas la charge de travail : « On finit à », jamais « On passe à ».
+    // 23/12/2026 (un jour sans) : 20 kg est tenu depuis six séances, un premier raté de loin ne change pas la charge de travail : « Pour finir aujourd’hui », jamais « On passe à ».
     ok('[RT236] DISCRIMINANT — 5 au lieu de 13, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
       !!apres236.rate && apres236.rate.charge && apres236.rate.charge.action === 'baisse' && apres236.rate.charge.kg < 20 &&
-      /^5 au lieu de 13\. On finit à [\d,]+ kg : vise 9 à 11 reps, garde 1 rep sous le pied\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
+      /^5 au lieu de 13\. Pour finir aujourd’hui : [\d,]+ kg, 9 à 11 reps, garde 1 en réserve\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
     ok('[RT236] l’écran dit la phrase du plan, UNE fois, annoncée poliment (role status, aria-live polite)',
       !!dom236 && dom236.nb === 1 && dom236.role === 'status' && dom236.live === 'polite' && sp236(dom236.texte) === sp236(apres236.rate.phrase), nb236(dom236));
     ok('[RT236] les gestes tiennent au doigt (44 px), « Prendre X kg » en fait partie',
@@ -32746,7 +32749,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendreQue(() => lire251(0).then((p) => !!p.rate), 15000, 'francPT251');
     const franc251 = await lire251(0);
     ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 97,5 kg » est proposé (I322 : la charge reste, on finit un peu plus léger)',
-      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /On finit à 97,5 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
+      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /Pour finir aujourd’hui : 97,5 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
     const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 97,5[\s\u00a0\u202f]kg/.test(b.textContent)));
     ok('[PT251] le bouton « Prendre 97,5 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
     // ── TÉMOIN : le 2e exercice, dans la zone (107,5 × 4), garde sa ligne de test à 110.

@@ -4081,6 +4081,11 @@
   // Prérequis d'« adapter » — `iExo` (facultatif) désigne l'occurrence : un
   // exercice présent deux fois a deux légendes, et seule celle que le coach
   // suit porte un constat.
+  function poserVerdict(noeud, legende, constat) {
+    noeud.textContent = constat.verdict === null || constat.verdict === undefined ? '' : String(constat.verdict);
+    noeud.hidden = !!(constat.dejaDit && constat.suite && legende.hasAttribute('data-bande'));
+    return noeud;
+  }
   function majConstat(racine, slug, constat, iExo) {
     if (!racine || !slug) return;
     var sel = '.legende-exo[data-exo="' + slug + '"]';
@@ -4089,8 +4094,7 @@
     if (!legende) return;
     var ligne = legende.querySelector('.constat');
     if (!ligne || !constat) return;
-    ligne.textContent = constat.verdict === null || constat.verdict === undefined
-      ? '' : String(constat.verdict);
+    poserVerdict(ligne, legende, constat);
     var suite = legende.querySelector('.constat-suite');
     if (!constat.suite) { if (suite) suite.parentNode.removeChild(suite); return; }
     if (suite) { suite.textContent = constat.suite; return; }
@@ -4466,6 +4470,7 @@
       var bandePorte = !!(bande && reposSeul && !tours), uneFaite = bloc.series.some(function (q) { return q.faite; });
       var enTetes = bandePorte ? null : enTetesColonnes(gabarits[0], vue.programme, charges && charges.length ? charges[0] : null,
         uneFaite, reposSeul, aideRedite, !!bande);
+      if (enTetes && enTetes.classList && chronoDansLaLigne(vue, bloc, bloc.exercices[0]._iExo)) enTetes.classList.add('avec-chrono');
       // Lot 4 (n° 1) — la bande, UNE ligne au-dessus des en-têtes.
       if (bande) {
         var nb = el('div', 'bande' + (bandePorte ? ' bande-repos' : ''));
@@ -4810,7 +4815,19 @@
       var eti = !vue.programme && vue.etiquette ? vue.etiquette(x.slug, x._iExo) : null;
       // 200-3 — UNE PUCE : « 6-8 reps · garde 1 » ; le nom de la zone et son origine sont dans la feuille qu'elle ouvre.
       var pi = eti && typeof vue.puceIntention === 'function' ? vue.puceIntention(x.slug, x._iExo) : null;
-      if (eti && !(pi && pi.rien)) {   // « Je tente mon max » : ni zone ni fourchette ce jour-là
+      var constat = !vue.programme && vue.constat ? vue.constat(x.slug, x._iExo) : null;
+      var lib = constat ? null : (!vue.programme && vue.libelles ? vue.libelles(x.slug, x._iExo) : null);
+      // 31/12/2026 — SOUS LE GRAND CHIFFRE, l'étiquette est une phrase (« 9 à 12 reps, garde 1 en réserve ») ; elle remplace la phrase grise qui la redirait (`pi.remplace`). Sans grand chiffre,
+      // l'exercice fini ou dans un superset : la petite étiquette, à côté du nom.
+      var titreX = lib && lib.jaune ? lib.jaune[0] : null;
+      var enPhrase = !!(eti && pi && pi.phrase && !bloc.superset && titreX && (RE_FOIS.test(titreX) || RE_NOMBRE.test(titreX))), zoneEnPhrase = null;
+      if (enPhrase) {
+        if (pi.remplace && lib.gris === pi.remplace) lib = Object.assign({}, lib, { gris: pi.reste || null });
+        zoneEnPhrase = puceZone(pi.phrase, vue.zoneChoisie && vue.zoneChoisie(x.slug), vue.surZone && function () { vue.surZone(x.slug); });
+        zoneEnPhrase.classList.add('en-phrase');
+        zoneEnPhrase.setAttribute('aria-label', pi.aria + '\u00a0: la zone de cet exercice');
+        entree.classList.add('a-puce-intention');
+      } else if (eti && !(pi && pi.rien)) {   // « Je tente mon max » : ni zone ni fourchette ce jour-là
         var puce = puceZone(pi ? pi.texte : eti, vue.zoneChoisie && vue.zoneChoisie(x.slug),
           vue.surZone && function () { vue.surZone(x.slug); });
         if (pi) { puce.setAttribute('aria-label', pi.aria + '\u00a0: la zone de cet exercice'); entree.classList.add('a-puce-intention'); }
@@ -4861,9 +4878,11 @@
       // 204 — sauf « CHARGE × REPS » en séance : le grand chiffre « 100 kg × 7 » et l'en-tête KG · REPS se lisent seuls. Quand
       // l'en-tête se tait (mesures mélangées dans un superset), le libellé reste : il est alors la seule orientation.
       // Lot 4 (n° 5) — et « REPS SEULES » : la tête dit déjà « Poids du corps × 9 » et l'en-tête « REPS ».
-      if (g.libelle && ((g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits)) && !(!vue.programme && vue.tenueDite && vue.tenueDite(x.slug, x._iExo))) {
-        var siTuVeux = !vue.programme && typeof vue.motsDuCardio === 'function' ? vue.motsDuCardio(x._iExo) : null;
-        entree.appendChild(el('div', 'type-mesure' + (siTuVeux ? ' facultatif' : ''), siTuVeux || g.libelle));
+      // 31/12/2026 — et la durée seule : la colonne dit déjà « DURÉE » juste dessous (les mots « facultatif » du cardio restent).
+      var motsCardio = !vue.programme && typeof vue.motsDuCardio === 'function' ? vue.motsDuCardio(x._iExo) : null;
+      var ditParLaColonne = g.mesure === 'charge_reps' || g.mesure === 'reps' || (g.mesure === 'temps' && !vue.programme && !motsCardio);
+      if (g.libelle && (!ditParLaColonne || !gabaritsHomogenes(gabarits)) && !(!vue.programme && vue.tenueDite && vue.tenueDite(x.slug, x._iExo))) {
+        entree.appendChild(el('div', 'type-mesure' + (motsCardio ? ' facultatif' : ''), motsCardio || g.libelle));
       }
 
       // §3.1 — LA VOIX DU MOTEUR, entre la ligne de mesure et les réglages : les
@@ -4883,9 +4902,10 @@
       // ⚠️ ET JAMAIS EN JAUNE. Le jaune est la voix de la CONSIGNE — ce qu'il
       // reste à faire. Un constat en jaune se lirait comme une prescription
       // qu'on aurait déjà remplie.
-      var constat = !vue.programme && vue.constat ? vue.constat(x.slug, x._iExo) : null;
       if (constat) {
-        entree.appendChild(el('div', 'constat', constat.verdict));
+        // 31/12/2026 — la ligne « Jeudi : 34 kg × 11, 11, 10 » est juste dessous : le verdict qui ne dirait que ça se tait, la suite passe en tête.
+        if (bandeDuBloc(bloc, vue, g)) entree.setAttribute('data-bande', '1');
+        entree.appendChild(poserVerdict(el('div', 'constat'), entree, constat));
         if (constat.suite) entree.appendChild(el('div', 'constat-suite', constat.suite));
         // MOTEUR §14.5 (49-U15) — au silence de l'escalier, la phrase du
         // compteur, une fois, dans le constat — sans alarme.
@@ -4921,11 +4941,12 @@
         le.addEventListener('click', essaiP.surOuvrir);
         entree.appendChild(le);
       }
-      var lib = constat ? null : (!vue.programme && vue.libelles ? vue.libelles(x.slug, x._iExo) : null);
       if (lib) {
         // 27/12/2026 — en mots simples, l'effort du jour se dit en phrase, après ce que le coach change (« Une rep de plus : 10 kg × 11. À la fin, tu pourrais encore en faire 2. »).
-        var effort = typeof vue.effortEnMots === 'function' ? vue.effortEnMots(x.slug, x._iExo) : null, dite = lib.gris || effort;
-        var avecLEffort = function (n) { if (lib.explique) n.classList.add('explique'); if (lib.gris && effort) n.appendChild(doc.createTextNode(' ' + effort)); return n; };
+        var effort = typeof vue.effortEnMots === 'function' ? vue.effortEnMots(x.slug, x._iExo) : null, dite = lib.gris || effort || lib.demande;
+        var avecLEffort = function (n) { if (lib.explique) n.classList.add('explique'); if (lib.gris && effort) n.appendChild(doc.createTextNode(' ' + effort));
+          if (lib.demande) { if (dite === lib.demande) n.textContent = ''; n.appendChild(el('span', 'demande-effort', (dite === lib.demande ? '' : ' ') + lib.demande)); }
+          return n; };
         // §3.10 — TOUCHER LA CONSIGNE OUVRE LE CALCUL. Les lignes jaunes comme
         // la phrase grise, et le silence compris : « pourquoi rien ? » est la
         // question qu'on se pose le plus. Chaque ligne porte le geste plutôt
@@ -4995,10 +5016,14 @@
           rangHeros.appendChild(heros);
           rangHeros.appendChild(lp);
           if (lib.cote) entree.appendChild(el('div', 'consigne-dit par-cote', lib.cote));
+          if (zoneEnPhrase) entree.appendChild(zoneEnPhrase);
           if (dite) entree.appendChild(avecLEffort(el('div', 'consigne-dit', dite)));
-        } else if (lib.cote) entree.appendChild(el('div', 'consigne-dit par-cote', lib.cote));
-        if (surLeChiffre) { /* déjà posé sur la ligne du chiffre */ } else if (lib.gris) {
-          var ligneGris = el('div', 'consigne-dit', lib.gris);
+        } else {
+          if (lib.cote) entree.appendChild(el('div', 'consigne-dit par-cote', lib.cote));
+          if (zoneEnPhrase) entree.appendChild(zoneEnPhrase);
+        }
+        if (surLeChiffre) { /* déjà posé sur la ligne du chiffre */ } else if (lib.gris || lib.demande) {
+          var ligneGris = el('div', 'consigne-dit', dite);
           avecLEffort(ligneGris);
           if (lp) { var rangGris = el('div', 'ligne-gris'); rangGris.appendChild(ligneGris); rangGris.appendChild(lp); entree.appendChild(rangGris); }
           else entree.appendChild(ligneGris);
@@ -5008,7 +5033,7 @@
           rangTitre.appendChild(derniereJaune);
           rangTitre.appendChild(lp);
         } else if (lp) { var dLien = el('div', 'pourquoi-ligne'); dLien.appendChild(lp); entree.appendChild(dLien); }
-        if (!surLeChiffre && !lib.gris && effort) entree.appendChild(el('div', 'consigne-dit', effort));
+        if (!surLeChiffre && !lib.gris && !lib.demande && effort) entree.appendChild(el('div', 'consigne-dit', effort));
         poserEncadre();
         // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : une réponse facultative, ou « Je ne sais pas ».
         var hab = !vue.programme && typeof vue.habituelle === 'function' ? vue.habituelle(x._iExo) : null;
@@ -6165,6 +6190,29 @@
     n.appendChild(ann);
     return n;
   }
+  // 31/12/2026 (demande d'Aurélien : « gainage et les exos comme ça doivent tenir sur une ligne ») — hors superset, le chrono est DANS la rangée :
+  // « ▶ » à gauche de la coche ; la durée visée est déjà le gris de la case. En marche, la même rangée porte « Annuler », le compteur et « Stop ».
+  // Dans un superset, la rangée porte déjà le nom de l'exercice : le chrono y reste dessous (`chronoDeTenue`).
+  function boutonChrono(info, vue, iExo, iSerie) {
+    var go = el('button', 'tenue-go');
+    go.type = 'button';
+    var v = svg('svg', null, { viewBox: '0 0 24 24' });
+    v.appendChild(svg('path', null, { d: 'M8 5.5v13l10.5-6.5z' }));
+    go.appendChild(v);
+    go.setAttribute('aria-label', info.guide || 'Démarrer le chrono de tenue' + (info.cible ? ', visée ' + info.cible + ' secondes' : ''));
+    go.addEventListener('click', function () { if (info.guide) vue.surEtirer(iExo, iSerie); else vue.surTenueDemarrer(iExo, iSerie); });
+    return go;
+  }
+  function chronoEnMarche(rangee, info, vue) {
+    var n = chronoDeTenue(info, vue), t = n.querySelector('.tenue-t'), vise = n.querySelector('.tenue-vise');
+    var temps = el('div', 'tenue-temps');
+    temps.appendChild(t);
+    if (vise) temps.appendChild(vise);
+    rangee.setAttribute('data-tenue', '1');
+    rangee.appendChild(n.querySelector('.tenue-annuler'));
+    rangee.appendChild(temps);
+    rangee.appendChild(n.querySelector('.tenue-stop'));
+  }
   // Le tic du chrono : met à jour le compteur sans redessiner. Rend `true` si un chrono de tenue est affiché.
   function majTenue(racineEcran, secondes, cible) {
     var t = racineEcran && racineEcran.querySelector ? racineEcran.querySelector('[data-tenue-t]') : null;
@@ -6174,6 +6222,9 @@
     return true;
   }
 
+  function chronoDansLaLigne(vue, bloc, iExo) {
+    return !vue.programme && !bloc.superset && typeof vue.tenuePossible === 'function' && vue.tenuePossible(iExo);
+  }
   function rangeeDeSerie(bloc, s, complets, vue, reaction) {
     var iExo = s._iExo, iSerie = s._iSerie;
     var g = gabaritDe(vue, s.exercise_slug);
@@ -6240,6 +6291,11 @@
     no.setAttribute('aria-label', 'Série ' + numero + (s.estTravail ? motDuType(s) : '') + ', type, note, supprimer');
     no.addEventListener('click', function () { vue.surNumero(iExo, iSerie); });
     rangee.appendChild(no);
+    var avecChrono = chronoDansLaLigne(vue, bloc, iExo);
+    var info233 = !vue.programme && typeof vue.tenueDe === 'function' ? vue.tenueDe(iExo, iSerie) : null;
+    var enMarche = avecChrono && !!info233 && info233.actif;
+    if (avecChrono) rangee.classList.add('avec-chrono');
+    if (enMarche) { rangee.classList.add('en-tenue'); chronoEnMarche(rangee, info233, vue); }
     // 261 — dans les tours, chaque ligne dit son exercice : la forme colorée (rond, carré, triangle) et le nom court ; une chauffe
     // ou une baisse dit son TYPE à la place du nom (la lettre du badge et la forme disent quel exercice).
     if (enTours) {
@@ -6277,7 +6333,7 @@
     // d'historique à écrire, ni à faire diverger.
     var ligneP = S().correspondant(seriesDeSonExercice(bloc, s), iSerie,
       vue.precedent(s.exercise_slug, s._iExo));
-    if (!vue.programme && !enBande) {
+    if (!vue.programme && !enBande && !enMarche) {
       rangee.appendChild(el('div', 'prec num', M().formatPrecedent(ligneP, g.mesure, g.nature, s.exercise_slug)));
     }
 
@@ -6299,7 +6355,7 @@
     // Une seule boucle pour les quatre gabarits : le champ porte sa colonne, son
     // unité et son facteur de conversion. La vue ne sait rien de la différence
     // entre une seconde et un kilomètre.
-    champs.forEach(function (c, iChamp) {
+    if (!enMarche) champs.forEach(function (c, iChamp) {
       var classe = (iChamp === 0 ? 'ch-serie' : 'rp-serie') + ' num';
       var nom = noms[iChamp];
       if (sansCharge && nom === 'charge_kg') return;
@@ -6372,7 +6428,9 @@
       rangee.appendChild(eff);
     }
 
-    if (!vue.programme) {
+    // Une série validée n'a plus de chrono : sa place reste, les cases ne bougent pas.
+    if (avecChrono && !enMarche) rangee.appendChild(info233 ? boutonChrono(info233, vue, iExo, iSerie) : el('span'));
+    if (!vue.programme && !enMarche) {
       var ok = el('button', 'ok-serie' + (s.faite ? ' cochee' : ''));
       ok.type = 'button';
       ok.setAttribute('aria-label', (s.faite ? 'Dévalider' : 'Valider') + ' la série ' + numero);
@@ -6384,9 +6442,8 @@
     }
 
     ligne.appendChild(rangee);
-    // 233 — LE CHRONO DE TENUE, sous la rangée d'une série à tenir (planche, gainage, isométrie) : ▶ démarre, Stop écrit la durée.
-    var info233 = !vue.programme && typeof vue.tenueDe === 'function' ? vue.tenueDe(iExo, iSerie) : null;
-    if (info233) ligne.appendChild(chronoDeTenue(info233, vue, iExo, iSerie));
+    // 233 — LE CHRONO DE TENUE, sous la rangée dans un superset seulement (planche, gainage, isométrie) : ▶ démarre, Stop écrit la durée.
+    if (info233 && !avecChrono) ligne.appendChild(chronoDeTenue(info233, vue, iExo, iSerie));
     // 152 — le mot d'une série `echec` : « à l'échec » (ambre) à 1 rep et plus, « manquée » à 0.
     // Une série passée « À l'échec » dont les reps sont encore vides n'est pas faite : elle dit son type (« E »), « manquée » attend le 0.
     var motLigne = !s.horsCalcul && M().estEchecPrevu(s) ? 'à l’échec' : s.motEchec;
@@ -6605,44 +6662,69 @@
     if (st.son.textContent !== texte) st.son.textContent = texte;
     if (st.son.getAttribute('aria-label') !== titre) { st.son.setAttribute('aria-label', titre); st.son.title = titre; }
     st.son.classList.toggle('coupe', !!vue.sourdine);
+    st.son.hidden = !vue.sourdine;   // 31/12/2026 : le son se coupe dans le « ⋯ » de la séance ; coupé, la barre le dit et le rétablit
     // Ce qui RESTE, pas ce qui est passé : la piste part pleine et se vide.
     st.barre.style.width = vue.cible
       ? Math.max(0, Math.min(100, Math.round((vue.restant / vue.cible) * 100))) + '%' : '0%';
   }
 
-  // « Dernière série : 130 kg × 5. Il t'en restait combien ? » et 0 · 1 · 2 · 3 ou + — les valeurs de
+  // « 130 kg × 5. Il te restait combien de reps ? » et 0 · 1 · 2 · 3+ — les valeurs de
   // `sets.ressenti`. `vue` : `{ cle, serie, choisi, surChoix }` (l'app), ou `null` : pas de question. Rend le nœud
   // (gardé s'il n'a pas changé), à poser en dernier dans la carte.
-  var BOUTONS_RESERVE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_plus', '3 ou +']];
+  var BOUTONS_RESERVE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_plus', '3+']];
   // 23/12/2026 (v2_168) — PENDANT la recherche de charge (`vue.fine`, tout profil), six réponses : les reps de plus que la personne aurait faites, pour que le saut suive.
-  var BOUTONS_RESERVE_RECHERCHE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_5', '3-5'], ['reste_6_9', '6-9'], ['reste_10_plus', '10 ou +']];
+  var BOUTONS_RESERVE_RECHERCHE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_5', '3-5'], ['reste_6_9', '6-9'], ['reste_10_plus', '10+']];
   // LA liste des réponses d'effort, dans cet ordre (0 → le plus), pour la barre de repos ET la feuille de la case EFFORT : une seule source. Une réponse fine déjà donnée garde ses six boutons.
   function reponsesDEffort(fine, choisi) {
     var connue = function (l) { return l.some(function (r) { return r[0] === choisi; }); };
     var six = choisi && connue(BOUTONS_RESERVE) !== connue(BOUTONS_RESERVE_RECHERCHE) ? connue(BOUTONS_RESERVE_RECHERCHE) : !!fine;
     return six ? BOUTONS_RESERVE_RECHERCHE : BOUTONS_RESERVE;
   }
+  // 31/12/2026 (l'écran de séance allégé) — RÉPONDUE, ELLE TIENT EN UNE LIGNE : « 40 kg × 9 : il te restait 2 reps », et « Changer » qui la rouvre.
+  function resteDit(ressenti) {
+    var m = racine.THPalier ? racine.THPalier.motDeReserve(ressenti) : null;
+    return m === null ? null : / ou \+$/.test(m) ? m.replace(/ ou \+$/, '') + ' reps ou plus' : m + (m === '0' || m === '1' ? ' rep' : ' reps');
+  }
+  function reponseDuRepos(cible, vue, cle) {
+    var n = el('div', 'repos-q repos-q-faite');
+    n.setAttribute('data-cle', cle);
+    n.appendChild(el('span', '', vue.serie + '\u00a0: il te restait ' + resteDit(vue.choisi)));
+    var b = el('button', 'repos-q-changer', 'Changer');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Changer ma réponse');
+    b.addEventListener('click', function () { cible._rouverte = vue.cle; rendreRepos(cible, cible._vueRepos || { question: vue }); });
+    n.appendChild(b);
+    return n;
+  }
+  // La même question, dite sous le nom de l'exercice (« Dis-moi combien il t'en restait. »), se tait pendant que la barre la pose (CSS) ; elle revient si le repos finit sans réponse.
+  // `q` : { iExo, fine } tant que la barre attend une réponse, sinon `null`.
+  function majQuestionPosee(racineBlocs, q) {
+    if (!racineBlocs) return;
+    Array.prototype.forEach.call(racineBlocs.querySelectorAll('.legende-exo[data-iexo]'), function (n) {
+      var ici = !!q && n.getAttribute('data-iexo') === String(q.iExo);
+      n.classList.toggle('question-posee', ici);
+      n.classList.toggle('question-cherche', ici && !!q.fine);
+    });
+  }
   function questionDuRepos(cible, vue) {
     var ancien = cible.querySelector('.repos-q');
-    var cle = vue ? vue.cle + '|' + vue.serie + '|' + (vue.choisi || '') + '|' + (vue.explication ? 'e' : '') + (vue.fine ? 'f' : '') : null;
+    var cle = vue ? vue.cle + '|' + vue.serie + '|' + (vue.choisi || '') + '|' + (vue.explication ? 'e' : '') + (vue.fine ? 'f' : '') + (cible._rouverte === vue.cle ? 'r' : '') : null;
     if (ancien && ancien.getAttribute('data-cle') === cle) return ancien;
     if (!vue) return null;
+    if (vue.choisi && resteDit(vue.choisi) !== null && cible._rouverte !== vue.cle) return reponseDuRepos(cible, vue, cle);
     var q = el('div', 'repos-q');
     q.setAttribute('data-cle', cle);
     var t = el('p', 'repos-q-t');
-    t.appendChild(doc.createTextNode('Dernière série : '));
     t.appendChild(el('b', '', vue.serie));
-    t.appendChild(doc.createTextNode('. Il t’en restait combien ?'));
+    t.appendChild(doc.createTextNode('. Il te restait combien de reps\u00a0?'));
     q.appendChild(t);
-    // 18/12/2026 — les 3 premières séries d'un débutant qui cherche sa charge : pourquoi on demande, et ce que veut dire « 0 » (le plan le dit, les mots viennent du moteur).
-    if (vue.explication) q.appendChild(el('p', 'repos-q-why', vue.explication.dit));
     var rang = el('div', 'repos-q-b');
     reponsesDEffort(vue.fine, vue.choisi).forEach(function (r) {
       var b = el('button', vue.choisi === r[0] ? 'sel' : '', r[1]);
       b.type = 'button';
       b.setAttribute('data-ressenti', r[0]);
       b.setAttribute('aria-pressed', vue.choisi === r[0] ? 'true' : 'false');
-      b.addEventListener('click', function () { vue.surChoix(r[0]); });
+      b.addEventListener('click', function () { cible._rouverte = null; vue.surChoix(r[0]); });
       rang.appendChild(b);
     });
     // 259 — la barre ne redemande pas cette série ; rien n'est écrit (jamais une réserve présumée).
@@ -6651,9 +6733,14 @@
     passer.type = 'button';
     passer.setAttribute('data-passer', '1');
     passer.addEventListener('click', function () { if (typeof vue.surPasser === 'function') vue.surPasser(); });
-    rang.appendChild(passer);
     q.appendChild(rang);
-    if (vue.explication) q.appendChild(el('p', 'repos-q-why repos-q-zero', vue.explication.zero));
+    // 18/12/2026 — les 3 premières séries d'un débutant qui cherche sa charge : ce que veut dire « 0 » (les mots viennent du moteur). 31/12/2026 : pourquoi on demande se lit dans « Pourquoi ? ».
+    if (vue.explication) {
+      var pied = el('div', 'repos-q-pied');
+      pied.appendChild(el('span', 'repos-q-zero', vue.explication.zero));
+      if (!vue.choisi) pied.appendChild(passer);
+      q.appendChild(pied);
+    } else if (!vue.choisi) rang.appendChild(passer);
     return q;
   }
 
@@ -7905,6 +7992,7 @@
     if (vue.surRoutine) entreeMenu(menu, 'Voir la routine', { classe: 'menu-routine', surClic: vue.surRoutine });
     entreeMenu(menu, 'Modifier', { classe: 'menu-modifier', surClic: vue.surModifier });
     if (vue.unALaFois) entreeMenu(menu, vue.unALaFois.actif ? 'Tout afficher' : 'Un exercice à la fois', { classe: 'menu-un-a-la-fois', surClic: vue.unALaFois.surClic });
+    if (vue.sonDuRepos) entreeMenu(menu, vue.sonDuRepos.coupe ? 'Rétablir le son du repos' : 'Couper le son du repos', { classe: 'menu-son', surClic: vue.sonDuRepos.surClic });
     if (vue.surEnsemble) entreeMenu(menu, 'S’entraîner ensemble', { classe: 'menu-ensemble', surClic: vue.surEnsemble });
     if (vue.montre) {
       entreeMenu(menu, vue.montre.connectee ? 'Déconnecter ma montre' : 'Connecter ma montre', { classe: 'menu-montre', surClic: vue.montre.surClic });
@@ -16549,7 +16637,7 @@
     majTenue: majTenue, rendreLesEtirements: rendreLesEtirements, rendreEtirementAvant: rendreEtirementAvant, rendreEtirementPendant: rendreEtirementPendant,
     majEtirement: majEtirement, rendreEtirementsFinis: rendreEtirementsFinis,
     rendreBlocsSeance: rendreBlocsSeance, carteDeMobilite: carteDeMobilite,
-    majConstat: majConstat,
+    majConstat: majConstat, majQuestionPosee: majQuestionPosee,
     majDesChauffes: majDesChauffes,
     demanderReps: demanderReps,
     demanderCases: demanderCases,

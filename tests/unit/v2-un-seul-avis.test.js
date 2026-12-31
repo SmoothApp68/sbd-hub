@@ -64,7 +64,7 @@ describe('I322 — un seul avis', () => {
       const apres = foisDApres(m, P, haut, reps, 2, effort, ratee);
       if (x.rate.pourFinir) {
         expect([reps, unJour(m, P, haut, reps, 2, effort, ratee) || apres === P]).toEqual([reps, true]);   // la charge de travail reste : la séance ne dit pas le contraire
-        expect(x.rate.phrase).toMatch(/On finit à /);
+        expect(x.rate.phrase).toMatch(/Pour finir aujourd’hui\s: /);
         expect(x.rate.fourchette[0]).toBeGreaterThanOrEqual(bas);        // on finit dans la zone
         expect(x.rate.fourchette[1]).toBeLessThanOrEqual(haut);
       } else {
@@ -88,7 +88,7 @@ describe('I322 — un seul avis', () => {
     }
   });
 
-  test('⚠️ DISCRIMINANT — le cas vu en ligne : 32,5 kg × 6 en 9 à 12, effort non noté, la charge était tenue : « On finit à 30 kg », et la fois d’après fait 30, une seule fois ; ratée la fois d’avant aussi, « On passe à 30 kg »', () => {
+  test('⚠️ DISCRIMINANT — le cas vu en ligne : 32,5 kg × 6 en 9 à 12, effort non noté, la charge était tenue : « Pour finir aujourd’hui : 30 kg », et la fois d’après fait 30, une seule fois ; ratée la fois d’avant aussi, « On passe à 30 kg »', () => {
     const { x } = seanceDuJour('barre', 32.5, 12, 6, 2);
     expect([x.rate.charge.kg, x.rate.pourFinir]).toEqual([30, true]);
     expect([foisDApres('barre', 32.5, 12, 6, 2), unJour('barre', 32.5, 12, 6, 2)]).toEqual([30, true]);

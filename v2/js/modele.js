@@ -217,6 +217,7 @@
     appui_reduit: ['split_squat_bulgare_poids_du_corps', 'squat_une_jambe_banc', 'squat_decline_une_jambe', 'step_up_peterson', 'step_up_poliquin', 'step_down_excentrique', 'pistol_squat', 'pistol_squat_leste', 'squat_crevette'],
     appui_reduit_charge: ['split_squat_bulgare', 'split_squat_bulgare_barre', 'split_squat_bulgare_machine_smith', 'squat_bulgare_kettlebell', 'souleve_de_terre_une_jambe_haltere', 'souleve_terre_une_jambe_kettlebell'],
     tete_en_bas: ['pompes_pike', 'pompes_pike_surelevees', 'pompes_equilibre_mur', 'pompes_equilibre_libre'],
+    epaule_en_arriere: ['dips_banc', 'dips_banc_lestes'],   // 31/12/2026
     impact: ['burpee', 'burpee_dessus_barre', 'burpee_sans_pompe', 'burpee_saut_box', 'fente_sautee', 'pompes_claquees', 'saut_box', 'saut_longueur_sans_elan', 'saut_pieds_joints_lateral', 'saut_profondeur',
              'saut_vertical', 'sauts_groupes', 'sauts_haies', 'squat_saute', 'squat_saute_leste_haltere', 'tractions_sautees', 'corde_a_sauter', 'corde_sauter_double_tour', 'bonds_lateraux', 'jumping_jack'],
     technique: ['arrache_barre', 'arrache_force_barre', 'arrache_haltere', 'arrache_kettlebell', 'arrache_muscle_barre', 'arrache_suspension_barre', 'epaule_jete', 'epaule_jete_kettlebell', 'epaule_barre', 'epaule_haltere',
@@ -233,6 +234,7 @@
     appui_reduit: function (q) { return q.plus65 === true; },
     appui_reduit_charge: function (q) { return q.plus65 === true || q.debutant === true; },
     descente: function (q) { return q.plus65 === true; },
+    epaule_en_arriere: function (q) { return q.plus65 === true; },   // le bras chargé loin derrière le corps : convention prudente, sans étude ; jamais dite à l'écran
     personnel: function () { return true; },   // ajouté par la personne : c'est elle qui le met, jamais le coach
     tete_en_bas: function (q) { return q.plus65 === true; }   // convention prudente, sans source ; jamais dite à l'écran
   });
@@ -2586,6 +2588,12 @@
     grand_ecart: { nom: 'Grand écart', le: 'le grand écart', a: 'Au grand écart', liens: [], propres: ['ecart_facial', 'ecart_lateral'], titres: { ecart_facial: 'Jambe devant', ecart_lateral: 'Jambes sur les côtés' }, sansViser: true,
                    note: 'Aucun délai : une marche se tient ou non. Tout le monde ne descend pas aussi bas, même avec du travail : ne pas arriver à une marche ne te retire rien.' }
   });
+  // Le chiffre du questionnaire (`profiles.depart_calisthenie`) qui dit le maximum de CET exercice (`tractions`, `pompes`, `dips`), ou `null`. Lu sur les liens : une seule table.
+  function chiffreDuDepart(slug) {
+    var trouve = null;
+    Object.keys(LIENS_DE_FIGURES).forEach(function (f) { LIENS_DE_FIGURES[f].liens.forEach(function (l) { if (l.depart && l.marche === slug) trouve = l.depart; }); });
+    return trouve;
+  }
   // Les échelles PROPRES d'une figure (celle qu'elle se montre à elle-même) : la clé de la figure, sauf mention `propres`. Une échelle absente du catalogue est écartée.
   function propresDeLaFigure(index, figure) {
     var def = LIENS_DE_FIGURES[figure];
@@ -5468,6 +5476,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
+    chiffreDuDepart: chiffreDuDepart,
     estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, seuilDuLien: seuilDuLien, figureAViser: figureAViser, estDeLaFigure: estDeLaFigure, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     versionPlusDure: versionPlusDure, rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures, estUneTenueDeForce: estUneTenueDeForce, tenueDeForce: tenueDeForce,

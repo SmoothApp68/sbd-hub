@@ -2527,6 +2527,8 @@
     var s = salleDe(profil);
     return s && typeof s.barre_traction === 'boolean' ? s.barre_traction : null;
   }
+  // 31/12/2026 — la personne a noté un élastique dans « Ma salle » ? Le matériel choisi ne le dit pas (« Sans matériel, ou avec des élastiques »).
+  function aDesElastiques(profil) { var s = salleDe(profil); return !!s && (s.elastiques || []).length > 0; }
   // Les exercices qui demandent une barre de traction (une barre fixe, en hauteur), lus sur le catalogue : le SLUG et l'ÉQUIPEMENT
   // de la fiche — le catalogue n'a pas de colonne qui le dise (l'équipement des tractions est `aucun`), et c'est la seule liste. Les
   // tractions et toutes leurs variantes (supination, archer, lestées, négatives, à l'élastique), le muscle-up, les levers, les relevés
@@ -3291,7 +3293,7 @@
     salleValide: salleValide, salleDe: salleDe, brouillonSalle: brouillonSalle, // 190 — le plus petit disque et la barre de traction.
     SALLE_DISQUE_MIN: SALLE_DISQUE_MIN, SALLE_DISQUE_MAX: SALLE_DISQUE_MAX, DISQUES_PROPOSES: DISQUES_PROPOSES,
     lignesMateriel: lignesMateriel, poserReglageMateriel: poserReglageMateriel, barreDe: barreDe, disquesPresentsDuProfil: disquesPresentsDuProfil, champsBarre: champsBarre, champsDisque: champsDisque, resumeDisques: resumeDisques,
-    barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
+    aDesElastiques: aDesElastiques, barreTractionDe: barreTractionDe, sansBarreDeTraction: sansBarreDeTraction, estHorsDeMaSalle: estHorsDeMaSalle, demandeUneBarreDeTraction: demandeUneBarreDeTraction,
     demandeDesBarresParalleles: demandeDesBarresParalleles, sansBarresParalleles: sansBarresParalleles, enSalle: enSalle, changeDeLieu: changeDeLieu, sansLaBarreDAvant: sansLaBarreDAvant,
     // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques.
     ELASTIQUES_MAX: ELASTIQUES_MAX, peutAjouterElastique: peutAjouterElastique, ajouterElastique: ajouterElastique,

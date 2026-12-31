@@ -74,8 +74,8 @@
  {
   "nom": "n1 légère faite à la charge de travail ou au-dessus reste neutre",
   "fichier": "moteur.js",
-  "ancien": "if (memo[t] === true && chargeDeLaSeance(se) < ouvert.palier - 1e-9 && legerePasse",
-  "nouveau": "if (memo[t] === true && legerePasse"
+  "ancien": "if (memo[t] !== null && chargeDeLaSeance(se) < ouvert.palier - 1e-9 && procheDeLaDemande(chargeDeLaSeance(se), memo[t], ouvert.palier) && legerePasse",
+  "nouveau": "if (memo[t] !== null && legerePasse"
  },
  {
   "nom": "n2 le jeton se relève même sur une séance ratée (YO-YO règle 2)",
@@ -128,7 +128,7 @@
  {
   "nom": "n12 (lot 6) une passe unique : la légère se lit sur les séries, sans la consigne reçue (memo)",
   "fichier": "moteur.js",
-  "ancien": "if (memo[t] === true && chargeDeLaSeance(se) < ouvert.palier - 1e-9 && legerePasse",
+  "ancien": "if (memo[t] !== null && chargeDeLaSeance(se) < ouvert.palier - 1e-9 && procheDeLaDemande(chargeDeLaSeance(se), memo[t], ouvert.palier) && legerePasse",
   "nouveau": "if (chargeDeLaSeance(se) < ouvert.palier - 1e-9 && legerePasse"
  },
  {

@@ -2,6 +2,7 @@
 paths:
   - "v2/js/moteur.js"
   - "v2/js/plan.js"
+  - "tests/unit/v2-charge-demandee-juge.test.js"
   - "tests/unit/v2-echec-repos-cran.test.js"
   - "tests/unit/v2-escalier-21-jours.test.js"
   - "tests/unit/v2-gros-cran-isolation-exercice.test.js"
@@ -21,3 +22,4 @@ paths:
 - **Une série à 0 rep, une seule réaction** (19/11/2026, MOTEUR §9.39 et §9.42 bis, I236 et I237) : toute série validée à 0 rep avec une charge > 0 (`Modele.estZeroDeTravail`) a SA réaction Z1 / Z2 (`Moteur.reactionAuZero`), la même partout ; aucune fourchette ni « garde » sous un 0 rep. Le détail est dans MOTEUR.
 - **Un gros cran ne se teste qu'une fois à 65 ans et plus ou en « Me ménager »** (02/12/2026, décisions 105 et 125, MOTEUR §9.7 bis delta, I293) : UNE fonction, `Moteur.essaisDuGrosCran` (1 essai pour cette population au-delà de 10 %, 2 pour tous les autres, le débutant et Forme compris) ; raté, la consigne TIENT (`progression` jusqu'au haut + 6, aucun retest d'office, la carte des leviers tout de suite, I68 amendé) ; « Retenter » en est le dernier levier, un geste de la séance (`gros_retente`, annulable, `Plan.retenteDe`) qui pose UNE série au cran, une fois par épisode, sans toucher la routine. Vérifié par `Plan.verifierGrosCran` (avec les entrées) et `tests/unit/v2-gros-cran-un-essai.test.js`.
 - **Le plancher d'un gros cran d'isolation** (02/12/2026, MOTEUR §9.7 bis) : `isolation` traverse `consigneDExercice` jusqu'à `consigneApresAFond` (la liste d'options l'écartait : plancher 6 au lieu de 8 en Hypertrophie) ; une seule fonction, `plancherDuGros`. Test : `tests/unit/v2-gros-cran-isolation-exercice.test.js`.
+- **La charge demandée juge la séance** (31/12/2026, `v2-atelier/specs/deltas/2026-12-31-la-charge-demandee-juge-la-seance.md`) : sous consigne, la charge demandée et essayée juge la séance, 0 rep compris (`seanceALaDemande`) ; une série plus légère ne l'emporte que si elle a tenu plus lourd que ce que le raté fait proposer. Soulever plus ne fait jamais baisser la charge proposée. Le cran d'une machine ne s'apprend ni d'un repli ni d'un saut de recherche (`chargesQuiFontLeCran`). Test : `tests/unit/v2-charge-demandee-juge.test.js`.

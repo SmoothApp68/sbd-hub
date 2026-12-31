@@ -836,7 +836,7 @@ Avec **une seule série au palier**, le niveau est son nombre de reps compté ; 
 
 **Règle.** Sur 3 séries ou plus à la charge du palier, séries d'avant la dernière à une rep de la première, aucune à 0 rep, quand la dernière a perdu **2 reps ou plus** (`PERTE_DE_FIN`) : visée suivante = max(niveau validé + 1 borné au haut de zone, niveau des séries d'avant). Rien n'est lu en population protégée, sur une aide, un élastique ou le poids du corps.
 
-**Tenue sans test, une fois de suite.** Quand le plancher a servi, la fois suivante tient la ligne SANS ligne de test (état `tenue_apres_chute`, comme au §9.2 bis). Si la consigne reçue était déjà cette tenue (`tenueDeFinRecue`), le test revient : on ne tient pas deux fois de suite. Prix accepté : en Franc, au haut de zone, une dernière série à −2/−3 retire le test de la séance suivante, une fois ; en Normal et en Prudent seules la ligne et la phrase changent.
+**Tenue sans test : RETIRÉE le 31/12/2026** (delta « « Me pousser » monte dès la première séance »). En « Me pousser », une dernière série à −2/−3 retirait la montée une fois : le rythme rapide montait moins vite que « Normal ». Dans tous les rythmes, seules la ligne et la phrase changent ; une vraie chute (§9.2 bis) retient encore la charge.
 
 **La phrase.** « Une rep de plus » ne se dit que si la visée dépasse ce qui a été fait ET la cible d'avant (`fondement.cibleAvant`, relue par `consigneRecue`). Sinon : « Dernière série à 9 : tu restes à 81,3 kg × 12. » (visée = fait), ou « ta cible passe à 90 kg × 6 » (visée entre le fait et la cible d'avant : point B de #746, 5, 6, 9 pour une cible de 9). Une seule fonction, `Moteur.verbeDeLaConsigne` (champs `baisse`, `tombee`), lue par le gris, le Pourquoi et l'annonce (`annonceDeLaSuite`).
 

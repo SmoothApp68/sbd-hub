@@ -181,7 +181,7 @@
   function prisesDe(gestes, slug) {
     return (Array.isArray(gestes) ? gestes : []).filter(function (g) {
       return g && g.geste === 'rate_prise' && g.bouton === 'prendre' && g.slug === slug;
-    }).map(function (g) { return { iSerie: g.rang, kg: g.kg, zero: g.cas === 'Z1' }; });
+    }).map(function (g) { return { iSerie: g.rang, kg: g.kg, zero: g.cas === 'Z1', depuis: nombre(g.depuis), vise: nombre(g.vise) }; });
   }
   // La charge ACCEPTÉE sous cette série : celle du bouton pressé, jamais celle que la réaction dirait maintenant (une version de l'app ou une série corrigée peut l'avoir changée). `defaut` : un geste sans charge.
   function chargePrise(gestes, slug, iSerie, defaut) {
@@ -189,14 +189,17 @@
     return p ? nombre(p.kg) : defaut;
   }
   // Une ligne non figée plus lourde que la charge acceptée passe à celle-ci ; une plus légère garde la sienne ; un test garde la sienne, sauf après un zéro (251 D2, règle 7 du 19/11/2026).
-  function lignesAvecLesPrises(plan, indices, prises) {
+  // Acceptée en faisant plus léger (`depuis`, la série qui l'a dit, `avecLesAllegements`) : cette série-là, faite encore plus bas, garde la ligne que l'écran lui montrait. `vise` : les reps dites avec la charge.
+  function lignesAvecLesPrises(plan, indices, prises, faite) {
     (prises || []).forEach(function (p) {
       var kg = nombre(p.kg);
       if (kg === null) return;
       plan.forEach(function (l, j) {
         if (!l || l.figee || !(indices[j] > p.iSerie) || (l.role === 'haut' && !p.zero)) return;
         if (nombre(l.charge) === null || nombre(l.charge) <= kg + 1e-9) return;
-        plan[j] = Object.assign({}, l, { charge: kg, prise: kg, prises: (l.prises || []).concat([{ iSerie: p.iSerie, avant: l.charge }]) });
+        if (indices[j] === p.depuis && faite(p.depuis) < kg - 1e-9) return;
+        var vise = p.vise !== null && nombre(l.vise) !== null ? Math.min(p.vise, l.vise) : l.vise;
+        plan[j] = Object.assign({}, l, { vise: vise, charge: kg, prise: kg, prises: (l.prises || []).concat([{ iSerie: p.iSerie, avant: l.charge }]) });
       });
     });
     return plan;
@@ -226,6 +229,49 @@
     return change ? Object.assign({}, seance, { gestes: lus }) : seance;
   }
 
+  // 31/12/2026 — CONTINUER PLUS LÉGER APRÈS UN RATÉ, C'EST ACCEPTER DE BAISSER. Seul « Prendre 102,5 kg » laissait une trace : la même charge tapée à la main faisait revenir la charge ratée. Une série
+  // ratée sous laquelle le coach a dit une charge plus légère, puis une série plus légère du même genre : la suite est à la plus lourde entre ce qu'il avait dit et ce qui vient de tenir dans la zone, dessous.
+  // La question « Qu'est-ce qui t'a arrêté ? » restée sans réponse : alléger répond « plus de force » (les autres causes gardent la charge). Tenir à nouveau la charge ratée efface tout.
+  // Ce que le coach avait dit est RELU sur le plan de la séance arrêtée à cette série, jamais recalculé ni écrit : une série corrigée le change. Rend la séance, ses gestes complétés (`depuis`).
+  function avecLesAllegements(e, seance) {
+    var S = Seance(), T = racine.THModele, vus = {}, gestes = Array.isArray(seance.gestes) ? seance.gestes : [];
+    if (e.sansAllegement === true || seance.edition) return seance;
+    (seance.exercices || []).forEach(function (exo, iExo) {
+      var slug = exo && exo.exercise_slug, series = (exo && exo.series) || [];
+      if (!slug || vus[slug]) return;
+      vus[slug] = true;
+      var kg = function (s) { return nombre(s.charge_kg); };
+      var compte = function (s) { return !!s && S.partEnBase(s) && (T.estTravail(s) || T.estRecul(s)) && !T.estTest(s) && kg(s) !== null; };
+      series.forEach(function (s, i) {
+        if (!compte(s)) return;
+        var apres = series.slice(i + 1).filter(function (q) { return compte(q) && T.estRecul(q) === T.estRecul(s); });
+        var plusLegeres = apres.filter(function (q) { return kg(q) < kg(s) - 1e-9; });
+        if (!plusLegeres.length || prisesDe(gestes, slug).some(function (p) { return p.iSerie === i; })) return;
+        var relire = function (cause) {
+          var arretee = Object.assign({}, exo, { series: series.map(function (q, j) { return j <= i ? q : Object.assign({}, q, { validee_a: null, charge_kg: null, reps: null, rpe: null, ressenti: null }); }) });
+          var plan = planDeSeance(Object.assign({}, e, { sansAllegement: true, seance: Object.assign({}, seance, { gestes: gestes.concat(cause || []),
+            exercices: seance.exercices.map(function (q, j) { return j === iExo ? arretee : q; }) }) }));
+          return (plan.exercices || [])[iExo] || {};
+        };
+        var x = relire(), dit = x.rate, cause = null;
+        if (dit && dit.iSerie === i && (dit.boutons || []).some(function (b) { return b.cause && b.cle === 'force'; })) {
+          cause = { geste: 'rate_cause', slug: slug, rang: i, serie: s.id, cause: 'force', reps: s.reps };
+          x = relire(cause);
+          dit = x.rate;
+        }
+        var propose = dit && dit.iSerie === i && (dit.boutons || []).some(function (b) { return b.cle === 'prendre'; }) && dit.charge ? nombre(dit.charge.kg) : null;
+        if (propose === null) return;
+        var ligne = (x.lignes || [])[i] || {}, zone = x.consigne ? Moteur().zoneParCle(x.consigne.zone) : null;
+        var bas = ligne.fourchette ? ligne.fourchette[0] : zone ? zone.bas : null;
+        var tenue = function (q) { return bas !== null && nombre(q.reps) !== null && nombre(q.reps) >= bas; };
+        if (apres.some(function (q) { return kg(q) >= kg(s) - 1e-9 && tenue(q); })) return;
+        var suite = plusLegeres.filter(tenue).reduce(function (m, q) { return Math.max(m, kg(q)); }, propose);
+        gestes = gestes.concat(cause || [], [{ geste: 'rate_prise', bouton: 'prendre', slug: slug, rang: i, serie: s.id, kg: suite, vise: dit.fourchette ? dit.fourchette[1] : null, depuis: series.indexOf(plusLegeres[0]) }]);
+        if (dit.niveau === 'zero' && dit.cas === 'Z1') gestes[gestes.length - 1].cas = 'Z1';
+      });
+    });
+    return gestes === seance.gestes || !gestes.length ? seance : Object.assign({}, seance, { gestes: gestes });
+  }
   // LA SÉANCE TELLE QUE LE PLAN LA LIT, préparée une seule fois à l'entrée du plan ET des vérificateurs : les gestes aux rangs du jour, puis le bloc Hypertrophie.
   // 221 (MOTEUR §19.2) — squat et couché y gardent une grosse série (Lourd) puis des reculs aux reps du bloc ; le soulevé reste en Mix. Les séries de la séance ne sont pas
   // modifiées : le plan lit une COPIE. 23/12/2026 (PLA1-4) : la copie ne servait qu'aux lignes ; la question de réserve et la réaction lisaient la séance brute, et la question
@@ -240,7 +286,7 @@
     return marcheLueParLaConsigne(k) || (k && k.fondement && k.fondement.date ? k.fondement.date : null);
   }
   function seanceLueParLePlan(e) {
-    var seance = seanceAuxRangsDuJour((e && e.seance) || {}), change = false;
+    var seance = avecLesAllegements(e || {}, seanceAuxRangsDuJour((e && e.seance) || {})), change = false;
     var exos = (seance.exercices || []).map(function (exo) {
       // 27/12/2026 — les réponses à « Qu'est-ce qui t'a arrêté ? », lues une fois sur les gestes : chaque série porte la sienne (`cause`).
       var dites = exo ? Moteur().avecLesCauses(exo.series, seance.gestes, exo.exercise_slug) : null;
@@ -286,7 +332,7 @@
     // 23/12/2026 (PLA1-1) — « PRENDRE X KG » EST UNE ENTRÉE DU PLAN : la charge acceptée est celle des lignes qui suivent, AVANT toute réaction. Lignes, phrase et paris sortent du même état.
     // `planDeLaConsigne` reste ce que la consigne demandait (l'en-tête le dit) ; `planInitial` est ce que la réaction lit.
     var planDeLaConsigne = M.planDeCouverture(consigne, couvertes);
-    var planInitial = lignesAvecLesPrises(planDeLaConsigne.slice(), indices, o.prises);
+    var planInitial = lignesAvecLesPrises(planDeLaConsigne.slice(), indices, o.prises, function (i) { return nombre(chargeLue(liste[i], pdc)); });
     // LA RÉSERVE VISÉE D'UNE LIGNE, telle que l'écran la montre : UNE lecture, pour la réaction en séance et pour les paris.
     var reserveDeLaLigne = function (role) {
       return M.reserveAffichee({ zone: consigne ? consigne.zone : null, role: role, reglage: o.reglage, protegee: o.protegee === true, repriseLongue: M.enRepriseLongue(consigne), famille: o.famille || null, montee: M.reserveDeLaMontee(consigne), grosse: o.grosse });
@@ -4420,6 +4466,7 @@
           if (!t.validee) return;
           // 251 (D2, 3h) — jamais la visée ni la fourchette d'un raté sur une ligne de TEST (§9.13 bis : « ne jamais poser une proposition sur un test »).
           if (t.role === 'test') return;
+          if (accepte && t.iSerie === accepte.depuis && !memeChargeOuVides(t.charge, accepte.kg)) return;   // faite encore plus bas : sa ligne reste celle que l'écran montrait
           // La réaction de l'écran (§9.14) garde la ligne qu'elle a posée : elle parlait déjà, cette règle se taisait.
           var idx = Array.isArray(x.indices) ? x.indices : (x.reaction && x.reaction.indices) || null;
           var jr = idx ? idx.indexOf(t.iSerie) : t.iSerie;

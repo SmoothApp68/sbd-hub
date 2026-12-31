@@ -28,8 +28,9 @@ test('⚠️ DISCRIMINANT — 12, 12, 10 puis 12, 12, 6 : aucun essai plus lourd
     expect([k.etat, k.haut || null, k.ligne.charge]).toEqual(['tenue_apres_chute', null, 100]);
   });
 });
-test('« Me pousser » garde ses deux crans hors de la garde (15 reps partout), et la tenue d’une seule séance après une dernière série à − 2', () => {
+test('« Me pousser » garde ses deux crans hors de la garde (15 reps partout) ; une dernière série à − 2 ne retient plus la montée, la première fois comme la deuxième (31/12/2026)', () => {
   expect(consigne(passe().concat([[15, 15, 15]].map((l) => l.map((r) => serie(r)))), 'machine', 'franc').haut.charge).toBe(110);
-  const deux = consigne(passe().concat([[12, 12, 10], [12, 12, 10]].map((l) => l.map((r) => serie(r)))), 'machine', 'franc');
-  expect(M.ligneQuiEssaie(deux)).not.toBeNull();
+  [[[12, 12, 10]], [[12, 12, 10], [12, 12, 10]]].forEach((jours) => {
+    expect(M.ligneQuiEssaie(consigne(passe().concat(jours.map((l) => l.map((r) => serie(r)))), 'machine', 'franc'))).not.toBeNull();
+  });
 });

@@ -62,12 +62,12 @@ describe('186 — le plafond des reps de l\'habitude', () => {
     expect(haut(c)).toBe(65);
     expect(c.consigne.fondement.crans).toBe(2);
   });
-  test('A7 bis — 40 kg x 17, 16, 15 en Franc : −2 reps sur des séries stables, la fois suivante garde (tenue sans test, une fois), la zone reste Hypertrophie', () => {
+  test('A7 bis — 40 kg x 17, 16, 15 en Franc : −2 reps en fin de séance ne retient plus l’essai (31/12/2026), la zone reste Hypertrophie', () => {
     const l = VOLUME.concat([[40, [17, 16, 15]]]);
     const c = envelope(l, { reglage: 'franc', seancesSousConsigne: toutes(l) });
     expect(c.consigne.zone).toBe('hypertrophie');
-    expect(c.consigne.etat).toBe('tenue_apres_chute');
-    expect(haut(c)).toBeNull();
+    expect(c.consigne.etat).not.toBe('tenue_apres_chute');
+    expect(haut(c)).toBeGreaterThan(40);
   });
 });
 

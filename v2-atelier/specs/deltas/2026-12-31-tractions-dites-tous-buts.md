@@ -23,6 +23,9 @@ série de dos en plus dans la séance. Les deux lignes sont une seule place : `a
 refaite avec l'aide seule, aux reps du but (`Generateur.paireRompue`, `aideSeule`, lu par `construireAvecFaits`). L'aide suit ses tractions, ou le superset où elles sont (tractions et développé incliné enchaînés, puis l'aide). La calisthénie garde sa propre
 table (26/12). Mesuré sur 384 programmes (sans limite, 30, 45, 60 min) : aucune traction raccourcie sans aide, aucun tirage vertical perdu, aucune séance au-delà de la limite.
 
+**Tractions en priorité, 30 min : choix écrit.** Même alors, l'aide seule peut prendre la place (30 programmes sur 324 au rejeu de la relecture). Avec 3 à 5 tractions au maximum, une seule ligne de vraies tractions donnerait 2 à 6 reps
+dans la séance ; avec l'aide, elle travaille le même mouvement aux reps du but, et baisse l'aide peu à peu. Avec plus de temps, les vraies tractions sont là.
+
 **Ce que la paire déplace.** L'aide compte pour le dos et les bras : sans limite de temps, d'autres lignes bougent un peu (un curl passe de 4 à 3 séries) et un petit exercice peut partir. Total de la semaine : 2 séries de moins à 2 de plus (3 de moins au plus avec une limite).
 
 **La zone.** 9 reps se rangent en hypertrophie, 1 à 5 en lourd : un repos plus long, ce qu'il faut à des tractions près du maximum. Ce qui monte ensuite ne vient pas de la zone mais de la première série (`consigneDuCorps`,

@@ -2,7 +2,7 @@
  * 71 (ECRAN-SAISIE §7 septies.4 bis) — le récap de fin de séance.
  *
  * Ce que ce fichier prouve :
- *   · la comparaison rend, règle pour règle, ce que rend `fixtures/comparaison71.py` : ses dix cas, et 1 000 cas
+ *   · la comparaison rend, règle pour règle, ce que rend `fixtures/comparaison71.py` : ses dix cas, et 1 200 cas
  *     tirés une fois de la référence (`fixtures/cas-71-comparaison.json`) ; la même séance donne le même objet ;
  *   · le compte des paris, rend les mêmes vérifiés et tenus que la boucle d'avant son extraction ;
  *   · `phraseParis` : les chiffres tels quels jusqu'à 9 paris, « ramenée à 10 » ensuite ;
@@ -32,12 +32,13 @@ describe('71 — la comparaison (règle pour règle `comparaison71.py`)', () => 
     expect(Bilan.comparaison(20660, ID(1))).toBe('la Savoyarde du Sacré-Cœur');
     expect(Bilan.comparaison(27081, ID(1))).toBe('un camion à trois essieux chargé');
     expect(Bilan.comparaison(36000, 'x')).toBe('une toupie à béton chargée');
-    expect(Bilan.comparaison(50000, 'x')).toBe('un Airbus A320 à vide');
-    expect(Bilan.comparaison(50001, 'x')).toBe('plus qu’un semi-remorque chargé');
+    expect(Bilan.comparaison(50000, 'x')).toBe('un char Leclerc');
+    expect(Bilan.comparaison(200000, 'x')).toBe('un Boeing 747 à vide');
+    expect(Bilan.comparaison(200001, 'x')).toBe('plus qu’un Boeing 747 à vide');
   });
 
-  test('⚠️ 1 000 identifiants à 1 000 volumes de 1 à 50 t : le même objet que la référence', () => {
-    expect(CAS.cas).toHaveLength(1000);
+  test('⚠️ 1 200 identifiants à 1 200 volumes de 1 à 215 t : le même objet que la référence', () => {
+    expect(CAS.cas).toHaveLength(1200);
     const ecarts = CAS.cas.filter((c) => Bilan.comparaison(c.kg, c.id) !== c.objet);
     expect(ecarts).toEqual([]);
     // La fixture est variée : sinon elle ne prouverait rien sur le choix.
@@ -51,9 +52,9 @@ describe('71 — la comparaison (règle pour règle `comparaison71.py`)', () => 
     expect(autres.size).toBeGreaterThan(1);
   });
 
-  test('la table : cinquante objets ; de 1 à 50 t, toujours au moins un à ±20 %', () => {
-    expect(Bilan.OBJETS).toHaveLength(50);
-    for (let t = 10; t <= 500; t++) {
+  test('la table : cinquante-sept objets ; de 1 à 200 t, toujours au moins un à ±20 %', () => {
+    expect(Bilan.OBJETS).toHaveLength(57);
+    for (let t = 10; t <= 2000; t++) {
       const n = Bilan.OBJETS.filter((o) => Math.abs(Math.log(t / 10 / o[1])) <= Math.log(1.2) + 1e-12).length;
       expect([t, n >= 1]).toEqual([t, true]);
     }
@@ -65,9 +66,10 @@ describe('71 — la comparaison (règle pour règle `comparaison71.py`)', () => 
     expect(Bilan.fnv1a('foobar')).toBe(0xbf9cf968);
   });
 
-  test('la phrase : le volume écrit comme la tuile (« 10,1 t »), « à peu près », et au-delà de 50 t', () => {
+  test('la phrase : le volume écrit comme la tuile (« 10,1 t »), « à peu près », et au-delà de 200 t', () => {
     expect(Bilan.phraseComparaison(10148, ID(1))).toBe('10,1 t soulevées : à peu près un tricératops.');
-    expect(Bilan.phraseComparaison(62300, 'x')).toBe('62,3 t soulevées : plus qu’un semi-remorque chargé.');
+    expect(Bilan.phraseComparaison(62300, 'x')).toBe('62,3\u00a0t soulevées : à peu près une locomotive diesel.');
+    expect(Bilan.phraseComparaison(212000, 'x')).toBe('212\u00a0t soulevées : plus qu’un Boeing 747 à vide.');
     expect(Bilan.phraseComparaison(999, 'x')).toBeNull();
     expect(Modele.tonnesTexte(10148)).toBe('10,1\u00a0t');
   });

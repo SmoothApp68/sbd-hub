@@ -847,10 +847,18 @@
     });
     return Math.round(total / 1000);
   }
+  // 31/12/2026 — CE QUE PÈSE LE TOTAL : « À vous deux, 26,5 t soulevées : à peu près un VBCI. » L'objet vient de `Bilan.phraseComparaison` (injecté, `poidsEnObjet`). La graine est la date de création du
+  // groupe, en millisecondes : la même pour tous, en direct comme plus tard ; jamais la séance, qui diffère par personne. Moins de deux personnes avec du poids soulevé : rien.
+  var A_VOUS = { 2: 'deux', 3: 'trois', 4: 'quatre', 5: 'cinq', 6: 'six' };
+  function phraseDuTotal(base, le, poidsEnObjet) {
+    var n = base.membres.filter(function (m) { return m.tonnage_kg > 0; }).length, creation = Date.parse(le);
+    var phrase = n >= 2 && !isNaN(creation) && typeof poidsEnObjet === 'function' ? poidsEnObjet(base.tonnage_kg, String(creation)) : null;
+    return phrase ? 'À vous ' + (A_VOUS[n] || n) + ', ' + phrase : null;
+  }
   // `outils` (lus par l'app, qui garde le catalogue et les formateurs) : `nomDe(slug)`, `mesure(serie)` (le formateur de
   // l'app : « 135 kg × 2 »), `record(r)` → `{ nom, phrase }` (la phrase de la médaille), `tonnes(kg)`, `duree(s)`,
   // `nombre(n)`, `jour(iso)`, `heure(iso)`.
-  function recapDetaille(membres, outils) {
+  function recapDetaille(membres, outils, le) {
     var l = (membres || []).filter(Boolean);
     if (l.length < 2 || !l.every(detailDuMembre)) return null;
     var o = outils || {};
@@ -881,6 +889,7 @@
       qui: ['avec ' + autres.join(', '), debut ? o.jour(debut) : null,
             debut ? o.heure(debut) + (fin ? ' \u2013 ' + o.heure(fin) : '') : null].filter(Boolean).join(' \u00b7 '),
       tuiles: tuiles,
+      total: phraseDuTotal(base, le, o.poidsEnObjet),
       phrase: phraseDesExercicesCommuns(l.map(function (m) { return slugsDuMembre(detailDuMembre(m)); })),
       exercices: exercices.map(function (e) {
         return { slug: e.slug, nom: o.nomDe(e.slug), lignes: e.parts.map(function (p) {

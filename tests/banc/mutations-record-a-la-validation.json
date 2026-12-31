@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "record-la-phrase-se-repete",
+  "fichier": "v2/js/modele.js",
+  "ancien": "return perdue ? aucunRecord() : brut;",
+  "nouveau": "return brut;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-record-a-la-validation.test.js"
+  ]
+ },
+ {
+  "nom": "record-annonce-pendant-la-question",
+  "fichier": "v2/js/app.js",
+  "ancien": "return questionDe(iExo, iSerie) ? null : faits.recordSousLaSerie",
+  "nouveau": "return faits.recordSousLaSerie",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-record-a-la-validation.test.js"
+  ]
+ },
+ {
+  "nom": "groupe-un-objet-par-personne",
+  "fichier": "v2/js/social.js",
+  "ancien": "poidsEnObjet(base.tonnage_kg, String(creation))",
+  "nouveau": "poidsEnObjet(base.tonnage_kg, String(base.membres[0].pseudo))",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-recap-groupe.test.js"
+  ]
+ }
+]

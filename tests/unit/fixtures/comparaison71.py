@@ -14,6 +14,8 @@ OBJETS = [  # (libellé tel qu'écrit, masse en tonnes)
  ("un camion à trois essieux chargé", 26.0), ("un VBCI", 29.0), ("une baleine à bosse", 30.0), ("une baleine grise", 30.0),
  ("le cuivre de la statue de la Liberté", 31.0), ("une toupie à béton chargée", 32.0), ("un Boeing 737 à vide", 41.0),
  ("un Airbus A320 à vide", 42.0), ("un semi-remorque chargé", 44.0), ("un cachalot mâle", 45.0),
+ ("un char Leclerc", 57.0), ("une locomotive diesel", 70.0), ("une navette spatiale à vide", 78.0), ("un Concorde à vide", 79.0),
+ ("une baleine bleue", 100.0), ("un Airbus A330 à vide", 120.0), ("un Boeing 747 à vide", 170.0),
 ]
 TOLERANCE = math.log(1.2)   # ±20 %
 
@@ -27,13 +29,13 @@ def fnv1a(texte):
 
 
 def comparaison(volume_kg, id_seance):
-    """None sous 1 000 kg ; « plus qu’un semi-remorque chargé » au-delà de 50 000 kg ; sinon un objet : parmi ceux
+    """None sous 1 000 kg ; « plus qu’un Boeing 747 à vide » au-delà de 200 000 kg ; sinon un objet : parmi ceux
     à ±20 % (écart des logarithmes), choisi par l'empreinte FNV-1a 32 bits de l'identifiant de la séance, modulo leur
     nombre, dans l'ordre (masse, libellé) ; aucun à ±20 % : le plus proche (à égalité, le premier dans cet ordre)."""
     if volume_kg is None or volume_kg < 1000:
         return None
-    if volume_kg > 50000:
-        return "plus qu’un semi-remorque chargé"
+    if volume_kg > 200000:
+        return "plus qu’un Boeing 747 à vide"
     t = volume_kg / 1000
     tries = sorted(OBJETS, key=lambda o: (o[1], o[0]))
     proches = [o for o in tries if abs(math.log(t / o[1])) <= TOLERANCE + 1e-12]
@@ -47,9 +49,9 @@ if __name__ == '__main__':
     for kg, i in [(999, 'a'), (1000, 'a'), (10148, 'e0b1c2d3-0000-4000-8000-000000000001'),
                   (10148, 'e0b1c2d3-0000-4000-8000-000000000002'), (10148, 'e0b1c2d3-0000-4000-8000-000000000003'),
                   (20660, 'e0b1c2d3-0000-4000-8000-000000000001'), (27081, 'e0b1c2d3-0000-4000-8000-000000000001'),
-                  (36000, 'x'), (50000, 'x'), (50001, 'x')]:
+                  (36000, 'x'), (50000, 'x'), (62300, 'x'), (200000, 'x'), (200001, 'x')]:
         print(kg, i[-4:], comparaison(kg, i))
-    # couverture : de 1 à 50 t, combien de choix possibles
+    # couverture : de 1 à 200 t, combien de choix possibles
     import collections
-    c = collections.Counter(len([o for o in OBJETS if abs(math.log(t / 10 / o[1])) <= TOLERANCE]) for t in range(10, 501))
+    c = collections.Counter(len([o for o in OBJETS if abs(math.log(t / 10 / o[1])) <= TOLERANCE]) for t in range(10, 2001))
     print(sorted(c.items()))

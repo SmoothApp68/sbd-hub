@@ -16136,7 +16136,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       let i = -1;
       Array.from(b.querySelectorAll('.ligne-serie, .record-serie')).forEach((n) => {
         if (n.classList.contains('ligne-serie')) i++;
-        else out.push({ apres: i, gras: n.querySelector('b').textContent,
+        else out.push({ apres: i, medaille: !!b.querySelectorAll('.ligne-serie')[i].querySelector('.ok-serie.medaillee .medaille-gravee'), gras: n.querySelector('b').textContent,
                         gris: n.querySelector('.record-avant') ? n.querySelector('.record-avant').textContent : null });
       });
       return out;
@@ -16165,10 +16165,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify(await medailles()));
     await valider55(0, 125, 5);
     const m1 = await medailles();
-    // 200-8 — UNE SEULE CARTE à la fois sous la série : la médaille ne se pose plus sous la rangée ; elle est dite au récap de fin de séance
-    // (le contrôle « les records du jour … dans le récap (71) » plus bas porte la phrase, « Record à 125 kg : 5 reps. »).
-    ok('[P55] DISCRIMINANT (200-8) — 125 × 5 bat un record : plus de médaille sous la rangée 1 (elle passe au récap)',
-      m1 && m1.length === 0, JSON.stringify([m1, dateJ13]));
+    // 31/12/2026 (remplace 200-8) — le record se dit dès la série validée : la coche devient une médaille, l'ancien et sa date dessous.
+    ok('[P55] DISCRIMINANT — 125 × 5 bat un record : la coche devient une médaille, la ligne dit l’ancien et sa date',
+      m1 && m1.length === 1 && m1[0].apres === 0 && m1[0].medaille && sp(m1[0].gris).startsWith('Avant : ') && sp(m1[0].gris).includes(dateJ13.replace(/\.$/, '')),
+      JSON.stringify([m1, dateJ13]));
     await capturer55('1-medaille');
     // 58-2 — le journal des records existe désormais (`records`), mais il ne
     // s'écrit qu'à « Terminer » : la médaille, en séance, n'écrit toujours rien.
@@ -16187,24 +16187,24 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       b.querySelectorAll('.ligne-serie')[0].querySelector('.ok-serie').click();
     });
     await attendre(1000);
-    ok('[P55] dévalider la série : toujours aucune médaille sous la rangée', JSON.stringify(await medailles()) === '[]',
+    ok('[P55] dévalider la série retire la médaille', JSON.stringify(await medailles()) === '[]',
       JSON.stringify(await medailles()));
     await page.evaluate(() => {
       const b = Array.from(document.querySelectorAll('.bloc-seance')).filter((x) => /Médaillé U55/.test(x.textContent))[0];
       b.querySelectorAll('.ligne-serie')[0].querySelector('.ok-serie').click();
     });
     await attendre(1000);
-    ok('[P55] revalider : toujours aucune médaille sous la rangée (200-8)', ((await medailles()) || []).length === 0, JSON.stringify(await medailles()));
+    ok('[P55] revalider rend la même médaille', JSON.stringify(await medailles()) === JSON.stringify(m1), JSON.stringify(await medailles()));
 
     // ── C. LA SÉRIE QUI NE BAT RIEN, PUIS CELLE QUI FAIT DÉPASSER LE VOLUME.
     await valider55(1, 100, 5);
     const m2 = await medailles();
     ok('[P55] 100 × 5 ne bat rien : pas de médaille sous la rangée 2 (le volume, 1 125 kg, reste sous 1 200)',
-      m2 && m2.length === 0, JSON.stringify(m2));
+      JSON.stringify(m2) === JSON.stringify(m1), JSON.stringify(m2));
     await valider55(2, 100, 5);
     const m3 = await medailles();
-    ok('[P55] DISCRIMINANT — la série 3 fait dépasser le volume de la séance (1 625 kg contre 1 200) : une médaille, une fois, sans « Avant »',
-      m3 && m3.length === 0,   // 200-8 : le volume de la séance se dit au récap, plus sous la rangée
+    ok('[P55] DISCRIMINANT — la série 3 fait dépasser le volume de la séance (1 625 kg contre 1 200) : rien de plus sous les rangées',
+      JSON.stringify(m3) === JSON.stringify(m1),   // le volume de la séance se dit au récap, jamais sous une rangée
       JSON.stringify(m3));
 
     // ── D. LES RECORDS DU JOUR : 71 (ECRAN-SAISIE §7 septies.4 bis) — la feuille « Terminer » ne les montre plus,
@@ -21915,7 +21915,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         // 182 — le récap qui raconte la séance (`detail`) : `.g-part` = « Chacun » (« toi : 14 t · 12 séries +140 XP »).
         detaille: !!r.querySelector('.g-tuiles'),
         tuiles: Array.from(r.querySelectorAll('.g-tuiles .recap-tuile')).map((x) => x.querySelector('b').textContent + ' ' + x.querySelector('span').textContent),
-        phrase: t('.g-phrase'), exos: Array.from(r.querySelectorAll('.g-exo')).map((x) => ({ slug: x.getAttribute('data-slug'),
+        total: t('.g-tuiles + .recap-comp'), phrase: t('.g-phrase'), exos: Array.from(r.querySelectorAll('.g-exo')).map((x) => ({ slug: x.getAttribute('data-slug'),
           nom: x.querySelector('.g-exo-nom').textContent, lignes: Array.from(x.querySelectorAll('.g-exo-ligne')).map((l) => l.textContent) })),
         recordsDuJour: Array.from(r.querySelectorAll('.g-record')).map((x) => x.textContent), aucunRecord: t('.g-aucun-record'),
         parts: Array.from(r.querySelectorAll('.g-part')).map((x) => x.querySelector('b')
@@ -21979,6 +21979,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       g1.detaille && g1.titre === 'Séance en groupe' && g1.exos.length >= 1 && g1.exos.every((e) => e.nom && e.nom !== e.slug &&
         e.lignes.every((l, i) => i === 0 || !/^toi/.test(l))) && (g1.recordsDuJour.length > 0 || g1.aucunRecord === 'Pas de record aujourd’hui.') &&
         !/vainqueur|gagnant|classement|bravo/i.test(g1.texte), JSON.stringify(g1));
+    ok('[groupe] 31/12/2026 — ce que pèse le total : « À vous …, … soulevées : … », le même objet en direct et dans le récap figé',
+      /^À vous (deux|trois), [\d,]+\s?t soulevées : à peu près .+\.$/.test(f1.total || '') && g1.total === f1.total, JSON.stringify([f1.total, g1.total]));
     S.grecaps.filter((r) => r.session_id === maSeance).forEach((r) => { r.recap.membres.forEach((m) => { delete m.detail; }); });
     await page.evaluate(() => { try { sessionStorage.clear(); } catch (e) { /* aucun */ } });
     await aller('/seance/' + maSeance);

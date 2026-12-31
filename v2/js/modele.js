@@ -4892,6 +4892,27 @@
     });
     return perdu ? aucunRecord() : { records: res.records, mieux: medaille ? [] : res.mieux, types: typesRanges(parCle) };
   }
+  // CE QUI SE DIT SOUS UNE SÉRIE, PENDANT LA SÉANCE (31/12/2026) : `{ records, types, mieux }`. La médaille est celle de `recordsDeLaGagnante` ; `types`, ce que la série médaillée a battu ELLE-MÊME ;
+  // `mieux`, la phrase sans médaille de la meilleure des séries sans record : une fois, même refaite à l'identique, et même quand une autre série a la médaille.
+  function recordsDansLaSeance(historique, seance, indice, options) {
+    var brut = recordsBattus(historique, seance, indice, options), records = recordsDeLaGagnante(historique, seance, indice, options).records;
+    if (brut.records.length) {
+      var parCle = {};
+      if (records.length) brut.types.forEach(function (t) { parCle[t.cle] = t; });
+      return { records: records, types: typesRanges(parCle), mieux: [] };
+    }
+    if (!brut.mieux.length) return brut;
+    var series = seance.series, cle = function (lignes, k) {
+      return cleDeMedaille({ records: lignes, charge: valeurNumerique(series[k], 'charge_kg'), reps: valeurNumerique(series[k], 'reps'), rang: k });
+    };
+    var moi = cle(brut.mieux, indice);
+    var perdue = series.some(function (x, k) {
+      if (k === indice || !x || x.exercise_slug !== series[indice].exercise_slug) return false;
+      var m = recordsBattus(historique, seance, k, options).mieux;
+      return m.length > 0 && passeAvant(cle(m, k), moi);
+    });
+    return perdue ? aucunRecord() : brut;
+  }
 
   // ⚠️ LES MÉDAILLES DU JOURNAL, UNE LECTURE (FAI-2, 23/12/2026) : `lignes` (déjà filtrées par l'appelant) → une entrée par médaille,
   // `{ id, slug, battu_le, lignes }`, dans l'ordre du journal. Depuis la bascule, UNE par exercice et par séance, la gagnante
@@ -5011,6 +5032,9 @@
     return null;
   }
   //   `types` : les types de la médaille (`recordsBattus(...).types`). Sans eux (une ligne du journal, un `mieux`), les lignes parlent seules.
+  function repsDePlus(rac, gain) {
+    return (gain === 1 ? 'Une rep de plus à ' : nombreTexte(gain, 0) + INSECABLE + 'reps de plus à ') + chargeDeLaMedaille(rac.charge);
+  }
   function phraseDeRecord(records, exercice, aujourdhui, nomDe, types) {
     var liste = records || [];
     if (!liste.length) return null;
@@ -5047,7 +5071,7 @@
         ? 'Record ' + (nomDeLaCharge(0) === null ? 'au ' : '') + zeroEnLigne() + ' : ' + repsDeLaMedaille(rac.valeur) + '.'
         : !neuf || gainR === null || gainR < 1
           ? 'Record à ' + chargeDeLaMedaille(rac.charge) + ' : ' + repsDeLaMedaille(rac.valeur) + '.'
-          : (gainR === 1 ? 'Une rep de plus à ' : nombreTexte(gainR, 0) + INSECABLE + 'reps de plus à ') + chargeDeLaMedaille(rac.charge) + ' : ' + nombreTexte(rac.valeur, 0) + '.');
+          : repsDePlus(rac, gainR) + ' : ' + nombreTexte(rac.valeur, 0) + '.');
     }
     if (lourde && !cap && !ditParLeType && !(car && Math.abs(car.valeur - lourde.valeur) <= EPS_RECORD)) {
       gras.push('Charge la plus lourde : ' + chargeDeLaMedaille(lourde.valeur) + '.');
@@ -5142,13 +5166,31 @@
     if (!r) return null;
     var dit = function (v) { return r.type === 'distance_m' ? formatDistance(v) : (Number(v) < 3600 ? mmss(v) : formatDuree(v)); };
     var kg = function (c) { return c !== undefined && c !== null && Number(c) > 0 ? ' à ' + chargeDeLaMedaille(c) : ''; };
-    var t = nomParle(exercice) + ' : ' + dit(r.valeur) + kg(r.charge) + ', ton meilleur.';
+    var gras = nomParle(exercice) + ' : ' + dit(r.valeur) + kg(r.charge) + ', ton meilleur.', gris = null;
     if (r.ancien !== null && r.ancien !== undefined) {
       var quand = dateDeLaMedaille(r.ancien_le, aujourdhui);
-      t += ' Avant : ' + dit(r.ancien) + kg(r.ancien_charge) + (quand ? ', ' + quand : '');
-      if (!/\.$/.test(t)) t += '.';   // « le 12 oct. » porte déjà son point
+      gris = 'Avant : ' + dit(r.ancien) + kg(r.ancien_charge) + (quand ? ', ' + quand : '');
+      if (!/\.$/.test(gris)) gris += '.';   // « le 12 oct. » porte déjà son point
     }
-    return t;
+    return [gras, gris];
+  }
+
+  // LA LIGNE SOUS LA SÉRIE QUI VIENT D'ÊTRE VALIDÉE (31/12/2026) : `{ medaille, gras, gris }`, ou `null`. `lu` : ce que rend `recordsDansLaSeance`. La rangée dit déjà la charge et les reps : la ligne
+  // nomme ce qui est battu, puis l'ancien et sa date. Une valeur que la rangée ne montre pas (force estimée, poids × reps) s'écrit. UN seul type, le premier : le récap les nomme tous.
+  function ligneDuRecord(lu, exercice, aujourdhui, nomDe) {
+    var medaille = lu.records.length > 0, t = medaille ? lu.types[0] : null, aussi = lu.mieux;
+    var rend = function (p) { return p ? { medaille: medaille, gras: p[0], gris: p[1] } : null; };
+    if (t && t.ligne) return rend(phraseDuMeilleur([t.ligne], exercice, aujourdhui) || phraseDeRecord([t.ligne], nomCourt(exercice), aujourdhui, nomDe));
+    if (t) {
+      var avant = avantDuType(t) || (t.cle === 'reps' || t.cle === 'corps' ? repsDeLaMedaille(t.ancien) : chargeDeLaMedaille(t.ancien));
+      var date = t.ancien === null || t.ancien === undefined ? null : dateDeLaMedaille(t.ancien_le, aujourdhui);
+      return rend([TYPES_DE_RECORD[t.cle] + (t.cle === 'force' ? ' : ≈' + INSECABLE + kgTexte(t.valeur, 0) : t.cle === 'serie' && t.reps <= PLAFOND_REPS_MEDAILLE ? ' : ' + kgTexte(t.valeur, 0) : '') + '.',
+                   date ? 'Avant : ' + avant + ', ' + date.replace(/\.$/, '') + '.' : null]);
+    }
+    if (!aussi.length) return null;
+    var p = phraseDuMeilleur(aussi, exercice, aujourdhui) || phraseDeRecord(aussi, nomCourt(exercice), aujourdhui, nomDe);
+    var rac = aussi.filter(function (x) { return x.type === 'reps_a_charge'; })[0], gain = rac ? Number(rac.valeur) - Number(rac.ancien) : 0;
+    return rend(rac && Number(rac.charge) !== 0 && gain >= 1 ? [repsDePlus(rac, gain) + '.', p[1]] : p);
   }
 
   // ── LE RECORD DE CHARGE (§7 quater, PR 5 de la consolidation) ────────────
@@ -5522,7 +5564,7 @@
     recordDeLaTable: recordDeLaTable,
     tableCumulee: tableCumulee,
     auMoinsDe: auMoinsDe,
-    recordsBattus: recordsDeLaGagnante,
+    recordsBattus: recordsDeLaGagnante, recordsDansLaSeance: recordsDansLaSeance,
     vraiesSeries: vraiesSeries,
     nomsDesTypes: nomsDesTypes,
     DITS_DES_TYPES: DITS_DES_TYPES,
@@ -5537,7 +5579,7 @@
     distancesMaxParSport: distancesMaxParSport,
     phraseDeRecord: phraseDeRecord, bravo: bravo, premiereFoisQuiCompte: premiereFoisQuiCompte,
     phraseDeLAncienRecord: phraseDeLAncienRecord,
-    phraseDuMeilleur: phraseDuMeilleur,
+    phraseDuMeilleur: phraseDuMeilleur, ligneDuRecord: ligneDuRecord,
     optionsDeRecord: optionsDeRecord,
     recordsDeLExercice: recordsDeLExercice,
     eligibilite1RM: eligibilite1RM, exerciceAUnMax: exerciceAUnMax,

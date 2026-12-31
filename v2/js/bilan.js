@@ -138,7 +138,7 @@
   //
   // « 10,1 t soulevées : à peu près un tricératops. » Règle pour règle celle de
   // `tests/unit/fixtures/comparaison71.py`. ⚠️ LA TABLE EST UNE DONNÉE ET VIT
-  // ICI SEULEMENT (cinquante objets, recopiés tels quels de L1 : libellé tel
+  // ICI SEULEMENT (cinquante objets recopiés tels quels de L1, sept plus lourds du 31/12/2026 : libellé tel
   // qu'écrit, masse en tonnes — des ordres de grandeur, « à peu près »).
   var OBJETS = [
     ['un cheval de trait', 1.0], ['un grand crocodile marin', 1.0], ['une Renault Clio', 1.1], ['un rhinocéros noir', 1.1],
@@ -153,10 +153,13 @@
     ['un char AMX-13', 15.0], ['la Savoyarde du Sacré-Cœur', 19.0], ['un camion chargé', 19.0],
     ['un camion à trois essieux chargé', 26.0], ['un VBCI', 29.0], ['une baleine à bosse', 30.0], ['une baleine grise', 30.0],
     ['le cuivre de la statue de la Liberté', 31.0], ['une toupie à béton chargée', 32.0], ['un Boeing 737 à vide', 41.0],
-    ['un Airbus A320 à vide', 42.0], ['un semi-remorque chargé', 44.0], ['un cachalot mâle', 45.0]
+    ['un Airbus A320 à vide', 42.0], ['un semi-remorque chargé', 44.0], ['un cachalot mâle', 45.0],
+    // 31/12/2026 — les lourds, pour une séance à plusieurs.
+    ['un char Leclerc', 57.0], ['une locomotive diesel', 70.0], ['une navette spatiale à vide', 78.0], ['un Concorde à vide', 79.0],
+    ['une baleine bleue', 100.0], ['un Airbus A330 à vide', 120.0], ['un Boeing 747 à vide', 170.0]
   ];
   var TOLERANCE = Math.log(1.2);   // ±20 %, en logarithme
-  var AU_DELA = 'plus qu’un semi-remorque chargé';
+  var PLAFOND_KG = 200000, AU_DELA = 'plus qu’un Boeing 747 à vide';
 
   // L'ordre (masse, libellé) de Python : `sorted` compare les chaînes point de
   // code par point de code — c'est `<` en JavaScript, pas `localeCompare`.
@@ -193,13 +196,13 @@
 
   // ⚠️ LE MÊME OBJET POUR UNE MÊME SÉANCE, À CHAQUE AFFICHAGE : le choix parmi
   // les objets à ±20 % se fait par l'empreinte de l'identifiant, jamais au
-  // hasard. `null` sous 1 000 kg ; au-delà de 50 000 kg, « plus qu’un
-  // semi-remorque chargé » ; aucun à ±20 % : le plus proche (à égalité, le
+  // hasard. `null` sous 1 000 kg ; au-delà de 200 000 kg, « plus qu’un
+  // Boeing 747 à vide » ; aucun à ±20 % : le plus proche (à égalité, le
   // premier dans l'ordre).
   function comparaison(volumeKg, idSeance) {
     var v = Number(volumeKg);
     if (volumeKg === null || volumeKg === undefined || !isFinite(v) || v < 1000) return null;
-    if (v > 50000) return AU_DELA;
+    if (v > PLAFOND_KG) return AU_DELA;
     var t = v / 1000;
     var proches = TRIES.filter(function (o) { return Math.abs(Math.log(t / o[1])) <= TOLERANCE + 1e-12; });
     if (proches.length) return proches[fnv1a(idSeance) % proches.length][0];
@@ -211,8 +214,8 @@
     return meilleur[0];
   }
 
-  // « 10,1 t soulevées : à peu près un tricératops. » ; au-delà de 50 t,
-  // « … : plus qu’un semi-remorque chargé. » ; sous 1 t, rien.
+  // « 10,1 t soulevées : à peu près un tricératops. » ; au-delà de 200 t,
+  // « … : plus qu’un Boeing 747 à vide. » ; sous 1 t, rien.
   function phraseComparaison(volumeKg, idSeance) {
     var objet = comparaison(volumeKg, idSeance);
     if (!objet) return null;

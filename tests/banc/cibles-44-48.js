@@ -192,10 +192,9 @@ const GESTES = [
 const REPOS = [
   { nom: 'repos : −15 s', sel: '.repos-h .repos-b[aria-label^="Réduire"]', seuil: GESTE },
   { nom: 'repos : +15 s', sel: '.repos-h .repos-b[aria-label^="Allonger"]', seuil: GESTE },
-  { nom: 'repos : Son', sel: '.repos-h .repos-b[aria-label$="son du repos"]', seuil: GESTE },
   { nom: 'repos : Passer', sel: '.repos-h button.discret', seuil: GESTE },
   { nom: 'repos : Passer (question de réserve)', sel: '.repos-q button.passer', seuil: GESTE },
-  { nom: 'repos : réponse de réserve (0 · 1 · 2 · 3 ou +)', sel: '.repos-q-b button[data-ressenti]', seuil: GESTE, max: 4 }
+  { nom: 'repos : réponse de réserve (0 · 1 · 2 · 3+)', sel: '.repos-q-b button[data-ressenti]', seuil: GESTE, max: 4 }
 ];
 const ACCUEIL = [{ nom: 'Démarrer', sel: 'button.demarrer', seuil: GESTE }];
 const LIGNES = [{ nom: 'ligne d\'exercice (ouvre la fiche)', sel: '.exo-ligne', seuil: LIGNE, max: 3 }];

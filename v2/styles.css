@@ -1270,7 +1270,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 :is(#vue-seance,#vue-routine) .legende-haut .exo-seance{align-items:center}
 .aide-unite{padding:0 var(--e3) var(--e1);font-size:13px;color:var(--texte-2)}
 .cols-seance .repos-entete{justify-self:end;white-space:nowrap;min-width:44px;height:44px;margin:-10px 0 -10px;padding:0 2px;
-  background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:12px;font-weight:600;letter-spacing:0}
+  background:none;border:none;border-radius:var(--r-petit);color:var(--texte-2);font-size:13px;font-weight:600;letter-spacing:0}
 .cols-seance .repos-entete:active{color:var(--texte)}
 .note-sous-nom{display:block;width:100%;margin-top:2px;min-height:30px;padding:6px 10px;border-radius:var(--r-petit);border:1px solid var(--trait-case);
   background:var(--panneau-2);color:var(--texte-2);font-size:13px;text-align:left;

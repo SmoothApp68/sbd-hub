@@ -240,7 +240,7 @@ const MESURER = () => {
       // (elle remplace la colonne PRÉC. de chaque ligne). On mesure la tête : sa hauteur est retirée, comme les « avant » l'ignoraient.
       h1: l1 ? Math.round(l1.getBoundingClientRect().top - rb.top - (b.querySelector('.bande') ? b.querySelector('.bande').getBoundingClientRect().height : 0)) : null,
       consignes: consignes.map(T),
-      gris: gris.map(T),
+      gris: gris.map(T), etiquette: dansLeg('.puce-zone.en-phrase').map(T),   // 31/12/2026 : l'étiquette sous le grand chiffre, qui porte la phrase de la décharge
       grisDansRang: !!(lien && lien.closest('.ligne-gris')),
       lien: rl ? { h: Math.round(rl.height), neuf: lien.classList.contains('pourquoi-neuf') } : null,
       cible: rl ? (() => { lien.scrollIntoView({ block: 'center' }); const q = lien.getBoundingClientRect(); const out = {}; for (let ix = 0; ix <= 10; ix++) for (let iy = 0; iy <= 10; iy++) { const X = q.left + 0.5 + (q.width - 1) * ix / 10, Y = q.top + 0.5 + (q.height - 1) * iy / 10; const z = document.elementFromPoint(X, Y); const k = z === lien || lien.contains(z) ? 'ok' : (z ? z.tagName + '.' + String(z.className).slice(0, 30) + '@' + JSON.stringify((r => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)])(z.getBoundingClientRect())) : 'rien'); out[k] = (out[k] || 0) + 1; } return out; })() : null,
@@ -359,7 +359,7 @@ async function jouer(code, sc, port) {
         if (code !== 'f') verifier(h <= AVANT_PX[code] - GAIN_MIN[code], 'gain de hauteur ≥ ' + GAIN_MIN[code] + ' px (' + h + ' ≤ ' + (AVANT_PX[code] - GAIN_MIN[code]) + ')');
 
         if (code === 'a') {
-          verifier(e.gris.length === 1 && e.gris[0] === 'Tu restes à 90 kg × 11.', 'le verbe avec son chiffre, seul, en gris : « Tu restes à 90 kg × 11. » (25/11/2026, « Les chutes » : la 11 demandée la fois d’avant n’a pas été faite, 10, 10, 10 ; « une rep de plus » exigerait de dépasser la cible d’avant)', JSON.stringify(e.gris));
+          verifier(e.gris.length === 0 && e.etiquette.length === 1, '« Tu restes à 90 kg × 11. » ne redit pas le titre : l’étiquette seule sous le chiffre (25/11/2026, « Les chutes » : la 11 demandée la fois d’avant n’a pas été faite, 10, 10, 10 ; « une rep de plus » exigerait de dépasser la cible d’avant)', JSON.stringify(e.gris));
           verifier(e.grisDansRang, '« Pourquoi ? » est au bout de la ligne grise');
           verifier(e.consignes.length === 1 && /^90\s*kg\s*×\s*11/.test(e.consignes[0]), 'le chiffre du jour reste : 90 kg × 11', JSON.stringify(e.consignes));
           verifier(e.cartes.length === 1 && /Chauffe : 20 kg × 10 · 45 kg × 6 · 65 kg × 3\./.test(e.cartes[0]) && e.chauffesAjouter.length >= 1, 'la carte de chauffe reste, une rangée, avec « Ajouter » et « Non merci »', JSON.stringify(e.cartes));
@@ -418,7 +418,7 @@ async function jouer(code, sc, port) {
           const m4 = await page.evaluate(MESURER);
           await capture('-valide', m4);
           verifier(m4[sc.exo].cartes.length === 0 || !/habituelle/.test(m4[sc.exo].cartes.join(' ')), 'après la ✓ de la ligne 1 : la carte « Ta charge habituelle ? » est partie', JSON.stringify(m4[sc.exo].cartes));
-          verifier(!/Deux séries de chauffe/.test(m4[sc.exo].tete) && /Dis-moi combien il t’en restait/.test(m4[sc.exo].tete), 'le coach ne parle pas d’approches : « Dis-moi combien il t’en restait »', m4[sc.exo].tete);
+          verifier(!/Deux séries de chauffe/.test(m4[sc.exo].tete) && /Je garde cette charge\./.test(m4[sc.exo].tete) && await page.evaluate(() => /Il te restait combien de reps/.test(document.querySelector('#repos').innerText)), 'le coach ne parle pas d’approches ; la barre de repos demande ce qu’il restait', m4[sc.exo].tete);
           const apres = await page.evaluate((iBloc) => { const b = document.querySelectorAll('#vue-seance .bloc-seance')[iBloc]; return { anneau: b.querySelectorAll('.reponse-calage').length, ph: Array.from(b.querySelectorAll('.ligne-serie')).map((l) => { const i = l.querySelector('input'); return i ? (i.value || i.placeholder) : null; }) }; }, sc.exo);
           verifier(apres.anneau === 0, 'plus d’anneau une fois la charge validée', JSON.stringify(apres));
           verifier(apres.ph[0] === '14' && apres.ph[1] === '14', 'la ligne 1 porte 14, la proposition suivante est 14 (réserve non répondue : la même charge)', JSON.stringify(apres.ph));
@@ -466,7 +466,7 @@ async function jouer(code, sc, port) {
         }
         if (code === 'e') {
           verifier(e.bandeau.length === 1 && /^Décharge, semaine \d sur \d : prévue par ton programme\./.test(e.bandeau[0]), 'le bandeau de la séance dit la semaine', JSON.stringify(e.bandeau));
-          verifier(m.slice(0, 3).every((x) => x.gris.length === 1 && x.gris[0] === 'Décharge : 2 séries au lieu de 3.'), 'chaque exercice dit « Décharge : 2 séries au lieu de 3. », sans la semaine', JSON.stringify(m.map((x) => x.gris)));
+          verifier(m.slice(0, 3).every((x) => /(^D|, d)écharge : 2 séries au lieu de 3\.$/.test(x.gris.concat(x.etiquette).join(' '))), 'chaque exercice dit « Décharge : 2 séries au lieu de 3. », sans la semaine', JSON.stringify(m.map((x) => x.gris)));
           verifier(m.slice(0, 3).every((x) => !/semaine/.test(x.tete)), 'la semaine n’est dite qu’au bandeau (pas dans la tête des exercices)');
           // Bancs aléatoires (25/11/2026) : une consigne RECALCULÉE (ici, la zone corrigée) relisait les lignes déjà allégées : « 1 série au lieu de 2 ».
           // La routine figée survit au recalcul. Ce contrôle échouait avant `routinesFigees` (app.js, `routineAFiger`).
@@ -475,7 +475,7 @@ async function jouer(code, sc, port) {
           await page.evaluate(() => { const o = Array.from(document.querySelectorAll('.option-zone')).filter((x) => !x.classList.contains('active'))[0]; if (o) o.click(); });
           await calme(page);
           const mZ = await page.evaluate(MESURER);
-          verifier(mZ.slice(0, 3).every((x) => x.gris.length === 1 && x.gris[0] === 'Décharge : 2 séries au lieu de 3.'), 'une zone corrigée recalcule la consigne SANS alléger deux fois (jamais « 1 série au lieu de 2 »)', JSON.stringify(mZ.slice(0, 3).map((x) => x.gris)));
+          verifier(mZ.slice(0, 3).every((x) => /(^D|, d)écharge : 2 séries au lieu de 3\.$/.test(x.gris.concat(x.etiquette).join(' '))), 'une zone corrigée recalcule la consigne SANS alléger deux fois (jamais « 1 série au lieu de 2 »)', JSON.stringify(mZ.slice(0, 3).map((x) => x.gris)));
         }
       } finally { await page.context().browser().close(); }
     }

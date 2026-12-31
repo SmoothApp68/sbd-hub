@@ -17008,7 +17008,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { jaune: Array.from(b.querySelectorAll('.consigne')).filter(vu).map((x) => x.textContent),
         gris: Array.from(b.querySelectorAll('.consigne-dit')).filter(vu).map((x) => x.textContent),
         validees: b.querySelectorAll('.ok-serie.cochee').length,
-        medailles: b.querySelectorAll('.record-serie').length,
+        medailles: b.querySelectorAll('.record-serie').length, gravees: b.querySelectorAll('.ok-serie.medaillee .medaille-gravee').length,
         zone: !!b.querySelector('.legende-exo .puce-zone, .exo-tete .puce-zone') };
     });
 
@@ -17031,9 +17031,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await saisirSerie(await indice(1), 105, 8);
     await attendre(900);
     const seance56 = await bloc56();
-    ok('[forge] prémisse : la séance porte la ligne jaune, deux séries validées (la médaille est au récap, plus sous la rangée)',
+    ok('[forge] prémisse : la séance porte la ligne jaune, deux séries validées, une seule médaille à la place d’une coche',
       lignes === 3 && avant56 && avant56.jaune.length >= 1 && seance56 && seance56.jaune.length >= 1 &&
-        seance56.validees === 2 && seance56.medailles === 0,   // 200-8 : la médaille passe au récap
+        seance56.validees === 2 && seance56.medailles === 1 && seance56.gravees === 1,   // 31/12/2026 (remplace 200-8)
       JSON.stringify([lignes, avant56, seance56]));
     await relever('seance', '1-seance');
 
@@ -28614,7 +28614,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await remplir153(0, 'duree', 700);
     await remplir153(0, 'distance_km', 1);
     await valider153(0);
-    // 200-8 — UNE SEULE CARTE à la fois : aucune médaille sous les rangées ; les trois records se disent au récap (D, plus bas).
     await remplir153(1, 'duree', 3000);
     await remplir153(1, 'distance_km', 5);
     await valider153(1);
@@ -28624,9 +28623,14 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await remplir153(3, 'distance_km', 1);
     await valider153(3);
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.ligne-serie .ok-serie.cochee').length >= 4), 8000);
-    ok('[H153] DISCRIMINANT (200-8) — 1 000 m en 7:00, 5 km en 30:00, Muscle-Up, course à pied : aucune médaille sous les rangées (elles passent au récap)',
-      (await medaille153(0)) === null && (await medaille153(1)) === null && (await medaille153(2)) === null && (await medaille153(3)) === null,
-      JSON.stringify([await medaille153(0), await medaille153(1), await medaille153(2), await medaille153(3), dateAvant153]));
+    // 31/12/2026 (remplace 200-8) — chaque record se dit sous sa série, la médaille à la place de la coche ; sur le tapis, la seconde série (5 km) la prend à la première (1 km).
+    const dits153 = [await medaille153(0), await medaille153(1), await medaille153(2), await medaille153(3)];
+    const net153 = (x) => (x || []).map((t) => String(t).replace(/[\u00a0\u202f]/g, ' ')).join(' ');
+    const gravees153 = await page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie')).slice(0, 4).map((l) => !!l.querySelector('.ok-serie.medaillee .medaille-gravee')));
+    ok('[H153] DISCRIMINANT — 1 km puis 5 km sur le tapis, Muscle-Up, course à pied : trois médailles, sur 5 km, la première fois et l’allure ; rien sur la série dépassée',
+      dits153[0] === null && net153(dits153[1]) === 'Tapis de Course : 5 km, ton meilleur. Avant : 1 km, ' + dateAvant153.replace(/\.$/, '') + '.' &&
+        net153(dits153[2]) === 'Première fois : Muscle-Up. Une habileté.' && /^Record d’allure sur 1 km ou plus : 7:00 \/km\. Avant : 7:13 \/km, /.test(net153(dits153[3])) &&
+        JSON.stringify(gravees153) === '[false,true,true,true]', JSON.stringify([dits153, gravees153, dateAvant153]));
     // D. LE RÉCAP : les trois médailles, et le bloc « Le jeu » avec le cap de 5 km.
     await garderRecap(true);
     await page.click('#bandeau-seance .bandeau-fin');

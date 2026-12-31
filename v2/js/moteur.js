@@ -4783,6 +4783,33 @@
     if (reserve !== RESERVE_PLANCHER || cran === null || !(cran > P) || memeCharge(cran, P)) return null;
     return { charge: Math.min(cran, suivante), fait: { reserve: reserve } };
   }
+  // 31/12/2026 (specs/deltas/2026-12-31-deux-series-au-dessus.md) — LES REPS VISÉES MONTENT DANS LA SÉANCE, LA CHARGE NON. Le miroir de « deux séries sous la cible » (`reactionDExercice`) :
+  // deux séries de suite au-dessus de leur visée, à la charge demandée, et la suite vise la plus petite des deux, jamais au-delà du haut de la zone.
+  // Une rep prise sur la réserve n'est pas une rep de plus : l'effort noté sous la réserve visée (`contexte.reserveVisee`) se retranche. Une série à fond, ou sous la visée relevée, rend la visée de la consigne.
+  // Rend `{ vise, neuve }` (`neuve` : c'est la dernière série faite qui l'a relevée) ou `null`.
+  function ligneOrdinaire(l, idx, P, estTest) {
+    return !!l && l.source === 'consigne' && !estTest(l, idx) && nombre(l.vise) !== null && memeCharge(nombre(l.charge), P);
+  }
+  function repsRelevees(plan, faites, P, z, c, ctx, estTest) {
+    if (enRepriseLongue(c)) return null;
+    var cible = nombre(ctx.reserveVisee), releve = null, neuve = false, avant = null;
+    (faites || []).forEach(function (s, i) {
+      var l = plan[i];
+      neuve = false;
+      if (!ligneOrdinaire(l, i, P, estTest) || !memeCharge(nombre(s && s.charge_kg), P) || estInterrompue(s)) { avant = null; return; }
+      var reste = nombre(Palier().reserveDeSerie(s)), reps = compter(s);
+      var vise = l.figee || releve === null ? nombre(l.vise) : Math.max(nombre(l.vise), releve);
+      var tenues = reps === null ? null : reps - (reste !== null && cible !== null ? Math.max(0, cible - reste) : 0);
+      if (tenues === null || reste === 0 || reps < vise) { releve = null; avant = null; return; }
+      if (!(tenues > vise)) { avant = null; return; }
+      if (avant !== null) {
+        var neuf = Math.min(avant, tenues, z.haut);
+        if (neuf > vise) { releve = neuf; neuve = true; }
+      }
+      avant = tenues;
+    });
+    return releve === null ? null : { vise: releve, neuve: neuve };
+  }
   function reactionPour(consigne, faites, contexte, planInitial) {
     var c = consigne || null;
     var plan = Array.isArray(planInitial)
@@ -4986,6 +5013,11 @@
       if (charge !== null && prevue !== null && charge > prevue && !memeCharge(charge, prevue)) {
         // PLUS LOURDE QUE SA LIGNE, de son propre chef : une montée.
         clos = true;
+        // 31/12/2026 — UN TEST DÉCLARÉ NE DÉCIDE PAS DE LA CHARGE DE TRAVAIL : ni élan, ni « pas encore ». Le fait, puis la suite, inchangée.
+        if (s.test === true) {
+          if (!derniere) message = { type: 'test_fait', rang: i + 1, charge: charge, reps: reps, suite: suiteDe(plan[i + 1]) };
+          continue;
+        }
         if (comptees !== null && comptees >= z.bas && !aFond) {
           // ÇA TIENT : l'élan (68B : jamais à fond — sans marge, la suite
           // reste au plan, et « pas encore » le dit, « à fond »). Les lignes suivantes non figées plus légères
@@ -5167,6 +5199,22 @@
                   charges: charges, marge: marge, source: sourceHaut };
       if (reprise !== null) message.reprise = reprise.fait;
       else if (retrouve) message.retrouve = true;
+    }
+
+    // 31/12/2026 — DEUX SÉRIES AU-DESSUS RELÈVENT LES REPS DE LA SUITE (`repsRelevees`), avant « sans marge », qui garde le dernier mot.
+    var releve = repsRelevees(plan, liste, P, z, c, ctx, estTest);
+    if (releve !== null) {
+      var montees = 0;
+      for (var jr = liste.length; jr < n; jr++) {
+        var qr = plan[jr];
+        if (!ligneOrdinaire(qr, jr, P, estTest) || qr.figee || !(nombre(qr.vise) < releve.vise)) continue;
+        plan[jr] = Object.assign({}, qr, { vise: releve.vise });
+        montees++;
+      }
+      if (montees > 0) {
+        revision += 1;
+        if (message === null && releve.neuve) message = { type: 'reps_relevees', rang: liste.length, charge: P, reps: nombre(liste[liste.length - 1].reps), vise: releve.vise };
+      }
     }
 
     // §9.14 ter (68B) — LA SUIVANTE, UNE REP DE MOINS : après la dernière
@@ -5806,6 +5854,13 @@
         return m.a_fond
           ? fait + ' à fond' + DEUX_POINTS + 'la suite reste ' + laSuite(m.suite, z) + '.'
           : fait + DEUX_POINTS + 'pas encore. La suite reste ' + laSuite(m.suite, z) + '.';
+      // 31/12/2026 — un test déclaré : le fait, puis la suite, sans « pas encore ».
+      case 'test_fait':
+        return m.suite === null ? fait + '.' : fait + '. La suite' + DEUX_POINTS + laSuite(m.suite, z, true) + '.';
+      // 31/12/2026 — deux séries de suite au-dessus de la cible : les reps de la suite montent, la charge non.
+      case 'reps_relevees':
+        return fait + ', deux séries au-dessus de ta cible' + DEUX_POINTS + 'la suite vise ' +
+          nombreFr(m.vise, cite(CIBLE, { role: 'suite', champ: 'reps' })) + '.';
       // 14/12/2026 — un ajustement : le fait et la suite, une phrase, aucun conseil.
       case 'ajuste':
         return fait + DEUX_POINTS + 'la suite part de ' +
@@ -5825,10 +5880,10 @@
 
   // « à 79 kg × 12 » pour une ligne, « à 84 kg, vise 9 à 12 » pour une ligne
   // du coach ou d'élan — la ligne suivante comme la grille la montre.
-  function laSuite(s, z) {
+  function laSuite(s, z, nue) {
     var l = s || {};
     var cS = cite(CIBLE, { role: 'suite' });
-    var pre = l.charge === null || l.charge === undefined ? 'au ' : 'à ';
+    var pre = nue ? '' : l.charge === null || l.charge === undefined ? 'au ' : 'à ';
     if (l.fourchette && z) {
       return pre + Modele().charge(l.charge, 'cran au-dessus', cS) + ', vise ' +
         nombreFr(z.bas, regle('zone.bas')) + ' à ' + nombreFr(z.haut, regle('zone.haut'));

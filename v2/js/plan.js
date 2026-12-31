@@ -279,13 +279,18 @@
     for (var k = 0; k < indices.length; k++) {
       var s = liste[indices[k]];
       if (!S.partEnBase(s)) break;
-      faites.push({ charge_kg: chargeLue(s, pdc), reps: s.reps, rpe: s.rpe, ressenti: s.ressenti, cause: s.cause });
+      faites.push({ charge_kg: chargeLue(s, pdc), reps: s.reps, rpe: s.rpe, ressenti: s.ressenti, cause: s.cause, test: racine.THModele.estTest(s) });
     }
     // 23/12/2026 (PLA1-1) — « PRENDRE X KG » EST UNE ENTRÉE DU PLAN : la charge acceptée est celle des lignes qui suivent, AVANT toute réaction. Lignes, phrase et paris sortent du même état.
     // `planDeLaConsigne` reste ce que la consigne demandait (l'en-tête le dit) ; `planInitial` est ce que la réaction lit.
     var planDeLaConsigne = M.planDeCouverture(consigne, couvertes);
     var planInitial = lignesAvecLesPrises(planDeLaConsigne.slice(), indices, o.prises);
+    // LA RÉSERVE VISÉE D'UNE LIGNE, telle que l'écran la montre : UNE lecture, pour la réaction en séance et pour les paris.
+    var reserveDeLaLigne = function (role) {
+      return M.reserveAffichee({ zone: consigne ? consigne.zone : null, role: role, reglage: o.reglage, protegee: o.protegee === true, repriseLongue: M.enRepriseLongue(consigne), famille: o.famille || null, montee: M.reserveDeLaMontee(consigne), grosse: o.grosse });
+    };
     // `Object.create` : le contexte porte des lectures non énumérables (`jugement`), une copie les perdrait.
+    if (o.reglage !== undefined) contexte = Object.create(contexte || {}, { reserveVisee: { value: reserveDeLaLigne('ligne') } });
     if (o.rateMuet) contexte = Object.create(contexte || {}, { rateMuet: { value: o.rateMuet } });
     // « Une seule voix après un zéro » (19/11/2026, I157) — sous une série à 0 rep, la réaction au zéro (`Moteur.reactionAuZero`) parle SEULE : la réaction §9.14 (le
     // message, l'élan, « plus léger ») ne se lit pas sur les séries d'avant ; les lignes qui restent sont celles de la consigne (`planInitial`).
@@ -363,7 +368,7 @@
       // 154 (MOTEUR §9.26) — la RÉSERVE VISÉE de la ligne, dans le fondement de chaque pari qu'elle couvre.
       if (p.length && o.reglage !== undefined) {
         // PR 4a (§9.26 bis) — le pari écrit la visée AFFICHÉE (le plancher pour la population protégée) ; une ligne de test protégée n'en écrit aucune.
-        var rvLigne = M.reserveAffichee({ zone: consigne ? consigne.zone : null, role: roles[j], reglage: o.reglage, protegee: o.protegee === true, repriseLongue: M.enRepriseLongue(consigne), famille: o.famille || null, montee: M.reserveDeLaMontee(consigne), grosse: o.grosse });
+        var rvLigne = reserveDeLaLigne(roles[j]);
         if (rvLigne !== null) p[0].fondement.reserve_visee = rvLigne;
       }
       paris[l.iSerie] = p.length ? p[0] : null;

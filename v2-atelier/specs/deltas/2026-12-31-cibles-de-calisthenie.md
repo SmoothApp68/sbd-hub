@@ -24,13 +24,25 @@ dès 6. Un contradicteur l'a relu le 31/12.
 **La cause.** Sans barres, la place des dips va aux pompes piquées, fermées à qui n'a pas dit au moins 8 pompes (26/12). La recherche d'un remplaçant écarte les marches d'une échelle ; or les pompes piquées
 étaient le seul candidat au poids du corps. La version du dessous, prévue par la table du 26/12 (développé à l'élastique), n'était donc jamais lue. La place restait vide.
 
-**La règle.** La place prend cette version, comme aux autres buts, sauf si elle est refusée : alors rien, plutôt qu'une version trop dure. Avec 8 pompes dites ou faites : les piquées, comme avant.
+**La règle** (`pousseeDEnDessous`). La place prend une version d'en dessous, selon ce que la personne a :
+- un élastique noté dans « Ma salle », ou un exercice à l'élastique déjà fait : le développé à l'élastique, comme aux autres buts ;
+- sinon, ou s'il est refusé : l'autre pompe facile de la table (sur les genoux, à côté des mains surélevées), qui ne demande aucun matériel. Le matériel « Poids du corps » se lit « Sans matériel, ou avec des
+  élastiques » : il ne dit pas qu'elle en a un. À 65 ans et plus et en « Me ménager », le développé était déjà mis d'office : même règle désormais.
 
-**Mesuré.** 840 programmes (matériel, ancienneté, âge, pompes, dips, séances) : 60 avaient au moins 3 séries de poussée de moins que de tirage, 0 après. Aucun autre compte de séries ne bouge. Un programme déjà créé
+Avec 8 pompes dites ou faites : les piquées, comme avant. Deux pompes faciles dans la même séance : *convention*, faute de mieux sans matériel ; les épaules y travaillent moins qu'avec un développé.
+
+**Mesuré.** 840 programmes (matériel, ancienneté, âge, pompes, dips, séances) : 60 avaient au moins 3 séries de poussée de moins que de tirage, 0 après, avec ou sans élastique. Aucun autre compte de séries ne bouge. Un programme déjà créé
 ne change pas.
+
+## Pourquoi 1 rep, et pas 2, pour un maximum de 3
+
+2 reps, c'est les deux tiers du maximum : au-dessus de la moitié, le plafond des Marines, qui donnent 1 par série de 1 à 5 au maximum, puis des versions plus faciles. Built With Science demande de rester à 2 reps du
+maximum : 3 donne 1. Le volume vient d'après : chaque séance finit par 2 séries de 3 tractions aidées (les Marines : 3 par série ; Hevy : 1 ou 2 strictes, puis 3 à 5 à l'élastique), plus le rowing. Deux séances
+propres : une rep de plus. *Coachs*, aucune étude. Les Marines visent 90 à 180 reps par semaine, tractions et versions faciles, en plusieurs fois par jour : pas la même vie, on ne reprend pas ce total.
 
 ## Pas fait, noté
 
+- Les tractions à l'élastique et le tirage à l'élastique sont encore supposés, comme avant (table du 26/12, tous buts). Sans élastique, la descente seule : à décider avec la table, pas ici.
 - 30 pompes ou plus : le départ est pieds surélevés, dont la personne n'a rien dit, donc 5.
 - 65 ans et plus, « Me ménager », 1 ou 2 au maximum : 1 par série (5 avant). Partir de la version aidée serait plus juste, mais change la table du 26/12.
 - Aux autres buts, 3 tractions dites reçoivent les reps de la zone (9 en Muscle) : même famille, mais changer ces reps change la zone de l'exercice.

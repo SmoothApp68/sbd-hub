@@ -3301,6 +3301,16 @@
     var mc = marcheDeLaPersonne(catalogue, echelle, faits, [], ecartes, ok, p.marches_tenues, pris, racine.THProfil.quiPourLeCoach(p));
     return mc && (!mc.depart || (pompes && tient(pompes.slug))) ? mc : null;
   }
+  // 31/12/2026 — ni dips, ni charge, et les pompes piquées pas encore à sa portée : la version d'en dessous (`VERSIONS_DE_DEPART`). Le développé à l'élastique si elle a un élastique (noté dans
+  // « Ma salle », ou déjà servi) ; sinon l'autre pompe facile, qui ne demande rien. Sans elle, la semaine avait deux fois moins de poussée que de tirage (specs/deltas/2026-12-31-cibles-de-calisthenie.md).
+  function aUnElastique(catalogue, p) {
+    return p.elastiques === true || Object.keys(p.faits || {}).some(function (s) { return p.faits[s] > 0 && (catalogue[s] || {}).equipement === 'elastique'; });
+  }
+  function pousseeDEnDessous(catalogue, p, ok, ecartes, pris) {
+    var libre = function (s) { return possede(catalogue, s) && ok(s) && !contient(ecartes, s) && !possede(pris, s); };
+    var slug = (aUnElastique(catalogue, p) ? VERSIONS_DE_DEPART.epaules.bas : []).concat(VERSIONS_DE_DEPART.pousser.bas).filter(libre)[0];
+    return slug ? { slug: slug, depart: true } : null;
+  }
   // L'échelle que la base de la figure visée ajoute à la poussée, ou `null` : une colonne « pousser » pas encore acquise, qu'aucune place du programme ne travaille déjà.
   function pousseeDeLaBase(catalogue, p) {
     if (!p.figure_visee || p.plus65 === true || p.menager_prudent === true) return null;
@@ -3358,10 +3368,9 @@
         if (!mc && m[0] === 'cal_poussee') mc = marcheDePousseeHaute(catalogue, CAL_POUSSEE_HAUTE, p, departs, ecartes, ok, prises);
         if (!mc && possede(CAL_SANS_BARRE, m[0])) {
           var autre = choisir(CAL_SANS_BARRE[m[0]], memeSens(CAL_SANS_BARRE[m[0]]), ecartes, prises, faits, p.materiel, qui, prises, null, null, p.recents, null, null, depart);
-          // 31/12/2026 — aucune poussée au-dessus de la tête parmi les charges, et les pompes piquées pas encore à sa portée : la version d'en dessous de la même table (`VERSIONS_DE_DEPART.epaules`),
-          // comme aux autres buts. Sans elle, la semaine avait deux fois moins de poussée que de tirage (specs/deltas/2026-12-31-cibles-de-calisthenie.md).
-          if (!autre && m[0] === 'cal_poussee') autre = VERSIONS_DE_DEPART.epaules.bas.filter(function (s) { return horsEchelle(s) && !contient(ecartes, s) && !possede(prises, s); })[0] || null;
+          if (m[0] === 'cal_poussee' && autre && catalogue[autre].equipement === 'elastique' && !aUnElastique(catalogue, p)) autre = null;
           if (autre) mc = { slug: autre, depart: false };
+          else if (m[0] === 'cal_poussee') mc = pousseeDEnDessous(catalogue, p, ok, ecartes, prises);
         }
         // Rien d'autre : la place ne reste pas vide. Sauf le tirage, qui a déjà le rowing : jamais la descente seule à qui le coach ne la met pas d'office (65 ans et plus).
         if (!mc && m[0] !== 'cal_tirage') mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises);

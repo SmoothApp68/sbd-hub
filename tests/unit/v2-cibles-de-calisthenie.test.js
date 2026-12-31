@@ -69,15 +69,37 @@ describe('sans barres parallèles, autant de poussée que de tirage', () => {
       }))))));
     expect(ecarts).toEqual([]);
   });
-  test('5 pompes : le développé à l’élastique, jamais les pompes piquées ; 20 : les piquées, comme avant', () => {
-    const slugs = (n) => lignes(generer({ depart_calisthenie: { pompes: n } })).map((l) => l.exercise_slug);
-    expect(slugs(5)).toContain('developpe_epaules_elastique');
-    expect(slugs(5)).not.toContain('pompes_pike');
-    expect(slugs(20)).toContain('pompes_pike');
-    expect(slugs(20)).not.toContain('developpe_epaules_elastique');
+  const slugs = (o) => lignes(generer(Object.assign({ depart_calisthenie: { pompes: 5 } }, o))).map((l) => l.exercise_slug);
+  const ELASTIQUE = 'developpe_epaules_elastique';
+  test.each([[{}], [{ plus65: true }], [{ menager_prudent: true }]])('5 pompes, aucun élastique noté : l’autre pompe facile, qui ne demande rien (%j)', (q) => {
+    expect(slugs(q)).toEqual(expect.arrayContaining(['pompes_inclinees', 'pompes_genoux']));
+    expect(slugs(q)).not.toContain(ELASTIQUE);
+    expect(slugs(q)).not.toContain('pompes_pike');
   });
-  test('l’élastique refusé n’est jamais remis', () => {
-    const r = generer({ depart_calisthenie: { pompes: 5 }, ecartes: ['developpe_epaules_elastique'] });
-    expect(lignes(r).map((l) => l.exercise_slug)).not.toContain('developpe_epaules_elastique');
+  test('5 pompes, un élastique noté ou déjà servi : le développé à l’élastique', () => {
+    expect(slugs({ elastiques: true })).toContain(ELASTIQUE);
+    expect(slugs({ faits: { rowing_elastique: 3 } })).toContain(ELASTIQUE);
+    expect(slugs({ faits: { rowing_elastique: 0 } })).not.toContain(ELASTIQUE);
+  });
+  test('refusé, l’élastique laisse la place à la pompe : jamais remis, jamais une place vide', () => {
+    expect(slugs({ elastiques: true, ecartes: [ELASTIQUE] })).toContain('pompes_genoux');
+    expect(slugs({ elastiques: true, ecartes: [ELASTIQUE] })).not.toContain(ELASTIQUE);
+  });
+  test('20 pompes : les pompes piquées, comme avant', () => {
+    expect(slugs({ depart_calisthenie: { pompes: 20 } })).toContain('pompes_pike');
+    expect(slugs({ depart_calisthenie: { pompes: 20 } })).not.toContain(ELASTIQUE);
+  });
+  test('« Ma salle » : un élastique noté, et rien d’autre, compte', () => {
+    expect(P.aDesElastiques({ ma_salle: { elastiques: [{ nom: 'Rouge' }] } })).toBe(true);
+    expect(P.aDesElastiques({ ma_salle: { barre_traction: true } })).toBe(false);
+    expect(P.aDesElastiques({ materiel: 'poids_du_corps' })).toBe(false);
+    expect(P.aDesElastiques(null)).toBe(false);
+  });
+  test('un maximum de 3 tractions : des séries de 1, et des tractions aidées derrière dans chaque séance', () => {
+    generer({ depart_calisthenie: { tractions: 3, pompes: 5 } }).forEach((rt) => {
+      const s = rt.exercices.map((l) => l.exercise_slug);
+      expect(rt.exercices.find((l) => l.exercise_slug === 'tractions').reps).toBe(1);
+      expect(s.indexOf('tractions_elastique')).toBeGreaterThan(s.indexOf('tractions'));
+    });
   });
 });

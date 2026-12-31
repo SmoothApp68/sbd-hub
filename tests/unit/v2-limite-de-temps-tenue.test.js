@@ -71,7 +71,7 @@ describe('la limite de temps dite est tenue', () => {
     return rt.exercices.map((l, i) => {
       const f = cat[l.exercise_slug], prim = f.muscles_primaires || [], premier = !prim.some((m) => vus[m]);
       prim.forEach((m) => { vus[m] = 1; });
-      return Mo.chauffesSansCharge({ duCoach: true, tempsMax: true, equipement: f.equipement, reps: l.reps, premier, deja_sollicite: !premier, dejaTravaille: !premier, premierExercice: i === 0,
+      return Mo.chauffesSansCharge({ corps: f.mesure === 'reps', duCoach: true, tempsMax: true, equipement: f.equipement, reps: l.reps, premier, deja_sollicite: !premier, dejaTravaille: !premier, premierExercice: i === 0,
         isolation: !Mo.estPolyarticulaire({ slug: l.exercise_slug, prim, sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [] }), sol: Mo.SOULEVES_AU_SOL.includes(l.exercise_slug) });
     });
   };
@@ -92,6 +92,28 @@ describe('la limite de temps dite est tenue', () => {
     // Plus court, un nombre fixe de chauffes : les ischios et le dos gardent leurs séries, le premier exercice venu ne les paie pas.
     expect(vol(batir({ objectif: 'force', jours: 2 }, 45)).ischio_jambiers).toBeGreaterThanOrEqual(4);
     expect(vol(batir({ objectif: 'force', jours: 4 }, 30)).dos).toBeGreaterThanOrEqual(4);
+  });
+  // Relecture du 31/12 (R264) : les tractions en priorité ne comptaient dans aucune coupe (`THCibles.travaille` ne connaissait que les zones et les barres).
+  const batirVrai = (x, cible) => { const e = entree(x); return C.construireAvecFaits(cat, e, Object.assign(ctx(e, cible), { structureDe: structureVraie, priorites: e.priorites })); };
+  const tractions = { objectif: 'force', jours: 2, priorites: ['tractions'], barre_traction: true };
+  const series = (r) => Ci.seriesDirectes(r.routines, 'tractions', cat);
+  test('⚠️ DISCRIMINANT (R264-1) — un jour de couché ne part pas avant une série de la priorité', () => {
+    ['moins_1_an', '1_a_3_ans'].forEach((anciennete) => {
+      const r = batirVrai(Object.assign({}, tractions, { anciennete }), 60);
+      const couches = r.routines.filter((rt) => rt.exercices.some((l) => G.familleDeBarre(l.exercise_slug, cat) === 'developpe_couche_barre')).length;
+      expect([anciennete, couches, series(r) >= 2]).toEqual([anciennete, 2, true]);
+    });
+  });
+  test('⚠️ (R264-2) — les tractions en priorité restent : 5 tractions dites, 45 et 60 min, chez soi comme en salle', () => {
+    ['salle_complete', 'maison_equipee'].forEach((materiel) => ['1_a_3_ans', '3_a_5_ans'].forEach((anciennete) => [45, 60].forEach((cible) => {
+      const r = batirVrai(Object.assign({}, tractions, { materiel, anciennete, depart_calisthenie: { tractions: 5 } }), cible);
+      expect([materiel, anciennete, cible, series(r) >= 2]).toEqual([materiel, anciennete, cible, true]);
+    })));
+  });
+  test('(R264-3) — débutant, 2 × 30 min : aucune place pour les tractions, et l\'aperçu sait qu\'elles ont cédé', () => {
+    const r = batirVrai(Object.assign({}, tractions, { anciennete: 'moins_1_an', depart_calisthenie: { tractions: 5 } }), 30);
+    expect([series(r), r.faits.priorites.coupees]).toEqual([0, ['tractions']]);
+    expect(C.phraseDesPriorites(r.faits)).toMatch(/^Priorité tractions : /);
   });
   test('sans limite, ou quand tout tient déjà : rien ne change et rien ne se dit', () => {
     expect(batir({ objectif: 'force', jours: 3 }, null).faits.limite).toBeUndefined();

@@ -304,10 +304,10 @@
   function seriesDirectes(rts, cle, cat) {
     return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) { return b + (travaille(l.exercise_slug, cle, cat) ? Number(l.series) || 0 : 0); }, a); }, 0);
   }
-  // Cet exercice sert-il cette priorité ? Une zone : elle est son muscle principal ; une barre : elle et ses variantes.
+  // Cet exercice sert-il cette priorité ? Une zone : elle est son muscle principal ; une barre ou les tractions : la liste de `Generateur.exemptsDesPriorites` (31/12/2026 : les tractions ne comptaient jamais).
   function travaille(slug, cle, cat) {
     var z = racine.THSemaine.ZONES.filter(function (x) { return x.cle === cle; })[0];
-    return z ? liste((cat[slug] || {}).muscles_primaires).some(function (m) { return z.muscles.indexOf(m) >= 0; }) : racine.THGenerateur.familleDeBarre(slug, cat) === cle;
+    return z ? liste((cat[slug] || {}).muscles_primaires).some(function (m) { return z.muscles.indexOf(m) >= 0; }) : racine.THGenerateur.exemptsDesPriorites([slug], [cle], cat).length > 0;
   }
 
   // ── L'ASSISTANCE (24/12/2026, B11-4) ──────────────────────────────────────────────────────────────────────────────────────

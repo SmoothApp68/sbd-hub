@@ -39,10 +39,13 @@ Sans charge connue, `Moteur.chauffesSansCharge` compte la montée qui sera posé
 | 1 | une série plus légère d'une grande barre |
 | 2 | une série lourde du squat, du couché ou du soulevé, ou un mouvement de base entier |
 | 3 | ce qui ferait passer les pectoraux, le dos, les quadriceps ou les ischios sous 4 séries par semaine |
-| 4 | un jour de barre que le but demande |
+| 4 | le dernier exercice d'une priorité |
+| 5 | un jour de barre que le but demande |
 
 Si un grand muscle reste sous 4 séries après la coupe, un petit exercice de la même séance lui laisse sa place (Force et muscle, 2 séances de 45 min : le développé militaire part, le tirage passe de 2 à 4 séries).
 Quand il reste des minutes, un grand muscle sous 4 séries passe devant (4 séries au plus par exercice), puis une série lourde.
+
+**Avec une priorité**, deux passages : le premier la protège et s'arrête plutôt que de retirer un jour de barre ; le second lui prend une série, et rend ce que le premier avait retiré en trop. Une priorité qui a tout perdu reprend la place la moins utile de la semaine, si une séance peut la recevoir. Les tractions se comptent comme les autres priorités (`THCibles.travaille` lit `Generateur.exemptsDesPriorites`) : avant, aucune coupe ne voyait leurs séries.
 
 ## 5. Corrigé au passage
 
@@ -56,6 +59,7 @@ Sous chaque choix de la durée (inscription, « Refaire mon programme », « Moi
 
 - Force et Force et muscle à 2 séances de 30 min : le couché et le soulevé lourds dans la même séance font 39 min. Rien d'autre à retirer.
 - Force et muscle à 30 min, 2 ou 4 séances : le dos, déjà à 3 séries par semaine, passe à 2.
+- Force, débutant, 2 séances de 30 min, tractions en priorité : aucune place à côté des trois barres. Elles partent, et l'aperçu le dit.
 - En Force à 30 min, plusieurs séances font 31 min.
 - Une personne qui soulève beaucoup plus que les repères, sans charge connue à la création, déborde de 1 à 3 min.
 

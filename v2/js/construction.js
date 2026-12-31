@@ -229,7 +229,9 @@
     return n;
   }
   var SERIES_PLUS = 4;
-  function resserrerLaSemaine(depart, entree, ctx, exemptes) {
+  // Deux passages quand il y a des priorités : le premier les protège, le second (`origine` : la semaine d'avant le premier) leur prend aussi, et rend ce que le premier avait retiré en trop.
+  function resserrerLaSemaine(depart, entree, ctx, exemptes, prioritesProtegees, origine) {
+    var reference = origine || depart;
     var M = racine.THModele, Cibles = racine.THCibles, G = ctx.Generateur || racine.THGenerateur, Moteur = ctx.Moteur || racine.THMoteur, cat = ctx.catalogue, plancher = M.PLANCHER_DE_SERIES;
     var fiche = M.specialiteDe(entree.objectif).programme, demandes = fiche.jourDeBarre || {}, oublies = liste(fiche.petitsSiPresse);
     var minutes = function (rt) { return Math.round(Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) / 60); };
@@ -271,6 +273,7 @@
     // Un grand muscle sous le repère bas compte pour un, sans aucun exercice direct pour deux.
     var grandsEnManque = function (R) { return sousLeRepere(R).length + Object.keys(principaux).filter(function (g) { return !servi(R, g); }).length; };
     var seriesChoisies = function (R) { return liste(entree.priorites).reduce(function (a, z) { return a + Cibles.seriesDirectes(R, z, cat); }, 0); };
+    var prioritesServies = function (R) { return liste(entree.priorites).filter(function (z) { return Cibles.seriesDirectes(R, z, cat) > 0; }).length; };
     var garde = function (R) { var j = joursParBarre(R, ctx); return Object.keys(joursAvant).every(function (b) { return j[b] > 0; }); };
     var avec = function (k, lignes) { return rts.map(function (rt, i) { return i === k ? Object.assign({}, rt, { exercices: sansOrphelin(lignes) }) : rt; }); };
     var ligneA = function (k, i, plus) { return rts[k].exercices.map(function (l, j) { return j === i ? Object.assign({}, l, plus) : l; }); };
@@ -284,15 +287,15 @@
       var deBase = function (l) { var e = cat[l.exercise_slug] || {}; return Moteur.estPolyarticulaire({ slug: l.exercise_slug, prim: liste(e.muscles_primaires), sec: liste(e.muscles_secondaires), stab: liste(e.muscles_stabilisateurs) }); };
       // 31/12/2026 — les petits d'abord, `rang` : 0, une série d'un exercice qui n'est pas une grande barre, une isolation, ou un mouvement de base dont un autre de la séance travaille
       // les mêmes muscles (`double`) ; 1, une série plus légère d'une grande barre ; 2, le squat, le couché et le soulevé lourds, ou un mouvement de base entier ;
-      // 3, ce qui ferait passer un grand muscle (`THCibles.PRINCIPAUX`) sous le repère bas, ou lui prendrait son dernier exercice : une isolation peut être la seule à le tenir, ou coûter une série à une priorité ; 4, un jour de barre que le but demande.
+      // 3, ce qui ferait passer un grand muscle (`THCibles.PRINCIPAUX`) sous le repère bas, ou lui prendrait son dernier exercice : une isolation peut être la seule à le tenir, ou coûter une série à une priorité ; 4, le dernier exercice d'une priorité ; 5, un jour de barre que le but demande.
       var double = function (l) { return liste((cat[l.exercise_slug] || {}).muscles_primaires).every(function (m) { return rts[k].exercices.some(function (x) { return x !== l && contient(liste((cat[x.exercise_slug] || {}).muscles_primaires), m); }); }); };
       var rang = function (l, retire) { var barre = G.estBarreLourde(l.exercise_slug, cat); return l.lourd || retire && deBase(l) && (barre || !double(l)) ? 2 : barre ? 1 : 0; };
       while (minutes(rts[k]) > ctx.cible) {
-        var mieux = null, enManque = grandsEnManque(rts), perdus = joursPerdus(rts), choisies = seriesChoisies(rts), base = prix(rts), t0 = secondes(rts[k]);
+        var mieux = null, enManque = grandsEnManque(rts), perdus = joursPerdus(rts), choisies = seriesChoisies(rts), servies = prioritesServies(rts), base = prix(rts), t0 = secondes(rts[k]);
         var essayer = function (lignes, i, retire) {
           var R = avec(k, lignes), gain = (t0 - secondes(R[k])) / 60, l = rts[k].exercices[i];
           if (gain <= 0 || !garde(R)) return;
-          var note = [joursPerdus(R) > perdus ? 4 : grandsEnManque(R) > enManque || seriesChoisies(R) < choisies ? 3 : rang(l, retire), Math.round((prix(R) - base) / gain * 100) / 100, retire, -M.seriesDeLaLigne(l), -i];
+          var note = [joursPerdus(R) > perdus ? 5 : prioritesServies(R) < servies ? 4 : grandsEnManque(R) > enManque || seriesChoisies(R) < choisies ? 3 : rang(l, retire), Math.round((prix(R) - base) / gain * 100) / 100, retire, -M.seriesDeLaLigne(l), -i];
           if (!mieux || moinsBon(mieux.note, note)) mieux = { note: note, rts: R };
         };
         rts[k].exercices.forEach(function (l, i) {
@@ -304,18 +307,21 @@
           } else if (l.series > (l.lourd ? SERIES_LOURDES_MIN : SERIES_MIN)) essayer(ligneA(k, i, { series: l.series - 1, raccourcie: true }), i, 0);
           if (i > 0 && rts[k].exercices.length > 2) essayer(rts[k].exercices.filter(function (x, j) { return j !== i; }), i, 1);
         });
-        if (!mieux) break;
+        // Les priorités sont encore protégées : un jour de barre demandé ne part pas à leur place, le passage suivant leur prend d'abord une série.
+        if (!mieux || prioritesProtegees && mieux.note[0] === 5) break;
         rts = mieux.rts;
       }
     });
-    // Un gros groupe a tout perdu, séance après séance : son exercice reprend la place la moins utile de la semaine. Une priorité peut céder UN de ses exercices, jamais le dernier.
+    // Une priorité ou un gros groupe a tout perdu, séance après séance : son exercice reprend la place la moins utile de la semaine. Une priorité peut céder UN de ses exercices, jamais le dernier.
     var priorites = liste(entree.priorites).filter(function (z) { return Cibles.seriesDirectes(rts, z, cat) > 0; });
     var debout = (ctx.Generateur || racine.THGenerateur).exercicesDEquilibre(rts.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []));
-    gros.forEach(function (g) {
-      if (servi(rts, g)) return;
+    liste(entree.priorites).filter(function (z) { return Cibles.seriesDirectes(depart, z, cat) > 0; }).map(function (z) {
+      return { porte: function (l) { return Cibles.travaille(l.exercise_slug, z, cat); } };
+    }).concat(gros.map(function (g) { return { porte: function (l) { return porte(l, g); } }; })).forEach(function (x0) {
+      if (rts.some(function (rt) { return rt.exercices.some(x0.porte); })) return;
       var mieux = null;
       depart.forEach(function (rt) { rt.exercices.forEach(function (l0) {
-        if (!porte(l0, g)) return;
+        if (!x0.porte(l0)) return;
         var l = Object.assign({}, l0, { groupe_superset: null, series: Math.min(l0.series, SERIES_MIN) });
         if (!l.lourd) l.repos_raccourci_s = Math.min(l.repos_raccourci_s || REPOS_SERRE_S, REPOS_SERRE_S);
         rts.forEach(function (rt2, k) {
@@ -356,7 +362,7 @@
       for (;;) {
         var mieux = null, manquants = sousLeRepere(rts), base = prix(rts);
         rts[k].exercices.forEach(function (l, i) {
-          var o = depart[k].exercices.filter(function (x) { return x.exercise_slug === l.exercise_slug; })[0];
+          var o = reference[k].exercices.filter(function (x) { return x.exercise_slug === l.exercise_slug; })[0];
           var sert = !l.lourd && !(l.reculs > 0) && l.series < SERIES_PLUS && manquants.some(function (g) { return porte(l, g); });
           if (!o || l.series >= o.series && !sert) return;
           var R = avec(k, ligneA(k, i, { series: l.series + 1 }));
@@ -368,7 +374,7 @@
         rts = mieux.rts;
       }
       var reposees = rts[k].exercices.map(function (l) {
-        var o = depart[k].exercices.filter(function (x) { return x.exercise_slug === l.exercise_slug; })[0], n = Object.assign({}, l);
+        var o = reference[k].exercices.filter(function (x) { return x.exercise_slug === l.exercise_slug; })[0], n = Object.assign({}, l);
         if (o && o.repos_raccourci_s === undefined) delete n.repos_raccourci_s;
         if (o && n.series === o.series && !o.raccourcie) delete n.raccourcie;
         return n;
@@ -432,9 +438,9 @@
     finie = finie.map(function (rt) { return Object.assign({}, rt, { exercices: sansOrphelin(rt.exercices) }); });
     if (cible !== null) {
       var avantDeResserrer = finie, equilibre = Generateur.exercicesDEquilibre(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []));
-      finie = resserrerLaSemaine(finie, e, ctx, regard.exemptes.concat(equilibre));
+      finie = resserrerLaSemaine(finie, e, ctx, regard.exemptes.concat(equilibre), regard.exemptes.length > 0);
       // La limite gagne aussi sur une priorité, en dernier (la même règle que `raccourcirLeProgramme`).
-      if (regard.exemptes.length) finie = resserrerLaSemaine(finie, e, ctx, equilibre);
+      if (regard.exemptes.length) finie = resserrerLaSemaine(finie, e, ctx, equilibre, false, avantDeResserrer);
       if (finie !== avantDeResserrer) {
         finie = Cibles.ordonnerLesSeances(finie, regard).map(function (rt) { return Object.assign({}, rt, { exercices: sansOrphelin(rt.exercices) }); });
         var perdues = liste(e.priorites).filter(function (z) { return Cibles.seriesDirectes(finie, z, catalogue) < Cibles.seriesDirectes(avantDeResserrer, z, catalogue); });
@@ -760,7 +766,7 @@
 
   // Une priorité de zone qui n'a reçu AUCUNE série de plus se dit (23/12/2026) : un fait et sa cause, jamais un silence. `null` : rien à dire.
   function nommerLesZones(cles) {
-    return racine.THModele.enumerer(cles.map(function (c) { return racine.THModele.NOM_DE_BARRE[c] || racine.THSemaine.ZONES.filter(function (z) { return z.cle === c; })[0].libelle.toLowerCase(); }));
+    return racine.THModele.enumerer(cles.map(function (c) { return racine.THModele.NOM_DE_BARRE[c] || c === 'tractions' && c || racine.THSemaine.ZONES.filter(function (z) { return z.cle === c; })[0].libelle.toLowerCase(); }));
   }
   // 25/12/2026 — LE PROGRAMME REPARTI DE SES SÉANCES : une priorité qui n'y ajoute rien se dit aussi, avec sa cause (`Generateur.completer(...).priorites`). Une phrase par cause.
   var CAUSES_AVEC_HISTORIQUE = {

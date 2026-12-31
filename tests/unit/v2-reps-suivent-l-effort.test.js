@@ -73,7 +73,9 @@ describe('la zone étirée, le cran pas tenable et l\'essai unique lisent la mê
     const c = pour([seance(0, 10, 'reste_3_plus')], o);
     expect(c.fondement.cranGros.intenable).toBe(true);
     expect(c.ligne.vise).toBe(12);
-    expect(mots(c)).toContain('deux reps de plus.');
+    expect(mots(c)).toContain('deux reps de plus, 15 kg × 12.');
+    expect(mots(c).match(/reps de plus/g)).toHaveLength(1);
+    expect(mots(c)).toContain('Il t\'en restait 3 ou plus à 15 kg.');
     expect(pour([seance(0, 10, null)], o).ligne.vise).toBe(11);
   });
   test('⚠️ essai unique (65 ans et plus) : deux reps avec « 3 ou plus », une sans réponse', () => {
@@ -112,4 +114,18 @@ test('⚠️ une personne honnête, au plus 17 reps à 15 kg : la ligne monte pu
     ids.push('H' + i);
   }
   expect(vus).toEqual([12, 14, 16, 16, 16, 16, 16, 16, 16]);
+});
+
+test('⚠️ essai raté sous un gros cran, l\'ancienne charge pas encore au haut : les deux reps de plus disent leur raison, une seule fois', () => {
+  const c = pour([seance(0, 11, 'reste_3_plus', 4)]);
+  expect(c.etat).toBe('progression');
+  expect(c.ligne.vise).toBe(13);
+  expect(mots(c)).toContain('Il t\'en restait 3 ou plus à 15 kg.');
+  expect(mots(c).match(/reps de plus/g)).toHaveLength(1);
+});
+test('la ligne ne dépasse pas ce qui était demandé (« Tu restes à ») : aucune raison ne la contredit', () => {
+  const c = pour([seance(0, 10, 'reste_3_plus')], { debutant: false, protegee: false, prudence: { plafond: 0.10, unCran: false, raison: null } });
+  const tenue = Object.assign({}, c, { fondement: Object.assign({}, c.fondement, { cibleAvant: 12 }) });
+  expect(mots(tenue)).toContain('tu restes à 15 kg × 12');
+  expect(mots(tenue)).not.toContain('restait');
 });

@@ -4347,7 +4347,7 @@
         return rendre('etirement', ligneDe(P, cible((attente = enAttendant(cibleEtirement)).reps)), null,
           Object.assign({ cible: cibleEtirement }, plusEtirement || {}, attente.fait));
       }
-      return rendre('progression', ligneDe(P, vise), null);
+      return rendre('progression', ligneDe(P, vise), null, ligneGagne);
     }
 
     // 7. APRÈS LA BASCULE : la charge a pris la majorité, des séries sont
@@ -8125,12 +8125,13 @@
     }
     return phraseGrise(c, reference) || 'Je ne connais pas encore ta charge de travail ici' + DEUX_POINTS + 'ce que tu notes aujourd’hui servira de départ.';
   }
-  // 31/12/2026 — pourquoi la ligne gagne plus d'une rep d'un coup : le fait noté, puis ce qu'il change. « Il t'en restait 3 ou plus à 15 kg : deux reps de plus. »
+  // 31/12/2026 — pourquoi la ligne gagne plus d'une rep d'un coup : le fait noté, puis ce qu'il change. « Il t'en restait 3 ou plus à 15 kg : deux reps de plus. » Le verbe de la progression dit déjà le
+  // nombre : le fait seul. S'il ne demande pas plus que la fois d'avant (« Tu restes à »), il n'y a rien à expliquer.
   function phraseDesRepsFaciles(c) {
-    var k = c.fondement && c.fondement.facile;
-    if (!k || !c.ligne) return '';
+    var k = c.fondement && c.fondement.facile, progression = c.etat === 'progression';
+    if (!k || !c.ligne || (progression && verbeDeLaConsigne(c).verbe !== VERBES.MONTE_REPS)) return '';
     return ' Il t\'en restait ' + nombreFr(k.reserve, cite(FAIT, { quoi: 'facile.reserve' })) + (k.reserve === RESERVE_GRILLE_MAX ? ' ou plus' : '') +
-      (c.ligne.charge > 0 ? ' à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) : '') + DEUX_POINTS + dePlus(k.plus) + '.';
+      (c.ligne.charge > 0 ? ' à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) : '') + (progression ? '' : DEUX_POINTS + dePlus(k.plus)) + '.';
   }
   function etatBrutDuPourquoi(c, reglage, reference) {
     if (corpsDe(c)) return pourquoiDuCorps(c);

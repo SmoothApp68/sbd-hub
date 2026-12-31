@@ -1,0 +1,9 @@
+[
+{"nom": "repli-leger-devient-la-charge", "fichier": "v2/js/moteur.js", "ancien": "if (proposee !== null && nombre(se.palier) < proposee - 1e-9) autre = aLaDemande;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-demandee-juge.test.js"]},
+{"nom": "histoire-rejouee-sans-les-suivies", "fichier": "v2/js/moteur.js", "ancien": "var y = suivies && suivies[i] && x.sousConsigne !== true ?", "nouveau": "var y = false ?", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-demandee-juge.test.js"]},
+{"nom": "zero-lu-a-la-plus-legere", "fichier": "v2/js/moteur.js", "ancien": "if (entier && !se.zero) ajout.zero", "nouveau": "if (entier) ajout.zero", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-demandee-juge.test.js"]},
+{"nom": "retour-apres-une-charge-bien-plus-legere", "fichier": "v2/js/moteur.js", "ancien": "return vers === null || nombre(faite) >= vers -", "nouveau": "return true || nombre(faite) >= vers -", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-demandee-juge.test.js"]},
+{"nom": "repli-pris-pour-un-cran", "fichier": "v2/js/moteur.js", "ancien": "return c > P && !(recherche", "nouveau": "return c < P || !(recherche", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-demandee-juge.test.js"]},
+{"nom": "saut-de-la-recherche-pris-pour-un-cran", "fichier": "v2/js/moteur.js", "ancien": "&& c - P >= 2 * repli - 1e-9)", "nouveau": "&& c - P < 0)", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-demandee-juge.test.js"]},
+{"nom": "une-aide-lue-comme-une-charge", "fichier": "v2/js/moteur.js", "ancien": "if (lourde !== null && lourde > nombre(se.palier)) {", "nouveau": "if (suivies && suivies[i] && nombre(se.palier) !== null && lourde > nombre(se.palier)) {", "banc": "aucun", "unitaires": ["tests/unit/v2-charge-demandee-juge.test.js"]}
+]

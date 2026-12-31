@@ -48,5 +48,15 @@
   "unitaires": [
    "tests/unit/v2-deux-series-au-dessus.test.js"
   ]
+ },
+ {
+  "nom": "DS-F-la-feuille-tait-les-deux-reps",
+  "fichier": "v2/js/pourquoi.js",
+  "ancien": "if (!facile) return r;",
+  "nouveau": "return r;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-pourquoi-courbe.test.js"
+  ]
  }
 ]

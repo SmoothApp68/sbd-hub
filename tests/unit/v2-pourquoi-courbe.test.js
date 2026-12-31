@@ -46,6 +46,15 @@ describe('1 — ce que le calcul lit', () => {
     expect(apres(seuil.reps)).toBe(seuil.vers);
     expect(apres(seuil.reps - 1)).toBe(60);
   });
+  // 31/12/2026 — vu en ligne : la demande sautait de 10 à 12 et la feuille ne disait pas pourquoi (la phrase vivait dans le seul paragraphe du calcul, que la raison courte remplace).
+  test('⚠️ deux reps d’un coup : la raison dit l’effort noté ; une seule rep, elle n’en dit rien', () => {
+    const de = (r) => jouer([seance('a', jour(7), [[20, 10], [20, 10, r]])], { equipement: 'poulie', charge: 'poulie' });
+    const facile = de('reste_3_plus'), une = de('reste_2');
+    expect([facile.k.ligne.charge, facile.k.ligne.vise]).toEqual([20, 12]);
+    expect(n(facile.f.raison)).toMatch(/On gagne d’abord des reps ici\. À 20 kg, il t’en restait 3 ou plus : deux reps de plus\.$/);
+    expect(une.k.ligne.vise).toBe(11);
+    expect(n(une.f.raison)).not.toMatch(/restait/);
+  });
   test('lire ne change ni la consigne ni l’historique', () => {
     const passe = MONTE(), avant = JSON.stringify(passe);
     const a = JSON.stringify(jouer(passe).k);

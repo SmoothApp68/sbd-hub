@@ -8182,9 +8182,14 @@
   }
   // 31/12/2026 — pourquoi la ligne gagne plus d'une rep d'un coup : le fait noté, puis ce qu'il change. « Il t'en restait 3 ou plus à 15 kg : deux reps de plus. » Le verbe de la progression dit déjà le
   // nombre : le fait seul. S'il ne demande pas plus que la fois d'avant (« Tu restes à »), il n'y a rien à expliquer.
+  // UNE lecture (`repsFaciles`) pour ce paragraphe et pour la feuille « Pourquoi ? » (`pourquoi.js`) : `{ reserve, plus }` ou `null`.
+  function repsFaciles(c) {
+    var k = c && c.fondement && c.fondement.facile;
+    return k && c.ligne && (c.etat !== 'progression' || verbeDeLaConsigne(c).verbe === VERBES.MONTE_REPS) ? k : null;
+  }
   function phraseDesRepsFaciles(c) {
-    var k = c.fondement && c.fondement.facile, progression = c.etat === 'progression';
-    if (!k || !c.ligne || (progression && verbeDeLaConsigne(c).verbe !== VERBES.MONTE_REPS)) return '';
+    var k = repsFaciles(c), progression = c.etat === 'progression';
+    if (!k) return '';
     return ' Il t\'en restait ' + nombreFr(k.reserve, cite(FAIT, { quoi: 'facile.reserve' })) + (k.reserve === RESERVE_GRILLE_MAX ? ' ou plus' : '') +
       (c.ligne.charge > 0 ? ' à ' + enKg(c.ligne.charge, cite(CIBLE, { role: 'ligne' })) : '') + (progression ? '' : DEUX_POINTS + dePlus(k.plus)) + '.';
   }
@@ -20330,6 +20335,7 @@
     constatDuJour: constatDuJour,
     suiteDExercice: suiteDExercice,
     lectureDuPourquoi: lectureDuPourquoi,
+    repsFaciles: repsFaciles,
     annonceSiTesRepsSontFaites: annonceSiTesRepsSontFaites,
     contratDe: contratDe,
     sansPalierRetenues: sansPalierRetenues,

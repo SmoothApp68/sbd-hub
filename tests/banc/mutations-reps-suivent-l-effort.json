@@ -1,0 +1,6 @@
+[
+{"nom": "facile-sans-effet", "fichier": "v2/js/moteur.js", "ancien": "(facile ? Math.floor(R - VT) : 1)", "nouveau": "1", "banc": "aucun", "unitaires": ["tests/unit/v2-reps-suivent-l-effort.test.js"]},
+{"nom": "essai-garde-arrete-au-haut", "fichier": "v2/js/moteur.js", "ancien": "if (gros && opt.reconfirme !== true && attente.tient) {", "nouveau": "if (false) {", "banc": "aucun", "unitaires": ["tests/unit/v2-reps-suivent-l-effort.test.js"]},
+{"nom": "sans-borne", "fichier": "v2/js/moteur.js", "ancien": "Math.max(de, Math.min(de + ", "nouveau": "Math.max(de, Math.max(de + ", "banc": "aucun", "unitaires": ["tests/unit/v2-reps-suivent-l-effort.test.js"]},
+{"nom": "la-raison-ne-se-dit-pas", "fichier": "v2/js/moteur.js", "ancien": "if (e) e += phraseDesRepsFaciles(c);", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-reps-suivent-l-effort.test.js"]}
+]

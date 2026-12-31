@@ -108,3 +108,12 @@ test('⚠️ un autre compte entre : le fichier déjà vu part, celui qui attend
   await F.oublier(caches);
   expect(await F.lire(caches, Date.now())).toBeNull();
 });
+test('⚠️ un fichier partagé pendant qu’une autre fenêtre lit les précédents : il n’est pas effacé, et c’est lui qui compte', async () => {
+  const magasin = await caches.open(F.NOM_DU_CACHE), poser = (cle, le, texte) => magasin.put(F.CLE + '/' + cle, new Response(texte, { headers: { 'x-recu-le': String(le), 'x-genre': 'fichier' } }));
+  await poser('1', 1000, 'ancien');
+  const cles = magasin.keys;
+  magasin.keys = async () => { magasin.keys = cles; await poser('2', 2005, 'neuf'); return cles(); };   // il arrive 5 ms après le début de la lecture
+  caches.open = async () => magasin;
+  await F.lire(caches, 2000);
+  expect(await (await F.lire(caches, 3000)).fichier.text()).toBe('neuf');
+});

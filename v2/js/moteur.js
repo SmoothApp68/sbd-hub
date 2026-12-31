@@ -5860,7 +5860,9 @@
         if (m.suite === null) {
           return fait + ', plus léger que prévu' + INSECABLE + '; tape ' + enKg(m.charge, cF) + ' si tu restes à ' + enKg(m.charge, cF) + ' aujourd\'hui.';
         }
-        return fait + ', plus léger que prévu. La suite ' + (m.passe ? 'passe ' : 'reste ') + laSuite(m.suite, z) + INSECABLE + '; tape ' +
+        var dit = fait + ', plus léger que prévu. La suite ' + (m.passe ? 'passe ' : 'reste ') + laSuite(m.suite, z);
+        if (memeCharge(nombre(m.suite.charge), nombre(m.charge))) return dit + '.';   // la suite est déjà à la charge qu'il vient de faire
+        return dit + INSECABLE + '; tape ' +
           enKg(m.charge, cF) + ' si tu restes à ' + enKg(m.charge, cF) + ' aujourd\'hui.';
       }
       default:

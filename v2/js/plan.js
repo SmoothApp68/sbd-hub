@@ -245,7 +245,8 @@
         if (!compte(s)) return;
         var apres = series.slice(i + 1).filter(function (q) { return compte(q) && T.estRecul(q) === T.estRecul(s); });
         var plusLegeres = apres.filter(function (q) { return kg(q) < kg(s) - 1e-9; });
-        if (!plusLegeres.length || prisesDe(gestes, slug).some(function (p) { return p.iSerie === i; })) return;
+        // Ratée encore à la même charge avant d'alléger : le coach a reparlé, sa dernière parole compte seule.
+        if (!plusLegeres.length || apres[0] !== plusLegeres[0] || prisesDe(gestes, slug).some(function (p) { return p.iSerie === i; })) return;
         var relire = function (cause) {
           var arretee = Object.assign({}, exo, { series: series.map(function (q, j) { return j <= i ? q : Object.assign({}, q, { validee_a: null, charge_kg: null, reps: null, rpe: null, ressenti: null }); }) });
           var plan = planDeSeance(Object.assign({}, e, { sansAllegement: true, seance: Object.assign({}, seance, { gestes: gestes.concat(cause || []),
@@ -4472,15 +4473,18 @@
           var pl = x.reaction && x.reaction.plan && jr >= 0 ? x.reaction.plan[jr] : null;
           if (pl && pl.source && pl.source !== 'consigne') return;
           var viseRetro = dd.niveau === 'exercice' ? dd.vise : dd.fourchette[1];
+          var chargeRetro = prend ? chargePrise(gs, x.slug, st.l.iSerie, dd.charge.kg) : undefined;
           // Une ligne validée est figée (I4) : son pari posé dit ce qu'elle affichait. Le rejeu ne la recale que s'il retrouve
-          // ce pari ; sinon il se tait (ex. une réaction d'écran, non gardée, l'avait tenue à sa visée avant la réouverture).
+          // ce pari, reps ET charge ; sinon il se tait (ex. une réaction d'écran, non gardée, l'avait tenue à sa visée avant la réouverture).
           var poses = (e && Array.isArray(e.paris) ? e.paris : []).filter(function (q) {
             return q && q.fondement && q.exercise_slug === x.slug && String(q.fondement.rang) === String(t.rang) &&
               (q.fondement.role === 'recul') === (t.type === 'recul') && (plan.seance == null || q.fondement.seance === plan.seance);
           });
-          if (poses.length && !poses.some(function (q) { return nombre(q.valeur_predite) === nombre(viseRetro); })) return;
+          if (poses.length && !poses.some(function (q) { 
+            return nombre(q.valeur_predite) === nombre(viseRetro) && (chargeRetro === undefined || q.fondement.charge === undefined || memeChargeOuVides(q.fondement.charge, chargeRetro));
+          })) return;
           poserSurLaLigne(x, t, { retro: true, vise: viseRetro, fourchette: dd.fourchette,
-            charge: prend ? chargePrise(gs, x.slug, st.l.iSerie, dd.charge.kg) : undefined });
+            charge: chargeRetro });
         });
       });
     }

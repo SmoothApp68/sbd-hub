@@ -25,8 +25,10 @@ Deux choix d'Aurélien, 31/12/2026, après diagnostic.
 - **La charge ratée refaite et tenue** revient. Un raté corrigé en série réussie : plus rien ne baisse.
 - **Ne change pas** : rien ne baisse tant qu'aucune série plus légère n'est faite ; un raté sous lequel le coach garde la charge ; s'alléger sans avoir raté.
 - **La lecture ne s'écrit nulle part.** Ce que le coach avait dit est relu sur le plan de la séance arrêtée à la série ratée ; le « oui » est ajouté à la lecture de la séance, comme un « Prendre », pour le plan et ses vérificateurs. Une série corrigée le change toute seule.
-- **La série qui a fait baisser** garde la ligne que l'écran lui montrait, sauf si elle est à la charge dite ou au-dessus : elle se juge alors comme après « Prendre ».
-- **La phrase** dit « La suite passe à 102,5 kg × 4 », plus « reste à 115 ».
+- **Plusieurs ratés de suite** : la dernière parole du coach compte seule. Machine, 45 kg × 2 (« 35 »), 45 × 5 (« 40 »), puis 35 × 6 : la suite est à 40.
+- **Une ligne faite ne bouge plus.** La série qui a fait baisser, et toutes celles d'après, gardent la ligne que l'écran leur montrait : leur pari est pris avant la validation. Le rejeu des lignes faites compare la charge du pari, plus seulement ses reps.
+- **Limite, pas corrigée** : la charge plus légère ratée elle aussi sans être passée par « Prendre » (115 × 1, puis 102,5 × 1) laisse la suite à 102,5 une fois ; ratée là encore, le coach baisse. Après « Prendre », il baisse tout de suite.
+- **La phrase** dit « La suite passe à 102,5 kg × 4 », plus « reste à 115 ». Quand la suite est à la charge qu'on vient de faire, elle s'arrête là, sans « tape 102,5 kg si tu restes à 102,5 kg ».
 - **Appui.** Coachs : hors de la fourchette, on ajuste et on garde cette charge pour les séries restantes (RippedBody). Convention.
 
 Test : `tests/unit/v2-plus-leger-apres-un-rate.test.js`. Mutations : `tests/banc/mutations-plus-leger-apres-un-rate.json`.

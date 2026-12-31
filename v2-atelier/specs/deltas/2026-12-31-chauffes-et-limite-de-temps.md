@@ -61,6 +61,7 @@ Sous chaque choix de la durée (inscription, « Refaire mon programme », « Moi
 - 2 séances de 30 min et deux priorités, dont les abdos ou le développé militaire : l'une des deux peut partir (une minute de trop avec deux séries partout). L'aperçu le dit.
 - Force et muscle à 30 min, 2 ou 4 séances : le dos, déjà à 3 séries par semaine, passe à 2.
 - Force, débutant, 2 séances de 30 min, tractions en priorité : aucune place à côté des trois barres. Elles partent, et l'aperçu le dit.
+- Force, 3 séances de 30 min, 3 ans et plus, une priorité mollets ou abdos : un des quatre jours de squat et de couché lui laisse sa place, sinon elle disparaîtrait de la semaine.
 - En Force à 30 min, plusieurs séances font 31 min.
 - Une personne qui soulève beaucoup plus que les repères, sans charge connue à la création, déborde de 1 à 3 min.
 

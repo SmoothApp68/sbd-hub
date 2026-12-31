@@ -59,6 +59,82 @@ describe('la limite de temps dite est tenue', () => {
     const r = batir({ objectif: 'muscle', jours: 3, priorites: ['bras'] }, 30);
     expect(Ci.seriesDirectes(r.routines, 'bras', cat)).toBeGreaterThan(0);
   });
+  test('⚠️ DISCRIMINANT (31/12) — les petits d\'abord : en Force à 45 min, le squat garde ses 4 séries lourdes', () => {
+    [2, 3, 4].forEach((j) => {
+      const a = batir({ objectif: 'force', jours: j }, 45).routines[0].exercices;
+      expect([j, a[0].exercise_slug, a[0].lourd, a[0].series]).toEqual([j, 'squat_barre', true, 4]);
+    });
+  });
+  // Les chauffes comptées par la vraie règle, sans charge connue (`Moteur.chauffesSansCharge`), au lieu d'un nombre fixe.
+  const chauffesVraies = (rt) => {
+    const vus = {};
+    return rt.exercices.map((l, i) => {
+      const f = cat[l.exercise_slug], prim = f.muscles_primaires || [], premier = !prim.some((m) => vus[m]);
+      prim.forEach((m) => { vus[m] = 1; });
+      return Mo.chauffesSansCharge({ corps: f.mesure === 'reps', duCoach: true, tempsMax: true, equipement: f.equipement, reps: l.reps, premier, deja_sollicite: !premier, dejaTravaille: !premier, premierExercice: i === 0,
+        isolation: !Mo.estPolyarticulaire({ slug: l.exercise_slug, prim, sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [] }), sol: Mo.SOULEVES_AU_SOL.includes(l.exercise_slug) });
+    });
+  };
+  const structureVraie = (rt) => {
+    const n = chauffesVraies(rt), st = R.routineDeduite({ nom: rt.nom, exercices: rt.exercices.map((l, i) => Object.assign({}, l, { chauffes: n[i], groupe_superset: l.groupe_superset || null })) }, { exercices: ROWS, routines: [], existants: [] });
+    return Mo.structureDeRoutine(R.renumeroter(st.exercices.map((e) => ({ id: null, exercise_slug: e.exercise_slug, series: e.series.map(R.enSaisie), repos_cible_s: e.repos_cible_s, groupe_superset: e.groupe_superset, note: null, zone: e.zone || null }))), cat);
+  };
+  test('⚠️ DISCRIMINANT (31/12) — la limite ne fait pas passer un grand muscle sous 4 séries par semaine : les petits partent avant', () => {
+    const groupes = {}; Ci.PRINCIPAUX.forEach((g) => { groupes[g] = { muscles: Ci.PLAGES[g].muscles, min: 0, max: 0 }; });
+    const vol = (r) => Ci.seriesParGroupe(r.routines, { groupes }, cat);
+    const vrai = (x, cible) => { const e = entree(x); return C.construireAvecFaits(cat, e, Object.assign(ctx(e, cible), { structureDe: structureVraie })); };
+    // Force et muscle, 2 séances de 45 min : le dos tombait de 5 à 2 séries.
+    expect(vol(vrai({ objectif: 'les_deux', jours: 2 }, 45)).dos).toBeGreaterThanOrEqual(4);
+    ['force', 'muscle', 'les_deux'].forEach((objectif) => [2, 3, 4].forEach((jours) => {
+      const avant = vol(vrai({ objectif, jours }, null)), apres = vol(vrai({ objectif, jours }, 60));
+      Ci.PRINCIPAUX.forEach((g) => { if (avant[g] >= 4) expect([objectif, jours, g, apres[g] >= 4]).toEqual([objectif, jours, g, true]); });
+    }));
+    // Plus court, un nombre fixe de chauffes : les ischios et le dos gardent leurs séries, le premier exercice venu ne les paie pas.
+    expect(vol(batir({ objectif: 'force', jours: 2 }, 45)).ischio_jambiers).toBeGreaterThanOrEqual(4);
+    expect(vol(batir({ objectif: 'force', jours: 4 }, 30)).dos).toBeGreaterThanOrEqual(4);
+  });
+  // Relecture du 31/12 (R264) : les tractions en priorité ne comptaient dans aucune coupe (`THCibles.travaille` ne connaissait que les zones et les barres).
+  const batirVrai = (x, cible) => { const e = entree(x); return C.construireAvecFaits(cat, e, Object.assign(ctx(e, cible), { structureDe: structureVraie, priorites: e.priorites })); };
+  const tractions = { objectif: 'force', jours: 2, priorites: ['tractions'], barre_traction: true };
+  const series = (r) => Ci.seriesDirectes(r.routines, 'tractions', cat);
+  test('⚠️ DISCRIMINANT (R264-1) — un jour de couché ne part pas avant une série de la priorité', () => {
+    ['moins_1_an', '1_a_3_ans'].forEach((anciennete) => {
+      const r = batirVrai(Object.assign({}, tractions, { anciennete, depart_calisthenie: { tractions: 5 } }), 60);
+      const couches = r.routines.filter((rt) => rt.exercices.some((l) => G.familleDeBarre(l.exercise_slug, cat) === 'developpe_couche_barre')).length;
+      expect([anciennete, couches, series(r) >= 2]).toEqual([anciennete, 2, true]);
+    });
+  });
+  test('⚠️ (R264-2) — les tractions en priorité restent : 5 tractions dites, 45 et 60 min, chez soi comme en salle', () => {
+    ['salle_complete', 'maison_equipee'].forEach((materiel) => ['1_a_3_ans', '3_a_5_ans'].forEach((anciennete) => [45, 60].forEach((cible) => {
+      const r = batirVrai(Object.assign({}, tractions, { materiel, anciennete, depart_calisthenie: { tractions: 5 } }), cible);
+      expect([materiel, anciennete, cible, series(r) >= 2]).toEqual([materiel, anciennete, cible, true]);
+    })));
+  });
+  test('(R264-3) — débutant, 2 × 30 min : aucune place pour les tractions, et l\'aperçu sait qu\'elles ont cédé', () => {
+    const r = batirVrai(Object.assign({}, tractions, { anciennete: 'moins_1_an', depart_calisthenie: { tractions: 5 } }), 30);
+    expect([series(r), r.faits.priorites.coupees]).toEqual([0, ['tractions']]);
+    expect(C.phraseDesPriorites(r.faits)).toMatch(/^Priorité tractions : /);
+  });
+  // Relecture du 31/12 (R264-4 à 6), durées comptées avec les chauffes que la séance posera.
+  const dureesVraies = (r) => r.routines.map((rt) => Math.round(Mo.dureeEstimee(structureVraie(rt)) / 60));
+  const enForce = (x) => Object.assign({ objectif: 'force', barre_traction: true, depart_calisthenie: { tractions: 5 }, priorites: [] }, x);
+  test('⚠️ DISCRIMINANT (R264-4) — débutant, 2 × 30 min : aucune priorité ne fait déborder la séance', () => {
+    const vus = ['poitrine', 'mollets', 'bras', 'squat_barre'].map((z) => [z, Math.max(...dureesVraies(batirVrai(enForce({ jours: 2, anciennete: 'moins_1_an', priorites: [z] }), 30)))]);
+    expect(vus.filter((v) => v[1] > 30)).toEqual([]);
+  });
+  test('⚠️ DISCRIMINANT (R264-5) — 2 × 45 min : le squat garde ses deux jours, avec ou sans priorité, et la limite tient', () => {
+    const vus = [[], ['bras'], ['fessiers_ischios'], ['squat_barre']].map((priorites) => { const r = batirVrai(enForce({ jours: 2, anciennete: '3_a_5_ans', priorites }), 45);
+      return [priorites.join(), jours(r, 'squat_barre'), jours(r, 'developpe_couche_barre'), Math.max(...dureesVraies(r)) <= 45]; });
+    expect(vus).toEqual(vus.map((v) => [v[0], 2, 2, true]));
+  });
+  test('(R264-6) — débutant, 3 × 30 min : le tirage ne prend pas le second jour de squat', () => {
+    const r = batirVrai(enForce({ jours: 3, anciennete: 'moins_1_an' }), 30);
+    expect([jours(r, 'squat_barre'), jours(r, 'developpe_couche_barre'), servi(r, 'dos'), Math.max(...dureesVraies(r))]).toEqual([2, 2, true, 30]);
+  });
+  test('une séance passée sous la limite reprend ce qu\'elle a perdu en trop', () => {
+    const r = batirVrai(enForce({ jours: 4, anciennete: '3_a_5_ans', priorites: ['souleve_de_terre_barre', 'epaules'] }), 45);
+    expect(Math.min(...dureesVraies(r))).toBeGreaterThanOrEqual(40);
+  });
   test('sans limite, ou quand tout tient déjà : rien ne change et rien ne se dit', () => {
     expect(batir({ objectif: 'force', jours: 3 }, null).faits.limite).toBeUndefined();
     expect((batir({ objectif: 'force', jours: 3 }, 120).faits || {}).limite).toBeUndefined();
@@ -68,7 +144,7 @@ describe('la limite de temps dite est tenue', () => {
 describe('ce que l\'aperçu en dit', () => {
   const dire = (r, objectif, plus) => C.phraseDeLaLimite({ limite: r.faits.limite, routines: r.routines, objectif, catalogue: cat, nommer: (s) => cat[s].nom_fr || s, plus: plus || null });
   test('les exercices partis ne sont plus dans l\'aperçu ; une zone vide se dit', () => {
-    const r = batir({ objectif: 'muscle', jours: 3 }, 30), la = [].concat(...slugs(r));
+    const r = batir({ objectif: 'les_deux', jours: 2 }, 30), la = [].concat(...slugs(r));
     expect(r.faits.limite.partis.length).toBeGreaterThan(0);
     r.faits.limite.partis.forEach((s) => expect(la).not.toContain(s));
     expect(dire(batir({ objectif: 'force', jours: 3 }, 30), 'force')).toMatch(/je garde le squat et le couché 2\sfois, le soulevé 1\sfois\. Tu fais \d+/);

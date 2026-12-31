@@ -2898,6 +2898,9 @@
     if (p !== null) return p;
     return parRole(se && se.series, ROLES_RETENUS).reduce(function (m, s) { var c = nombre(s.charge_kg); return c !== null && c > m ? c : m; }, 0);
   }
+  // 31/12/2026 — la séance plus légère d'un jour sans ne fait revenir à la charge de travail `P` que si elle a été faite à la charge proposée `vers`, ou pas plus loin sous elle que `vers` ne l'est sous `P`
+  // (95 proposés pour 100 : dès 90, le cran que la salle a) ; 60 kg réussis ne prouvent rien sur 100.
+  function procheDeLaDemande(faite, vers, P) { return nombre(vers) === null || nombre(faite) >= 2 * nombre(vers) - nombre(P) - 1e-9; }
   // L'histoire avant `avant` : `ouverts[débutDuZéro]` (les jours sans ouverts) et `legeres[débutDeLaSéance]` (les séances légères PASSÉES, neutres, avec leur zéro `z`).
   function jourSansDe(seances, avant, opt, protegee) {
     var coupure = instant(avant);
@@ -2923,8 +2926,7 @@
         }
         // Elle n'est LA séance légère que si sa charge est STRICTEMENT sous la charge de travail `P` (`ouvert.palier`) : faite à `P` ou au-dessus (140, 145), c'est une séance
         // ordinaire, elle vote ; entre la ligne proposée et `P` (137,5 pour une ligne à 132,5 et `P` = 140), elle reste la légère (neutre).
-        // 31/12/2026 : faite SOUS la charge proposée (60 pour 95), elle ne prouve rien sur la charge de travail : pas de retour.
-        if (memo[t] !== null && chargeDeLaSeance(se) < ouvert.palier - 1e-9 && chargeDeLaSeance(se) >= memo[t] - 1e-9 && legerePasse(se, ouvert.zoneBas, ouvert.niveau)) { legeres[t] = { z: instant(prec.debut) }; return; }
+        if (memo[t] !== null && chargeDeLaSeance(se) < ouvert.palier - 1e-9 && procheDeLaDemande(chargeDeLaSeance(se), memo[t], ouvert.palier) && legerePasse(se, ouvert.zoneBas, ouvert.niveau)) { legeres[t] = { z: instant(prec.debut) }; return; }
       }
       // Le jeton ne se lève que sur une séance ORDINAIRE RÉUSSIE, quelle que soit sa charge (jamais un retour imposé, ni un neutre, une légère ou une décharge ; jamais sous le bas
       // de la zone). Le retour imposé ne le relève pas : l'étape qui échoue (140 × 4) n'a pas été réussie. Sans zone connue (`zoneBas` nul), la lecture d'avant : une séance au palier.
@@ -4187,7 +4189,7 @@
     //     à la fois (95 kg × 2, × 3, × 4 en zone 9-12, cinq mois).
     //   · un jour sans (premier raté de loin d'une charge tenue) : une séance plus légère d'un recul, aux reps demandées ; passée, la charge de travail revient (`retour_jour_sans`), comme après un 0 rep.
     var sansP = ant.length > 1 && nombre(ant[ant.length - 2].palier) > P ? reculDUnJourSans(consigneRecue()) : null;
-    if (sansP !== null && P < sansP.depuis && P >= nombre(sansP.vers) - 1e-9 && !memeCharge(P, sansP.depuis) && legerePasse(L, lo)) {
+    if (sansP !== null && P < sansP.depuis && procheDeLaDemande(P, sansP.vers, sansP.depuis) && !memeCharge(P, sansP.depuis) && legerePasse(L, lo)) {
       var tenait = sansP.jourSans, retour = rendre('progression', ligneDe(sansP.depuis, cible(tenait.reps)), null), foR = fondementGarde(retour.fondement, FONDEMENT_SANS_SEANCE);
       // La séance que la consigne lit est la dernière TENUE à cette charge : le raté et la séance plus légère sont dits « jour sans, pas lus », comme après un 0 rep.
       var tenueLa = ant.filter(function (se) { return instant(se.debut) === instant(tenait.tenue); })[0];

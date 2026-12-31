@@ -157,7 +157,7 @@
   // JAMAIS ici.
   // 21/11/2026 (I253) — `serie_de_mesure` (la marque de la série de mesure, MOTEUR §9.32) aussi : absente, la série de mesure se tait (pas de
   // mesure, jamais une mesure fausse), la marque reste sur l'appareil.
-  var COLONNES_SERIE_FACULTATIVES = ['pente_pct', 'sans_coach', 'serie_de_mesure'];
+  var COLONNES_SERIE_FACULTATIVES = ['pente_pct', 'sans_coach', 'serie_de_mesure', 'autre_machine'];
   var SERIES = facultatives(COLONNES_SERIE_FACULTATIVES);
 
   // Rafraîchissement COMPLET : 545 Ko, et `sessions` n'a aucune colonne de

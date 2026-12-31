@@ -181,8 +181,9 @@ describe('niveau 1 — les contextes', () => {
   test('« J’ai peu de temps » : pas de levier repos', () => {
     expect(r({ reps: 9, reposReel: 40, peuDeTemps: true }).leviers).not.toContain('repos');
   });
-  test('autre salle : on le dit', () => {
-    expect(M.phraseDeRate(r({ reps: 9, autreSalle: true }))).toMatch(/Autre salle que d’habitude\./);
+  // 31/12/2026 — une autre salle se dit par « Autre salle, autres machines » (`v2-autre-machine`), qui change la charge ; la réaction à un raté n'en parle plus.
+  test('autre salle : la réaction n’en dit rien', () => {
+    expect(M.phraseDeRate(r({ reps: 9, autreSalle: true }))).toBe(M.phraseDeRate(r({ reps: 9 })));
   });
   test('deux propositions ignorées : silence jusqu’à la fin de l’exercice', () => {
     expect(r({ reps: 9, ignorees: 1 }).silence).toBe(false);

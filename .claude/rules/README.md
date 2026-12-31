@@ -19,6 +19,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `android-et-widget` : le widget, les raccourcis de l'icône, le repos sur l'écran verrouillé
 - `annuler-une-reponse` : un « Annuler » sous une carte, `cartes_semaine`
 - `app-rouverte-un-autre-jour` : la semaine affichée, un écran à redessiner au retour dans l'app
+- `autre-machine` : une autre salle, `sets.autre_machine`, tout nouveau calcul qui compare des kilos
 - `autre-sport` : le sport principal, le renfort, une séance décalée
 - `bancs-a-tour-de-role` : ajouter un banc à `tout.js`, un « page.click: Timeout »
 - `bancs-un-seul-passage` : une PR qui change un banc : ce qui se rejoue vingt fois, `repeter.js`

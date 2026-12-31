@@ -269,6 +269,7 @@
       if (!p) return;
       var slug = t.serie.exercise_slug, o = cel[slug] || (cel[slug] = { A: {}, B: {}, nA: {}, nB: {}, jA: {}, jB: {} });
       o['n' + p][t.seance] = true;
+      if (Mo().estAutreMachine(t.serie)) return;   // 31/12/2026 : faite, mais ses kilos ne se comparent pas
       var c = nombre(t.serie.charge_kg), r = nombre(t.serie.reps);
       if (c === null || c <= 0 || r === null || r < 1 || r > Pa().REPS_CELLULE_MAX) return;
       // Le jour de la meilleure série de chaque côté (`jourDe`, `jourA`) ; à charge égale, le plus ancien.
@@ -514,7 +515,7 @@
     var lourdeDe = function (slug, f) {
       var liste = [];
       travail.forEach(function (t) {
-        if (t.serie.exercise_slug !== slug || !f(t.jour)) return;
+        if (t.serie.exercise_slug !== slug || !f(t.jour) || Mo().estAutreMachine(t.serie)) return;
         liste.push({ charge: nombre(t.serie.charge_kg), reps: nombre(t.serie.reps), jour: t.jour });
       });
       var m = Mo().serieLaPlusLourde(liste);
@@ -672,7 +673,7 @@
           parMois.forEach(function (pm) {
             var b = null;
             travailIci.forEach(function (t) {
-              if (t.serie.exercise_slug !== premier.slug || moisDe(t.jour) !== pm.mois) return;
+              if (t.serie.exercise_slug !== premier.slug || moisDe(t.jour) !== pm.mois || Mo().estAutreMachine(t.serie)) return;
               var c = nombre(t.serie.charge_kg), r = nombre(t.serie.reps);
               if (c !== null && c > 0 && r !== null && r >= 1 && (b === null || c > b)) b = c;
             });

@@ -1,5 +1,5 @@
 [
- { "nom": "a-la-barre-aussi", "fichier": "v2/js/plan.js", "ancien": "!lu.entree.depart && (cat.equipement !== 'barre' || lu.entree.retour) && cat.charge", "nouveau": "!lu.entree.depart && cat.charge", "unitaires": ["tests/unit/v2-premier-essai.test.js"] },
+ { "nom": "a-la-barre-aussi", "fichier": "v2/js/plan.js", "ancien": "!lu.entree.depart && (cat.equipement !== 'barre' || lu.entree.retour) && (r.autreMachine || (cat.charge", "nouveau": "!lu.entree.depart && (r.autreMachine || (cat.charge", "unitaires": ["tests/unit/v2-premier-essai.test.js"] },
  { "nom": "jamais-demandee", "fichier": "v2/js/plan.js", "ancien": "r.demandeHabituelle = r.demandeHabituelle || r.demandeFacile;", "nouveau": "", "unitaires": ["tests/unit/v2-premier-essai.test.js"] },
  { "nom": "question-reposee", "fichier": "v2/js/moteur.js", "ancien": "(c.mode === 'debutant' && (s.pourquoi === 'vide' || c.equipement === 'barre') ?", "nouveau": "(c.mode === 'debutant' ?", "unitaires": ["tests/unit/v2-premier-essai.test.js"] }
 ]

@@ -1,0 +1,2 @@
+-- Retour arrière de v2_214. RIEN À LANCER : remettre le code d'avant suffit, il ignore la colonne `sets.autre_machine`.
+-- La colonne RESTE : la retirer (DROP) effacerait ce que des personnes ont dit de leurs séances.

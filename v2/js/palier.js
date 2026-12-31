@@ -292,7 +292,7 @@
   // passer pour l'autre.
   function seriesHorsChauffe(series) {
     // 193-1 — ni la série de recul : elle n'est pas une série de montée, et une séance à reculs ne dilue pas la part « monte ».
-    return (series || []).filter(function (s) { return s.type_serie !== CHAUFFE && s.type_serie !== RECUL; });
+    return (series || []).filter(function (s) { return s.type_serie !== CHAUFFE && s.type_serie !== RECUL && s.autre_machine !== true; });
   }
 
   function etatsExercices(listeSeanceExercices) {

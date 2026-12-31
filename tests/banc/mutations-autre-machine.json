@@ -1,0 +1,5 @@
+[
+ {"nom": "autre-machine-charge-de-chez-soi", "fichier": "v2/js/moteur.js", "ancien": "s.sans_coach === true || Modele().estAutreMachine(s)", "nouveau": "s.sans_coach === true", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-machine.test.js"]},
+ {"nom": "autre-machine-record", "fichier": "v2/js/modele.js", "ancien": "if (!s || !estTravail(s) || estAutreMachine(s) || o.sansRecord", "nouveau": "if (!s || !estTravail(s) || o.sansRecord", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-machine.test.js"]},
+ {"nom": "autre-machine-question-reposee", "fichier": "v2/js/autre-machine.js", "ancien": "    if (dites.memes_machines) return null;\n", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-autre-machine.test.js"]}
+]

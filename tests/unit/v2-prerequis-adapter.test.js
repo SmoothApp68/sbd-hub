@@ -405,6 +405,7 @@ describe('5 — répondre à la carte du lest ne recalcule que l’exercice qui 
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     // 175 : la réponse au lest d'un exercice (`lestReponseDeLExercice`) est celle du profil tant qu'aucune variante n'a été répondue.
     vm.runInContext('function lestReponseDeLExercice(slug) { return lestReponseDe(); }', ctx);
+    vm.runInContext('function surAutreMachine() { return false; }', ctx);   // 31/12/2026
     vm.runInContext('function optionsDeConsigne(slug) { return { lestReponse: lestReponseDe() }; }', ctx);
     vm.runInContext('function instantDuCalcul() { return "2026-10-28T10:00:00.000Z"; }', ctx);   // 179 (B-B7)
     vm.runInContext('var UnCote = { dansLUnite: function (exo, cartes, seances) { return seances; } }; function reponsesDesCartes() { return {}; } function catalogueIndexe() { return {}; }', ctx);   // 30/12/2026

@@ -493,14 +493,14 @@
   }
 
   // Ce qui a bougé depuis `le` (AAAA-MM-JJ) : `parExercice`, `[{ slug, groupes }]`. `aide` : la plus petite aide en kilos de la première et de la dernière séance aidée à la
-  // machine (un élastique n'a pas de kilos sûrs) ; `seances` : les séances différentes qui portent un exercice du chemin.
+  // machine (un élastique n'a pas de kilos sûrs, une autre machine ne se compare pas) ; `seances` : les séances différentes qui portent un exercice du chemin.
   function suivi(parExercice, le) {
     var vues = {}, aides = [];
     liste(parExercice).forEach(function (x) {
       liste(x.groupes).forEach(function (g) {
         if (racine.THMoteur.jourCivil(g.seance.debut) < le || !deTravail(g).length) return;
         vues[g.seance.id] = true;
-        var kg = x.slug === AIDES[0] ? deTravail(g).map(function (s) { return Number(s.charge_kg); }).filter(function (k) { return k < 0; }) : [];
+        var kg = x.slug === AIDES[0] ? deTravail(g).filter(function (s) { return !Modele().estAutreMachine(s); }).map(function (s) { return Number(s.charge_kg); }).filter(function (k) { return k < 0; }) : [];
         if (kg.length) aides.push({ debut: String(g.seance.debut), kg: Math.min.apply(null, kg.map(Math.abs)) });
       });
     });

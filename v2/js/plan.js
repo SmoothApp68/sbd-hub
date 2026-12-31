@@ -6820,7 +6820,9 @@
     // de l'être (séance reprise d'un autre appareil, séance d'avant 49-C,
     // série injectée), est NON PARIÉE : I7 ne l'exige pas, et personne ne
     // l'écrit après coup. Sans plan d'avant, rien ne « vient » d'être validé.
-    if (parisSeance) {
+    // 31/12/2026 — une occurrence marquée « Autre machine » ne parie rien : un pari posé avant la marque visait la machine d'habitude,
+    // il reste écrit tel quel et ne se compare à aucune ligne de ce plan-ci.
+    if (parisSeance && !x.autreMachine) {
       var valideeAvant = {};
       ((avantX && avantX.lignes) || []).forEach(function (la) {
         if (la && la.id) valideeAvant[la.id] = !!la.validee;

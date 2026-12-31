@@ -95,7 +95,7 @@ const seul = (slug) => ({ routine: [{ slug, series: 3, reps: 10, repos: 120 }] }
       const e1 = await o.ecran('avant la première série', 'Essai 1 : 20 kg × 10', 'La barre vide, pour commencer. Tu connais déjà une charge facile ? Tape-la, je pars de là.');
       verifier(/Essai 1/.test(sain(e1.etiquette)), 'l’étiquette au-dessus de la charge dit « Essai 1 »', e1.etiquette);
       await o.serie(null, 'reste_10_plus');
-      await o.ecran('après une série', 'Essai 2 : 27,5 kg × 10', '20 kg × 10, 10 ou + en réserve : je monte de 7,5 kg.');
+      await o.ecran('après une série', 'Essai 2 : 27,5 kg × 10', 'Je monte de 7,5 kg.');
       await o.serie(null, 'reste_10_plus');
       await o.serie(null, null);
       await o.ecran('sans réponse', 'Ta dernière série : 37,5 kg × 10');
@@ -252,7 +252,7 @@ const seul = (slug) => ({ routine: [{ slug, series: 3, reps: 10, repos: 120 }] }
       verifier(/Prends une charge qui te semble facile/.test(mots) && !/charge habituelle|longue pause/.test(mots), '[' + largeur + '] une charge facile, à la barre', mots.slice(0, 400));
       await o.page.locator('#vue-seance .ligne-serie input').first().fill('45');
       await o.serie(10, 'reste_3_5');
-      await o.ecran('reprise, « 3 à 5 »', 'Essai 2 : 45 kg × 10', '45 kg × 10, 3 à 5 en réserve : je garde cette charge.');
+      await o.ecran('reprise, « 3 à 5 »', 'Essai 2 : 45 kg × 10', 'Je garde cette charge.');
       await o.serie(10, 'reste_3_5');
       const fin = await o.ecran('reprise, fin', 'Pas encore ta charge');
       verifier(!fin.boutons.some((t) => /essai de plus/i.test(t)), '[' + largeur + '] « Un essai de plus » ne rend pas la série enlevée', JSON.stringify(fin.boutons));

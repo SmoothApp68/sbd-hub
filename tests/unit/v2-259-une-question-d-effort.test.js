@@ -21,8 +21,8 @@ describe('259 — la question d’effort de la barre de repos', () => {
   test('la barre pose la question avec 0 · 1 · 2 · 3 ou + · Passer', () => {
     const c = barre({ question: { cle: 'a', serie: '30 kg × 11', choisi: null, surChoix() {}, surPasser() {} } });
     const q = c.querySelector('.repos-q');
-    expect(q.textContent).toContain('Il t’en restait combien ?');
-    expect(Array.from(q.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['0', '1', '2', '3 ou +', 'Sans réponse']);
+    expect(q.textContent).toContain('30 kg × 11. Il te restait combien de reps\u00a0?');
+    expect(Array.from(q.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['0', '1', '2', '3+', 'Sans réponse']);
   });
   test('« Sans réponse » appelle surPasser et n’écrit aucun ressenti', () => {
     let passe = 0, choix = 0;

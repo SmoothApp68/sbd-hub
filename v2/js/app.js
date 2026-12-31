@@ -11094,8 +11094,9 @@
     var xq = planDeLExercice(q.iExo), kq = xq && xq.calage;
     return {
       cle: q.id,
+      iExo: q.iExo,
       serie: Modele.avecNoms(Modele.nomsDuZero(exo.exercise_slug), function () { return Modele.serieFaite(s.charge_kg, s.reps); }),
-      explication: kq && kq.explique && kq.libelles ? { dit: kq.libelles.explication, zero: kq.libelles.zero } : null,
+      explication: kq && kq.explique && kq.libelles ? { zero: kq.libelles.zero } : null,
       fine: !!(kq && kq.fine),
       choisi: s.ressenti || null,
       surChoix: function (ressenti) { noterEffort(q.iExo, q.iSerie, { ressenti: ressenti }); },
@@ -11523,7 +11524,13 @@
     eteindreChrono();
   }
 
+  // 31/12/2026 — « Dis-moi combien il t'en restait » se tait sous le nom pendant que la barre de repos pose la question, et revient si le repos finit sans réponse.
+  function marquerLaQuestion() {
+    var q = chrono ? vueDeLaQuestion(chrono.question) : null;
+    Rendu.majQuestionPosee($('blocs-seance'), q && !q.choisi ? q : null);
+  }
   function rendreChrono() {
+    marquerLaQuestion();
     var androidSonne = reposNatif.androidSonne();   // AVANT de lui dire le nouvel état
     reposNatif.suivre(chrono, sourdine, pageVisible(), motsDuReposNatif, Seance.PAS_REPOS, Date.now());
     var noeud = $('repos');
@@ -14768,7 +14775,7 @@
     // 187, 24/12/2026 — la recherche de charge : « Essai 2 : 27,5 kg × 10 », sa raison, puis son résultat, lus sur le plan.
     if (x && x.calage && x.calage.libelles) {
       var lc = x.calage.libelles;
-      return { jaune: [lc.titre], gris: grisDeLaBarre || [lc.consigne, lc.pourquoi].filter(Boolean).join(' '), compteur: null, frere: null,
+      return { jaune: [lc.titre], gris: grisDeLaBarre || [lc.consigne, lc.court !== null ? lc.court : lc.pourquoi].filter(Boolean).join(' ') || null, demande: grisDeLaBarre ? null : lc.demande, compteur: null, frere: null,
                plus: null, moins: null, alleger: null, tempo: null, approchee: null };
     }
     // 27/12/2026 — « Je tente mon max » : la tête dit la charge visée, l'essai, puis le résultat ; la consigne du jour se tait.
@@ -14788,7 +14795,7 @@
     // 30/12/2026 — un côté après l'autre : « Soit 32 kg × 11 par bras. », à la place d'« À toutes tes séries » (les cases, dessous, le montrent).
     var fiche = catalogueIndexe()[slug], cote = x && fiche ? Modele.soitParCote(x.demande.charge, x.demande.vise, Modele.coteDouble(fiche, reglageDe(slug))) : null;
     var dit = x ? x.demande.court || x.demande.gris : null;
-    if (cote && Moteur.neDitQuePartout(dit, x.demande.jaune)) dit = null;
+    if (x) dit = Moteur.sansRedite(dit, x.demande.jaune);   // 31/12/2026 : ce que le titre dit déjà ne se redit pas dessous
     return x ? { jaune: x.demande.jaune, cote: cote, gris: grisDeLaBarre || (tete && tete.tue ? null : dit), retrait: x.retrait || null, compteur: x.entete.compteur && (!tete || tete.tiers === 'compteur') ? x.entete.compteur : null,
                  frere: x.entete.frere && (!tete || tete.tiers === 'frere') ? x.entete.frere : null, plus: x.entete.plus || null, moins: x.entete.moins || null, alleger: x.entete.alleger || null,
                  tempo: x.entete.tempo || null,
@@ -14953,6 +14960,8 @@
     // 193-1 — « Tes reculs tiennent 6-6-6. » : une ligne de plus sous le constat, du plan.
     var plus = {};
     if (x.reculs && x.reculs.constat) plus.reculs = x.reculs.constat;
+    var avant = Seance.precedentDeLOccurrence(precedentDe(slug), seance.exercices, iExo), faites = avant && avant.series ? avant.series.filter(function (s) { return Modele.estTravail(s); }) : [];
+    if (avant && avant.seance && faites.length && Moteur.verdictDejaDit(x.constat.verdict, { charge: faites[0].charge_kg, reps: faites.map(function (s) { return s.reps; }), date: avant.seance.debut }, seance.debut)) plus.dejaDit = true;
     return Object.keys(plus).length ? Object.assign({}, x.constat, plus) : x.constat;
   }
 
@@ -17710,6 +17719,7 @@
       surValider: validerSerieSansRebond,
       // 233 — le chrono de tenue : `tenueDe` dit si la série en a un (et où il en est) ; les trois gestes sont ci-dessus.
       tenueDe: tenueDe,
+      tenuePossible: tenuePossible,
       surTenueDemarrer: demarrerTenue,
       surEtirer: function (iExo, iSerie) { ouvrirLeGuide(seance.exercices[iExo].series[iSerie].id); },
       surTenueStop: function () { arreterTenue().catch(function (e) { console.warn('Tenue non écrite :', texteErreur(e)); }); },
@@ -17735,7 +17745,11 @@
         if (x && x.semaineDeTest && x.semaineDeTest.tente) return { rien: true };
         var reps = z.bas + '-' + z.haut + '\u00a0reps';
         // 20/11/2026 — un mot par notion : « réserve N » en en-tête, « N en réserve » dans les phrases ; la réserve 0 se dit « jusqu'au bout ».
-        return { texte: reps + (g !== null ? ' \u00b7 ' + (g === 0 ? 'jusqu\u2019au bout' : 'r\u00e9serve\u00a0' + g) : ''), aria: z.bas + ' \u00e0 ' + z.haut + ' reps' + (g !== null ? ', ' + (g === 0 ? 'jusqu\u2019au bout' : g + ' en r\u00e9serve') : '') };
+        // 31/12/2026 — sous le grand chiffre, la même chose en phrase ; au poids du corps, la réserve de la consigne la rejoint, et en décharge ce que la semaine change.
+        var cx = x && x.consigne ? x.consigne : c.consigne;   // celle que le plan applique, décharge comprise
+        var plus = g === null ? Moteur.sousLEtiquette(cx) : null, r = plus ? plus.reserve : g;
+        var phrase = z.bas + ' \u00e0 ' + z.haut + '\u00a0reps' + (r !== null ? ', ' + (r === 0 ? 'jusqu\u2019au bout' : 'garde ' + r + ' en r\u00e9serve') : plus ? ', ' + plus.suite : '');
+        return { phrase: phrase, remplace: plus ? plus.court : null, reste: plus ? plus.reste : null, texte: reps + (g !== null ? ' \u00b7 ' + (g === 0 ? 'jusqu\u2019au bout' : 'r\u00e9serve\u00a0' + g) : ''), aria: z.bas + ' \u00e0 ' + z.haut + ' reps' + (g !== null ? ', ' + (g === 0 ? 'jusqu\u2019au bout' : g + ' en r\u00e9serve') : '') };
       },
       // 256 (D14) — la ligne que le plan déclare « recul » (type lu sur le plan), pour l'annoncer avant la validation.
       reculDuPlan: function (iExo, iSerie) {
@@ -18096,6 +18110,7 @@
       },
       surSupprimerSerie: supprimerLaSerie
     });
+    marquerLaQuestion();
     rendreChrono();
     rendreEtatSync();
     brancherReorg('blocs-seance');
@@ -19533,6 +19548,7 @@
         // Le mode s'ouvre APRÈS la fermeture de la feuille : `fermerVoile` redessine la séance, l'ordre inverse la ferait revenir.
         surModifier: function () { fermerVoile(); ouvrirReorganisation(); },
         unALaFois: enEdition() ? null : { actif: unExerciceALaFois(), surClic: function () { poserUnALaFois(!unExerciceALaFois()); fermerVoile(); } },
+        sonDuRepos: enEdition() ? null : { coupe: sourdine, surClic: function () { basculerSourdine(); fermerVoile(); } },
         surEnsemble: ensemblePossible() ? function () { fermerVoile(); ouvrirInviter(); } : null,
         montre: montre().possible() && !enEdition() ? { connectee: montre().etat() !== 'eteint',
           surClic: function () { if (montre().etat() === 'eteint') connecterLaMontre(); else deconnecterLaMontre(); fermerVoile(); } } : null,

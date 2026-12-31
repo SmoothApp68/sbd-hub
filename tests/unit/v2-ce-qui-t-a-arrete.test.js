@@ -96,7 +96,7 @@ describe('les quatre suites', () => {
     expect(se.exercices[0].series[1].ressenti).toBe('reste_0');
     const x = lire(se);
     expect(x.rate.charge).toEqual({ action: 'baisse', kg: 15 });
-    expect(sp(x.rate.phrase)).toBe('8 au lieu de 13. On passe à 15 kg : vise 13 à 15 reps, garde 1 rep sous le pied.');
+    expect(sp(x.rate.phrase)).toBe('8 au lieu de 13. On passe à 15 kg : vise 13 à 15 reps, garde 1 en réserve.');
     expect(cles(x)).toEqual(['prendre']);
     expect(x.lignes[2].charge).toBe(17.5);   // la charge ne bouge que sur « Prendre »
     expect(x.rate.changer).toBe('Changer ma réponse');
@@ -113,7 +113,7 @@ describe('les quatre suites', () => {
     let se = await toucher(seanceDe(LOIN, { superset }), 1, 'recup');
     const x = lire(se);
     expect(x.rate.charge.action).toBe('garde');
-    expect(sp(x.rate.phrase)).toBe('8 au lieu de 13. Même charge, une minute de repos en plus : vise 7 à 9 reps, garde 1 rep sous le pied.');
+    expect(sp(x.rate.phrase)).toBe('8 au lieu de 13. Même charge, une minute de repos en plus : vise 7 à 9 reps, garde 1 en réserve.');
     expect(x.rate.boutons.filter((b) => b.cle === 'repos')[0].texte).toBe('Repos : +1 min');
     expect(se.exercices[0].series[1].ressenti).toBeNull();
     se = valider(se, 2, [17.5, 8, 16]);

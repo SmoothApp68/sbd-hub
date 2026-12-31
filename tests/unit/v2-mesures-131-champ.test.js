@@ -59,7 +59,7 @@ function rendre131(programme, ecrits) {
   return cible;
 }
 
-test('Escaliers : ÉTAGES prend la colonne de la distance (grille à deux cases) ; la légende le dit', () => {
+test('Escaliers : ÉTAGES prend la colonne de la distance (grille à deux cases) ; les titres de colonnes le disent, une seule fois', () => {
   const c = rendre131(false, []);
   const blocs = c.querySelectorAll('.bloc-seance');
   const esc = blocs[1];
@@ -67,7 +67,7 @@ test('Escaliers : ÉTAGES prend la colonne de la distance (grille à deux cases)
   expect(esc.querySelector('.cols-seance button.repos-entete').textContent).toBe('⏱\u00a0—');
   expect(esc.querySelector('.serie').className).toContain('g-temps g-plus');
   expect(esc.querySelector('[data-champ="etages"] input').value).toBe('72');
-  expect(esc.textContent).toContain('DURÉE · ÉTAGES');
+  expect(esc.querySelector('.type-mesure')).toBeNull();   // 31/12/2026 : les deux colonnes, vérifiées plus haut, le disent
 });
 
 test('Randonnée : le D+ sur sa propre ligne, sous la série, facultatif, sans chiffre gris ; taper l’écrit', () => {

@@ -96,11 +96,11 @@ describe('dans la séance', () => {
   });
   test('à fond au bas de la zone, en « Normal » : la suite ne vise jamais moins que le bas, là où l’on reviendrait', () => {
     enSeance([[82.5, 9, 'reste_0']], 'normal');
-    expect(enSeance.phrase).toBe('Pile sur la cible, sans marge. Même charge : vise 9 reps, garde 1 rep sous le pied.');
+    expect(enSeance.phrase).toBe('Pile sur la cible, sans marge. Même charge : vise 9 reps, garde 1 en réserve.');
   });
   test('sous la zone après un repos trop court : une fois la même charge, avec du repos, au bas de la zone (jamais dessous) ; la suivante revient', () => {
     expect(enSeance([[82.5, 9], [82.5, 8]], 'normal', {}, null, 0.5)).toBe(82.5);
-    expect(enSeance.phrase).toBe('8 au lieu de 9. Même charge : vise 9 reps, garde 1 rep sous le pied.');
+    expect(enSeance.phrase).toBe('8 au lieu de 9. Même charge : vise 9 reps, garde 1 en réserve.');
     expect(enSeance.plan.exercices[0].rate.boutons.map((l) => l.cle)).toEqual(['repos']);
     expect(enSeance([[82.5, 9], [82.5, 8], [82.5, 8]], 'normal', {}, null, 0.5)).toBe(80);
   });

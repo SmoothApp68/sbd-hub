@@ -65,7 +65,7 @@ describe('niveau 1 — la 1re série des tractions : 7 au lieu de 8', () => {
     expect(x.rate).toBeTruthy();
     expect(x.rate.niveau).toBe('serie');
     expect(x.rate.iSerie).toBe(0);
-    expect(sp(x.rate.phrase)).toBe('7 au lieu de 8. Même charge : vise 6 à 7 reps, garde 1 rep sous le pied.');
+    expect(sp(x.rate.phrase)).toBe('7 au lieu de 8. Même charge : vise 6 à 7 reps, garde 1 en réserve.');
     expect(x.rate.recale).toBe(true);
     // la fourchette est le pari des lignes suivantes (toutes : la 1re série ratée recale d'un coup) ; la charge ne bouge pas
     x.lignes.slice(1).forEach((l) => { expect(l.vise).toBeLessThanOrEqual(7); expect(l.charge).toBe(0); });
@@ -187,14 +187,14 @@ describe('une phrase seule ne fait jamais taire le coach (propositions ignorées
     expect(x.rate.iSerie).toBe(3);
     expect(x.rate.cas).toBe('D');
     expect(cles(x)).toEqual(['prendre']);
-    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On finit à 88 kg : vise 9 à 11 reps, garde 1 rep sous le pied.');
+    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. Pour finir aujourd’hui : 88 kg, 9 à 11 reps, garde 1 en réserve.');
     propre(p, e);   // I115 (une seule phrase, sous la dernière série validée) est vérifié par `verifierPlan`
   });
   test('(b) le témoin 12, 8 : cas D, « Prendre 88 kg »', () => {
     const { e, p, x } = rowing([12, 8], { vise: 12 });
     expect(x.rate.cas).toBe('D');
     expect(cles(x)).toEqual(['prendre']);
-    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. On finit à 88 kg : vise 9 à 11 reps, garde 1 rep sous le pied.');
+    expect(sp(x.rate.phrase)).toBe('8 au lieu de 12. Pour finir aujourd’hui : 88 kg, 9 à 11 reps, garde 1 en réserve.');
     propre(p, e);
   });
   test('(c) deux réactions À BOUTONS ignorées (7, 7) : la 3e série est muette PAR `ignorees` (5 séries : ce n’est pas la dernière, cas J)', () => {
@@ -497,7 +497,7 @@ describe('251 D2 — la porte du cran', () => {
     expect(sp(q.bouton)).toBe('Tenter 110 kg quand même');
     expect(q.annuler).toBeNull();
     expect(x.entete.jaune.join(' ')).not.toMatch(/Si ça passe/);
-    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. On finit à 97,5 kg : vise 3 à 5 reps, garde 2 reps sous le pied.');
+    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. Pour finir aujourd’hui : 97,5 kg, 3 à 5 reps, garde 2 en réserve.');
     expect(x.rate.boutons.map((b) => b.cle)).toContain('prendre');
     // le Pourquoi : la raison, avec ta force du jour (113 kg ≈ 2 reps à 110 kg)
     expect(sp(x.pourquoi.porte)).toBe('Ta série à 107,5 kg × 2 est sous ta zone (3 à 5 reps) : le test à 110 kg × 3 attend une autre séance. ' +
@@ -513,7 +513,7 @@ describe('251 D2 — la porte du cran', () => {
     expect(x.rate.niveau).toBe('serie');
     expect(x.rate.charge.action).toBe('baisse');
     expect(x.rate.boutons.map((b) => b.cle)).toContain('prendre');
-    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. On finit à 97,5 kg : vise 3 à 5 reps, garde 2 reps sous le pied.');
+    expect(sp(x.rate.phrase)).toBe('2 au lieu de 5. Pour finir aujourd’hui : 97,5 kg, 3 à 5 reps, garde 2 en réserve.');
     expect(x.porteDuCran.iSerie).toBe(0);                                        // la première série qui ferme
     propre(r.p, r.e);
   });

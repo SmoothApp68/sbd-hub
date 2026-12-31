@@ -178,7 +178,7 @@ describe('I216 — verifierPlan voit un « garde N » sous la réserve affichée
 test('la preuve du constat : squat 97,5 × 5 en reprise longue Franc, puis la baisse — « garde 2 » partout, aucune erreur', () => {
   const c = REPRISE.ligne.charge;
   const a = jouer([[c, 5, 'reste_1']], REPRISE, { reglage: 'franc' });
-  expect(sp(a.p.exercices[0].rate.phrase)).toBe('5 au lieu de 11. Même charge : vise 4 à 6 reps, garde 2 reps sous le pied.');
+  expect(sp(a.p.exercices[0].rate.phrase)).toBe('5 au lieu de 11. Même charge : vise 4 à 6 reps, garde 2 en réserve.');
   propre(a.p, a.e);
   const b = jouer([[c, 5], [c, 5]], REPRISE, { reglage: 'franc' });
   const r = b.p.exercices[0].rate;

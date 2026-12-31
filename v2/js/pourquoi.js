@@ -213,7 +213,7 @@
     if (f.grosseSerie === true) return { titre: z.bas + ' à ' + z.haut + ' reps', question: q, reponse: p.zone };
     var tete = e.plan && e.plan.zone === z.cle ? (e.plan.origine === 'aujourdhui' ? 'Tu as choisi ' + nom + ', pour aujourd’hui.' : 'Ta routine met cet exercice en ' + nom + '.')
       : f.correction ? 'Tu as mis cet exercice en ' + nom + '.' : 'C’est ce que tu fais d’ordinaire ici : ' + nom + '.';
-    return { titre: z.bas + ' à ' + z.haut + ' reps', question: q, reponse: tete + ' Tu peux en changer en touchant l’étiquette, sur l’exercice.' };
+    return { titre: z.bas + ' à ' + z.haut + ' reps', question: q, reponse: tete + ' Tu peux en changer en touchant « ' + z.bas + ' à ' + z.haut + ' reps », sur l’exercice.' };
   }
   function pourquoiCetteChauffe(e) {
     var x = e.exercice, p = e.pourquoi || {}, prop = x && x.proposition, t = [];
@@ -271,6 +271,12 @@
       dire('nonLues', p.nonLues);
       (p.lignes || []).filter(function (l) { return l.raison; }).forEach(function (l) { dire('ligne', [l.texte, l.raison, l.faite].filter(Boolean).join(' · ')); });
       dire('approchee', p.approchee);
+      // 31/12/2026 — la recherche de charge : la raison entière (l'écran n'en montre que le court) et pourquoi le coach demande ce qu'il restait.
+      var mots = e.exercice && e.exercice.calage && e.exercice.calage.libelles;
+      if (mots) {
+        if (mots.pourquoi && mots.court !== null && mots.court !== mots.pourquoi) dire('recherche', mots.pourquoi);
+        if (e.exercice.calage.explique) dire('reponse', mots.explication);
+      }
       if (r === null) {   // aucune raison courte (poids du corps, aide, repli…) : la dernière séance et la charge de travail, comme avant
         if (p.seance) dire('seance', 'Ta dernière séance, ' + p.seance.date + ' : ' + Mo().enUneLigne(p.seance.lignes.filter(function (l) { return l.muet !== true; }).map(function (l) { return l.texte; })) + '.');
         dire('palier', p.palier);

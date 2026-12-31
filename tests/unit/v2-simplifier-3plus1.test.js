@@ -136,7 +136,7 @@ describe('l\'écran lit, il ne coupe pas', () => {
   const rendu = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
   test('rendu.js ne retire plus le fait daté : la ligne grise est le texte du moteur, « Pourquoi ? » à son bout', () => {
-    expect(rendu).toMatch(/el\('div', 'consigne-dit', lib\.gris\)/);
+    expect(rendu).toMatch(/var ligneGris = el\('div', 'consigne-dit', dite\);/);
     expect(rendu).toMatch(/'ligne-gris'/);
     expect(rendu).not.toMatch(/lib\.gris\.(replace|slice|split|substring)/);
   });

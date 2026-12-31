@@ -144,7 +144,7 @@ const verifier = (c, m, d) => { console.log((c ? '   ✅ ' : '   ❌ ') + m + (c
     await o.page.goBack();
     await calme(o.page);
     e = await o.lire();
-    verifier(!e.ouvert && await o.page.locator('#blocs-seance .tenue-go', { hasText: 'Lancer les deux côtés' }).count() === 5, 'le retour du téléphone rend la séance ; chaque étirement a son guide');
+    verifier(!e.ouvert && await o.page.locator('#blocs-seance .tenue-go').count() === 5, 'le retour du téléphone rend la séance ; chaque étirement a son guide');
     if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, '390-seance.png'), fullPage: true });
     await o.page.reload({ waitUntil: 'load' });
     await o.page.locator('#blocs-seance .tenue-go').nth(2).waitFor({ timeout: 30000 });

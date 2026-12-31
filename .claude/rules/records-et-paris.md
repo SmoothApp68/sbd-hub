@@ -8,10 +8,11 @@ paths:
   - "v2-atelier/specs/deltas/2026-12-23-une-seule-medaille.md"
 ---
 
-# Records, médailles et paris du coach
+# Records, médailles et prévisions du coach
 
-- **Les paris de Décharge ne se comptent pas** (« Les mots disent vrai » PR 3 bis, MOTEUR §9.46) : le compte « le coach en a tenu N sur M » passe par `Bilan.compteLe` (un pari `allegee` n'est pas une vérification), à la lecture seulement ; `faits.parisRatesALaSuite` les lit toujours. Un lecteur du compte qui filtre à sa façon est un doublon.
-- **Les paris en coulisse** (29/11/2026, MOTEUR §9.55) : « le coach en a tenu N sur M » ne vit QU'À UN endroit, Profil › À propos › « À propos de mon coach » (`faits.parisDuCoach` → `Bilan.compterParis` → `Bilan.compteLe`, un seul compte depuis le début, jamais par période) ; le récap de fin de séance, la story du mois et de l'année et le bloc de Progression n'en portent plus. L'écran lit, ne calcule rien ; `predictions` reste immuable, rien n'est écrit.
+- **À l'écran, « prévision », jamais « pari »** (choix d'Aurélien, 31/12/2026, `v2-atelier/specs/deltas/2026-12-31-prevision-et-petits-defauts.md`) : elle est « atteinte » ou « pas atteinte ». `paris` et `predictions` restent des noms internes. Garde : `v2-prevision-pas-pari`.
+- **Les paris de Décharge ne se comptent pas** (« Les mots disent vrai » PR 3 bis, MOTEUR §9.46) : le compte « Sur M prévisions vérifiées, N atteintes » passe par `Bilan.compteLe` (un pari `allegee` n'est pas une vérification), à la lecture seulement ; `faits.parisRatesALaSuite` les lit toujours. Un lecteur du compte qui filtre à sa façon est un doublon.
+- **Les paris en coulisse** (29/11/2026, MOTEUR §9.55) : « Sur M prévisions vérifiées, N atteintes » ne vit QU'À UN endroit, Profil › À propos › « À propos de mon coach » (`faits.parisDuCoach` → `Bilan.compterParis` → `Bilan.compteLe`, un seul compte depuis le début, jamais par période) ; le récap de fin de séance, la story du mois et de l'année et le bloc de Progression n'en portent plus. L'écran lit, ne calcule rien ; `predictions` reste immuable, rien n'est écrit.
 - **Le journal des records** (58-2, MOTEUR §9.23, table `records`) : il ne calcule rien — ses lignes
   sortent de `faits.js` (`journalDuJour`, `journalDeLaSeance`) et il se **lit** par `recordsDuJournal`.
   Il ne s'**écrit** que par la file (`poserJournal` → `executer` → `THDonnees.ajouterRecords`, un ajout

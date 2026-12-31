@@ -329,3 +329,11 @@ describe('I162 — le verbe ne contredit jamais le chiffre, et les trois champs 
     expect(erreurs162(p)).toEqual([]);
   });
 });
+
+test('31/12/2026 — I162 : des reps gagnées par l’effort noté se comptent depuis les reps faites, même sous la demande d’avant', () => {
+  const p = planDe(prog(13, { niveau: 11, fondement: { date: '2026-09-29T18:00:00+02:00', reps: [11, 11, 11], cibleAvant: 12, facile: { reserve: 3 } } }));
+  expect(p.exercices[0].verbe).toMatchObject({ verbe: 'monte_reps', plus: 2 });
+  expect(erreurs162(p)).toEqual([]);
+  p.exercices[0].verbe = Object.assign({}, p.exercices[0].verbe, { plus: 1 });
+  expect(erreurs162(p).join('\n')).toMatch(/le verbe dit 1 rep\(s\) de plus, la ligne en demande 2/);
+});

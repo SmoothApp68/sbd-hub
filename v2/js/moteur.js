@@ -7038,7 +7038,9 @@
         var nivAvant = f.chuteDeFin ? nombre(f.chuteDeFin.niveauAvant) : null;
         var fait = nivAvant !== null && nivAvant > niv ? nivAvant : niv;
         var cibleAvant = nombre(f.cibleAvant);
-        var ref = cibleAvant !== null && cibleAvant > fait && vise > fait ? cibleAvant : fait;
+        // 31/12/2026 — quand l'effort noté fait gagner plusieurs reps (`fondement.facile`) et dépasse aussi la demande, elles se comptent depuis les reps FAITES, comme « Pourquoi ? » :
+        // 11 faites sur 12 demandées, puis 13 : « deux reps de plus » aux deux endroits.
+        var ref = cibleAvant !== null && cibleAvant > fait && vise > fait && !(f.facile && vise > cibleAvant) ? cibleAvant : fait;
         r.plus = vise - ref;
         r.verbe = r.plus > 0 ? VERBES.MONTE_REPS : r.plus === 0 ? VERBES.GARDE_CIBLE : VERBES.BORNE;
         // 23/12/2026 — UNE SÉRIE A DÉJÀ FAIT CETTE CIBLE (9, 8 puis « × 9 ») : ce n'est pas une rep de plus, c'est la même à toutes les séries. Le niveau validé n'est pas un nombre fait.
@@ -12492,14 +12494,14 @@
     // Un bloc fait en montée : l'en-tête dit ce qui est comparé.
     var entete = !compares.length || melange ? 'Pendant ' + ce : 'Dernière semaine' + (compares.indexOf(true) < 0 ? '' : phases ? ', comparée à celle de la phase d’avant' : ', comparée à celle du bloc d’avant');
     var phraseParis = p === 0 ? null
-      : 'Le coach avait fait ' + nombreFr(p, regle('bilan.paris')) + (p > 1 ? ' paris' : ' pari') + ' sur ' + ce +
-        DEUX_POINTS + nombreFr(t, regle('bilan.tenus')) + (t > 1 ? ' ont tenu.' : ' a tenu.');
+      : 'Le coach avait fait ' + nombreFr(p, regle('bilan.paris')) + (p > 1 ? ' prévisions' : ' prévision') + ' sur ' + ce +
+        DEUX_POINTS + nombreFr(t, regle('bilan.tenus')) + (t > 1 ? ' atteintes.' : ' atteinte.');
     var phrasePari = null;
     if (pari && nombre(pari.predite) !== null && nombre(pari.observee) !== null) {
       var pp = nombre(pari.predite), po = nombre(pari.observee);
       // b2 (6) — les pluriels : « ton exercice progresserait » (un seul exercice parié, jamais « tes 1 exercices »), « aucun n’a progressé » (jamais « 0 a progressé »).
       var unSeul = pp === 1;
-      phrasePari = 'Le coach avait parié que ' + (unSeul ? 'ton exercice progresserait' : 'tes ' + nombreFr(pp, regle('programme.predite')) + ' exercices progresseraient') + DEUX_POINTS +
+      phrasePari = 'Le coach avait prévu que ' + (unSeul ? 'ton exercice progresserait' : 'tes ' + nombreFr(pp, regle('programme.predite')) + ' exercices progresseraient') + DEUX_POINTS +
         (po < 1 ? (unSeul ? 'il n’a pas progressé.' : 'aucun n’a progressé.')
           : unSeul ? 'il a progressé.'
           : nombreFr(po, regle('programme.observee')) + (po > 1 ? ' ont progressé.' : ' a progressé.'));
@@ -18457,11 +18459,11 @@
     return 'Tes séries plus légères' + DEUX_POINTS + listeDeRecul(reps) + (c !== null ? ' pour une cible de ' + nombreFr(c, regle('recul.reps')) : '') + '.';
   }
 
-  // 211 — « Mon premier pari : 60 kg × 9. Tu verras si j’avais vu juste dans Profil › À propos de ton coach. » Les chiffres sont ceux de la ligne
+  // 211 — « Ma première prévision : 60 kg × 9. Tu verras si elle est atteinte dans Profil › À propos de ton coach. » Les chiffres sont ceux de la ligne
   // du plan (cible du jour, I26) ; le mot « premier » est dit par l'écran seulement quand le compte n'a pas encore de pari.
   function phrasePremierPari(charge, reps, role) {
-    return 'Mon premier pari' + DEUX_POINTS + chargeFois(charge, reps, cite(CIBLE, { role: role || 'ligne' })) +
-      '. Tu verras si j\u2019avais vu juste dans Profil \u203a \u00c0 propos de mon coach.';
+    return 'Ma première prévision' + DEUX_POINTS + chargeFois(charge, reps, cite(CIBLE, { role: role || 'ligne' })) +
+      '. Tu verras si elle est atteinte dans Profil \u203a \u00c0 propos de mon coach.';
   }
 
   // ── 194-1 — LA MOBILITÉ EN FIN DE SÉANCE (MOTEUR §9.31) ───────────────────────────────────────────────────────────────
@@ -18996,12 +18998,12 @@
     if (f.mode === TEST_MODE_MAX) {
       t += 'Le premier essai à ' + nombreFr(TEST_ESSAI_1, regle('test.pct1')) + INSECABLE + '% te met en confiance, le deuxième à ' +
         nombreFr(TEST_ESSAI_2, regle('test.pct2')) + INSECABLE + '% confirme, le troisième va chercher le record.';
-      if (nombre(f.pariCharge) !== null) t += ' Je parie sur ' + enKg(f.pariCharge, regle('test.pari')) + '.';
+      if (nombre(f.pariCharge) !== null) t += ' Je prévois ' + enKg(f.pariCharge, regle('test.pari')) + '.';
       t += ' Le troisième essai se règle sur le deuxième : facile, un peu plus ; sans marge, un cran de plus ; raté, on s’arrête.';
     } else {
       t += 'Après la montée, une série à ' + nombreFr(f.serie ? f.serie.pct : TEST_SERIE_PCT, regle('test.pct_serie')) + INSECABLE +
         '% : ses reps me disent ton max, lues à la réserve que tu notes.';
-      if (nombre(f.pariCharge) !== null) t += ' Je parie sur ' + enKg(f.pariCharge, regle('test.pari')) + '.';
+      if (nombre(f.pariCharge) !== null) t += ' Je prévois ' + enKg(f.pariCharge, regle('test.pari')) + '.';
     }
     return t;
   }
@@ -19850,7 +19852,7 @@
       return t + (d.veille ? '. Tu as noté ' + d.veille + ' hier' : '') + '. Pour la fin de séance\u00a0?';
     }
     if (d.niveau === 'paris') {
-      return 'Ton pari n’a pas tenu ' + nombreFr(d.n, regle('rate.reps')) + ' séances de suite. Un cran dessous : ' +
+      return 'Ma prévision n’a pas été atteinte ' + nombreFr(d.n, regle('rate.reps')) + ' séances de suite. Un cran dessous : ' +
         chargeFois(d.cran.charge, d.cran.reps, regle('rate.charge')) + ', ou tu retentes ?';
     }
     if (d.niveau === 'exercice') {

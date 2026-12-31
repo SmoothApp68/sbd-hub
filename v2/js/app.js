@@ -768,7 +768,7 @@
     }).map(function (x) { return { seance: x.seance, allegee: !!(x.l.fondement && x.l.fondement.allegee === true), jourSans: !!(x.l.fondement && x.l.fondement.jourSans === true) }; });
   }
 
-  // 211 — « Mon premier pari : 60 kg × 9. … », UNE fois : tant que le compte n'a aucun pari de consigne, dans le « Pourquoi ? » du
+  // 211 — « Ma première prévision : 60 kg × 9. … », UNE fois : tant que le compte n'a aucun pari de consigne, dans le « Pourquoi ? » du
   // premier exercice du plan qui en porte un. Le plan écrit la phrase (`x.premierPari`) ; rien n'est calculé ici.
   function premierPariDeLExercice(slug) {
     if (!seance || enEdition() || demoEscalier()) return null;
@@ -28966,7 +28966,7 @@
                               maintenant: maintenant, carnet: coachSeTaitIci(), anciennete: profil ? profil.anciennete : null,
                               salle: Profil.salleDeLExercice(profil, slug, Modele.indexerExercices(local.exercices)) }) : null,
       surPoser: function () { ouvrirFeuilleObjectif(slug, function () { rendreExercice(slug, onglet); }); },
-      // 266 — le geste « Parier sur fin avril » : pose le pari et réécrit la ligne (rien n'est écrit au rendu).
+      // 266 — le geste « Noter la prévision : fin avril » : pose le pari et réécrit la ligne (rien n'est écrit au rendu).
       surParier: function () { parierSurLaDate(slug).then(function () { rendreExercice(slug, onglet); }); }
     };
   }
@@ -29081,7 +29081,7 @@
 
   // 266 (§9.25) — « PARIER SUR FIN AVRIL » : un objectif « plus d'un an » ou « pas encore » dont la projection d'aujourd'hui passe sous les 6
   // mois. Relit l'objectif et recalcule (la seule règle) ; hors des 183 jours, rien n'est écrit. Le pari part d'abord, l'objectif derrière.
-  var pariEnCours = false;   // relecture 266 : un double toucher sur « Parier sur fin … » ne pose pas deux paris (predictions est immuable)
+  var pariEnCours = false;   // relecture 266 : un double toucher sur « Noter la prévision : fin … » ne pose pas deux paris (predictions est immuable)
   async function parierSurLaDate(slug) {
     if (pariEnCours) return;
     pariEnCours = true;
@@ -29274,7 +29274,7 @@
     }
     Rendu.rendreBandeauReprise(noeud, {
       quoi: Profil.phraseRappelDePhase(profil),
-      depuis: 'Ta phase entre dans chaque pari du coach. En sèche, elle retire la série de plus.',
+      depuis: 'Ta phase entre dans chaque prévision du coach. En sèche, elle retire la série de plus.',
       libelleQuitter: 'Changer',
       surQuitter: ouvrirPhaseDuRappel,
       libelleReprendre: 'C’est toujours ça',
@@ -30311,7 +30311,7 @@
           // 273 — « Faits seulement » : sur CET appareil, le niveau, l'XP, les succès, les titres et les cadres se masquent.
           { titre: 'AFFICHAGE', lignes: [
             { libelle: 'Faits seulement', sansValeur: true,
-              sous: 'Masque le niveau, l’XP, les succès, les titres et les cadres. Garde les records, les courbes, les paris et les jalons.',
+              sous: 'Masque le niveau, l’XP, les succès, les titres et les cadres. Garde les records, les courbes, les prévisions du coach et les jalons.',
               interrupteur: { actif: modeSobre(), surBascule: basculerModeSobre } },
             { libelle: 'Garder l’écran allumé en séance', sansValeur: true,
               sous: 'Empêche la mise en veille automatique pendant une séance. Le bouton de verrouillage verrouille toujours. Sur cet appareil.',

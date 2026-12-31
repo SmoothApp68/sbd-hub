@@ -201,8 +201,8 @@ describe('la date figée, et ce que la page montre', () => {
     const p = projeter({});
     const ligne = O.ligneDe('squat', 150, 1, MAINTENANT.toISOString(), p, 'u', 'pari-1');
     const v1 = O.vue({ objectif: ligne, seances: HISTOIRE(), options: BARRE, maintenant: MAINTENANT });
-    expect(v1.ligne).toBe('Le pari du coach\u00a0: fin avril.');
-    expect(v1.pari).toBe('Pos\u00e9 le 16 oct. On verra s\u2019il tombe juste.');
+    expect(v1.ligne).toBe('Prévision du coach\u00a0: fin avril.');
+    expect(v1.pari).toBe('Pos\u00e9 le 16 oct. On verra si elle tombe juste.');
     const plusTard = new Date(2026, 10, 20, 12);
     const avance = HISTOIRE().concat([seance('2026-11-10', [[147.5, 1]])]);
     expect(projeter({ seances: avance, maintenant: plusTard }).echeance).not.toBe('2027-04-30');   // recalculée, elle bougerait
@@ -369,7 +369,7 @@ describe('audit du 16/10/2026, 01 #11 — posé en « Juste un carnet », la dat
     const r = O.ligneAuRetour(l, pr, 'pari-retour');
     expect([r.projection, r.echeance, r.pari_id, r.pose_le, r.depart_kg]).toEqual(['date', '2027-04-30', 'pari-retour', poseCarnet, l.depart_kg]);
     expect(O.vue({ objectif: r, seances: HISTOIRE(), options: BARRE, maintenant: MAINTENANT, carnet: false }).ligne)
-      .toBe('Le pari du coach\u00a0: fin avril.');
+      .toBe('Prévision du coach\u00a0: fin avril.');
     const pari = O.pariDe({ exercise_slug: 'squat', charge_kg: 150, reps: 1, pose_le: MAINTENANT.toISOString() }, pr, 'u', 'pari-retour');
     expect([pari.emise_a, pari.fondement.pose_le, pari.valeur_predite]).toEqual([MAINTENANT.toISOString(), MAINTENANT.toISOString(), 196]);
   });
@@ -389,8 +389,8 @@ describe('150 — le pari figé, et « Au rythme d\u2019aujourd\u2019hui » (sec
 
   test('même mois que le pari : « toujours fin avril » ; le pari porte sa date de pose', () => {
     const v = vue({});
-    expect(v.ligne).toBe('Le pari du coach\u00a0: fin avril.');
-    expect(v.pari).toBe('Pos\u00e9 le 16 oct. On verra s\u2019il tombe juste.');
+    expect(v.ligne).toBe('Prévision du coach\u00a0: fin avril.');
+    expect(v.pari).toBe('Pos\u00e9 le 16 oct. On verra si elle tombe juste.');
     expect(v.rythme).toBe('Au rythme d\u2019aujourd\u2019hui\u00a0: toujours fin avril.');
   });
 
@@ -400,8 +400,8 @@ describe('150 — le pari figé, et « Au rythme d\u2019aujourd\u2019hui » (sec
     const attendu = projeter({ seances: avance, maintenant: plusTard }).echeance;
     expect(attendu).not.toBe('2027-04-30');
     const v = vue({ seances: avance, maintenant: plusTard });
-    expect(v.ligne).toBe('Le pari du coach\u00a0: fin avril.');
-    expect(v.pari).toBe('Pos\u00e9 le 16 oct. On verra s\u2019il tombe juste.');
+    expect(v.ligne).toBe('Prévision du coach\u00a0: fin avril.');
+    expect(v.pari).toBe('Pos\u00e9 le 16 oct. On verra si elle tombe juste.');
     expect(v.rythme).toMatch(/^Au rythme d\u2019aujourd\u2019hui\u00a0: fin [a-zéû]+\.$/);
     expect(v.rythme).not.toMatch(/toujours/);
     expect(v.rythme).not.toBe('Au rythme d\u2019aujourd\u2019hui\u00a0: fin avril.');
@@ -439,7 +439,7 @@ describe('150 — le pari figé, et « Au rythme d\u2019aujourd\u2019hui » (sec
   test('l\u2019année de la pose seulement si elle diffère d\u2019aujourd\u2019hui', () => {
     const l = Object.assign({}, pose(), { pose_le: new Date(2026, 9, 16, 12).toISOString() });
     expect(O.vue({ objectif: l, seances: HISTOIRE(), options: BARRE, maintenant: new Date(2027, 0, 5, 12) }).pari)
-      .toBe('Pos\u00e9 le 16 oct. 2026. On verra s\u2019il tombe juste.');
+      .toBe('Pos\u00e9 le 16 oct. 2026. On verra si elle tombe juste.');
   });
 
   test('rien n\u2019est écrit : l\u2019objet de la ligne et les séances sont intacts après deux rendus', () => {
@@ -451,7 +451,7 @@ describe('150 — le pari figé, et « Au rythme d\u2019aujourd\u2019hui » (sec
   });
 });
 
-// 266 (MOTEUR §9.25) — L'OBJECTIF SANS DATE RESTE SUIVI : la veille, le chemin, le geste « Parier sur … », la ligne qui garde sa pose.
+// 266 (MOTEUR §9.25) — L'OBJECTIF SANS DATE RESTE SUIVI : la veille, le chemin, le geste « Noter la prévision : … », la ligne qui garde sa pose.
 describe('266 — l’objectif sans date reste suivi', () => {
   const sansDate = (charge, projection) => ({ exercise_slug: 'squat', charge_kg: charge, reps: 1, pose_le: '2026-08-01T10:00:00.000Z', depart_kg: 140,
     projection: projection || 'plus_d_un_an', echeance: null, pari_id: null });
@@ -474,13 +474,13 @@ describe('266 — l’objectif sans date reste suivi', () => {
     expect(v.veille).toBe(O.VEILLE_PAS_ENCORE);
   });
 
-  test('(b) une projection du jour à 183 jours ou moins : « Ça passe sous les 6 mois. » et le geste « Parier sur fin … »', () => {
+  test('(b) une projection du jour à 183 jours ou moins : « Ça passe sous les 6 mois. » et le geste « Noter la prévision : fin … »', () => {
     const pr = O.projection({ seances: HISTOIRE(), charge: 149, reps: 1, maintenant: MAINTENANT, options: BARRE });
     expect(pr.etat).toBe('date');
     expect(pr.jours).toBeLessThanOrEqual(O.JOURS_POUR_PARIER);
     const v = vue(sansDate(149));
     expect(v.ligne).toMatch(/^Au rythme d’aujourd’hui\u00a0: fin mars\. Ça passe sous les 6 mois\.$/);
-    expect(v.parier.libelle).toBe('Parier sur fin mars');
+    expect(v.parier.libelle).toBe('Noter la prévision\u00a0: fin mars');
     expect(v.veille).toBeNull();
   });
 
@@ -513,14 +513,14 @@ describe('l’échéance passée (Q52)', () => {
   const vueA = (ligne, maintenant) => O.vue({ objectif: ligne, seances: HISTOIRE(), options: BARRE, maintenant });
 
   test('témoin : échéance future, la ligne ne change pas', () => {
-    expect(vueA(pose(), MAINTENANT).ligne).toBe('Le pari du coach : fin avril.');
-    expect(vueA(pose(), new Date(2027, 3, 30, 12)).ligne).toBe('Le pari du coach : fin avril.');   // le jour même : pas encore passée
+    expect(vueA(pose(), MAINTENANT).ligne).toBe('Prévision du coach : fin avril.');
+    expect(vueA(pose(), new Date(2027, 3, 30, 12)).ligne).toBe('Prévision du coach : fin avril.');   // le jour même : pas encore passée
   });
   test('échéance passée : le mois et l’année, le coach prend la date à son compte ; jamais « raté »', () => {
     const l = vueA(pose(), new Date(2027, 4, 2, 12)).ligne;
-    expect(l).toBe('Le coach misait sur fin avril 2027. Pas encore atteint.');
+    expect(l).toBe('Le coach prévoyait fin avril 2027. Pas encore atteint.');
     expect(l).not.toMatch(/\brat|retard|échec/i);
-    // « On verra s’il tombe juste » serait faux : on a vu.
+    // « On verra si elle tombe juste » serait faux : on a vu.
     expect(vueA(pose(), new Date(2027, 4, 2, 12)).pari).toBeNull();
     expect(vueA(pose(), new Date(2027, 3, 30, 12)).pari).toMatch(/^Posé le 16.oct/);
   });

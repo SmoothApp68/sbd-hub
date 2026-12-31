@@ -2,5 +2,8 @@
 {"nom": "facile-sans-effet", "fichier": "v2/js/moteur.js", "ancien": "(facile ? Math.floor(R - VT) : reconfirme", "nouveau": "(false ? 0 : reconfirme", "banc": "aucun", "unitaires": ["tests/unit/v2-reps-suivent-l-effort.test.js"]},
 {"nom": "essai-garde-arrete-au-haut", "fichier": "v2/js/moteur.js", "ancien": "vise = cible(Math.max(vise, attente.facile ? attente.reps : niv));", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-reps-suivent-l-effort.test.js"]},
 {"nom": "sans-borne", "fichier": "v2/js/moteur.js", "ancien": "Math.max(de, Math.min(de + ", "nouveau": "Math.max(de, Math.max(de + ", "banc": "aucun", "unitaires": ["tests/unit/v2-reps-suivent-l-effort.test.js"]},
-{"nom": "la-raison-ne-se-dit-pas", "fichier": "v2/js/moteur.js", "ancien": "if (e) e += phraseDesRepsFaciles(c);", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-reps-suivent-l-effort.test.js"]}
+{"nom": "la-raison-ne-se-dit-pas", "fichier": "v2/js/moteur.js", "ancien": "if (e) e += phraseDesRepsFaciles(c);", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-reps-suivent-l-effort.test.js"]},
+ {"nom": "titre-depuis-la-demande", "fichier": "v2/js/moteur.js", "ancien": " && !(f.facile && vise > cibleAvant) ? cibleAvant : fait;", "nouveau": " ? cibleAvant : fait;", "banc": "aucun", "unitaires": ["tests/unit/v2-reps-suivent-l-effort.test.js"]},
+ {"nom": "i162-ne-lit-pas-l-effort", "fichier": "v2/js/plan.js", "ancien": " && !(fond.facile && vise > cibleAv) ? cibleAv : faitR);", "nouveau": " ? cibleAv : faitR);", "banc": "aucun", "unitaires": ["tests/unit/v2-verbe-unique-4a.test.js"]},
+ {"nom": "un-pari-revient-a-l-ecran", "fichier": "v2/js/objectif.js", "ancien": "'Noter la prévision\\u00a0: '", "nouveau": "'Parier sur '", "banc": "aucun", "unitaires": ["tests/unit/v2-prevision-pas-pari.test.js"]}
 ]

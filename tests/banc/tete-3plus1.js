@@ -151,7 +151,7 @@ function blocsDe(sc) {
 }
 function fauxSupabase(sc) {
   const s0 = sc.h.seances[0];
-  // Un vieux pari tenu : « Mon premier pari » ne se déclenche pas.
+  // Un vieux pari tenu : « Ma première prévision » ne se déclenche pas.
   const predictions = [{ id: uuid('9a000000', 1), user_id: U, module: 'moteur.consigne', module_version: 1, emise_a: s0.debut, exercise_slug: 'developpe-couche', session_id: s0.id,
     grandeur: 'reps', horizon_jours: 0, valeur_predite: 8, borne_basse: 8, borne_haute: 8, fondement: { seance: s0.id, compteur: null }, valeur_observee: 8, observee_a: s0.fin, set_observe: null }];
   const base = { sessions: sc.h.seances.slice(), sets: sc.h.series.slice(), blocs: blocsDe(sc), profiles: [Object.assign({}, PROFIL, sc.semaineDeTest ? { cartes_semaine: { test: { r: 'oui', debut: jourPlus(-1), fin: jourPlus(5), modes: {} } } } : {})], predictions };

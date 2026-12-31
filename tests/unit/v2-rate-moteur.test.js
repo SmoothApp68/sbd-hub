@@ -270,7 +270,7 @@ describe('paris ratés à la suite', () => {
     const d = p();
     expect(d).toMatchObject({ silence: false, palier: { charge: 100, reps: 5 }, cran: { charge: 97.5, reps: 5 }, boutons: ['cran', 'retente'] });
     expect(d.cran.charge).toBeLessThan(d.palier.charge);
-    expect(M.phraseDeRate(d)).toBe('Ton pari n’a pas tenu 2 séances de suite. Un cran dessous : 97,5 kg × 5, ou tu retentes ?');
+    expect(M.phraseDeRate(d)).toBe('Ma prévision n’a pas été atteinte 2 séances de suite. Un cran dessous : 97,5 kg × 5, ou tu retentes ?');
   });
   test('un seul raté : rien ; déjà proposé ou répondu : rien', () => {
     expect(p({ n: 1 }).silence).toBe(true);

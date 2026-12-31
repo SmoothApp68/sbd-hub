@@ -566,7 +566,7 @@
       fiche.appendChild(ligne);
       if (v.rythme) fiche.appendChild(el('p', 'objectif-rythme', v.rythme));
     }
-    // 266 (§9.25) — l'objectif sans date reste suivi : la veille en gris, ou le geste « Parier sur fin avril » (un toucher, aucune écriture au rendu).
+    // 266 (§9.25) — l'objectif sans date reste suivi : la veille en gris, ou le geste « Noter la prévision : fin avril » (un toucher, aucune écriture au rendu).
     if (v.veille) fiche.appendChild(el('p', 'objectif-veille', v.veille));
     if (v.parier) {
       var bp = el('button', 'discret objectif-parier', v.parier.libelle);
@@ -5107,7 +5107,7 @@
 
       // 261 — TOUT LE RESTE DE LA LÉGENDE (la zone, la phrase grise et son « Pourquoi ? », le pari, la note, le repos de la branche…)
       // se replie dans « Zones, repos et notes » : la légende des tours n'a qu'une ligne par exercice. Rien ne disparaît, le constat
-      // de fin de bloc reste visible.
+      // de fin de bloc reste visible, et « Autre machine aujourd'hui » aussi (31/12/2026 : ses kilos habituels ne valent pas ce jour-là, et le geste du retour est là).
       if (enToursL && !enCoursDeSelection(vue)) {
         var plus = el('div', 'legende-plus');
         var enteteP = el('div', 'legende-plus-nom');
@@ -5117,7 +5117,7 @@
         var puceP = nom.querySelector('.puce-zone');
         if (puceP) plus.appendChild(puceP);
         Array.prototype.slice.call(entree.childNodes).forEach(function (n) {
-          if (n === ligne || (n.classList && (n.classList.contains('constat') || n.classList.contains('constat-suite')))) return;
+          if (n === ligne || (n.classList && (n.classList.contains('constat') || n.classList.contains('constat-suite') || n.classList.contains('autre-machine')))) return;
           plus.appendChild(n);
         });
         entree.appendChild(plus);
@@ -6958,7 +6958,7 @@
       if (vue.horsCalcul && vue.horsCalcul.actif && !vue.programme) {
         var menuHc = el('div', 'feuille-menu');
         var bHc = el('button', '', 'Compter cette série');
-        bHc.appendChild(el('small', 'aide-type', 'Elle reprend sa place dans tes records, tes paris et ton niveau.'));
+        bHc.appendChild(el('small', 'aide-type', 'Elle reprend sa place dans tes records, les prévisions du coach et ton niveau.'));
         bHc.type = 'button';
         bHc.addEventListener('click', function () { vue.surCompter(); });
         menuHc.appendChild(bHc);
@@ -7697,7 +7697,7 @@
 
   // 29/11/2026 (« Les paris en coulisse ») — « À PROPOS DE TON COACH » (Profil › À propos) : le compte du coach, UN seul endroit, et la liste de ses derniers
   // paris. `vue = { titre, intro, ceQueJeCompte, aucun, paris }` ; `paris` : `faits.parisDuCoach` (ou `null`). Aucun calcul : un compte lu, des lignes lues.
-  // « Pas tenu » en ambre, jamais en rouge ; une ligne « pas tenu » se déplie sur l'écart (« j'avais prévu… »). 10 lignes, « Voir plus anciens » ensuite.
+  // « Pas atteinte » en ambre, jamais en rouge ; une ligne « pas atteinte » se déplie sur l'écart (« j'avais prévu… »). 10 lignes, « Voir plus anciens » ensuite.
   var PARIS_PAR_PAGE = 10;
   function rendreFeuilleParisDuCoach(cible, vue) {
     vider(cible);
@@ -7710,12 +7710,12 @@
     cible.appendChild(el('p', 'paris-intro', vue.intro));
     var tete = el('div', 'paris-compte');
     tete.appendChild(el('b', 'paris-valeur', p.valeur));
-    tete.appendChild(el('span', '', 'tenus'));
+    tete.appendChild(el('span', '', p.tenus > 1 ? 'atteintes' : 'atteinte'));
     cible.appendChild(tete);
     cible.appendChild(el('p', 'paris-phrase', p.phrase));
     cible.appendChild(el('div', 'paris-titre', 'Ce que je compte'));
     cible.appendChild(el('p', 'paris-note', vue.ceQueJeCompte));
-    cible.appendChild(el('div', 'paris-titre', 'Les derniers paris'));
+    cible.appendChild(el('div', 'paris-titre', 'Les dernières prévisions'));
     var liste = el('div', 'paris-liste');
     cible.appendChild(liste);
     var montres = 0;
@@ -7726,7 +7726,7 @@
         var n = el(l.explication ? 'button' : 'div', 'paris-ligne' + (l.tenu ? '' : ' pas-tenu'));
         var haut = el('span', 'paris-haut');
         haut.appendChild(el('span', 'paris-nom', l.nom));
-        haut.appendChild(el('span', 'paris-etat', l.tenu ? 'Tenu' : 'Pas tenu'));
+        haut.appendChild(el('span', 'paris-etat', l.tenu ? 'Atteinte' : 'Pas atteinte'));
         n.appendChild(haut);
         n.appendChild(el('span', 'paris-sous', (l.quand ? l.quand + ' \u00b7 ' : '') + 'prévu ' + l.prevu + ' \u00b7 fait ' + l.fait));
         if (l.explication) {
@@ -8488,7 +8488,7 @@
       liste.appendChild(caseACocher(m.nom, null, m.coche, function (oui) { coches[m.slug] = oui; }));
     });
     cible.appendChild(liste);
-    piedFeuille(cible, [{ classe: 'sec annuler-machines', texte: vue.annuler, surClic: vue.surAnnuler },
+    piedFeuille(cible, [{ classe: 'sec annuler-machines', texte: vue.annuler, refus: true, surClic: vue.surAnnuler },
       { classe: 'pri valider-machines', texte: vue.valider, surClic: function () { vue.surValider(Object.keys(coches).filter(function (s) { return coches[s]; })); } }]);
     return cible;
   }

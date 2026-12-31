@@ -243,7 +243,7 @@ describe('paris ratés à la suite', () => {
     const e = entrees(se, { parisRates: { rowing: { n: 2, charge: 93, reps: 10 } } });
     const p = T.planDeSeance(e);
     const c = p.exercices[2].parisRates.carte;
-    expect(sp(c.phrase)).toBe('Ton pari n’a pas tenu 2 séances de suite. Un cran dessous : 90,5 kg × 10, ou tu retentes ?');
+    expect(sp(c.phrase)).toBe('Ma prévision n’a pas été atteinte 2 séances de suite. Un cran dessous : 90,5 kg × 10, ou tu retentes ?');
     expect(c.boutons.map((b) => b.cle)).toEqual(['cran', 'retente']);
     p.exercices[2].lignes.forEach((l) => expect(l.charge).toBe(93));
     propre(p, e);

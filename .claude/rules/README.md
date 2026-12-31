@@ -84,7 +84,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `recap-souvenir` : le récap de fin de séance
 - `recherche-de-charge` : le calage : trouver la charge, la réserve fine, la recherche rouverte
 - `record-a-la-validation` : la médaille à la place de la coche, la ligne sous une série validée
-- `records-et-paris` : un record, une médaille, le journal, « le coach en a tenu N »
+- `records-et-paris` : un record, une médaille, le journal, une prévision du coach (jamais « pari »)
 - `reculs` : les séries plus légères après la grosse série
 - `refaire-mon-programme` : « Refaire mon programme », l'aperçu avant « Créer ce programme », les lettres des séries
 - `repos-conseille` : le repos court, le repos conseillé, le minuteur

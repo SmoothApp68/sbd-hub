@@ -203,7 +203,7 @@ describe('53-2 — ce que le programme dit', () => {
     expect(k.entete).toBe('Pendant ce bloc');
     expect(k.lignes.map((l) => [l.nom, norm(l.valeur)])).toEqual([['Squat (Barre)', '110 kg × 6 → 112,5 kg × 6'],
       ['Développé Couché (Barre)', '112,5 kg × 6, inchangé']]);
-    expect(norm(k.paris)).toBe('Le coach avait fait 4 paris sur ce bloc : 2 ont tenu.');
+    expect(norm(k.paris)).toBe('Le coach avait fait 4 prévisions sur ce bloc : 2 atteintes.');
     expect(k.pari).toBe(null);
     // §9.22 (53-2 bis, D3) — la règle, sans jargon.
     // 24/12/2026 (écart 1.18) : sans objectif (« sans réponse »), Hypertrophie après tout bloc, dite en un fait (Force et Les deux : v2-blocs-par-but).
@@ -213,7 +213,7 @@ describe('53-2 — ce que le programme dit', () => {
     expect(/accumulation|transmutation|réalisation/i.test(k.suivant)).toBe(false);
     expect([k.commencer, k.ajuster, k.arreter]).toEqual(['Commencer le bloc Hypertrophie', 'Ajuster le bloc', 'Arrêter le programme']);
     const avecPari = M.carteFinDeBloc(c.bloc, M.bilanDuBloc(c.bloc, c.seances, c.paris), {}, { predite: 2, observee: 1 });
-    expect(norm(avecPari.pari)).toBe('Le coach avait parié que tes 2 exercices progresseraient : 1 a progressé.');
+    expect(norm(avecPari.pari)).toBe('Le coach avait prévu que tes 2 exercices progresseraient : 1 a progressé.');
   });
 });
 

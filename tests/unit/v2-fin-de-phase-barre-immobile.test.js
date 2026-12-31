@@ -110,7 +110,7 @@ describe('les mots', () => {
   test('⚠️ aucun pari fait : aucune phrase ; un pari fait : elle reste', () => {
     const r = lire(stable(0, 100, 4).concat(stable(1, 100, 4)));
     expect(r.carte.paris).toBeNull();
-    expect(M.carteFinDeBloc(r.bloc, Object.assign({}, r.bilan, { paris: 2, tenus: 1 }), {}, null, true, 'force').paris).toContain('2 paris');
+    expect(M.carteFinDeBloc(r.bloc, Object.assign({}, r.bilan, { paris: 2, tenus: 1 }), {}, null, true, 'force').paris).toContain('2 prévisions');
   });
 });
 

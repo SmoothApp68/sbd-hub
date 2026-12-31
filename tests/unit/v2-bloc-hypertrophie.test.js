@@ -73,7 +73,7 @@ describe('221 — après un bloc Hypertrophie', () => {
   });
   test('la carte ne compare pas les paris tenus d’un bloc à l’autre', () => {
     const c = M.carteFinDeBloc(bloc(), { exercices: {}, paris: 4, tenus: 3 }, {}, null);
-    expect(c.paris).toMatch(/4 paris/);
+    expect(c.paris).toMatch(/4 prévisions/);
     expect(JSON.stringify(c)).not.toMatch(/précédent|que le bloc/);
   });
 });

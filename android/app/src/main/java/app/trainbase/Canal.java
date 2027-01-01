@@ -175,6 +175,7 @@ final class Canal extends QualityEnforcer {
             ouvert = true;
             dejaOuverte = true;
             Log.i(TAG, "Conversation ouverte");
+            fil.postDelayed(() -> Notifs.de(contexte).pagePrete(), 3000);
             Montre.de(contexte).pagePrete();
             Repos.de(contexte).pagePrete();
             Notifs.de(contexte).pagePrete();
@@ -183,6 +184,7 @@ final class Canal extends QualityEnforcer {
 
     @Override
     public void onPostMessage(@NonNull String message, @Nullable Bundle extras) {
+        Log.i(TAG, "reçu " + message.substring(0, Math.min(40, message.length())));
         fil.post(() -> {
             try {
                 JSONObject m = new JSONObject(message);
@@ -197,6 +199,8 @@ final class Canal extends QualityEnforcer {
 
     /** Sans page à l'écoute, rien ne part et rien n'est perdu : la page redemande ce qui lui manque. Rend si le message est parti. */
     boolean dire(String message) {
-        return session != null && ouvert && session.postMessage(message, null) == CustomTabsService.RESULT_SUCCESS;
+        int r = session == null ? -99 : session.postMessage(message, null);
+        Log.i(TAG, "dire ouvert=" + ouvert + " -> " + r + " " + message.substring(0, Math.min(28, message.length())));
+        return session != null && ouvert && r == CustomTabsService.RESULT_SUCCESS;
     }
 }

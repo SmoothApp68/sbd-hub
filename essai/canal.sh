@@ -27,9 +27,9 @@ inscrire() { compte; dis "   rechargée : $(app)"; canal; }
 geste() { dis "$1"; shift; "$@"; dis "   $(app)"; canal; inscrire; }
 accueil() { adb shell input keyevent 3; sleep 2; }
 app_coupee() { accueil; adb shell "kill -9 \$(pidof $P)"; sleep 2; }
-voir() { dis "$1"; grep -nE "PONT|APP (CHARGEE|NOTIFS)|BASE" /tmp/page.log | tail -n +$((${L:-0}+1)) | cut -c1-230 | tee -a $S/resume.txt; L=$(grep -cE "PONT|APP (CHARGEE|NOTIFS)|BASE" /tmp/page.log); adb logcat -d -v time -s Canal | grep Canal | cut -c7-110 | tee -a $S/resume.txt; adb logcat -c; }
+voir() { dis "$1"; grep -nE "PONT|APP (CHARGEE|NOTIFS)|BASE" /tmp/page.log | tail -n +$((${L:-0}+1)) | cut -c1-120 | tee -a $S/resume.txt; L=$(grep -cE "PONT|APP (CHARGEE|NOTIFS)|BASE" /tmp/page.log); adb logcat -d -v time -s Canal | grep Canal | cut -c7-150 | tee -a $S/resume.txt; adb logcat -c; }
 ordre web 0; sleep 12; fermer; charger icone 1; compte; voir "allumé, rechargé"
-for M in yes no yes; do adb shell "cmd uimode night $M"; sleep 12; ordre notifs 0; sleep 2; voir "nuit=$M, sans recharger"; compte; voir "nuit=$M, rechargé"; sleep 10; ordre notifs 0; sleep 2; voir "nuit=$M, 10 s après"; done
+for M in yes no; do adb shell "cmd uimode night $M"; sleep 12; ordre notifs 0; sleep 2; voir "nuit=$M, sans recharger"; compte; voir "nuit=$M, rechargé"; sleep 10; ordre notifs 0; sleep 2; voir "nuit=$M, 10 s après"; done
 adb logcat -d > $S/logcat.txt
 dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -E " (Notifs|Canal|Firebase[A-Za-z]*|FCM|GCM)[^:]*:" $S/logcat.txt | sed -E 's/[A-Za-z0-9_-]{60,}/…/g' | tail -40
 sed -i -E 's/[A-Za-z0-9_-]{100,}/…/g' $S/logcat.txt

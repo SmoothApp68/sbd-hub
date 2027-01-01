@@ -8,6 +8,7 @@
   var lire = function (s) { var n = document.querySelector(s); return n && n.getBoundingClientRect().height ? n.innerText.replace(/\s+/g, ' ').slice(0, 140) : '-'; };
   var bouton = function () { return Array.from(document.querySelectorAll('button')).filter(function (b) { return /^démarrer$/i.test(b.textContent.trim()) && b.getBoundingClientRect().height; })[0]; };
   window.addEventListener('message', function (e) { dire('PONT source=' + e.source + ' ports=' + e.ports.length + ' origine=' + e.origin + ' ' + String(e.data).slice(0, 200)); });
+  window.addEventListener('message', function (e) { if (e.ports && e.ports[0] && !e.source) { var n = window.__ports = (window.__ports || 0) + 1; e.ports[0].addEventListener('message', function (x) { dire('PONT fil ' + n + ' : ' + String(x.data).slice(0, 26)); }); } });
   // Émulateur lent : le verrou d'écriture (2 s) expire pendant le chargement. On prend la main, comme la personne.
   setInterval(function () { var u = parTexte('Utiliser ici'); if (u) { dire('UTILISER ICI'); u.click(); } }, 1500);
   var dernier = '';

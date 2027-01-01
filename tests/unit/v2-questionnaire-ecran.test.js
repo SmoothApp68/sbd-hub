@@ -718,7 +718,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
 
   test('le retour du réseau ne renvoie le profil que s’il y a quelque chose à envoyer (un cache périmé n’écrase pas un autre appareil)', () => {
     // 134 (I-13) — le gestionnaire porte un nom, `renvoyerCeQuiAttend`, que le retour au premier plan appelle aussi.
-    expect(APP).toMatch(/function renvoyerCeQuiAttend\(\) \{ vidanger\(\); if \(profilAEnvoyer\) envoyerProfil\(\); if \(appareilsARetirer\) retirerMesAutresAppareils\(\); \}/);
+    expect(APP).toMatch(/function renvoyerCeQuiAttend\(\) \{ vidanger\(\); if \(profilAEnvoyer\) envoyerProfil\(\); if \(appareilsARetirer\) retirerMesAutresAppareils\(\); if \(pushNatif\.change\(\)\) accorderLesNotifications\(\); \}/);
     expect(APP).toMatch(/addEventListener\('online', renvoyerCeQuiAttend\)/);
   });
 

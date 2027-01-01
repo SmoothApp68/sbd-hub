@@ -30686,8 +30686,9 @@
   function envPush() { return { natif: pushNatif, compte: userId(), Notification: racine.Notification, serviceWorker: racine.navigator.serviceWorker, PushManager: racine.PushManager }; }
   // La base prend l'adresse de cet appareil, puis l'ancien chemin se retire.
   async function rangerCetAppareil(a) {
+    var encoreLui = compteDuMoment();
     await Donnees.poserAppareilPush(a);
-    await Push.apresRangement(envPush(), Donnees.quitterAppareilPush);
+    if (encoreLui()) await Push.apresRangement(envPush(), Donnees.quitterAppareilPush);
   }
   // Un seul passage à la fois ; celui d'un autre compte finit avant (il s'arrête seul, `encoreLui`).
   var accordEnVol = { pour: null, fini: Promise.resolve() };

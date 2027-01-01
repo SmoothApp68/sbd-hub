@@ -51,6 +51,7 @@ final class Canal extends QualityEnforcer {
     private boolean chargee;
     private boolean ouvert;
     private boolean lancee;
+    private boolean dejaOuverte;
     private final Runnable verifier = this::rouvrirSiMorte;
 
     private Canal(Context contexte) {
@@ -62,17 +63,22 @@ final class Canal extends QualityEnforcer {
 
     // ── La session ──
 
-    /** La page a été ouverte par CE processus, et son navigateur vit encore. Vrai aussi sans conversation possible (un navigateur qui n'en a pas). */
+    /**
+     * La page a été ouverte par CE processus, son navigateur vit encore, et la conversation, si elle s'est ouverte une fois, répond toujours. Vrai
+     * aussi sans conversation possible (un navigateur qui n'en a pas) : le relancer à chaque toucher de l'icône ne lui donnerait rien.
+     */
     boolean lancee() {
-        return lancee;
+        return lancee && (!dejaOuverte || dire("{}"));
     }
 
     void auLancement() {
         lancee = true;
+        dejaOuverte = false;
     }
 
     /** Le lanceur, avec la session qu'il vient d'ouvrir. Ce lien-ci garde le navigateur joignable une fois l'écran d'ouverture fermé. */
     void adopter(CustomTabsSession laSienne, String paquet) {
+        Log.i(TAG, "adopter");
         relacher();
         session = laSienne;
         liaison = new CustomTabsServiceConnection() {
@@ -115,6 +121,7 @@ final class Canal extends QualityEnforcer {
     @Override
     public void onNavigationEvent(int evenement, @Nullable Bundle extras) {
         super.onNavigationEvent(evenement, extras);
+        Log.i(TAG, "évènement " + evenement + " chargee=" + chargee + " ouvert=" + ouvert + " " + extras);
         // À chaque page chargée : un rechargement a emporté l'ancienne conversation.
         if (evenement == NAVIGATION_FINISHED) fil.post(() -> {
             chargee = true;
@@ -156,6 +163,7 @@ final class Canal extends QualityEnforcer {
     public void onMessageChannelReady(@Nullable Bundle extras) {
         fil.post(() -> {
             ouvert = true;
+            dejaOuverte = true;
             Log.i(TAG, "Conversation ouverte");
             Montre.de(contexte).pagePrete();
             Repos.de(contexte).pagePrete();

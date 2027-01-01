@@ -65,6 +65,8 @@
     return {
       la: la,
       loin: loin,
+      // L'app du Play Store n'est plus là : la page oublie son adresse, et le navigateur reprend la main.
+      lacher: function () { env.retenir(null); env.surEtat(); },
       // Vrai, faux : l'app est là ou non, une fois qu'elle a eu le temps de parler.
       pret: function () { return ouverture ? new Promise(function (ok) { guetteurs.push(ok); }) : Promise.resolve(la()); },
       // Les mots du navigateur (`Notification.permission`), pour un seul lecteur de l'état (`push.js`).

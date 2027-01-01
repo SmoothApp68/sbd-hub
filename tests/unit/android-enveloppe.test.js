@@ -44,4 +44,12 @@ describe('l’enveloppe Android', () => {
     expect(gradle).toMatch(/applicationId 'app\.trainbase'/);
     expect(gradle).not.toMatch(/signingConfig|storePassword|keyPassword/);
   });
+
+  test('le projet Google : les quatre valeurs publiques, cohérentes ; jamais la clé qui envoie', () => {
+    const f = lire(MAIN + 'res/values/firebase.xml'), v = Object.fromEntries([...f.matchAll(/<string name="(\w+)"[^>]*>([^<]+)</g)].map((m) => [m[1], m[2]]));
+    expect(Object.keys(v).sort()).toEqual(['gcm_defaultSenderId', 'google_api_key', 'google_app_id', 'project_id']);
+    expect(v.google_app_id.split(':').slice(0, 3)).toEqual(['1', v.gcm_defaultSenderId, 'android']);
+    expect(v.google_api_key).toMatch(/^AIza[\w-]{35}$/);
+    expect(f).not.toMatch(/private_key|client_email|BEGIN/);
+  });
 });

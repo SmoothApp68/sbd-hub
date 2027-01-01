@@ -139,4 +139,24 @@ describe('le coach le dit', () => {
     expect(sp(JSON.stringify(f))).toContain('90 kg × 2, ce n’est pas encore passé. Je garde 87,5 kg.');
     expect(sp(JSON.stringify(f))).not.toContain('undefined');
   });
+  test('⚠️ la séance citée n’est pas dite « laissée de côté » ; une séance sans coach entre les deux, si', () => {
+    expect(lire(h, 45).nonLues).toBeUndefined();
+    const g = groupes(h.concat([[43, [[87.5, 6, 0]]]]));
+    g[g.length - 1].series.forEach((s) => { s.sans_coach = true; });
+    expect(M.consigneDExercice(g, {}, le(47), options(g)).nonLues.map((x) => x.cause)).toEqual(['sans_coach']);
+  });
+  test('⚠️ l’annonce de fin d’exercice est écrite sur la séance du jour (I167), et le plan d’après n’a rien à redire (I280)', () => {
+    const avant = groupes(HAUT), jour = groupes(h)[3], opt = options(HAUT), consigne = M.consigneDExercice(avant, {}, le(41), opt);
+    const s = M.suiteDExercice(avant, jour, {}, le(41.1), Object.assign({}, options(h), { sousConsigne: true }));
+    const series = jour.series.map((q) => Object.assign({ source: 'app' }, q));
+    const e = { seance: { id: 's3', debut: le(41), edition: false, exercices: [{ exercise_slug: 'x', series }], gestes: [] }, consignes: { x: consigne }, reglage: 'normal', objectif: 'muscle', debutant: false, paris: [], reculs: {},
+      suites: { x: { consigne: s.apres.consigne, cranSuivant: s.cranSuivant, cranSuivantApprochee: s.cranSuivantApprochee === true, testConfirme: s.testConfirme === true } } };
+    const p = T.planDeSeance(e), c = p.exercices[0].constat;
+    expect(sp(c.suite)).toMatch(/87,5 kg × 8/);
+    expect([c.chargeRepetee, c.suiteDate]).toEqual([true, c.jourDuConstat]);
+    expect(T.verifierPlan(p, e).erreurs.filter((x) => /^I167/.test(x))).toEqual([]);
+    const s2 = S.ajouterExercice(S.creer({ id: 'S2', userId: 'u', idSerie: () => 'k' }), 'x', () => 'k1', { series: 3 });
+    const e2 = { seance: { id: 'S2', debut: le(45), edition: false, exercices: s2.exercices, gestes: [] }, consignes: { x: lire(h, 45) }, reglage: 'normal', objectif: 'muscle', debutant: false, paris: [], suites: {}, reculs: {}, precedents: { x: jour } };
+    expect(T.verifierPlan(T.planDeSeance(e2), e2).erreurs.filter((x) => /^I280/.test(x))).toEqual([]);
+  });
 });

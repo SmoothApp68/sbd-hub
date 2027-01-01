@@ -278,9 +278,10 @@
   // de la grosse série n'était jamais posée.
   // LA SÉANCE QU'UNE CONSIGNE A LUE. Une reprise en marches lit la dernière séance de son épisode (`fondement.retrouve.lue`, `fondement.retour.lue`) alors que sa charge de
   // travail, et donc `fondement.date`, restent celles d'avant la pause : I280 (ce que le coach n'a pas lu) et I167 (la suite lit aujourd'hui) lisent cette même réponse.
+  // 01/01/2027 — une demande restée sans réponse (`fondement.demandeIntacte`) a lu la séance qui ne l'a pas essayée : elle la cite.
   function marcheLueParLaConsigne(k) {
     var f = k && k.fondement;
-    return f && f.retrouve && f.retrouve.lue ? f.retrouve.lue : f && f.retour && f.retour.lue ? f.retour.lue : null;
+    return f && f.retrouve && f.retrouve.lue ? f.retrouve.lue : f && f.retour && f.retour.lue ? f.retour.lue : f && f.demandeIntacte ? f.demandeIntacte.date : null;
   }
   function seanceLueParLaConsigne(k) {
     return marcheLueParLaConsigne(k) || (k && k.fondement && k.fondement.date ? k.fondement.date : null);

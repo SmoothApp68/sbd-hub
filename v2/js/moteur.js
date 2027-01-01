@@ -18469,6 +18469,8 @@
     (contrat || []).forEach(function (se, i) {
       var t = instant(se && se.debut);
       if (t === null || t <= lue || t >= coupure) return;
+      // 01/01/2027 — la séance qui n'a pas essayé la demande est LUE : la consigne la cite (« 100 kg × 2, pas encore »), jamais « Je laisse de côté ta séance ».
+      if (f.demandeIntacte && (verdicts[t] || se).demandeIntacte) return;
       var g = (groupes || [])[i];
       var cause;
       if (((g && g.series) || []).some(T.estAutreMachine)) cause = 'autre_machine';

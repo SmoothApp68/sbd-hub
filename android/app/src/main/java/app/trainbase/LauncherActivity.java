@@ -25,9 +25,11 @@ public class LauncherActivity extends com.google.androidbrowserhelper.trusted.La
     @Override
     protected void onCreate(Bundle etat) {
         if (etat == null && pagePerdue()) {
-            // Sans NEW_TASK, la bibliothèque se relance elle-même (`restartInNewTask`), avant de se compter ouverte : le faire nous-mêmes, après
-            // elle, fermait aussitôt l'écran neuf (elle n'en veut qu'un à la fois), et il fallait toucher l'icône deux fois.
-            getIntent().setFlags(getIntent().getFlags() & ~Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            // Sans NEW_TASK, la bibliothèque se relance elle-même (`restartInNewTask`), dans la tâche qu'on lui fait vider. Elle ferme aussitôt un
+            // second écran d'ouverture SANS adresse, tant que le premier n'est pas détruit : l'icône reçoit donc la sienne, celle de l'accueil.
+            Intent ouverture = getIntent();
+            ouverture.setFlags(ouverture.getFlags() & ~Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            if (Intent.ACTION_MAIN.equals(ouverture.getAction())) ouverture.setAction(Intent.ACTION_VIEW).setData(Uri.parse(getString(R.string.launch_url)));
         }
         super.onCreate(etat);
         WidgetSeance.reveiller(this);

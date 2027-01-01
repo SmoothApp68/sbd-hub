@@ -32,6 +32,7 @@ ordre web 0; sleep 12; fermer; geste "b. Allumé par le navigateur, les deux cou
 app_coupee; geste "c. L'app seule coupée, l'icône" charger icone 1
 ordre marquer 0; sleep 2; accueil; icone 10; etat "d. Rien de coupé, l'icône (marque=true attendu)"; canal
 geste "e. Rien de coupé, un raccourci" charger adb shell am start -a android.intent.action.VIEW -d https://localhost:8443/jeu/fil -n $P/.LauncherActivity
+ordre marquer 0; sleep 2; accueil; icone 10; etat "e bis. L'icône après le raccourci (marque=true attendu)"; canal
 fermer; adb shell input keyevent 187; sleep 4; geste "f. Applis récentes (conversation perdue attendue)" charger adb shell input tap 540 1100
 accueil; geste "g. Puis l'icône" charger icone 1
 app_coupee; geste "h. L'app seule coupée, une notification touchée" charger adb shell am start -a $P.OUVRIR -n $P/.OuvrirNotification --es ouvre /jeu/fil

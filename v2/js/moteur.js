@@ -3175,6 +3175,8 @@
     var recue = consignePour(intacte.seances, intacte.avant, opt), duJour = intacte.pause || chargeDe(recue) === null ? consigneDuJour(seances, avant, options) : null;
     if (chargeDe(recue) === null || (duJour !== null && chargeDe(duJour) !== null && chargeDe(duJour) <= chargeDe(recue))) return duJour;
     var fondement = Object.assign({}, recue.fondement, { demandeIntacte: intacte.dite });
+    // « Moins de séries au retour » ne vaut que le jour où l'exercice revient, même raté : lu au jour dit, jamais recopié de la demande.
+    delete fondement.retourEnSeries;
     if (retourEnMoinsDeSeries(seances, avant, opt)) fondement.retourEnSeries = true;
     return copieDeConsigne(recue, { fondement: fondement });
   }

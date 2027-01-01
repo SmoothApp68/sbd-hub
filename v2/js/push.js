@@ -121,7 +121,10 @@
       a = await n.inscrire(env.compte);
       if (!base.encoreLui()) return;
     }
-    if (neuf || n.change()) await base.poser(Object.assign(a, { fuseau: fuseau }));
+    // `web` rallumé (depuis Chrome) alors que la base a pu oublier l'adresse directe (retirée d'un autre appareil) : elle se repose AVANT que `web` parte.
+    var reposer = neuf || n.change() || !!(web && await base.connu(web.endpoint));
+    if (!base.encoreLui()) return;
+    if (reposer) await base.poser(Object.assign(a, { fuseau: fuseau }));
     if (base.encoreLui() && (web || n.change())) await apresRangement(env, a.endpoint, base.quitter);
   }
 

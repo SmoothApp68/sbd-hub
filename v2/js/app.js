@@ -302,6 +302,7 @@
   // pour le retour du compte ; ses réglages d'appareil partiront si c'est un AUTRE compte qui entre.
   function sessionTerminee() {
     viderEtatDuCompte('session');
+    oublierLAppareilSansCompte();
     if (ecranCourant === 'connexion' && modeEntree === 'arrivee') return;   // le SDK annonce « pas de session » après la page d'arrivée : elle reste
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion', { garderCode: true });
@@ -30694,6 +30695,7 @@
   var accordEnVol = { pour: null, fini: Promise.resolve() };
   function accorderLesNotifications() {
     var moi = userId();
+    if (!moi) return oublierLAppareilSansCompte();
     // Un mot de passe changé garde l'adresse de CET appareil : elle ne change pas pendant ce temps (`retirerMesAutresAppareils` la reprend après).
     if (!notifsOuvertes() || !moi || horsLigne() || appareilsARetirer) return Promise.resolve();
     if (accordEnVol.pour === moi) return accordEnVol.fini;
@@ -30703,6 +30705,16 @@
       .then(function () { ici.pour = null; });
     accordEnVol = ici;
     return ici.fini;
+  }
+  // « Quitter » touché DANS CHROME, qui partage le stockage : l'adresse directe de l'app lui survivait, et les notifications du compte parti avec. Plus de
+  // session ET plus de propriétaire du cache = un « Quitter » voulu ; une session finie toute seule garde son propriétaire, et ses notifications.
+  function oublierLAppareilSansCompte() {
+    if (!notifsOuvertes() || !pushNatif.adresse()) return Promise.resolve();
+    var fini = accordEnVol.fini.then(function () { return Cache.lireMeta('proprietaire'); }).then(function (p) {
+      if (!p && !userId() && Auth.compteDuTelephone() === null && pushNatif.adresse()) return pushNatif.oublier();
+    }).catch(function (e) { console.warn('Appareil à oublier, à la prochaine ouverture :', texteErreur(e)); });
+    accordEnVol = { pour: null, fini: fini };   // le compte qui entre attend
+    return fini;
   }
   function repeindreLesNotifs() { if (ecranCourant === 'reglages') rendreReglagesEcran(); }
   // `entree` : on arrive dans Réglages. Un essai raté (au lancement, ou à la visite d'avant) s'y reprend ; un écran repeint n'en refait pas, sinon il bouclerait hors ligne.

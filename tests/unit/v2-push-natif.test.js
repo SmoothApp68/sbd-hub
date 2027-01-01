@@ -146,6 +146,14 @@ describe('⚠️ un appareil, un chemin (`accorder`, à l’ouverture)', () => {
     await a.accorder();
     expect([a.base.has('android:c'), t.natif.change()]).toEqual([true, false]);
   });
+  test('⚠️ la base a oublié l’adresse directe, le navigateur est rallumé : elle se repose avant que l’autre parte', async () => {
+    const t = telephone({ permise: true, inscrit: true, jeton: 'a', confirme: 'a', pour: 'moi' }); t.parler();
+    const a = appareil(t, WEB, [WEB]);
+    a.coupe = 'poser'; await expect(a.accorder()).rejects.toThrow('réseau');
+    expect([[...a.base], a.web]).toEqual([[WEB], WEB]);
+    a.coupe = null; await a.accorder();
+    expect([[...a.base], a.web]).toEqual([['android:a'], null]);
+  });
   test('⚠️ l’appareil d’un autre compte s’oublie avant tout', async () => {
     const t = telephone({ permise: true, inscrit: true, jeton: 'a', confirme: 'a', pour: 'autre' }); t.parler();
     const a = appareil(t, null, []);
@@ -200,6 +208,19 @@ describe('le câblage', () => {
     ctx.appareilsARetirer = { le: 'x' }; await ctx.accorderLesNotifications();
     expect(passages).toEqual([]);
     expect(geste('retirerMesAutresAppareils')).toMatch(/appareilsARetirer = null;.*accorderLesNotifications\(\)/);
+  });
+  test('⚠️ « Quitter » depuis Chrome : l’app rouverte sans compte ni propriétaire oublie son adresse ; une session finie seule, un doute ou un compte qui entre, non', async () => {
+    const jouer = async (o) => {
+      const { ctx } = monter(), ordres = [];
+      Object.assign(ctx, { moi: null, pushNatif: { adresse: () => ('adresse' in o ? o.adresse : { endpoint: 'android:a' }), oublier: async () => { ordres.push('oublier'); } },
+        Cache: { lireMeta: async () => { if (o.muet) throw new Error('muet'); if (o.entre) ctx.moi = 'b'; return o.proprietaire || null; } }, Auth: { compteDuTelephone: () => ('compte' in o ? o.compte : null) } });
+      vm.runInContext(geste('oublierLAppareilSansCompte'), ctx);
+      await ctx.accorderLesNotifications();
+      return ordres;
+    };
+    expect(await jouer({})).toEqual(['oublier']);
+    for (const o of [{ proprietaire: { userId: 'a' } }, { compte: undefined }, { compte: 'a' }, { muet: true }, { entre: true }, { adresse: null }]) expect(await jouer(o)).toEqual([]);
+    expect(geste('sessionTerminee')).toContain('oublierLAppareilSansCompte();');
   });
   test('le module se charge après `push.js`, et sert hors ligne', () => {
     expect(lire('v2/index.html')).toMatch(/js\/push\.js"><\/script>\s*<script defer src="\/js\/push-natif\.js"/);

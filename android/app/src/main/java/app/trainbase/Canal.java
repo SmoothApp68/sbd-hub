@@ -23,6 +23,8 @@ import com.google.androidbrowserhelper.trusted.QualityEnforcer;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Random;
+
 /**
  * La conversation entre la page et l'app (postMessage d'une Trusted Web Activity, Chrome 115 et plus) : la montre ({@link Montre}), le repos et la
  * série à faire ({@link Repos}), l'adresse où Google joint l'app ({@link Notifs}). Le reste passe par des notifications ou des adresses.
@@ -52,6 +54,7 @@ final class Canal extends QualityEnforcer {
     private boolean ouvert;
     private boolean lancee;
     private boolean dejaOuverte;
+    private int numero;
     private final Runnable verifier = this::rouvrirSiMorte;
 
     private Canal(Context contexte) {
@@ -76,9 +79,17 @@ final class Canal extends QualityEnforcer {
         dejaOuverte = false;
     }
 
+    /**
+     * Le numéro de la conversation : un par écran de Chrome. Le numéro de la tâche, que prend la bibliothèque, resservait après une coupure : en se
+     * fermant, l'ancien écran emportait la conversation du neuf (vu sur émulateur 14 et 16 le 01/01/2027).
+     */
+    int numero(boolean ecranNeuf) {
+        if (ecranNeuf || numero == 0) numero = 1 + new Random().nextInt(Integer.MAX_VALUE - 1);
+        return numero;
+    }
+
     /** Le lanceur, avec la session qu'il vient d'ouvrir. Ce lien-ci garde le navigateur joignable une fois l'écran d'ouverture fermé. */
     void adopter(CustomTabsSession laSienne, String paquet) {
-        Log.i(TAG, "adopter");
         relacher();
         session = laSienne;
         liaison = new CustomTabsServiceConnection() {
@@ -121,7 +132,6 @@ final class Canal extends QualityEnforcer {
     @Override
     public void onNavigationEvent(int evenement, @Nullable Bundle extras) {
         super.onNavigationEvent(evenement, extras);
-        Log.i(TAG, "évènement " + evenement + " chargee=" + chargee + " ouvert=" + ouvert + " " + extras);
         // À chaque page chargée : un rechargement a emporté l'ancienne conversation.
         if (evenement == NAVIGATION_FINISHED) fil.post(() -> {
             chargee = true;

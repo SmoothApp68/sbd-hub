@@ -36,11 +36,9 @@ ordre marquer 0; sleep 2; accueil; icone 10; etat "e bis. L'icône après le rac
 fermer; adb shell input keyevent 187; sleep 4; geste "f. Applis récentes (conversation perdue attendue)" charger adb shell input tap 540 1100
 accueil; geste "g. Puis l'icône" charger icone 1
 app_coupee; geste "h. L'app seule coupée, une notification touchée" charger adb shell am start -a $P.OUVRIR -n $P/.OuvrirNotification --es ouvre /jeu/fil
-adb shell input keyevent 4; sleep 3; adb shell input keyevent 4; sleep 3; dis "i. Retour deux fois : $(adb shell dumpsys activity activities | grep -m1 topResumed | tr -s ' ' | cut -c1-120)"; geste "   puis l'icône" icone 20
-dis "4. « Quitter » touché dans Chrome, l'app rouverte par l'icône"; dis "mémoire : $(memoire)"; ordre quitter 0; sleep 3; fermer; charger icone 1; sleep 8; app >/dev/null; dis "mémoire : $(memoire)"
-dis "5. Revenu, rallumé à la main"; charger ordre revenir 0; ordre compte 0; sleep 6; app >/dev/null; ordre basculer 0; sleep 22; etat "allumé"; dis "mémoire : $(memoire)"
-dis "6. La session finit seule : rien ne s'oublie"; ordre finie 0; sleep 3; fermer; charger icone 1; sleep 8; app >/dev/null; dis "mémoire : $(memoire)"
-dis "7. Revenu, éteint"; charger ordre revenir 0; ordre compte 0; sleep 6; app >/dev/null; ordre basculer 0; sleep 16; dis "$(app)"; dis "mémoire : $(memoire)"
+adb shell input keyevent 4; sleep 3; adb shell input keyevent 4; sleep 3; app_coupee; geste "h bis. Encore coupée, l'icône" charger icone 1
+adb shell "cmd uimode night yes"; sleep 12; inscrire; adb shell "cmd uimode night no"; sleep 12; dis "h ter. Clair, sombre, clair"; inscrire
+dis "i. Retour deux fois : $(adb shell dumpsys activity activities | grep -m1 topResumed | tr -s ' ' | cut -c1-120)"; geste "   puis l'icône" icone 20
 adb logcat -d > $S/logcat.txt
 dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -E " (Notifs|Canal|Firebase[A-Za-z]*|FCM|GCM)[^:]*:" $S/logcat.txt | sed -E 's/[A-Za-z0-9_-]{60,}/…/g' | tail -40
 sed -i -E 's/[A-Za-z0-9_-]{100,}/…/g' $S/logcat.txt

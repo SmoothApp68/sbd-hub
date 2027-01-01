@@ -124,12 +124,24 @@ describe('⚠️ Android a coupé l’app, puis rend la page sans conversation (
     const la = telephone({ permise: true, inscrit: true, jeton: 'a', retenue: 'android:a' }); la.parler();
     expect([la.natif.loin(), Push.etat(appareil(la, null, []).env, true, true)]).toEqual([false, 'actif']);
     const attend = telephone({ retenue: 'android:a' }); expect(attend.natif.loin()).toBe(false); attend.temps(Natif.OUVERTURE_MS); expect(attend.natif.loin()).toBe(true);
+    // Un fil mort : Chrome l'a apporté, l'app n'a jamais parlé au travers (vu sur émulateur après clair, sombre, clair).
+    const mort = telephone({ retenue: 'android:a' }); mort.parler({ data: '' }); expect(mort.natif.loin()).toBe(false);
+    mort.temps(Natif.OUVERTURE_MS); expect([mort.natif.loin(), mort.natif.adresse().endpoint]).toEqual([true, 'android:a']);
   });
   test('l’icône repasse par l’app, qui garde la page si la conversation tient', () => {
     const java = lire('android/app/src/main/java/app/trainbase/LauncherActivity.java');
     expect(lire('android/app/src/main/AndroidManifest.xml')).toMatch(/android:name="\.LauncherActivity"[^>]*android:launchMode="singleTask"/);
     expect(java).toMatch(/if \(isTaskRoot\(\) \|\| !Intent\.ACTION_MAIN\.equals\(getIntent\(\)\.getAction\(\)\) \|\| !Canal\.de\(this\)\.lancee\(\)\) return true;\s*finish\(\);\s*return false;/);
-    expect(java).not.toMatch(/FLAG_ACTIVITY_CLEAR_TASK|finishAndRemoveTask/);   // l'écran neuf se fermait aussitôt (vu sur émulateur)
+    // Page perdue : la tâche se vide par la bibliothèque, qui se relance. Sans adresse, elle fermait aussitôt l'écran neuf.
+    expect(java).toMatch(/if \(etat == null && pagePerdue\(\)\) \{[\s\S]*?setFlags\(ouverture\.getFlags\(\) & ~Intent\.FLAG_ACTIVITY_NEW_TASK \| Intent\.FLAG_ACTIVITY_CLEAR_TASK\);\s*if \(Intent\.ACTION_MAIN\.equals\(ouverture\.getAction\(\)\)\) ouverture\.setAction\(Intent\.ACTION_VIEW\)\.setData\(Uri\.parse\(getString\(R\.string\.launch_url\)\)\);\s*\}\s*super\.onCreate\(etat\);/);
+    expect(java).toMatch(/return !isTaskRoot\(\) && !Canal\.de\(this\)\.lancee\(\) && \(getIntent\(\)\.getFlags\(\) & Intent\.FLAG_ACTIVITY_CLEAR_TASK\) == 0;/);
+    const canal = lire('android/app/src/main/java/app/trainbase/Canal.java');
+    expect(canal).toMatch(/return lancee && \(!dejaOuverte \|\| dire\("\{\}"\)\);/);
+    // Un numéro par écran de Chrome : avec le même, l'ancien écran emportait la conversation du neuf en se fermant.
+    expect(canal).toMatch(/if \(ecranNeuf \|\| numero == 0\) numero = 1 \+ new Random\(\)/);
+    const lanceur = lire('android/app/src/main/java/app/trainbase/Lanceur.java');
+    expect(lanceur).toMatch(/reglages\.launchingBrowser, Canal\.de\(ecran\)\.numero\(neuve\(ecran\)\)/);
+    expect(lanceur).not.toMatch(/SessionStore/);
   });
 });
 

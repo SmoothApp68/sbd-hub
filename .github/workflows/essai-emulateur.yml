@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34]
+        api: [34, 36]
         essai: [canal]
     steps:
       - uses: actions/checkout@v4

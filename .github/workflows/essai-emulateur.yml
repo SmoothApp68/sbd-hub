@@ -3,7 +3,7 @@ on:
   push:
     branches: [claude/essai-emulateur-6]
 permissions:
-  contents: read
+  contents: write
 concurrency: { group: "essai-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   essai:
@@ -42,6 +42,7 @@ jobs:
           timeout 180 $ANDROID_HOME/platform-tools/adb wait-for-device || { cp /tmp/emu.log /tmp/sortie/; cat /tmp/emu.log; exit 1; }
           timeout 400 bash -c 'until [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 20
       - name: Essai
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/k.pem -out /tmp/c.pem -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost 2>/dev/null
           touch /tmp/page.log; APP=1 nohup node essai/serveur.js > /tmp/serveur.log 2>&1 &

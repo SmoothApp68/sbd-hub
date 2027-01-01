@@ -1,5 +1,5 @@
 (function () {
-  if (localStorage.getItem('essai-refuse')) { Object.defineProperty(Notification, 'permission', { get: function () { return 'denied'; } }); ServiceWorkerRegistration.prototype.showNotification = function () { return Promise.reject(new TypeError('refus')); }; }
+  if (window.top !== window) return; if (localStorage.getItem('essai-refuse')) { Object.defineProperty(Notification, 'permission', { get: function () { return 'denied'; } }); ServiceWorkerRegistration.prototype.showNotification = function () { return Promise.reject(new TypeError('refus')); }; }
   var dire = function (q) { fetch('/dit', { method: 'POST', body: Date.now() + ' APP ' + q }).catch(function () {}); };
   window.addEventListener('error', function (e) { dire('ERREUR ' + e.message); }); window.addEventListener('unhandledrejection', function (e) { dire('ERREUR ' + (e.reason && e.reason.message)); });
   if (!localStorage.getItem('essai-sans-compte')) localStorage.setItem('th-v2-auth', JSON.stringify({ access_token: 'faux', refresh_token: 'faux', expires_at: 4102444800, token_type: 'bearer', user: { id: window.__U, email: 'essai@test' } }));

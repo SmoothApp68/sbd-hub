@@ -115,9 +115,9 @@ describe('71 — les paris : un compte, deux lecteurs', () => {
   });
 
   test('`phraseParis` : tels quels jusqu’à 9, ramenés à 10 ensuite', () => {
-    expect(Bilan.phraseParis(16, 14)).toBe('Sur 10 paris vérifiés, le coach en a tenu 9.');
-    expect(Bilan.phraseParis(7, 6)).toBe('Sur 7 paris vérifiés, le coach en a tenu 6.');
-    expect(Bilan.phraseParis(1, 1)).toBe('Sur 1 pari vérifié, le coach en a tenu 1.');
+    expect(Bilan.phraseParis(16, 14)).toBe('Sur 10 prévisions vérifiées, 9 atteintes.');
+    expect(Bilan.phraseParis(7, 6)).toBe('Sur 7 prévisions vérifiées, 6 atteintes.');
+    expect(Bilan.phraseParis(1, 1)).toBe('Sur 1 prévision vérifiée, 1 atteinte.');
     expect(Bilan.phraseParis(0, 0)).toBeNull();
   });
 });
@@ -234,13 +234,13 @@ describe('71 — les faits du récap, sur une séance d’exemple', () => {
     const seize = Array.from({ length: 16 }, (_, k) => ({ date: '2026-11-14T09:00:00Z', seance: ID_SEANCE, exercice: k < 8 ? 'shrug' : 'tractions',
       predite: 9, observee: k < 14 ? 9 : 8 }));
     const p = faits.parisDuCoach(corpus(), seize, new Date('2026-11-27T10:00:00Z'));
-    expect(p.phrase).toBe('Sur 10 paris vérifiés, le coach en a tenu 9.');
+    expect(p.phrase).toBe('Sur 10 prévisions vérifiées, 9 atteintes.');
     expect(p.valeur).toBe('9 sur 10');
     expect([p.verifies, p.tenus]).toEqual([16, 14]);
     expect(Bilan.compteRamene(16, 14)).toEqual({ verifies: 10, tenus: 9 });
   });
 
-  test('⚠️ aucun pari vérifié : null (la page dit « Je n’ai encore vérifié aucun pari », jamais « 0 sur 0 »)', () => {
+  test('⚠️ aucun pari vérifié : null (la page dit « Je n’ai encore vérifié aucune prévision », jamais « 0 sur 0 »)', () => {
     expect(faits.parisDuCoach(corpus(), [], new Date())).toBeNull();
     expect(faits.parisDuCoach(corpus(), [{ date: '2026-11-14T09:00:00Z', seance: ID_SEANCE, exercice: 'shrug', predite: 10, observee: null }], new Date())).toBeNull();
     expect(Bilan.valeurParis(0, 0)).toBeNull();

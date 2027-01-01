@@ -122,15 +122,15 @@ describe('b2 (5) — chauffes : jamais de silence sans date', () => {
 describe('b2 (6) — les pluriels : le pari de programme à 1 ou 0 exercice', () => {
   const pari = (predite, observee) => M.carteFinDeBloc({ zone: 'mix', exercices: [], semaines: 4 }, { exercices: {}, paris: 0, tenus: 0 }, {}, { predite: predite, observee: observee }).pari.replace(/[\u00a0\u202f]/g, ' ');
   test('un seul exercice parié : « ton exercice », jamais « tes 1 exercices »', () => {
-    expect(pari(1, 1)).toBe('Le coach avait parié que ton exercice progresserait : il a progressé.');
-    expect(pari(1, 0)).toBe('Le coach avait parié que ton exercice progresserait : il n’a pas progressé.');
+    expect(pari(1, 1)).toBe('Le coach avait prévu que ton exercice progresserait : il a progressé.');
+    expect(pari(1, 0)).toBe('Le coach avait prévu que ton exercice progresserait : il n’a pas progressé.');
   });
   test('aucun n\'a progressé : jamais « 0 a progressé »', () => {
-    expect(pari(2, 0)).toBe('Le coach avait parié que tes 2 exercices progresseraient : aucun n’a progressé.');
+    expect(pari(2, 0)).toBe('Le coach avait prévu que tes 2 exercices progresseraient : aucun n’a progressé.');
   });
   test('inchangé : 2 paris, 1 a progressé ; 3 paris, 3 ont progressé', () => {
-    expect(pari(2, 1)).toBe('Le coach avait parié que tes 2 exercices progresseraient : 1 a progressé.');
-    expect(pari(3, 3)).toBe('Le coach avait parié que tes 3 exercices progresseraient : 3 ont progressé.');
+    expect(pari(2, 1)).toBe('Le coach avait prévu que tes 2 exercices progresseraient : 1 a progressé.');
+    expect(pari(3, 3)).toBe('Le coach avait prévu que tes 3 exercices progresseraient : 3 ont progressé.');
   });
 });
 

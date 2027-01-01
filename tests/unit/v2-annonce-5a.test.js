@@ -195,6 +195,11 @@ describe('I164 — verifierAnnonce relit l’annonce du plan (DISCRIMINANTS)', (
     // une ligne haute : l'annonce de verbe n'existe pas
     expect(erreurs(P, 'La prochaine fois : une rep de plus, ' + L + '.', { suiteLignes: Object.assign({}, SL, { haut: { charge: 72.5, vise: 6 } }) }).length).toBeGreaterThan(0);
   });
+  test('31/12/2026 — l’effort noté fait gagner deux reps : elles se comptent depuis les reps faites (7 sur 8 demandées, puis 9)', () => {
+    const facile = { suiteLignes: Object.assign({}, P.plan.exercices[0].constat.suiteLignes, SL, { niveau: 7, cibleAvant: 8, facile: true }) };
+    expect(erreurs(P, 'La prochaine fois : deux reps de plus, ' + L + '.', facile)).toEqual([]);
+    expect(erreurs(P, 'La prochaine fois : une rep de plus, ' + L + '.', facile).length).toBeGreaterThan(0);
+  });
   test('sens 4 — « Il te manque » sans confirmation du moteur, ou avec un autre nombre ou un autre cran, est refusée', () => {
     const dit = 'Il te manque une rep pour tester 72,5 kg.';
     const forge = { suiteLignes: Object.assign({}, P.plan.exercices[0].constat.suiteLignes, SL, { niveau: 9, repsMax: 9 }) };

@@ -302,7 +302,7 @@
   }
 
   // 266 — QUAND UNE DATE ARRIVE : un objectif « plus d'un an » ou « pas encore » dont la projection du jour donne une date passe en `date`
-  // (le geste « Parier sur fin avril »). Sur le patron de `ligneAuRetour` : la pose et le départ sont gardés.
+  // (le geste « Noter la prévision : fin avril »). Sur le patron de `ligneAuRetour` : la pose et le départ sont gardés.
   function ligneQuandUneDateArrive(o, pr, pariId) {
     if (!o || (o.projection !== 'plus_d_un_an' && o.projection !== 'pas_encore') || !pr || pr.etat !== 'date') return null;
     return Object.assign({}, o, { projection: 'date', echeance: pr.echeance, pari_id: pariId || null });
@@ -372,10 +372,10 @@
     var t = finDeMois(o && o.echeance, aujourdhui);
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(o && o.echeance || ''));
     if (t && m && echeancePassee(o, aujourdhui))
-      return 'Le coach misait sur fin ' + moisLong(Number(m[2]) - 1) + ' ' + m[1] + '. Pas encore atteint.';
-    return t ? 'Le pari du coach\u00a0: ' + t + '.' : null;
+      return 'Le coach prévoyait fin ' + moisLong(Number(m[2]) - 1) + ' ' + m[1] + '. Pas encore atteint.';
+    return t ? 'Prévision du coach\u00a0: ' + t + '.' : null;
   }
-  // 150 (23/10/2026) — « Posé le 16 oct. On verra s'il tombe juste. » : la date de pose, l'année seulement si elle
+  // 150 (23/10/2026) — « Posé le 16 oct. On verra si elle tombe juste. » : la date de pose, l'année seulement si elle
   // diffère d'aujourd'hui.
   function lignePose(o, aujourdhui) {
     var d = new Date(instant(o && o.pose_le));
@@ -418,9 +418,9 @@
   // « 6 mois » est une DURÉE de 183 jours, nommée une fois dans `THPeriode.JOURS_DE` (lue tardivement : `jourPourParier()`).
   function jourPourParier() { return THPeriode().JOURS_DE['6m']; }
   var PLUS_D_UN_AN = 'Pas de date\u00a0: à ton rythme actuel, plus d\u2019un an.';
-  var VEILLE = 'Je te dis dès que ça passe sous les 6 mois. Pas de pari tant qu\u2019il n\u2019y a pas de date.';
+  var VEILLE = 'Je te dis dès que ça passe sous les 6 mois.';
   var VEILLE_PAS_ENCORE = 'Je te dis dès qu\u2019une date passe sous les 6 mois.';
-  var PARI = 'On verra s\u2019il tombe juste.';
+  var PARI = 'On verra si elle tombe juste.';
 
   // `e` : { objectif (la ligne), seances, options, maintenant, carnet }. Rend la carte « Ton objectif » :
   //   `titre` (« 150 kg × 1 »), `jauge` (0 à 1, depuis le record de la pose), `aujourdhui` (« Aujourd'hui : 145 kg ×
@@ -463,7 +463,7 @@
             if (fin) {
               ligne = 'Au rythme d\u2019aujourd\u2019hui\u00a0: ' + fin + '. Ça passe sous les 6 mois.';
               veille = null;
-              parier = { libelle: 'Parier sur ' + fin, projection: pr };
+              parier = { libelle: 'Noter la prévision\u00a0: ' + fin, projection: pr };
             }
           }
         }

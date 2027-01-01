@@ -129,3 +129,20 @@ test('la ligne ne dépasse pas ce qui était demandé (« Tu restes à ») : auc
   expect(mots(tenue)).toContain('tu restes à 15 kg × 12');
   expect(mots(tenue)).not.toContain('restait');
 });
+
+// 31/12/2026 (delta « prévision et petits défauts ») — 12 reps demandées, 11 faites, « 3 ou plus », puis 13 : le titre comptait depuis la demande (« Une rep de plus »), « Pourquoi ? » depuis
+// les reps faites (« deux reps de plus »). Les deux comptent depuis les reps faites.
+describe('le titre et « Pourquoi ? » comptent pareil', () => {
+  const avecDemande = (c, demande) => Object.assign({}, c, { fondement: Object.assign({}, c.fondement, { cibleAvant: demande }) });
+  test('⚠️ DISCRIMINANT — 11 faites sur 12 demandées, 13 maintenant : deux reps de plus aux deux endroits', () => {
+    const c = avecDemande(pour([seance(0, 11, 'reste_3_plus', 4)]), 12);
+    expect(c.ligne.vise).toBe(13);
+    expect(M.verbeDeLaConsigne(c)).toMatchObject({ verbe: 'monte_reps', plus: 2 });
+    expect(mots(c).match(/\S+ reps? de plus/g)).toEqual(['deux reps de plus']);
+  });
+  test('témoin — sans effort noté, la référence reste la demande d\'avant', () => {
+    const c = avecDemande(pour([seance(0, 11, 'reste_3_plus', 4)]), 12);
+    delete c.fondement.facile;
+    expect(M.verbeDeLaConsigne(c)).toMatchObject({ verbe: 'monte_reps', plus: 1 });
+  });
+});

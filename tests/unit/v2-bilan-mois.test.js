@@ -2,7 +2,7 @@
 //
 // 55-1 — LE BILAN DU MOIS (MOTEUR §9.23, ECRAN-SAISIE §7 bis.14).
 //
-//   1. la phrase des paris (« Sur 10 paris vérifiés, le coach en a tenu 9. ») ;
+//   1. la phrase des paris (« Sur 10 prévisions vérifiées, 9 atteintes. ») ;
 //   2. le volume et les séries de travail des mois du fichier (`volumeDetail`, `compteSeriesTravail`) ;
 //   3. le mois écoulé, et les routes du bilan et des records.
 //

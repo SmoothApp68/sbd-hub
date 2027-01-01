@@ -34,7 +34,7 @@ describe('le record', () => {
   });
   test('le pari tenu sur cette série s\'écrit, un pari raté ou d\'une autre série non', () => {
     const tenu = { seance: 's1', exercice: 'developpe_couche_barre', predite: 3, observee: 3, charge: 100 };
-    expect(PI.ecranRecord(entree({ paris: [tenu] })).partage.pari).toBe('Le coach l’avait annoncé : 100\u00a0kg × 3, tenu.');
+    expect(PI.ecranRecord(entree({ paris: [tenu] })).partage.pari).toBe('Le coach l’avait prévu : 100\u00a0kg × 3, c’est fait.');
     expect(PI.ecranRecord(entree({ paris: [Object.assign({}, tenu, { observee: 2 })] })).partage.pari).toBeNull();
     expect(PI.ecranRecord(entree({ paris: [Object.assign({}, tenu, { seance: 's0' })] })).partage.pari).toBeNull();
     expect(PI.ecranRecord(entree({ paris: [Object.assign({}, tenu, { charge: 90 })] })).partage.pari).toBeNull();

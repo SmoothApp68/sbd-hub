@@ -36,7 +36,7 @@ const CHEZ_MOI = 'Ma salle', AILLEURS = 'Salle de Lyon';
     console.log('\n══ ' + nom + ', ' + largeur + ' px ══');
     const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
     await ctx.addInitScript((u) => localStorage.setItem('th-v2-auth', JSON.stringify({ access_token: 'faux', refresh_token: 'faux', expires_at: 4102444800, token_type: 'bearer', user: { id: u, email: 'machine@test' } })), U);
-    const faux = fauxSupabase(DECOR), lignes = faux.base, la = lignes.sessions.slice(-(o.ailleurs || 0)).map((s) => s.id);
+    const faux = fauxSupabase(o.superset ? Object.assign({}, DECOR, { routine: DECOR.routine.map((d) => Object.assign({ groupe: 1 }, d)) }) : DECOR), lignes = faux.base, la = lignes.sessions.slice(-(o.ailleurs || 0)).map((s) => s.id);
     lignes.sessions.forEach((s) => { s.salle = o.ailleurs && la.indexOf(s.id) >= 0 ? AILLEURS : CHEZ_MOI; });
     lignes.sets.forEach((s) => { s.autre_machine = false; if (o.ailleurs && la.indexOf(s.session_id) >= 0 && s.exercise_slug === ROWING) { s.charge_kg = 60; s.autre_machine = !!o.marquees; } });
     await ctx.route(/supabase\.co/, faux);
@@ -94,6 +94,18 @@ const CHEZ_MOI = 'Ma salle', AILLEURS = 'Salle de Lyon';
     await a.toucher('C’est ma machine', a.rowing);
     t = await a.ecran('« C’est ma machine »');
     verifier(!/Autre machine/.test(t) && /8\d|80/.test(t), 'les charges habituelles reviennent', t);
+    await a.fermer();
+
+    // 31/12/2026 — en superset, la ligne « Autre machine aujourd'hui » partait dans le repli « Zones, repos et notes » : elle était écrite et ne se voyait pas.
+    a = await ouvrir('En superset', 360, { superset: true });
+    const superset = a.page.locator('#vue-seance');
+    await a.menu(); await a.toucher('Un imprévu'); await a.toucher('Autre salle, autres machines');
+    verifier(await a.page.locator('#feuille-seance button:visible', { hasText: /^(Annuler|Fermer)$/ }).count() === 1, 'une seule sortie : « Annuler », sans « Fermer » en double');
+    await a.toucher('Valider');
+    t = await a.ecran('le superset', superset);
+    verifier(await a.page.locator('#vue-seance .autre-machine:visible').count() === 1 && /Autre machine aujourd’hui C’est ma machine/.test(t), 'en superset aussi, la ligne et « C’est ma machine » se voient', t);
+    await a.toucher('C’est ma machine', superset);
+    verifier(await a.page.locator('#vue-seance .autre-machine:visible').count() === 0, 'et « C’est ma machine » l’enlève');
     await a.fermer();
 
     a = await ouvrir('A la fin', 390, { ailleurs: 1 });

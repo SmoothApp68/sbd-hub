@@ -7071,7 +7071,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     JSON.stringify(await fantomes()) + ' vs ' + JSON.stringify(attendus));
   const entete = await page.evaluate(() =>
     Array.from(document.querySelectorAll('.legende-exo .consigne, .legende-exo .consigne-dit:not(.premier-pari)')).map((e) => e.textContent));
-  // 211 : la ligne « Mon premier pari » (compte sans pari) est à part de l'en-tête du moteur.
+  // 211 : la ligne « Ma première prévision » (compte sans pari) est à part de l'en-tête du moteur.
   // 68A — l'en-tête dit l'objectif du jour (deux tests sur les trois séries).
   // 26/12/2026 (écrans légers) — « Si ça passe » dit ce qu'on tente : la phrase grise qui l'explique est au « Pourquoi ? ».
   ok('[G] l’en-tête dit la consigne en jaune — l’objectif du jour —, sans répéter son calcul',
@@ -15590,7 +15590,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
           ['Bêta Cycle U53 (Barre)', '72,5 kg × 6']]) &&
         // Q66 (23/12/2026) — une seule séance de travail par exercice dans ce bloc : rien à comparer, ni « inchangé », ni « Charges tenues ».
         h0.fin.tenues === null &&
-        sp(h0.fin.paris[0]) === 'Le coach avait fait 6 paris sur ce bloc : 6 ont tenu.',
+        sp(h0.fin.paris[0]) === 'Le coach avait fait 6 prévisions sur ce bloc : 6 atteintes.',
       JSON.stringify(h0));
     // 24/12/2026 — profil sans objectif : Hypertrophie après tout bloc (delta « huit écarts », règle 10).
     ok('[C53] le bloc suivant par la règle fixe, sans jargon (sa zone en gras), et ses trois gestes',
@@ -17943,7 +17943,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     let b = await bandeauPh();
     ok('[PH60] DISCRIMINANT — une phase déclarée dont la confirmation date de 50 jours : le bandeau « Sèche depuis le … », sa ligne grise, « Changer » puis « C’est toujours ça »',
       b.visible && /^Sèche depuis le (?:1er|\d+) \S+$/.test(esp(b.quoi)) &&
-        esp(b.gris) === 'Ta phase entre dans chaque pari du coach. En sèche, elle retire la série de plus.' &&
+        esp(b.gris) === 'Ta phase entre dans chaque prévision du coach. En sèche, elle retire la série de plus.' &&
         JSON.stringify(b.boutons) === '["Changer","C’est toujours ça"]' && !b.questionnaireVisible &&
         JSON.stringify(await visible()) === saisieSeule, JSON.stringify(b));
     const ecritsAvantRendu = ecritsProfil();
@@ -23803,7 +23803,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const nbR = (x) => JSON.stringify(x).replace(/[\u00a0\u202f]/g, ' ');
     base.sessions = [];
     base.sets = [];
-    // 211 — « Mon premier pari » suppose un compte sans pari : dans la chaîne, les sections d'avant en ont laissé.
+    // 211 — « Ma première prévision » suppose un compte sans pari : dans la chaîne, les sections d'avant en ont laissé.
     const predsAvant71 = base.predictions;
     base.predictions = [];
     const cachePredsAvant71 = await page.evaluate(() => window.THCache.lireTout('predictions'));
@@ -23924,7 +23924,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await page.evaluate(() => { try { localStorage.removeItem('th-v2-pourquoi-ouvert'); } catch (e) { /* rien */ } });
     await demarrerRoutine('Dos R71 ×4');
     await attendre(900);
-    // 211, déplacé le 26/12/2026 (écrans légers) — ce compte n'a aucun pari : « Mon premier pari : … » se lit au « Pourquoi ? », jamais sur l'exercice,
+    // 211, déplacé le 26/12/2026 (écrans légers) — ce compte n'a aucun pari : « Ma première prévision : … » se lit au « Pourquoi ? », jamais sur l'exercice,
     // et le lien porte son point (aucun « Pourquoi » ouvert sur cet appareil). La première série validée écrit le pari : la phrase s'en va.
     const pariVu = async () => {
       const surLExercice = await page.evaluate(() => ({ lignes: document.querySelectorAll('.legende-exo .premier-pari').length,
@@ -23937,12 +23937,12 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { lignes, surLExercice: surLExercice.lignes, points: surLExercice.points };
     };
     const pv = await pariVu();
-    ok('[R71] (a) 211 — « Mon premier pari : … kg × … » une fois au « Pourquoi ? », aux chiffres du plan, rien sur l’exercice ; le lien porte son point',
-      pv.lignes.length === 1 && pv.surLExercice === 0 && /^Mon premier pari\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Tu verras si j’avais vu juste dans Profil › À propos de mon coach\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
+    ok('[R71] (a) 211 — « Ma première prévision : … kg × … » une fois au « Pourquoi ? », aux chiffres du plan, rien sur l’exercice ; le lien porte son point',
+      pv.lignes.length === 1 && pv.surLExercice === 0 && /^Ma première prévision\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Tu verras si elle est atteinte dans Profil › À propos de mon coach\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
     await saisirSerie(0, 80, 12);
     let pv2 = null;
     await jusqua(async () => { pv2 = await pariVu(); return pv2.lignes.length === 0; }, 8000);
-    ok('[R71] (a) 211 — la première série validée a écrit le pari : « Mon premier pari » ne revient plus',
+    ok('[R71] (a) 211 — la première série validée a écrit le pari : « Ma première prévision » ne revient plus',
       pv2.lignes.length === 0 && pv2.surLExercice === 0, nbR(pv2));
     for (let i = 1; i < 4; i++) await saisirSerie(i, 80, 12);
     await attendre(1200);
@@ -23975,9 +23975,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       a.groupes.map((g) => g.trim()).slice(0, 4).join(' | ') === '1 record | Séries par muscle' &&
       nbR(a.muscles) === nbR(['Grand dorsal', 'Biceps']) && nbR(a.records) === nbR(['Rowing R71 : 80 kg × 12']),
       nbR([a.groupes, a.muscles, a.records]));
-    // 211 — cette séance n'est pas la première (quatre avant elle) : pas de « Point de départ ». 29/11/2026 : ni phrase des paris, ni « Mon premier pari »,
+    // 211 — cette séance n'est pas la première (quatre avant elle) : pas de « Point de départ ». 29/11/2026 : ni phrase des paris, ni « Ma première prévision »,
     // ni ligne de pari au récap (le compte vit à Profil › À propos de ton coach).
-    ok('[R71] (a) 29/11 — le récap ne dit aucun pari (ni phrase, ni « Mon premier pari », ni ligne) ; aucun « Point de départ » après quatre séances',
+    ok('[R71] (a) 29/11 — le récap ne dit aucun pari (ni phrase, ni « Ma première prévision », ni ligne) ; aucun « Point de départ » après quatre séances',
       a.premier === null && a.voix === null && a.paris.length === 0 && a.depart === null, nbR([a.premier, a.voix, a.paris, a.depart]));
     ok('[R71] (a) l’ordre (lot 3) : en-tête, chiffres, records, « Détail » (comparaison, muscles) … puis « Fermer », « Voir la séance » et les partages',
       nbR(a.boutons) === nbR(['Fermer', 'Voir la séance', 'Partager']) &&
@@ -26178,9 +26178,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       nbO(f1.phrase) === nbO('Ton record : 144 kg × 1. Je projetterai une date à partir de tes records.'), nbO(f1));
     await aller('/exercice/squat-o109');
     const c1 = await carteO();
-    ok('[O109] posé : « 150 kg × 1 », la jauge depuis le record (0), « Aujourd’hui : 144 kg × 1 », le pari figé : « Le pari du coach : fin avril. », « Posé le 16 oct. On verra s’il tombe juste. », et « Au rythme d’aujourd’hui : toujours fin avril. »',
+    ok('[O109] posé : « 150 kg × 1 », la jauge depuis le record (0), « Aujourd’hui : 144 kg × 1 », le pari figé : « Prévision du coach : fin avril. », « Posé le 16 oct. On verra si elle tombe juste. », et « Au rythme d’aujourd’hui : toujours fin avril. »',
       !!c1 && nbO(c1.titre) === nbO('150 kg × 1') && c1.jauge === '0' && nbO(c1.aujourdhui) === nbO('Aujourd’hui : 144 kg × 1 · 0 % du chemin') &&
-        nbO(c1.ligne) === nbO('Le pari du coach : fin avril.') && nbO(c1.pari) === nbO('Posé le 16 oct. On verra s’il tombe juste.') &&
+        nbO(c1.ligne) === nbO('Prévision du coach : fin avril.') && nbO(c1.pari) === nbO('Posé le 16 oct. On verra si elle tombe juste.') &&
         nbO(c1.rythme) === nbO('Au rythme d’aujourd’hui : toujours fin avril.') &&
         c1.bouton === 'Changer l’objectif', nbO(c1));
     const rgb = (h) => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h); return m ? 'rgb(' + [1, 2, 3].map((k) => parseInt(m[k], 16)).join(', ') + ')' : h; };
@@ -26204,8 +26204,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // ── 3. LA DATE EST FIGÉE : rechargée, la ligne ne bouge pas.
     await aller('/exercice/squat-o109');
-    ok('[O109] la date affichée est celle du pari, figée : rechargée, « Le pari du coach : fin avril. »',
-      nbO((await carteO() || {}).ligne) === nbO('Le pari du coach : fin avril.'), nbO(await carteO()));
+    ok('[O109] la date affichée est celle du pari, figée : rechargée, « Prévision du coach : fin avril. »',
+      nbO((await carteO() || {}).ligne) === nbO('Prévision du coach : fin avril.'), nbO(await carteO()));
 
     // ── 4. CHANGER POUR 155 × 1 : un nouveau pari, l'ancien reste.
     await feuilleO(155, 1);
@@ -26294,9 +26294,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const pari7 = base.predictions.filter((x) => x.module === 'objectif' && x.id === r7.pari_id)[0] || {};
     await aller('/exercice/squat-o109');
     const c7 = (await carteO()) || {};
-    ok('[O109] revenu en Progresser : la date se calcule une fois (« Le pari du coach : fin avril. »), le pari est posé alors (196 jours) ; la pose est gardée',
+    ok('[O109] revenu en Progresser : la date se calcule une fois (« Prévision du coach : fin avril. »), le pari est posé alors (196 jours) ; la pose est gardée',
       r7.projection === 'date' && r7.echeance === '2027-04-30' && r7.pose_le === l7.pose_le && pari7.valeur_predite === 196 &&
-        nbO(c7.ligne) === nbO('Le pari du coach : fin avril.'), nbO([r7, pari7.valeur_predite, c7]));
+        nbO(c7.ligne) === nbO('Prévision du coach : fin avril.'), nbO([r7, pari7.valeur_predite, c7]));
     await C7.fermer();
     base.profiles[0].intention = intentionAvant7;
 
@@ -26412,7 +26412,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     }
 
     // ── 9. (266, MOTEUR §9.25) L'OBJECTIF SANS DATE RESTE SUIVI : la veille ; puis, quand la projection du jour passe sous 6 mois, le geste
-    // « Parier sur fin … » — un toucher pose le pari (module objectif) puis l'objectif (`date`), la carte dit « Le pari du coach : fin … ».
+    // « Noter la prévision : fin … » — un toucher pose le pari (module objectif) puis l'objectif (`date`), la carte dit « Prévision du coach : fin … ».
     {
       const ligneSansDate = (charge) => ({ user_id: 'u-banc', exercise_slug: 'squat-o109', charge_kg: charge, reps: 1, pose_le: '2026-08-01T10:00:00.000Z',
         depart_kg: 140, projection: 'plus_d_un_an', echeance: null, pari_id: null });
@@ -26433,7 +26433,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const c9a = await carte9();
       ok('[O266] un objectif à plus de 6 mois : « Pas de date… », « 40 % du chemin » (jamais un maximum estimé), la veille en gris — et aucun geste de pari',
         !!c9a && nbO(c9a.ligne) === nbO('Pas de date : à ton rythme actuel, plus d’un an.') && /40 % du chemin/.test(nbO(c9a.aujourdhui)) &&
-          nbO(c9a.veille) === nbO('Je te dis dès que ça passe sous les 6 mois. Pas de pari tant qu’il n’y a pas de date.') && c9a.parier === null &&
+          nbO(c9a.veille) === nbO('Je te dis dès que ça passe sous les 6 mois.') && c9a.parier === null &&
           !/estim/i.test(nbO(c9a)), nbO(c9a));
       await E9.fermer();
       // 149 × 1 : la projection du jour (≈ 5 mois) passe sous les 6 mois.
@@ -26443,18 +26443,18 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await aller('/exercice/squat-o109');
       await jusqua(async () => !!((await carte9() || {}).parier), 10000);
       const c9b = await carte9();
-      ok('[O266] la projection du jour passe sous les 6 mois : « Ça passe sous les 6 mois. » et le geste « Parier sur fin mars » ; rien n’est écrit tant qu’on ne le touche pas',
-        !!c9b && /Ça passe sous les 6 mois\.$/.test((c9b.ligne || '').replace(/[\u00a0\u202f]/g, ' ')) && nbO(c9b.parier) === nbO('Parier sur fin mars') && c9b.veille === null &&
+      ok('[O266] la projection du jour passe sous les 6 mois : « Ça passe sous les 6 mois. » et le geste « Noter la prévision : fin mars » ; rien n’est écrit tant qu’on ne le touche pas',
+        !!c9b && /Ça passe sous les 6 mois\.$/.test((c9b.ligne || '').replace(/[\u00a0\u202f]/g, ' ')) && nbO(c9b.parier) === nbO('Noter la prévision : fin mars') && c9b.veille === null &&
           base.predictions.filter((x) => x.module === 'objectif').length === parisAvant9 && base.objectifs[0].projection === 'plus_d_un_an', nbO([c9b, base.objectifs]));
       await page.click('#page-exercice .objectif-parier');
       await jusqua(async () => base.objectifs[0] && base.objectifs[0].projection === 'date' && base.predictions.filter((x) => x.module === 'objectif').length === parisAvant9 + 1, 15000);
       const l9 = base.objectifs[0] || {};
       const p9 = base.predictions.filter((x) => x.module === 'objectif' && x.id === l9.pari_id)[0] || {};
-      await jusqua(async () => /Le pari du coach/.test(nbO((await carte9() || {}).ligne)), 10000);
+      await jusqua(async () => /Prévision du coach/.test(nbO((await carte9() || {}).ligne)), 10000);
       const c9c = await carte9();
-      ok('[O266] le toucher pose le pari (module objectif) puis l’objectif en `date` (pose et départ gardés) ; la carte dit « Le pari du coach : fin mars. » et le geste a disparu',
+      ok('[O266] le toucher pose le pari (module objectif) puis l’objectif en `date` (pose et départ gardés) ; la carte dit « Prévision du coach : fin mars. » et le geste a disparu',
         l9.projection === 'date' && l9.echeance === '2027-03-31' && l9.pose_le === '2026-08-01T10:00:00.000Z' && l9.depart_kg === 140 && p9.grandeur === 'jours' &&
-          !!c9c && nbO(c9c.ligne) === nbO('Le pari du coach : fin mars.') && c9c.parier === null, nbO([l9, p9.valeur_predite, c9c]));
+          !!c9c && nbO(c9c.ligne) === nbO('Prévision du coach : fin mars.') && c9c.parier === null, nbO([l9, p9.valeur_predite, c9c]));
       await F9.fermer();
     }
 

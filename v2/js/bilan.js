@@ -92,7 +92,7 @@
   }
   function estTenu(q) { return Number(q.observee) >= Number(q.predite); }
 
-  // LA PHRASE DES PARIS : « Sur 10 paris vérifiés, le coach en a tenu 9. » —
+  // LA PHRASE DES PARIS (à l'écran, « prévision », jamais « pari » : 31/12/2026) : « Sur 10 prévisions vérifiées, 9 atteintes. » —
   // ramenée à 10 dès 10 paris vérifiés (au plus proche), les chiffres tels
   // quels en dessous, rien sans pari vérifié.
   // 29/11/2026 (« Les paris en coulisse ») — le compte ramené à 10 dès 10 paris vérifiés : UNE fonction, pour la phrase ET pour la valeur
@@ -106,17 +106,17 @@
   function phraseParis(verifies, tenus) {
     var c = compteRamene(verifies, tenus);
     if (!c) return null;
-    return 'Sur ' + c.verifies + ' pari' + (c.verifies > 1 ? 's' : '') + ' vérifié' + (c.verifies > 1 ? 's' : '') +
-      ', le coach en a tenu ' + c.tenus + '.';
+    return 'Sur ' + c.verifies + ' prévision' + (c.verifies > 1 ? 's' : '') + ' vérifiée' + (c.verifies > 1 ? 's' : '') +
+      ', ' + c.tenus + ' atteinte' + (c.tenus > 1 ? 's' : '') + '.';
   }
   // LES MOTS DE LA PAGE « À propos de ton coach » (Profil › À propos), écrits ici et nulle part ailleurs : le coach explique son pari, dit ce qu'il ne
   // compte pas (le compte et la liste s'accordent), et se tait d'un compte vide — jamais « 0 sur 0 », jamais un « bravo ».
   var PARIS_DU_COACH = {
     titre: 'À propos de mon coach',
-    intro: 'Chaque charge que je te propose est un pari. Je le vérifie quand tu valides la série, et je le garde ici.',
-    ceQueJeCompte: 'Un pari est tenu quand tu fais au moins ce que j\u2019avais prévu pour la série. Les paris d\u2019une semaine de décharge, ' +
+    intro: 'À chaque charge que je te propose, je prévois tes reps. Je vérifie quand tu valides la série, et je garde le compte ici.',
+    ceQueJeCompte: 'Une prévision est atteinte quand tu fais au moins les reps prévues pour la série. Celles d\u2019une semaine de décharge, ' +
       'ou d\u2019une séance volontairement plus légère après un zéro, ne sont pas des vérifications : je ne les compte pas.',
-    aucun: 'Je n\u2019ai encore vérifié aucun pari. Le premier arrive quand tu fais une série que j\u2019avais prévue.'
+    aucun: 'Je n\u2019ai encore vérifié aucune prévision. La première arrive quand tu fais une série que j\u2019avais prévue.'
   };
   // « 9 sur 10 » : la valeur de la ligne du Profil › À propos, le même compte que la phrase.
   function valeurParis(verifies, tenus) {
@@ -126,7 +126,7 @@
 
   // 211 — LES PREMIÈRES MINUTES : le coach DIT son mécanisme, sans rien prévoir. Deux phrases du récap, ici (une seule voix).
   // « Point de départ » : la toute première séance de la personne, sur « Terminer » seulement (30/12/2026 : le résultat du jour, un nombre lu dans le plan, plus une leçon sur le système nerveux).
-  // (« Mon premier pari » en tête du récap est retiré : les paris vivent à Profil › À propos › À propos de ton coach.)
+  // (« Ma première prévision » en tête du récap est retiré : les paris vivent à Profil › À propos › À propos de ton coach.)
   // `cherches` : les exercices dont le coach cherchait la charge aujourd'hui, `trouves` : ceux dont elle est trouvée (`Moteur.issueDuCalage`). Aucun cherché (poids du corps, cardio) : rien.
   function phrasePointDeDepart(cherches, trouves) {
     if (!(cherches > 0)) return null;

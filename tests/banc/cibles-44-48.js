@@ -55,7 +55,7 @@ const rs = (reId, k, reps) => ({ id: reId + '-s' + k, routine_exercise_id: reId,
 const routinesDe = (lignes) => { const rid = uuid('0a000000', 1);
   return [{ id: rid, user_id: U, nom: 'Haut A', note: null, archivee_a: null, rang: 0, dossier: null, jours: null, created_at: T0, modifiee_a: T0,
     routine_exercises: lignes.map((d, j) => { const reId = uuid('0b000000', j); const sets = []; for (let k = 0; k < d.series; k++) sets.push(rs(reId, k, d.reps));
-      return { id: reId, routine_id: rid, exercise_slug: d.slug, rang: j, groupe_superset: null, note: null, repos_cible_s: d.repos, zone: null, created_at: T0, routine_sets: sets }; }) }]; };
+      return { id: reId, routine_id: rid, exercise_slug: d.slug, rang: j, groupe_superset: d.groupe || null, note: null, repos_cible_s: d.repos, zone: null, created_at: T0, routine_sets: sets }; }) }]; };
 function historique(n, lignes) {
   const seances = [], series = []; let s = 0; const fin = Date.now() - 3 * 86400000;
   for (let k = 0; k < n; k++) {

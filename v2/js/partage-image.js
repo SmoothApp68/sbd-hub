@@ -101,7 +101,7 @@
     var quand = r.ancien_le ? dateTexte(r.ancien_le) : '';
     return UNITES[r.kind](Math.round((v - a) * 100) / 100) + ' de plus que ton record d’avant' + (quand ? ', posé le ' + quand : '') + '.';
   }
-  // Le pari de consigne tenu sur CETTE série : « Le coach l'avait annoncé : 100 kg × 3, tenu. »
+  // Le pari de consigne tenu sur CETTE série : « Le coach l'avait prévu : 100 kg × 3, c'est fait. »
   function phrasePari(e) {
     var c = nombre(e.serie && e.serie.charge_kg), trouve = null;
     (e.paris || []).forEach(function (q) {
@@ -113,7 +113,7 @@
     });
     if (!trouve) return null;
     var mesure = trouve.charge !== null ? M().formatMesure({ charge_kg: trouve.charge, reps: trouve.reps }, e.slug) : UNITES.reps(trouve.reps);
-    return 'Le coach l’avait annoncé : ' + mesure + ', tenu.';
+    return 'Le coach l’avait prévu : ' + mesure + ', c’est fait.';
   }
   // La courbe des records de l'exercice depuis le premier : `[{ date, valeur }]` → points normalisés + étiquettes.
   function courbeDesRecords(kind, points) {

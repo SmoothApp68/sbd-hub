@@ -574,6 +574,7 @@
       niveau: typeof k.niveau === 'number' ? k.niveau : null,
       // §9.2 ter — la cible d'avant de la consigne suivante (ce qu'elle avait demandé à la séance du jour) : « une rep de plus » ne se dit que devant une visée qui la dépasse.
       cibleAvant: k.fondement && typeof k.fondement.cibleAvant === 'number' ? k.fondement.cibleAvant : null,
+      facile: !!(k.fondement && k.fondement.facile),   // 31/12/2026 : les reps gagnées se comptent depuis les reps faites
       niveauAvant: k.fondement && k.fondement.chuteDeFin && typeof k.fondement.chuteDeFin.niveauAvant === 'number' ? k.fondement.chuteDeFin.niveauAvant : null,
       repsMax: (k.fondement && Array.isArray(k.fondement.reps) ? k.fondement.reps : [])
         .reduce(function (m, r) { return typeof r === 'number' && r > m ? r : m; }, 0),
@@ -2564,7 +2565,7 @@
     var essaiX = !!(M.corpsDe(consigne) && M.corpsDe(consigne).essai);
     if (essaiX) r.lignes.forEach(function (l) { if (l && Number(l.rang) === 1 && r.paris[l.iSerie]) r.paris[l.iSerie] = null; });
 
-    // 211 — « Mon premier pari : 60 kg × 9. » : la visée de la PREMIÈRE ligne qui porte un pari de la consigne elle-même (rôle `ligne` ou `haut` : ni recul,
+    // 211 — « Ma première prévision : 60 kg × 9. » : la visée de la PREMIÈRE ligne qui porte un pari de la consigne elle-même (rôle `ligne` ou `haut` : ni recul,
     // ni retour, ni révision d'une série déjà faite), aux chiffres de la ligne (I26). Le plan la porte ; l'écran décide de la montrer, UNE fois, quand le compte n'a
     // encore aucun pari (`app.js`, `faits.premierPariDuCompte`). Aucune charge future n'est calculée : c'est celle d'aujourd'hui.
     var premierPari = null;
@@ -9931,7 +9932,7 @@
             var cibleAv = nombre(fond.cibleAvant);
             var nivAv = fond.chuteDeFin ? nombre(fond.chuteDeFin.niveauAvant) : null;
             var faitR = nivAv !== null && nivAv > niv ? nivAv : niv;
-            var plus = vise - (cibleAv !== null && cibleAv > faitR && vise > faitR ? cibleAv : faitR);
+            var plus = vise - (cibleAv !== null && cibleAv > faitR && vise > faitR && !(fond.facile && vise > cibleAv) ? cibleAv : faitR);   // effort noté (`facile`) : depuis les reps faites
             // D2 (26/11/2026) — le haut de la zone a borné le plancher (visée sous le niveau des séries d’avant) : la ligne montrée égale à la visée, la phrase garde (« tu restes à »).
             var bornee = nivAv !== null && vise < nivAv;
             var attenduR = cibleAv !== null && vise < cibleAv ? 'borne' : bornee && cibleAv === vise ? 'garde_cible' : plus > 0 ? 'monte_reps' : plus === 0 ? 'garde_cible' : 'borne';   // visée sous la cible d’avant : la baisse se dit (25/11/2026)
@@ -10374,7 +10375,7 @@
         var ligne = vi === null ? null : norm(Voix().avecNoms(Voix().nomsDuZero(x.slug), function () { return Voix().chargeFois(ch, vi); }));
         // §9.2 ter — la référence : le niveau fait, ou la cible d'avant quand la visée est au-dessus du niveau et que la personne est restée sous la cible.
         var faitA = typeof sl.niveau === 'number' ? (typeof sl.niveauAvant === 'number' && sl.niveauAvant > sl.niveau ? sl.niveauAvant : sl.niveau) : null;
-        var refA = faitA === null ? null : (typeof sl.cibleAvant === 'number' && sl.cibleAvant > faitA && vi !== null && vi > faitA ? sl.cibleAvant : faitA);
+        var refA = faitA === null ? null : (typeof sl.cibleAvant === 'number' && sl.cibleAvant > faitA && vi !== null && vi > faitA && !(sl.facile && vi > sl.cibleAvant) ? sl.cibleAvant : faitA);
         var plus = vi !== null && refA !== null ? vi - refA : null;
         // D2 (26/11/2026) — borne de zone : le plancher a été ramené au haut de la zone (visée sous le niveau des séries d’avant). La ligne montrée égale : « tu restes à » ; absente : la baisse se dit.
         var borneeA = typeof sl.niveauAvant === 'number' && vi !== null && vi < sl.niveauAvant;

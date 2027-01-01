@@ -1,9 +1,9 @@
 //
 // 211 — LES PREMIÈRES MINUTES : le coach DIT son mécanisme (il parie, il vérifie), sans rien inventer ni prévoir.
-//   · le plan porte « Mon premier pari : 60 kg × 9. … » aux chiffres de la ligne (I26), jamais sur une première fois ;
+//   · le plan porte « Ma première prévision : 60 kg × 9. … » aux chiffres de la ligne (I26), jamais sur une première fois ;
 //   · l'écran la montre sous la consigne quand le compte n'a aucun pari (le plan l'écrit, l'écran la lit) ;
 //   · le « Pourquoi ? » de la 204 porte un point tant que l'appareil n'a jamais ouvert un « Pourquoi ».
-// (Le récap — « Point de départ », « Mon premier pari tenu. » — est dans v2-recap-fin.test.js.)
+// (Le récap — « Point de départ », « Ma première prévision tenu. » — est dans v2-recap-fin.test.js.)
 process.env.TZ = 'Europe/Paris';
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
@@ -32,7 +32,7 @@ const planDe = (liste) => {
 };
 
 describe('211 — le plan porte le premier pari', () => {
-  test('une consigne chiffrée : « Mon premier pari : 60 kg × 9. Tu verras… », aux chiffres de la ligne, I26 sans écart', () => {
+  test('une consigne chiffrée : « Ma première prévision : 60 kg × 9. Tu verras… », aux chiffres de la ligne, I26 sans écart', () => {
     const p = planDe([[60, 9], [60, 9]]);
     const x = p.exercices[0];
     expect(x.consigne.etat).not.toBe('silence');
@@ -40,7 +40,7 @@ describe('211 — le plan porte le premier pari', () => {
     const ligne = x.paris.filter(Boolean)[0];
     expect(x.premierPari.charge).toBe(ligne.fondement.charge);
     expect(x.premierPari.reps).toBe(ligne.valeur_predite);
-    expect(x.premierPari.phrase).toMatch(/^Mon premier pari : .+ kg × \d+\. Tu verras si j’avais vu juste dans Profil › À propos de mon coach\.$/);
+    expect(x.premierPari.phrase).toMatch(/^Ma première prévision : .+ kg × \d+\. Tu verras si elle est atteinte dans Profil › À propos de mon coach\.$/);
     expect(T.verifierPhrases(p)).toEqual([]);
     expect(x.phrases.some((q) => q.ou === 'entete.premierPari')).toBe(true);
     expect(/bravo/i.test(x.premierPari.phrase)).toBe(false);
@@ -74,7 +74,7 @@ function rendre(extra) {
 
 describe('211 — l’écran lit : la ligne du premier pari et le point du « Pourquoi »', () => {
   test('26/12/2026 — le premier pari se lit une fois dans « Pourquoi ? », plus sous la consigne ; sans lui, rien', () => {
-    const PHRASE = 'Mon premier pari' + NB + ': 60' + NB + 'kg' + NB + '×' + NB + '9. Tu verras si j’avais vu juste dans Profil › À propos de mon coach.';
+    const PHRASE = 'Ma première prévision' + NB + ': 60' + NB + 'kg' + NB + '×' + NB + '9. Tu verras si elle est atteinte dans Profil › À propos de mon coach.';
     expect(rendre({ premierPari: () => PHRASE }).textContent).not.toMatch(/premier pari/);
     const feuille = (premierPari) => window.THRendu.rendreFeuillePourquoi(document.createElement('div'), { nom: 'Squat',
       pourquoi: require('../../v2/js/pourquoi.js').feuille({ slug: 'x', consigne: { etat: 'silence', n: 3 }, lecture: null, plan: null, pourquoi: { etat: 'x' }, exercice: null, reglage: 'normal', debut: '2026-12-26T09:00:00Z', fini: false, premierPari }) });

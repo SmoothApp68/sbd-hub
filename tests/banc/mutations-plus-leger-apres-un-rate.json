@@ -1,0 +1,10 @@
+[
+{"nom": "allegement-ignore", "fichier": "v2/js/plan.js", "ancien": "if (e.sansAllegement === true || seance.edition) return seance;", "nouveau": "return seance;", "banc": "aucun", "unitaires": ["tests/unit/v2-plus-leger-apres-un-rate.test.js"]},
+{"nom": "la-plus-lourde-devient-la-charge-dite", "fichier": "v2/js/plan.js", "ancien": "return Math.max(m, kg(q)); }, propose);", "nouveau": "return m; }, propose);", "banc": "aucun", "unitaires": ["tests/unit/v2-plus-leger-apres-un-rate.test.js"]},
+{"nom": "ratee-refaite-ne-revient-pas", "fichier": "v2/js/plan.js", "ancien": "if (apres.some(function (q) { return kg(q) >= kg(s) - 1e-9 && tenue(q); })) return;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-plus-leger-apres-un-rate.test.js"]},
+{"nom": "question-sans-reponse-ignoree", "fichier": "v2/js/plan.js", "ancien": "return b.cause && b.cle === 'force'; })", "nouveau": "return false; })", "banc": "aucun", "unitaires": ["tests/unit/v2-plus-leger-apres-un-rate.test.js"]},
+{"nom": "franc-retenu-apres-une-petite-baisse", "fichier": "v2/js/moteur.js", "ancien": "ETATS_DE_TEST[etat] === true && chute !== null", "nouveau": "ETATS_DE_TEST[etat] === true && (chute !== null || reglage === 'franc')", "banc": "aucun", "unitaires": ["tests/unit/v2-plus-leger-apres-un-rate.test.js"]},
+{"nom": "a-fond-reprend-l-etat-sans-la-charge", "fichier": "v2/js/moteur.js", "ancien": "etatPrudent(monteeDe(prudente) !== null);", "nouveau": "etatPrudent(false);", "banc": "aucun", "unitaires": ["tests/unit/v2-plus-leger-apres-un-rate.test.js"]},
+{"nom": "le-premier-rate-compte-encore", "fichier": "v2/js/plan.js", "ancien": " || apres[0] !== plusLegeres[0]", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-plus-leger-apres-un-rate.test.js"]},
+{"nom": "ligne-faite-recalee-malgre-sa-charge", "fichier": "v2/js/plan.js", "ancien": "(chargeRetro === undefined || q.fondement.charge === undefined", "nouveau": "(true || q.fondement.charge === undefined", "banc": "aucun", "unitaires": ["tests/unit/v2-plus-leger-apres-un-rate.test.js"]}
+]

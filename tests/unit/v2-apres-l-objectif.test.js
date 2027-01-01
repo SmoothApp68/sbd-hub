@@ -76,9 +76,11 @@ describe('le bouton et la feuille', () => {
     expect([...c.querySelectorAll('input')].map((i) => i.value)).toEqual(['', '']);
   });
 
+  // L'horloge est celle du test (`LE`) : sans elle, « le 20 déc. » devient « le 20 déc. 2026 » le 1er janvier.
+  const Horloge = new Proxy(Date, { construct: (D, a) => (a.length ? new D(...a) : new D(LE)), get: (D, k) => (k === 'now' ? () => LE.getTime() : D[k]) });
   const poser = (o, seances, charge, reps) => {
     const ecrits = [];
-    const bac = vm.createContext({ Modele, Objectif: O, Date, Math, Number, local: { exercices: [] }, profil: null, objectifDe: () => o, faits: { seancesDeLExercice: () => null },
+    const bac = vm.createContext({ Modele, Objectif: O, Date: Horloge, Math, Number, local: { exercices: [] }, profil: null, objectifDe: () => o, faits: { seancesDeLExercice: () => null },
       corpus: () => null, seancesPourObjectif: () => seances, coachSeTaitIci: () => false, userId: () => 'u', Profil: { salleDeLExercice: () => null },
       Moteur: { idDObjectif: async () => 'p' }, ecrireObjectif: async (s, l) => { ecrits.push(l); } });
     return vm.runInContext(extraire('poserObjectif') + '; poserObjectif("squat", ' + JSON.stringify(charge) + ', ' + JSON.stringify(reps) + ');', bac).then((refus) => ({ refus, ecrits }));

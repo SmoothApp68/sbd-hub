@@ -196,9 +196,14 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
   const REPS_QUI_RESTENT_3112 = {
     'franc|extensions_une_jambe#9': { etat: 'etend', zone: 'hypertrophie', palier: 50, niveau: 15, ligne: { charge: 50, vise: 15 }, haut: { charge: 54.6, vise: 11, k: 2 } }
   };
+  // 31/12/2026 — « ME POUSSER » NE PERD PLUS SA MONTÉE APRÈS UNE FIN À −2 (delta 2026-12-31-me-pousser-monte-et-la-charge-ratee-ne-revient-pas). La séance d'avant (122,5 × 5, 4, 4, 3) demande maintenant
+  // 125 kg dès la première série : 125 × 2 y est donc un raté à la charge nouvelle, et la règle du 27/12 (« première série ratée, l'ancienne ») rend 122,5. Un cas sur 79.
+  const ME_POUSSER_3112 = {
+    'franc|developpe_couche_barre#33': { etat: 'progression', zone: 'lourd', palier: 125, niveau: 2, ligne: { charge: 122.5, vise: 4 }, haut: null }
+  };
   const auCorps = (r) => !!r && r.palier === 0;
   test('0 écart avec `aujourdhui_74` (état, zone, palier, niveau, ligne, haut)', () => {
-    const attendu = (c) => REPS_QUI_RESTENT_3112[c.cle + '#' + c.jusqua] || CHARGE_NOUVELLE_2712[c.cle + '#' + c.jusqua] || UNE_SEANCE_2712[c.cle + '#' + c.jusqua] || TENABLE_C6[c.cle + '#' + c.jusqua] || RESERVE_14_12[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
+    const attendu = (c) => ME_POUSSER_3112[c.cle + '#' + c.jusqua] || REPS_QUI_RESTENT_3112[c.cle + '#' + c.jusqua] || CHARGE_NOUVELLE_2712[c.cle + '#' + c.jusqua] || UNE_SEANCE_2712[c.cle + '#' + c.jusqua] || TENABLE_C6[c.cle + '#' + c.jusqua] || RESERVE_14_12[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
     const ecarts = D.cas
       .map((c) => ({ c, r: consigneDuCas(c) }))
       .filter(({ c, r }) => !auCorps(r) && JSON.stringify(r) !== JSON.stringify(attendu(c)))

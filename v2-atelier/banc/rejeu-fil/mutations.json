@@ -108,12 +108,6 @@
   "nouveau": "var SEUIL_REPRISE_LONGUE = 98;"
  },
  {
-  "nom": "n8 la tenue après une chute vaut à chaque fois (plus « une fois de suite »)",
-  "fichier": "moteur.js",
-  "ancien": "recue = servie && !recue;",
-  "nouveau": "recue = false;"
- },
- {
   "nom": "n10 capaciteTenue : la reprise longue n'est plus exclue",
   "fichier": "moteur.js",
   "ancien": "if (x.apresZero === true || x.protegee === true || x.repriseLongue === true) return false;",

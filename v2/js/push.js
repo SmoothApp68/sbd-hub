@@ -97,11 +97,11 @@
   }
 
   // Après que la base a pris l'adresse : l'app Android le retient, et l'ancien chemin se retire (jamais deux fois la même notification).
-  // `quitter(endpoint)` : la base l'oublie. Raté : rien n'est perdu, `accorder` recommence à la prochaine ouverture.
-  async function apresRangement(env, quitter) {
+  // `rangee` : l'adresse que la base a prise. `quitter(endpoint)` : la base l'oublie. Raté : rien n'est perdu, `accorder` recommence à la prochaine ouverture.
+  async function apresRangement(env, rangee, quitter) {
     if (!natif(env)) return;
     try {
-      await natif(env).confirmer();
+      await natif(env).confirmer(rangee);
       var web = await abonnementWeb(env);
       if (web) { await quitter(web.endpoint); await desabonnerWeb(env); }
     } catch (e) { /* à la prochaine ouverture */ }
@@ -122,7 +122,7 @@
       if (!base.encoreLui()) return;
     }
     if (neuf || n.change()) await base.poser(Object.assign(a, { fuseau: fuseau }));
-    if (base.encoreLui() && (web || n.change())) await apresRangement(env, base.quitter);
+    if (base.encoreLui() && (web || n.change())) await apresRangement(env, a.endpoint, base.quitter);
   }
 
   // L'ESSAI (27/12/2026) : une vraie notification, posée par cet appareil, sur le chemin des autres (service worker, navigateur, app). Elle ne passe pas

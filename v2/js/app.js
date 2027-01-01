@@ -30688,7 +30688,7 @@
   async function rangerCetAppareil(a) {
     var encoreLui = compteDuMoment();
     await Donnees.poserAppareilPush(a);
-    if (encoreLui()) await Push.apresRangement(envPush(), Donnees.quitterAppareilPush);
+    if (encoreLui()) await Push.apresRangement(envPush(), a.endpoint, Donnees.quitterAppareilPush);
   }
   // Un seul passage à la fois ; celui d'un autre compte finit avant (il s'arrête seul, `encoreLui`).
   var accordEnVol = { pour: null, fini: Promise.resolve() };

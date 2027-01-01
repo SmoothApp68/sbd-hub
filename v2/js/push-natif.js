@@ -75,7 +75,8 @@
           return adresse();
         });
       },
-      confirmer: function () { return demander('confirmer', { jeton: dit.jeton }); },
+      // L'adresse que la base vient de prendre, pas la dernière dite : Google a pu en donner une autre pendant l'envoi, elle reste alors à ranger.
+      confirmer: function (endpoint) { return demander('confirmer', { jeton: endpoint.slice(PREFIXE.length) }); },
       oublier: function () { return demander('oublier'); },
       relire: function () { return port ? demander('etat').catch(function () {}) : Promise.resolve(); },
       essayer: function (texte, chemin) { return demander('essayer', { texte: texte, adresse: chemin }).then(function (m) { return m.essai === 'partie' ? 'partie' : 'bloquee'; }, function () { return 'echec'; }); }

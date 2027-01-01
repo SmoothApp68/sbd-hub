@@ -57,7 +57,7 @@ describe('la conversation avec l’app', () => {
     t.repondre(true);
     expect(await p).toEqual({ endpoint: 'android:jeton1', p256dh: '', auth: '' });
     expect([t.pour, t.natif.change()]).toEqual(['moi', true]);
-    await t.natif.confirmer();
+    await t.natif.confirmer('android:jeton1');
     expect(t.natif.change()).toBe(false);
   });
   test('refusé, sans réponse, sans réseau : rien d’allumé, et le bon mot', async () => {
@@ -136,6 +136,15 @@ describe('⚠️ un appareil, un chemin (`accorder`, à l’ouverture)', () => {
     const a = appareil(t, null, ['android:a']);
     await a.accorder();
     expect([a.base.has('android:b'), t.natif.change()]).toEqual([true, false]);
+  });
+  test('⚠️ Google change le jeton PENDANT le rangement : le neuf reste à ranger, l’ouverture suivante le fait', async () => {
+    const t = telephone({ permise: true, inscrit: true, jeton: 'b', confirme: 'a', pour: 'moi' }); t.parler();
+    const a = appareil(t, null, []), poser = a.acces.poser;
+    a.acces.poser = async (x) => { await poser(x); if (t.jeton === 'b') { t.jeton = 'c'; t.dire(); } };
+    await a.accorder();
+    expect([[...a.base], t.natif.change()]).toEqual([['android:b'], true]);
+    await a.accorder();
+    expect([a.base.has('android:c'), t.natif.change()]).toEqual([true, false]);
   });
   test('⚠️ l’appareil d’un autre compte s’oublie avant tout', async () => {
     const t = telephone({ permise: true, inscrit: true, jeton: 'a', confirme: 'a', pour: 'autre' }); t.parler();

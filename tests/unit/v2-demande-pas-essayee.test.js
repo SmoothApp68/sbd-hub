@@ -48,6 +48,9 @@ describe('la séance d’après redonne la demande, jamais la charge ratée', ()
     expect(demande(HAUT.concat([[j, RATE]]), apres)[0]).toBeGreaterThanOrEqual(demande(HAUT.concat([[j, fois(d[0], d[1], 2)]]), apres)[0]);
     expect(demande(HAUT.concat([[j, RATE]]), apres)[0]).toBeLessThanOrEqual(d[0]);
   });
+  test('⚠️ une nouvelle pause de plus de douze semaines compte : un cran de moins', () => {
+    expect(demande(HAUT.concat([[41, RATE]]), 131)[0]).toBe(85);
+  });
   test('⚠️ une nouvelle pause ne ramène pas la charge ratée', () => {
     expect(demande(TENUE.concat([[134, RATE]]), 160)[0]).toBe(87.5);
   });

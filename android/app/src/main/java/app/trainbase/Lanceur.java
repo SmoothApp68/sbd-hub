@@ -30,6 +30,7 @@ final class Lanceur extends TwaLauncher {
     @Override
     public void launch(TrustedWebActivityIntentBuilder page, CustomTabsCallback ecoute, @Nullable SplashScreenStrategy accueil,
                        @Nullable Runnable suite, @Nullable FallbackStrategy secours) {
+        Canal.de(ecran).auLancement();
         super.launch(page, ecoute, new SplashScreenStrategy() {
             @Override
             public void onTwaLaunchInitiated(String paquet, TrustedWebActivityIntentBuilder p) {

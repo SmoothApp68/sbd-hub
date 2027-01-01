@@ -65,12 +65,24 @@ describe('la séance d’après redonne la demande, jamais la charge ratée', ()
     const l = M.consigneDExercice(g, {}, le(49), options(g)).consigne.ligne;
     expect([l.charge, l.vise]).toEqual([87.5, 8]);
   });
-  test('⚠️ les séries plus légères ratées aussi, ou notées en recul : la demande reste', () => {
+  test('⚠️ les séries plus légères ratées aussi : la demande reste', () => {
     expect(demande(HAUT.concat([[41, [[90, 2, 0], [75, 3, 0]]]]), 45)).toEqual([87.5, 8]);
-    const g = groupes(HAUT.concat([[41, RATE]]));
+  });
+  const enRecul = [];
+  CAS.forEach((c) => [[90, 2], [90, 5]].forEach((s) => enRecul.push(c.slice(0, 3).concat([s]))));
+  test.each(enRecul)('⚠️ les séries plus légères notées « recul », %s, essai %#', (nom, h, jour, [kg, reps]) => {
+    const g = groupes(h.concat([[jour, [[kg, reps, 0]].concat(REPLIS)]]));
     g[g.length - 1].series.slice(1).forEach((s) => { s.type_serie = 'recul'; });
-    const l = M.consigneDExercice(g, {}, le(45), options(g)).consigne.ligne;
-    expect([l.charge, l.vise]).toEqual([87.5, 8]);
+    const l = M.consigneDExercice(g, {}, le(jour + 4), options(g)).consigne.ligne;
+    expect([l.charge, l.vise]).toEqual(demande(h, jour));
+  });
+  describe('au lest (10 kg demandés, 15 kg × 3 raté)', () => {
+    const lest = { equipement: 'poids_du_corps', charge: 'lest', poidsCorps: 80 }, L = [[0, fois(10, 8, 2)], [7, fois(10, 8, 2)]];
+    test.each([5, 0])('⚠️ finie à %s kg : la demande reste ; cent jours après, la pause compte', (repli) => {
+      const h = L.concat([[14, [[15, 3, 0], [repli, 8, 1], [repli, 8, 1]]]]);
+      expect(demande(h, 18, lest)).toEqual(demande(L, 14, lest));
+      expect(demande(h, 114, lest)).toEqual(demande(L.concat([[14, fois(10, 8, 2)]]), 114, lest));
+    });
   });
   test.each([['normal', false], ['prudent', false], ['franc', false], ['normal', true]])('⚠️ rythme %s, débutant %s', (reglage, debutant) => {
     const o = { reglage, debutant }, avant = demande(TENUE, 134, o);

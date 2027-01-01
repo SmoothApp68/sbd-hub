@@ -3173,7 +3173,8 @@
     var opt = options || {}, intacte = demandeIntacteDe(seances, avant, opt), chargeDe = function (c) { return nombre(c && c.ligne && c.ligne.charge); };
     if (intacte === null) return consigneDuJour(seances, avant, options);
     var recue = consignePour(intacte.seances, intacte.avant, opt), duJour = intacte.pause || chargeDe(recue) === null ? consigneDuJour(seances, avant, options) : null;
-    if (chargeDe(recue) === null || (duJour !== null && chargeDe(duJour) !== null && chargeDe(duJour) <= chargeDe(recue))) return duJour;
+    // Une ligne sans charge (un lest retiré après une longue pause) est plus légère que la demande.
+    if (chargeDe(recue) === null || (duJour !== null && duJour.ligne && (chargeDe(duJour) === null || chargeDe(duJour) <= chargeDe(recue)))) return duJour;
     var fondement = Object.assign({}, recue.fondement, { demandeIntacte: intacte.dite });
     // « Moins de séries au retour » ne vaut que le jour où l'exercice revient, même raté : lu au jour dit, jamais recopié de la demande.
     delete fondement.retourEnSeries;
@@ -9502,8 +9503,9 @@
     if (L === null || lourde === null || bas === null || !(lourde > L) || memeCharge(lourde, L) || seanceALaDemande(se, recue) !== null) return null;
     var la = series.filter(function (s) { return nombre(s.charge_kg) === lourde; }), derniere = se.series.indexOf(la[la.length - 1]);
     var reps = la.reduce(function (m, s) { return Math.max(m, nombre(s.reps)); }, 0);
-    // Plus léger ensuite : un recul compte aussi (la grosse série ratée, puis ses séries plus légères).
-    return reps < bas && se.series.some(function (s, q) { return q > derniere && estUneCharge(nombre(s && s.charge_kg)) && nombre(s.charge_kg) < L; }) ? { charge: lourde, reps: reps } : null;
+    // Plus léger ensuite : sous la demande ; une série notée « recul » est plus légère exprès, quelle que soit sa charge. Un lest retiré (0 kg) en est une.
+    var plusLeger = function (s) { var kg = nombre(s && s.charge_kg); return kg !== null && kg >= 0 && kg < (s.origine === 'recul' ? lourde : L); };
+    return reps < bas && se.series.some(function (s, q) { return q > derniere && plusLeger(s); }) ? { charge: lourde, reps: reps } : null;
   }
   function sansPalierRetenues(seances, options, zeros, suivies) {
     var o = options || {};
@@ -9531,10 +9533,11 @@
     }
     // La zone d'une consigne `zero_rep` est vide : elle se lit alors sur la consigne sans les zéros.
     function marqueDeLaDemande(i, se) {
-      if (!suivies || !suivies[i]) return {};
-      var recue = consigneAvantAvecZeros(se.debut) || {};
-      var z = zoneParCle(recue.zone || (consignePour(faites, se.debut, opts) || {}).zone), ratee = plusLourdQueLaDemande(se, recue, z === null ? nombre(recue.ligne && recue.ligne.vise) : z.bas);
-      return ratee === null ? {} : { demandeIntacte: ratee };
+      var series = suivies && suivies[i] ? essais(se) : [], lourde = laPlusLourde(series, estUneCharge), tous = (se && se.series) || [];
+      // Rien de plus léger que la série la plus lourde : inutile de relire la demande.
+      if (lourde === null || !tous.some(function (s) { var kg = nombre(s && s.charge_kg); return kg !== null && kg < lourde; })) return null;
+      var recue = consigneAvantAvecZeros(se.debut) || {}, z = zoneParCle(recue.zone || (consignePour(faites, se.debut, opts) || {}).zone);
+      return plusLourdQueLaDemande(se, recue, z === null ? nombre(recue.ligne && recue.ligne.vise) : z.bas);
     }
     var entete = enteteDesJugements(optsZ);
     var cles = ordre.map(function (i) { return JSON.stringify([liste[i], (zeros && zeros[i] && zeros[i].zero) || null, !!(suivies && suivies[i])], function (k, v) { return v === undefined ? '\u0000u' : v; }); });
@@ -9559,6 +9562,14 @@
       }
       // §9.22 — une séance de décharge ne se juge pas : elle est déjà neutre (`sansLesAllegees`), elle garde ses séries et sa date.
       if (se.decharge === true || se.montee === true) { empiler(se, i); return; }   // les semaines faciles d'une montée finie, pareil (`sansLesMontees`)
+      // 01/01/2027 — PLUS LOURD QUE LA DEMANDE, RATÉ, PUIS PLUS LÉGER : la séance ne juge rien, quelle que soit la série qui porterait le palier (le repli, un recul, ou la série ratée elle-même).
+      var marque = marqueDeLaDemande(i, se);
+      if (marque !== null) {
+        se = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series || [], demandeIntacte: marque }, se.fin ? { fin: se.fin } : {});
+        sortie[i] = se;
+        empiler(se, i);
+        return;
+      }
       // 31/12/2026 — UNE SÉRIE PLUS LÉGÈRE NE REMPLACE LA CHARGE DEMANDÉE QUE SI ELLE A TENU PLUS LOURD QUE CE QUE LE RATÉ FAIT PROPOSER (100 × 1, puis deux fois 60 × 15 : 95, pas 60). Une séance que le coach a
       // suivie seulement ; revenir à sa charge d'avant après un essai plus lourd n'est pas s'alléger. Une charge prise au-dessus de la demande et abandonnée : séance neutre, la charge d'avant reste.
       // Une aide (en kilos négatifs) n'a pas de charge à juger ici : `lourde` y est `null`, elle garde la lecture d'avant.
@@ -9571,7 +9582,7 @@
             var apresElle = consignePour(faitesZ.concat([Object.assign({ sousConsigne: true }, aLaDemande)]), new Date(instant(se.debut) + JOUR).toISOString(), optsZ);
             var proposee = nombre(apresElle && apresElle.ligne && apresElle.ligne.charge);
             if (proposee !== null && nombre(se.palier) < proposee - 1e-9) autre = aLaDemande;
-          } else if (lourde > ligneIci) autre = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series || [] }, se.fin ? { fin: se.fin } : {}, marqueDeLaDemande(i, se));
+          } else if (lourde > ligneIci) autre = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series || [] }, se.fin ? { fin: se.fin } : {});
         }
         if (autre !== null) {
           sortie[i] = autre;
@@ -9617,7 +9628,7 @@
         var demandeUne = demandeDeLaConsigne(cAvant, nombre(se.palier));
         var seuilUne = zUne === null ? null : demandeUne !== null && demandeUne < zUne.bas ? demandeUne : zUne.bas;
         if (zUne !== null && pAvant !== null && rUne !== null && rUne < seuilUne && nombre(se.palier) > pAvant) {
-          se = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series || [] }, marqueDeLaDemande(i, se));
+          se = { debut: se.debut, palier: null, neutre: true, series: se.series || [] };
           sortie[i] = se;
           empiler(se, i);
           return;
@@ -9640,7 +9651,7 @@
         else if (demandee !== null && pAvantI !== null && pAvantI > C && demandee >= pAvantI) C = pAvantI;
         if (C === null) {
           var essayee = suivies && suivies[i] ? seanceALaDemande(se, consigneAvantAvecZeros(se.debut)) : null;
-          se = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series || [] }, essayee !== null && essayee.zero ? { zero: essayee.zero } : {}, marqueDeLaDemande(i, se));
+          se = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series || [] }, essayee !== null && essayee.zero ? { zero: essayee.zero } : {});
           sortie[i] = se;
           empiler(se, i);
           return;

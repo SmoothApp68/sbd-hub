@@ -6,7 +6,7 @@ Complète : MOTEUR-PROGRESSION-V2.md §7.5 §9.9 §9.42 bis (et le delta `2026-1
 
 **Racine.** Depuis la PR 1463, une charge prise au-dessus de la demande et abandonnée rend la séance neutre. La consigne suivante se recalculait alors à la date du jour : ce qui ne vaut qu'une fois (la pause, la séance plus légère après un 0 rep) était considéré comme servi, et la charge de travail d'avant, celle qui venait de rater, revenait.
 
-- **La règle.** Cette séance n'a pas répondu à la demande : elle porte `demandeIntacte` (`plusLourdQueLaDemande`, `sansPalierRetenues`) et la suivante redonne la demande qu'elle a reçue, relue à SA date (`demandeIntacteDe`, `consignePourDeCalcul`). Plusieurs de suite : la même demande. Les séries plus légères peuvent être ratées aussi, ou notées en recul.
+- **La règle.** Cette séance n'a pas répondu à la demande : elle porte `demandeIntacte` (`marqueDeLaDemande`, un seul endroit de `sansPalierRetenues`, avant tout autre jugement) et la suivante redonne la demande qu'elle a reçue, relue à SA date (`demandeIntacteDe`, `consignePourDeCalcul`). Plusieurs de suite : la même demande. Les séries plus légères peuvent être ratées aussi, ou notées en recul ; au lest, redescendre à 0 kg est plus léger aussi.
 - **Une séance qui ne juge rien entre les deux** (« Sans coach cette fois », un test seul, une semaine allégée) n'y répond pas non plus : la demande reste.
 - **Une nouvelle pause** se compte depuis la dernière séance faite, même restée sans réponse : elle est une présence. Le calcul du jour vaut alors, sans jamais dépasser la demande restée sans réponse.
 - **Une nouvelle zone de reps** choisie juste après : la charge demandée reste, aux reps de la zone (87,5 kg × 5), et non une charge plus lourde que celle qui vient de rater.

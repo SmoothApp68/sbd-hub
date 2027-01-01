@@ -3378,8 +3378,33 @@
   function departsDe(catalogue, p) {
     return departDeCalisthenie(p.depart_calisthenie, { qui: racine.THProfil.quiPourLeCoach(p), ok: faisableEnCalisthenie(catalogue, p), faits: p.faits, ecartes: p.ecartes, debutant: racine.THProfil.estDebutant(p) });
   }
-  // 31/12/2026 — les reps d'une marche de départ de la calisthénie : d'après le maximum dit pour CE mouvement ; rien de dit : `CAL_REPS_DEPART`.
-  function repsDuDepart(slug, p) { var n = repsDuMaximumDit(slug, p); return n === null ? CAL_REPS_DEPART : n; }
+  // 31/12/2026 — les reps d'une marche de départ de la calisthénie : d'après le maximum dit pour CE mouvement.
+  // 01/01/2027 (specs/deltas/2027-01-01-depart-de-la-version-voisine.md) — sinon d'après le maximum dit pour une VERSION VOISINE (40 pompes au sol, pieds surélevés au programme) ; rien de dit : `CAL_REPS_DEPART`.
+  // Une version plus facile que celle qui a été dite ne part jamais plus bas que ce départ sans réponse.
+  function repsDuDepart(catalogue, slug, p) {
+    var n = repsDuMaximumDit(slug, p);
+    if (n !== null) return n;
+    var v = maximumDUneVoisine(catalogue, slug, p);
+    if (v === null) return CAL_REPS_DEPART;
+    n = racine.THMoteur.repsDepuisLeMax(v.max, p.objectif);
+    return v.plusFacile ? Math.max(CAL_REPS_DEPART, n) : n;
+  }
+  // Un tirage plus facile que celui dont la personne a dit le nombre, sur une autre échelle et sans part du corps connue : elle en tient au moins autant.
+  var PLUS_FACILE_QUE = { rowing_inverse: 'tractions' };
+  // `{ max, plusFacile }` ou `null`. Sur la même échelle, les deux parts du corps doivent différer : une archer porte la même part qu'une pompe au sol, sa difficulté est ailleurs et rien ne s'en déduit ;
+  // le lest et l'aide aussi, leur charge se cherche en séance.
+  function maximumDUneVoisine(catalogue, slug, p) {
+    var Mo = racine.THModele, cat = catalogue || {};
+    // Cette version, ou celle dont elle a dit le nombre, déjà essayée sans la tenir : ses séances contredisent le nombre dit, rien ne s'en déduit.
+    var tenues = p.marches_tenues || p.faits || {}, contredit = function (s) { return faitsDe(p.faits || {}, s) > 0 && !(faitsDe(tenues, s) > 0); };
+    if (contredit(slug)) return null;
+    if (possede(PLUS_FACILE_QUE, slug)) { if (contredit(PLUS_FACILE_QUE[slug])) return null; var autant = maximumDit(PLUS_FACILE_QUE[slug], p); return autant === null ? null : { max: autant, plusFacile: true }; }
+    var echelle = Mo.echelleDe(cat[slug]), part = Mo.partDuCorps(cat[slug]);
+    var dite = echelle === null ? null : marchesDeLEchelle(cat, echelle).filter(function (f) { return f.slug !== slug && maximumDit(f.slug, p) !== null; })[0];
+    if (!dite || contredit(dite.slug)) return null;
+    var partDite = Mo.partDuCorps(dite), max = racine.THMoteur.maxALaPart(maximumDit(dite.slug, p), partDite, part);
+    return max === null ? null : { max: max, plusFacile: part < partDite };
+  }
   function marcheDeRemplacement(catalogue, motif, p, ecartes, pris) {
     var echelle = echelleDuMotif(motif);
     if (echelle === null) return null;
@@ -3462,7 +3487,7 @@
       var mc = marches[motif];
       if (!mc) return null;
       var version = versionDuJour(motif, mc.slug);
-      return ligneCalisthenie(catalogue, version, motif === 'cal_pike' ? (mc === marches.cal_pompes ? 'cal_pompes' : 'cal_poussee') : motif, 'S', series, mc.depart && motif !== CAL_TRONC[0] ? repsDuDepart(version, p) : CAL_REPS);
+      return ligneCalisthenie(catalogue, version, motif === 'cal_pike' ? (mc === marches.cal_pompes ? 'cal_pompes' : 'cal_poussee') : motif, 'S', series, mc.depart && motif !== CAL_TRONC[0] ? repsDuDepart(catalogue, version, p) : CAL_REPS);
     };
     return semaine.map(function (jour) {
       var ex = [], groupe = 0;

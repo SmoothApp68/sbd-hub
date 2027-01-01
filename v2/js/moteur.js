@@ -14571,6 +14571,12 @@
     var b = Modele().specialiteDe(objectif).repsDuCorps;
     return petitMaxDuBut(max, objectif) ? moitieDuMax(max) : Math.min(b.plafond, Math.round(CORPS_PART_DU_MAX * max));
   }
+  // 01/01/2027 (specs/deltas/2027-01-01-depart-de-la-version-voisine.md) — LE MAXIMUM D'UNE AUTRE VERSION DU MÊME GESTE, quand seule la part du corps change : `max` reps à la part `dite`, combien à
+  // la part `part` ? La formule de partout (`unRMEpley`), arrondie en dessous. En coulisse : un point de départ, jamais dit à l'écran. `null` : rien à en tirer (parts inconnues, ou les mêmes : ce qui change est ailleurs).
+  function maxALaPart(max, dite, part) {
+    if (!(max > 0) || !(dite > 0) || !(part > 0) || dite === part) return null;
+    return Math.max(1, Math.floor(REPORT_EPLEY * (unRMEpley(dite, max) / part - 1) + 1e-9));
+  }
   // Ce qu'une séance dit : sa première série, sa réserve notée, le max qu'elle suppose, le niveau ramené à la réserve demandée.
   function lectureDuCorps(vue, reserve, bas) {
     // Une série à 0 rep ne dit rien du niveau, mais la séance n'est plus propre.
@@ -20631,7 +20637,7 @@
     carteMarcheEnSecondes: carteMarcheEnSecondes,
     seanceDuContrat: seanceDuContrat,
     consigneDExercice: consigneDExercice,
-    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, repsDepuisLeMax: repsDepuisLeMax, petitMaxDuBut: petitMaxDuBut, plafondDuDepartAuCorps: plafondDuDepartAuCorps, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
+    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, repsDepuisLeMax: repsDepuisLeMax, maxALaPart: maxALaPart, petitMaxDuBut: petitMaxDuBut, plafondDuDepartAuCorps: plafondDuDepartAuCorps, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
     INSECABLE: INSECABLE,
     // 201 — D'où ça vient, et les mots du coach.
     TYPES_DE_SOURCE: TYPES_DE_SOURCE,

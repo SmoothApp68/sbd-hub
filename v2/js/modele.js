@@ -1783,6 +1783,8 @@
 
   // LE CORPS ENTRE DANS LA CHARGE de cet exercice : sa fiche en dit la part (`coef_pdc`).
   function corpsCompte(fiche) { return Number(fiche && fiche.coef_pdc) > 0; }
+  // 01/01/2027 — cette part, pour comparer deux versions d'un même geste (pompes au sol 0,64, pieds surélevés 0,70) ; `null` : la fiche ne la dit pas.
+  function partDuCorps(fiche) { return corpsCompte(fiche) ? Number(fiche.coef_pdc) : null; }
 
   // ══ LA CHARGE EFFECTIVE (12/12/2026, règle d'Aurélien : une seule formule du tonnage au poids du corps) ═══════════════
   // UNE fonction dit la charge soulevée PAR REP d'une série : `coef_pdc` de la fiche × le poids du jour + le lest − l'aide.
@@ -5354,7 +5356,7 @@
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
     EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
     natureDeCharge: natureDeCharge, lestDe: lestDe, estALElastique: estALElastique,
-    placeDuGeste: placeDuGeste, valeurDeSerie: valeurDeSerie, repsQuiComptent: repsQuiComptent, chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
+    placeDuGeste: placeDuGeste, valeurDeSerie: valeurDeSerie, repsQuiComptent: repsQuiComptent, chargeEffective: chargeEffective, corpsCompte: corpsCompte, partDuCorps: partDuCorps, corpsPorte: corpsPorte,
     phraseNonComptees: phraseNonComptees,
     phraseDeLaPesee: phraseDeLaPesee,
     PHRASE_POIDS_DU_CORPS: PHRASE_POIDS_DU_CORPS,

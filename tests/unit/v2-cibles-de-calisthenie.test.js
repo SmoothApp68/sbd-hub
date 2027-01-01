@@ -7,6 +7,9 @@ const G = require('../../v2/js/generateur.js');
 const Faits = require('../../v2/js/faits.js').creer();
 const M = globalThis.THModele, Mo = globalThis.THMoteur, P = globalThis.THProfil;
 const CAT = M.indexerExercices(require('./fixtures/catalogue-fiches-2026-12-11.json'));
+// Les parts du corps de la base (`exercises.coef_pdc`, relues le 01/01/2027) : la photo du catalogue ne les a pas.
+Object.entries({ pompes_genoux: '0.49', pompes_inclinees: '0.55', pompes_negatives: '0.64', pompes: '0.64', pompes_declinees: '0.70', pompes_lestees: '0.64', pompes_diamant: '0.64', pompes_archer: '0.64',
+  tractions: '1.0', tractions_leste: '1.0', dips_torse: '1.0', dips_torse_lestes: '1', rowing_inverse: '0.0' }).forEach(([s, v]) => { CAT[s] = Object.assign({}, CAT[s], { coef_pdc: v }); });
 
 const generer = (o) => G.generer(CAT, Object.assign({ jours: 3, objectif: 'calisthenie', materiel: 'poids_du_corps', barre_traction: true, anciennete: '1_a_3_ans',
   faits: {}, priorites: [], ecartes: [], depart_calisthenie: null }, o));
@@ -24,11 +27,37 @@ describe('les reps d’un programme neuf suivent le maximum que la personne a di
     expect(Mo.repsDepuisLeMax(max, 'calisthenie')).toBe(att);
     expect(att).toBeLessThanOrEqual(max);
   });
-  test('un nombre dit pour les pompes au sol ne vaut pas pour une autre version ; rien de dit : le départ prudent', () => {
-    expect(reps(generer({ depart_calisthenie: { pompes: 5 } }), 'pompes_inclinees')).toEqual([5]);
-    expect(reps(generer({ depart_calisthenie: { pompes: 40 } }), 'pompes_declinees')).toEqual([5]);
+  test('rien de dit pour ce geste : le départ prudent', () => {
     expect(reps(generer({}), 'pompes')).toEqual([5]);
     expect(reps(generer({ depart_calisthenie: { pompes: 22 } }), 'rowing_inverse')).toEqual([5]);
+  });
+  // 01/01/2027 (specs/deltas/2027-01-01-depart-de-la-version-voisine.md)
+  test.each([[30, 12], [40, 12], [100, 12]])('%s pompes au sol, pieds surélevés au programme : %s, plus jamais 5', (pompes, att) => {
+    expect(reps(generer({ depart_calisthenie: { pompes } }), 'pompes_declinees')).toEqual([att]);
+  });
+  test.each([[0, 5], [1, 5], [5, 7], [7, 9]])('%s pompes au sol, mains surélevées : %s, jamais moins que sans réponse', (pompes, att) => {
+    expect(reps(generer({ depart_calisthenie: { pompes } }), 'pompes_inclinees')).toEqual([att]);
+  });
+  test('faire plus de pompes ne donne jamais moins de reps quand la version passe du sol aux pieds surélevés', () => {
+    const r = [22, 29, 30, 31, 60].map((pompes) => reps(generer({ depart_calisthenie: { pompes } }), pompes < 30 ? 'pompes' : 'pompes_declinees')[0]);
+    expect(r).toEqual([12, 12, 12, 12, 12]);
+  });
+  test.each([[0, 5], [3, 5], [7, 5], [10, 7], [25, 12]])('%s tractions : le rowing inversé, plus facile, part de %s', (tractions, att) => {
+    expect(reps(generer({ depart_calisthenie: { tractions } }), 'rowing_inverse')).toEqual([att]);
+  });
+  test('des pompes essayées sans les tenir contredisent « 40 » ; et trop peu de pompes pour les pieds surélevés : 1, pas 5', () => {
+    expect(reps(generer({ faits: { pompes: 5 }, marches_tenues: {}, depart_calisthenie: { pompes: 40 } }), 'pompes_declinees')).toEqual([5]);
+    const rowing = (faits, tenues) => reps(generer({ faits, marches_tenues: tenues, depart_calisthenie: { tractions: 25 } }), 'rowing_inverse');
+    expect([rowing({ rowing_inverse: 5 }, {}), rowing({ tractions: 5 }, {}), rowing({ tractions: 5 }, { tractions: 5 })]).toEqual([[5], [5], [12]]);
+    expect(reps(generer({ faits: { pompes_archer: 5 }, marches_tenues: {}, depart_calisthenie: { pompes: 40 } }), 'pompes_declinees')).toEqual([12]);
+    expect(Mo.maxALaPart(2, 0.64, 0.70)).toBe(1);
+  });
+  test('même part du corps (archer, lest), part inconnue : rien ne se déduit ; le lest se cherche en séance', () => {
+    expect(Mo.maxALaPart(40, 0.64, 0.64)).toBeNull();
+    expect(Mo.maxALaPart(40, 0.64, null)).toBeNull();
+    expect(Mo.maxALaPart(40, 0.64, 0.70)).toBe(34);
+    const r = generer({ depart_calisthenie: { tractions: 25, dips: 40 } });
+    expect([reps(r, 'tractions_leste'), reps(r, 'dips_torse_lestes')]).toEqual([[5], [5]]);
   });
   test('ses séances passent devant : un mouvement déjà tenu ne lit plus le questionnaire', () => {
     expect(reps(generer({ faits: { pompes: 6 }, depart_calisthenie: { pompes: 10 } }), 'pompes')).toEqual([8]);

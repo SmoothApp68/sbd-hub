@@ -5,9 +5,14 @@
 // les signe (VAPID, RFC 8292) et les poste aux services d'envoi des navigateurs. Il ne calcule aucune règle, ne garde rien.
 // Un abonnement refusé (404, 410) est retiré par `push_abonnement_retirer`.
 //
+// DEUX CHEMINS (1er janvier 2027). Une adresse `https://…` : un navigateur, comme ci-dessus. Une adresse `android:<jeton>` : l'app Android,
+// jointe par Firebase Cloud Messaging (API HTTP v1), sans Chrome. `proxy: ALLOW` : Google affiche la notification lui-même, l'app n'a pas à se
+// réveiller ; il lit donc le texte (dit dans la page Confidentialité). Delta 2027-01-01-notifications-sans-chrome.md.
+//
 // Secrets (variables du projet Pages, jamais dans le dépôt) : PUSH_SECRET (le même que `push_config.secret`), PUSH_VAPID_PRIVEE
 // (clé privée, 32 octets en base64url). La clé PUBLIQUE est écrite dans l'app (`config.js`) et passée ici par PUSH_VAPID_PUBLIQUE
 // (variable publique) ou, à défaut, lue dans les mêmes valeurs par défaut.
+// FCM_COMPTE : le compte de service Google (JSON), qui n'a QUE le droit d'envoyer. Sans lui, l'app Android ne reçoit rien et le reste part.
 
 const URL_PAR_DEFAUT = 'https://swwygywahfdenyzotrce.supabase.co';
 const CLE_PAR_DEFAUT = 'sb_publishable_JDEEN5nMLQjvfWOX0UfBNw_R38Olz-T';
@@ -59,6 +64,42 @@ export async function autorisationVapid(endpoint, privee, publique, maintenant) 
   return 'vapid t=' + entete + '.' + revendications + '.' + b64u.vers(signature) + ', k=' + publique;
 }
 
+// ── L'app Android (Firebase Cloud Messaging, API HTTP v1) ──
+const PREFIXE_ANDROID = 'android:';
+const CANAL_ANDROID = 'social';                   // `Notifs.CANAL`
+const TOUCHER_ANDROID = 'app.trainbase.OUVRIR';   // `OuvrirNotification.ACTION`
+
+// Le droit d'envoyer, pour une heure : le compte de service signe une demande (RS256), Google rend un jeton d'accès (RFC 7523).
+export async function accesGoogle(compte, maintenant) {
+  const der = Uint8Array.from(atob(compte.private_key.replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0));
+  const cle = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const adresse = 'https://oauth2.googleapis.com/token', t = Math.floor(maintenant / 1000);
+  const corps = [{ alg: 'RS256', typ: 'JWT' }, { iss: compte.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: adresse, iat: t, exp: t + 3600 }]
+    .map((o) => b64u.vers(enc.encode(JSON.stringify(o)))).join('.');
+  const signature = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', cle, enc.encode(corps)));
+  const r = await fetch(adresse, { method: 'POST', signal: AbortSignal.timeout(ATTENTE_MS), headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + corps + '.' + b64u.vers(signature) });
+  if (!r.ok) throw new Error('google ' + r.status);
+  return (await r.json()).access_token;
+}
+
+export function messageAndroid(e, jeton, ttl) {
+  return { message: { token: jeton, notification: { title: e.titre, body: e.corps }, data: { ouvre: e.url || '/' },
+    android: { priority: 'HIGH', ttl: ttl + 's', restricted_package_name: 'app.trainbase',
+      notification: { channel_id: CANAL_ANDROID, tag: e.tag, click_action: TOUCHER_ANDROID, icon: 'ic_notification', color: '#FFB938', proxy: 'ALLOW' } } } };
+}
+
+// Rend 'envoye' · 'retire' (l'app n'est plus là : désinstallée, ou jeton effacé) · 'echoue'.
+async function posterAndroid(e, endpoint, ttl, google) {
+  const { projet, acces } = await google();
+  const r = await fetch('https://fcm.googleapis.com/v1/projects/' + projet + '/messages:send', { method: 'POST', signal: AbortSignal.timeout(ATTENTE_MS),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + acces }, body: JSON.stringify(messageAndroid(e, endpoint.slice(PREFIXE_ANDROID.length), ttl)) });
+  if (r.ok) return 'envoye';
+  // « UNREGISTERED » et rien d'autre : un 404 du projet ou un message mal écrit ne retire l'appareil de personne.
+  const detail = await r.json().catch(() => null);
+  return ((detail && detail.error && detail.error.details) || []).some((d) => d.errorCode === 'UNREGISTERED') ? 'retire' : 'echoue';
+}
+
 async function rpc(base, cle, nom, corps) {
   const r = await fetch(base + '/rest/v1/rpc/' + nom, { method: 'POST', headers: { apikey: cle, Authorization: 'Bearer ' + cle, 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
   if (!r.ok) throw new Error('rpc ' + nom + ' ' + r.status);
@@ -67,7 +108,7 @@ async function rpc(base, cle, nom, corps) {
 
 // Services d'envoi connus, et rien d'autre (l'adresse vient de l'appareil : sans cette liste, le pont irait où on lui dit).
 // MÊME expression que `push_hote_permis` dans la base ; tests/unit/v2-push.test.js compare les deux.
-export const HOTES_PERMIS = '^https://(fcm\\.googleapis\\.com|updates\\.push\\.services\\.mozilla\\.com|web\\.push\\.apple\\.com|[a-z0-9-]+\\.notify\\.windows\\.com|[a-z0-9-]+\\.push\\.apple\\.com)/[^\\s]*$';
+export const HOTES_PERMIS = '^(https://(fcm\\.googleapis\\.com|updates\\.push\\.services\\.mozilla\\.com|web\\.push\\.apple\\.com|[a-z0-9-]+\\.notify\\.windows\\.com|[a-z0-9-]+\\.push\\.apple\\.com)/[^\\s]*|android:[A-Za-z0-9_:-]{20,})$';
 export const hotePermis = (endpoint) => typeof endpoint === 'string' && endpoint.length <= 600 && new RegExp(HOTES_PERMIS).test(endpoint);
 
 const reponse = (corps, statut) => new Response(JSON.stringify(corps), { status: statut, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -90,20 +131,34 @@ export async function onRequestPost(contexte) {
 // Tous ensemble, chacun avec son délai : un service lent ne retarde ni ne perd l'envoi des autres. Rend des comptes, aucun texte, aucune adresse.
 async function envoyerTout(envois, env, base, cle, secret) {
   const compte = { envoyes: 0, retires: 0, echoues: 0 };
-  const unEnvoi = async (contenu, a, ttl) => {
+  // Une seule demande d'accès à Google par passage, et seulement s'il y a une app Android à joindre.
+  let demande = null;
+  const google = () => (demande = demande || (async () => {
+    const c = JSON.parse(env.FCM_COMPTE);
+    return { projet: c.project_id, acces: await accesGoogle(c, Date.now()) };
+  })());
+  const retirer = async (a) => { compte.retires++; await rpc(base, cle, 'push_abonnement_retirer', { p_secret: secret, p_endpoint: a.endpoint }).catch(() => {}); };
+  const unEnvoi = async (e, contenu, a, ttl) => {
     try {
+      if (a.endpoint.startsWith(PREFIXE_ANDROID)) {
+        const issue = await posterAndroid(e, a.endpoint, ttl, google);
+        if (issue === 'retire') await retirer(a);
+        else if (issue === 'envoye') compte.envoyes++;
+        else compte.echoues++;
+        return;
+      }
       const r = await fetch(a.endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(ATTENTE_MS), headers: {
         'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl), Urgency: URGENCE,
         Authorization: await autorisationVapid(a.endpoint, env.PUSH_VAPID_PRIVEE, env.PUSH_VAPID_PUBLIQUE, Date.now())
       }, body: await chiffrer(contenu, a.p256dh, a.auth) });
-      if (r.status === 404 || r.status === 410) { compte.retires++; await rpc(base, cle, 'push_abonnement_retirer', { p_secret: secret, p_endpoint: a.endpoint }).catch(() => {}); }
+      if (r.status === 404 || r.status === 410) await retirer(a);
       else if (r.ok) compte.envoyes++;
       else compte.echoues++;
     } catch (err) { compte.echoues++; /* un appareil injoignable ne bloque pas les autres */ }
   };
   await Promise.all(envois.flatMap((e) => {
     const contenu = JSON.stringify({ titre: e.titre, corps: e.corps, tag: e.tag, url: e.url });
-    return (e.abonnements || []).filter((a) => hotePermis(a.endpoint)).map((a) => unEnvoi(contenu, a, TTL_PAR_TYPE[e.tag] || TTL_S));
+    return (e.abonnements || []).filter((a) => hotePermis(a.endpoint)).map((a) => unEnvoi(e, contenu, a, TTL_PAR_TYPE[e.tag] || TTL_S));
   }));
   return compte;
 }

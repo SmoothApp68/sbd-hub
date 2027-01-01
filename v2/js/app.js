@@ -8642,7 +8642,7 @@
   // peut-être de celle qui vient d'échouer.
   // Le réseau revient, ou l'app revient au premier plan (134, I-13) : la file part, et le profil modifié hors ligne
   // avec elle. Sûr à répéter : une vidange en cours se relance après elle (`vidangeARelancer`).
-  function renvoyerCeQuiAttend() { vidanger(); if (profilAEnvoyer) envoyerProfil(); if (appareilsARetirer) retirerMesAutresAppareils(); }
+  function renvoyerCeQuiAttend() { vidanger(); if (profilAEnvoyer) envoyerProfil(); if (appareilsARetirer) retirerMesAutresAppareils(); if (pushNatif.change()) accorderLesNotifications(); }
 
   // 02/12/2026 (lot D2) — le jeton de la session est expiré (le renouvellement a échoué) : le RLS répondra `42501`,
   // et ce n'est pas un refus, c'est « reconnecte-toi » : l'envoi attend (`Attente.classerLErreur`).
@@ -11520,7 +11520,7 @@
     // Page cachée : la série à faire part vers l'écran verrouillé. Au retour, elle et l'alerte d'Android se retirent.
     doc.addEventListener('visibilitychange', function () {
       reposNatif.suivreSerie(pageVisible(), serieSurLEcranVerrouille);
-      if (pageVisible()) { reposNatif.relireLEtat(); rendreChrono(); }
+      if (pageVisible()) { reposNatif.relireLEtat(); pushNatif.relire(); rendreChrono(); }
     });
   }
 
@@ -27357,6 +27357,7 @@
     await lireLesAppareilsARetirer();
     if (finsDeSession !== depuis) return oublierLaMemoireDuCompte();
     if (appareilsARetirer && !horsLigne()) retirerMesAutresAppareils();
+    else accorderLesNotifications();   // pas attendu : l'entrée n'en dépend pas
     // 136 (E13) — le repos en cours, relu de la séance (jamais du disque) : avant le premier rendu.
     try { if (seance && !chrono) reprendreChrono(); }
     catch (e) { console.warn('Repos non repris :', texteErreur(e)); }
@@ -30671,7 +30672,37 @@
   function notifsNeuves() { return { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false, essai: '', double: false }; }
   var etatNotifs = notifsNeuves();
   function notifsOuvertes() { return !!(Push && racine.THConfig && racine.THConfig.PUSH_VAPID_PUBLIQUE); }
-  function envPush() { return { Notification: racine.Notification, serviceWorker: racine.navigator.serviceWorker, PushManager: racine.PushManager }; }
+  // L'app Android reçoit sans Chrome (1er janvier 2027, `push-natif.js`) : `push.js` la prend d'abord quand elle répond.
+  var natifVu = false;
+  var pushNatif = racine.THPushNatif.creer({
+    fenetre: racine, version: enveloppeAndroid(), minuteur: poserReveil, arreter: oterReveil,
+    ouvrir: function (adresse) { racine.location.href = adresse; }, surOuvrir: function (chemin) { ouvrirDepuisUneNotification(chemin); },
+    surEtat: function () {
+      if (pushNatif.la() && (!natifVu || pushNatif.change())) { natifVu = true; accorderLesNotifications(); }
+      if (etatNotifs.message === Push.MOTS.refuseNatif && pushNatif.la() && pushNatif.permission() === 'granted') etatNotifs.message = '';   // de retour des réglages d'Android
+      repeindreLesNotifs();
+    }
+  });
+  function envPush() { return { natif: pushNatif, compte: userId(), Notification: racine.Notification, serviceWorker: racine.navigator.serviceWorker, PushManager: racine.PushManager }; }
+  // La base prend l'adresse de cet appareil, puis l'ancien chemin se retire.
+  async function rangerCetAppareil(a) {
+    await Donnees.poserAppareilPush(a);
+    await Push.apresRangement(envPush(), Donnees.quitterAppareilPush);
+  }
+  // Un seul passage à la fois ; celui d'un autre compte finit avant (il s'arrête seul, `encoreLui`).
+  var accordEnVol = { pour: null, fini: Promise.resolve() };
+  function accorderLesNotifications() {
+    var moi = userId();
+    // Un mot de passe changé garde l'adresse de CET appareil : elle ne change pas pendant ce temps (`retirerMesAutresAppareils` la reprend après).
+    if (!notifsOuvertes() || !moi || horsLigne() || appareilsARetirer) return Promise.resolve();
+    if (accordEnVol.pour === moi) return accordEnVol.fini;
+    var ici = { pour: moi }, base = { connu: Donnees.appareilPushConnu, poser: Donnees.poserAppareilPush, quitter: Donnees.quitterAppareilPush, encoreLui: compteDuMoment() };
+    ici.fini = accordEnVol.fini.then(function () { return base.encoreLui() ? Push.accorder(envPush(), Push.fuseauDeLAppareil(racine.Intl), base) : undefined; })
+      .catch(function (e) { console.warn('Notifications de l’app Android, à reprendre :', texteErreur(e)); })
+      .then(function () { ici.pour = null; });
+    accordEnVol = ici;
+    return ici.fini;
+  }
   function repeindreLesNotifs() { if (ecranCourant === 'reglages') rendreReglagesEcran(); }
   // `entree` : on arrive dans Réglages. Un essai raté (au lancement, ou à la visite d'avant) s'y reprend ; un écran repeint n'en refait pas, sinon il bouclerait hors ligne.
   async function chargerLesNotifications(entree) {
@@ -30683,6 +30714,7 @@
       if (deux && ici === etatNotifs) { ici.double = true; repeindreLesNotifs(); }
     });
     try {
+      await accorderLesNotifications();
       var sub = await Push.abonnementActuel(envPush());
       if (ici !== etatNotifs) return;
       ici.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));
@@ -30706,7 +30738,7 @@
     if (ici.occupe) return;
     ici.occupe = true; ici.message = '';
     try {
-      if (ici.abonne) {
+      if (ici.abonne && Push.etat(envPush(), true, true) === 'actif') {   // abonné mais bloqué : l'interrupteur est éteint, le toucher veut allumer
         var actuel = await Push.abonnementActuel(envPush());
         if (ici !== etatNotifs) return;
         if (actuel) await Donnees.quitterAppareilPush(actuel.endpoint);
@@ -30717,14 +30749,14 @@
         // PREMIER appel, avant tout `await` : c'est lui qui demande l'autorisation, et il doit rester dans le geste.
         var a = await Push.abonner(envPush(), racine.THConfig.PUSH_VAPID_PUBLIQUE, Push.fuseauDeLAppareil(racine.Intl));
         if (ici !== etatNotifs) return;   // un autre compte est entré : cet appareil ne s'inscrit pas chez lui
-        await Donnees.poserAppareilPush(a);
+        await rangerCetAppareil(a);
         ici.abonne = true;
         if (ici !== etatNotifs) return;
         ici.reglages = await Donnees.lireReglagesNotifs();
       }
     } catch (e) {
       var rate = Push.pourquoiRate(envPush(), e);
-      ici.message = rate === 'sans_reponse' ? '' : Push.MOTS[rate];   // sans réponse : l'état (« Éteintes… ») dit déjà tout
+      ici.message = rate === 'sans_reponse' ? '' : Push.mot(envPush(), rate);   // sans réponse : l'état (« Éteintes… ») dit déjà tout
     }
     ici.occupe = false;
     if (ici === etatNotifs) repeindreLesNotifs();
@@ -30739,7 +30771,7 @@
     if (!generationValide(g)) return;
     ici.occupe = false; ici.essai = r === 'partie' ? Push.MOTS.essaiPartie : '';
     if (r === 'echec') ici.message = Push.MOTS.echec;
-    if (r === 'bloquee') { ici.abonne = false; ici.message = Push.MOTS.essaiBloquee; }
+    if (r === 'bloquee') { ici.abonne = false; ici.message = Push.mot(envPush(), 'essaiBloquee'); }
     repeindreLesNotifs();
   }
   // « ME PRÉVENIR » (27/12/2026) : la carte du film propose d'allumer les notifications là où elles ne le sont pas, si la base connaît ce type.
@@ -30758,7 +30790,7 @@
       // Les types d'abord, l'appareil ensuite : arrêté entre les deux, rien d'autre que le film ne peut s'allumer.
       await Donnees.poserReglagesNotifs({ types: FilmAttendu.typesDuFilmSeul(avant, await Donnees.unAppareilPush()) });
       if (!generationValide(g)) return;
-      await Donnees.poserAppareilPush(a);
+      await rangerCetAppareil(a);
       if (!generationValide(g)) return;
       etatNotifs.abonne = true; etatNotifs.message = '';
       etatNotifs.reglages = await Donnees.lireReglagesNotifs();
@@ -30823,9 +30855,9 @@
     var M = Push.MOTS, e = Push.etat(envPush(), true, etatNotifs.abonne), r = etatNotifs.reglages;
     var lignes = [], quoi = reposNatif.pourquoi();
     if (quoi) lignes.push({ libelle: 'Repos sur l’écran verrouillé', sansValeur: true, sous: ReposNatif.POURQUOI[quoi], surChoix: reposNatif.reglable() ? reposNatif.regler : null });
-    if (etatNotifs.double) lignes.push({ libelle: M.double, sansValeur: true, sous: M.doubleSous });
+    if (etatNotifs.double && !pushNatif.la()) lignes.push({ libelle: M.double, sansValeur: true, sous: M.doubleSous });
     if (e === 'non_supporte') lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: M.non_supporte });
-    else lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: etatNotifs.message || M[e],
+    else lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: etatNotifs.message || Push.mot(envPush(), e),
       interrupteur: { actif: e === 'actif', surBascule: basculerLesNotifications } });
     if (e === 'actif') lignes.push({ libelle: M.essai, sansValeur: true, sous: etatNotifs.essai || M.essaiSous, surChoix: essayerLesNotifications });
     if (e === 'actif' && r) {
@@ -30882,7 +30914,7 @@
       // Un essai qui revient plus tard ne touche pas un appareil rallumé depuis, avec le nouveau mot de passe.
       await Donnees.quitterMesAutresAppareilsPush(userId(), ici && ici.endpoint, d.essais ? d.le : null);
       if (!encoreLui()) return;
-      if (appareilsARetirer === d) { appareilsARetirer = null; await Cache.ecrireMeta(CLE_APPAREILS_A_RETIRER, null).catch(function () {}); }
+      if (appareilsARetirer === d) { appareilsARetirer = null; await Cache.ecrireMeta(CLE_APPAREILS_A_RETIRER, null).catch(function () {}); if (encoreLui()) accorderLesNotifications(); }
     } catch (e) {
       d.essais++; d.rate = true;
       if (!d.notee && encoreLui()) await noterLeRetrait(d);

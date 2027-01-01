@@ -9,7 +9,8 @@ Une enveloppe (Trusted Web Activity) autour de https://trainbase.dev : elle ouvr
   un secret GitHub ou dans une conversation. Google signe ensuite l'app livrée avec sa propre clé (Play App Signing).
 - **Nouvelle version** : `versionCode` + 1 dans `app/build.gradle` à chaque fichier DÉPOSÉ. La 1.0.0 (`versionCode` 1) est la première déposée ; tout ce qui suit
   est arrivé d'un coup avec la 1.3.0 (`versionCode` 3, déposée le 24/12/2026), puis la 1.3.1 (`versionCode` 4) pour le repos. La 1.3.2 (`versionCode` 5)
-  porte la carte du repos « L'affiche ». Les 1.1.0 et 1.2.0 n'ont jamais été signées.
+  porte la carte du repos « L'affiche ». Les 1.1.0 et 1.2.0 n'ont jamais été signées. La 1.4.0 (`versionCode` 6) reçoit les
+  notifications sans Chrome.
 - **Barre d'adresse visible en haut de l'app ?** Le site ne reconnaît pas l'app : `https://trainbase.dev/.well-known/assetlinks.json`
   doit porter l'empreinte SHA-256 de la clé **de signature de l'app** (Play Console, page « Signature d'application »).
 
@@ -28,7 +29,7 @@ apparaissent ; « Démarrer » avec une séance déjà ouverte la laisse à l'é
 La page confie l'heure de fin par la conversation directe (`Canal.java`, depuis l'enveloppe 6, 1.3.1) : seule l'autorisation d'Android compte.
 Sans elle, la page envoie une notification web, que `ServiceTrainbase` reconnaît à son étiquette. Dans les deux cas `Repos` montre un
 compte à rebours dessiné par Android (la carte d'abord, le service ensuite : un service refusé ne cache plus le repos), avec −15 s, +15 s et Passer, puis « Repos terminé » qui sonne et vibre. `ReposService` garde l'app en vie
-pendant le repos seulement. L'enveloppe s'annonce dans l'adresse (`enveloppe=7` aujourd'hui, à partir de 2 pour le repos) : sans cette annonce, la page garde son minuteur seule.
+pendant le repos seulement. L'enveloppe s'annonce dans l'adresse (`enveloppe=8` aujourd'hui, à partir de 2 pour le repos) : sans cette annonce, la page garde son minuteur seule.
 La carte, « L'affiche » (1.3.2) : le temps, une jauge, la série qui vient ; `layout/repos_*.xml`, règles dans
 `v2-atelier/specs/deltas/2026-12-25-carte-du-repos-un-seul-decompte.md`.
 **Play Console** : le service `specialUse` demande une déclaration (texte dans le manifeste) et une courte vidéo du parcours.
@@ -63,3 +64,10 @@ Détail : `v2-atelier/specs/deltas/2026-12-23-montre-retrouvee-seule.md`.
 **Play Console** : le service `connectedDevice` peut demander une déclaration ; l'usage est « lire le pouls d'une montre choisie par la personne ».
 **À vérifier sur le téléphone** : montre déjà reliée à Garmin Connect, retrouvée au début de la séance ; diffusion coupée puis relancée ; montre
 éloignée puis revenue ; une séance écran éteint ; la montre utilisable ailleurs après « Terminer ».
+
+## Les notifications, sans Chrome (1er janvier 2027, enveloppe 8)
+
+Google joint l'app (Firebase Cloud Messaging) et affiche la notification lui-même ; `Notifs.java` ne tient que le jeton, `OuvrirNotification` reçoit le toucher.
+Règle et raisons : `v2-atelier/specs/deltas/2027-01-01-notifications-sans-chrome.md`. Les valeurs du projet Google (`res/values/firebase.xml`) sont publiques ;
+la clé qui permet d'ENVOYER est chez Cloudflare (`FCM_COMPTE`), jamais ici. Sans `firebase.xml`, l'app garde les notifications du navigateur.
+**À vérifier sur le téléphone** : un envoi le matin, app jamais ouverte depuis la veille ; le toucher ouvre le bon écran ; rien en double.

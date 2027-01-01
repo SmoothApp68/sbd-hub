@@ -49,10 +49,10 @@ jobs:
           cat reports/lint-results-release.txt || true
           unzip -l outputs/bundle/release/app-release.aab
           echo '--- permissions'
-          # Celles de notre manifeste (android/app/src/main/AndroidManifest.xml), plus celle, interne à l'app, qu'androidx ajoute pour protéger ses propres messages.
+          # Celles de notre manifeste (android/app/src/main/AndroidManifest.xml), plus celle, interne à l'app, qu'androidx ajoute pour protéger ses propres messages, et celle de Google pour recevoir une notification.
           # Une balise peut tenir sur plusieurs lignes (BLUETOOTH_SCAN et son « neverForLocation ») : on lit le manifeste d'un seul tenant.
           if tr '\n' ' ' < "$m" | grep -oE '<uses-permission[^>]*' \
-            | grep -vE '"(app\.trainbase\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION|android\.permission\.(INTERNET|POST_NOTIFICATIONS|POST_PROMOTED_NOTIFICATIONS|FOREGROUND_SERVICE|FOREGROUND_SERVICE_SPECIAL_USE|FOREGROUND_SERVICE_CONNECTED_DEVICE|BLUETOOTH_SCAN|BLUETOOTH_CONNECT|WAKE_LOCK))"'; then
+            | grep -vE '"(app\.trainbase\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION|com\.google\.android\.c2dm\.permission\.RECEIVE|android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|POST_NOTIFICATIONS|POST_PROMOTED_NOTIFICATIONS|FOREGROUND_SERVICE|FOREGROUND_SERVICE_SPECIAL_USE|FOREGROUND_SERVICE_CONNECTED_DEVICE|BLUETOOTH_SCAN|BLUETOOTH_CONNECT|WAKE_LOCK))"'; then
             echo '::error::Une permission non prévue est entrée dans le fichier livré.'; exit 1
           fi
       - uses: actions/upload-artifact@v4

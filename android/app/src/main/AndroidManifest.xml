@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- L'app Android : une fenêtre sur https://trainbase.dev (Trusted Web Activity). Aucun code du coach ici : tout vit dans v2/.
-     Neuf permissions, et pas une de plus (tests/unit/android-enveloppe.test.js et .github/workflows/android.yml) : afficher des
+     Dix permissions, et pas une de plus (tests/unit/android-enveloppe.test.js et .github/workflows/android.yml) : afficher des
      notifications (celles du site et le repos), et garder l'app en vie PENDANT un repos pour que la fin sonne écran éteint,
-     garder le décompte en haut de l'écran (POST_PROMOTED_NOTIFICATIONS, Android 16), lire l'aperçu du widget (INTERNET), et écouter
+     garder le décompte en haut de l'écran (POST_PROMOTED_NOTIFICATIONS, Android 16), lire l'aperçu du widget (INTERNET), savoir si le réseau est là (ACCESS_NETWORK_STATE, demandé par Firebase), et écouter
      la montre pendant une séance (BLUETOOTH_*). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -139,6 +140,42 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+
+        <!-- Les notifications reçues directement de Google (Notifs.java). Rien ne se crée tant que la personne ne les allume pas. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/accent" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="social" />
+        <service
+            android:name=".ReceptionNotifs"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".NotifsTravail"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- Leur toucher. Exporté : c'est Google qui l'ouvre quand il a affiché la notification. -->
+        <activity
+            android:name=".OuvrirNotification"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="app.trainbase.OUVRIR" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- Le repos entre deux séries : en vie seulement pendant qu'il court. -->
         <service

@@ -128,6 +128,13 @@ describe('⚠️ Android a coupé l’app, puis rend la page sans conversation (
     const mort = telephone({ retenue: 'android:a' }); mort.parler({ data: '' }); expect(mort.natif.loin()).toBe(false);
     mort.temps(Natif.OUVERTURE_MS); expect([mort.natif.loin(), mort.natif.adresse().endpoint]).toEqual([true, 'android:a']);
   });
+  test('l’app du Play Store désinstallée, celle de Chrome gardée : l’interrupteur revient ; dans le doute, non', async () => {
+    const avec = (...p) => Push.seulementParChrome({ getInstalledRelatedApps: async () => p.map((platform) => ({ platform })) });
+    expect([await avec('webapp'), await avec('webapp', 'play'), await avec('play'), await avec(), await Push.seulementParChrome({})]).toEqual([true, false, false, false, false]);
+    const r = telephone({ version: 0, retenue: 'android:a' }); expect(r.natif.loin()).toBe(true); r.natif.lacher();
+    expect([r.natif.loin(), r.natif.adresse(), r.etats]).toEqual([false, null, 1]);
+    expect(lire('v2/js/app.js')).toMatch(/if \(pushNatif\.loin\(\)\) Push\.seulementParChrome\(racine\.navigator\)\.then\(function \(oui\) \{ if \(oui && pushNatif\.loin\(\)\) pushNatif\.lacher\(\); \}\);/);
+  });
   test('l’icône repasse par l’app, qui garde la page si la conversation tient', () => {
     const java = lire('android/app/src/main/java/app/trainbase/LauncherActivity.java');
     expect(lire('android/app/src/main/AndroidManifest.xml')).toMatch(/android:name="\.LauncherActivity"[^>]*android:launchMode="singleTask"/);

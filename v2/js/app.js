@@ -30687,6 +30687,7 @@
       repeindreLesNotifs();
     }
   });
+  if (pushNatif.loin()) Push.seulementParChrome(racine.navigator).then(function (oui) { if (oui && pushNatif.loin()) pushNatif.lacher(); });
   function envPush() { return { natif: pushNatif, compte: userId(), Notification: racine.Notification, serviceWorker: racine.navigator.serviceWorker, PushManager: racine.PushManager }; }
   // La base prend l'adresse de cet appareil, puis l'ancien chemin se retire.
   async function rangerCetAppareil(a) {

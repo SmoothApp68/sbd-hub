@@ -150,9 +150,16 @@
   }
   // DEUX TRAINBASE SUR LE TÉLÉPHONE : Chrome donne les notifications à celle qu'il a installée lui-même, jamais à celle du Play Store. Ne se demande que DANS
   // l'app du Play Store (`enveloppe`) : ailleurs, celle de Chrome est la seule, et la bonne. `related_applications` (manifeste) rend la question possible.
+  async function installees(navigateur) {
+    try { return (await navigateur.getInstalledRelatedApps()).map(function (a) { return a.platform; }); } catch (e) { return []; }
+  }
   async function deuxFoisInstallee(navigateur, enveloppe) {
-    if (!enveloppe || !navigateur || !navigateur.getInstalledRelatedApps) return false;
-    try { return (await navigateur.getInstalledRelatedApps()).some(function (a) { return a.platform === 'webapp'; }); } catch (e) { return false; }
+    return !!enveloppe && (await installees(navigateur)).indexOf('webapp') >= 0;
+  }
+  // Celle de Chrome, et plus celle du Play Store : l'adresse retenue est celle d'une app partie. Dans le doute (une liste vide), non.
+  async function seulementParChrome(navigateur) {
+    var la = await installees(navigateur);
+    return la.indexOf('webapp') >= 0 && la.indexOf('play') < 0;
   }
 
   // Le fuseau de l'appareil, pour les heures calmes (« 22 h » ici, pas à Paris si on voyage).
@@ -191,7 +198,7 @@
   // Le mot pour CET appareil : l'app Android a parfois le sien.
   function mot(env, cle) { return (natif(env) && MOTS[cle + 'Natif']) || MOTS[cle]; }
 
-  var api = { mot: mot, accorder: accorder, apresRangement: apresRangement, ESSAI: ESSAI, essayer: essayer, deuxFoisInstallee: deuxFoisInstallee, cleEnOctets: cleEnOctets, gere: gere, etat: etat, abonner: abonner, pourquoiRate: pourquoiRate,
+  var api = { mot: mot, accorder: accorder, apresRangement: apresRangement, ESSAI: ESSAI, essayer: essayer, deuxFoisInstallee: deuxFoisInstallee, seulementParChrome: seulementParChrome, cleEnOctets: cleEnOctets, gere: gere, etat: etat, abonner: abonner, pourquoiRate: pourquoiRate,
     abonnementActuel: abonnementActuel, desabonner: desabonner, lireAbonnement: lireAbonnement, fuseauDeLAppareil: fuseauDeLAppareil, MOTS: MOTS };
   racine.THPush = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

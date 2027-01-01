@@ -25,6 +25,7 @@ heures calmes, regroupement, adresse.
   page reste telle quelle ; sinon l'app se rouvre à neuf, montre et repos compris. Ouvrir dans l'ancienne page ne suffit pas : Chrome la garde sans conversation. Une
   notification touchée ou un raccourci font pareil. Depuis les applis récentes, rien ne nous prévient : la page retient l'adresse de l'app et dit où régler, sans proposer d'interrupteur.
   Même chose quand Chrome rend une conversation morte (deux passages clair / sombre, puis un rechargement) : toucher l'icône la refait.
+  Si Android dit que seule la TrainBase de Chrome reste installée, la page oublie l'adresse et l'interrupteur revient.
 
 **Ce que ça ne règle pas.** « Forcer l'arrêt » dans Android coupe toute notification jusqu'à la prochaine ouverture : c'est vrai de toutes les applis. Un
 téléphone peut aussi brider une appli peu utilisée. La preuve sur le Honor : un envoi le matin, app jamais ouverte depuis la veille.

@@ -194,8 +194,10 @@ describe('la fois d’après : une série interrompue ne juge pas la charge', ()
 });
 
 test('la ligne : sous la cible seulement quand il manque des reps à la charge demandée', () => {
-  const x = lire(seanceDe([[17.5, 13, 5], [17.5, 12, 9], [15, 10, 13]]));
-  expect(x.lignes.map((l) => l.sousCible === true)).toEqual([false, true, false, false]);
+  const sous = (troisieme) => lire(seanceDe([[17.5, 13, 5], [17.5, 12, 9], troisieme])).lignes.map((l) => l.sousCible === true);
+  expect(sous([12.5, 10, 13])).toEqual([false, true, false, false]);
+  // 31/12/2026 : 15 kg est la charge que le coach dit sous 17,5 kg × 12 ; tapée à la main, elle se juge comme après « Prendre 15 kg ».
+  expect(sous([15, 10, 13])).toEqual([false, true, true, false]);
 });
 
 // Un écran vrai du 27/12 : 17,5 kg × 16 demandés, 8 faits, « Je n’avais plus de force ». Les reps annoncées sont celles de 15 kg.

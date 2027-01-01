@@ -3457,17 +3457,6 @@
     if (aFond !== null) aFond.niveauFait = nivFait;
     // §9.2 ter — le plancher n'existe que pour la consigne (`consigneDExercice`), hors population protégée, sur une charge (ni corps, ni aide).
     var plancherActif = opt.plancherDesChutes === true && !protegee && P > 0 && !elastique;
-    // La séance `i` de `ant` a-t-elle REÇU la tenue du plancher ? Oui si la séance d'avant elle, à la même charge, l'a SERVI et ne l'avait pas reçue
-    // elle-même : la tenue ne vaut qu'une fois de suite, le test revient à la seconde (lu sur les séries, jamais sur la consigne d'avant).
-    function tenueDeFinRecue() {
-      var recue = false;
-      for (var j = 1; j < ant.length; j++) {
-        var servie = plancherDeFin(seriesAuPalier(ant[j - 1]), PLAFOND_CIBLE) !== null &&
-          nombre(ant[j - 1].palier) !== null && nombre(ant[j].palier) !== null && memeCharge(nombre(ant[j - 1].palier), nombre(ant[j].palier));
-        recue = servie && !recue;
-      }
-      return recue;
-    }
     // La visée de la consigne que L a reçue, à la charge P, ou `null` : la ligne que l'écran a MONTRÉE (D1, 26/11/2026). `consigneRecue` est calculée avec le plancher des
     // chutes comme l'écran l'a été : la visée relue est celle qu'il a affichée, sans réapplication (la réapplication relisait une visée que l'écran n'avait jamais montrée).
     function cibleDAvant() {
@@ -3484,10 +3473,10 @@
       //
       // 25/11/2026 (§9.2 ter, `options.plancherDesChutes`) — LE PLANCHER DE LA DERNIÈRE SÉRIE remplace ce cas à part, pour la consigne seulement : une
       // dernière série à −2 reps ou plus sur des séries stables garde la visée au niveau des séries d'avant (`plancherDeFin`), jamais en dessous, jamais
-      // au-dessus ; le test saute UNE fois de suite (`tenueDeFinRecue`). Population protégée : la règle d'avant, inchangée.
-      // Une charge nouvelle suit la même garde qu'un test : après une chute, ou une fois en Franc après une dernière série à −2, la charge d'avant se tient (un essai déjà tenu, une charge reposée : non).
+      // au-dessus. Population protégée : la règle d'avant, inchangée.
+      // Une charge nouvelle suit la même garde qu'un test : après une chute, la charge d'avant se tient (un essai déjà tenu, une charge reposée : non).
       var gardeMontee = plus && plus.monte && (plus.monte.cause === 'haut' || plus.monte.cause === 'retest' || plus.monte.cause === 'un_cran') &&
-        (chute !== null || (reglage === 'franc' && plancherActif && plancherDeFin(A, zone.haut) !== null && !tenueDeFinRecue()));
+        chute !== null;
       if (gardeMontee) {
         etat = 'tenue_apres_chute';
         ligne = ligneDe(P, cible(Math.min(niv, zone.haut)));
@@ -3497,10 +3486,9 @@
       var pf = plancherActif && !(plus && plus.monte) && zone !== null && ETATS_DU_PLANCHER[etat] === true && ligne && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)
         ? plancherDeFin(A, zone.haut) : null;
       if (pf !== null) {
-        // Écart B (25/11/2026) : le test ne saute qu'en FRANC (le prix accepté de la règle). En Normal et en Prudent, `rendre` ne retire AUCUN test : la ligne et la phrase changent, le test d'un
-        // dépassement (séries au-dessus de la cible, la dernière à −2 de la première) reste proposé, comme avant #751.
+        // Une dernière série à −2 ne retire AUCUN test, quel que soit le rythme (31/12/2026 : « Me pousser » en retirait un et montait moins vite que « Normal ») : la ligne et la phrase changent.
         // Une CHUTE (§9.2 bis) retire toujours le test, dans tous les réglages, comme avant #751 : seule sa ligne vient du plancher.
-        if (ETATS_DE_TEST[etat] === true && (chute !== null || (reglage === 'franc' && !tenueDeFinRecue()))) {
+        if (ETATS_DE_TEST[etat] === true && chute !== null) {
           etat = 'tenue_apres_chute';
           ligne = ligneDe(P, pf.vise);
           haut = null;
@@ -5087,6 +5075,8 @@
         if (!legerDit && !derniere) {
           message = { type: 'plus_leger', rang: i + 1, charge: charge, reps: reps, prevue: prevue,
                       suite: suiteDe(plan[i + 1]) };
+          // 31/12/2026 — après un raté, cette série plus légère fait baisser la suite (`avecLesAllegements`, plan.js) : elle « passe » à sa charge, elle n'y « reste » pas.
+          if (plan[i + 1] && nombre(plan[i + 1].prise) !== null && nombre(plan[i + 1].charge) < prevue) message.passe = true;
         }
         legerDit = true;
         continue;
@@ -5870,7 +5860,9 @@
         if (m.suite === null) {
           return fait + ', plus léger que prévu' + INSECABLE + '; tape ' + enKg(m.charge, cF) + ' si tu restes à ' + enKg(m.charge, cF) + ' aujourd\'hui.';
         }
-        return fait + ', plus léger que prévu. La suite reste ' + laSuite(m.suite, z) + INSECABLE + '; tape ' +
+        var dit = fait + ', plus léger que prévu. La suite ' + (m.passe ? 'passe ' : 'reste ') + laSuite(m.suite, z);
+        if (memeCharge(nombre(m.suite.charge), nombre(m.charge))) return dit + '.';   // la suite est déjà à la charge qu'il vient de faire
+        return dit + INSECABLE + '; tape ' +
           enKg(m.charge, cF) + ' si tu restes à ' + enKg(m.charge, cF) + ' aujourd\'hui.';
       }
       default:
@@ -15943,7 +15935,7 @@
     var sortie = !!(faite.fondement && faite.fondement.effortVise && faite.fondement.effortVise.sortie === true);
     if (r.haut && lourde !== null && !sortie) {
       var ch = nombre(r.haut.charge);
-      if (ch === null || (ch > lourde && !memeCharge(ch, lourde))) etatPrudent(false);
+      if (ch === null || (ch > lourde && !memeCharge(ch, lourde))) etatPrudent(monteeDe(prudente) !== null);   // la règle prudente fait monter d'un cran : sa ligne vient avec son état
     }
     var m0 = monteeDe(r);
     if (m0 !== null && lourde !== null && !sortie && m0.vers > lourde && !memeCharge(m0.vers, lourde) && monteeDe(prudente) === null) etatPrudent(true);   // la même garde pour une montée sur toutes les séries

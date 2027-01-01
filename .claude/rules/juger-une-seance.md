@@ -8,6 +8,7 @@ paths:
   - "tests/unit/v2-escalier-21-jours.test.js"
   - "tests/unit/v2-gros-cran-isolation-exercice.test.js"
   - "tests/unit/v2-gros-cran-un-essai.test.js"
+  - "tests/unit/v2-plus-leger-apres-un-rate.test.js"
   - "tests/unit/v2-rate-de-peu.test.js"
   - "tests/unit/v2-reps-suivent-l-effort.test.js"
   - "tests/unit/v2-seance-jugee.test.js"
@@ -27,3 +28,4 @@ paths:
 - **La charge demandée juge la séance** (31/12/2026, `v2-atelier/specs/deltas/2026-12-31-la-charge-demandee-juge-la-seance.md`) : sous consigne, la charge demandée et essayée juge la séance, 0 rep compris (`seanceALaDemande`) ; une série plus légère ne l'emporte que si elle a tenu plus lourd que ce que le raté fait proposer. Soulever plus ne fait jamais baisser la charge proposée. Le cran d'une machine ne s'apprend ni d'un repli ni d'un saut de recherche (`chargesQuiFontLeCran`). Test : `tests/unit/v2-charge-demandee-juge.test.js`.
 - **Les reps suivent l'effort quand le cran suivant est trop gros** (31/12/2026, `v2-atelier/specs/deltas/2026-12-31-les-reps-suivent-l-effort.md`) : UNE lecture, `enAttendant` (dans `consignePour`), pour tous les états qui attendent un cran (essai gardé ou étendu, zone étirée, cran pas tenable, essai unique) : à « 3 ou plus » pour 1 visée, deux reps de plus au lieu d'une, jusqu'au haut + 6 ; les reps déjà faites restent ; sans réponse, une rep comme avant. Le « Pourquoi ? » le dit (`fondement.facile`). Test : `tests/unit/v2-reps-suivent-l-effort.test.js`.
 - **Deux séries au-dessus relèvent les reps, jamais la charge** (31/12/2026, I330, `v2-atelier/specs/deltas/2026-12-31-deux-series-au-dessus.md`) : `Moteur.repsRelevees` ; la demande relevée vit dans `ligne.relevee`, à côté de `vise` ; un écran lit `x.demande` ou le fantôme, ce qui juge lit `vise`. Un test déclaré (`type_serie` `test`) plus lourd que sa ligne ne change pas la suite et ne reçoit jamais « pas encore ». Test : `tests/unit/v2-deux-series-au-dessus.test.js`.
+- **Continuer plus léger après un raté, c'est accepter de baisser** (31/12/2026, choix d'Aurélien, `v2-atelier/specs/deltas/2026-12-31-me-pousser-monte-et-la-charge-ratee-ne-revient-pas.md`) : UNE lecture, `avecLesAllegements` (`plan.js`), qui complète les gestes de la séance LUE (jamais écrite) comme un « Prendre » ; tout lecteur d'une charge acceptée passe par `prisesDe`. La suite : la plus lourde entre la charge dite et celle tenue dans la zone. « Me pousser » ne demande jamais moins lourd que « Normal » pour la même séance. Test : `tests/unit/v2-plus-leger-apres-un-rate.test.js`.

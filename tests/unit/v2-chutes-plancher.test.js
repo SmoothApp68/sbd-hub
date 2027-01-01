@@ -54,6 +54,11 @@ describe('« Les chutes » — le tableau de la règle, rejoué sur le moteur (c
     ZONES[cible].forEach((zone, iz) => ['franc', 'normal'].forEach((reglage) => {
       test(`${cible} · ${fait.join(', ')} · ${iz ? 'hors haut de zone' : 'au haut de zone'} (${zone}) · ${reglage} : la ligne vise ${vise}, la phrase est vraie`, () => {
         const r = consigne(histoire(charge, cible, [fait], zone), zone, reglage);
+        // 31/12/2026 (« Me pousser ») : une fin à −2 ou −3 ne retire plus la montée. Une première série au haut de la zone suffit ; la charge nouvelle est au bas de la zone.
+        if (reglage === 'franc' && zone === 'hypertrophie' && cible === 12 && fait[3] >= 9) {
+          expect(r.consigne.ligne).toMatchObject({ charge: 83.8, vise: 9 });
+          return;
+        }
         expect(r.consigne.ligne.charge).toBe(charge);
         expect(r.consigne.ligne.vise).toBe(vise);
         expect(gris(r)).toMatch(phrase);
@@ -72,23 +77,17 @@ describe('« Les chutes » — le tableau de la règle, rejoué sur le moteur (c
     expect(haut.consigne.fondement.monte.de).toBe(81.3);   // 27/12/2026 : la charge nouvelle se fait à toutes les séries
   });
 
-  test('D3 : 12, 12, 12, 9 au haut de zone, en Franc : tenue sans test ; en Normal : la progression garde 12, la même phrase', () => {
-    const franc = consigne(histoire(81.3, 12, [[12, 12, 12, 9]], 'volume'), 'volume', 'franc');
-    expect(franc.consigne.etat).toBe('tenue_apres_chute');
-    expect(franc.consigne.haut).toBeNull();
-    expect(franc.consigne.fondement.chuteDeFin).toMatchObject({ derniere: 9, premiere: 12 });
+  // 31/12/2026 — la « tenue sans test » du Franc est RETIRÉE (delta 2026-12-31-me-pousser-monte-et-la-charge-ratee-ne-revient-pas) : elle faisait monter « Me pousser » moins vite que « Normal ».
+  test('⚠️ DISCRIMINANT — 12, 12, 12, 10 ou 9 au haut de zone : en Franc la charge monte ; en Normal la progression garde 12 et la phrase dit la dernière série', () => {
+    [[12, 12, 12, 11], [12, 12, 12, 10], [12, 12, 12, 9]].forEach((f) => {
+      const franc = consigne(histoire(81.3, 12, [f], 'volume'), 'volume', 'franc').consigne;
+      expect(franc.ligne.charge).toBe(83.8);
+      expect(franc.fondement.monte.de).toBe(81.3);
+    });
     const normal = consigne(histoire(81.3, 12, [[12, 12, 12, 9]], 'volume'), 'volume', 'normal');
     expect(normal.consigne.etat).toBe('progression');
-    expect(gris(normal)).toBe(gris(franc));
-  });
-
-  test('en Franc, au haut de zone : une dernière série à −2 ou −3 retire le test de la séance suivante (le prix accepté) ; −1 ne le retire pas', () => {
-    [[12, 12, 12, 10], [12, 12, 12, 9]].forEach((f) => {
-      const r = consigne(histoire(81.3, 12, [f], 'volume'), 'volume', 'franc');
-      expect(r.consigne.haut).toBeNull();
-    });
-    const un = consigne(histoire(81.3, 12, [[12, 12, 12, 11]], 'volume'), 'volume', 'franc');
-    expect(M.ligneQuiEssaie(un.consigne)).not.toBeNull();
+    expect(normal.consigne.fondement.chuteDeFin).toMatchObject({ derniere: 9, premiere: 12 });
+    expect(gris(normal)).toMatch(/Dernière série à 9 : tu restes à 81,3 kg × 12/);
   });
 });
 
@@ -125,23 +124,13 @@ describe('« Les chutes » — la monotonie sur la grille (1 878 combinaisons)',
   test('jamais de cible baissée quand trois séries ont fait la cible', () => { expect(faute.trois).toEqual([]); });
 });
 
-// ── 3. « UNE FOIS DE SUITE » ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-describe('« Les chutes » — la tenue sans test ne se fait qu’une fois de suite', () => {
+// ── 3. LA MÊME FIN DE SÉANCE, DEUX FOIS DE SUITE ───────────────────────────────────────────────────────────────────────────────────────────
+describe('« Les chutes » — la même fin de séance se lit pareil la première et la deuxième fois', () => {
   const F9 = [12, 12, 12, 9];
-  test('Franc : la 1re séance à −3 tient sans test ; la 2e à −3 de suite, la consigne reçue étant déjà cette tenue, le test revient', () => {
-    const une = consigne(histoire(81.3, 12, [F9], 'volume'), 'volume', 'franc');
-    expect(une.consigne.etat).toBe('tenue_apres_chute');
-    expect(une.consigne.haut).toBeNull();
-    const deux = consigne(histoire(81.3, 12, [F9, F9], 'volume'), 'volume', 'franc');
-    expect(M.ligneQuiEssaie(deux.consigne)).not.toBeNull();
-    expect(deux.consigne.fondement.monte.de).toBe(81.3);
-  });
-  test('Franc : une séance pleine entre les deux ne change rien (la tenue reçue est celle de la veille de la dernière séance), le test revient sur la séance pleine', () => {
-    const plein = consigne(histoire(81.3, 12, [F9, [12, 12, 12, 12]], 'volume'), 'volume', 'franc');
-    expect(M.ligneQuiEssaie(plein.consigne)).not.toBeNull();
-    const encore = consigne(histoire(81.3, 12, [F9, [12, 12, 12, 12], F9], 'volume'), 'volume', 'franc');
-    expect(encore.consigne.etat).toBe('tenue_apres_chute');
-    expect(encore.consigne.haut).toBeNull();
+  test('⚠️ DISCRIMINANT — Franc : la charge monte dès la première fois, pas une fois sur deux', () => {
+    [[F9], [F9, F9], [F9, [12, 12, 12, 12]], [F9, [12, 12, 12, 12], F9]].forEach((f) => {
+      expect(consigne(histoire(81.3, 12, f, 'volume'), 'volume', 'franc').consigne.fondement.monte).toMatchObject({ de: 81.3 });
+    });
   });
   test('Normal : aucun test à proposer, la visée reste 12 des deux fois, seules la ligne et la phrase comptent', () => {
     [[F9], [F9, F9]].forEach((f) => {
@@ -206,7 +195,7 @@ describe('D2 — le plancher des chutes est borné au haut de la zone', () => {
   ['normal', 'franc', 'prudent'].forEach((rg) => {
     test(`${rg} : 6, 6, 6, 4 après 100 kg × 5 → la visée est 5 (le haut du 3-5), la phrase garde la ligne que l’écran a montrée`, () => {
       const r = lourd(rg, [[6, 6, 6, 4]]);
-      if (rg === 'normal') {   // 26/11/2026 : écart B, l'essai de dépassement est gardé en Normal ; 27/12/2026 : il se fait à toutes les séries
+      if (rg !== 'prudent') {   // 26/11/2026 : écart B, l'essai de dépassement est gardé en Normal ; 27/12/2026 : il se fait à toutes les séries ; 31/12/2026 : en Franc aussi
         expect(r.consigne.fondement.monte).toMatchObject({ de: 100 });
         expect(r.consigne.ligne).toMatchObject({ charge: 102.5, vise: 3 });
         return;
@@ -219,7 +208,7 @@ describe('D2 — le plancher des chutes est borné au haut de la zone', () => {
     test(`${rg} : 6, 6, 6, 4 sans ligne montrée à cette charge (la séance d’avant était à 105 kg) → « Dernière série à 4 : ta cible passe à 100 kg × 5. »`, () => {
       const g = [groupe('a', '04', 100, [4, 4, 4, 4]), groupe('b', '11', 100, [5, 5, 5, 5]), groupe('c', '14', 105, [3, 3, 3]), groupe('d', '17', 100, [6, 6, 6, 4])];
       const r = consigne(g, 'lourd', rg);
-      if (rg === 'normal') {   // écart B : l'essai est gardé en Normal
+      if (rg !== 'prudent') {   // écart B : l'essai est gardé en Normal ; 31/12/2026 : en Franc aussi
         expect(M.ligneQuiEssaie(r.consigne)).not.toBeNull();
         return;
       }
@@ -228,7 +217,8 @@ describe('D2 — le plancher des chutes est borné au haut de la zone', () => {
       expect(gris(r)).toMatch(/Dernière série à 4 : ta cible passe à 100 kg × 5\.$/);
     });
     test(`${rg} : 6, 6, 6, 3 (−3) donne la même visée, 5`, () => {
-      expect(lourd(rg, [[6, 6, 6, 3]]).consigne.ligne.vise).toBe(5);
+      // 31/12/2026 : en Franc, une rep au-dessus de la cible à trois séries fait monter la charge, fin à −3 comprise.
+      expect(lourd(rg, [[6, 6, 6, 3]]).consigne.ligne).toMatchObject(rg === 'franc' ? { charge: 102.5, vise: 3 } : { charge: 100, vise: 5 });
     });
   });
   test('la cible d’avant plus haute que la visée (l’écran montrait 6, la zone s’arrête à 5) : « Dernière série à 4 : ta cible passe à 100 kg × 5 » — le verbe dit la baisse et nomme la série', () => {
@@ -388,7 +378,7 @@ describe('I272 — le plancher et la phrase sont vérifiés sur chaque plan', ()
     const pN = planDe(consigne(g, 'lourd', 'normal'));   // Normal : essai gardé (écart B), aucune erreur
     expect(pN.exercices[0].consigne.ligne).toMatchObject({ charge: 102.5, vise: 3 });
     expect(erreurs(pN, entrees)).toEqual([]);
-    const p = planDe(consigne(g, 'lourd', 'franc'));
+    const p = planDe(consigne(g, 'lourd', 'prudent'));
     expect(p.exercices[0].consigne.ligne.vise).toBe(5);
     expect(erreurs(p, entrees)).toEqual([]);
     const haut = JSON.parse(JSON.stringify(p));
@@ -470,9 +460,9 @@ describe('Écart A — la population protégée : la phrase est vraie, la consig
 });
 
 // ── 8. ÉCART B (25/11/2026) — EN NORMAL ET EN PRUDENT, LE PLANCHER NE RETIRE AUCUN TEST ───────────────────────────────────────────────────────
-// Le prix accepté (CHUTES-REGLE) : « en Franc, une dernière série à −2/−3 retire le test de la séance suivante, une fois ; en Normal et en Prudent, seules la ligne et la phrase changent ».
+// Une fin à −2 ne change que la ligne et la phrase. Le Franc y perdait son essai une fois (« prix accepté » du 25/11) : retiré le 31/12/2026, « Me pousser » montait moins vite que « Normal ».
 // Avant ce correctif, la perte se mesurait sur la PREMIÈRE série : une meilleure première série (au-dessus de la cible) faisait d'une fin à −1 une fin à −2, et la tenue sans test retirait l'essai
-// d'un dépassement (156 paires en Normal, 44 en Prudent, 0 avant #751). Le Franc garde son prix (4, 5, 3 donne l'essai, 5, 5, 3 ne le donne plus : accepté, NE PAS le changer).
+// d'un dépassement (156 paires en Normal, 44 en Prudent, 0 avant #751).
 describe('Écart B — « essai monotone » : une rep de plus ne retire jamais l’essai en Normal ni en Prudent', () => {
   const brute = (z, rg, cib, reps) => M.consigneDExercice(
     [groupe('a', '04', 100, reps.map(() => cib)), groupe('b', '11', 100, reps.map(() => cib)), groupe('c', '18', 100, reps)], undefined, AVANT,
@@ -494,11 +484,9 @@ describe('Écart B — « essai monotone » : une rep de plus ne retire jamais l
     expect(essai(k)).toBe(false);
     expect(k.etat).toBe('tenue_apres_chute');
   });
-  test('le prix du Franc est gardé : 4, 5, 3 (cible 5) donne l’essai, 5, 5, 3 tient sans essai', () => {
+  test('⚠️ DISCRIMINANT — Franc, cible 5 : 4, 5, 3 donne l’essai ; 5, 5, 3, une rep de mieux, le donne aussi', () => {
     expect(essai(brute('lourd', 'franc', 5, [4, 5, 3]))).toBe(true);
-    const k = brute('lourd', 'franc', 5, [5, 5, 3]);
-    expect(essai(k)).toBe(false);
-    expect(k.etat).toBe('tenue_apres_chute');
+    expect(essai(brute('lourd', 'franc', 5, [5, 5, 3]))).toBe(true);
   });
   test('GRILLE : en Normal et en Prudent, une rep de plus sur une série ne retire jamais un essai (0 paire ; 156 + 44 sur main avant la correction, 0 avant #751)', () => {
     const memo = new Map();

@@ -710,7 +710,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
   test('la session perdue ferme le questionnaire et oublie l’envoi en vol ; « Rafraîchir » ne recouvre pas un questionnaire qu’il vient d’ouvrir', () => {
     // 70 — la récupération en attente part avec la session (entre les deux, sans rien changer d'autre).
     // P0 (28/11/2026) — la session perdue passe par `sessionTerminee` → `viderEtatDuCompte('session')`.
-    expect(extraire('sessionTerminee')).toMatch(/viderEtatDuCompte\('session'\);\s*if \(ecranCourant === 'connexion' && modeEntree === 'arrivee'\) return;[^\n]*\s*allerA\(Routeur\.CONNEXION/);
+    expect(extraire('sessionTerminee')).toMatch(/viderEtatDuCompte\('session'\);\s*oublierLAppareilSansCompte\(\);\s*if \(ecranCourant === 'connexion' && modeEntree === 'arrivee'\) return;[^\n]*\s*allerA\(Routeur\.CONNEXION/);
     expect(extraire('viderEtatDuCompte')).toMatch(/if \(pour === 'session' \|\| pour === 'quitter'\) \{[\s\S]*?recuperation = null; renduPour = null;/);
     expect(extraire('oublierLaMemoireDuCompte')).toMatch(/profil = null; profilAEnvoyer = false; refusProfil = null;\s*fermerQuestionnaire\(\); envoiProfil = null; versionProfil = 0; ligneACreer = false;/);
     expect(APP).toMatch(/await chargerProfil\(\);[^}]*if \(vues\.questionnaire\.hidden\) afficherSemaine\(\);/);
@@ -718,7 +718,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
 
   test('le retour du réseau ne renvoie le profil que s’il y a quelque chose à envoyer (un cache périmé n’écrase pas un autre appareil)', () => {
     // 134 (I-13) — le gestionnaire porte un nom, `renvoyerCeQuiAttend`, que le retour au premier plan appelle aussi.
-    expect(APP).toMatch(/function renvoyerCeQuiAttend\(\) \{ vidanger\(\); if \(profilAEnvoyer\) envoyerProfil\(\); if \(appareilsARetirer\) retirerMesAutresAppareils\(\); \}/);
+    expect(APP).toMatch(/function renvoyerCeQuiAttend\(\) \{ vidanger\(\); if \(profilAEnvoyer\) envoyerProfil\(\); if \(appareilsARetirer\) retirerMesAutresAppareils\(\); if \(pushNatif\.change\(\)\) accorderLesNotifications\(\); \}/);
     expect(APP).toMatch(/addEventListener\('online', renvoyerCeQuiAttend\)/);
   });
 

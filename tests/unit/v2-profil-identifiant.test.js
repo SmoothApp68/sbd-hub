@@ -83,7 +83,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       rangerSeances: () => {}, indexerParSeance: () => {}, recalculerEtats: () => {},
       lireModeRPE: () => {}, lireSourdine: () => {},
       reparerIdentifiantsManquants: () => Promise.resolve(), reparerFileHorsBornes: () => Promise.resolve(),
-      reparerFileRefusResolus: () => Promise.resolve(), reparerFileSchema: () => Promise.resolve(), chargerProfilLocal: () => Promise.resolve(), lireLesAppareilsARetirer: () => Promise.resolve(), appareilsARetirer: null,
+      reparerFileRefusResolus: () => Promise.resolve(), reparerFileSchema: () => Promise.resolve(), chargerProfilLocal: () => Promise.resolve(), lireLesAppareilsARetirer: () => Promise.resolve(), accorderLesNotifications: () => {}, appareilsARetirer: null,
       // Le profil se charge avec l'identifiant de la MÉMOIRE de l'app à cet instant.
       lirePremierProfil: () => Promise.resolve(),
       chargerProfil: () => { journal.profils.push(ctx.sessionActive && ctx.sessionActive.user.id); return Promise.resolve(); },

@@ -10,8 +10,8 @@ android {
         applicationId 'app.trainbase'   // DÉFINITIF : Google Play ne permet pas de le changer.
         minSdk 24                       // Android 7 : le minimum de la bibliothèque
         targetSdk 36                    // exigé par Google Play pour une nouvelle app depuis le 31/08/2026
-        versionCode 5                   // +1 à CHAQUE fichier déposé dans la Play Console
-        versionName '1.3.2'
+        versionCode 6                   // +1 à CHAQUE fichier déposé dans la Play Console
+        versionName '1.4.0'
     }
 
     buildTypes {
@@ -35,6 +35,7 @@ android {
 
 dependencies {
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    implementation 'com.google.firebase:firebase-messaging:26.0.3'   // seule : ni mesure d'audience, ni publicité
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'   // celui d'Android n'existe pas hors d'un téléphone
 }

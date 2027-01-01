@@ -121,6 +121,89 @@ describe('le pont : hôtes permis (jamais l’adresse que l’appareil dit)', ()
   });
 });
 
+describe('le pont : l’app Android, sans Chrome (1er janvier 2027)', () => {
+  const JETON = 'dGVzdA_-:APA91b' + 'x'.repeat(140), ANDROID = 'android:' + JETON;
+  let compteGoogle, publique;
+  beforeAll(async () => {
+    const p = await webcrypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+    publique = p.publicKey;
+    const b64 = Buffer.from(await webcrypto.subtle.exportKey('pkcs8', p.privateKey)).toString('base64').replace(/(.{64})/g, '$1\n');
+    compteGoogle = { project_id: 'projet-test', client_email: 'envoi@projet-test.iam', private_key: '-----BEGIN ' + 'PRIVATE KEY-----\n' + b64 + '\n-----END ' + 'PRIVATE KEY-----\n' };
+  });
+  // `google(jeton)` : la réponse du service d'envoi pour un jeton.
+  async function passer(envois, google, env) {
+    const avant = global.fetch, vus = { acces: [], messages: [], retires: [], ailleurs: [] };
+    global.fetch = jest.fn(async (url, opts) => {
+      const u = String(url);
+      if (u.includes('/rpc/push_a_envoyer')) return { ok: true, status: 200, json: async () => envois };
+      if (u.includes('/rpc/push_abonnement_retirer')) { vus.retires.push(JSON.parse(opts.body).p_endpoint); return { ok: true, status: 204 }; }
+      if (u === 'https://oauth2.googleapis.com/token') { vus.acces.push(new URLSearchParams(opts.body)); return { ok: true, status: 200, json: async () => ({ access_token: 'acces' }) }; }
+      if (u === 'https://fcm.googleapis.com/v1/projects/projet-test/messages:send') { vus.messages.push([opts.headers.Authorization, JSON.parse(opts.body).message]); return google(vus.messages.length); }
+      vus.ailleurs.push(u);
+      return { ok: true, status: 201 };
+    });
+    const r = await pont.onRequestPost({ request: { headers: { get: () => 'secret-de-test-0123456789' } },
+      env: Object.assign({ PUSH_SECRET: 'secret-de-test-0123456789', PUSH_VAPID_PRIVEE: 'x', PUSH_VAPID_PUBLIQUE: 'y', FCM_COMPTE: JSON.stringify(compteGoogle) }, env) });
+    global.fetch = avant;
+    return Object.assign(vus, { compte: await r.json() });
+  }
+  const envoi = (...adresses) => ({ titre: 'TrainBase', corps: 'Alizee a réagi à ta séance.', tag: 'reaction', url: '/jeu/fil', abonnements: adresses.map((endpoint) => ({ endpoint, p256dh: '', auth: '' })) });
+  const bon = async () => ({ ok: true, status: 200 });
+  const refus = (status, errorCode) => async () => ({ ok: false, status, json: async () => ({ error: { status: 'X', details: [{ errorCode }] } }) });
+
+  test('⚠️ Google l’affiche lui-même (`proxy`), tout de suite, avec le canal et le toucher que l’app connaît', async () => {
+    const v = await passer([envoi(ANDROID)], bon);
+    expect(v.compte).toEqual({ envoyes: 1, retires: 0, echoues: 0 });
+    const [[droit, m]] = v.messages;
+    expect([droit, m.token, m.notification, m.data]).toEqual(['Bearer acces', JETON, { title: 'TrainBase', body: 'Alizee a réagi à ta séance.' }, { ouvre: '/jeu/fil' }]);
+    expect([m.android.priority, m.android.ttl, m.android.notification.proxy, m.android.notification.tag]).toEqual(['HIGH', '3600s', 'ALLOW', 'reaction']);
+    const java = (f) => lire('android/app/src/main/java/app/trainbase/' + f + '.java'), n = m.android.notification;
+    expect(java('Notifs')).toContain('CANAL = "' + n.channel_id + '"');
+    expect(java('OuvrirNotification')).toContain('ACTION = "' + n.click_action + '"');
+    expect(java('OuvrirNotification')).toContain('"' + Object.keys(m.data)[0] + '"');
+    expect(lire('android/app/src/main/AndroidManifest.xml')).toContain('<action android:name="' + n.click_action + '"');
+    expect(fs.existsSync(path.join(__dirname, '../../android/app/src/main/res/drawable/' + n.icon + '.xml'))).toBe(true);
+    expect(lire('android/app/build.gradle')).toContain("applicationId '" + m.android.restricted_package_name + "'");
+    expect(v.ailleurs).toEqual([]);
+  });
+  test('le film garde sa journée entière', async () => {
+    const v = await passer([Object.assign(envoi(ANDROID), { tag: 'film' })], bon);
+    expect(v.messages[0][1].android.ttl).toBe('86400s');
+  });
+  test('la demande d’accès est signée par le compte de service, pour une heure, avec le seul droit d’envoyer ; une par passage', async () => {
+    const v = await passer([envoi(ANDROID, ANDROID + 'b'), envoi(ANDROID + 'c')], bon);
+    expect([v.acces.length, v.messages.length]).toEqual([1, 3]);
+    const [h, c, sig] = v.acces[0].get('assertion').split('.'), dit = JSON.parse(dec.decode(de(c)));
+    expect(await webcrypto.subtle.verify('RSASSA-PKCS1-v1_5', publique, de(sig), enc.encode(h + '.' + c))).toBe(true);
+    expect([dit.iss, dit.scope, dit.aud, dit.exp - dit.iat]).toEqual([compteGoogle.client_email, 'https://www.googleapis.com/auth/firebase.messaging', 'https://oauth2.googleapis.com/token', 3600]);
+    expect(v.acces[0].get('grant_type')).toBe('urn:ietf:params:oauth:grant-type:jwt-bearer');
+  });
+  test('⚠️ app désinstallée : l’appareil se retire ; toute autre erreur le garde', async () => {
+    expect((await passer([envoi(ANDROID)], refus(404, 'UNREGISTERED'))).retires).toEqual([ANDROID]);
+    for (const r of [refus(404, 'AUTRE'), refus(400, 'INVALID_ARGUMENT'), refus(403, 'SENDER_ID_MISMATCH'), refus(503, 'UNAVAILABLE'), async () => ({ ok: false, status: 404, json: async () => { throw new Error('html'); } })]) {
+      const v = await passer([envoi(ANDROID)], r);
+      expect([v.retires, v.compte]).toEqual([[], { envoyes: 0, retires: 0, echoues: 1 }]);
+    }
+  });
+  test('⚠️ sans la clé de Google : l’app Android échoue, le navigateur reçoit quand même ; aucun Android : Google n’est pas appelé', async () => {
+    const ua = await webcrypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const v = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const web = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', p256dh: b64u(new Uint8Array(await webcrypto.subtle.exportKey('raw', ua.publicKey))), auth: b64u(new Uint8Array(16)) };
+    const cles = { PUSH_VAPID_PRIVEE: (await webcrypto.subtle.exportKey('jwk', v.privateKey)).d, PUSH_VAPID_PUBLIQUE: b64u(new Uint8Array(await webcrypto.subtle.exportKey('raw', v.publicKey))) };
+    const deux = envoi(ANDROID); deux.abonnements.push(web);
+    const sans = await passer([deux], bon, Object.assign({ FCM_COMPTE: undefined }, cles));
+    expect([sans.compte, sans.ailleurs]).toEqual([{ envoyes: 1, retires: 0, echoues: 1 }, [web.endpoint]]);
+    const seul = envoi(); seul.abonnements.push(web);
+    expect((await passer([seul], bon, cles)).acces).toEqual([]);
+  });
+  test.each([[ANDROID, true], ['android:court', false], ['android:' + 'x'.repeat(600), false], [ANDROID + '/../x', false], [ANDROID + ' https://evil.com', false], ['https://evil.com/' + ANDROID, false], ['x' + ANDROID, false]])('adresse %s → %s', (u, ok) => {
+    expect(pont.hotePermis(u)).toBe(ok);
+  });
+  test('la base et le pont ont la même liste', () => {
+    expect(lire('v2-atelier/migrations-proposees/v2_215_notifications_android.sql')).toContain("SELECT p_endpoint ~ '" + pont.HOTES_PERMIS + "'");
+  });
+});
+
 describe('push.js (le navigateur est passé)', () => {
   const sub = (endpoint) => ({ endpoint, toJSON: () => ({ endpoint, keys: { p256dh: 'P', auth: 'A' } }), unsubscribe: jest.fn(async () => true) });
   const avecPret = (reg) => ({ ready: Promise.resolve(reg), getRegistration: async () => reg });
@@ -154,6 +237,7 @@ describe('push.js (le navigateur est passé)', () => {
       e.Notification.requestPermission = async () => { e.Notification.permission = reponse; return reponse; };
       const ctx = { Push, envPush: () => e, racine: { THConfig: { PUSH_VAPID_PUBLIQUE: 'BPtJ0w' }, Intl }, etatNotifs: { abonne: false, occupe: false, message: 'avant' }, repeindreLesNotifs: () => {},
         Donnees: { poserAppareilPush: async () => { if (panne) throw new Error('réseau'); }, lireReglagesNotifs: async () => ({}) } };
+      ctx.rangerCetAppareil = ctx.Donnees.poserAppareilPush;
       require('vm').createContext(ctx);
       await require('vm').runInContext(geste + '\nbasculerLesNotifications()', ctx);
       return [ctx.etatNotifs.message, ctx.etatNotifs.abonne, ctx.etatNotifs.occupe, Push.etat(e, true, ctx.etatNotifs.abonne)];

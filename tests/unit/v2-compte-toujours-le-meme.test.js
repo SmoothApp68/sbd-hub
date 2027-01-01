@@ -150,7 +150,7 @@ describe('le retrait des autres appareils va au bout', () => {
   const noms = ['demanderLeRetraitDesAutresAppareils', 'retirerMesAutresAppareils', 'lireLesAppareilsARetirer', 'noteDuMotDePasse', 'noterLeRetrait'];
   const monter = (envoi) => {
     const meta = {}, appels = [];
-    const b = bac({ appareilsARetirer: null, retraitEnCours: false, CLE_APPAREILS_A_RETIRER: 'k', PHRASE_APPAREILS_A_RETIRER: 'pas encore', PHRASE_APPAREILS_SANS_NOTE: 'garde ouverte', notifsOuvertes: () => true,
+    const b = bac({ appareilsARetirer: null, retraitEnCours: false, CLE_APPAREILS_A_RETIRER: 'k', accorderLesNotifications: () => {}, PHRASE_APPAREILS_A_RETIRER: 'pas encore', PHRASE_APPAREILS_SANS_NOTE: 'garde ouverte', notifsOuvertes: () => true,
       Push: { abonnementActuel: async () => ({ endpoint: 'ici' }) }, envPush: () => ({}), Cache: { ecrireMeta: async (k, v) => { meta[k] = v; }, lireMeta: async (k) => meta[k] },
       Donnees: { quitterMesAutresAppareilsPush: (...a) => { appels.push(a); return envoi(appels.length); } } }, noms);
     return { b, meta, appels };

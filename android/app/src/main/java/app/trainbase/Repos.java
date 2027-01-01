@@ -294,6 +294,11 @@ final class Repos {
 
     // ── La question d'Android ({@link PermissionRepos}) ──
 
+    /** Les notifications de Google ({@link Notifs}) posent la même question, sur un toucher. */
+    void preparerLaQuestion() {
+        attente = parLaPersonne = true;
+    }
+
     boolean attend() {
         return attente;
     }
@@ -322,6 +327,7 @@ final class Repos {
     void repondu() {
         attente = parLaPersonne = false;
         dire(null);
+        Notifs.de(contexte).repondu();
     }
 
     // ── Les boutons ──

@@ -146,7 +146,7 @@
     blocs.forEach(function (b) {
       if (b.titre === 'Revente et publicité' && pushOuvert()) {
         out.push({ titre: 'Notifications',
-          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla, Apple ou Microsoft) voit l’adresse, pas le texte. Tu les éteins dans ' + REGLAGES + ' › Mon compte › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
+          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla, Apple ou Microsoft) voit l’adresse, pas le texte. Dans l’app Android installée depuis Google Play, c’est Google qui apporte et affiche la notification, même quand l’app est fermée (Firebase Cloud Messaging) : il reçoit l’adresse d’envoi de l’app et le texte que tu lis à l’écran, et peut les traiter hors de l’Union européenne. Tu les éteins dans ' + REGLAGES + ' › Mon compte › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
       }
       if (b.titre === 'Où' && ouvert) b = { titre: b.titre, texte: 'Dans l’Union européenne (Irlande), sauf les e-mails et les textes envoyés à l’IA (ci-dessous).' };
       if (b.seances) { quiVoitTesSeances().forEach(function (x) { out.push(x); }); return; }

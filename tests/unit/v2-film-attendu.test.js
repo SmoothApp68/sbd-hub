@@ -63,6 +63,7 @@ function telephone(o) {
       poserReglagesNotifs: async (p) => { ordre.push('types'); if (opt.panne === 'types') throw new Error('réseau'); Object.assign(base.types, p.types); },
       poserAppareilPush: async () => { ordre.push('appareil'); if (opt.panne === 'appareil') throw new Error('réseau'); base.appareils++; }, quitterAppareilPush: async () => { base.appareils = Math.max(0, base.appareils - 1); } }
   };
+  ctx.rangerCetAppareil = ctx.Donnees.poserAppareilPush;
   vm.createContext(ctx);
   vm.runInContext(['peutPrevenirDuFilm', 'mePrevenirDuFilm', 'nePlusPrevenirDuFilm'].map(extraire).join('\n'), ctx);
   return { ctx, base, ordre, actifs: () => lus().types.filter((t) => t.actif).map((t) => t.type) };
@@ -103,7 +104,7 @@ describe('« Me prévenir »', () => {
 describe('les réglages des notifications, lus au lancement ou en entrant dans Réglages (R217-1)', () => {
   test('⚠️ raté au lancement, repris à l’entrée de Réglages ; un écran repeint ne boucle pas', async () => {
     const reseau = { la: false }, essais = [], ctx = {
-      Promise, poserLesNotesDuProfil: () => {}, Rendu: { rendreProfil: () => {} }, Routeur: {}, GROUPES_DU_PROFIL: [], $: () => ({}), construireVueDuProfil: () => ({ sections: [] }), notifsOuvertes: () => true, userId: () => 'u', envPush: () => ({}), racine: {},
+      Promise, accorderLesNotifications: async () => {}, poserLesNotesDuProfil: () => {}, Rendu: { rendreProfil: () => {} }, Routeur: {}, GROUPES_DU_PROFIL: [], $: () => ({}), construireVueDuProfil: () => ({ sections: [] }), notifsOuvertes: () => true, userId: () => 'u', envPush: () => ({}), racine: {},
       ecranCourant: 'liste', montrer: (e) => { ctx.ecranCourant = e; }, etatNotifs: { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false },
       racine: {}, enveloppeAndroid: () => 0, Push: { MOTS: Push.MOTS, deuxFoisInstallee: async () => false, abonnementActuel: async () => ({ endpoint: 'e' }), fuseauDeLAppareil: () => 'Europe/Paris' },
       Donnees: { appareilPushConnu: async () => { essais.push(1); if (!reseau.la) throw new Error('réseau'); return true; }, lireReglagesNotifs: async () => ({ types: [] }), poserAppareilPush: async () => {} }
@@ -122,7 +123,7 @@ describe('les réglages des notifications, lus au lancement ou en entrant dans R
   test('R222-1 — « installée deux fois ? » ne répond jamais : les réglages se chargent quand même ; répond après un changement de compte : ignoré', async () => {
     let repondre, peints = 0;
     const neuf = () => ({ charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false, double: false }), ctx = {
-      Promise, racine: {}, enveloppeAndroid: () => 7, notifsOuvertes: () => true, userId: () => 'u', envPush: () => ({}), etatNotifs: neuf(), repeindreLesNotifs: () => { peints++; },
+      Promise, accorderLesNotifications: async () => {}, racine: {}, enveloppeAndroid: () => 7, notifsOuvertes: () => true, userId: () => 'u', envPush: () => ({}), etatNotifs: neuf(), repeindreLesNotifs: () => { peints++; },
       Push: { MOTS: Push.MOTS, deuxFoisInstallee: () => new Promise((f) => { repondre = f; }), abonnementActuel: async () => ({ endpoint: 'e' }), fuseauDeLAppareil: () => 'Europe/Paris' },
       Donnees: { appareilPushConnu: async () => true, lireReglagesNotifs: async () => ({ types: [] }), poserAppareilPush: async () => {} }
     };

@@ -67,6 +67,7 @@ Garde : `tests/unit/un-fichier-par-sujet.test.js`.
 - `mots-et-nombres` : écrire un poids, une date, un mois, un nombre en lettres, une reco
 - `muscle-up-deux-colonnes` : l'échelle du muscle-up, l'étape d'une figure
 - `niveau-et-debutant` : débutant, ancienneté, cycles, la carte « Changer un accessoire »
+- `notifications-android` : les notifications reçues par l'app Android sans Chrome, un appareil = un chemin
 - `onglet-filmer` : la page d'essai « Filmer », la caméra
 - `ou-ca-lache` : « Où ça lâche ? » et l'exercice à l'essai
 - `parler-au-coach` : le chat, ce qui part à l'IA, ce qui n'y part jamais

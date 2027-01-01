@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [34, 36]
-        essai: [voies]
+        essai: [notifs]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

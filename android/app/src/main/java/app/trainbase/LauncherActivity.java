@@ -31,18 +31,13 @@ public class LauncherActivity extends com.google.androidbrowserhelper.trusted.La
     /**
      * L'icône touchée alors que l'app est déjà là (`launchMode="singleTask"` : Android passe ici à chaque fois). La conversation tient toujours : on
      * s'efface, la page reste telle quelle. Android a coupé l'app ou Chrome entre-temps : il rendrait la page SANS conversation (ni montre, ni repos,
-     * ni réglage des notifications, vu sur émulateur 14 et 16 le 01/01/2027) ; on repart d'une tâche neuve.
+     * ni réglage des notifications) ; on relance, et Chrome reprend la même page, sans en empiler une seconde. Ne pas vider la tâche d'abord : l'écran
+     * neuf se fermait aussitôt, il fallait toucher l'icône deux fois (quatre façons comparées sur émulateur 14 et 16 le 01/01/2027).
      */
     @Override
     protected boolean shouldLaunchImmediately() {
-        if (isTaskRoot() || !Intent.ACTION_MAIN.equals(getIntent().getAction())) return true;
-        String v = android.provider.Settings.Global.getString(getContentResolver(), "essai_voie");
-        android.util.Log.i("VOIE", v + " lancee=" + Canal.de(this).lancee() + " tache=" + getTaskId());
-        if (Canal.de(this).lancee()) { finish(); return false; }
-        if ("D".equals(v)) return true;
-        if ("C".equals(v)) { android.content.Context c = getApplicationContext(); finishAndRemoveTask(); c.startActivity(icone(c)); return false; }
-        startActivity(icone(this).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        if (!"B".equals(v)) finish();
+        if (isTaskRoot() || !Intent.ACTION_MAIN.equals(getIntent().getAction()) || !Canal.de(this).lancee()) return true;
+        finish();
         return false;
     }
 

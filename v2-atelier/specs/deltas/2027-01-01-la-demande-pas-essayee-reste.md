@@ -13,6 +13,7 @@ Complète : MOTEUR-PROGRESSION-V2.md §7.5 §9.9 §9.42 bis (et le delta `2026-1
 - **Le jour sans** ne compte pas cette séance : la séance plus légère, réussie ensuite, ramène à la charge de travail comme si elle la suivait.
 - **Le coach le dit.** Sous le titre : « Dimanche : 90 kg × 2, pas encore. On garde 87,5 kg × 8. » Dans « Pourquoi ? » : « 90 kg × 2, ce n'est pas encore passé. Je garde 87,5 kg. » La charge retenue après un 0 rep garde sa phrase à elle (I157).
 - **Ne change pas** : plus lourd et tenu dans la zone (la séance compte) ; toute la séance plus lourd, sans rien de plus léger après ; la demande touchée ; une séance importée.
-- **Limites.** Trois charges différentes en descendant (90 × 2, 85 × 5, 80 × 6) : la demande, 87,5, n'a pas été touchée, et la séance se lit encore sur les replis. Qui prend toujours plus lourd et rate toujours garde la même demande, sans qu'elle baisse.
+- **La séance est LUE** : « Pourquoi ? » ne dit pas « Je laisse de côté ta séance » (`seancesNonLues`), et I167 et I280 la prennent pour la séance lue (`marcheLueParLaConsigne`).
+- **Limite.** Qui prend toujours plus lourd et rate toujours garde la même demande, sans qu'elle baisse.
 
 Test : `tests/unit/v2-demande-pas-essayee.test.js`. Mutations : `tests/banc/mutations-demande-pas-essayee.json`.

@@ -2907,7 +2907,7 @@
   // L'histoire avant `avant` : `ouverts[débutDuZéro]` (les jours sans ouverts) et `legeres[débutDeLaSéance]` (les séances légères PASSÉES, neutres, avec leur zéro `z`).
   function jourSansDe(seances, avant, opt, protegee) {
     var coupure = instant(avant);
-    var triees = (seances || []).filter(function (se) { var t = instant(se && se.debut); return t !== null && (coupure === null || t < coupure); })
+    var triees = (seances || []).filter(function (se) { var t = instant(se && se.debut); return t !== null && !se.demandeIntacte && (coupure === null || t < coupure); })
       .sort(function (a, b) { return instant(a.debut) - instant(b.debut); });
     var legeres = {}, ouverts = {}, jeton = null, memo = opt.jourSansMemo;
     triees.forEach(function (se, i) {
@@ -3171,6 +3171,8 @@
   }
   function consignePourDeCalcul(seances, avant, options) {
     var opt = options || {};
+    var toutes = seances, leJour = avant, intacte = demandeIntacteDe(seances, avant, opt);
+    if (intacte !== null) { seances = intacte.seances; avant = intacte.avant; }
     var liste = seances;
     if (opt.ratesFaits !== true && ratesDePeuPermis(opt)) liste = marquerLesRatesDePeu(seances, avant, Object.assign({}, opt, { ratesFaits: true }));
     var r = consigneSansPlafond(liste, avant, opt);
@@ -3184,10 +3186,25 @@
     // Second lot de la reprise — le fait se dit sur la consigne (`fondement.retourEnSeries`) : le plan en garde la part de séries d'une semaine allégée
     // (`consigneDuRetourEnSeries`), le « Pourquoi » le dit. Aucune charge ne change ici.
     if (r && typeof r === 'object' && r.etat !== 'silence' && (r.ligne || r.haut) &&
-        moinsDeSeriesAuRetour(seances, avant, prudenceEffective(debutantEnCours || opt.debutant === true, prudenceEnCours || opt.prudence))) {
+        moinsDeSeriesAuRetour(toutes, leJour, prudenceEffective(debutantEnCours || opt.debutant === true, prudenceEnCours || opt.prudence))) {
       r = copieDeConsigne(r, { fondement: Object.assign({}, r.fondement, { retourEnSeries: true }) });
     }
+    if (intacte !== null && intacte.dite !== null && r && typeof r === 'object' && r.ligne) r = copieDeConsigne(r, { fondement: Object.assign({}, r.fondement, { demandeIntacte: intacte.dite }) });
     return r;
+  }
+  // 01/01/2027 — UNE DEMANDE PAS ESSAYÉE RESTE LA DEMANDE. La dernière séance d'avant `avant` porte `demandeIntacte` (`plusLourdQueLaDemande`) : la consigne est celle que CETTE séance a reçue, relue à SA
+  // date, et de même pour celle d'avant. Recalculée au jour d'après, elle oubliait ce qui ne valait qu'une fois (la pause, la séance plus légère après un 0 rep) et redemandait la charge ratée.
+  // Une nouvelle pause depuis : la consigne se relit au jour dit, l'absence comptée depuis la dernière séance qui a répondu. Rend `{ seances, avant, dite: { charge, reps, date } | null }` ou `null`.
+  function demandeIntacteDe(seances, avant, opt) {
+    if (!(seances || []).some(function (se) { return !!se && !!se.demandeIntacte; })) return null;
+    var liste = anterieures(seances, avant), jour = avant, dite, derniere;
+    while ((derniere = liste[liste.length - 1]) && derniere.demandeIntacte) {
+      var pause = repriseDe(liste, jour, opt) !== AUCUNE_REPRISE || doseDeReprise(joursCivilsEntre(instant(derniere.debut), instant(jour)), true) !== null;
+      if (dite === undefined) dite = pause ? null : Object.assign({ date: derniere.debut }, derniere.demandeIntacte);
+      liste = liste.slice(0, -1);
+      if (!pause) jour = derniere.debut;
+    }
+    return dite === undefined ? null : { seances: liste, avant: jour, dite: dite };
   }
   // Les états que le plafond ne touche jamais (leur charge est déjà au palier ou n'est pas une proposition) : ils portent le drapeau (`mord: false`).
   var ETATS_SANS_PLAFOND = { zero_rep: true, reprise_courte: true, reprise_longue: true, silence: true, fini: true, arret: true,
@@ -7595,6 +7612,13 @@
   // 24/12/2026 — UNE SEULE SÉRIE DE TRAVAIL AUJOURD'HUI (une grosse série, suivie ou non de séries plus légères) : la consigne se calcule sur les séries de la dernière séance,
   // le plan sait combien il y en a aujourd'hui (`consigne.uneSerie`). Aucune phrase ne parle alors de « la dernière série » ni de séries qui passent « une à une ».
   function uneSerie(c) { return !!c && c.uneSerie === true; }
+  // 01/01/2027 — la charge demandée n'a pas été essayée : le raté plus lourd se dit, puis la demande, la même (« Mardi : 90 kg × 2, pas encore. On repart à 87,5 kg × 8. »). Une ligne haute le jour même
+  // (un essai en fin de séance) garde sa phrase à elle.
+  function phraseDeLaDemandeIntacte(c, reference) {
+    var d = c && c.fondement && c.fondement.demandeIntacte, cD = cite(FAIT, { quoi: 'demande_intacte' });
+    if (!d || !c.ligne || c.haut) return null;
+    return quand(d.date, reference, true, cD) + DEUX_POINTS + chargeFois(d.charge, d.reps, cD) + ', pas encore. On repart à ' + ligneDeLaConsigne(c) + '.';
+  }
   function taSeriePasse(c, dansLaPhrase) { return (dansLaPhrase ? 'ta' : 'Ta') + ' série passe à ' + enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + '.'; }
   function phraseGrise(c, reference, court) {
     // `court === 'avant_decharge'` (09/12/2026, décision 183) : la forme courte d'une consigne dont une décharge plus récente n'est pas lue ; elle ne change que la progression
@@ -7636,6 +7660,8 @@
     };
 
     if (corpsDe(c)) return phraseDuCorps(c, court);
+    var intacte = phraseDeLaDemandeIntacte(c, reference);
+    if (intacte !== null) return intacte;
     switch (c.etat) {
       case 'silence':
         if (c.raison === 'premiere_fois' && f.rouvert) {
@@ -8175,6 +8201,8 @@
     }
     var e = etatBrutDuPourquoi(c, reglage, reference);
     if (e) e += phraseDesRepsFaciles(c);
+    var intacte = e ? phraseDeLaDemandeIntacte(c, reference) : null;
+    if (intacte !== null) e = intacte + ' ' + e;
     var essai = c.serieDePlus && e ? phraseDeLEssai(c.serieDePlus.essai) : null;
     return essai ? e + ' ' + essai : e;
   }
@@ -9454,6 +9482,15 @@
     if (!faite) { lue.neutre = true; lue.zero = { n: la.length, charge: C }; }
     return lue;
   }
+  // 01/01/2027 (specs/deltas/2027-01-01-la-demande-pas-essayee-reste.md) — PLUS LOURD QUE LA DEMANDE, RATÉ, PUIS PLUS LÉGER : la charge demandée n'a pas été essayée, elle RESTE. Rend ce qui a été raté
+  // (`{ charge, reps }`), ou `null` : la demande a été touchée, la charge plus lourde a tenu dans la zone (`bas`), ou rien de plus léger n'a suivi (la personne travaille à cette charge).
+  function plusLourdQueLaDemande(se, recue, bas) {
+    var L = nombre(recue && recue.ligne && recue.ligne.charge), series = essais(se), lourde = laPlusLourde(series, estUneCharge);
+    if (L === null || lourde === null || bas === null || !(lourde > L) || memeCharge(lourde, L) || seanceALaDemande(se, recue) !== null) return null;
+    var la = series.filter(function (s) { return nombre(s.charge_kg) === lourde; }), derniere = series.indexOf(la[la.length - 1]);
+    var reps = la.reduce(function (m, s) { return Math.max(m, nombre(s.reps)); }, 0);
+    return reps < bas && series.some(function (s, q) { return q > derniere && nombre(s.charge_kg) < L; }) ? { charge: lourde, reps: reps } : null;
+  }
   function sansPalierRetenues(seances, options, zeros, suivies) {
     var o = options || {};
     var opts = { reglage: o.reglage, equipement: o.equipement, correction: o.correction || null, salle: o.salle || null };
@@ -9477,6 +9514,11 @@
     }
     function consigneAvantAvecZeros(debut) {
       return faitesZ.some(function (x) { return !!x && !!x.zero; }) ? consignePour(faitesZ, debut, optsZ) : consignePour(faites, debut, opts);
+    }
+    // La zone d'une consigne `zero_rep` est vide : elle se lit alors sur la consigne sans les zéros.
+    function sansReponse(se, recue) {
+      var z = zoneParCle(recue.zone || (consignePour(faites, se.debut, opts) || {}).zone), ratee = plusLourdQueLaDemande(se, recue, z === null ? nombre(recue.ligne && recue.ligne.vise) : z.bas);
+      return Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series || [] }, se.fin ? { fin: se.fin } : {}, ratee === null ? {} : { demandeIntacte: ratee });
     }
     var entete = enteteDesJugements(optsZ);
     var cles = ordre.map(function (i) { return JSON.stringify([liste[i], (zeros && zeros[i] && zeros[i].zero) || null, !!(suivies && suivies[i])], function (k, v) { return v === undefined ? '\u0000u' : v; }); });
@@ -9513,7 +9555,7 @@
             var apresElle = consignePour(faitesZ.concat([Object.assign({ sousConsigne: true }, aLaDemande)]), new Date(instant(se.debut) + JOUR).toISOString(), optsZ);
             var proposee = nombre(apresElle && apresElle.ligne && apresElle.ligne.charge);
             if (proposee !== null && nombre(se.palier) < proposee - 1e-9) autre = aLaDemande;
-          } else if (lourde > ligneIci) autre = Object.assign({ debut: se.debut, palier: null, neutre: true, series: se.series }, se.fin ? { fin: se.fin } : {});
+          } else if (lourde > ligneIci) autre = sansReponse(se, recueIci);
         }
         if (autre !== null) {
           sortie[i] = autre;

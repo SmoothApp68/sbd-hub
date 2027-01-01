@@ -8157,6 +8157,7 @@
     }
     if (f.test) fait.test = { charge: f.test.charge, reps: [f.test.reps], date: f.test.date || null, niveau: f.test.niveau };
     // 23/12/2026 (I26) — le raté de peu (I273) : la charge tenue à une rep de la visée, sa date ; la phrase le citait sans source.
+    if (f.demandeIntacte) fait.demande_intacte = { charge: f.demandeIntacte.charge, reps: [f.demandeIntacte.reps], date: f.demandeIntacte.date };
     if (f.rateDePeu) fait.rate_de_peu = { charge: f.rateDePeu.charge, reps: [f.rateDePeu.reps], date: f.rateDePeu.date };
     if (f.zeroAuCorps && f.zeroAuCorps.avant) fait.zero_corps = { charge: 0, reps: f.zeroAuCorps.avant.reps.slice(), date: f.zeroAuCorps.avant.date };   // la dernière séance où des reps sont passées
     if (f.rouvert) fait.rouvert = { charge: f.rouvert.charge, reps: [f.rouvert.reps], date: f.rouvert.date || null };   // la dernière charge connue, d'où la recherche repart

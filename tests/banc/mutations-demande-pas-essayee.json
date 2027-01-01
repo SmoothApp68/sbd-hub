@@ -1,0 +1,5 @@
+[
+{"nom": "la-charge-ratee-revient", "fichier": "v2/js/moteur.js", "ancien": "if (intacte !== null) { seances = intacte.seances; avant = intacte.avant; }", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-demande-pas-essayee.test.js"]},
+{"nom": "une-nouvelle-pause-oubliee", "fichier": "v2/js/moteur.js", "ancien": "if (!pause) jour = derniere.debut;", "nouveau": "jour = derniere.debut;", "banc": "aucun", "unitaires": ["tests/unit/v2-demande-pas-essayee.test.js"]},
+{"nom": "le-jour-sans-perdu", "fichier": "v2/js/moteur.js", "ancien": "return t !== null && !se.demandeIntacte && (coupure", "nouveau": "return t !== null && (coupure", "banc": "aucun", "unitaires": ["tests/unit/v2-demande-pas-essayee.test.js"]}
+]

@@ -1,0 +1,100 @@
+/** @jest-environment node */
+// 01/01/2027 — une demande pas essayée reste la demande (delta `2027-01-01-la-demande-pas-essayee-reste.md`).
+// Plus lourd que la demande, raté, puis plus léger : la séance suivante redonne la demande, jamais la charge ratée.
+['palier', 'modele', 'profil', 'periode', 'tours', 'semaine', 'generateur', 'seance'].forEach((f) => require('../../v2/js/' + f + '.js'));
+const M = require('../../v2/js/moteur.js'), S = require('../../v2/js/seance.js'), T = require('../../v2/js/plan.js'), P = require('../../v2/js/pourquoi.js');
+
+const JOUR = 86400000, DEPART = Date.parse('2026-06-01T17:00:00Z');
+const RESSENTI = { 0: 'reste_0', 1: 'reste_1', 2: 'reste_2' };
+const le = (j) => new Date(DEPART + j * JOUR).toISOString();
+const sp = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
+const fois = (kg, reps, r, n) => Array.from({ length: n || 3 }, () => [kg, reps, r]);
+// Une histoire : `[[jour, [[kg, reps, réserve], …]], …]`, et le jour de la séance qui s'ouvre.
+const options = (h, o) => Object.assign({ slug: 'x', mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', objectif: 'muscle', debutant: false, intention: 'progresser',
+  seancesSousConsigne: h.map((x, i) => 's' + i), zoneEcrite: 'mix', correction: 'mix' }, o);
+const groupes = (h) => h.map(([j, series], i) => ({ seance: { debut: le(j), id: 's' + i },
+    series: series.map(([kg, reps, r], k) => ({ id: i + '-' + k, charge_kg: kg, reps, type_serie: 'travail', ressenti: RESSENTI[r] || null, validee_a: le(j), rang: k + 1 })) }));
+const lire = (h, jour, o) => M.consigneDExercice(groupes(h), {}, le(jour), options(h, o));
+const demande = (h, jour, o) => { const l = lire(h, jour, o).consigne.ligne; return l && [l.charge, l.vise]; };
+
+const REPLIS = [[75, 8, 1], [75, 8, 1]];
+const HAUT = [[0, fois(87.5, 7, 2)], [7, fois(87.5, 8, 2)], [14, fois(87.5, 8, 2)]];       // le haut de la zone : 90 kg × 6 viendrait ensuite
+const TENUE = [[0, fois(87.5, 8, 2)], [7, fois(90, 6, 2)], [14, fois(90, 6, 2)]];          // 90 kg, la charge de travail
+const ZERO = TENUE.concat([[21, [[90, 0, 0]].concat(REPLIS)]]);
+
+describe('la séance d’après redonne la demande, jamais la charge ratée', () => {
+  const CAS = [
+    ['une pause (87,5 demandés)', HAUT, 41, 87.5],
+    ['plus de douze semaines (85 demandés)', HAUT, 104, 85],
+    ['plus de douze semaines, à la charge de travail', TENUE, 134, 87.5],
+    ['plus d’un an', TENUE, 420, 72.5],
+    ['la séance plus légère après un 0 rep', ZERO, 24, 85]
+  ];
+  const cas = [];
+  CAS.forEach((c) => [[90, 0], [90, 2], [90, 5], [92.5, 2], [100, 1]].forEach((s) => cas.push(c.concat([s]))));
+  test.each(cas)('⚠️ %s, essai %#', (nom, h, jour, attendue, [kg, reps]) => {
+    const avant = demande(h, jour);
+    expect(avant[0]).toBe(attendue);
+    expect(demande(h.concat([[jour, [[kg, reps, 0]].concat(REPLIS)]]), jour + 4)).toEqual(avant);
+  });
+  test('⚠️ deux fois de suite : la même demande', () => {
+    const rate = [[90, 2, 0]].concat(REPLIS);
+    expect(demande(HAUT.concat([[41, rate], [44, rate]]), 47)).toEqual([87.5, 8]);
+  });
+  test('⚠️ une nouvelle pause entre les deux : la demande que la DERNIÈRE séance a reçue', () => {
+    const h = HAUT.concat([[41, [[90, 2, 0]].concat(REPLIS)]]), recue = demande(h, 131);
+    expect(recue[0]).toBe(85);
+    expect(demande(h.concat([[131, [[87.5, 1, 0]].concat(REPLIS)]]), 134)).toEqual(recue);
+  });
+  test.each([['normal', false], ['prudent', false], ['franc', false], ['normal', true]])('⚠️ rythme %s, débutant %s', (reglage, debutant) => {
+    const o = { reglage, debutant }, avant = demande(TENUE, 134, o);
+    expect(demande(TENUE.concat([[134, [[90, 2, 0]].concat(REPLIS)]]), 138, o)).toEqual(avant);
+  });
+});
+
+describe('la demande essayée ensuite reprend le cours ordinaire', () => {
+  test('⚠️ 0 rep, puis 90 raté, puis 85 tenu : retour à 90, comme sans la séance du milieu', () => {
+    const tenu = fois(85, 7, 1);
+    expect(demande(ZERO.concat([[24, tenu]]), 28)).toEqual([90, 6]);
+    expect(demande(ZERO.concat([[24, [[90, 1, 0]].concat(REPLIS)], [28, tenu]]), 31)).toEqual([90, 6]);
+  });
+  test('la demande ratée à son tour : la charge baisse', () => {
+    expect(demande(TENUE.concat([[134, [[90, 2, 0]].concat(REPLIS)], [138, [[87.5, 2, 0]].concat(REPLIS)]]), 141)[0]).toBeLessThan(87.5);
+  });
+});
+
+describe('ce qui ne change pas', () => {
+  test('plus lourd et TENU dans la zone après la pause : la pause est finie, 90 revient', () => {
+    expect(demande(TENUE.concat([[134, [[90, 6, 1]].concat(REPLIS)]]), 138)[0]).toBe(90);
+  });
+  test('la demande ratée, sans rien de plus lourd : la séance la juge', () => {
+    expect(demande(TENUE.concat([[17, [[90, 2, 0]].concat(REPLIS)]]), 21)).toEqual([85, 7]);
+  });
+  test('travailler toute la séance plus lourd n’est pas un essai abandonné', () => {
+    expect(lire(TENUE.concat([[134, fois(90, 5, 0)]]), 138).consigne.fondement.demandeIntacte).toBeUndefined();
+  });
+  test('une séance importée n’a rien reçu : lecture d’avant', () => {
+    expect(demande(HAUT.concat([[41, [[90, 2, 0]].concat(REPLIS)]]), 45, { seancesSousConsigne: ['s0', 's1', 's2'] })[0]).toBe(75);
+  });
+});
+
+describe('le coach le dit', () => {
+  const h = HAUT.concat([[41, [[90, 2, 0]].concat(REPLIS)]]);
+  test('⚠️ la ligne grise et « Pourquoi ? » nomment le raté, et le plan tient ses invariants', () => {
+    const lue = lire(h, 45);
+    expect(sp(lue.libelles.gris)).toBe('Dimanche : 90 kg × 2, pas encore. On repart à 87,5 kg × 8.');
+    let n = 0;
+    const s = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: () => 'i' + (++n) }), 'x', () => 'i' + (++n), { series: 3 });
+    const e = { seance: { id: 'S', debut: le(45), edition: false, exercices: s.exercices, gestes: [] }, consignes: { x: lue }, reglage: 'normal', objectif: 'muscle', debutant: false, paris: [],
+      suites: {}, precedents: {}, reculs: {}, catalogue: { x: { nom: 'Couché', equipement: 'barre', mesure: 'charge_reps', pas: 2.5, famille: null, muscles_primaires: ['pectoraux'], muscles_secondaires: [], muscles_stabilisateurs: [] } } };
+    const p = T.planDeSeance(e);
+    expect(T.verifierPlan(p, e).erreurs).toEqual([]);
+    expect(p.exercices[0].lignes.every((l) => l.charge === 87.5 && l.vise === 8)).toBe(true);
+  });
+  test('⚠️ la feuille « Pourquoi ? » dit la même chose', () => {
+    const c = lire(h, 45), lecture = M.lectureDuPourquoi(groupes(h), {}, le(45), options(h), c.consigne, {});
+    const f = P.feuille({ slug: 'x', consigne: c.consigne, lecture, plan: { zone: 'mix', origine: 'routine' }, pourquoi: M.pourquoiConsigne(c.consigne, 'normal', le(45), { sansDonc: true }), exercice: null, reglage: 'normal', debut: le(45), fini: false, premierPari: null });
+    expect(sp(JSON.stringify(f))).toContain('90 kg × 2, ce n’est pas encore passé. Je garde 87,5 kg.');
+    expect(sp(JSON.stringify(f))).not.toContain('undefined');
+  });
+});

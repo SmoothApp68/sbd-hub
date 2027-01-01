@@ -21,11 +21,25 @@ etat() { ordre notifs 0; sleep 3; dis "$1 : $(app)"; }
 taches() { adb shell dumpsys activity activities | grep -E "^ *\* Hist" | grep -E "$P|$C" | sed -E 's/.*u0 ([^ ]+) .*/\1/' | tr '\n' ' '; }
 canal() { adb logcat -d -v time -s Canal | grep Canal | cut -c7-200 | tee -a $S/resume.txt; adb logcat -d -v time | grep -iE "cr_.*(PostMessage|CustomTabs|ClientManager|Connection)" | cut -c7-220 | tail -15 | tee -a $S/resume.txt; adb logcat -c; }
 inscrire() { compte; dis "$(app)"; canal; }
-dis "a. Première ouverture, page rechargée deux fois"; inscrire; inscrire
-dis "b. Les deux coupés, l'icône, puis rechargée deux fois"; fermer; charger icone 1; dis "$(app)"; canal; inscrire; inscrire
-dis "c. L'app seule coupée, l'icône, puis rechargée deux fois"; adb shell input keyevent 3; sleep 2; adb shell "kill -9 \$(pidof $P)"; sleep 2; charger icone 1; dis "$(app)"; canal; inscrire; inscrire
-dis "d. L'icône de nouveau"; adb shell input keyevent 3; sleep 2; icone 15; dis "$(app)"; canal; etat "alors"
-dis "e. Applis récentes, puis l'icône, puis rechargée"; fermer; adb shell input keyevent 187; sleep 4; charger adb shell input tap 540 1100; dis "$(app)"; adb shell input keyevent 3; sleep 2; charger icone 1; dis "$(app)"; canal; inscrire
+# La preuve : la conversation ouverte APRÈS le geste ET après un rechargement ; l'écran des réglages doit offrir l'interrupteur.
+canal() { dis "   conversations : $(adb logcat -d -s Canal | grep -c 'Conversation demandée') demandées, $(adb logcat -d -s Canal | grep -c 'Conversation ouverte') ouvertes ; adoptées $(adb logcat -d -s Canal | grep -c adopter) ; écrans : $(taches)"; adb logcat -c; }
+inscrire() { compte; dis "   rechargée : $(app)"; canal; }
+geste() { dis "$1"; shift; "$@"; dis "   $(app)"; canal; inscrire; }
+accueil() { adb shell input keyevent 3; sleep 2; }
+app_coupee() { accueil; adb shell "kill -9 \$(pidof $P)"; sleep 2; }
+ordre marquer 0; geste "a. Première ouverture" sleep 1
+ordre web 0; sleep 12; fermer; geste "b. Allumé par le navigateur, les deux coupés, l'icône" charger icone 1
+app_coupee; geste "c. L'app seule coupée, l'icône" charger icone 1
+ordre marquer 0; sleep 2; accueil; icone 10; etat "d. Rien de coupé, l'icône (marque=true attendu)"; canal
+geste "e. Rien de coupé, un raccourci" charger adb shell am start -a android.intent.action.VIEW -d https://localhost:8443/jeu/fil -n $P/.LauncherActivity
+fermer; adb shell input keyevent 187; sleep 4; geste "f. Applis récentes (conversation perdue attendue)" charger adb shell input tap 540 1100
+accueil; geste "g. Puis l'icône" charger icone 1
+app_coupee; geste "h. L'app seule coupée, une notification touchée" charger adb shell am start -a $P.OUVRIR -n $P/.OuvrirNotification --es ouvre /jeu/fil
+adb shell input keyevent 4; sleep 3; adb shell input keyevent 4; sleep 3; dis "i. Retour deux fois : $(adb shell dumpsys activity activities | grep -m1 topResumed | tr -s ' ' | cut -c1-120)"; geste "   puis l'icône" icone 20
+dis "4. « Quitter » touché dans Chrome, l'app rouverte par l'icône"; dis "mémoire : $(memoire)"; ordre quitter 0; sleep 3; fermer; charger icone 1; sleep 8; app >/dev/null; dis "mémoire : $(memoire)"
+dis "5. Revenu, rallumé à la main"; charger ordre revenir 0; ordre compte 0; sleep 6; app >/dev/null; ordre basculer 0; sleep 22; etat "allumé"; dis "mémoire : $(memoire)"
+dis "6. La session finit seule : rien ne s'oublie"; ordre finie 0; sleep 3; fermer; charger icone 1; sleep 8; app >/dev/null; dis "mémoire : $(memoire)"
+dis "7. Revenu, éteint"; charger ordre revenir 0; ordre compte 0; sleep 6; app >/dev/null; ordre basculer 0; sleep 16; dis "$(app)"; dis "mémoire : $(memoire)"
 adb logcat -d > $S/logcat.txt
 dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -E " (Notifs|Canal|Firebase[A-Za-z]*|FCM|GCM)[^:]*:" $S/logcat.txt | sed -E 's/[A-Za-z0-9_-]{60,}/…/g' | tail -40
 sed -i -E 's/[A-Za-z0-9_-]{100,}/…/g' $S/logcat.txt

@@ -24,15 +24,26 @@ public class LauncherActivity extends com.google.androidbrowserhelper.trusted.La
 
     @Override
     protected void onCreate(Bundle etat) {
+        if (etat == null && pagePerdue()) {
+            // Sans NEW_TASK, la bibliothèque se relance elle-même (`restartInNewTask`), avant de se compter ouverte : le faire nous-mêmes, après
+            // elle, fermait aussitôt l'écran neuf (elle n'en veut qu'un à la fois), et il fallait toucher l'icône deux fois.
+            getIntent().setFlags(getIntent().getFlags() & ~Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        }
         super.onCreate(etat);
         WidgetSeance.reveiller(this);
     }
 
     /**
-     * L'icône touchée alors que l'app est déjà là (`launchMode="singleTask"` : Android passe ici à chaque fois). La conversation tient toujours : on
-     * s'efface, la page reste telle quelle. Android a coupé l'app ou Chrome entre-temps : il rendrait la page SANS conversation (ni montre, ni repos,
-     * ni réglage des notifications) ; on relance, et Chrome reprend la même page, sans en empiler une seconde. Ne pas vider la tâche d'abord : l'écran
-     * neuf se fermait aussitôt, il fallait toucher l'icône deux fois (quatre façons comparées sur émulateur 14 et 16 le 01/01/2027).
+     * Une page est là, mais Android a coupé l'app ou Chrome depuis : Chrome la garderait SANS conversation (ni montre, ni repos, ni réglage des
+     * notifications), même en y ouvrant une autre adresse. On vide la tâche et on l'ouvre à neuf (vu sur émulateur 14 et 16 le 01/01/2027).
+     */
+    private boolean pagePerdue() {
+        return !isTaskRoot() && !Canal.de(this).lancee() && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK) == 0;
+    }
+
+    /**
+     * L'icône touchée alors que l'app est déjà là (`launchMode="singleTask"` : Android passe ici à chaque fois) et que la conversation tient : on
+     * s'efface, la page reste telle quelle.
      */
     @Override
     protected boolean shouldLaunchImmediately() {

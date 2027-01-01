@@ -124,6 +124,9 @@ describe('⚠️ Android a coupé l’app, puis rend la page sans conversation (
     const la = telephone({ permise: true, inscrit: true, jeton: 'a', retenue: 'android:a' }); la.parler();
     expect([la.natif.loin(), Push.etat(appareil(la, null, []).env, true, true)]).toEqual([false, 'actif']);
     const attend = telephone({ retenue: 'android:a' }); expect(attend.natif.loin()).toBe(false); attend.temps(Natif.OUVERTURE_MS); expect(attend.natif.loin()).toBe(true);
+    // Un fil mort : Chrome l'a apporté, l'app n'a jamais parlé au travers (vu sur émulateur après clair, sombre, clair).
+    const mort = telephone({ retenue: 'android:a' }); mort.parler({ data: '' }); expect(mort.natif.loin()).toBe(false);
+    mort.temps(Natif.OUVERTURE_MS); expect([mort.natif.loin(), mort.natif.adresse().endpoint]).toEqual([true, 'android:a']);
   });
   test('l’icône repasse par l’app, qui garde la page si la conversation tient', () => {
     const java = lire('android/app/src/main/java/app/trainbase/LauncherActivity.java');

@@ -19,7 +19,8 @@
   var QUESTION = 'intent://repos#Intent;scheme=trainbase;package=app.trainbase;end';   // `PermissionRepos.java`, la même question que le repos
 
   // APP RENDUE PAR ANDROID (`loin`) : il a coupé l'app en arrière-plan, puis redonne la page depuis les applis récentes, sans conversation. L'adresse est
-  // retenue par la page (`env.retenir`, effacée avec le compte) : on ne dit pas « éteintes », et le navigateur n'en allume pas une seconde.
+  // retenue par la page (`env.retenir`, effacée avec le compte) : on ne dit pas « éteintes », et le navigateur n'en allume pas une seconde. Pareil quand
+  // Chrome donne un fil mort (le téléphone passé du clair au sombre deux fois, puis la page rechargée) : ce qui compte est que l'app ait PARLÉ (`dit`).
 
   // `env` : { fenetre, version, minuteur(f, ms), arreter(id), ouvrir(adresse), surEtat(), surOuvrir(chemin), retenir(adresse | null), retenue(), installee() }.
   function creer(env) {
@@ -60,7 +61,7 @@
       env.minuteur(function () { if (ouverture) conclure(); }, OUVERTURE_MS);
     }
     function adresse() { return dit && dit.inscrit && dit.jeton ? { endpoint: PREFIXE + dit.jeton, p256dh: '', auth: '' } : null; }
-    function loin() { return !ouverture && !port && !!env.retenue() && env.installee(); }
+    function loin() { return !ouverture && !dit && !!env.retenue() && env.installee(); }
     return {
       la: la,
       loin: loin,

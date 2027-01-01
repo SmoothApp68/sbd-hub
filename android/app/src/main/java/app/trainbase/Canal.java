@@ -50,6 +50,7 @@ final class Canal extends QualityEnforcer {
     private CustomTabsSession session;
     private boolean chargee;
     private boolean ouvert;
+    private boolean lancee;
     private final Runnable verifier = this::rouvrirSiMorte;
 
     private Canal(Context contexte) {
@@ -60,6 +61,15 @@ final class Canal extends QualityEnforcer {
     }
 
     // ── La session ──
+
+    /** La page a été ouverte par CE processus, et son navigateur vit encore. Vrai aussi sans conversation possible (un navigateur qui n'en a pas). */
+    boolean lancee() {
+        return lancee;
+    }
+
+    void auLancement() {
+        lancee = true;
+    }
 
     /** Le lanceur, avec la session qu'il vient d'ouvrir. Ce lien-ci garde le navigateur joignable une fois l'écran d'ouverture fermé. */
     void adopter(CustomTabsSession laSienne, String paquet) {
@@ -80,6 +90,7 @@ final class Canal extends QualityEnforcer {
                 if (liaison != this) return;
                 session = null;
                 ouvert = false;
+                lancee = false;
             }
         };
         if (!CustomTabsClient.bindCustomTabsServicePreservePriority(contexte, paquet, liaison)) liaison = null;

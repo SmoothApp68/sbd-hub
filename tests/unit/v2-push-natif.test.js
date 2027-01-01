@@ -128,7 +128,8 @@ describe('⚠️ Android a coupé l’app, puis rend la page sans conversation (
   test('l’icône repasse par l’app, qui garde la page si la conversation tient', () => {
     const java = lire('android/app/src/main/java/app/trainbase/LauncherActivity.java');
     expect(lire('android/app/src/main/AndroidManifest.xml')).toMatch(/android:name="\.LauncherActivity"[^>]*android:launchMode="singleTask"/);
-    expect(java).toMatch(/if \(!Canal\.de\(this\)\.lancee\(\)\) startActivity\(icone\(this\)\.addFlags\(Intent\.FLAG_ACTIVITY_CLEAR_TASK\)\);\s*finish\(\);/);
+    expect(java).toMatch(/if \(isTaskRoot\(\) \|\| !Intent\.ACTION_MAIN\.equals\(getIntent\(\)\.getAction\(\)\) \|\| !Canal\.de\(this\)\.lancee\(\)\) return true;\s*finish\(\);\s*return false;/);
+    expect(java).not.toMatch(/FLAG_ACTIVITY_CLEAR_TASK|finishAndRemoveTask/);   // l'écran neuf se fermait aussitôt (vu sur émulateur)
   });
 });
 

@@ -55,6 +55,16 @@ jobs:
             | grep -vE '"(app\.trainbase\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION|com\.google\.android\.c2dm\.permission\.RECEIVE|android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|POST_NOTIFICATIONS|POST_PROMOTED_NOTIFICATIONS|FOREGROUND_SERVICE|FOREGROUND_SERVICE_SPECIAL_USE|FOREGROUND_SERVICE_CONNECTED_DEVICE|BLUETOOTH_SCAN|BLUETOOTH_CONNECT|WAKE_LOCK))"'; then
             echo '::error::Une permission non prévue est entrée dans le fichier livré.'; exit 1
           fi
+          # Sans ces trois valeurs (android/app/src/main/res/values/firebase.xml), Google ne donne aucune adresse à l'app et rien ne le dit : le tri des ressources inutiles ne doit pas les retirer.
+          echo '--- valeurs Google dans le fichier livré'
+          unzip -p android/app/build/outputs/bundle/release/app-release.aab base/resources.pb > "$RUNNER_TEMP/ressources.pb"
+          for nom in google_app_id gcm_defaultSenderId google_api_key; do
+            valeur="$(sed -n "s/.*name=\"$nom\"[^>]*>\([^<]*\)<.*/\1/p" android/app/src/main/res/values/firebase.xml)"
+            if [ -z "$valeur" ] || ! grep -qaF "$nom" "$RUNNER_TEMP/ressources.pb" || ! grep -qaF "$valeur" "$RUNNER_TEMP/ressources.pb"; then
+              echo "::error::$nom manque dans le fichier livré : aucune notification n'arriverait."; exit 1
+            fi
+            echo "$nom : présent"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: trainbase-aab-non-signe

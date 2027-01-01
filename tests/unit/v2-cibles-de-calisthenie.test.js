@@ -47,6 +47,9 @@ describe('les reps d’un programme neuf suivent le maximum que la personne a di
   });
   test('des pompes essayées sans les tenir contredisent « 40 » ; et trop peu de pompes pour les pieds surélevés : 1, pas 5', () => {
     expect(reps(generer({ faits: { pompes: 5 }, marches_tenues: {}, depart_calisthenie: { pompes: 40 } }), 'pompes_declinees')).toEqual([5]);
+    const rowing = (faits, tenues) => reps(generer({ faits, marches_tenues: tenues, depart_calisthenie: { tractions: 25 } }), 'rowing_inverse');
+    expect([rowing({ rowing_inverse: 5 }, {}), rowing({ tractions: 5 }, {}), rowing({ tractions: 5 }, { tractions: 5 })]).toEqual([[5], [5], [12]]);
+    expect(reps(generer({ faits: { pompes_archer: 5 }, marches_tenues: {}, depart_calisthenie: { pompes: 40 } }), 'pompes_declinees')).toEqual([12]);
     expect(Mo.maxALaPart(2, 0.64, 0.70)).toBe(1);
   });
   test('même part du corps (archer, lest), part inconnue : rien ne se déduit ; le lest se cherche en séance', () => {

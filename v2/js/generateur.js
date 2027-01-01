@@ -3395,11 +3395,13 @@
   // le lest et l'aide aussi, leur charge se cherche en séance.
   function maximumDUneVoisine(catalogue, slug, p) {
     var Mo = racine.THModele, cat = catalogue || {};
-    if (possede(PLUS_FACILE_QUE, slug)) { var autant = maximumDit(PLUS_FACILE_QUE[slug], p); return autant === null ? null : { max: autant, plusFacile: true }; }
+    // Cette version, ou celle dont elle a dit le nombre, déjà essayée sans la tenir : ses séances contredisent le nombre dit, rien ne s'en déduit.
+    var tenues = p.marches_tenues || p.faits || {}, contredit = function (s) { return faitsDe(p.faits || {}, s) > 0 && !(faitsDe(tenues, s) > 0); };
+    if (contredit(slug)) return null;
+    if (possede(PLUS_FACILE_QUE, slug)) { if (contredit(PLUS_FACILE_QUE[slug])) return null; var autant = maximumDit(PLUS_FACILE_QUE[slug], p); return autant === null ? null : { max: autant, plusFacile: true }; }
     var echelle = Mo.echelleDe(cat[slug]), part = Mo.partDuCorps(cat[slug]);
-    var marches = echelle === null ? [] : marchesDeLEchelle(cat, echelle), dite = marches.filter(function (f) { return f.slug !== slug && maximumDit(f.slug, p) !== null; })[0];
-    // Une version de ce geste déjà essayée sans la tenir : ses séances contredisent le nombre dit, rien ne s'en déduit.
-    if (!dite || marches.some(function (f) { return faitsDe(p.faits || {}, f.slug) > 0; })) return null;
+    var dite = echelle === null ? null : marchesDeLEchelle(cat, echelle).filter(function (f) { return f.slug !== slug && maximumDit(f.slug, p) !== null; })[0];
+    if (!dite || contredit(dite.slug)) return null;
     var partDite = Mo.partDuCorps(dite), max = racine.THMoteur.maxALaPart(maximumDit(dite.slug, p), partDite, part);
     return max === null ? null : { max: max, plusFacile: part < partDite };
   }

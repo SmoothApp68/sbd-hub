@@ -14,7 +14,7 @@ répondu. Un oubli assumé, pas une règle de coach.
 3. sinon 5.
 
 Le rowing inversé, plus facile que les tractions, prend au moins leurs reps (`PLUS_FACILE_QUE`). Une version plus facile ne part jamais sous 5.
-Une version de ce geste déjà essayée sans être tenue contredit le nombre dit : 5.
+Cette version, ou celle dont elle a dit le nombre, déjà essayée sans être tenue contredit le nombre dit : 5.
 
 | Dit | Avant | Après |
 |---|---|---|

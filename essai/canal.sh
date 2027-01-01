@@ -27,18 +27,9 @@ inscrire() { compte; dis "   rechargée : $(app)"; canal; }
 geste() { dis "$1"; shift; "$@"; dis "   $(app)"; canal; inscrire; }
 accueil() { adb shell input keyevent 3; sleep 2; }
 app_coupee() { accueil; adb shell "kill -9 \$(pidof $P)"; sleep 2; }
-ordre marquer 0; geste "a. Première ouverture" sleep 1
-ordre web 0; sleep 12; fermer; geste "b. Allumé par le navigateur, les deux coupés, l'icône" charger icone 1
-app_coupee; geste "c. L'app seule coupée, l'icône" charger icone 1
-ordre marquer 0; sleep 2; accueil; icone 10; etat "d. Rien de coupé, l'icône (marque=true attendu)"; canal
-geste "e. Rien de coupé, un raccourci" charger adb shell am start -a android.intent.action.VIEW -d https://localhost:8443/jeu/fil -n $P/.LauncherActivity
-ordre marquer 0; sleep 2; accueil; icone 10; etat "e bis. L'icône après le raccourci (marque=true attendu)"; canal
-fermer; adb shell input keyevent 187; sleep 4; geste "f. Applis récentes (conversation perdue attendue)" charger adb shell input tap 540 1100
-accueil; geste "g. Puis l'icône" charger icone 1
-app_coupee; geste "h. L'app seule coupée, une notification touchée" charger adb shell am start -a $P.OUVRIR -n $P/.OuvrirNotification --es ouvre /jeu/fil
-adb shell input keyevent 4; sleep 3; adb shell input keyevent 4; sleep 3; app_coupee; geste "h bis. Encore coupée, l'icône" charger icone 1
-adb shell "cmd uimode night yes"; sleep 12; inscrire; adb shell "cmd uimode night no"; sleep 12; dis "h ter. Clair, sombre, clair"; inscrire
-dis "i. Retour deux fois : $(adb shell dumpsys activity activities | grep -m1 topResumed | tr -s ' ' | cut -c1-120)"; geste "   puis l'icône" icone 20
+voir() { dis "$1"; grep -nE "PONT|APP (CHARGEE|NOTIFS)|BASE" /tmp/page.log | tail -n +$((${L:-0}+1)) | cut -c1-230 | tee -a $S/resume.txt; L=$(grep -cE "PONT|APP (CHARGEE|NOTIFS)|BASE" /tmp/page.log); adb logcat -d -v time -s Canal | grep Canal | cut -c7-110 | tee -a $S/resume.txt; adb logcat -c; }
+ordre web 0; sleep 12; fermer; charger icone 1; compte; voir "allumé, rechargé"
+for M in yes no yes; do adb shell "cmd uimode night $M"; sleep 12; ordre notifs 0; sleep 2; voir "nuit=$M, sans recharger"; compte; voir "nuit=$M, rechargé"; sleep 10; ordre notifs 0; sleep 2; voir "nuit=$M, 10 s après"; done
 adb logcat -d > $S/logcat.txt
 dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -E " (Notifs|Canal|Firebase[A-Za-z]*|FCM|GCM)[^:]*:" $S/logcat.txt | sed -E 's/[A-Za-z0-9_-]{60,}/…/g' | tail -40
 sed -i -E 's/[A-Za-z0-9_-]{100,}/…/g' $S/logcat.txt

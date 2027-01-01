@@ -56,6 +56,13 @@ describe('le fait sur la consigne (`fondement.retourEnSeries`)', () => {
     const ratee = h.concat([groupe('n0', RETOUR, [[r.consigne.ligne.charge, 3, 'reste_0']])]);
     expect(marque(calcul(ratee, plusJours(RETOUR, 3)))).toBe(false);
   });
+  test('plus lourd que la demande, raté, puis plus léger (01/01/2027) : la même demande revient, sans « moins de séries »', () => {
+    const h = avant(100), r = calcul(h, RETOUR), rate = h.concat([groupe('n0', RETOUR, [[95, 2, 'reste_0'], [70, 8, null], [70, 8, null]])]), suite = calcul(rate, plusJours(RETOUR, 3));
+    expect([suite.consigne.ligne.charge, suite.consigne.ligne.vise]).toEqual([r.consigne.ligne.charge, r.consigne.ligne.vise]);
+    expect(suite.consigne.fondement.demandeIntacte).toMatchObject({ charge: 95, reps: 2 });
+    expect(marque(suite)).toBe(false);
+    expect(M.consigneDuRetourEnSeries(suite.consigne, 4).retourSeries).toBeUndefined();
+  });
   test('au poids du corps aussi : c’est le volume de la séance qui baisse, pas une charge', () => {
     const corps = avant(100).map((g) => Object.assign({}, g, { series: g.series.map((q) => Object.assign({}, q, { charge_kg: null })) }));
     const r = calcul(corps, RETOUR, { plus: { mesure: 'reps', equipement: 'poids_du_corps', objectif: 'muscle', lestPossible: false, zone: undefined } });

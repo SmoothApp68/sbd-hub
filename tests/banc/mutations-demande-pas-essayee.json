@@ -1,0 +1,5 @@
+[
+{"nom": "la-charge-ratee-revient", "fichier": "v2/js/moteur.js", "ancien": "if (intacte === null) return consigneDuJour(", "nouveau": "if (true) return consigneDuJour(", "banc": "aucun", "unitaires": ["tests/unit/v2-demande-pas-essayee.test.js"]},
+{"nom": "une-nouvelle-pause-oubliee", "fichier": "v2/js/moteur.js", "ancien": "duJour = intacte.pause || chargeDe(recue) === null ?", "nouveau": "duJour = chargeDe(recue) === null ?", "banc": "aucun", "unitaires": ["tests/unit/v2-demande-pas-essayee.test.js"]},
+{"nom": "le-jour-sans-perdu", "fichier": "v2/js/moteur.js", "ancien": "return t !== null && !se.demandeIntacte && (coupure", "nouveau": "return t !== null && (coupure", "banc": "aucun", "unitaires": ["tests/unit/v2-demande-pas-essayee.test.js"]}
+]

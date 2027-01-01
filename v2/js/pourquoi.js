@@ -50,6 +50,9 @@
     if (t && essai === null) essai = nombre(t.niveau);
     var seuil = lu.seuil, partout = seuil && seuil.partout ? ' partout' : '', deuxFois = seuil && seuil.deux ? ', deux séances de suite' : '', enDernier = seuil && seuil.enDernier ? ' à la dernière série' : '';
 
+    // Plus lourd que la demande, et raté : la demande n'a pas été essayée, elle reste.
+    if (f.demandeIntacte && L !== null && H === null && k.etat !== 'tenue_apres_zero') return dit(normale, fois({ charge: f.demandeIntacte.charge, vise: f.demandeIntacte.reps }) + ', ce n’est pas encore passé. Je garde ' + kg(L.charge, L.approchee) + '.');
+
     // Un raté, un zéro, une pause : la charge baisse, ou elle est retenue.
     if (f.recul && L !== null) {
       var de = nombre(f.recul.depuis);

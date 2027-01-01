@@ -45,6 +45,10 @@ describe('les reps d’un programme neuf suivent le maximum que la personne a di
   test.each([[0, 5], [3, 5], [7, 5], [10, 7], [25, 12]])('%s tractions : le rowing inversé, plus facile, part de %s', (tractions, att) => {
     expect(reps(generer({ depart_calisthenie: { tractions } }), 'rowing_inverse')).toEqual([att]);
   });
+  test('des pompes essayées sans les tenir contredisent « 40 » ; et trop peu de pompes pour les pieds surélevés : 1, pas 5', () => {
+    expect(reps(generer({ faits: { pompes: 5 }, marches_tenues: {}, depart_calisthenie: { pompes: 40 } }), 'pompes_declinees')).toEqual([5]);
+    expect(Mo.maxALaPart(2, 0.64, 0.70)).toBe(1);
+  });
   test('même part du corps (archer, lest), part inconnue : rien ne se déduit ; le lest se cherche en séance', () => {
     expect(Mo.maxALaPart(40, 0.64, 0.64)).toBeNull();
     expect(Mo.maxALaPart(40, 0.64, null)).toBeNull();

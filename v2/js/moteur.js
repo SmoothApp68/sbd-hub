@@ -14575,8 +14575,7 @@
   // la part `part` ? La formule de partout (`unRMEpley`), arrondie en dessous. En coulisse : un point de départ, jamais dit à l'écran. `null` : rien à en tirer (parts inconnues, ou les mêmes : ce qui change est ailleurs).
   function maxALaPart(max, dite, part) {
     if (!(max > 0) || !(dite > 0) || !(part > 0) || dite === part) return null;
-    var n = Math.floor(REPORT_EPLEY * (unRMEpley(dite, max) / part - 1) + 1e-9);
-    return n > 0 ? n : null;
+    return Math.max(1, Math.floor(REPORT_EPLEY * (unRMEpley(dite, max) / part - 1) + 1e-9));
   }
   // Ce qu'une séance dit : sa première série, sa réserve notée, le max qu'elle suppose, le niveau ramené à la réserve demandée.
   function lectureDuCorps(vue, reserve, bas) {

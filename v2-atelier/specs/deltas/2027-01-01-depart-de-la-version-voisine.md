@@ -14,6 +14,7 @@ répondu. Un oubli assumé, pas une règle de coach.
 3. sinon 5.
 
 Le rowing inversé, plus facile que les tractions, prend au moins leurs reps (`PLUS_FACILE_QUE`). Une version plus facile ne part jamais sous 5.
+Une version de ce geste déjà essayée sans être tenue contredit le nombre dit : 5.
 
 | Dit | Avant | Après |
 |---|---|---|
@@ -28,7 +29,8 @@ Le rowing inversé, plus facile que les tractions, prend au moins leurs reps (`P
 n'est demandé, 5. Aux autres buts, les reps viennent du but, le maximum dit ne sert que de plafond (31/12). Un programme déjà créé ne bouge pas.
 
 **Preuve.** Les parts du corps sont mesurées (23 personnes). Passer d'un maximum à l'autre par la formule est un *calcul*, moins sûr au-delà de 10 reps ; il ne sert que de point de départ, n'est jamais affiché, et la
-première série décide ensuite. À 30 pompes, le plafond de 12 est atteint même avec les pieds à 60 cm (74 %). Le rowing : *raisonnement*.
+première série décide ensuite. À 30 pompes, le plafond de 12 est atteint même avec les pieds à 60 cm (74 %). Le rowing : *raisonnement*. Un contradicteur l'a relue le 01/01 : avec une
+autre formule (Mayhew), 30 pompes au sol en font environ 20 pieds à 30 cm et 16 à 60 cm, 12 tient encore.
 
 ## Noté, pas fait
 

@@ -18,6 +18,7 @@ const lire = (h, jour, o) => M.consigneDExercice(groupes(h), {}, le(jour), optio
 const demande = (h, jour, o) => { const l = lire(h, jour, o).consigne.ligne; return l && [l.charge, l.vise]; };
 
 const REPLIS = [[75, 8, 1], [75, 8, 1]];
+const RATE = [[90, 2, 0]].concat(REPLIS);
 const HAUT = [[0, fois(87.5, 7, 2)], [7, fois(87.5, 8, 2)], [14, fois(87.5, 8, 2)]];       // le haut de la zone : 90 kg × 6 viendrait ensuite
 const TENUE = [[0, fois(87.5, 8, 2)], [7, fois(90, 6, 2)], [14, fois(90, 6, 2)]];          // 90 kg, la charge de travail
 const ZERO = TENUE.concat([[21, [[90, 0, 0]].concat(REPLIS)]]);
@@ -41,15 +42,41 @@ describe('la séance d’après redonne la demande, jamais la charge ratée', ()
     const rate = [[90, 2, 0]].concat(REPLIS);
     expect(demande(HAUT.concat([[41, rate], [44, rate]]), 47)).toEqual([87.5, 8]);
   });
-  test('⚠️ une nouvelle pause entre les deux : la demande que la DERNIÈRE séance a reçue', () => {
-    const h = HAUT.concat([[41, [[90, 2, 0]].concat(REPLIS)]]), recue = demande(h, 131);
-    expect(recue[0]).toBe(85);
-    expect(demande(h.concat([[131, [[87.5, 1, 0]].concat(REPLIS)]]), 134)).toEqual(recue);
+  // Une nouvelle pause se compte depuis la dernière séance FAITE, même restée sans réponse, et jamais plus lourd que la demande.
+  test.each([['59 jours', 41, 100], ['190 jours', 200, 390]])('⚠️ une nouvelle pause de %s : comme si la demande avait été tenue', (nom, j, apres) => {
+    const d = demande(HAUT, j);
+    expect(demande(HAUT.concat([[j, RATE]]), apres)[0]).toBeGreaterThanOrEqual(demande(HAUT.concat([[j, fois(d[0], d[1], 2)]]), apres)[0]);
+    expect(demande(HAUT.concat([[j, RATE]]), apres)[0]).toBeLessThanOrEqual(d[0]);
+  });
+  test('⚠️ une nouvelle pause ne ramène pas la charge ratée', () => {
+    expect(demande(TENUE.concat([[134, RATE]]), 160)[0]).toBe(87.5);
+  });
+  test('⚠️ une séance tous les 35 jours : jamais lue comme un an d’absence', () => {
+    let h = HAUT;
+    for (let j = 49; j < 399; j += 35) h = h.concat([[j, RATE]]);
+    expect(demande(h, 399)[0]).toBe(87.5);
+  });
+  test.each([['sans coach', { sans_coach: true }, 87.5, 6], ['un test seul', { type_serie: 'test' }, 90, 1]])('⚠️ %s entre les deux : la demande reste', (nom, champs, kg, reps) => {
+    const g = groupes(HAUT.concat([[41, RATE], [45, [[kg, reps, 0]]]]));
+    g[g.length - 1].series.forEach((s) => Object.assign(s, champs));
+    const l = M.consigneDExercice(g, {}, le(49), options(g)).consigne.ligne;
+    expect([l.charge, l.vise]).toEqual([87.5, 8]);
+  });
+  test('⚠️ les séries plus légères ratées aussi, ou notées en recul : la demande reste', () => {
+    expect(demande(HAUT.concat([[41, [[90, 2, 0], [75, 3, 0]]]]), 45)).toEqual([87.5, 8]);
+    const g = groupes(HAUT.concat([[41, RATE]]));
+    g[g.length - 1].series.slice(1).forEach((s) => { s.type_serie = 'recul'; });
+    const l = M.consigneDExercice(g, {}, le(45), options(g)).consigne.ligne;
+    expect([l.charge, l.vise]).toEqual([87.5, 8]);
   });
   test.each([['normal', false], ['prudent', false], ['franc', false], ['normal', true]])('⚠️ rythme %s, débutant %s', (reglage, debutant) => {
     const o = { reglage, debutant }, avant = demande(TENUE, 134, o);
     expect(demande(TENUE.concat([[134, [[90, 2, 0]].concat(REPLIS)]]), 138, o)).toEqual(avant);
   });
+});
+
+test('⚠️ une nouvelle zone juste après : jamais plus lourd que ce qui vient de rater', () => {
+  expect(demande(HAUT.concat([[41, RATE]]), 48, { zoneEcrite: 'lourd', correction: 'lourd' })).toEqual([87.5, 5]);
 });
 
 describe('la demande essayée ensuite reprend le cours ordinaire', () => {
@@ -82,7 +109,7 @@ describe('le coach le dit', () => {
   const h = HAUT.concat([[41, [[90, 2, 0]].concat(REPLIS)]]);
   test('⚠️ la ligne grise et « Pourquoi ? » nomment le raté, et le plan tient ses invariants', () => {
     const lue = lire(h, 45);
-    expect(sp(lue.libelles.gris)).toBe('Dimanche : 90 kg × 2, pas encore. On repart à 87,5 kg × 8.');
+    expect(sp(lue.libelles.gris)).toBe('Dimanche : 90 kg × 2, pas encore. On garde 87,5 kg × 8.');
     let n = 0;
     const s = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: () => 'i' + (++n) }), 'x', () => 'i' + (++n), { series: 3 });
     const e = { seance: { id: 'S', debut: le(45), edition: false, exercices: s.exercices, gestes: [] }, consignes: { x: lue }, reglage: 'normal', objectif: 'muscle', debutant: false, paris: [],

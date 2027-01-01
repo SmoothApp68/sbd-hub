@@ -6,9 +6,12 @@ Complète : MOTEUR-PROGRESSION-V2.md §7.5 §9.9 §9.42 bis (et le delta `2026-1
 
 **Racine.** Depuis la PR 1463, une charge prise au-dessus de la demande et abandonnée rend la séance neutre. La consigne suivante se recalculait alors à la date du jour : ce qui ne vaut qu'une fois (la pause, la séance plus légère après un 0 rep) était considéré comme servi, et la charge de travail d'avant, celle qui venait de rater, revenait.
 
-- **La règle.** Cette séance n'a pas répondu à la demande : elle porte `demandeIntacte` (`plusLourdQueLaDemande`, `sansPalierRetenues`) et la suivante redonne la demande qu'elle a reçue, relue à SA date (`demandeIntacteDe`, dans `consignePourDeCalcul`). Plusieurs de suite : la même demande. Une nouvelle pause entre deux : elle se compte.
+- **La règle.** Cette séance n'a pas répondu à la demande : elle porte `demandeIntacte` (`plusLourdQueLaDemande`, `sansPalierRetenues`) et la suivante redonne la demande qu'elle a reçue, relue à SA date (`demandeIntacteDe`, `consignePourDeCalcul`). Plusieurs de suite : la même demande. Les séries plus légères peuvent être ratées aussi, ou notées en recul.
+- **Une séance qui ne juge rien entre les deux** (« Sans coach cette fois », un test seul, une semaine allégée) n'y répond pas non plus : la demande reste.
+- **Une nouvelle pause** se compte depuis la dernière séance faite, même restée sans réponse : elle est une présence. Le calcul du jour vaut alors, sans jamais dépasser la demande restée sans réponse.
+- **Une nouvelle zone de reps** choisie juste après : la charge demandée reste, aux reps de la zone (87,5 kg × 5), et non une charge plus lourde que celle qui vient de rater.
 - **Le jour sans** ne compte pas cette séance : la séance plus légère, réussie ensuite, ramène à la charge de travail comme si elle la suivait.
-- **Le coach le dit.** Sous le titre : « Dimanche : 90 kg × 2, pas encore. On repart à 87,5 kg × 8. » Dans « Pourquoi ? » : « 90 kg × 2, ce n'est pas encore passé. Je garde 87,5 kg. »
+- **Le coach le dit.** Sous le titre : « Dimanche : 90 kg × 2, pas encore. On garde 87,5 kg × 8. » Dans « Pourquoi ? » : « 90 kg × 2, ce n'est pas encore passé. Je garde 87,5 kg. » La charge retenue après un 0 rep garde sa phrase à elle (I157).
 - **Ne change pas** : plus lourd et tenu dans la zone (la séance compte) ; toute la séance plus lourd, sans rien de plus léger après ; la demande touchée ; une séance importée.
 - **Limites.** Trois charges différentes en descendant (90 × 2, 85 × 5, 80 × 6) : la demande, 87,5, n'a pas été touchée, et la séance se lit encore sur les replis. Qui prend toujours plus lourd et rate toujours garde la même demande, sans qu'elle baisse.
 

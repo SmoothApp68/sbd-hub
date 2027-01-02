@@ -14924,6 +14924,16 @@
     if (estLest(o.equipement)) return sautDuLest(o, charge, capacite, bande, bornee);
     return sautDeRecherche(o, charge, partDuSaut(capacite, cibleDuSaut(bande), bornee), bornee ? 1 : undefined);
   }
+  // 02/01/2027 (choix d'Aurélien, specs/deltas/2027-01-02-montee-du-retour.md) — LE JOUR DU RETOUR, ON NE CHERCHE PAS LA CHARGE AU BOUT : la montée s'arrête au dernier cran à +10 % de la charge
+  // faite, +20 % après « 10 ou + » ; aucun cran dedans : la charge se garde, et la recherche ordinaire reprend la fois d'après. CONVENTION (un calcul : environ 2 reps gardées), pas une étude.
+  // Un lest a déjà son plafond, corps compris (`sautDuLest`) ; une machine faite sans disque n'a pas de pourcentage.
+  var SAUT_DU_RETOUR = { ordinaire: 0.10, tresFacile: 0.20 };
+  function monteeDuRetour(o, charge, m, fine) {
+    if (o.retour !== true || estLest(o.equipement) || !(charge > 0)) return m;
+    var tresFacile = nombre(fine) !== null && nombre(fine) >= Palier().resteFinDeSerie({ ressenti: 'reste_10_plus' });
+    var douce = sautDeRecherche(o, charge, tresFacile ? SAUT_DU_RETOUR.tresFacile : SAUT_DU_RETOUR.ordinaire, 0, true);
+    return douce.charge < m.charge - 1e-9 ? douce : m;
+  }
   // 27/12/2026 (choix d'Aurélien, specs/deltas/2026-12-27-bloc-tenable.md) — PENDANT LA RECHERCHE AUSSI, UN GROS CRAN NE SE PREND QUE S'IL EST TENABLE : la même question qu'après elle
   // (`grosCran`, `grosCranTenable`), sur ce que la série dit (reps faites + réserve). Une réponse sans bord (« 10 ou + », « 3 ou + », aucune) ne dit pas jusqu'où : le saut garde sa règle.
   function cranTenableAuCalage(o, charge, vers, reps, fine, zone) {
@@ -15370,10 +15380,10 @@
       return bornerLeCalage(o, r, borne);
     }
     var lecture = lectureDesRepsDuCalage(repsFaites, n, reserve);
-    var m, pq = lecture.quoi;
+    var m, pq = lecture.quoi, gardeeAuRetour = false;
     // Décision d'Aurélien (22/12) : le saut de recherche (+25 %, deux crans au moins) vaut pour tous les profils.
     // 30/12/2026 — le jour où la personne revient (`o.retour`), 5 reps gardées ou moins (réponse donnée), les reps faites : c'est assez pour aujourd'hui, la charge se garde. « 2 » ne monte donc jamais plus que « 3 à 5 ».
-    if ((pq === 'tres_haut' || pq === 'haut') && o.retour === true && resteFin !== null && resteFin <= Palier().resteFinDeSerie({ ressenti: 'reste_3_5' }) && repsFaites - lecture.bande.haut < 3) pq = 'dans';
+    if ((pq === 'tres_haut' || pq === 'haut') && o.retour === true && resteFin !== null && resteFin <= Palier().resteFinDeSerie({ ressenti: 'reste_3_5' }) && repsFaites - lecture.bande.haut < 3) { pq = 'dans'; gardeeAuRetour = true; }
     if (pq === 'tres_haut') { m = sautApres(o, charge, repsFaites, resteFin, lecture.bande); pq = 'facile'; }
     else if (pq === 'haut') { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
     else if (pq === 'trop_lourd') {
@@ -15382,6 +15392,11 @@
       if (m.crans === 0) pq = 'plus_bas';
     }
     else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null && repsFaites === null ? 'sans_reponse' : 'tenue'; }
+    if (pq === 'facile' || pq === 'un_cran') {
+      var libre = m;
+      m = monteeDuRetour(o, charge, m, resteFin);
+      if (m.crans === 0 && libre.crans > 0) { pq = 'tenue'; gardeeAuRetour = true; }
+    }
     if (pq === 'facile' || pq === 'un_cran') {
       m = monteeTenable(o, charge, m, repsFaites, resteFin, zoneDe(n));
       if (m.loin !== undefined) pq = 'bloc_loin';
@@ -15410,6 +15425,7 @@
       else r.auPlancher = { charge: charge, reps: repsFaites, bande: lecture.bande };
     }
     r.suivante = { charge: m.charge, reps: pq === 'bloc_loin' ? m.vise : reps, loin: pq === 'bloc_loin' ? m.loin : null, role: role, pourquoi: pq, ressenti: derniere.ressenti || null, crans: m.crans, depuis: charge, precedente: m.precedente, cible: m.cible === undefined ? null : m.cible, repsFaites: repsFaites, bande: lecture.bande, ratee: hi };
+    if (gardeeAuRetour && pq === 'tenue') r.suivante.auRetour = true;
     return bornerLeCalage(o, r, borne);
   }
 
@@ -15493,7 +15509,7 @@
       case 'trop_lourd': return faitDuCalage(fait, true) + ' : je descends ' + pas + '.';
       case 'retour': return faitDuCalage(fait, true) + ' : je reviens à ' + enKg(s.charge) + ', qui tenait.';
       case 'plus_bas': return faitDuCalage(fait, true) + '. Je n’ai pas plus léger ici : je garde cette charge.';
-      case 'tenue': return fait ? faitDuCalage(fait) + ' : je garde cette charge.' + (fait.ressenti ? '' : ' ' + DIS_MOI + '.') : null;
+      case 'tenue': return fait ? faitDuCalage(fait) + (s.auRetour ? ' : pour ton retour, je garde' : ' : je garde') + ' cette charge.' + (fait.ressenti ? '' : ' ' + DIS_MOI + '.') : null;
       default: return 'Sans ta réponse, je garde cette charge.';
     }
   }
@@ -15503,7 +15519,7 @@
     var fait = nombre(s.repsFaites) !== null, plus = fait ? s.reps - s.repsFaites : 0;
     if (s.pourquoi === 'facile' || s.pourquoi === 'un_cran') return 'Je monte ' + (s.crans > 1 ? 'de ' + enKg(Math.abs(s.charge - s.depuis)) : 'd’un cran') + '.';
     if (s.pourquoi === 'bloc_loin') return 'Même charge' + (plus > 0 ? ', ' + dePlus(plus) : '') + '.';
-    return s.pourquoi === 'tenue' && fait ? 'Je garde cette charge.' : null;
+    return s.pourquoi === 'tenue' && fait ? (s.auRetour ? 'Pour ton retour, je garde cette charge.' : 'Je garde cette charge.') : null;
   }
   function libellesCalage(c) {
     if (!c) return null;
@@ -20097,7 +20113,7 @@
     CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
     calagePremiereFois: calagePremiereFois, chauffesSansCharge: chauffesSansCharge, chargeTrouvee: chargeTrouvee, issueDuCalage: issueDuCalage, carteEssaiDePlus: carteEssaiDePlus, carteBarreTropLourde: carteBarreTropLourde, teteDeLaBarreLourde: teteDeLaBarreLourde, phraseDeLaBarreLegere: phraseDeLaBarreLegere, carteDeLaSuiteDeLaBarre: carteDeLaSuiteDeLaBarre, carteDuRetourALaBarre: carteDuRetourALaBarre, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
-    plafondDuCalage: plafondDuCalage, sautDeRecherche: sautDeRecherche, CALAGE_SAUT_RECHERCHE: CALAGE_SAUT_RECHERCHE, CALAGE_SAUT_CRANS_MIN: CALAGE_SAUT_CRANS_MIN, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
+    plafondDuCalage: plafondDuCalage, SAUT_DU_RETOUR: SAUT_DU_RETOUR, sautDeRecherche: sautDeRecherche, CALAGE_SAUT_RECHERCHE: CALAGE_SAUT_RECHERCHE, CALAGE_SAUT_CRANS_MIN: CALAGE_SAUT_CRANS_MIN, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,
     structureAllegee: structureAllegee,

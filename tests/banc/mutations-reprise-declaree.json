@@ -78,5 +78,45 @@
   "unitaires": [
    "tests/unit/v2-reprise-declaree.test.js"
   ]
+ },
+ {
+  "nom": "retour-monte-comme-un-autre-jour",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "return douce.charge < m.charge - 1e-9 ? douce : m;",
+  "nouveau": "return m;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ },
+ {
+  "nom": "retour-un-cran-quand-meme",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "SAUT_DU_RETOUR.ordinaire, 0, true);",
+  "nouveau": "SAUT_DU_RETOUR.ordinaire, 1, true);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ },
+ {
+  "nom": "retour-sans-reponse-monte-plus",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var tresFacile = nombre(fine) !== null &&",
+  "nouveau": "var tresFacile = nombre(fine) === null ||",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
+ },
+ {
+  "nom": "retour-sans-garde",
+  "fichier": "v2/js/plan.js",
+  "ancien": "s.charge > s.depuis * (1 + Moteur().SAUT_DU_RETOUR.tresFacile) + 1e-9",
+  "nouveau": "false",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-declaree.test.js"
+  ]
  }
 ]

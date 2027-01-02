@@ -8875,6 +8875,8 @@
         if (monteDePlusieurs && s.bornee !== true && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant' && s.pourquoi !== 'rouvert') erreurs.push('I73' + nom + s.crans + ' crans sans reps très au-dessus de la visée');
         if (s && s.bornee !== true && s.crans > (nombre(s.cible) !== null ? Moteur().CALAGE_SAUT_CRANS_MIN : 1) && nombre(s.precedente) !== null && nombre(s.depuis) !== null && s.precedente >= (nombre(s.cible) !== null ? s.cible : s.depuis * (1 + k.saut)) - 1e-9) erreurs.push('I73' + nom + 'un saut qui continue après avoir atteint ' + (nombre(s.cible) !== null ? s.cible + ' kg, la charge visée' : '+' + Math.round(k.saut * 100) + ' %'));
       }
+      // 02/01/2027 (specs/deltas/2027-01-02-montee-du-retour.md) — la première fois de qui reprend : jamais plus que la montée du retour (un lest a son plafond à lui).
+      if (s && (s.pourquoi === 'facile' || s.pourquoi === 'un_cran') && c.fondement && c.fondement.premierRetour && !Moteur().estLest(k.equipement) && nombre(s.depuis) > 0 && s.charge > s.depuis * (1 + Moteur().SAUT_DU_RETOUR.tresFacile) + 1e-9) erreurs.push('I73' + nom + s.charge + ' kg après ' + s.depuis + ' kg, le jour du retour');
       if (!large && pru && nombre(k.plafond) !== null && k.plafond > pru.plafond + 1e-9) {
         erreurs.push('I73' + nom + 'un plafond de ' + Math.round(k.plafond * 100) + ' %, la prudence de montée dit ' + Math.round(pru.plafond * 100) + ' %');
       }

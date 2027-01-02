@@ -22547,7 +22547,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
           reprise: t(k.querySelector('.ap-reprise')),
           exos: Array.from(k.querySelectorAll('.ap-ex')).map((x) => [t(x.querySelector('.ap-ex-nom')), t(x.querySelector('.ap-ex-series')),
             x.classList.contains('neuf'), !!x.closest('.ap-paire')]),
-          paires: Array.from(k.querySelectorAll('.ap-paire')).map((p) => [t(p.querySelector('.ap-paire-t'))]
+          // 02/01/2027 — la paire dit ses minutes et porte son geste : [titre, minutes, geste, hauteur du geste, question].
+          gestes: Array.from(k.querySelectorAll('.ap-paire')).map((p) => [t(p.querySelector('.ap-paire-t')), t(p.querySelector('.ap-paire-tete .ap-paire-d')),
+            t(p.querySelector('.ap-paire-tete .ap-paire-geste')), p.querySelector('.ap-paire-geste') ? Math.round(p.querySelector('.ap-paire-geste').getBoundingClientRect().height) : 0,
+            t(p.querySelector('.ap-paire-pourquoi .ap-paire-d'))]),
+          paires: Array.from(k.querySelectorAll('.ap-paire:not(.separes)')).map((p) => [t(p.querySelector('.ap-paire-t'))]
             .concat(Array.from(p.querySelectorAll('.ap-ex-nom')).map(t))) })),
         boutons: Array.from(c.querySelectorAll('.feuille-menu button, .feuille-pied button')).map((b) => t(b)) };
     });
@@ -22560,6 +22564,18 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       }, texte);
       await attendre(500);
     };
+    // Le geste de la paire qui contient `nomEx` (« Les séparer », « Remettre ») ; rend de combien de pixels elle a bougé à l'écran.
+    // L'aperçu se redessine dans le geste même : rien à attendre.
+    const gesteDeLaPaire = (nomEx) => page.evaluate((x) => {
+      const la = () => Array.from(document.querySelectorAll('#feuille-contenu .ap-paire'))
+        .filter((n) => Array.from(n.querySelectorAll('.ap-ex-nom')).some((e) => e.textContent === x))[0];
+      const p = la(), g = p && p.querySelector('.ap-paire-tete .ap-paire-geste');
+      if (!g) return null;
+      p.scrollIntoView({ block: 'center' });
+      const avant = p.getBoundingClientRect().top;
+      g.click();
+      return la() ? Math.round(Math.abs(la().getBoundingClientRect().top - avant)) : null;
+    }, nomEx);
     // L'appareil se synchronise d'abord sur cette base (un cache qui garderait les séances d'avant les compterait).
     await aller('/saisie');
     // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours : sans réponse, rien ne change. On attend l'écran, ou la fermeture.
@@ -22592,8 +22608,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         ap.voix[1] === 'Je te propose tes charges à chaque séance.' && ap.voix[2] === 'Touche un nom pour changer l’exercice, l’image pour voir le geste.', JSON.stringify(ap.voix));
     // À 45 min, une paire ne suffit pas : la plus grosse économie d'abord (le rowing, 3 × (120 − 15) s), puis le curl
     // et l'extension (3 × (90 − 15) s) ; jamais le couché à la barre (premier, barre lourde).
-    const paireHaut = 'Rowing Poulie Assis et développé Couché (Haltère) en superset dans Haut U66D : ≈ 5 min de moins.';
-    const paireBras = 'Curl Biceps (Haltère) et extension Triceps (Poulie Haute) en superset dans Haut U66D : ≈ 3 min de moins.';   // sur le repos affiché, que le raccourci a pu réduire
+    const paireHaut = ['Superset', '· ≈ 5 min de moins', 'Les séparer'], paireBras = ['Superset', '· ≈ 3 min de moins', 'Les séparer'];   // sur le repos affiché, que le raccourci a pu réduire
     // 66D bis : le nombre d'un ajout est celui de la CARTE, après le raccourci (2 séries ajoutées, une coupée).
     const elev = 'Élévation Latérale (Haltère) 2 × 15 dans Haut U66D.';
     // 66D bis — chaque ligne d'ajout (« {exercice} {n} × {reps} dans {séance}. ») et de séries (« {exercice} : {de} →
@@ -22612,11 +22627,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       });
       return { ecarts, lues };
     };
-    // 25/12/2026 — toute paire du coach a son bloc (« Enchaîner des exercices ») et « Les séparer », qu'elle vienne d'un « Oui » ou du manque de temps : elle n'est plus un « changement ».
-    const lignesDuDebut = JSON.stringify([['Bas U66D revient.', 'Retirer', false], [elev, 'Retirer', false], [paireHaut, 'Les séparer', false], [paireBras, 'Les séparer', false]]);
-    ok('[R66D] « Ce que j’ai changé · 2 » : la reprise et l’ajout, « Retirer » ; puis les deux paires du coach, au mot près, « Les séparer » ; 44 px au doigt',
+    // 02/01/2027 — une paire du coach se dit et se sépare dans sa séance, qu'elle vienne d'un « Oui » ou du manque de temps : ni un « changement », ni un bloc en haut.
+    const lignesDuDebut = JSON.stringify([['Bas U66D revient.', 'Retirer', false], [elev, 'Retirer', false]]);
+    const gestesDits = (a) => JSON.stringify(a.cartes.map((k) => k.gestes.map((g) => g.slice(0, 3))));
+    ok('[R66D] « Ce que j’ai changé · 2 » : la reprise et l’ajout, « Retirer », et rien d’autre ; les deux paires du coach dans leur séance, minutes et « Les séparer » ; 44 px au doigt',
       ap.bloc === 'Ce que j’ai changé · 2' && JSON.stringify(ap.changements.map((l) => l.slice(0, 3))) === lignesDuDebut &&
-        ap.changements.every((l) => l[3] >= 44), JSON.stringify([ap.bloc, ap.changements]));
+        gestesDits(ap) === JSON.stringify([[paireHaut, paireBras], []]) &&
+        ap.changements.every((l) => l[3] >= 44) && ap.cartes[0].gestes.every((g) => g[3] >= 44), JSON.stringify([ap.bloc, ap.changements, ap.cartes.map((k) => k.gestes)]));
     let coh = ecartsALaCarte(ap);
     ok('[R66D] 66D bis — ⚠️ DISCRIMINANT : chaque ligne d’ajout dit le nombre de séries de la carte (après le raccourci), jamais celui du journal',
       coh.lues === 1 && coh.ecarts.length === 0, JSON.stringify(coh));
@@ -22638,24 +22655,22 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[R66D] rien n’est écrit à l’ouverture (aucune routine, aucun écarté)',
       ROUTINES.length === 0 && !profilBase().exercices_ecartes, JSON.stringify([ROUTINES.length, profilBase().exercices_ecartes]));
 
-    // « Les séparer » : les deux exercices reviennent en séries classiques, la ligne passe à la fin, avec la raison (facultative) et « Remettre ».
-    await geste(paireHaut);
+    // « Les séparer » : les deux exercices reviennent en séries classiques, à la même place, avec la raison (facultative) et « Remettre ».
+    let bouge = await gesteDeLaPaire('Rowing Poulie Assis');
     ap = await apercu();
-    ok('[R66D] « Les séparer » : ni le rowing ni le couché haltère dans une autre paire, « … : séparés. » à la fin, avec « Remettre » ; toujours « · 2 »',
+    ok('[R66D] « Les séparer » : ni le rowing ni le couché haltère dans une autre paire, « Séparés » à leur place, avec « Remettre » et la raison facultative ; toujours « · 2 » ; la paire n’a pas bougé sous le doigt',
       JSON.stringify(ap.cartes[0].paires) === JSON.stringify([['Superset', 'Curl Biceps (Haltère)', 'Extension Triceps (Poulie Haute)']]) &&
-        ap.bloc === 'Ce que j’ai changé · 2' &&
-        JSON.stringify(ap.changements.map((l) => l.slice(0, 3))) === JSON.stringify([['Bas U66D revient.', 'Retirer', false],
-          [elev, 'Retirer', false], [paireBras.replace('≈ 3 min', '≈ 2 min'), 'Les séparer', false],
-          ['Rowing Poulie Assis et développé Couché (Haltère) : séparés. Pourquoi ? C’est facultatif.', 'Pas envie', false],
-          ['Rowing Poulie Assis et développé Couché (Haltère) : séparés.', 'Remettre', true]]),
-      JSON.stringify([ap.bloc, ap.changements, ap.cartes[0].paires]));
+        ap.bloc === 'Ce que j’ai changé · 2' && JSON.stringify(ap.changements.map((l) => l.slice(0, 3))) === lignesDuDebut &&
+        gestesDits(ap) === JSON.stringify([[['Séparés', null, 'Remettre'], ['Superset', '· ≈ 2 min de moins', 'Les séparer']], []]) &&
+        ap.cartes[0].gestes[0][4] === 'Pourquoi ? (facultatif)' && bouge !== null && bouge <= 1,
+      JSON.stringify([ap.bloc, ap.changements, ap.cartes[0].gestes, ap.cartes[0].paires, bouge]));
     coh = ecartsALaCarte(ap);
     ok('[R66D] 66D bis — après le recalcul aussi, chaque ligne d’ajout dit le nombre de la carte',
       coh.ecarts.length === 0, JSON.stringify(coh));
-    await geste('Rowing Poulie Assis et développé Couché (Haltère) : séparés.');
+    bouge = await gesteDeLaPaire('Rowing Poulie Assis');
     ap = await apercu();
-    ok('[R66D] « Remettre » : la paire revient, la ligne aussi',
-      ap.cartes[0].paires.length === 2 && JSON.stringify(ap.changements.map((l) => l.slice(0, 3))) === lignesDuDebut, JSON.stringify([ap.bloc, ap.cartes[0].paires]));
+    ok('[R66D] « Remettre » : la paire revient, ses minutes aussi, au même endroit de l’écran',
+      ap.cartes[0].paires.length === 2 && gestesDits(ap) === JSON.stringify([[paireHaut, paireBras], []]) && bouge !== null && bouge <= 1, JSON.stringify([ap.cartes[0].gestes, ap.cartes[0].paires, bouge]));
 
     // « Je n'en veux pas » sur le curl : le curl marteau prend sa place ; rien n'est écrit avant « Créer ».
     const k = ap.cartes[0].exos.findIndex((x) => x[0] === nomDe('curl_biceps_haltere'));
@@ -22675,7 +22690,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       ap.cartes.map((c) => c.nom).join('|') === 'Haut U66D' && ap.titre === '1 séance par semaine.' &&
         ap.cartes[0].exos.some((x) => x[0] === nomDe('curl_marteau_haltere')) &&
         !ap.cartes[0].exos.some((x) => x[0] === nomDe('curl_biceps_haltere')) &&
-        JSON.stringify(ap.changements.filter((l) => l[1] !== 'Les séparer').pop().slice(0, 3)) === JSON.stringify(['Bas U66D ne revient pas.', 'Remettre', true]),
+        JSON.stringify(ap.changements[ap.changements.length - 1].slice(0, 3)) === JSON.stringify(['Bas U66D ne revient pas.', 'Remettre', true]),
       JSON.stringify([ap.titre, ap.cartes.map((c) => c.exos.map((x) => x[0])), ap.changements]));
     await geste('Bas U66D ne revient pas.');
     ap = await apercu();
@@ -22745,8 +22760,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
           h266.titre === 'En superset, comme tu les fais d’habitude.' &&
           h266.detail === 'Tu les as enchaînées 5 fois sur tes 8 dernières séances.' && h266.dansLaPaire && h266.geste === 'Les séparer' && h266.hauteur >= 44,
         JSON.stringify([a266.cartes[0].paires, h266]));
-      ok('[O266] ce n’est PAS un changement du coach : aucune ligne « … en superset dans Haut U66D » pour le curl et l’extension',
-        !(await lignesChg()).some((l) => l.indexOf(paireBras266) === 0), JSON.stringify(await lignesChg()));
+      ok('[O266] ce n’est PAS une paire du coach : aucune ligne en haut, et un seul « Les séparer », celui de sa carte',
+        !(await lignesChg()).some((l) => l.indexOf(paireBras266) === 0) && a266.cartes[0].gestes.filter((g) => g[1] === null && g[2] === null).length === 1, JSON.stringify([await lignesChg(), a266.cartes[0].gestes]));
       await page.evaluate(() => document.querySelector('#feuille-contenu .ap-habituel-geste').click());
       await jusqua(async () => (await habituel()).geste === null, 8000, 'Les séparer');
       a266 = await apercu();

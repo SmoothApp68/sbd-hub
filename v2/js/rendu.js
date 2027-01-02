@@ -11031,28 +11031,34 @@
       });
       cible.appendChild(bloc);
     }
-    // 23/12/2026 — « Enchaîner des exercices ? » : les paires du coach (« Les séparer »), la raison facultative juste après, les paires séparées
-    // (« Remettre »). Mêmes classes que « Ce que j'ai changé » ; les phrases viennent de `Generateur.lignesDesSupersets`.
-    var sup = v.supersets;
-    if (sup && (sup.lignes || []).length) {
-      var blocS = el('section', 'ap-changements ap-supersets');
-      blocS.appendChild(el('h2', 'ap-chg-titre', sup.titre));
-      sup.lignes.forEach(function (l) {
-        var ligne = el('div', 'ap-chg' + (l.retire ? ' retire' : ''));
-        ligne.appendChild(el('i', 'ap-chg-marque'));
-        ligne.appendChild(el('span', 'ap-chg-texte', l.texte));
-        var gestes = el('span', 'ap-chg-gestes');
-        (l.boutons || []).forEach(function (bt) {
-          var g = el('button', 'ap-chg-geste', bt.libelle);
-          g.type = 'button';
-          g.addEventListener('click', function () { if (v.surSupersets) v.surSupersets(bt.cle); });
-          gestes.appendChild(g);
+    // 02/01/2027 — les supersets se lisent et se séparent DANS leur séance (`Generateur.supersetsDeLApercu`). L'écran se redessine après un geste : la paire touchée
+    // reste à la même hauteur sous le doigt, même si une phrase est apparue plus haut.
+    var gestesDuSuperset = function (boutons, id) {
+      return (boutons || []).map(function (bt) {
+        var g = el('button', 'ap-paire-geste', bt.libelle);
+        g.type = 'button';
+        g.disabled = !!v.enCours;
+        g.addEventListener('click', function () {
+          var ou = function () { return Array.prototype.filter.call(cible.querySelectorAll('[data-superset]'), function (n) { return n.getAttribute('data-superset') === id; })[0]; };
+          var fen = cible.closest('.fen'), la = ou(), avant = la ? la.getBoundingClientRect().top : 0;
+          if (v.surSupersets) v.surSupersets(bt.cle);
+          la = ou();
+          if (!la) return;
+          if (fen) fen.scrollTop += la.getBoundingClientRect().top - avant;
+          var suite = la.querySelector('.ap-paire-geste');
+          if (suite) suite.focus({ preventScroll: true });
         });
-        ligne.appendChild(gestes);
-        blocS.appendChild(ligne);
+        return g;
       });
-      cible.appendChild(blocS);
-    }
+    };
+    var ligneDuSuperset = function (classe, s, titre, detail, boutons) {
+      var n = el('div', classe), texte = el('span', 'ap-paire-mots');
+      if (titre) texte.appendChild(el('span', 'ap-paire-t', titre));
+      if (detail) texte.appendChild(el('span', 'ap-paire-d', detail));
+      n.appendChild(texte);
+      if (s) gestesDuSuperset(boutons, s.id).forEach(function (g) { n.appendChild(g); });
+      return n;
+    };
     var liste = el('div', 'apercu-programme');
     (v.routines || []).forEach(function (r, i) {
       var carte = el('div', 'ap-routine');
@@ -11066,6 +11072,16 @@
       if (r.pourquoi) carte.appendChild(el('p', 'ap-pourquoi', r.pourquoi));
       // Deux lignes voisines au même `paire` : un superset, groupé et titré.
       var paire = null, valeur = null;
+      // Une paire séparée dont les deux exercices ne se suivent plus : une ligne sous l'exercice, avec « Remettre ».
+      var noter = function (x) {
+        (x.notes || []).forEach(function (s) {
+          var n = el('div', 'ap-paire separes');
+          n.setAttribute('data-superset', s.id);
+          n.appendChild(ligneDuSuperset('ap-paire-tete', s, s.titre, null, s.boutons));
+          if (s.question) n.appendChild(ligneDuSuperset('ap-paire-pourquoi', s, null, s.question.texte, s.question.boutons));
+          carte.appendChild(n);
+        });
+      };
       (r.exercices || []).forEach(function (x, k) {
         var b = el('button', 'ap-ex' + (x.neuf ? ' neuf' : ''));
         b.type = 'button';
@@ -11084,11 +11100,14 @@
         if (groupe === null || (groupe !== valeur && !(suivant && suivant.paire === groupe))) {
           paire = null; valeur = null;
           carte.appendChild(rang);
+          noter(x);
           return;
         }
         if (groupe !== valeur) {
-          paire = el('div', 'ap-paire');
-          paire.appendChild(el('div', 'ap-paire-t', 'Superset'));
+          var s = x.superset;
+          paire = el('div', 'ap-paire' + (s && s.etat === 'separes' ? ' separes' : ''));
+          if (s) paire.setAttribute('data-superset', s.id);
+          paire.appendChild(ligneDuSuperset('ap-paire-tete', s, s ? s.titre : 'Superset', s && s.detail ? '· ' + s.detail : null, s && s.boutons));
           carte.appendChild(paire);
           valeur = groupe;
         }
@@ -11104,6 +11123,8 @@
           coach.appendChild(sep);
           paire.appendChild(coach);
         }
+        if (x.question) paire.appendChild(ligneDuSuperset('ap-paire-pourquoi', x.question, null, x.question.texte, x.question.boutons));
+        noter(x);
       });
       liste.appendChild(carte);
     });

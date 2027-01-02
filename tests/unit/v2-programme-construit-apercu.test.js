@@ -354,9 +354,33 @@ describe('le rendu de l’aperçu', () => {
     expect(sansReprise.querySelector('.ap-paire')).toBeNull();
   });
 
+  test('02/01/2027 — la paire porte son geste dans sa séance : aucun bloc en haut ; séparée, le même cadre éteint, la question sous elle, la paire reste sous le doigt', () => {
+    const cible = document.createElement('div'), fen = document.createElement('div');
+    fen.className = 'fen'; fen.appendChild(cible); document.body.appendChild(fen);
+    const gestes = [];
+    const ex = (nom, plus) => Object.assign({ nom, series: '3 × 10', mentions: [] }, plus);
+    const dessiner = (separes) => Rendu().rendreApercuProgramme(cible, vue({
+      surSupersets: (cle) => { gestes.push(cle); dessiner(true); },
+      routines: [{ nom: 'A', duree: '', pourquoi: '', exercices: separes
+        ? [ex('Curl', { paire: 'p', superset: { id: 'p', etat: 'separes', titre: 'Séparés', detail: null, boutons: [{ cle: 'r', libelle: 'Remettre' }] } }),
+           ex('Extension', { paire: 'p', question: { id: 'p', texte: 'Pourquoi ? (facultatif)', boutons: [{ cle: 'q', libelle: 'Trop loin' }] },
+             notes: [{ id: 'n', etat: 'note', titre: 'X et y : séparés', boutons: [{ cle: 'rn', libelle: 'Remettre' }] }] })]
+        : [ex('Curl', { paire: 1, superset: { id: 'p', etat: 'ensemble', titre: 'Superset', detail: '≈ 3 min de moins', boutons: [{ cle: 's', libelle: 'Les séparer' }] } }), ex('Extension', { paire: 1 })] }] }));
+    dessiner(false);
+    expect(cible.querySelector('.ap-changements')).toBeNull();
+    expect(Array.from(cible.querySelectorAll('.ap-paire-tete > *')).map(texte)).toEqual(['Superset· ≈ 3 min de moins', 'Les séparer']);
+    cible.querySelector('.ap-paire-geste').click();
+    expect(gestes).toEqual(['s']);
+    expect(Array.from(cible.querySelectorAll('.ap-paire.separes')).map((p) => Array.from(p.querySelectorAll('.ap-paire-t,.ap-paire-d,.ap-ex-nom,.ap-paire-geste')).map(texte)))
+      .toEqual([['Séparés', 'Remettre', 'Curl', 'Extension', 'Pourquoi ? (facultatif)', 'Trop loin'], ['X et y : séparés', 'Remettre']]);
+    expect(texte(document.activeElement)).toBe('Remettre');
+    fen.remove();
+  });
+
   test('66D — le bouton « Retirer » se touche au doigt (44 px), et les styles de l’aperçu v2 existent', () => {
     const css = fs.readFileSync(path.join(__dirname, '../../v2/styles.css'), 'utf8');
     expect(css).toMatch(/\.ap-chg-geste\{[^}]*min-height:44px/);
+    expect(css).toMatch(/\.ap-paire-geste\{[^}]*min-height:44px/);
     ['.ap-changements{', '.ap-chg.retire{', '.ap-reprise{', '.ap-paire{', '.ap-paire-t{', '.ap-ex.neuf .ap-ex-nom::before{']
       .forEach((sel) => expect([sel, css.indexOf(sel) >= 0]).toEqual([sel, true]));
   });
@@ -1398,10 +1422,13 @@ describe('66D — « Construis-le-moi » avec un historique : le choix, l’aper
     expect(haut[0]).toEqual([nom('developpe_couche_barre'), null]);
     const groupes = haut.filter((x) => x[1] !== null).map((x) => x[1]);
     expect(groupes.length).toBeGreaterThanOrEqual(2);
-    // 25/12/2026 — ces paires se disent dans « Enchaîner des exercices », avec « Les séparer », même sans réponse à la question.
+    // Ces paires se disent dans leur séance, avec « Les séparer », même sans réponse à la question (25/12/2026), et nulle part ailleurs (02/01/2027).
     expect(v.changements.lignes.some((l) => /superset/.test(l.texte))).toBe(false);
-    const dite = v.supersets.lignes.filter((l) => / en superset dans Haut : ≈ \d+ min de moins\.$/.test(l.texte))[0];
-    expect(dite.boutons.map((x) => x.libelle)).toEqual(['Les séparer']);
+    expect(v.supersets).toBeUndefined();
+    const dite = v.routines[0].exercices.filter((x) => x.superset);
+    expect(dite.length).toBe(groupes.length / 2);
+    expect(dite[0].superset.detail).toMatch(/^≈ \d+ min de moins$/);
+    expect(dite[0].superset.boutons.map((x) => x.libelle)).toEqual(['Les séparer']);
     await b.vue().surCreer();
     const exos = b.journal.exercices[0].slice().sort((x, y) => x.rang - y.rang);
     const paires = {};
@@ -1906,11 +1933,14 @@ describe('25/12/2026 — une paire séparée le reste quand l’aperçu se recon
     await b.appel('ouvrirApercuProgramme()');
     const p = clone(b.appel('construit.paires'))[0];
     expect(p).toBeTruthy();
-    const ensemble = () => clone(b.appel('construit.paires')).some((x) => x.a === p.a && x.b === p.b) && b.vue().supersets.lignes.some((l) => l.boutons.some((x) => x.cle === 'separer:' + p.routine + ':' + p.a + ':' + p.b));
+    const cadres = () => [].concat(...b.vue().routines.map((rt) => [].concat(...rt.exercices.map((x) => (x.superset ? [x.superset] : []).concat(x.notes || [])))));
+    const ensemble = () => clone(b.appel('construit.paires')).some((x) => x.a === p.a && x.b === p.b) && cadres().some((c) => c.boutons[0].cle === 'separer:' + p.routine + ':' + p.a + ':' + p.b);
     expect(ensemble()).toBe(true);
     b.ctx.__cle = 'separer:' + p.routine + ':' + p.a + ':' + p.b;
     b.appel('gererLesSupersets(__cle)');
     expect(ensemble()).toBe(false);
+    // Séparée, elle reste à sa place, avec « Remettre » et la raison facultative.
+    expect(cadres().filter((c) => c.boutons[0].cle === 'remettre:' + p.a + ':' + p.b).map((c) => [c.routine, c.etat, c.question.texte])).toEqual([[p.routine, 'separes', 'Pourquoi ? (facultatif)']]);
     await b.appel('ouvrirApercuProgramme({ garder: false })');
     expect(clone(b.appel('construit.entree.refus_stables'))).toEqual([[p.a, p.b]]);
     expect(ensemble()).toBe(false);

@@ -1023,7 +1023,7 @@ const NOTIONS = [
       'retiré par la personne. UN fait, posé par `reprendre`, UN prédicat ; tout nouveau lecteur qui compare une séance en cours à sa routine le lit.' },
   { notion: 'le repli de la reprise longue (§9.9 : le cran en dessous, 10 % au plus)', pr: '51-U3',
     module: 'moteur.js', fonction: 'repliDeReprise', lecteurs: [],
-    par: ['consigneSansPlafond'],
+    par: ['consigneSansPlafond', 'poserLesOutilsDeCharge'],
     raison: '51-3 bis : « Plus léger » le réutilise quand le repli de §14.5 n’existe pas — la règle de ' +
       '§9.9 appelée par sa fonction, jamais recopiée (une charge de repli calculée à part serait une seconde règle).' },
   { notion: 'la structure d’une séance en routine (« En faire une routine », ECRAN-SAISIE §7 quindecies.4)', pr: '52-U1',

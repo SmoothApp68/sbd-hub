@@ -20,6 +20,10 @@ const CAPTURES = process.env.CAPTURES || null;
 if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
 const VRAI = JSON.parse(fs.readFileSync(path.join(R, 'tests/unit/fixtures/catalogue-reel-extrait.json'), 'utf8')).map((e) => Object.assign({ proprietaire: null, actif: true }, e));
 
+// L'accueil montre une carte à la fois, et un bilan à annoncer passe devant « Tu veux en faire un programme ? » : du 1er au 10 janvier, le décor a une séance en décembre, donc une année
+// à raconter. Ce banc ne vérifie pas le bilan : la personne l'a déjà vu, celui de chaque mois aussi.
+const BILANS_VUS = [0, 1].map((k) => new Date().getFullYear() - k).reduce((l, a) => l.concat(String(a), Array.from({ length: 12 }, (_, m) => a + '-' + String(m + 1).padStart(2, '0'))), []);
+
 let ko = 0;
 const sain = (t) => String(t || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
 const verifier = (c, m, d) => { console.log((c ? '   ✅ ' : '   ❌ ') + m + (c || d === undefined ? '' : '  → ' + String(d).slice(0, 600))); if (!c) ko++; };
@@ -168,7 +172,7 @@ const profil = (objectif, plus) => Object.assign({ objectif, anciennete: '3_a_5_
     verifier(await o.page.locator('#vue-seance .legende-exo, #vue-seance .exo-replie').count() >= 4, 'la séance démarre (un exercice ouvert, les autres sur une ligne)');
     await o.fermer();
 
-    o = await ouvrir('Trois séances du coach', 360, { seances: 3, proposees: true, profil: profil('muscle'), routine: [{ slug: 'squat_barre', series: 3, reps: 8, repos: 180 }] });
+    o = await ouvrir('Trois séances du coach', 360, { seances: 3, proposees: true, profil: profil('muscle', { bilans_annonces: BILANS_VUS }), routine: [{ slug: 'squat_barre', series: 3, reps: 8, repos: 180 }] });
     await o.page.locator('#onglet-seances').click();
     const carte = o.page.locator('#coach-accueil');
     await carte.getByText('Tu veux en faire un programme ?').waitFor({ timeout: 20000 });

@@ -78,37 +78,67 @@ describe('associer — « Oui », « Non » et les paires séparées', () => {
   });
 });
 
-describe('lignesDesSupersets — les phrases du bloc de l\'aperçu', () => {
+describe('supersetsDeLApercu — chaque paire dans sa séance (02/01/2027)', () => {
   const nommer = (s) => ({ [CURL]: 'Curl biceps haltère', [EXT]: 'Extension triceps poulie haute' }[s] || s);
   const e = base('associer-sans-manque-de-temps', { supersets: 'oui' });
   const s = G.associer(e), paires = G.pairesDuCoach(s.routines);
-  test('une ligne par paire, avec ses minutes et « Les séparer »', () => {
-    const v = G.lignesDesSupersets({ choix: 'oui', paires, cartes: s.routines, separees: [], derniere: null, nommer });
-    expect(v.titre).toBe('Enchaîner des exercices · 2');
-    // les minutes de la séance affichée (arrondies vers le bas) ; sous la minute, ou sans elles, on ne les dit pas
-    expect(G.lignesDesSupersets({ choix: 'oui', paires, cartes: s.routines, separees: [], derniere: null, nommer, gainDe: () => 150 }).lignes[1].texte).toMatch(/: ≈ 2 min de moins\.$/);
-    expect(G.lignesDesSupersets({ choix: 'oui', paires, cartes: s.routines, separees: [], derniere: null, nommer, gainDe: () => 20 }).lignes[1].texte).toMatch(/dans Haut\.$/);
-    expect(v.lignes[1].boutons).toEqual([{ cle: 'separer:Haut:' + CURL + ':' + EXT, libelle: 'Les séparer' }]);
+  const lire = (plus) => G.supersetsDeLApercu(Object.assign({ choix: 'oui', paires, cartes: s.routines, separees: [], derniere: null, nommer }, plus));
+  const rang = (cartes, slug) => cartes[0].exercices.findIndex((x) => x.exercise_slug === slug);
+  const accorder = (refus) => G.accorderAuxSeparations(s.routines, paires, G.separationsDesPaires(DONNEES.catalogue, refus));
+  test('une paire enchaînée : sa séance, son rang, ses minutes et « Les séparer » ; rien en haut', () => {
+    const v = lire();
+    expect(v.phrase).toBeNull();
+    expect(v.paires.map((p) => [p.routine, p.etat, p.titre, p.detail])).toEqual([['Haut', 'ensemble', 'Superset', null], ['Haut', 'ensemble', 'Superset', null]]);
+    expect(v.paires[1].k).toBe(rang(s.routines, CURL));
+    expect(v.paires[1].boutons).toEqual([{ cle: 'separer:Haut:' + CURL + ':' + EXT, libelle: 'Les séparer' }]);
+    // les minutes de la séance affichée (arrondies vers le bas) ; sous la minute, on ne les dit pas
+    expect(lire({ gainDe: () => 150 }).paires[1].detail).toBe('≈ 2 min de moins');
+    expect(lire({ gainDe: () => 20 }).paires[1].detail).toBeNull();
   });
-  test('la raison est facultative : deux puces juste après un geste, puis « Remettre »', () => {
-    const v = G.lignesDesSupersets({ choix: 'oui', paires: [], cartes: s.routines, separees: [[CURL, EXT, 'trop_loin']], derniere: [CURL, EXT], nommer });
-    expect(v.lignes.map((l) => l.texte)).toEqual([
-      expect.stringMatching(/^Il ne reste aucune paire dans tes séances\. Celles qui demandent les mêmes types de matériel/),
-      'Curl biceps haltère et extension triceps poulie haute : séparés. Pourquoi ? C’est facultatif.',
-      'Curl biceps haltère et extension triceps poulie haute : séparés (trop loin).']);
-    expect(v.lignes[1].boutons.map((b) => b.cle)).toEqual(['raison:pas_envie', 'raison:trop_loin']);
-    expect(v.lignes[2].boutons[0].cle).toBe('remettre:' + CURL + ':' + EXT);
+  test('⚠️ DISCRIMINANT — séparée, la paire reste à sa place, éteinte : « Remettre », et la raison facultative juste après le geste seulement', () => {
+    const cartes = accorder([[CURL, EXT]]);
+    const v = lire({ cartes, separees: [[CURL, EXT]], derniere: [CURL, EXT, 'Haut'] });
+    const p = v.paires.filter((x) => x.etat === 'separes');
+    expect(p.length).toBe(1);
+    expect([p[0].titre, p[0].k, p[0].boutons]).toEqual(['Séparés', rang(cartes, CURL), [{ cle: 'remettre:' + CURL + ':' + EXT, libelle: 'Remettre' }]]);
+    expect(p[0].id).toBe(lire().paires[1].id);                                    // le même cadre avant et après le geste : l'écran le garde sous le doigt
+    expect(p[0].question.boutons.map((b) => b.cle)).toEqual(['raison:pas_envie', 'raison:trop_loin']);
+    expect(lire({ cartes, separees: [[CURL, EXT]] }).paires.filter((x) => x.etat === 'separes')[0].question).toBeNull();
+    expect(lire({ cartes, separees: [[CURL, EXT, 'trop_loin']] }).paires.filter((x) => x.etat === 'separes')[0].question).toEqual({ texte: 'C’est noté : trop loin.', boutons: [] });
   });
-  test('une paire que la personne fait déjà est dans sa séance : on ne dit pas « aucune paire » à côté d’elle', () => {
-    const cartes = [{ nom: 'Haut', exercices: [{ exercise_slug: CURL, groupe_superset: 1, superset_habituel: { n: 8, m: 8 } }, { exercise_slug: EXT, groupe_superset: 1, superset_habituel: { n: 8, m: 8 } }] }];
-    const v = G.lignesDesSupersets({ choix: 'oui', paires: [], cartes, separees: [], derniere: null, nommer });
-    expect(v.lignes[0].texte).toBe('Je garde les paires que tu fais déjà. Je n’en ai pas d’autre à te proposer.');
+  test('séparés et plus voisins : une ligne sous le second, jamais entre les deux d’une autre paire', () => {
+    const cartes = accorder([[CURL, EXT]]), ex = cartes[0].exercices;
+    const ext = ex.splice(rang(cartes, EXT), 1)[0];
+    ex.splice(0, 0, ext);
+    const note = lire({ cartes, separees: [[CURL, EXT]] }).paires.filter((x) => x.etat === 'note');
+    expect(note.map((n) => [n.titre, n.k])).toEqual([['Curl biceps haltère et extension triceps poulie haute : séparés', rang(cartes, CURL)]]);
+    // le curl ouvre maintenant une autre paire : la ligne passe sous elle
+    const autre = copie(cartes), k = rang(autre, CURL);
+    autre[0].exercices.splice(k + 1, 0, { exercise_slug: 'x', groupe_superset: 9 });
+    autre[0].exercices[k].groupe_superset = 9;
+    expect(lire({ cartes: autre, separees: [[CURL, EXT]] }).paires.filter((x) => x.etat === 'note')[0].k).toBe(k + 1);
+  });
+  test('un exercice parti avec la limite de temps : « Remettre » reste ; remplacé par la personne, ou séparé autrefois et absent : rien', () => {
+    const cartes = accorder([[CURL, EXT]]);
+    cartes[0].exercices.splice(rang(cartes, EXT), 1);
+    const dite = (plus) => lire(Object.assign({ cartes, separees: [[CURL, EXT]] }, plus)).paires.filter((x) => x.etat !== 'ensemble');
+    const defaites = paires.map((p) => Object.assign({ defaite: true }, p));
+    expect(dite({ paires: defaites }).map((p) => [p.etat, p.k])).toEqual([['note', cartes[0].exercices.length - 1]]);
+    expect(dite()).toEqual([]);
+    expect(dite({ paires: [] })).toEqual([]);
+  });
+  test('« Oui » et aucune paire : une phrase en haut ; jamais à côté d’une paire qu’on voit', () => {
+    const cartes = accorder([[CURL, EXT], [TRACT, DEV]]);
+    expect(lire({ paires: [], cartes }).phrase).toBe('Je n’ai trouvé aucune paire qui convienne à tes séances : elles restent comme elles sont.');
+    expect(lire({ cartes, separees: [[CURL, EXT], [TRACT, DEV]] }).phrase).toBeNull();
+    expect(lire({ cartes, separees: [[CURL, EXT, 'trop_loin'], [TRACT, DEV]] }).phrase).toBe('Les paires qui demandent les mêmes types de matériel que ta réponse « trop loin » sont écartées.');
+    const habituelle = [{ nom: 'Haut', exercices: [CURL, EXT].map((slug) => ({ exercise_slug: slug, groupe_superset: 1, superset_habituel: { n: 8, m: 8 } })) }];
+    expect(lire({ paires: [], cartes: habituelle })).toEqual({ phrase: 'Je garde les paires que tu fais déjà. Je n’en ai pas d’autre à te proposer.', paires: [] });
   });
   test('⚠️ DISCRIMINANT (25/12/2026) — sans réponse, les paires du coach se disent et se séparent aussi ; « Non », ou rien d\'enchaîné : rien', () => {
-    const v = G.lignesDesSupersets({ choix: null, paires, cartes: s.routines, separees: [], derniere: null, nommer });
-    expect(v.lignes.map((l) => l.boutons[0].libelle)).toEqual(['Les séparer', 'Les séparer']);
-    expect(G.lignesDesSupersets({ choix: 'non', paires, cartes: s.routines, separees: [[CURL, EXT]], derniere: null, nommer })).toBeNull();
-    expect(G.lignesDesSupersets({ choix: null, paires: [], cartes: [], separees: [], derniere: null, nommer })).toBeNull();
+    expect(lire({ choix: null }).paires.map((p) => p.boutons[0].libelle)).toEqual(['Les séparer', 'Les séparer']);
+    expect(lire({ choix: 'non', separees: [[CURL, EXT]] })).toEqual({ phrase: null, paires: [] });
+    expect(lire({ choix: null, paires: [], cartes: [] })).toEqual({ phrase: null, paires: [] });
   });
   test('séparer puis remettre, sur les séances affichées : la paire se défait et se refait telle quelle, l\'autre et les retouches ne bougent pas', () => {
     const cartes = copie(s.routines);
@@ -122,8 +152,7 @@ describe('lignesDesSupersets — les phrases du bloc de l\'aperçu', () => {
   test('une paire retouchée depuis (plus contiguë) ne se dit pas', () => {
     const cartes = copie(s.routines);
     cartes[0].exercices.forEach((x) => { if (x.exercise_slug === EXT) x.groupe_superset = null; });
-    const v = G.lignesDesSupersets({ choix: 'oui', paires, cartes, separees: [], derniere: null, nommer });
-    expect(v.titre).toBe('Enchaîner des exercices · 1');
+    expect(lire({ cartes }).paires.length).toBe(1);
   });
 });
 

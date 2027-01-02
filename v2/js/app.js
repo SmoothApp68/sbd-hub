@@ -25640,7 +25640,7 @@
     var faitesNoms = c.routines.filter(function (rt, i) { return c.faites[i]; }).map(function (rt) { return rt.nom; });
     c.prioritesSansAjout = compl.priorites;
     c.routines = fini;
-    c.paires = Generateur.pairesDuCoach(fini);   // 23/12/2026 : le bloc « Enchaîner des exercices » les lit (`Generateur.lignesDesSupersets`)
+    c.paires = Generateur.pairesDuCoach(fini);   // l'aperçu les dit dans leur séance (`Generateur.supersetsDeLApercu`)
     c.faites = c.routines.map(function (rt) { return faitesNoms.indexOf(rt.nom) >= 0; });
     c.changements = Generateur.changementsDeLApercu(compl.journal,
       { muscles: h.refus.muscles, reprises: h.refus.reprises, tirage: h.refus.tirage, paires: h.refusPaires },
@@ -25678,7 +25678,7 @@
     rendreApercuDuProgramme();
   }
 
-  // 23/12/2026 — « Enchaîner des exercices ? » (`profiles.supersets`) : les gestes du bloc de l'aperçu, pour toute paire que le coach a posée. « Les séparer » retient la paire (ses
+  // 23/12/2026 — « Enchaîner des exercices ? » (`profiles.supersets`) : les gestes sur une paire de l'aperçu, pour toute paire que le coach a posée. « Les séparer » retient la paire (ses
   // DEUX slugs, jamais le nom de la séance) ; la raison facultative (« Pas envie », « Trop loin ») complète la même entrée ; « Remettre » la retire. Avec un « Oui » écrit, la
   // séparation va au profil par le chemin habituel ; sans réponse (25/12/2026), elle vaut pour CE programme : `profiles.supersets` ne porte pas de séparation sans choix (CHECK de la base).
   function gererLesSupersets(cle) {
@@ -25690,11 +25690,14 @@
     if (type === 'separer') {
       var parts = reste.split(':'), b = parts.pop(), a = parts.pop();
       valeur = Profil.avecPaireSeparee(source, a, b);
-      derniere = [a, b];
+      derniere = [a, b, parts.join(':')];
+      // Ses séances recalculées, le coach ne connaît plus cette paire : on garde où elle était, pour la dire séparée là et pas ailleurs.
+      if (c.historique) c.defaites = (c.defaites || []).concat(c.paires.filter(function (p) { return Profil.clePaire(p.a, p.b) === Profil.clePaire(a, b); }).map(function (p) { return Object.assign({ defaite: true }, p); }));
     } else if (type === 'raison' && c.derniereSeparee) valeur = Profil.avecPaireSeparee(source, c.derniereSeparee[0], c.derniereSeparee[1], reste);
     else if (type === 'remettre') {
       var q = reste.split(':');
       valeur = Profil.sansPaireSeparee(source, q[0], q[1]);
+      c.defaites = (c.defaites || []).filter(function (p) { return Profil.clePaire(p.a, p.b) !== Profil.clePaire(q[0], q[1]); });
       // Un programme construit APRÈS la séparation ne connaît pas cette paire : elle se remet dans la première séance qui porte les deux exercices.
       var la = c.routines.filter(function (rt) { return q.every(function (s) { return rt.exercices.some(function (l) { return l.exercise_slug === s; }); }); })[0];
       if (la && !c.paires.some(function (p) { return p.a === q[0] && p.b === q[1]; })) c.paires = c.paires.concat([{ routine: la.nom, a: q[0], b: q[1] }]);
@@ -25832,6 +25835,19 @@
     Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe(), c.routines).forEach(function (t) { voix.push(t); });
     var tractions = Generateur.phraseDesTractions(catalogueIndexe(), c.entree, c.routines);
     if (tractions) voix.push(tractions);
+    // 02/01/2027 — les supersets, dans leur séance : les paires du coach, les paires séparées, la raison facultative. En haut, seulement « Oui » et aucune paire trouvée.
+    var supersets = Generateur.supersetsDeLApercu({ choix: c.entree.supersets, paires: c.paires.concat(c.defaites || []), cartes: c.routines, separees: c.entree.refus_stables,
+      derniere: c.derniereSeparee || null, nommer: nommer,
+      // Les minutes dites : celles de la séance telle qu'affichée (après le raccourci), la MÊME estimation que la durée de la carte.
+      gainDe: function (seance, a, b) {
+        var rt = c.routines.filter(function (r) { return r.nom === seance; })[0];
+        if (!rt) return 0;
+        var sans = Object.assign({}, rt, { exercices: rt.exercices.map(function (l) {
+          return l.exercise_slug === a || l.exercise_slug === b ? Object.assign({}, l, { groupe_superset: null }) : l; }) });
+        var ps = parSerieDeConstruction();
+        return Moteur.dureeEstimee(structureDuProgramme(sans), ps) - Moteur.dureeEstimee(structureDuProgramme(rt), ps);
+      } });
+    if (supersets.phrase) voix.push(supersets.phrase);
     [].concat(c.annonce || []).forEach(function (t) { voix.push(t); });   // les phrases de la construction, ou celle du dernier geste
     // 23/12/2026 — la limite de temps dépassée : la durée vraie, pourquoi, et ce qui la ferait tenir (vérifié, 24/12/2026).
     var psD = parSerieDeConstruction(), durees = restantes.map(function (i) {
@@ -25867,18 +25883,6 @@
         titre: 'Ce que j\u2019ai changé \u00b7 ' + changements.filter(function (x) { return !x.retire; }).length,
         lignes: changements.map(function (x) { return { texte: x.texte, retire: x.retire, libelle: x.retire ? 'Remettre' : 'Retirer' }; })
       } : null,
-      // 23/12/2026 — « Enchaîner des exercices ? » : les paires du coach, les paires séparées, la raison facultative.
-      supersets: Generateur.lignesDesSupersets({ choix: c.entree.supersets, paires: c.paires, cartes: c.routines, separees: c.entree.refus_stables,
-        derniere: c.derniereSeparee || null, nommer: function (slug) { return nommer(slug); },
-        // Les minutes dites : celles de la séance telle qu'affichée (après le raccourci), la MÊME estimation que la durée de la carte.
-        gainDe: function (seance, a, b) {
-          var rt = c.routines.filter(function (r) { return r.nom === seance; })[0];
-          if (!rt) return 0;
-          var sans = Object.assign({}, rt, { exercices: rt.exercices.map(function (l) {
-            return l.exercise_slug === a || l.exercise_slug === b ? Object.assign({}, l, { groupe_superset: null }) : l; }) });
-          var ps = parSerieDeConstruction();
-          return Moteur.dureeEstimee(structureDuProgramme(sans), ps) - Moteur.dureeEstimee(structureDuProgramme(rt), ps);
-        } }),
       surSupersets: gererLesSupersets,
       surChangement: function (n) { if (changements[n]) basculerChangement(changements[n].cle); },
       surSeparer: function (cle) { basculerChangement(cle); },
@@ -25896,6 +25900,15 @@
               x.habituel = { phrases: Generateur.phrasesDuSupersetHabituel(l.superset_habituel.n, l.superset_habituel.m),
                              cle: 'paire:' + rt.nom + ':' + avant.exercise_slug + ':' + l.exercise_slug };
             }
+            // Le cadre d'une paire, enchaînée ou séparée : son en-tête sur la première ligne, la question sous la seconde.
+            supersets.paires.forEach(function (s) {
+              if (s.routine !== rt.nom) return;
+              if (s.etat === 'note') { if (s.k === k) x.notes = (x.notes || []).concat([s]); return; }
+              if (s.k !== k && s.k + 1 !== k) return;
+              if (s.etat === 'separes') x.paire = s.id;
+              if (s.k === k) x.superset = s;
+              else if (s.question) x.question = Object.assign({ id: s.id }, s.question);
+            });
             return x;
           }) };
       }),

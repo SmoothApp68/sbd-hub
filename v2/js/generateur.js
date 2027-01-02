@@ -3016,50 +3016,70 @@
     });
   }
 
-  // 23/12/2026 — « ENCHAÎNER DES EXERCICES ? » À L'APERÇU DU PROGRAMME : le bloc des paires que le coach a posées, les paires que la personne a
-  // séparées (avec la raison facultative) et la question « Pourquoi ? » juste après un geste. Les phrases viennent d'ICI, l'écran les lit.
-  // `e` : `{ choix, paires (`pairesDuCoach`), cartes (les routines telles qu'affichées), separees: [[a, b, raison?]], derniere: [a, b] | null, nommer, gainDe }`.
-  // 25/12/2026 — il se montre dès que le coach enchaîne quelque chose, que la personne ait dit « Oui » ou pas répondu : ce que le coach enchaîne se sépare toujours d'un geste.
-  // Une paire qui n'est plus deux lignes contiguës du même groupe (retouchée depuis) ne se dit pas. « Oui » et aucune paire : on le dit, jamais forcé.
-  function lignesDesSupersets(e) {
-    var x = e || {}, nom = x.nommer || function (s) { return s; };
-    if (x.choix === 'non') return null;
+  // 02/01/2027 — LES SUPERSETS DE L'APERÇU, CHACUN DANS SA SÉANCE (delta `2027-01-02-supersets-dans-leur-seance.md`) : l'écran lit ce qui suit, il ne décide rien.
+  // `e` : `{ choix, paires (`pairesDuCoach`, et celles que la personne vient de défaire, `defaite: true`), cartes (les routines telles qu'affichées), separees: [[a, b, raison?]],
+  // derniere: [a, b, séance] | null (le dernier geste), nommer, gainDe }`. Rend `{ phrase, paires }` ; `phrase` : pour le haut de l'écran, ou `null`. Une entrée de `paires` :
+  // `{ id, routine, k, etat, titre, detail, boutons, question }`, où `k` est un rang dans la séance :
+  // 'ensemble' : deux lignes voisines enchaînées, la première en `k` ; 'separes' : deux lignes encore voisines, la première en `k`, et le même cadre, éteint ;
+  // 'note' : séparées et plus voisines (ou l'une est partie avec la limite de temps) : une ligne sous l'exercice `k`.
+  // « Non » : rien. Une paire séparée autrefois et absente du programme ne se dit pas ici (elle s'efface dans « Ce que le coach a retenu »).
+  function supersetsDeLApercu(e) {
+    var x = e || {}, nom = x.nommer || function (s) { return s; }, cle = racine.THProfil.clePaire;
+    if (x.choix === 'non') return { phrase: null, paires: [] };
     var bas = function (t) { t = String(t); return t.charAt(0).toLowerCase() + t.slice(1); };
     var raisons = { pas_envie: 'pas envie', trop_loin: 'trop loin' };
-    var lignes = [], paires = 0;
+    var sorties = [], ensemble = 0, prises = {};
+    var exercicesDe = function (seance) { return liste((liste(x.cartes).filter(function (r) { return r && r.nom === seance; })[0] || {}).exercices); };
+    var rangDans = function (ex, slug) { return ex.map(function (l) { return l.exercise_slug; }).indexOf(slug); };
     liste(x.paires).forEach(function (p) {
-      var rt = liste(x.cartes).filter(function (r) { return r && r.nom === p.routine; })[0];
-      var ex = liste(rt && rt.exercices);
-      if (!ex.some(function (b, k) { var a = ex[k - 1]; return a && a.exercise_slug === p.a && b.exercise_slug === p.b && enchaines(a, b); })) return;
-      paires += 1;
+      var ex = exercicesDe(p.routine), k = rangDans(ex, p.a);
+      if (k < 0 || !ex[k + 1] || ex[k + 1].exercise_slug !== p.b || !enchaines(ex[k], ex[k + 1])) return;
+      ensemble += 1;
       // Les minutes sont celles de la séance TELLE QU'AFFICHÉE (`x.gainDe`, la même estimation que partout), arrondies vers le bas ; sous la minute, on ne les dit pas.
       var mn = Math.floor((typeof x.gainDe === 'function' ? Number(x.gainDe(p.routine, p.a, p.b)) || 0 : 0) / 60);
-      lignes.push({ texte: nom(p.a) + ' et ' + bas(nom(p.b)) + ' en superset dans ' + p.routine + (mn >= 1 ? ' : ≈ ' + mn + ' min de moins' : '') + '.',
-                    retire: false, boutons: [{ cle: 'separer:' + p.routine + ':' + p.a + ':' + p.b, libelle: 'Les séparer' }] });
+      sorties.push({ id: p.routine + ':' + cle(p.a, p.b), routine: p.routine, k: k, etat: 'ensemble', titre: 'Superset', detail: mn >= 1 ? '≈ ' + mn + ' min de moins' : null,
+                     boutons: [{ cle: 'separer:' + p.routine + ':' + p.a + ':' + p.b, libelle: 'Les séparer' }], question: null });
     });
-    if (x.choix === 'oui' && paires === 0) {
-      var apres = liste(x.separees).length > 0 || !!x.derniere;
-      // Une paire que la personne fait déjà (266) se voit dans la carte de sa séance : on ne dit pas « aucune paire » à côté d'elle.
-      var habituelle = liste(x.cartes).some(function (r) { return liste(r && r.exercices).some(function (l) { return !!l.superset_habituel; }); });
-      lignes.unshift({ texte: (habituelle ? 'Je garde les paires que tu fais déjà. Je n’en ai pas d’autre à te proposer.'
-        : apres ? 'Il ne reste aucune paire dans tes séances.' : 'Je n’ai trouvé aucune paire qui convienne à tes séances : elles restent comme elles sont.') +
-        (liste(x.separees).some(function (p) { return p[2] === 'trop_loin'; }) ? ' Celles qui demandent les mêmes types de matériel que ta réponse « trop loin » sont écartées.' : ''), retire: false, boutons: [] });
-    }
-    if (x.derniere) {
-      lignes.push({ texte: nom(x.derniere[0]) + ' et ' + bas(nom(x.derniere[1])) + ' : séparés. Pourquoi ? C’est facultatif.', retire: false,
-                    boutons: [{ cle: 'raison:pas_envie', libelle: 'Pas envie' }, { cle: 'raison:trop_loin', libelle: 'Trop loin' }] });
-    }
     liste(x.separees).forEach(function (p) {
-      lignes.push({ texte: nom(p[0]) + ' et ' + bas(nom(p[1])) + ' : séparés' + (raisons[p[2]] ? ' (' + raisons[p[2]] + ')' : '') + '.', retire: true,
-                    boutons: [{ cle: 'remettre:' + p[0] + ':' + p[1], libelle: 'Remettre' }] });
+      var c = cle(p[0], p[1]), seances = [];
+      liste(x.paires).forEach(function (q) { var ex = exercicesDe(q.routine);
+        if (cle(q.a, q.b) === c && seances.indexOf(q.routine) < 0 && ex.length && (q.defaite || rangDans(ex, q.a) >= 0 && rangDans(ex, q.b) >= 0)) seances.push(q.routine);
+      });
+      // Séparée avant ce programme : la première séance qui porte les deux, celle où « Remettre » la referait.
+      if (!seances.length) {
+        var la = liste(x.cartes).filter(function (r) { var ex = liste(r && r.exercices); return rangDans(ex, p[0]) >= 0 && rangDans(ex, p[1]) >= 0; })[0];
+        if (la) seances.push(la.nom);
+      }
+      seances.forEach(function (seance) {
+        var ex = exercicesDe(seance), ka = rangDans(ex, p[0]), kb = rangDans(ex, p[1]), haut = Math.min(ka, kb), d = x.derniere;
+        var s = { id: seance + ':' + c, routine: seance, k: haut, etat: 'separes', titre: 'Séparés', detail: null, boutons: [{ cle: 'remettre:' + p[0] + ':' + p[1], libelle: 'Remettre' }],
+                  question: raisons[p[2]] ? { texte: 'C’est noté : ' + raisons[p[2]] + '.', boutons: [] }
+                    : d && d[2] === seance && cle(d[0], d[1]) === c ? { texte: 'Pourquoi ? (facultatif)',
+                      boutons: [{ cle: 'raison:pas_envie', libelle: 'Pas envie' }, { cle: 'raison:trop_loin', libelle: 'Trop loin' }] } : null };
+        var voisins = ka >= 0 && kb >= 0 && Math.abs(ka - kb) === 1 && groupeDe(ex[ka]) === null && groupeDe(ex[kb]) === null;
+        if (voisins && !prises[seance + ':' + ka] && !prises[seance + ':' + kb]) prises[seance + ':' + ka] = prises[seance + ':' + kb] = true;
+        else {
+          s.etat = 'note';
+          s.titre = nom(p[0]) + ' et ' + bas(nom(p[1])) + ' : séparés';
+          s.k = ka >= 0 && kb >= 0 ? Math.max(ka, kb) : ex.length - 1;
+          if (ex[s.k + 1] && enchaines(ex[s.k], ex[s.k + 1])) s.k += 1;      // jamais entre les deux lignes d'une autre paire
+        }
+        sorties.push(s);
+      });
     });
-    if (!lignes.length) return null;
-    return { titre: 'Enchaîner des exercices · ' + paires, lignes: lignes };
+    // « Oui » et aucune paire : on le dit, jamais forcé. Une paire que la personne fait déjà (266) se voit dans sa séance, une paire séparée aussi : pas de « aucune paire » à côté.
+    var phrases = [];
+    if (x.choix === 'oui' && ensemble === 0) {
+      if (liste(x.cartes).some(function (r) { return liste(r && r.exercices).some(function (l) { return !!l.superset_habituel; }); })) phrases.push('Je garde les paires que tu fais déjà. Je n’en ai pas d’autre à te proposer.');
+      else if (!sorties.length) phrases.push('Je n’ai trouvé aucune paire qui convienne à tes séances : elles restent comme elles sont.');
+      if (liste(x.separees).some(function (p) { return p[2] === 'trop_loin'; })) phrases.push('Les paires qui demandent les mêmes types de matériel que ta réponse « trop loin » sont écartées.');
+    }
+    return { phrase: phrases.join(' ') || null, paires: sorties };
   }
 
   // « CE QUE J'AI CHANGÉ » (§5 quater.5) — des faits, sans « parce que » (VOIX). `journalCompl` : celui de
   // `completer` ; `refus` : `{ muscles, reprises, tirage, paires: [[séance, a, b]] }` (`paires` : les paires HABITUELLES séparées ; celles
-  // du coach ont leur propre bloc, `lignesDesSupersets`) ; `nommer(slug)`. Rend `[{ cle, texte, retire }]` : les changements dans l'ordre des journaux (les séries de
+  // du coach se disent dans leur séance, `supersetsDeLApercu`) ; `nommer(slug)`. Rend `[{ cle, texte, retire }]` : les changements dans l'ordre des journaux (les séries de
   // plus d'un même exercice, pour une même clé et une même séance, en une ligne : `de` le premier, `a` le dernier),
   // puis chaque clé refusée en une ligne `retire` — muscles, reprises, tirage, paires. Clés : `muscle:<muscle>`,
   // `tirage`, `reprise:<séance>`, `paire:<séance>:<a>:<b>`. Le second nom d'une phrase prend sa minuscule (maquette v2).
@@ -3621,7 +3641,7 @@
     associer: associer, separationsDesPaires: separationsDesPaires, opposes: opposes, pairesDuCoach: pairesDuCoach, accorderAuxSeparations: accorderAuxSeparations,
     verifierAssociation: verifierAssociation,
     habiller: habiller,
-    lignesDesSupersets: lignesDesSupersets,
+    supersetsDeLApercu: supersetsDeLApercu,
     changementsDeLApercu: changementsDeLApercu
   };
 

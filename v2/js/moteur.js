@@ -3325,11 +3325,8 @@
     return trouvee;
   }
 
-  function consigneSansPlafond(seances, avant, options) {
-    var opt = options || {};
-    // PR 2 (MOTEUR §9.42) — une séance de zéro rep dans l'historique : la règle du zéro (`consigneApresUnZero`) passe avant tout. Elle
-    // se rappelle SANS les zéros (`sansZero`) : le compteur, les paris rejoués et la consigne vivante passent tous par ici.
-    if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
+  // LES RÉGLAGES DE LA CONSIGNE, lus une fois : le profil, la salle, la part du corps, la reprise en marches et les séances vues. Rend `d`, le dossier que chaque étape lit.
+  function reglagesDeLaConsigne(seances, avant, opt) {
     var reglage = opt.reglage || 'normal';
     var debutant = debutantEnCours || opt.debutant === true;
     // PR 4a (§9.26 bis) — la population protégée : la GARDE (bord, effort visé) se lit sur la visée relevée au plancher ; le DÉCLENCHEUR du test
@@ -3361,6 +3358,15 @@
     var douces = Array.isArray(opt.douces) ? opt.douces : doucesDe(prudence);
     var enMarches = repriseEnMarches(seances, avant, opt, douces);
     var vues = (enMarches === null ? (seances || []) : enMarches.seances).map(vueDeSeance);
+    return { seances: seances, avant: avant, opt: opt, reglage: reglage, debutant: debutant, protegee: protegee, famille: famille, prudence: prudence,
+             equipement: equipement, correction: correction, salleDeclaree: salleDeclaree, isolation: isolation, corps: corps, surEchelle: surEchelle, douces: douces,
+             enMarches: enMarches, vues: vues };
+  }
+
+  // LES FAITS DE LA DERNIÈRE SÉANCE : le palier, le niveau, la zone, la bascule, la chute. Rend un silence quand il n'y a rien à lire, sinon `null`, et range les faits dans `d`.
+  function faitsDeLaConsigne(d) {
+    var avant = d.avant, opt = d.opt, protegee = d.protegee, equipement = d.equipement, correction = d.correction, salleDeclaree = d.salleDeclaree,
+        isolation = d.isolation, corps = d.corps, douces = d.douces, vues = d.vues;
     // §7.6 — les séances neutres ne comptent que pour le rythme (`repriseDe`,
     // qui lit `vues`) : la dernière séance, celle d'où la consigne repart, est
     // la dernière qui n'est PAS neutre.
@@ -3488,6 +3494,29 @@
     if (aFond !== null) aFond.niveauFait = nivFait;
     // §9.2 ter — le plancher n'existe que pour la consigne (`consigneDExercice`), hors population protégée, sur une charge (ni corps, ni aide).
     var plancherActif = opt.plancherDesChutes === true && !protegee && P > 0 && !elastique;
+    d.ant = ant; d.retourIci = retourIci; d.douce = douce; d.L = L; d.P = P; d.A = A; d.niv = niv; d.poidsDuCorps = poidsDuCorps; d.aide = aide; d.salle = salle;
+    d.elastique = elastique; d.lecture = lecture; d.duCouple = duCouple; d.rates = rates; d.habitudeVraie = habitudeVraie; d.figee = figee; d.zone = zone;
+    d.precedente = precedente; d.Pv = Pv; d.apresBascule = apresBascule; d.restes = restes; d.n = n; d.testDeL = testDeL; d.chute = chute; d.aFond = aFond;
+    d.plancherActif = plancherActif;
+    return null;
+  }
+
+  // LA CONSIGNE, AVANT LES PLAFONDS : une liste d'étapes, chacune dans sa fonction au-dessus, dans l'ordre où elles priment.
+  function consigneSansPlafond(seances, avant, options) {
+    var opt = options || {};
+    // PR 2 (MOTEUR §9.42) — une séance de zéro rep dans l'historique : la règle du zéro (`consigneApresUnZero`) passe avant tout. Elle
+    // se rappelle SANS les zéros (`sansZero`) : le compteur, les paris rejoués et la consigne vivante passent tous par ici.
+    if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
+    var d = reglagesDeLaConsigne(seances, avant, opt);
+    var reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille, prudence = d.prudence, equipement = d.equipement,
+        correction = d.correction, salleDeclaree = d.salleDeclaree, isolation = d.isolation, corps = d.corps, surEchelle = d.surEchelle, enMarches = d.enMarches,
+        vues = d.vues;
+    var silence = faitsDeLaConsigne(d);
+    if (silence !== null) return silence;
+    var ant = d.ant, retourIci = d.retourIci, douce = d.douce, L = d.L, P = d.P, A = d.A, niv = d.niv, poidsDuCorps = d.poidsDuCorps, aide = d.aide, salle = d.salle,
+        elastique = d.elastique, lecture = d.lecture, duCouple = d.duCouple, rates = d.rates, habitudeVraie = d.habitudeVraie, figee = d.figee, zone = d.zone,
+        precedente = d.precedente, Pv = d.Pv, apresBascule = d.apresBascule, restes = d.restes, n = d.n, testDeL = d.testDeL, chute = d.chute, aFond = d.aFond,
+        plancherActif = d.plancherActif;
     // La visée de la consigne que L a reçue, à la charge P, ou `null` : la ligne que l'écran a MONTRÉE (D1, 26/11/2026). `consigneRecue` est calculée avec le plancher des
     // chutes comme l'écran l'a été : la visée relue est celle qu'il a affichée, sans réapplication (la réapplication relisait une visée que l'écran n'avait jamais montrée).
     function cibleDAvant() {
@@ -5403,7 +5432,7 @@
     var opt = options || {}, zoneJ = zoneParCle(consigne && consigne.zone), ant = null, protegeeJ = protegeeEnCours || opt.protegee === true, familleJ = familleDuCalcul(opt);
     Object.defineProperty(r, 'jugement', { enumerable: false, value: function (series, recul, plusLourd, duJour) {
       if (vues === null) vues = (seances || []).map(vueDeSeance);
-      if (ant === null) ant = anterieures(vues, avant).filter(function (se) { return Modele().vote(se, 'palier'); });   // les mêmes séances que la consigne (`consigneSansPlafond`), marques comprises
+      if (ant === null) ant = anterieures(vues, avant).filter(function (se) { return Modele().vote(se, 'palier'); });   // les mêmes séances que la consigne (`faitsDeLaConsigne`), marques comprises
       return verdictEnSeance({ charge: nombre(series.length ? series[series.length - 1].charge_kg : null), series: series, avants: recul ? [] : ant, demande: function () { return demandeDeLaConsigne(consigne, nombre(series[series.length - 1].charge_kg)); }, zone: zoneJ,
         isolation: opt.isolation === true, corps: corps, cibleFixe: false, equipement: equipement, avant: avant, tenues: recul ? [] : ant.concat(chargesDeLaSeance(apresLeRate(duJour, nombre(series.length ? series[series.length - 1].charge_kg : null), zoneJ && zoneJ.bas), avant)),
         passees: recul ? [] : anterieures(seances, avant),

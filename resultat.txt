@@ -1,0 +1,13 @@
+Appareil : sdk_gphone64_x86_64, Android 16, versionName=133.0.6943.137 Failed to write while dumping service package: Broken pipe
+
+== 1-retour
+     page à l’écran : 0,275,1080,2339 · {"d":2.625,"h":786}
+     touchers : touchstart 11093 Démarrer | click 11094 Démarrer | touchstart 16441 [object SVGAnimatedString] | click 16452 [object SVGAnimatedString] | touchstart 18791 6-9 | click 18796 6-9
+OK   haltères 20 kg × 10, 6 à 9 en réserve : la charge se garde  → {"titre":"Essai 2 : 20 kg × 10","dit":"Pour ton retour, je garde cette charge.","deborde":false}
+OK   1-retour-halteres : aucune erreur de page  → []
+     page à l’écran : 0,275,1080,2339 · {"d":2.625,"h":786}
+     touchers : touchstart 10826 Démarrer | click 10827 Démarrer | touchstart 15769 [object SVGAnimatedString] | click 15777 [object SVGAnimatedString] | touchstart 17589 6-9 | click 17595 6-9
+OK   barre 70 kg × 10, 6 à 9 en réserve : 75 kg  → {"titre":"Essai 2 : 75 kg × 10","dit":"Je monte de 5 kg.","deborde":false}
+OK   1-retour-barre : aucune erreur de page  → []
+
+TOUT EST BON

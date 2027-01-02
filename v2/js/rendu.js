@@ -7695,26 +7695,43 @@
     return cible;
   }
 
-  // 29/11/2026 (« Les paris en coulisse ») — « À PROPOS DE TON COACH » (Profil › À propos) : le compte du coach, UN seul endroit, et la liste de ses derniers
-  // paris. `vue = { titre, intro, ceQueJeCompte, aucun, paris }` ; `paris` : `faits.parisDuCoach` (ou `null`). Aucun calcul : un compte lu, des lignes lues.
-  // « Pas atteinte » en ambre, jamais en rouge ; une ligne « pas atteinte » se déplie sur l'écart (« j'avais prévu… »). 10 lignes, « Voir plus anciens » ensuite.
+  // 29/11/2026 (« Les paris en coulisse ») — « À PROPOS DE MON COACH » (Profil › À propos) : le compte du coach, UN seul endroit, et la liste de ses dernières
+  // prévisions. `vue = { titre, intro, ceQueJeCompte, horsCompte, aucun, paris }` ; `paris` : `faits.parisDuCoach` (ou `null`). Aucun calcul : un compte lu, des lignes lues.
+  // 02/01/2027 (maquette validée) : « juste », « trop basse », « trop haute », la barre des trois dès 10 vérifiées ; jamais de rouge. 10 lignes, « Voir plus anciens » ensuite.
   var PARIS_PAR_PAGE = 10;
   function rendreFeuilleParisDuCoach(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
     var p = vue.paris;
-    if (!p) {
-      cible.appendChild(el('p', 'paris-vide', vue.aucun));
-      return cible;
-    }
     cible.appendChild(el('p', 'paris-intro', vue.intro));
-    var tete = el('div', 'paris-compte');
-    tete.appendChild(el('b', 'paris-valeur', p.valeur));
-    tete.appendChild(el('span', '', p.tenus > 1 ? 'atteintes' : 'atteinte'));
-    cible.appendChild(tete);
-    cible.appendChild(el('p', 'paris-phrase', p.phrase));
+    if (!p || p.peu) cible.appendChild(el('p', 'paris-peu', p ? p.peu : vue.aucun));
+    else {
+      var tete = el('div', 'paris-compte');
+      tete.appendChild(el('b', 'paris-valeur', String(p.verifies)));
+      tete.appendChild(el('span', '', 'prévisions vérifiées'));
+      cible.appendChild(tete);
+      var barre = el('div', 'paris-barre'), legende = el('div', 'paris-legende');
+      barre.setAttribute('aria-hidden', 'true');
+      p.parts.forEach(function (x) {
+        var i = el('i', 'paris-' + x.cle);
+        i.style.flexGrow = String(x.n);
+        barre.appendChild(i);
+        legende.appendChild(el('span', 'paris-' + x.cle, x.n + ' ' + x.mot));
+      });
+      cible.appendChild(barre);
+      cible.appendChild(legende);
+    }
     cible.appendChild(el('div', 'paris-titre', 'Ce que je compte'));
-    cible.appendChild(el('p', 'paris-note', vue.ceQueJeCompte));
+    var regles = el('p', 'paris-note');
+    vue.ceQueJeCompte.forEach(function (r) {
+      var l = el('span', 'paris-regle');
+      l.appendChild(el('b', '', r[0]));
+      l.appendChild(el('span', '', ' : ' + r[1]));
+      regles.appendChild(l);
+    });
+    cible.appendChild(regles);
+    cible.appendChild(el('p', 'paris-note', vue.horsCompte));
+    if (!p) return cible;
     cible.appendChild(el('div', 'paris-titre', 'Les dernières prévisions'));
     var liste = el('div', 'paris-liste');
     cible.appendChild(liste);
@@ -7723,23 +7740,13 @@
     plus.type = 'button';
     var montrer = function () {
       p.lignes.slice(montres, montres + PARIS_PAR_PAGE).forEach(function (l) {
-        var n = el(l.explication ? 'button' : 'div', 'paris-ligne' + (l.tenu ? '' : ' pas-tenu'));
-        var haut = el('span', 'paris-haut');
+        var n = el('div', 'paris-ligne'), haut = el('div', 'paris-haut');
         haut.appendChild(el('span', 'paris-nom', l.nom));
-        haut.appendChild(el('span', 'paris-etat', l.tenu ? 'Atteinte' : 'Pas atteinte'));
+        haut.appendChild(el('span', 'paris-etat paris-' + l.verdict, l.etat));
         n.appendChild(haut);
-        n.appendChild(el('span', 'paris-sous', (l.quand ? l.quand + ' \u00b7 ' : '') + 'prévu ' + l.prevu + ' \u00b7 fait ' + l.fait));
-        if (l.explication) {
-          n.type = 'button';
-          n.setAttribute('aria-expanded', 'false');
-          var ex = el('span', 'paris-explication', l.explication);
-          ex.hidden = true;
-          n.appendChild(ex);
-          n.addEventListener('click', function () {
-            ex.hidden = !ex.hidden;
-            n.setAttribute('aria-expanded', ex.hidden ? 'false' : 'true');
-          });
-        }
+        n.appendChild(el('div', 'paris-sous', (l.quand ? l.quand + ' \u00b7 ' : '') + l.prevu));
+        n.appendChild(el('div', 'paris-sous', l.fait));
+        if (l.explication) n.appendChild(el('div', 'paris-explication', l.explication));
         liste.appendChild(n);
       });
       montres = Math.min(p.lignes.length, montres + PARIS_PAR_PAGE);

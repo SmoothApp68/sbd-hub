@@ -78,51 +78,52 @@
   // Lecture seulement : rien n'est supprimé ni écrit, et `faits.parisRatesALaSuite` le lit toujours (un raté de Décharge reste un signal).
   // R2 (20/11/2026, le jour sans) : le pari de la séance plus légère après un zéro (`jourSans`) non plus — la charge est descendue exprès, il est tenu à peu de frais.
   function compteLe(q) { return !!q && Mo().vote(q, 'paris'); }
-  function compterParis(paris, garder) {
-    var verifies = 0, tenus = 0;
+  // 02/01/2027 — UNE PRÉVISION EST VÉRIFIÉE QUAND L'EFFORT A ÉTÉ DIT (maquette validée, specs/deltas/2027-01-02-previsions-verifiees.md). Les reps seules ne
+  // prouvent rien : on fait le nombre demandé parce qu'il est demandé. On compare donc ce que la personne POUVAIT faire : reps faites + ce qu'il restait, contre
+  // reps prévues + réserve visée. « juste » à une rep près, « basse » dès 2 reps de plus, « haute » dès 2 de moins. `null` (pas comptée) : effort pas dit, réserve
+  // visée inconnue, pari qui ne se compte pas (`compteLe`), ou une réponse large (« 3 ou + ») dont les deux bouts ne disent pas pareil.
+  //   `q` : `{ predite, observee, reserveVisee, reste: [min, max] }` (`Palier.bornesDeReserve`).
+  var ECART_QUI_COMPTE = 2;
+  function vrai(v) { return v !== null && v !== undefined && isFinite(Number(v)); }
+  function verdictDePrevision(q) {
+    if (!q || !compteLe(q) || !q.reste || !vrai(q.predite) || !vrai(q.observee) || !vrai(q.reserveVisee)) return null;
+    var lire = function (reste) {
+      var ecart = Number(q.observee) + reste - Number(q.predite) - Number(q.reserveVisee);
+      return ecart >= ECART_QUI_COMPTE ? 'basse' : ecart <= -ECART_QUI_COMPTE ? 'haute' : 'juste';
+    };
+    var auMoins = lire(q.reste[0]);
+    return auMoins === lire(q.reste[1]) ? auMoins : null;
+  }
+  // UNE boucle compte, pour la page du coach et pour le bilan d'un bloc.
+  function compterParis(paris) {
+    var c = { verifies: 0, juste: 0, basse: 0, haute: 0 };
     (paris || []).forEach(function (q) {
-      if (!q || !compteLe(q) || (garder && !garder(q))) return;
-      if (q.observee === null || q.observee === undefined) return;
-      var pr = Number(q.predite), ob = Number(q.observee);
-      if (!isFinite(pr) || !isFinite(ob)) return;
-      verifies++;
-      if (estTenu(q)) tenus++;
+      var v = verdictDePrevision(q);
+      if (v) { c.verifies++; c[v]++; }
     });
-    return { verifies: verifies, tenus: tenus };
+    return c;
   }
-  function estTenu(q) { return Number(q.observee) >= Number(q.predite); }
-
-  // LA PHRASE DES PARIS (à l'écran, « prévision », jamais « pari » : 31/12/2026) : « Sur 10 prévisions vérifiées, 9 atteintes. » —
-  // ramenée à 10 dès 10 paris vérifiés (au plus proche), les chiffres tels
-  // quels en dessous, rien sans pari vérifié.
-  // 29/11/2026 (« Les paris en coulisse ») — le compte ramené à 10 dès 10 paris vérifiés : UNE fonction, pour la phrase ET pour la valeur
-  // de la ligne du Profil (« 9 sur 10 »). Un compte nul ne se dit pas (rien sans pari vérifié).
-  function compteRamene(verifies, tenus) {
-    var v = Number(verifies) || 0, t = Number(tenus) || 0;
-    if (v <= 0) return null;
-    if (v >= 10) { t = Math.round(t * 10 / v); v = 10; }
-    return { verifies: v, tenus: t };
+  // Les mots des trois verdicts, ici seulement : c'est la prévision du coach qui est jugée, jamais la personne.
+  var MOTS_DU_VERDICT = { juste: 'juste', basse: 'trop basse', haute: 'trop haute' };
+  function motDuVerdict(cle, n) { return MOTS_DU_VERDICT[cle] + (n > 1 ? 's' : ''); }
+  // Ce que le compte contient, dans l'ordre de l'écran, sans les cases vides : `[{ cle, n, mot }]`.
+  function partsDuCompte(c) {
+    return Object.keys(MOTS_DU_VERDICT).filter(function (k) { return c[k] > 0; }).map(function (k) { return { cle: k, n: c[k], mot: motDuVerdict(k, c[k]) }; });
   }
-  function phraseParis(verifies, tenus) {
-    var c = compteRamene(verifies, tenus);
-    if (!c) return null;
-    return 'Sur ' + c.verifies + ' prévision' + (c.verifies > 1 ? 's' : '') + ' vérifiée' + (c.verifies > 1 ? 's' : '') +
-      ', ' + c.tenus + ' atteinte' + (c.tenus > 1 ? 's' : '') + '.';
-  }
-  // LES MOTS DE LA PAGE « À propos de ton coach » (Profil › À propos), écrits ici et nulle part ailleurs : le coach explique son pari, dit ce qu'il ne
-  // compte pas (le compte et la liste s'accordent), et se tait d'un compte vide — jamais « 0 sur 0 », jamais un « bravo ».
+  // LES MOTS DE LA PAGE « À propos de mon coach » (Profil › À propos), écrits ici et nulle part ailleurs.
+  var COMPTE_DES_LE = 10;
   var PARIS_DU_COACH = {
     titre: 'À propos de mon coach',
-    intro: 'À chaque charge que je te propose, je prévois tes reps. Je vérifie quand tu valides la série, et je garde le compte ici.',
-    ceQueJeCompte: 'Une prévision est atteinte quand tu fais au moins les reps prévues pour la série. Celles d\u2019une semaine de décharge, ' +
-      'ou d\u2019une séance volontairement plus légère après un zéro, ne sont pas des vérifications : je ne les compte pas.',
-    aucun: 'Je n\u2019ai encore vérifié aucune prévision. La première arrive quand tu fais une série que j\u2019avais prévue.'
+    intro: 'À chaque charge que je te propose, je prévois tes reps et combien il t\u2019en restera. Je vérifie quand tu me dis combien il t\u2019en restait.',
+    ceQueJeCompte: [['Juste', 'à une rep près.'], ['Trop basse', 'tu avais 2 reps de plus, ou davantage.'], ['Trop haute', 'tu avais 2 reps de moins, ou davantage.']],
+    horsCompte: 'Sans ta réponse à «\u00a0Il t\u2019en restait combien\u00a0?\u00a0», je ne compte pas. Une semaine de décharge, ou une séance plus légère après un zéro, non plus.',
+    aucun: 'Aucune prévision vérifiée pour l\u2019instant.'
   };
-  // « 9 sur 10 » : la valeur de la ligne du Profil › À propos, le même compte que la phrase.
-  function valeurParis(verifies, tenus) {
-    var c = compteRamene(verifies, tenus);
-    return c ? c.tenus + ' sur ' + c.verifies : null;
-  }
+  function prevVerifiees(n) { return n + ' prévision' + (n > 1 ? 's' : '') + ' vérifiée' + (n > 1 ? 's' : ''); }
+  // Sous 10 vérifiées, aucun compte : trois sur quatre ne dit rien.
+  function phrasePeu(c) { return c.verifies < COMPTE_DES_LE ? prevVerifiees(c.verifies) + '. Je donne le compte à partir de ' + COMPTE_DES_LE + '.' : null; }
+  // « 27 justes sur 40 » : la valeur de la ligne du Profil › À propos, les vrais nombres, jamais ramenés à 10.
+  function valeurParis(c) { return c.verifies < COMPTE_DES_LE ? null : c.juste + ' ' + motDuVerdict('juste', c.juste) + ' sur ' + c.verifies; }
 
   // 211 — LES PREMIÈRES MINUTES : le coach DIT son mécanisme, sans rien prévoir. Deux phrases du récap, ici (une seule voix).
   // « Point de départ » : la toute première séance de la personne, sur « Terminer » seulement (30/12/2026 : le résultat du jour, un nombre lu dans le plan, plus une leçon sur le système nerveux).
@@ -231,11 +232,12 @@
     volumeDetail: volumeDetail,
     compterParis: compterParis,
     compteLe: compteLe,
-    estTenu: estTenu,
-    phraseParis: phraseParis,
+    verdictDePrevision: verdictDePrevision,
+    motDuVerdict: motDuVerdict,
+    partsDuCompte: partsDuCompte,
+    phrasePeu: phrasePeu,
     phrasePointDeDepart: phrasePointDeDepart,
     PARIS_DU_COACH: PARIS_DU_COACH,
-    compteRamene: compteRamene,
     valeurParis: valeurParis,
     OBJETS: OBJETS,
     fnv1a: fnv1a,

@@ -4443,20 +4443,29 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .bilan-g{display:flex;flex-direction:column;gap:2px}
 .bilan-t{font-size:16px;font-weight:600}
 .bilan-s{font-size:14px;opacity:.75}
-/* 29/11/2026 « Les paris en coulisse » — Profil › À propos › À propos de ton coach : un compte, une liste ; « Pas tenu » en ambre, jamais en rouge. */
+/* 29/11/2026 « Les paris en coulisse » — Profil › À propos › À propos de ton coach : un compte, une liste ; 02/01/2027 : juste, trop basse, trop haute, jamais de rouge. */
 .paris-intro{margin:0 0 12px;font-size:15px;line-height:1.5;color:var(--texte)}
 .paris-compte{display:flex;align-items:baseline;gap:8px}
 .paris-valeur{font-size:32px;font-variant-numeric:tabular-nums;color:var(--texte)}
-.paris-phrase,.paris-note,.paris-vide{margin:4px 0 12px;font-size:14px;line-height:1.5;color:var(--texte-2)}
+.paris-note{margin:4px 0 12px;font-size:14px;line-height:1.5;color:var(--texte-2)}
+.paris-peu{margin:0 0 12px;font-size:16px;font-weight:600;line-height:1.4;color:var(--texte)}
+.paris-juste{--verdict:var(--reussi)}
+.paris-basse{--verdict:var(--donnees)}
+.paris-haute{--verdict:var(--accent)}
+.paris-barre{display:flex;gap:2px;height:12px;margin:var(--e2) 0}
+.paris-barre i{flex:1 1 0;min-width:4px;border-radius:3px;background:var(--verdict)}
+.paris-legende{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--texte)}
+.paris-legende span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;background:var(--verdict)}
+.paris-regle{display:block}
+.paris-regle b{font-weight:600;color:var(--texte)}
 .paris-titre{margin:12px 0 4px;font-size:13px;color:var(--texte-2)}
 .paris-liste{display:grid;gap:0}
-.paris-ligne{display:grid;gap:2px;text-align:left;width:100%;padding:10px 0;border:0;border-top:1px solid var(--trait);background:none;color:inherit;font:inherit}
+.paris-ligne{display:grid;gap:2px;padding:10px 0;border-top:1px solid var(--trait)}
 .paris-haut{display:flex;justify-content:space-between;gap:8px;font-size:15px}
-.paris-etat{font-size:13px;color:var(--texte-2)}
-.paris-ligne.pas-tenu .paris-etat{color:var(--accent)}
+.paris-etat{flex:none;font-size:13px;color:var(--verdict)}
+.paris-etat.paris-juste{color:var(--texte-2)}
 .paris-sous{font-size:13px;color:var(--texte-2);font-variant-numeric:tabular-nums}
 .paris-explication{font-size:14px;line-height:1.45;color:var(--texte)}
-.paris-explication[hidden]{display:none}
 .paris-plus{margin-top:12px}
 .paris-plus[hidden]{display:none}
 /* 23/12/2026 — Profil › À propos › Comment ton coach décide : des séances d'exemple, la charge neuve en gras. */

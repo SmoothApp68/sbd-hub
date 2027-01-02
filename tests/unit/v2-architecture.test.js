@@ -1537,28 +1537,27 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['rendreRecap'] },
     raison: 'ECRAN-SAISIE §7 septies.4 bis : les faits du récap en un seul endroit, qui câble ce qui existe ' +
       '(séries, volume, muscles, records, comparaison ; les paris n’y sont plus depuis le 29/11/2026) sans en recopier rien ; l’écran les lit.' },
-  { notion: 'le compte des paris vérifiés et tenus (tenu : observé ≥ prédit)', pr: '71-U1',
-    module: 'bilan.js', fonction: 'compterParis', lecteurs: ['faits.js'],
+  { notion: 'le compte des prévisions vérifiées (juste, trop basse, trop haute)', pr: '71-U1',
+    module: 'bilan.js', fonction: 'compterParis', lecteurs: ['faits.js', 'moteur.js'],
+    parAilleurs: { 'faits.js': ['parisDuCoach'], 'moteur.js': ['bilanDuBloc'] },
+    raison: 'MOTEUR §9.22 : une seule boucle compte les paris (71), pour la page du coach et pour le bilan d’un bloc (02/01/2027, ' +
+      'deltas/2027-01-02-previsions-verifiees.md) ; ni le récap, ni les bilans de période, ni la story du mois, de la saison ou de l’année n’en portent.' },
+  { notion: 'le verdict d’une prévision : reps faites + ce qu’il restait, contre reps prévues + réserve visée', pr: 'correctif 02/01/2027',
+    module: 'bilan.js', fonction: 'verdictDePrevision', lecteurs: ['faits.js'],
+    par: ['compterParis'],
     parAilleurs: { 'faits.js': ['parisDuCoach'] },
-    raison: 'MOTEUR §9.22 : une seule boucle compte les paris (71). 29/11/2026 (« Les paris en coulisse ») : ' +
-      'il n’y a plus qu’UN compte, depuis le début (`faits.parisDuCoach`, Profil › À propos de ton coach) ; ni le récap, ni les bilans de période, ' +
-      'ni la story du mois, de la saison ou de l’année n’en portent plus.' },
+    raison: 'delta du 02/01/2027 : sans l’effort dit, des reps faites ne vérifient rien. Un seul jugement, pour le compte et pour chaque ligne.' },
   { notion: 'le compte du coach, depuis le début, en un seul endroit (la ligne du Profil et sa page)', pr: 'correctif 29/11/2026',
     module: 'faits.js', fonction: 'parisDuCoach', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['ligneParisDuCoach', 'ouvrirParisDuCoach'] },
-    raison: '29/11/2026 : « le coach en a tenu N sur M » quitte le récap, le mois, la saison et l’année ; l’écran lit `faits.parisDuCoach` ' +
+    raison: '29/11/2026 : le compte du coach quitte le récap, le mois, la saison et l’année ; l’écran lit `faits.parisDuCoach` ' +
       '(qui passe par `Bilan.compterParis`, donc `Bilan.compteLe`) et ne calcule rien.' },
-  { notion: 'un pari de Décharge ne se compte pas (« le coach en a tenu N sur M »)', pr: 'correctif 13/11/2026',
-    module: 'bilan.js', fonction: 'compteLe', lecteurs: ['faits.js', 'moteur.js'],
-    par: ['compterParis'],
-    parAilleurs: { 'faits.js': ['parisDuCoach', 'premierPariDuCompte'], 'moteur.js': ['bilanDuBloc'] },
+  { notion: 'un pari de Décharge ou de jour sans ne se compte pas', pr: 'correctif 13/11/2026',
+    module: 'bilan.js', fonction: 'compteLe', lecteurs: ['faits.js'],
+    par: ['verdictDePrevision'],
+    parAilleurs: { 'faits.js': ['premierPariDuCompte'] },
     raison: 'MOTEUR §9.46 : un pari de Décharge (`fondement.allegee`) est tenu par construction ; il est lu (`parisRatesALaSuite`) ' +
       'mais jamais compté. Un seul prédicat, à la lecture seulement : rien n’est supprimé ni écrit.' },
-  { notion: 'un pari tenu (observé ≥ prédit)', pr: '124-U4',
-    module: 'bilan.js', fonction: 'estTenu', lecteurs: ['faits.js', 'moteur.js'],
-    par: ['compterParis'],
-    parAilleurs: { 'moteur.js': ['bilanDuBloc'] },
-    raison: 'audit du 16/10/2026 (04 #12) : le bilan de bloc (§9.22) recopiait « observé ≥ prédit » ; une règle, au bilan.' },
   { notion: 'la comparaison du volume à un objet connu (« à peu près un tricératops »)', pr: '71-U1',
     module: 'bilan.js', fonction: 'comparaison', lecteurs: ['bilans.js'],
     par: ['phraseComparaison'],

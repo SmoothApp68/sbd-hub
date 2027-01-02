@@ -64,7 +64,7 @@ describe('221 — après un bloc Hypertrophie', () => {
     expect(M.blocSuivant(bloc(), false, 'les_deux').zone).toBe('lourd');
     expect(M.blocSuivant(bloc({ zone: 'mix' }), false, 'les_deux').zone).toBe('lourd');
     expect(M.blocSuivant(bloc({ zone: 'lourd' }), false, 'les_deux').zone).toBe('mix');
-    const c = M.carteFinDeBloc(bloc({ grosse_serie: true }), { exercices: {}, paris: 0, tenus: 0 }, {}, null, false, 'les_deux');
+    const c = M.carteFinDeBloc(bloc({ grosse_serie: true }), { exercices: {}, paris: null }, {}, null, false, 'les_deux');
     expect(c.commencer).toBe('Commencer le bloc Lourd');
     expect(c.pourquoi).toBe(M.phraseBlocHypertrophie(true));
     expect(c.pourquoi).toContain('Hypertrophie (9-12)');
@@ -72,7 +72,7 @@ describe('221 — après un bloc Hypertrophie', () => {
     expect(c.sources.map((s) => s.type)).toEqual(['etude', 'coachs', 'coachs', 'etude']);
   });
   test('la carte ne compare pas les paris tenus d’un bloc à l’autre', () => {
-    const c = M.carteFinDeBloc(bloc(), { exercices: {}, paris: 4, tenus: 3 }, {}, null);
+    const c = M.carteFinDeBloc(bloc(), { exercices: {}, paris: { verifies: 4, juste: 3, basse: 0, haute: 1 } }, {}, null);
     expect(c.paris).toMatch(/4 prévisions/);
     expect(JSON.stringify(c)).not.toMatch(/précédent|que le bloc/);
   });

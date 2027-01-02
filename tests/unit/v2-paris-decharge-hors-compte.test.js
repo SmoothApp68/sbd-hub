@@ -26,18 +26,18 @@ const D = (o) => Object.assign({ allegee: true }, o);
 
 describe('Bilan.compterParis / compteLe', () => {
   test('les paris de Décharge ne comptent ni vérifiés ni tenus', () => {
-    const p = [{ predite: 8, observee: 8 }, { predite: 8, observee: 6 }, D({ predite: 6, observee: 8 }), D({ predite: 6, observee: 6 })];
-    expect(Bilan.compterParis(p)).toEqual({ verifies: 2, tenus: 1 });
+    const p = [{ predite: 8, observee: 8, reserveVisee: 2, reste: [2, 2] }, { predite: 8, observee: 6, reserveVisee: 2, reste: [2, 2] }, D({ predite: 6, observee: 8, reserveVisee: 2, reste: [2, 2] }), D({ predite: 6, observee: 6, reserveVisee: 2, reste: [2, 2] })];
+    expect(Bilan.compterParis(p)).toEqual({ verifies: 2, juste: 1, basse: 0, haute: 1 });
   });
   test('le drapeau absent, faux ou non booléen : le pari compte (écrit avant le drapeau)', () => {
-    const p = [{ predite: 8, observee: 8 }, { predite: 8, observee: 8, allegee: false }, { predite: 8, observee: 8, allegee: undefined }, { predite: 8, observee: 8, allegee: null }];
-    expect(Bilan.compterParis(p)).toEqual({ verifies: 4, tenus: 4 });
-    expect(Bilan.compteLe({ predite: 1, observee: 1 })).toBe(true);
+    const p = [{ predite: 8, observee: 8, reserveVisee: 2, reste: [2, 2] }, { predite: 8, observee: 8, reserveVisee: 2, reste: [2, 2], allegee: false }, { predite: 8, observee: 8, reserveVisee: 2, reste: [2, 2], allegee: undefined }, { predite: 8, observee: 8, reserveVisee: 2, reste: [2, 2], allegee: null }];
+    expect(Bilan.compterParis(p)).toEqual({ verifies: 4, juste: 4, basse: 0, haute: 0 });
+    expect(Bilan.compteLe({ predite: 1, observee: 1, reserveVisee: 2, reste: [2, 2] })).toBe(true);
     expect(Bilan.compteLe(D({}))).toBe(false);
     expect(Bilan.compteLe(null)).toBe(false);
   });
   test('que des paris de Décharge : 0 vérifié (dénominateur 0)', () => {
-    expect(Bilan.compterParis([D({ predite: 6, observee: 8 })])).toEqual({ verifies: 0, tenus: 0 });
+    expect(Bilan.compterParis([D({ predite: 6, observee: 8, reserveVisee: 2, reste: [2, 2] })])).toEqual({ verifies: 0, juste: 0, basse: 0, haute: 0 });
   });
 });
 
@@ -53,20 +53,19 @@ describe('le compte du coach (`faits.parisDuCoach`) et le premier pari', () => {
   const coach = (paris) => faits.parisDuCoach(corpus(), paris, new Date('2026-11-27T10:00:00Z'));
 
   test('une séance de Décharge seule : aucun compte (la page dit qu\u2019elle est vide)', () => {
-    expect(coach([D(P({ predite: 6, observee: 8 }))])).toBeNull();
+    expect(coach([D(P({ predite: 6, observee: 8, reserveVisee: 2, reste: [2, 2] }))])).toBeNull();
   });
   test('le jour sans non plus : un pari tenu à peu de frais n\u2019est pas une vérification', () => {
-    expect(coach([P({ predite: 6, observee: 8, jourSans: true })])).toBeNull();
+    expect(coach([P({ predite: 6, observee: 8, reserveVisee: 2, reste: [2, 2], jourSans: true })])).toBeNull();
   });
-  test('mélange : seuls les paris comptés sont dans N sur M, les lignes et la phrase', () => {
-    const r = coach([P({ predite: 8, observee: 7 }), D(P({ predite: 6, observee: 8 }))]);
+  test('mélange : seuls les paris comptés sont dans le compte et les lignes', () => {
+    const r = coach([P({ predite: 8, observee: 6, reserveVisee: 2, reste: [2, 2] }), D(P({ predite: 6, observee: 8, reserveVisee: 2, reste: [2, 2] }))]);
     expect(r.verifies).toBe(1);
-    expect(r.tenus).toBe(0);
     expect(r.lignes).toHaveLength(1);
-    expect(r.lignes[0].tenu).toBe(false);
+    expect(r.lignes[0].verdict).toBe('haute');
   });
   test('un pari sans drapeau compte', () => {
-    expect(coach([P({ predite: 8, observee: 8 })]).verifies).toBe(1);
+    expect(coach([P({ predite: 8, observee: 8, reserveVisee: 2, reste: [2, 2] })]).verifies).toBe(1);
   });
   test('le premier pari du compte ne retient pas un pari de Décharge', () => {
     expect(faits.premierPariDuCompte(corpus(), [{ seance: 's1', allegee: true }])).toBeNull();
@@ -106,7 +105,7 @@ describe('le câblage de l’app', () => {
     const app = lire('app.js');
     const a = app.slice(app.indexOf('function parisDeConsigneConnus'), app.indexOf('function parisDeConsigneDuCompte'));
     const b = app.slice(app.indexOf('function parisDeConsigneDuCompte'), app.indexOf('function premierPariDeLExercice'));
-    expect(a).toMatch(/allegee: !!\(x\.l\.fondement && x\.l\.fondement\.allegee === true\)/);
-    expect(b).toMatch(/allegee: !!\(x\.l\.fondement && x\.l\.fondement\.allegee === true\)/);
+    expect(a).toMatch(/allegee: duFondement\(x\.l, 'allegee'\) === true/);
+    expect(b).toMatch(/allegee: duFondement\(x\.l, 'allegee'\) === true/);
   });
 });

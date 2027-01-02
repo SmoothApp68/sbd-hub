@@ -12388,7 +12388,7 @@
   function bilanDuBloc(bloc, seances, paris, montee, phasesDAvant) {
     var d = bloc ? numeroDuJour(jourCivil(bloc.debut)) : null;
     var n = bloc ? nombre(bloc.semaines) : null;
-    var sortie = { exercices: {}, paris: 0, tenus: 0 };
+    var sortie = { exercices: {}, paris: null };
     if (d === null || n === null) return sortie;
     var fen = fenetreDuBloc(bloc);
     var dans = function (date) {
@@ -12434,14 +12434,9 @@
       lues.forEach(function (x, i) { x.zone = parZone[i].zone; });
       sortie.exercices[slug] = { zones: lues };
     });
-    (paris || []).forEach(function (q) {
-      if (!q || !racine.THBilan.compteLe(q) || exos.indexOf(q.exercice) < 0 || !dans(q.date)) return;
-      var pr = nombre(q.predite), ob = nombre(q.observee);
-      if (pr === null || ob === null) return;
-      sortie.paris++;
-      // « Tenu » : la règle du bilan (`THBilan.estTenu`, observé ≥ prédit), écrite une fois (124, audit du 16/10/2026, 04 #12).
-      if (racine.THBilan.estTenu({ predite: pr, observee: ob })) sortie.tenus++;
-    });
+    // Les prévisions du bloc, comptées comme à « À propos de mon coach » (`THBilan.compterParis`) : vérifiées seulement quand l'effort a été dit.
+    var siens = (paris || []).filter(function (q) { return q && exos.indexOf(q.exercice) >= 0 && dans(q.date); });
+    if (siens.length) sortie.paris = racine.THBilan.compterParis(siens);
     return sortie;
   }
 
@@ -12689,13 +12684,13 @@
       gain: '+' + (haut.kg ? enKg(haut.gain) : nombreFr(haut.gain, cP) + INSECABLE + Modele().uniteReps(haut.gain)),
       quand: phases ? 'pendant cette phase' : 'pendant ce bloc', fenetre: fenetreDuBloc(bloc)
     };
-    var p = bilan.paris, t = bilan.tenus;
+    var p = bilan.paris ? bilan.paris.verifies : 0;
     var ce = phases ? 'cette phase' : 'ce bloc';
     // Un bloc fait en montée : l'en-tête dit ce qui est comparé.
     var entete = !compares.length || melange ? 'Pendant ' + ce : 'Dernière semaine' + (compares.indexOf(true) < 0 ? '' : phases ? ', comparée à celle de la phase d’avant' : ', comparée à celle du bloc d’avant');
     var phraseParis = p === 0 ? null
-      : 'Le coach avait fait ' + nombreFr(p, regle('bilan.paris')) + (p > 1 ? ' prévisions' : ' prévision') + ' sur ' + ce +
-        DEUX_POINTS + nombreFr(t, regle('bilan.tenus')) + (t > 1 ? ' atteintes.' : ' atteinte.');
+      : nombreFr(p, regle('bilan.paris')) + (p > 1 ? ' prévisions vérifiées' : ' prévision vérifiée') + ' sur ' + ce + DEUX_POINTS +
+        racine.THBilan.partsDuCompte(bilan.paris).map(function (x) { return nombreFr(x.n, regle('bilan.paris')) + ' ' + x.mot; }).join(', ') + '.';
     var phrasePari = null;
     if (pari && nombre(pari.predite) !== null && nombre(pari.observee) !== null) {
       var pp = nombre(pari.predite), po = nombre(pari.observee);
@@ -12756,7 +12751,7 @@
     if (!fen) return null;
     var bilan = bilanDuBloc(bloc, seances, paris, montee, phasesDAvant);
     // « Charges tenues » se lit sur TOUT le bloc, comme sur la carte de fin : un exercice vu une seule fois, retiré des lignes ici, la fait taire aussi.
-    var lu = { exercices: {}, paris: bilan.paris, tenus: bilan.tenus, tenues: phraseChargesTenues(bloc, bilan.exercices) };
+    var lu = { exercices: {}, paris: bilan.paris, tenues: phraseChargesTenues(bloc, bilan.exercices) };
     Object.keys(bilan.exercices).forEach(function (slug) {
       if (!lecturesDuBilan(bilan.exercices[slug]).every(function (x) { return x.seanceUnique; })) lu.exercices[slug] = bilan.exercices[slug];
     });
@@ -18684,11 +18679,11 @@
     return 'Tes séries plus légères' + DEUX_POINTS + listeDeRecul(reps) + (c !== null ? ' pour une cible de ' + nombreFr(c, regle('recul.reps')) : '') + '.';
   }
 
-  // 211 — « Ma première prévision : 60 kg × 9. Tu verras si elle est atteinte dans Profil › À propos de ton coach. » Les chiffres sont ceux de la ligne
+  // 211 — « Ma première prévision : 60 kg × 9. Celles que je vérifie sont dans Profil › À propos de mon coach. » Les chiffres sont ceux de la ligne
   // du plan (cible du jour, I26) ; le mot « premier » est dit par l'écran seulement quand le compte n'a pas encore de pari.
   function phrasePremierPari(charge, reps, role) {
     return 'Ma première prévision' + DEUX_POINTS + chargeFois(charge, reps, cite(CIBLE, { role: role || 'ligne' })) +
-      '. Tu verras si elle est atteinte dans Profil \u203a \u00c0 propos de mon coach.';
+      '. Celles que je vérifie sont dans Profil \u203a \u00c0 propos de mon coach.';
   }
 
   // ── 194-1 — LA MOBILITÉ EN FIN DE SÉANCE (MOTEUR §9.31) ───────────────────────────────────────────────────────────────

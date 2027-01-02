@@ -752,7 +752,8 @@
       // bilan de fin de bloc compte les paris de consigne tenus. 25/12/2026 : et la zone
       // que la séance a reçue (`Moteur`, `zonesRecues` ; jamais `borne_basse`, qu'une série ratée remplace) : une séance se juge dans la zone où elle a été demandée.
       return client().from('predictions').select('id, exercise_slug, session_id, compteur:fondement->compteur, pas:fondement->pas, repart:fondement->repart, etat:fondement->etat, ' +
-        'zone:fondement->>zone, module, valeur_predite, valeur_observee');
+        // 02/01/2027 — ce qu'il faut pour vérifier une prévision faite sur un autre appareil : la série, la réserve visée, et les deux drapeaux qui l'écartent du compte.
+        'zone:fondement->>zone, module, valeur_predite, valeur_observee, set_observe, reserve_visee:fondement->reserve_visee, allegee:fondement->allegee, jourSans:fondement->jourSans');
     }, 'id'), 'id');
   }
 

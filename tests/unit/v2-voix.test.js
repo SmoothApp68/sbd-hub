@@ -18,7 +18,7 @@ process.env.TZ = 'Europe/Paris';
 
 require('../../v2/js/modele.js');
 require('../../v2/js/palier.js');
-require('../../v2/js/bilan.js');   // 124 : « tenu » du bilan de bloc se lit dans `THBilan.estTenu`
+require('../../v2/js/bilan.js');   // 124 : le bilan de bloc compte par `THBilan`
 require('../../v2/js/profil.js');
 const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/periode.js');   // MOTEUR §9.51 ter : le moteur lit `THPeriode` (comme index.html, qui le charge avant lui)
@@ -448,7 +448,7 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     }));
     const bloc = { id: 'b', dossier: 'Mon programme', zone: 'lourd', debut: '2026-11-02', semaines: 5, decharge: true, exercices: ['squat_barre'], statut: 'en_cours' };
     ['2026-10-30', '2026-11-10', '2026-12-20'].forEach((j) => noter('phase', 'badge ' + j, M.badgeDuBloc(bloc, j, true)));
-    const fin = M.carteFinDeBloc(bloc, { exercices: { squat_barre: { premiere: [100, 5], derniere: [105, 5], change: true } }, paris: 2, tenus: 1 },
+    const fin = M.carteFinDeBloc(bloc, { exercices: { squat_barre: { premiere: [100, 5], derniere: [105, 5], change: true } }, paris: { verifies: 2, juste: 1, basse: 0, haute: 1 } },
       { squat_barre: 'Squat' }, { predite: 1, observee: 1 }, true);
     noter('phase', 'carte de fin', textesDe([fin.titre, fin.entete, fin.paris, fin.pari, fin.suivant, fin.commencer, fin.arreter]));
   }
@@ -507,9 +507,9 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
         [k.paris, k.pari, k.suivant, k.commencer, k.ajuster, k.arreter]));
     });
     // 27/12/2026 — aucun pari fait : rien ne s'écrit. Une barre qui n'a pas monté depuis plusieurs phases : la ligne, et la phrase de la semaine de mesure.
-    expect(M.carteFinDeBloc(b.bloc, { exercices: {}, paris: 0, tenus: 0 }, {}, null).paris).toBeNull();
+    expect(M.carteFinDeBloc(b.bloc, { exercices: {}, paris: null }, {}, null).paris).toBeNull();
     const plate = { premiere: [100, 4], derniere: [100, 4], change: false, sansMonter: { phases: 3, memes: 3 } }, prop = { propose: true, voie: 'programme', raison: null };
-    noter('programme', 'sans monter', [M.carteFinDeBloc(b.bloc, { exercices: { squat_barre: plate }, paris: 0, tenus: 0 }, noms, null, true).lignes[0].valeur,
+    noter('programme', 'sans monter', [M.carteFinDeBloc(b.bloc, { exercices: { squat_barre: plate }, paris: null }, noms, null, true).lignes[0].valeur,
       M.phraseProposeTest(prop, { noms: ['couché'], memes: true }), M.phraseProposeTest(prop, { noms: ['squat', 'couché'], memes: false })]);
     // 26/11/2026 (D1) — la fin de bloc selon le but : sans comparaison à d'autres hors Force et Les deux.
     ['muscle', 'forme', 'force', 'les_deux', null].forEach((objectif) => ['mix', 'hypertrophie'].forEach((zone) => {
@@ -722,7 +722,7 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
       'à la barre, 4 semaines, décharge la dernière semaine. Les autres exercices gardent leur zone.').length).toBe(4);   // D1 : Force et Les deux seulement (2 buts × 2 zones)
     expect(prog.filter((t) => /^Le suivant : Hypertrophie \(9-12\) sur tes mouvements/.test(t)).length).toBeGreaterThanOrEqual(3 + 2);   // sans réponse : sans la comparaison
     expect(prog).toContain('Décharge : 2 séries au lieu de 4.');   // le rang de la semaine n'est pas connu de ce décor
-    expect(vues.filter((v) => v.famille === 'programme' && /^Le coach avait fait 4 prévisions sur ce bloc : 2 atteintes\.$/
+    expect(vues.filter((v) => v.famille === 'programme' && /^4 prévisions vérifiées sur ce bloc : 2 justes, 1 trop basse, 1 trop haute\.$/
       .test(v.phrase.replace(/[\u00a0\u202f]/g, ' '))).length).toBe(3);
     expect(vues.filter((v) => v.famille === 'nouvelle zone' && /^Nouvelle zone : Mix\. Ta charge déjà tenue en Mix, le 20 août : 90 kg × 7\.$/
       .test(v.phrase.replace(/[\u00a0\u202f]/g, ' '))).length).toBe(1);

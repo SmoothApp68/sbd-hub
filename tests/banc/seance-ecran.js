@@ -15581,16 +15581,21 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await abandonner();
     base.predictions = base.predictions.filter((l) => l.id !== ID_ALLEGEE);
 
-    // ── H. LA FIN DU BLOC : le bilan, les paris tenus, le bloc suivant.
+    // ── H. LA FIN DU BLOC : le bilan, les prévisions vérifiées, le bloc suivant.
+    // 02/01/2027 — une prévision n'est vérifiée que si l'effort est dit : il restait ce que le coach visait, sur chaque série du bloc.
+    base.predictions.filter((l) => l.module === 'moteur.consigne' && /^cyc-(squat|couche)-u53$/.test(l.exercise_slug) && l.set_observe).forEach((l) => {
+      const s = base.sets.find((x) => x.id === l.set_observe);
+      if (s && l.fondement && l.fondement.reserve_visee !== undefined) s.ressenti = 'reste_' + Math.min(2, Math.round(l.fondement.reserve_visee));
+    });
     await sauter(28);
     const h0 = await dossier('Alpha U53');
-    ok('[C53] DISCRIMINANT — la fin du bloc : la carte EN TÊTE de l’écran, « Pendant ce bloc », le bilan en deux colonnes (hors décharge), les paris tenus',
+    ok('[C53] DISCRIMINANT — la fin du bloc : la carte EN TÊTE de l’écran, « Pendant ce bloc », le bilan en deux colonnes (hors décharge), les prévisions vérifiées',
       h0 && h0.fin && h0.fin.enTete && sp(h0.fin.titre) === 'Ton bloc Mix est terminé.' && h0.fin.entete === 'Pendant ce bloc' &&
         JSON.stringify(h0.fin.lignes.map((l) => l.map(sp))) === JSON.stringify([['Alpha Cycle U53 (Barre)', '90 kg × 6'],
           ['Bêta Cycle U53 (Barre)', '72,5 kg × 6']]) &&
         // Q66 (23/12/2026) — une seule séance de travail par exercice dans ce bloc : rien à comparer, ni « inchangé », ni « Charges tenues ».
         h0.fin.tenues === null &&
-        sp(h0.fin.paris[0]) === 'Le coach avait fait 6 prévisions sur ce bloc : 6 atteintes.',
+        sp(h0.fin.paris[0]) === '6 prévisions vérifiées sur ce bloc : 6 justes.',
       JSON.stringify(h0));
     // 24/12/2026 — profil sans objectif : Hypertrophie après tout bloc (delta « huit écarts », règle 10).
     ok('[C53] le bloc suivant par la règle fixe, sans jargon (sa zone en gras), et ses trois gestes',
@@ -23953,7 +23958,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     };
     const pv = await pariVu();
     ok('[R71] (a) 211 — « Ma première prévision : … kg × … » une fois au « Pourquoi ? », aux chiffres du plan, rien sur l’exercice ; le lien porte son point',
-      pv.lignes.length === 1 && pv.surLExercice === 0 && /^Ma première prévision\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Tu verras si elle est atteinte dans Profil › À propos de mon coach\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
+      pv.lignes.length === 1 && pv.surLExercice === 0 && /^Ma première prévision\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Celles que je vérifie sont dans Profil › À propos de mon coach\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
     await saisirSerie(0, 80, 12);
     let pv2 = null;
     await jusqua(async () => { pv2 = await pariVu(); return pv2.lignes.length === 0; }, 8000);

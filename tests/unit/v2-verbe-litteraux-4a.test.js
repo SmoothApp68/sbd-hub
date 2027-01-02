@@ -11,6 +11,7 @@ const DOSSIER = path.join(__dirname, '../../v2/js');
 const MOTIF = /\b(?:[Uu]ne|[Dd]eux|[Tt]rois|\d+) reps? de plus\b|\b[Tt]u restes à/;
 // Les exceptions : une ligne qui porte le motif sans être le verbe de la consigne.
 const EXCEPTIONS = [
+  { re: /tu avais 2 reps de plus/, raison: '« Trop basse : tu avais 2 reps de plus » (bilan.js, 02/01/2027) : ce que veut dire un verdict du coach, jamais une consigne' },
   { re: /Pourquoi pas une rep de plus/, raison: 'assistant.js : les puces fixes de l’assistant (relues en PR 4b, avec `verbe` dans le contexte)' },
   { re: /une rep de plus à chaque séance/, raison: 'les états d’échelle `garde` (« on le garde, une rep de plus à chaque séance ») : un test gardé, hors verbe de consigne' },
   { re: /Kotarsky 2018/, raison: 'une source citée (la progression au poids du corps), pas une phrase du coach' },

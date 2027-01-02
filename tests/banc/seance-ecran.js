@@ -22565,20 +22565,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await attendre(500);
     };
     // Le geste de la paire qui contient `nomEx` (« Les séparer », « Remettre ») ; rend de combien de pixels elle a bougé à l'écran.
-    const gesteDeLaPaire = async (nomEx) => {
-      const ecart = await page.evaluate((x) => {
-        const la = () => Array.from(document.querySelectorAll('#feuille-contenu .ap-paire'))
-          .filter((n) => Array.from(n.querySelectorAll('.ap-ex-nom')).some((e) => e.textContent === x))[0];
-        const p = la(), g = p && p.querySelector('.ap-paire-tete .ap-paire-geste');
-        if (!g) return null;
-        p.scrollIntoView({ block: 'center' });
-        const avant = p.getBoundingClientRect().top;
-        g.click();
-        return la() ? Math.round(Math.abs(la().getBoundingClientRect().top - avant)) : null;
-      }, nomEx);
-      await attendre(500);
-      return ecart;
-    };
+    // L'aperçu se redessine dans le geste même : rien à attendre.
+    const gesteDeLaPaire = (nomEx) => page.evaluate((x) => {
+      const la = () => Array.from(document.querySelectorAll('#feuille-contenu .ap-paire'))
+        .filter((n) => Array.from(n.querySelectorAll('.ap-ex-nom')).some((e) => e.textContent === x))[0];
+      const p = la(), g = p && p.querySelector('.ap-paire-tete .ap-paire-geste');
+      if (!g) return null;
+      p.scrollIntoView({ block: 'center' });
+      const avant = p.getBoundingClientRect().top;
+      g.click();
+      return la() ? Math.round(Math.abs(la().getBoundingClientRect().top - avant)) : null;
+    }, nomEx);
     // L'appareil se synchronise d'abord sur cette base (un cache qui garderait les séances d'avant les compterait).
     await aller('/saisie');
     // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours : sans réponse, rien ne change. On attend l'écran, ou la fermeture.

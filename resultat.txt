@@ -1,0 +1,19 @@
+Appareil : sdk_gphone64_x86_64, Android 16, versionName=133.0.6943.137 Failed to write while dumping service package: Broken pipe
+
+== 3-apercu
+     page à l’écran : 0,275,1080,2339 · {"d":2.625,"h":786}
+     touchers : touchstart 15860 MuscleTu veux prendre du muscl | click 15958 MuscleTu veux prendre du muscl
+     touchers : touchstart 15860 MuscleTu veux prendre du muscl | click 15958 MuscleTu veux prendre du muscl | touchstart 17524 Continuer | click 17548 Continuer | touchstart 19855 Homme | click 19872 Homme
+     touchers : click 15958 MuscleTu veux prendre du muscl | touchstart 17524 Continuer | click 17548 Continuer | touchstart 19855 Homme | click 19872 Homme | touchstart 23377 Continuer | click 23422 Continuer | touchstart 25846 1 à 3 ans | click 25856 1 à 3 ans
+     écran {"e":"salle","c":["salle_complete","salle_basique","maison_equipee","maison_minimal","poids_du_corps"],"b":false}
+     touchers : click 19872 Homme | touchstart 23377 Continuer | click 23422 Continuer | touchstart 25846 1 à 3 ans | click 25856 1 à 3 ans | touchstart 27523 Continuer | click 27534 Continuer | touchstart 30799 Salle complèteBarres, machines | click 30801 Salle complèteBarres, machines
+     écran {"e":"temps","c":["2","3","4","5","6","30","45","60","75","90","plus","oui","non"],"b":false}
+     touchers : click 30801 Salle complèteBarres, machines | touchstart 32596 Continuer | click 32603 Continuer | touchstart 35736 4 | click 35745 4 | touchstart 37344 60 min | click 37356 60 min | touchstart 38852 Oui | click 38858 Oui
+     écran {"e":"pret","c":[],"b":true}
+OK   l’aperçu montre des supersets, chacun avec « Les séparer »  → {"superset":4,"separer":4,"separes":0,"remettre":0,"deborde":false}
+OK   « Les séparer » : la paire est séparée, « Remettre » à la place  → {"superset":3,"separer":3,"separes":1,"remettre":1,"deborde":false}
+     bouton à 352 puis 391 px
+OK   « Remettre » : tout revient comme avant  → {"superset":4,"separer":4,"separes":0,"remettre":0,"deborde":false}
+OK   3-apercu : aucune erreur de page  → []
+
+TOUT EST BON

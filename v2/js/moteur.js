@@ -4109,28 +4109,11 @@
     return monte;
   }
 
-  // LA CONSIGNE, AVANT LES PLAFONDS : une liste d'étapes, chacune dans sa fonction au-dessus, dans l'ordre où elles priment.
-  function consigneSansPlafond(seances, avant, options) {
-    var opt = options || {};
-    // PR 2 (MOTEUR §9.42) — une séance de zéro rep dans l'historique : la règle du zéro (`consigneApresUnZero`) passe avant tout. Elle
-    // se rappelle SANS les zéros (`sansZero`) : le compteur, les paris rejoués et la consigne vivante passent tous par ici.
-    if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
-    var d = reglagesDeLaConsigne(seances, avant, opt);
-    var reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille, prudence = d.prudence, equipement = d.equipement,
-        isolation = d.isolation, corps = d.corps, enMarches = d.enMarches, vues = d.vues;
-    var silence = faitsDeLaConsigne(d);
-    if (silence !== null) return silence;
-    var ant = d.ant, retourIci = d.retourIci, douce = d.douce, L = d.L, P = d.P, A = d.A, niv = d.niv, poidsDuCorps = d.poidsDuCorps, aide = d.aide, salle = d.salle,
-        elastique = d.elastique, rates = d.rates, zone = d.zone, precedente = d.precedente, Pv = d.Pv, restes = d.restes, n = d.n, testDeL = d.testDeL;
-    poserLesOutilsDeCharge(d);
-    var voisine = d.voisine, auPlusLeger = d.auPlusLeger, cranDessousOuPalier = d.cranDessousOuPalier, referenceAuBasDeZone = d.referenceAuBasDeZone,
-        repriseAuBasDeZone = d.repriseAuBasDeZone;
-    poserLesRelectures(d);
-    var horsCapacite = d.horsCapacite, capaciteDe = d.capaciteDe, consigneAffichee = d.consigneAffichee, consigneRecue = d.consigneRecue, repsVisees = d.repsVisees,
-        cibleFixe = d.cibleFixe, ratesDeSuite = d.ratesDeSuite, chargeManquee = d.chargeManquee, jugementDe = d.jugementDe, chargeDuRetour = d.chargeDuRetour,
-        precedenteAuHautSansMarge = d.precedenteAuHautSansMarge;
-    var rendre = d.rendre = function (etat, ligne, haut, plus) { return rendreLaConsigne(d, etat, ligne, haut, plus); };
-
+  function consigneDeReprise(d) {
+    var avant = d.avant, opt = d.opt, equipement = d.equipement, corps = d.corps, enMarches = d.enMarches, vues = d.vues, retourIci = d.retourIci, P = d.P, A = d.A,
+        niv = d.niv, poidsDuCorps = d.poidsDuCorps, aide = d.aide, salle = d.salle, elastique = d.elastique, zone = d.zone, rendre = d.rendre, voisine = d.voisine,
+        auPlusLeger = d.auPlusLeger, cranDessousOuPalier = d.cranDessousOuPalier, referenceAuBasDeZone = d.referenceAuBasDeZone,
+        repriseAuBasDeZone = d.repriseAuBasDeZone, chargeManquee = d.chargeManquee, jugementDe = d.jugementDe, chargeDuRetour = d.chargeDuRetour;
     // 3. La reprise prime sur tout le reste : après une coupure, le moteur ne
     // demande pas de rep de plus (§9.9), et au-delà de 12 semaines il repart un
     // cran dessous. Rien ici ne dit la durée de l'absence (CADRAGE §3.1 bis).
@@ -4243,7 +4226,12 @@
         ligneDe(cLongue, viseReprise), null,
         P > 0 && corps > 0 ? Object.assign({ corps: corps }, borne || {}) : borne);
     }
+    d.reprise = reprise; d.rateAvant = rateAvant; d.rateTenu = rateTenu;
+    return null;
+  }
 
+  function consigneSousTroisReps(d) {
+    var P = d.P, niv = d.niv, poidsDuCorps = d.poidsDuCorps, aide = d.aide, zone = d.zone, rendre = d.rendre, voisine = d.voisine;
     // 4. La règle de bord : sous 3 reps d'habitude, il n'y a plus de zone. On
     // monte la charge AUX MÊMES REPS — la marge d'erreur de l'estimation (3 à 4,5 %
     // par rep) est trop fine pour qu'une rep de plus se lise (§9.1.2).
@@ -4259,6 +4247,35 @@
       if (!aide) return consigneDeBord(d);
       return rendre('bord', ligneDe(voisine(P, 1), niv), null);
     }
+    return null;
+  }
+
+  // LA CONSIGNE, AVANT LES PLAFONDS : une liste d'étapes, chacune dans sa fonction au-dessus, dans l'ordre où elles priment.
+  function consigneSansPlafond(seances, avant, options) {
+    var opt = options || {};
+    // PR 2 (MOTEUR §9.42) — une séance de zéro rep dans l'historique : la règle du zéro (`consigneApresUnZero`) passe avant tout. Elle
+    // se rappelle SANS les zéros (`sansZero`) : le compteur, les paris rejoués et la consigne vivante passent tous par ici.
+    if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
+    var d = reglagesDeLaConsigne(seances, avant, opt);
+    var reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille, prudence = d.prudence, equipement = d.equipement,
+        isolation = d.isolation, corps = d.corps;
+    var silence = faitsDeLaConsigne(d);
+    if (silence !== null) return silence;
+    var ant = d.ant, douce = d.douce, L = d.L, P = d.P, A = d.A, niv = d.niv, aide = d.aide, elastique = d.elastique, rates = d.rates, zone = d.zone,
+        precedente = d.precedente, Pv = d.Pv, restes = d.restes, n = d.n, testDeL = d.testDeL;
+    poserLesOutilsDeCharge(d);
+    var voisine = d.voisine;
+    poserLesRelectures(d);
+    var horsCapacite = d.horsCapacite, capaciteDe = d.capaciteDe, consigneAffichee = d.consigneAffichee, consigneRecue = d.consigneRecue, repsVisees = d.repsVisees,
+        cibleFixe = d.cibleFixe, ratesDeSuite = d.ratesDeSuite, chargeManquee = d.chargeManquee, jugementDe = d.jugementDe, chargeDuRetour = d.chargeDuRetour,
+        precedenteAuHautSansMarge = d.precedenteAuHautSansMarge;
+    var rendre = d.rendre = function (etat, ligne, haut, plus) { return rendreLaConsigne(d, etat, ligne, haut, plus); };
+    var dite;
+    dite = consigneDeReprise(d);
+    if (dite !== null) return dite;
+    var reprise = d.reprise, rateAvant = d.rateAvant, rateTenu = d.rateTenu;
+    dite = consigneSousTroisReps(d);
+    if (dite !== null) return dite;
 
     var lo = zone.bas;
     var hi = zone.haut;

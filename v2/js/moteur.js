@@ -3967,6 +3967,148 @@
     return rendue;
   }
 
+  // 174 — LA RÈGLE DE BORD AVEC CHARGE (MOTEUR §9.1.2). Rend la consigne ; son état (`bord`, `bord_garde`, `bord_recul`,
+  // `bord_vague`) et ce qu'elle porte pour la suite (`_bord`, non énumérable : ni le fondement ni les cas de fichier ne le
+  // voient) : le meilleur palier de la série de séances sous 3 reps, le nombre de séances sans monter, un recul en cours.
+  function consigneDeBord(d) {
+    var seances = d.seances, avant = d.avant, opt = d.opt, reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille,
+        equipement = d.equipement, correction = d.correction, salleDeclaree = d.salleDeclaree, corps = d.corps, L = d.L, P = d.P, A = d.A, niv = d.niv,
+        lecture = d.lecture, precedente = d.precedente, rendre = d.rendre, voisine = d.voisine, horsCapacite = d.horsCapacite, capaciteDe = d.capaciteDe,
+        precedenteAuHautSansMarge = d.precedenteAuHautSansMarge;
+    var prof = nombre(opt.bordProf) || 0;
+    // La consigne que L a REÇUE (sa visée, son état). Au-delà de BORD_PROFONDEUR séances d'historique, on cesse de
+    // remonter : la ratée ne se juge plus, la série repart de L (le coût reste borné).
+    var rk = null;
+    if (prof < BORD_PROFONDEUR) {
+      var brute = anterieures(opt.brutes || seances, avant), iL = -1;
+      for (var q = brute.length - 1; q >= 0; q--) {
+        if (instant(brute[q].debut) === instant(L.debut)) { iL = q; break; }
+      }
+      if (iL >= 0) {
+        var oL = { reglage: reglage, equipement: equipement, correction: correction, salle: salleDeclaree, bordProf: prof + 1 };
+        rk = consigneDeLaSeance(brute, iL, avant, oL, true);
+        // Jour sans (R2) : voir `consigneRecue` : une `zero_rep` reçue se rejoue comme avant, sur les séances neutres.
+        if (rk && rk.etat === 'zero_rep' && opt.brutes) {
+          var neutresL = anterieures(seances, avant), jL = -1;
+          for (var ql = neutresL.length - 1; ql >= 0; ql--) { if (instant(neutresL[ql].debut) === instant(L.debut)) { jL = ql; break; } }
+          if (jL >= 0) rk = consigneDeLaSeance(neutresL, jL, avant, oL, true);
+        }
+      }
+    }
+    var dueAuBord = rk ? ligneDemandeeA(rk, P) : null, visees = dueAuBord ? nombre(dueAuBord.vise) : null;
+    var faites = A.map(function (s) { return nombre(s.reps); }).filter(function (r) { return r !== null; });
+    var plusBas = faites.length ? Math.min.apply(null, faites) : null;
+    // ⚠️ SUR LES REPS SAISIES, pas les comptées : « à fond » compte une rep de moins (§17.4), et ce n'est pas une barre ratée.
+    var ratee = visees !== null && plusBas !== null && plusBas < visees;
+    var prec = rk && rk._bord ? rk._bord : null;
+    // PR 4b (R-A, O2, « 3b ») — UNE TENUE IMPOSÉE PAR LE COACH N'EST NI UNE STAGNATION NI UN RECUL : quand la consigne reçue était la `tenue_apres_zero` et que
+    // la barre n'a pas été ratée, la séance est neutre pour le compte (`etatSuite = prec`, comme une décharge) — sinon deux séances suivies à la lettre
+    // mèneraient à `bord_vague` (−5 %) alors que le coach tenait la charge. (`zero_rep`, livré avec la règle B, est hors PR : noté comme dette.)
+    var tenueNeutre = rk !== null && (rk.etat === 'tenue_apres_zero' || rk.etat === 'retour_jour_sans') && prec !== null && !ratee;   // R2 : le retour après un jour sans est une tenue imposée aussi
+    // Lot E, A2 (20/11/2026, MOTEUR §9.1.2 et §9.8, I240) — LA SÉANCE DE CONFIRMATION DU PRUDENT EST NEUTRE : quand la consigne reçue était la garde de
+    // confirmation (`bord.confirmation`) et que la barre n'a pas été ratée, la séance ne compte ni pour la vague (`sans`) ni pour le compte long (`total`,
+    // `aRecule`, `record`, `depuisRecord`) : les cinq champs reprennent `prec`, comme la tenue après un zéro. Sinon un Prudent qui confirme une séance sur
+    // deux atteindrait la vague (−5 %) et la carte « Passer à 3-5 reps » deux fois plus vite que les autres.
+    var confirmationNeutre = rk !== null && rk.etat === 'bord_garde' && !!(rk.fondement && rk.fondement.bord && rk.fondement.bord.confirmation === true) &&
+      prec !== null && !ratee;
+    tenueNeutre = tenueNeutre || confirmationNeutre;
+    var meilleur, sans, recul;
+    if (tenueNeutre) {
+      meilleur = prec.meilleur; sans = prec.sans; recul = prec.recul;
+    } else if (prec === null || rk.etat === 'bord_vague') {
+      meilleur = ratee ? null : P; sans = 0; recul = ratee;
+    } else if (!ratee && (prec.meilleur === null || (P > prec.meilleur && !memeCharge(P, prec.meilleur)))) {
+      meilleur = P; sans = 0; recul = false;
+    } else if (!ratee && prec.recul && (memeCharge(P, prec.meilleur) || P > prec.meilleur)) {
+      // Retrouver son meilleur après un recul n'est pas une séance qui stagne.
+      meilleur = prec.meilleur; sans = 0; recul = false;
+    } else {
+      meilleur = prec.meilleur; sans = prec.sans + 1; recul = prec.recul || ratee;
+    }
+    // Le COMPTE LONG (commit 3 de 174) : les séances de la série sans dépasser son record, que la « vague » ne remet pas à
+    // zéro (`sans` repart à chaque vague). `record` : la charge la plus haute de la série ; `aRecule` : un recul ou une
+    // vague a eu lieu depuis le dernier record. Retrouver son record après un recul ne compte pas, comme pour `sans`.
+    var record, total, aRecule, repsRecord, depuisRecord;
+    if (tenueNeutre) {
+      record = prec.record; total = prec.total; aRecule = prec.aRecule; repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
+    } else if (prec === null) {
+      record = P; total = 0; aRecule = ratee; repsRecord = niv; depuisRecord = L.debut;
+    } else if (!ratee && P > prec.record && !memeCharge(P, prec.record)) {
+      record = P; total = 0; aRecule = false; repsRecord = niv; depuisRecord = L.debut;
+    } else if (!ratee && prec.recul && memeCharge(P, prec.record)) {
+      record = prec.record; total = prec.total; aRecule = prec.aRecule;
+      repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
+    } else {
+      record = prec.record; total = prec.total + 1; repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
+      aRecule = prec.aRecule || ratee || rk.etat === 'bord_vague' || rk.etat === 'bord_recul';
+    }
+    var etatSuite = { meilleur: meilleur, sans: sans, recul: recul, record: record, total: total, aRecule: aRecule,
+                      repsRecord: repsRecord, depuisRecord: depuisRecord };
+    // PR 2 (MOTEUR §9.1.2) — le nombre de séances LUES que la règle a vues : le fait que I152 relit (jamais une montée sur une seule).
+    // Non énumérable, comme `_bord` : ni le fondement ni les cas de fichier ne le voient (les états de bord d'avant restent identiques).
+    var lues = lecture !== null ? lecture.toutes.length : 0;
+    function fin(etat, ligne, plus) {
+      var r = rendre(etat, ligne, null, plus);
+      if (r && typeof r === 'object') {
+        Object.defineProperty(r, '_bord', { value: etatSuite, enumerable: false });
+        Object.defineProperty(r, '_lues', { value: lues, enumerable: false });
+      }
+      return r;
+    }
+    var vise = ratee ? visees : niv;
+    // Trois séances de suite sans monter au-dessus du meilleur : on repart du cran le plus proche de P × 0,95, au plus
+    // bas le cran en dessous.
+    if (sans >= BORD_SEANCES_SANS_MONTER) {
+      var cur = reculDeCinqPourCent(voisine, P, corps);
+      if (cur === null) cur = P;
+      return fin('bord_vague', ligneDe(cur, vise), { bord: Object.assign({ charge: P, reps: niv, depuis: sans, vers: cur }, corps > 0 ? { corps: true } : {}) });
+    }
+    if (ratee) {
+      var bas = voisine(P, -1);
+      if (bas === null) bas = P;
+      return fin('bord_recul', ligneDe(bas, visees), { bord: { charge: P, faites: plusBas, visees: visees } });
+    }
+    // PR 2 (MOTEUR §9.1.2, décision d'Aurélien du 12/11/2026) — UNE SEULE SÉANCE LUE NE FAIT PAS UNE HABITUDE : sous 3 reps, la règle ne
+    // MONTE jamais sur une histoire d'une séance (un calage fini à 25 × 2 ne propose pas 27,5). Le coach garde la charge, une séance ;
+    // dès la deuxième séance lue, la règle de 180 s'applique telle quelle. Après le recul (une barre ratée fait toujours reculer).
+    if (lues === 1) {
+      return fin('bord_garde', ligneDe(P, niv), { bord: { charge: P, reps: niv, unique: true } });
+    }
+    // Toutes les reps visées avec une réserve notée sous la visée : on garde la charge, UNE séance (la 169, même sortie).
+    var derniere = L.retenues && L.retenues.length ? L.retenues[L.retenues.length - 1] : null;
+    if (derniere !== null && A.length && A[A.length - 1] === derniere && effortViseEligible(P)) {
+      var Rb = Palier().reserveDeSerie(derniere);
+      var gB = grosseDuCalcul(opt);   // 19/12/2026 — la pastille « 1 » : la même visée de moins qu'à la consigne de la zone
+      var Vb = plancherDeReserve(reserveVisee({ zone: 'lourd', role: 'ligne', reglage: reglage, grosse: gB }), protegee, famille);
+      // I252 (20/11/2026) — la capacité tenue : les reps SAISIES + la réserve atteignent les reps que visait la consigne reçue (`visees`, sinon le niveau) + la
+      // visée affichée : aucune garde, la règle monte.
+      if (Rb !== null && Vb !== null && Rb < Vb && !debutant && !precedenteAuHautSansMarge(precedente, P, vise, Vb) &&
+          !capaciteDe(derniere, Rb, visees !== null ? visees : vise, Vb, rk, L)) {
+        // I252 (C3) — ce que la garde a lu, pour que `verifierCapacite` la relise : les reps visées, la visée, l'exclusion qui la maintient.
+        var capB = { vise: visees !== null ? visees : vise, visee: Vb };
+        if (gB < 0) capB.grosse = gB;
+        var excluB = horsCapacite(rk, L);
+        if (excluB !== null && excluB !== 'protegee' && capaciteTenue({ reps: Palier().repsComptees(derniere), reserve: Rb, vise: capB.vise, visee: Vb })) capB.horsCapacite = excluB;
+        return fin('bord_garde', ligneDe(P, vise), { bord: { charge: P, reps: nombre(derniere.reps), reserve: Rb, capacite: capB } });
+      }
+    }
+    // Lot E, A2 (20/11/2026, MOTEUR §9.1.2 et §9.8, I240) — EN PRUDENT, DEUX SÉANCES AU MÊME PALIER AVANT DE MONTER (comme dans les zones, §9.8) :
+    // la montée n'est donnée que si la séance lue d'AVANT a aussi tenu cette charge (`precedente` au même palier) et n'a pas été ratée (la consigne
+    // qu'a reçue L n'est ni un recul ni une vague, et elle vient de la règle de bord : `prec`). La garde « une seule séance » (`lues === 1`) compte
+    // comme une confirmation. Sinon le coach garde la charge UNE séance (`bord.confirmation`), neutre pour le compteur. Normal et Franc : inchangés.
+    var confirmee = reglage !== 'prudent' || (prec !== null && precedente !== null && memeCharge(nombre(precedente.seance.palier), P) &&
+      rk !== null && rk.etat !== 'bord_recul' && rk.etat !== 'bord_vague');
+    if (!confirmee) {
+      return fin('bord_garde', ligneDe(P, niv), { bord: { charge: P, reps: niv, confirmation: true } });
+    }
+    var monte = fin('bord', ligneDe(voisine(P, 1), niv), null);
+    // I240 relit le fait : en Prudent, la montée vient d'une séance d'avant au même palier (non énumérable, comme `_lues`).
+    if (monte && typeof monte === 'object' && reglage === 'prudent') {
+      Object.defineProperty(monte, '_confirmee', { value: { palier: nombre(precedente.seance.palier), etat: rk.etat }, enumerable: false });
+    }
+    return monte;
+  }
+
   // LA CONSIGNE, AVANT LES PLAFONDS : une liste d'étapes, chacune dans sa fonction au-dessus, dans l'ordre où elles priment.
   function consigneSansPlafond(seances, avant, options) {
     var opt = options || {};
@@ -3975,12 +4117,11 @@
     if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
     var d = reglagesDeLaConsigne(seances, avant, opt);
     var reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille, prudence = d.prudence, equipement = d.equipement,
-        correction = d.correction, salleDeclaree = d.salleDeclaree, isolation = d.isolation, corps = d.corps, enMarches = d.enMarches, vues = d.vues;
+        isolation = d.isolation, corps = d.corps, enMarches = d.enMarches, vues = d.vues;
     var silence = faitsDeLaConsigne(d);
     if (silence !== null) return silence;
     var ant = d.ant, retourIci = d.retourIci, douce = d.douce, L = d.L, P = d.P, A = d.A, niv = d.niv, poidsDuCorps = d.poidsDuCorps, aide = d.aide, salle = d.salle,
-        elastique = d.elastique, lecture = d.lecture, rates = d.rates, zone = d.zone, precedente = d.precedente, Pv = d.Pv, restes = d.restes, n = d.n,
-        testDeL = d.testDeL;
+        elastique = d.elastique, rates = d.rates, zone = d.zone, precedente = d.precedente, Pv = d.Pv, restes = d.restes, n = d.n, testDeL = d.testDeL;
     poserLesOutilsDeCharge(d);
     var voisine = d.voisine, auPlusLeger = d.auPlusLeger, cranDessousOuPalier = d.cranDessousOuPalier, referenceAuBasDeZone = d.referenceAuBasDeZone,
         repriseAuBasDeZone = d.repriseAuBasDeZone;
@@ -3989,143 +4130,6 @@
         cibleFixe = d.cibleFixe, ratesDeSuite = d.ratesDeSuite, chargeManquee = d.chargeManquee, jugementDe = d.jugementDe, chargeDuRetour = d.chargeDuRetour,
         precedenteAuHautSansMarge = d.precedenteAuHautSansMarge;
     var rendre = d.rendre = function (etat, ligne, haut, plus) { return rendreLaConsigne(d, etat, ligne, haut, plus); };
-    // 174 — LA RÈGLE DE BORD AVEC CHARGE (MOTEUR §9.1.2). Rend la consigne ; son état (`bord`, `bord_garde`, `bord_recul`,
-    // `bord_vague`) et ce qu'elle porte pour la suite (`_bord`, non énumérable : ni le fondement ni les cas de fichier ne le
-    // voient) : le meilleur palier de la série de séances sous 3 reps, le nombre de séances sans monter, un recul en cours.
-    function consigneDeBord() {
-      var prof = nombre(opt.bordProf) || 0;
-      // La consigne que L a REÇUE (sa visée, son état). Au-delà de BORD_PROFONDEUR séances d'historique, on cesse de
-      // remonter : la ratée ne se juge plus, la série repart de L (le coût reste borné).
-      var rk = null;
-      if (prof < BORD_PROFONDEUR) {
-        var brute = anterieures(opt.brutes || seances, avant), iL = -1;
-        for (var q = brute.length - 1; q >= 0; q--) {
-          if (instant(brute[q].debut) === instant(L.debut)) { iL = q; break; }
-        }
-        if (iL >= 0) {
-          var oL = { reglage: reglage, equipement: equipement, correction: correction, salle: salleDeclaree, bordProf: prof + 1 };
-          rk = consigneDeLaSeance(brute, iL, avant, oL, true);
-          // Jour sans (R2) : voir `consigneRecue` : une `zero_rep` reçue se rejoue comme avant, sur les séances neutres.
-          if (rk && rk.etat === 'zero_rep' && opt.brutes) {
-            var neutresL = anterieures(seances, avant), jL = -1;
-            for (var ql = neutresL.length - 1; ql >= 0; ql--) { if (instant(neutresL[ql].debut) === instant(L.debut)) { jL = ql; break; } }
-            if (jL >= 0) rk = consigneDeLaSeance(neutresL, jL, avant, oL, true);
-          }
-        }
-      }
-      var dueAuBord = rk ? ligneDemandeeA(rk, P) : null, visees = dueAuBord ? nombre(dueAuBord.vise) : null;
-      var faites = A.map(function (s) { return nombre(s.reps); }).filter(function (r) { return r !== null; });
-      var plusBas = faites.length ? Math.min.apply(null, faites) : null;
-      // ⚠️ SUR LES REPS SAISIES, pas les comptées : « à fond » compte une rep de moins (§17.4), et ce n'est pas une barre ratée.
-      var ratee = visees !== null && plusBas !== null && plusBas < visees;
-      var prec = rk && rk._bord ? rk._bord : null;
-      // PR 4b (R-A, O2, « 3b ») — UNE TENUE IMPOSÉE PAR LE COACH N'EST NI UNE STAGNATION NI UN RECUL : quand la consigne reçue était la `tenue_apres_zero` et que
-      // la barre n'a pas été ratée, la séance est neutre pour le compte (`etatSuite = prec`, comme une décharge) — sinon deux séances suivies à la lettre
-      // mèneraient à `bord_vague` (−5 %) alors que le coach tenait la charge. (`zero_rep`, livré avec la règle B, est hors PR : noté comme dette.)
-      var tenueNeutre = rk !== null && (rk.etat === 'tenue_apres_zero' || rk.etat === 'retour_jour_sans') && prec !== null && !ratee;   // R2 : le retour après un jour sans est une tenue imposée aussi
-      // Lot E, A2 (20/11/2026, MOTEUR §9.1.2 et §9.8, I240) — LA SÉANCE DE CONFIRMATION DU PRUDENT EST NEUTRE : quand la consigne reçue était la garde de
-      // confirmation (`bord.confirmation`) et que la barre n'a pas été ratée, la séance ne compte ni pour la vague (`sans`) ni pour le compte long (`total`,
-      // `aRecule`, `record`, `depuisRecord`) : les cinq champs reprennent `prec`, comme la tenue après un zéro. Sinon un Prudent qui confirme une séance sur
-      // deux atteindrait la vague (−5 %) et la carte « Passer à 3-5 reps » deux fois plus vite que les autres.
-      var confirmationNeutre = rk !== null && rk.etat === 'bord_garde' && !!(rk.fondement && rk.fondement.bord && rk.fondement.bord.confirmation === true) &&
-        prec !== null && !ratee;
-      tenueNeutre = tenueNeutre || confirmationNeutre;
-      var meilleur, sans, recul;
-      if (tenueNeutre) {
-        meilleur = prec.meilleur; sans = prec.sans; recul = prec.recul;
-      } else if (prec === null || rk.etat === 'bord_vague') {
-        meilleur = ratee ? null : P; sans = 0; recul = ratee;
-      } else if (!ratee && (prec.meilleur === null || (P > prec.meilleur && !memeCharge(P, prec.meilleur)))) {
-        meilleur = P; sans = 0; recul = false;
-      } else if (!ratee && prec.recul && (memeCharge(P, prec.meilleur) || P > prec.meilleur)) {
-        // Retrouver son meilleur après un recul n'est pas une séance qui stagne.
-        meilleur = prec.meilleur; sans = 0; recul = false;
-      } else {
-        meilleur = prec.meilleur; sans = prec.sans + 1; recul = prec.recul || ratee;
-      }
-      // Le COMPTE LONG (commit 3 de 174) : les séances de la série sans dépasser son record, que la « vague » ne remet pas à
-      // zéro (`sans` repart à chaque vague). `record` : la charge la plus haute de la série ; `aRecule` : un recul ou une
-      // vague a eu lieu depuis le dernier record. Retrouver son record après un recul ne compte pas, comme pour `sans`.
-      var record, total, aRecule, repsRecord, depuisRecord;
-      if (tenueNeutre) {
-        record = prec.record; total = prec.total; aRecule = prec.aRecule; repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
-      } else if (prec === null) {
-        record = P; total = 0; aRecule = ratee; repsRecord = niv; depuisRecord = L.debut;
-      } else if (!ratee && P > prec.record && !memeCharge(P, prec.record)) {
-        record = P; total = 0; aRecule = false; repsRecord = niv; depuisRecord = L.debut;
-      } else if (!ratee && prec.recul && memeCharge(P, prec.record)) {
-        record = prec.record; total = prec.total; aRecule = prec.aRecule;
-        repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
-      } else {
-        record = prec.record; total = prec.total + 1; repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
-        aRecule = prec.aRecule || ratee || rk.etat === 'bord_vague' || rk.etat === 'bord_recul';
-      }
-      var etatSuite = { meilleur: meilleur, sans: sans, recul: recul, record: record, total: total, aRecule: aRecule,
-                        repsRecord: repsRecord, depuisRecord: depuisRecord };
-      // PR 2 (MOTEUR §9.1.2) — le nombre de séances LUES que la règle a vues : le fait que I152 relit (jamais une montée sur une seule).
-      // Non énumérable, comme `_bord` : ni le fondement ni les cas de fichier ne le voient (les états de bord d'avant restent identiques).
-      var lues = lecture !== null ? lecture.toutes.length : 0;
-      function fin(etat, ligne, plus) {
-        var r = rendre(etat, ligne, null, plus);
-        if (r && typeof r === 'object') {
-          Object.defineProperty(r, '_bord', { value: etatSuite, enumerable: false });
-          Object.defineProperty(r, '_lues', { value: lues, enumerable: false });
-        }
-        return r;
-      }
-      var vise = ratee ? visees : niv;
-      // Trois séances de suite sans monter au-dessus du meilleur : on repart du cran le plus proche de P × 0,95, au plus
-      // bas le cran en dessous.
-      if (sans >= BORD_SEANCES_SANS_MONTER) {
-        var cur = reculDeCinqPourCent(voisine, P, corps);
-        if (cur === null) cur = P;
-        return fin('bord_vague', ligneDe(cur, vise), { bord: Object.assign({ charge: P, reps: niv, depuis: sans, vers: cur }, corps > 0 ? { corps: true } : {}) });
-      }
-      if (ratee) {
-        var bas = voisine(P, -1);
-        if (bas === null) bas = P;
-        return fin('bord_recul', ligneDe(bas, visees), { bord: { charge: P, faites: plusBas, visees: visees } });
-      }
-      // PR 2 (MOTEUR §9.1.2, décision d'Aurélien du 12/11/2026) — UNE SEULE SÉANCE LUE NE FAIT PAS UNE HABITUDE : sous 3 reps, la règle ne
-      // MONTE jamais sur une histoire d'une séance (un calage fini à 25 × 2 ne propose pas 27,5). Le coach garde la charge, une séance ;
-      // dès la deuxième séance lue, la règle de 180 s'applique telle quelle. Après le recul (une barre ratée fait toujours reculer).
-      if (lues === 1) {
-        return fin('bord_garde', ligneDe(P, niv), { bord: { charge: P, reps: niv, unique: true } });
-      }
-      // Toutes les reps visées avec une réserve notée sous la visée : on garde la charge, UNE séance (la 169, même sortie).
-      var derniere = L.retenues && L.retenues.length ? L.retenues[L.retenues.length - 1] : null;
-      if (derniere !== null && A.length && A[A.length - 1] === derniere && effortViseEligible(P)) {
-        var Rb = Palier().reserveDeSerie(derniere);
-        var gB = grosseDuCalcul(opt);   // 19/12/2026 — la pastille « 1 » : la même visée de moins qu'à la consigne de la zone
-        var Vb = plancherDeReserve(reserveVisee({ zone: 'lourd', role: 'ligne', reglage: reglage, grosse: gB }), protegee, famille);
-        // I252 (20/11/2026) — la capacité tenue : les reps SAISIES + la réserve atteignent les reps que visait la consigne reçue (`visees`, sinon le niveau) + la
-        // visée affichée : aucune garde, la règle monte.
-        if (Rb !== null && Vb !== null && Rb < Vb && !debutant && !precedenteAuHautSansMarge(precedente, P, vise, Vb) &&
-            !capaciteDe(derniere, Rb, visees !== null ? visees : vise, Vb, rk, L)) {
-          // I252 (C3) — ce que la garde a lu, pour que `verifierCapacite` la relise : les reps visées, la visée, l'exclusion qui la maintient.
-          var capB = { vise: visees !== null ? visees : vise, visee: Vb };
-          if (gB < 0) capB.grosse = gB;
-          var excluB = horsCapacite(rk, L);
-          if (excluB !== null && excluB !== 'protegee' && capaciteTenue({ reps: Palier().repsComptees(derniere), reserve: Rb, vise: capB.vise, visee: Vb })) capB.horsCapacite = excluB;
-          return fin('bord_garde', ligneDe(P, vise), { bord: { charge: P, reps: nombre(derniere.reps), reserve: Rb, capacite: capB } });
-        }
-      }
-      // Lot E, A2 (20/11/2026, MOTEUR §9.1.2 et §9.8, I240) — EN PRUDENT, DEUX SÉANCES AU MÊME PALIER AVANT DE MONTER (comme dans les zones, §9.8) :
-      // la montée n'est donnée que si la séance lue d'AVANT a aussi tenu cette charge (`precedente` au même palier) et n'a pas été ratée (la consigne
-      // qu'a reçue L n'est ni un recul ni une vague, et elle vient de la règle de bord : `prec`). La garde « une seule séance » (`lues === 1`) compte
-      // comme une confirmation. Sinon le coach garde la charge UNE séance (`bord.confirmation`), neutre pour le compteur. Normal et Franc : inchangés.
-      var confirmee = reglage !== 'prudent' || (prec !== null && precedente !== null && memeCharge(nombre(precedente.seance.palier), P) &&
-        rk !== null && rk.etat !== 'bord_recul' && rk.etat !== 'bord_vague');
-      if (!confirmee) {
-        return fin('bord_garde', ligneDe(P, niv), { bord: { charge: P, reps: niv, confirmation: true } });
-      }
-      var monte = fin('bord', ligneDe(voisine(P, 1), niv), null);
-      // I240 relit le fait : en Prudent, la montée vient d'une séance d'avant au même palier (non énumérable, comme `_lues`).
-      if (monte && typeof monte === 'object' && reglage === 'prudent') {
-        Object.defineProperty(monte, '_confirmee', { value: { palier: nombre(precedente.seance.palier), etat: rk.etat }, enumerable: false });
-      }
-      return monte;
-    }
 
     // 3. La reprise prime sur tout le reste : après une coupure, le moteur ne
     // demande pas de rep de plus (§9.9), et au-delà de 12 semaines il repart un
@@ -4252,7 +4256,7 @@
       // les reps visées par la consigne reçue) fait reculer d'un cran, aux reps visées ; trois séances sans monter font
       // repartir plus bas ; une réserve notée sous la visée garde la charge une séance. Le 0 en réserve seul ne fait jamais
       // reculer : la ratée se lit sur les reps SAISIES, jamais sur les reps comptées. Une aide garde la règle d'avant.
-      if (!aide) return consigneDeBord();
+      if (!aide) return consigneDeBord(d);
       return rendre('bord', ligneDe(voisine(P, 1), niv), null);
     }
 

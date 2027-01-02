@@ -21,7 +21,7 @@ const HALT = fiche('developpe-couche-halteres', 'Développé couché (Haltères)
   if (LOCAL) nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   else { [dev] = await _android.devices(); dire('Appareil : ' + dev.model() + ', Android ' + sain(String(await dev.shell('getprop ro.build.version.release'))) + ', ' + sain(String(await dev.shell('dumpsys package com.android.chrome | grep -m1 versionName')))); }
   const ouvrir = async (nom, decor, ou) => {
-    const opt = { serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' };
+    const opt = { hasTouch: true, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' };
     if (dev) { await dev.shell('pm clear com.android.chrome'); await dev.shell('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS'); }
     const ctx = dev ? await dev.launchBrowser(opt) : await nav.newContext(Object.assign({ viewport: { width: 412, height: 800 }, hasTouch: true }, opt));
     await ctx.addInitScript((u) => { const J = JSON.stringify({ access_token: 'faux', refresh_token: 'faux', expires_at: 4102444800, token_type: 'bearer', user: { id: u, email: 'essais@test' } });

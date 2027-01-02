@@ -21923,6 +21923,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
           : Array.from(x.children).map((c) => c.textContent).join(' ')) };
     });
     const f1 = await lireRecap();
+    // Le premier du mois, la date du récap s'écrit « vendredi 1er janv. » : ce « 1er » là n'est pas un classement. Elle seule sort du texte, un autre « 1er » reste refusé.
+    const sansLaDate = (t) => t.replace(/(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s1er\s\p{L}+\.?/gu, '');
     await mesurer('récap du groupe');
     if (process.env.BANC_CAPTURES_INSOLITES) await page.screenshot({ path: path.join(process.env.BANC_CAPTURES_INSOLITES, '9-groupe.png'), fullPage: true });
     // 24/12/2026 — on ne sait qu'ici que quelqu'un d'autre s'est entraîné : « Haltère ego » s'y gagne, et sa blague s'y lit.
@@ -21946,7 +21948,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         Number(f1.tuiles[1].split(' ')[0]) === 3 + moiG.series && f1.exos.length >= 1 && f1.exos.every((e) => e.nom && e.nom !== e.slug) &&
         f1.parts.length === 3 && f1.parts.some((x) => /^joseph .*\+300 XP$/.test(x)) && mien.xp !== null &&
         f1.parts.some((x) => /^toi .*\+/.test(x)) && !f1.parts.some((x) => /^leo .*XP/.test(x)) &&
-        !/vainqueur|gagnant|👑|1er|classement|bravo/i.test(f1.texte) && /Ta séance garde « Faite en groupe avec joseph, leo » et ce récap\./.test(f1.texte),
+        !/vainqueur|gagnant|👑|1er|classement|bravo/i.test(sansLaDate(f1.texte)) && /Ta séance garde « Faite en groupe avec joseph, leo » et ce récap\./.test(f1.texte),
       JSON.stringify([f1, moiG, mien]));
     await page.click('#groupe-fermer');
     await attendreQue(async () => !fauxSocial.groupeDe('u-banc'));

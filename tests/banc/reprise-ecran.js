@@ -50,6 +50,9 @@ const DECOR = {
   exercices: [figure('front-lever-groupe', 'Front Lever Groupé', 1, 20), figure('front-lever-groupe-avance', 'Front Lever Groupé Avancé', 2, 12), figure('front-lever-une-jambe', 'Front Lever Une Jambe', 3, 10)],
   lignes: [{ slug: 'front-lever-une-jambe', series: 3, reps: null, repos: 120, duree: [10, 6, 6] }]
 };
+// Les deux questions de la reprise. Elles passent devant toutes les autres cartes de l'accueil (`THAccueil.CARTES`) : si l'une revient, c'est elle qu'on voit. Une fois répondues, une
+// carte qui peut attendre a le droit de prendre la place le jour même ; exiger « aucune carte » n'était vert qu'en janvier, derrière le bilan de l'année, qui n'a pas de clé (02/01/2027).
+const REPRISE = /^(reprise_douce|reprise_figures)$/;
 const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
 
 (async () => {
@@ -196,7 +199,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       await b.repondre(/^Oui$/);
       verifier(/^Noté : pas de max à ta première séance\./.test(await b.repondre(/^Garder ma figure$/) || ''), 'le choix se dit');
       await b.accueil();
-      verifier((await b.carte()).cle === null, 'la question ne revient pas', JSON.stringify(await b.carte()));
+      verifier(!REPRISE.test((await b.carte()).cle || ''), 'la question ne revient pas', JSON.stringify(await b.carte()));
       await b.demarrer();
       const f = await b.exo(FIGURE);
       verifier(!!f && (await b.exo(DESSOUS)) === null, 'la figure reste dans la séance');
@@ -229,11 +232,11 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(/^Noté : on repart comme d’habitude\./.test(await b.repondre(/^Non, comme d’habitude$/) || ''), '« Non » se dit');
       verifier((await b.carte()).cle === null, 'sous la note, aucune carte');
       await b.accueil();
-      verifier((await b.carte()).cle === null, '⚠️ pas de carte des figures après un « Non » aux charges', JSON.stringify(await b.carte()));
+      verifier(!REPRISE.test((await b.carte()).cle || ''), '⚠️ pas de carte des figures après un « Non » aux charges', JSON.stringify(await b.carte()));
       await b.demarrer();
       const f = await b.exo(FIGURE);
       verifier(!!f && /Ton dernier max : 10 s\./.test(f.texte) && !/Reprise/.test(f.texte), 'la figure d’un jour ordinaire', f && f.texte.slice(0, 200));
-    });
+    }, { profil: { cartes_semaine: {} } });   // « Ton film arrive » déjà répondue (`fauxSupabase`) : fin décembre, elle se pose même sous la note
 
     await scenario('J. La question restée sans réponse se pose au départ de la séance', 30, async (b) => {
       await b.page.setViewportSize({ width: 360, height: 760 });

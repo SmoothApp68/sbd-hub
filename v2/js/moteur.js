@@ -4379,37 +4379,10 @@
     return null;
   }
 
-  // LA CONSIGNE, AVANT LES PLAFONDS : une liste d'étapes, chacune dans sa fonction au-dessus, dans l'ordre où elles priment.
-  function consigneSansPlafond(seances, avant, options) {
-    var opt = options || {};
-    // PR 2 (MOTEUR §9.42) — une séance de zéro rep dans l'historique : la règle du zéro (`consigneApresUnZero`) passe avant tout. Elle
-    // se rappelle SANS les zéros (`sansZero`) : le compteur, les paris rejoués et la consigne vivante passent tous par ici.
-    if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
-    var d = reglagesDeLaConsigne(seances, avant, opt);
-    var reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille, prudence = d.prudence, equipement = d.equipement,
-        isolation = d.isolation, corps = d.corps;
-    var silence = faitsDeLaConsigne(d);
-    if (silence !== null) return silence;
-    var douce = d.douce, L = d.L, P = d.P, A = d.A, niv = d.niv, aide = d.aide, elastique = d.elastique, rates = d.rates, zone = d.zone, precedente = d.precedente,
-        Pv = d.Pv, restes = d.restes, n = d.n;
-    poserLesOutilsDeCharge(d);
-    var voisine = d.voisine;
-    poserLesRelectures(d);
-    var horsCapacite = d.horsCapacite, capaciteDe = d.capaciteDe, consigneRecue = d.consigneRecue, repsVisees = d.repsVisees,
-        precedenteAuHautSansMarge = d.precedenteAuHautSansMarge;
-    var rendre = d.rendre = function (etat, ligne, haut, plus) { return rendreLaConsigne(d, etat, ligne, haut, plus); };
-    var dite;
-    dite = consigneDeReprise(d);
-    if (dite !== null) return dite;
-    dite = consigneSousTroisReps(d);
-    if (dite !== null) return dite;
-    poserLesOutilsDeZone(d);
-    var lo = d.lo, hi = d.hi, vise = d.vise, enAttendant = d.enAttendant, essaisDuGros = d.essaisDuGros, apresUnEssai = d.apresUnEssai, monter = d.monter,
-        chargeDabord = d.chargeDabord;
-    dite = consigneDuRate(d);
-    if (dite !== null) return dite;
-    var monteeRecue = d.monteeRecue, premiereALaMontee = d.premiereALaMontee;
-
+  function consigneDeLEssai(d) {
+    var reglage = d.reglage, famille = d.famille, prudence = d.prudence, isolation = d.isolation, corps = d.corps, L = d.L, P = d.P, niv = d.niv, rates = d.rates,
+        zone = d.zone, n = d.n, rendre = d.rendre, voisine = d.voisine, lo = d.lo, hi = d.hi, vise = d.vise, enAttendant = d.enAttendant, essaisDuGros = d.essaisDuGros,
+        apresUnEssai = d.apresUnEssai, monter = d.monter, monteeRecue = d.monteeRecue, premiereALaMontee = d.premiereALaMontee, chargeDabord = d.chargeDabord;
     // 6. Un test dans `L` : l'échelle AVANT la bascule.
     var t = testDe(L);
     if (t !== null && t.niveau !== null) {
@@ -4490,6 +4463,41 @@
       }
       return rendre('progression', ligneDe(P, vise), null, ligneGagne);
     }
+    return null;
+  }
+
+  // LA CONSIGNE, AVANT LES PLAFONDS : une liste d'étapes, chacune dans sa fonction au-dessus, dans l'ordre où elles priment.
+  function consigneSansPlafond(seances, avant, options) {
+    var opt = options || {};
+    // PR 2 (MOTEUR §9.42) — une séance de zéro rep dans l'historique : la règle du zéro (`consigneApresUnZero`) passe avant tout. Elle
+    // se rappelle SANS les zéros (`sansZero`) : le compteur, les paris rejoués et la consigne vivante passent tous par ici.
+    if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
+    var d = reglagesDeLaConsigne(seances, avant, opt);
+    var reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille, prudence = d.prudence, equipement = d.equipement,
+        isolation = d.isolation, corps = d.corps;
+    var silence = faitsDeLaConsigne(d);
+    if (silence !== null) return silence;
+    var douce = d.douce, L = d.L, P = d.P, A = d.A, niv = d.niv, aide = d.aide, elastique = d.elastique, rates = d.rates, zone = d.zone, precedente = d.precedente,
+        Pv = d.Pv, restes = d.restes;
+    poserLesOutilsDeCharge(d);
+    var voisine = d.voisine;
+    poserLesRelectures(d);
+    var horsCapacite = d.horsCapacite, capaciteDe = d.capaciteDe, consigneRecue = d.consigneRecue, repsVisees = d.repsVisees,
+        precedenteAuHautSansMarge = d.precedenteAuHautSansMarge;
+    var rendre = d.rendre = function (etat, ligne, haut, plus) { return rendreLaConsigne(d, etat, ligne, haut, plus); };
+    var dite;
+    dite = consigneDeReprise(d);
+    if (dite !== null) return dite;
+    dite = consigneSousTroisReps(d);
+    if (dite !== null) return dite;
+    poserLesOutilsDeZone(d);
+    var lo = d.lo, hi = d.hi, vise = d.vise, enAttendant = d.enAttendant, essaisDuGros = d.essaisDuGros, apresUnEssai = d.apresUnEssai, monter = d.monter,
+        chargeDabord = d.chargeDabord;
+    dite = consigneDuRate(d);
+    if (dite !== null) return dite;
+    var monteeRecue = d.monteeRecue;
+    dite = consigneDeLEssai(d);
+    if (dite !== null) return dite;
 
     // 7. APRÈS LA BASCULE : la charge a pris la majorité, des séries sont
     // restées dessous. Elles montent une par séance.

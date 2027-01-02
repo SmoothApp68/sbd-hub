@@ -1,0 +1,37 @@
+name: Essai de trois ecrans sur emulateur
+on:
+  push:
+    branches: [claude/essai-emulateur-7]
+permissions:
+  contents: read
+concurrency: { group: "essai-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tail -2
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
+      - name: Emulateur
+        run: |
+          sudo chmod 666 /dev/kvm
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-36;google_apis;x86_64"
+          yes | $SM/sdkmanager "emulator" "platform-tools" "$I" > /dev/null
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME /tmp/sortie
+          echo no | $SM/avdmanager create avd -n t -k "$I" -d pixel_6
+          echo 'disk.dataPartition.size=3G' >> ~/.android/avd/t.avd/config.ini
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 -no-snapshot > /tmp/emu.log 2>&1 &
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; export PATH=$ANDROID_HOME/platform-tools:$PATH
+          timeout 180 adb wait-for-device || { cat /tmp/emu.log; exit 1; }
+          timeout 400 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 15
+          adb shell am set-debug-app --persistent com.android.chrome; adb shell settings put system time_12_24 24
+      - name: Essai
+        run: SEUL=${{ matrix.essai }} SORTIE=/tmp/sortie timeout 600 node essai/trois.js
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "essai-${{ matrix.essai }}", path: /tmp/sortie, retention-days: 7 }

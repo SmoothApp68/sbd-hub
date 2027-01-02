@@ -13,6 +13,7 @@ require('../../v2/js/moteur.js');
 require('../../v2/js/seance.js');
 require('../../v2/js/poids.js');
 const Faits = require('../../v2/js/faits.js');
+const { bac } = require('./aide-bac-app.js');
 const lire = (f) => fs.readFileSync(path.join(__dirname, '../../v2', f), 'utf8');
 const bornes = (ressenti) => Palier.bornesDeReserve({ ressenti });
 const q = (observee, ressenti, o) => Object.assign({ predite: 8, observee, reserveVisee: 2, reste: bornes(ressenti) }, o);
@@ -87,5 +88,24 @@ describe('les données : ce qui descend suffit sur un téléphone neuf, et le si
   test('⚠️ `parisRatesALaSuite` ne lit ni l’effort, ni le verdict', () => {
     const s = lire('js/faits.js'), i = s.indexOf('    function parisRatesALaSuite(');
     expect(s.slice(i, s.indexOf('return sortie;', i))).not.toMatch(/reste|verdict|reserveVisee|kg/);
+  });
+  test('⚠️ un pari d’un autre appareil sur une série interrompue ne juge plus rien ; sans interruption, il compte comme avant', () => {
+    const SQ = 'squat_barre', jour = (n) => '2026-12-' + n + 'T10:00:00Z';
+    const jouer = (cause) => {
+      const local = {
+        seances: [{ id: 's1', debut: jour(10) }, { id: 's2', debut: jour(14), gestes: cause ? [{ geste: 'rate_cause', slug: SQ, serie: 'b', reps: 4, cause }] : [] }, { id: 's3', debut: jour(18) }],
+        series: [{ id: 'b', session_id: 's2', exercise_slug: SQ, charge_kg: 100, reps: 4, ressenti: 'reste_0' }, { id: 'c', session_id: 's3', exercise_slug: SQ, charge_kg: 100, reps: 4, ressenti: 'reste_0' }],
+        // s2 vient d'un autre appareil : ses champs sont nommés à la descente, sans fondement ni charge.
+        parisLegers: [{ id: 'p2', session_id: 's2', module: 'moteur.consigne', exercise_slug: SQ, valeur_predite: 6, valeur_observee: 4, set_observe: 'b', reserve_visee: 2, allegee: null, jourSans: null }],
+        predictions: [{ id: 'p3', module: 'moteur.consigne', exercise_slug: SQ, valeur_predite: 6, valeur_observee: 4, set_observe: 'c', fondement: { seance: 's3', charge: 100, reserve_visee: 2 } }]
+      };
+      const A = bac({ local, Moteur: global.THMoteur, Palier, faits: { seriesAilleurs: () => ({ exos: {} }) }, corpus: () => ({}), Object, Number, seriesParId: { liste: null, n: 0, par: {} } },
+        ['parisDeConsigneConnus', 'duFondement', 'serieParId']);
+      const paris = A.parisDeConsigneConnus();
+      return [Bilan.compterParis(paris).haute, Faits.creer().parisRatesALaSuite(paris)[SQ].n];
+    };
+    expect(jouer(null)).toEqual([2, 2]);
+    expect(jouer('force')).toEqual([2, 2]);
+    expect(jouer('coupe')).toEqual([1, 1]);
   });
 });

@@ -2,7 +2,7 @@
 
 Complète : MOTEUR-PROGRESSION-V2.md §9.55 · MOTEUR-PROGRESSION-V2.md §9.22 · VOIX-DU-COACH-V1.md · ECRAN-PROFIL-V1.md
 
-Maquette validée par Aurélien le 2 janvier 2027. Aucune charge, aucune décision du coach ne change : seule la lecture des prévisions change.
+Maquette validée par Aurélien le 2 janvier 2027. Seule la lecture des prévisions change ; une seule décision du coach en dépend, et seulement sur un autre téléphone (dernière section).
 
 ## Pourquoi
 
@@ -42,3 +42,7 @@ compte mesurait qu'on suit le coach, pas que sa prévision était bonne.
 Les prévisions descendues de la base portent maintenant la série observée, la réserve visée et les drapeaux de décharge et de jour sans.
 Sans eux, un téléphone neuf comptait les semaines de décharge. La charge de la prévision n'est PAS descendue, exprès : elle réveillerait le
 signal « pas atteinte N séances de suite » (`faits.parisRatesALaSuite`) et changerait des charges. Noté à part.
+
+**Une conséquence sur le coach, voulue.** Avec la série observée, un téléphone neuf reconnaît une série interrompue (« On m'a interrompu »)
+et l'écarte, comme le fait déjà le téléphone d'origine (règle du 27/12 : elle ne juge rien). Elle ne compte donc plus dans « pas atteinte N
+séances de suite » : la carte « Un cran dessous » peut ne plus se proposer à tort. Aucun cas en base le 02/01/2027.

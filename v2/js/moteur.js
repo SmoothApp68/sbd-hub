@@ -15522,7 +15522,7 @@
     var m, pq = lecture.quoi, gardeeAuRetour = false;
     // Décision d'Aurélien (22/12) : le saut de recherche (+25 %, deux crans au moins) vaut pour tous les profils.
     // 30/12/2026 — le jour où la personne revient (`o.retour`), 5 reps gardées ou moins (réponse donnée), les reps faites : c'est assez pour aujourd'hui, la charge se garde. « 2 » ne monte donc jamais plus que « 3 à 5 ».
-    if ((pq === 'tres_haut' || pq === 'haut') && o.retour === true && resteFin !== null && resteFin <= Palier().resteFinDeSerie({ ressenti: 'reste_3_5' }) && repsFaites - lecture.bande.haut < 3) { pq = 'dans'; gardeeAuRetour = true; }
+    if ((pq === 'tres_haut' || pq === 'haut') && o.retour === true && resteFin !== null && resteFin <= Palier().resteFinDeSerie({ ressenti: 'reste_3_5' }) && repsFaites - lecture.bande.haut < 3) pq = 'dans';
     if (pq === 'tres_haut') { m = sautApres(o, charge, repsFaites, resteFin, lecture.bande); pq = 'facile'; }
     else if (pq === 'haut') { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
     else if (pq === 'trop_lourd') {

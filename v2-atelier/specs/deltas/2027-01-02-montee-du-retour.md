@@ -14,7 +14,7 @@ La première fois de l'exercice chez qui reprend (`o.retour`), `Moteur.monteeDuR
 | « 6 à 9 » ; reps au-dessus de la zone ; sans réponse | +10 % |
 | « 10 ou + » | +20 % |
 
-- On prend le dernier cran du matériel qui tient dedans. Aucun : la charge se garde, et la raison dit « pour ton retour ».
+- On prend le dernier cran du matériel qui tient dedans. Aucun : la charge se garde, et la raison dit « pour ton retour ». Après « 3 à 5 », la phrase validée le 30/12 ne change pas.
 - La montée ordinaire reste si elle est déjà plus petite. Un lest garde son plafond à lui, corps compris ; une machine faite sans disque n'a pas de pourcentage.
 - La fois d'après, la recherche ordinaire reprend. Rien ne change sans la réponse, avec un carnet, ni pour le nombre de séries.
 

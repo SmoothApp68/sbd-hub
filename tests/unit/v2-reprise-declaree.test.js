@@ -127,6 +127,7 @@ describe('la première fois de l’exercice : on monte moins vite', () => {
     const l = suite('machine', 20, 'reste_6_9');
     expect([l.suivante.charge, l.suivante.reps, sain(l.libelles.pourquoi), l.libelles.court]).toEqual([20, 10, '20 kg × 10, 6 à 9 en réserve : pour ton retour, je garde cette charge.', 'Pour ton retour, je garde cette charge.']);
     expect(suite('machine', 20, 'reste_6_9', 10, false).suivante.charge).toBeGreaterThan(20);
+    expect(suite('machine', 20, 'reste_3_5').libelles.court).toBe('Je garde cette charge.');
   });
   test('sans effort noté, des reps bien au-dessus : +10 % au plus, jamais plus que « 6 à 9 »', () => {
     expect([suite('barre', 70, null, 16).suivante.charge, suite('machine', 20, null, 12).suivante.charge]).toEqual([75, 20]);

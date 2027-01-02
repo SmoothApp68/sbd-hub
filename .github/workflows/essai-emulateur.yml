@@ -3,7 +3,7 @@ on:
   push:
     branches: [claude/essai-emulateur-7]
 permissions:
-  contents: read
+  contents: write
 concurrency: { group: "essai-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   essai:
@@ -13,6 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         essai: [1, 2, 3]
+        toucher: [page, reel]
     steps:
       - uses: actions/checkout@v4
       - run: npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tail -2
@@ -31,7 +32,10 @@ jobs:
           timeout 400 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 15
           adb shell am set-debug-app --persistent com.android.chrome; adb shell settings put system time_12_24 24
       - name: Essai
-        run: SEUL=${{ matrix.essai }} SORTIE=/tmp/sortie timeout 600 node essai/trois.js
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "essai-${{ matrix.essai }}", path: /tmp/sortie, retention-days: 7 }
+        run: TOUCHER=${{ matrix.toucher }} SEUL=${{ matrix.essai }} SORTIE=/tmp/sortie timeout 600 node essai/trois.js
+      - name: Ranger les captures sur une branche
+        if: always()
+        run: |
+          B=essai-emulateur-7-captures-${{ matrix.essai }}-${{ matrix.toucher }}
+          cd /tmp/sortie && git init -q -b $B && git add -A && git -c user.name=essai -c user.email=essai@users.noreply.github.com commit -qm captures
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" $B:claude/$B

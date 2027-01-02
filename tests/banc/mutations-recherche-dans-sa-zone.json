@@ -3,5 +3,5 @@
 {"nom": "rz-pas-de-palier-se-tait", "fichier": "v2/js/moteur.js", "ancien": "(consigne.raison !== 'premiere_fois' && consigne.raison !== 'pas_de_palier')", "nouveau": "consigne.raison !== 'premiere_fois'", "banc": "aucun", "unitaires": ["tests/unit/v2-recherche-dans-sa-zone.test.js"]},
 {"nom": "rz-charge-tombee-au-leger", "fichier": "v2/js/moteur.js", "ancien": "else if (demandee !== null && pAvantI !== null && pAvantI > C && demandee >= pAvantI) C = pAvantI;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-recherche-dans-sa-zone.test.js"]},
 {"nom": "mp-deux-crans-en-sortie-de-garde", "fichier": "v2/js/moteur.js", "ancien": "reglage !== 'prudent' && !sortieDeGarde", "nouveau": "reglage !== 'prudent'", "banc": "aucun", "unitaires": ["tests/unit/v2-me-pousser-un-cran.test.js"]},
-{"nom": "mp-essai-apres-une-chute", "fichier": "v2/js/moteur.js", "ancien": "        chute !== null;", "nouveau": "        chute !== null && reglage !== 'franc';", "banc": "aucun", "unitaires": ["tests/unit/v2-me-pousser-un-cran.test.js"]}
+{"nom": "mp-essai-apres-une-chute", "fichier": "v2/js/moteur.js", "ancien": "      chute !== null;", "nouveau": "      chute !== null && reglage !== 'franc';", "banc": "aucun", "unitaires": ["tests/unit/v2-me-pousser-un-cran.test.js"]}
 ]

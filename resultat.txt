@@ -1,0 +1,9 @@
+Appareil : sdk_gphone64_x86_64, Android 16, versionName=133.0.6943.137 Failed to write while dumping service package: Broken pipe
+
+== 2-pourquoi
+     page à l’écran : 0,275,1080,2339 · {"d":2.625,"h":786}
+OK   séance normale : la feuille « Pourquoi ? » s’ouvre  → Développé couché (Barre) Pourquoi ≈ 82,5 kg × 6 ? 8 reps partout à 80 kg : je monte à toutes tes séries. Si une série passe sous 6 reps, on finit à 80 kg. 80 kg × 8 26 déc. × 8 Mar. × 8 Auj. ≈ 82,5 kg × 6 × 7 Ensuite Si tu fais tes reps : 7 la prochaine fois. Ma première prévision : 82,5 kg × 6. Tu verras si elle est atteinte dans Profil › À propos de mon coach. 6 à 8 reps, chauffe, réglage Fermer
+OK   une série validée, la séance continue  → {"titre":"≈ 82,5 kg × 6","dit":"Un cran de plus : 82,5 kg × 6.","deborde":false}
+OK   2-pourquoi : aucune erreur de page  → []
+
+TOUT EST BON

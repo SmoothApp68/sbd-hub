@@ -23826,6 +23826,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // 211 — « Ma première prévision » suppose un compte sans pari : dans la chaîne, les sections d'avant en ont laissé.
     const predsAvant71 = base.predictions;
     base.predictions = [];
+    await aller('/saisie');   // jouée seule, la section part d'une page vide : le cache se lit dans l'app ouverte (02/01/2027)
     const cachePredsAvant71 = await page.evaluate(() => window.THCache.lireTout('predictions'));
     await page.evaluate(() => window.THCache.remplacerTout('predictions', []));
     CATALOGUE.push({ slug: 'rowing-r71', nom: 'Rowing R71 (Machine)', mesure: 'charge_reps', charge: 'externe',

@@ -4250,33 +4250,10 @@
     return null;
   }
 
-  // LA CONSIGNE, AVANT LES PLAFONDS : une liste d'étapes, chacune dans sa fonction au-dessus, dans l'ordre où elles priment.
-  function consigneSansPlafond(seances, avant, options) {
-    var opt = options || {};
-    // PR 2 (MOTEUR §9.42) — une séance de zéro rep dans l'historique : la règle du zéro (`consigneApresUnZero`) passe avant tout. Elle
-    // se rappelle SANS les zéros (`sansZero`) : le compteur, les paris rejoués et la consigne vivante passent tous par ici.
-    if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
-    var d = reglagesDeLaConsigne(seances, avant, opt);
-    var reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille, prudence = d.prudence, equipement = d.equipement,
-        isolation = d.isolation, corps = d.corps;
-    var silence = faitsDeLaConsigne(d);
-    if (silence !== null) return silence;
-    var ant = d.ant, douce = d.douce, L = d.L, P = d.P, A = d.A, niv = d.niv, aide = d.aide, elastique = d.elastique, rates = d.rates, zone = d.zone,
-        precedente = d.precedente, Pv = d.Pv, restes = d.restes, n = d.n, testDeL = d.testDeL;
-    poserLesOutilsDeCharge(d);
-    var voisine = d.voisine;
-    poserLesRelectures(d);
-    var horsCapacite = d.horsCapacite, capaciteDe = d.capaciteDe, consigneAffichee = d.consigneAffichee, consigneRecue = d.consigneRecue, repsVisees = d.repsVisees,
-        cibleFixe = d.cibleFixe, ratesDeSuite = d.ratesDeSuite, chargeManquee = d.chargeManquee, jugementDe = d.jugementDe, chargeDuRetour = d.chargeDuRetour,
-        precedenteAuHautSansMarge = d.precedenteAuHautSansMarge;
-    var rendre = d.rendre = function (etat, ligne, haut, plus) { return rendreLaConsigne(d, etat, ligne, haut, plus); };
-    var dite;
-    dite = consigneDeReprise(d);
-    if (dite !== null) return dite;
-    var reprise = d.reprise, rateAvant = d.rateAvant, rateTenu = d.rateTenu;
-    dite = consigneSousTroisReps(d);
-    if (dite !== null) return dite;
-
+  // LES OUTILS DE LA ZONE : la visée, les reps en attendant un gros cran, l'essai unique, la montée, la charge avant les reps.
+  function poserLesOutilsDeZone(d) {
+    var opt = d.opt, reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, prudence = d.prudence, isolation = d.isolation, corps = d.corps, ant = d.ant,
+        L = d.L, P = d.P, A = d.A, niv = d.niv, elastique = d.elastique, rates = d.rates, zone = d.zone, testDeL = d.testDeL, rendre = d.rendre, voisine = d.voisine;
     var lo = zone.bas;
     var hi = zone.haut;
     // 13/12/2026 (décision d'Aurélien, MOTEUR §9.22 delta) — LA PREMIÈRE SÉANCE APRÈS UNE DÉCHARGE RECONFIRME LE NIVEAU D'AVANT : la séance
@@ -4315,6 +4292,40 @@
       return rendre('progression', visee, null, plus);
     };
 
+    // 27/12/2026 (specs/deltas/2026-12-27-charge-nouvelle-des-la-premiere-serie.md) — LA CHARGE NOUVELLE SE POSE SUR TOUTES LES SÉRIES, au bas de la zone ; `fondement.monte` porte la charge d'avant (`de`),
+    // où l'on revient dans la séance (`retourDeLaMontee`) et la fois d'après si la PREMIÈRE série n'a pas tenu. `null` : la montée garde sa série d'essai en fin de séance (gros cran, au-delà du plafond d'un saut,
+    // cran sans chiffre, aide, corps, élastique).
+    var monter = function (de, vers, cause, plus) {
+      if (de === null || vers === null || vers === undefined || !(de > 0) || !(vers > de) || elastique || grosCran(de, vers, zone, isolation, corps) !== null ||
+          auCentieme(vers - de) > auCentieme(Math.max(chargePortee(de, corps) * prudence.plafond, (voisine(de, 1) || vers) - de))) return null;
+      // Un essai déjà tenu se refait aux reps tenues ; une charge jamais tenue se pose au bas de la zone.
+      return rendre('progression', ligneDe(vers, cible(cause === 'tenue' ? Math.max(lo, Math.min(hi, testDeL.niveau)) : lo)), null, Object.assign({ monte: Object.assign({ de: de, niveau: Math.min(hi, Math.max(lo, niv === null ? hi : niv)), cause: cause }, seuilDuRetour(reglage, debutant || protegee)) }, plus || {}));
+    };
+
+    // 27/12/2026 — UN ESSAI RATÉ LÀ OÙ LA CHARGE PASSE AVANT LES REPS (`chargeAvantLesRepsDe` ; specs/deltas/2026-12-27-essai-rate-en-force.md, remplace la règle du 19/09 pour ces lignes). Les reps du
+    // programme restent ; l'essai revient quand il y a la marge de le tenir : ce que le cran coûte en reps au-delà de la zone, plus 1 au premier raté, plus 2 ensuite, 3 au plus (« 3 ou + »), montrée à une séance d'APRÈS l'essai : jamais deux séances de suite. Sans effort noté,
+    // deux séances réussies en entier depuis l'essai ; quatre suffisent si la dernière série n'est pas à fond (une série à fond ne fait rien monter, §17.4). `gros` : un gros cran garde sa carte des leviers après deux essais ratés.
+    var chargeDabord = function (T, gros, fait) {
+      var der = A.length ? Palier().reserveDeSerie(A[A.length - 1]) : null, ratees = Math.max(1, rates.length);
+      var marge = Math.min(3, Math.max(0, lo + repsDuCran(P, T, corps) - hi) + Math.min(2, ratees)), reussies = 0;
+      for (var q = ant.length - 1; q >= 0; q--) {
+        if (!memeCharge(nombre(ant[q].palier), P) || testDe(ant[q]) !== null || !toutesAuMoins(seriesAuPalier(ant[q]), hi)) break;
+        reussies++;
+      }
+      var seances = der === null ? ESSAI_SEANCES_SANS_EFFORT : der > 0 ? ESSAI_SEANCES : null, f = Object.assign({ cible: hi, chargeDabord: { marge: marge, seances: seances, reussies: reussies, tenue: testDe(L) === null && der !== null && der >= marge } }, fait || {});
+      if (gros) f.cranGros = Object.assign({ ratees: ratees, plafond: hi, carte: ratees >= GROS_ESSAIS_AVANT_LEVIERS }, gros);
+      if (niv >= hi && (f.chargeDabord.tenue || (seances !== null && reussies >= seances))) return (gros ? null : monter(P, T, 'retest', f)) || rendre('retest', ligneDe(P, cible(hi)), hautDe(T, gros ? gros.plancher : lo, 1), f);
+      return rendre('etirement', ligneDe(P, cible(Math.min(niv + 1, hi))), null, f);
+    };
+    d.lo = lo; d.hi = hi; d.vise = vise; d.enAttendant = enAttendant; d.essaisDuGros = essaisDuGros; d.apresUnEssai = apresUnEssai; d.monter = monter;
+    d.chargeDabord = chargeDabord;
+  }
+
+  function consigneDuRate(d) {
+    var debutant = d.debutant, protegee = d.protegee, corps = d.corps, ant = d.ant, L = d.L, P = d.P, A = d.A, testDeL = d.testDeL, rendre = d.rendre,
+        voisine = d.voisine, consigneAffichee = d.consigneAffichee, consigneRecue = d.consigneRecue, cibleFixe = d.cibleFixe, ratesDeSuite = d.ratesDeSuite,
+        chargeManquee = d.chargeManquee, jugementDe = d.jugementDe, chargeDuRetour = d.chargeDuRetour, reprise = d.reprise, rateAvant = d.rateAvant,
+        rateTenu = d.rateTenu, lo = d.lo, hi = d.hi;
     // 23/12/2026 (MOTEUR « Delta du 23/12/2026 — une séance se juge sur ce qui a été demandé ») — LA CHARGE REDESCEND, une seule porte pour deux causes :
     //   · `deux_rates` (17/12/2026, Q22) : un débutant en Force a manqué les reps DEMANDÉES deux séances de suite à la même charge ; environ 5 % de moins (Starting Strength : « training stall »), aux reps
     //     de la zone, et la montée d'un cran par séance reprend de là. Un seul raté : la même charge.
@@ -4331,15 +4342,7 @@
       return copieDeConsigne(retour, { etat: 'retour_jour_sans', palier: sansP.depuis, niveau: tenait.reps,
         fondement: Object.assign(foR, { jourSans: { retour: true, charge: sansP.depuis, faites: tenait.faites, date: tenait.date, tenue: { charge: sansP.depuis, reps: tenait.reps, date: tenait.tenue }, lue: L.debut } }) });
     }
-    // 27/12/2026 (specs/deltas/2026-12-27-charge-nouvelle-des-la-premiere-serie.md) — LA CHARGE NOUVELLE SE POSE SUR TOUTES LES SÉRIES, au bas de la zone ; `fondement.monte` porte la charge d'avant (`de`),
-    // où l'on revient dans la séance (`retourDeLaMontee`) et la fois d'après si la PREMIÈRE série n'a pas tenu. `null` : la montée garde sa série d'essai en fin de séance (gros cran, au-delà du plafond d'un saut,
-    // cran sans chiffre, aide, corps, élastique).
-    var monter = function (de, vers, cause, plus) {
-      if (de === null || vers === null || vers === undefined || !(de > 0) || !(vers > de) || elastique || grosCran(de, vers, zone, isolation, corps) !== null ||
-          auCentieme(vers - de) > auCentieme(Math.max(chargePortee(de, corps) * prudence.plafond, (voisine(de, 1) || vers) - de))) return null;
-      // Un essai déjà tenu se refait aux reps tenues ; une charge jamais tenue se pose au bas de la zone.
-      return rendre('progression', ligneDe(vers, cible(cause === 'tenue' ? Math.max(lo, Math.min(hi, testDeL.niveau)) : lo)), null, Object.assign({ monte: Object.assign({ de: de, niveau: Math.min(hi, Math.max(lo, niv === null ? hi : niv)), cause: cause }, seuilDuRetour(reglage, debutant || protegee)) }, plus || {}));
-    };
+
     // La montée que la dernière séance avait REÇUE (`{ de, niveau, cause, vers }`), ou `null` : c'est sur sa première série qu'elle se juge.
     // Relue seulement quand elle peut compter : une charge essayée au-dessus, ou une série sous la zone.
     var dAvant = ant.length > 1 ? ant[ant.length - 2] : null, chargeDAvant = dAvant === null ? null : nombre(dAvant.palier), niveauDAvant = dAvant === null ? null : niveauValide(seriesAuPalier(dAvant));
@@ -4372,22 +4375,41 @@
         return rendre('progression', ligneDe(cRecul, cible(hi)), null, { recul: { cause: 'deux_rates', depuis: P, vers: cRecul, seances: 2 } });
       }
     }
+    d.monteeRecue = monteeRecue; d.premiereALaMontee = premiereALaMontee;
+    return null;
+  }
 
-    // 27/12/2026 — UN ESSAI RATÉ LÀ OÙ LA CHARGE PASSE AVANT LES REPS (`chargeAvantLesRepsDe` ; specs/deltas/2026-12-27-essai-rate-en-force.md, remplace la règle du 19/09 pour ces lignes). Les reps du
-    // programme restent ; l'essai revient quand il y a la marge de le tenir : ce que le cran coûte en reps au-delà de la zone, plus 1 au premier raté, plus 2 ensuite, 3 au plus (« 3 ou + »), montrée à une séance d'APRÈS l'essai : jamais deux séances de suite. Sans effort noté,
-    // deux séances réussies en entier depuis l'essai ; quatre suffisent si la dernière série n'est pas à fond (une série à fond ne fait rien monter, §17.4). `gros` : un gros cran garde sa carte des leviers après deux essais ratés.
-    var chargeDabord = function (T, gros, fait) {
-      var der = A.length ? Palier().reserveDeSerie(A[A.length - 1]) : null, ratees = Math.max(1, rates.length);
-      var marge = Math.min(3, Math.max(0, lo + repsDuCran(P, T, corps) - hi) + Math.min(2, ratees)), reussies = 0;
-      for (var q = ant.length - 1; q >= 0; q--) {
-        if (!memeCharge(nombre(ant[q].palier), P) || testDe(ant[q]) !== null || !toutesAuMoins(seriesAuPalier(ant[q]), hi)) break;
-        reussies++;
-      }
-      var seances = der === null ? ESSAI_SEANCES_SANS_EFFORT : der > 0 ? ESSAI_SEANCES : null, f = Object.assign({ cible: hi, chargeDabord: { marge: marge, seances: seances, reussies: reussies, tenue: testDe(L) === null && der !== null && der >= marge } }, fait || {});
-      if (gros) f.cranGros = Object.assign({ ratees: ratees, plafond: hi, carte: ratees >= GROS_ESSAIS_AVANT_LEVIERS }, gros);
-      if (niv >= hi && (f.chargeDabord.tenue || (seances !== null && reussies >= seances))) return (gros ? null : monter(P, T, 'retest', f)) || rendre('retest', ligneDe(P, cible(hi)), hautDe(T, gros ? gros.plancher : lo, 1), f);
-      return rendre('etirement', ligneDe(P, cible(Math.min(niv + 1, hi))), null, f);
-    };
+  // LA CONSIGNE, AVANT LES PLAFONDS : une liste d'étapes, chacune dans sa fonction au-dessus, dans l'ordre où elles priment.
+  function consigneSansPlafond(seances, avant, options) {
+    var opt = options || {};
+    // PR 2 (MOTEUR §9.42) — une séance de zéro rep dans l'historique : la règle du zéro (`consigneApresUnZero`) passe avant tout. Elle
+    // se rappelle SANS les zéros (`sansZero`) : le compteur, les paris rejoués et la consigne vivante passent tous par ici.
+    if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
+    var d = reglagesDeLaConsigne(seances, avant, opt);
+    var reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille, prudence = d.prudence, equipement = d.equipement,
+        isolation = d.isolation, corps = d.corps;
+    var silence = faitsDeLaConsigne(d);
+    if (silence !== null) return silence;
+    var douce = d.douce, L = d.L, P = d.P, A = d.A, niv = d.niv, aide = d.aide, elastique = d.elastique, rates = d.rates, zone = d.zone, precedente = d.precedente,
+        Pv = d.Pv, restes = d.restes, n = d.n;
+    poserLesOutilsDeCharge(d);
+    var voisine = d.voisine;
+    poserLesRelectures(d);
+    var horsCapacite = d.horsCapacite, capaciteDe = d.capaciteDe, consigneRecue = d.consigneRecue, repsVisees = d.repsVisees,
+        precedenteAuHautSansMarge = d.precedenteAuHautSansMarge;
+    var rendre = d.rendre = function (etat, ligne, haut, plus) { return rendreLaConsigne(d, etat, ligne, haut, plus); };
+    var dite;
+    dite = consigneDeReprise(d);
+    if (dite !== null) return dite;
+    dite = consigneSousTroisReps(d);
+    if (dite !== null) return dite;
+    poserLesOutilsDeZone(d);
+    var lo = d.lo, hi = d.hi, vise = d.vise, enAttendant = d.enAttendant, essaisDuGros = d.essaisDuGros, apresUnEssai = d.apresUnEssai, monter = d.monter,
+        chargeDabord = d.chargeDabord;
+    dite = consigneDuRate(d);
+    if (dite !== null) return dite;
+    var monteeRecue = d.monteeRecue, premiereALaMontee = d.premiereALaMontee;
+
     // 6. Un test dans `L` : l'échelle AVANT la bascule.
     var t = testDe(L);
     if (t !== null && t.niveau !== null) {

@@ -3325,11 +3325,24 @@
     return trouvee;
   }
 
-  function consigneSansPlafond(seances, avant, options) {
-    var opt = options || {};
-    // PR 2 (MOTEUR §9.42) — une séance de zéro rep dans l'historique : la règle du zéro (`consigneApresUnZero`) passe avant tout. Elle
-    // se rappelle SANS les zéros (`sansZero`) : le compteur, les paris rejoués et la consigne vivante passent tous par ici.
-    if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
+  // Les petites aides de la consigne : elles ne lisent que ce qu'on leur donne.
+  function ligneDe(charge, vise) { return { charge: charge, vise: vise }; }
+  function hautDe(charge, vise, k) { return { charge: charge, vise: vise, k: k }; }
+  function comptees(s) {
+    var r = compter(s);
+    return r === null ? null : r;
+  }
+  function auMoins(series, seuil) {
+    return series.some(function (s) { var r = comptees(s); return r !== null && r >= seuil; });
+  }
+  function toutesAuMoins(series, seuil) {
+    return series.length > 0 && series.every(function (s) {
+      var r = comptees(s); return r !== null && r >= seuil;
+    });
+  }
+
+  // LES RÉGLAGES DE LA CONSIGNE, lus une fois : le profil, la salle, la part du corps, la reprise en marches et les séances vues. Rend `d`, le dossier que chaque étape lit.
+  function reglagesDeLaConsigne(seances, avant, opt) {
     var reglage = opt.reglage || 'normal';
     var debutant = debutantEnCours || opt.debutant === true;
     // PR 4a (§9.26 bis) — la population protégée : la GARDE (bord, effort visé) se lit sur la visée relevée au plancher ; le DÉCLENCHEUR du test
@@ -3361,6 +3374,15 @@
     var douces = Array.isArray(opt.douces) ? opt.douces : doucesDe(prudence);
     var enMarches = repriseEnMarches(seances, avant, opt, douces);
     var vues = (enMarches === null ? (seances || []) : enMarches.seances).map(vueDeSeance);
+    return { seances: seances, avant: avant, opt: opt, reglage: reglage, debutant: debutant, protegee: protegee, famille: famille, prudence: prudence,
+             equipement: equipement, correction: correction, salleDeclaree: salleDeclaree, isolation: isolation, corps: corps, surEchelle: surEchelle, douces: douces,
+             enMarches: enMarches, vues: vues };
+  }
+
+  // LES FAITS DE LA DERNIÈRE SÉANCE : le palier, le niveau, la zone, la bascule, la chute. Rend un silence quand il n'y a rien à lire, sinon `null`, et range les faits dans `d`.
+  function faitsDeLaConsigne(d) {
+    var avant = d.avant, opt = d.opt, protegee = d.protegee, equipement = d.equipement, correction = d.correction, salleDeclaree = d.salleDeclaree,
+        isolation = d.isolation, corps = d.corps, douces = d.douces, vues = d.vues;
     // §7.6 — les séances neutres ne comptent que pour le rythme (`repriseDe`,
     // qui lit `vues`) : la dernière séance, celle d'où la consigne repart, est
     // la dernière qui n'est PAS neutre.
@@ -3488,230 +3510,17 @@
     if (aFond !== null) aFond.niveauFait = nivFait;
     // §9.2 ter — le plancher n'existe que pour la consigne (`consigneDExercice`), hors population protégée, sur une charge (ni corps, ni aide).
     var plancherActif = opt.plancherDesChutes === true && !protegee && P > 0 && !elastique;
-    // La visée de la consigne que L a reçue, à la charge P, ou `null` : la ligne que l'écran a MONTRÉE (D1, 26/11/2026). `consigneRecue` est calculée avec le plancher des
-    // chutes comme l'écran l'a été : la visée relue est celle qu'il a affichée, sans réapplication (la réapplication relisait une visée que l'écran n'avait jamais montrée).
-    function cibleDAvant() {
-      var rk = consigneAffichee();   // 23/12/2026 — telle que l'écran l'a écrite : après une séance finie sans marge, les plafonds l'avaient baissée (« ta cible passe à 7 » devant une ligne qui disait déjà 7)
-      if (!rk || !rk.ligne || nombre(rk.ligne.vise) === null || nombre(rk.ligne.charge) === null || !memeCharge(nombre(rk.ligne.charge), P)) return null;
-      return nombre(rk.ligne.vise);
-    }
-    function rendre(etat, ligne, haut, plus) {
-      // §9.2 bis — APRÈS UNE CHUTE, AUCUN NOUVEAU TEST : un test proposé, un
-      // retest ou un retest d'un cran devient « tenir » — la ligne au palier,
-      // au niveau validé borné au haut de la zone, sans ligne haute. Une
-      // échelle en cours (garde, étend, rejoint, attend) n'est pas touchée, ni
-      // la réaction en séance (§9.14).
-      //
-      // 25/11/2026 (§9.2 ter, `options.plancherDesChutes`) — LE PLANCHER DE LA DERNIÈRE SÉRIE remplace ce cas à part, pour la consigne seulement : une
-      // dernière série à −2 reps ou plus sur des séries stables garde la visée au niveau des séries d'avant (`plancherDeFin`), jamais en dessous, jamais
-      // au-dessus. Population protégée : la règle d'avant, inchangée.
-      // Une charge nouvelle suit la même garde qu'un test : après une chute, la charge d'avant se tient (un essai déjà tenu, une charge reposée : non).
-      var gardeMontee = plus && plus.monte && (plus.monte.cause === 'haut' || plus.monte.cause === 'retest' || plus.monte.cause === 'un_cran') &&
-        chute !== null;
-      if (gardeMontee) {
-        etat = 'tenue_apres_chute';
-        ligne = ligneDe(P, cible(Math.min(niv, zone.haut)));
-        plus = null;
-      }
-      // Le plancher tient une charge de travail : une charge qu'on essaie encore (`monte`) garde sa visée, le bas de la zone.
-      var pf = plancherActif && !(plus && plus.monte) && zone !== null && ETATS_DU_PLANCHER[etat] === true && ligne && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)
-        ? plancherDeFin(A, zone.haut) : null;
-      if (pf !== null) {
-        // Une dernière série à −2 ne retire AUCUN test, quel que soit le rythme (31/12/2026 : « Me pousser » en retirait un et montait moins vite que « Normal ») : la ligne et la phrase changent.
-        // Une CHUTE (§9.2 bis) retire toujours le test, dans tous les réglages, comme avant #751 : seule sa ligne vient du plancher.
-        if (ETATS_DE_TEST[etat] === true && chute !== null) {
-          etat = 'tenue_apres_chute';
-          ligne = ligneDe(P, pf.vise);
-          haut = null;
-          plus = null;
-        } else if (etat === 'progression' || etat === 'test_propose' || etat === 'tenue_apres_chute') {
-          ligne = Object.assign({}, ligne, { vise: pf.vise });
-        }
-      } else if (chute !== null && ETATS_DE_TEST[etat] === true && zone !== null) {
-        etat = 'tenue_apres_chute';
-        ligne = ligneDe(P, cible(Math.min(niv, zone.haut)));
-        haut = null;
-        plus = null;
-      }
-      // §9.17 — UN TEST SANS CRAN. Au poids du corps, il n'y a aucun cran à monter : les reps continuent, sans ligne haute. La consigne dite, ses bornes et la
-      // carte du lest viennent ensuite, d'une seule règle (`consigneDuCorps`) ; cet état est celui que le compteur compte.
-      if (poidsDuCorps && ETATS_DE_TEST[etat] === true && haut && haut.charge === null && zone !== null) {
-        etat = 'etirement_reps';
-        ligne = ligneDe(P, cible(niv + 1));
-        plus = null;
-        haut = null;
-      }
-      // §10 bis (108) — LA SALLE N'A PAS PLUS LOURD. Le coach voudrait tester
-      // le cran au-dessus (ou monter la charge, sous 3 reps) et la salle déclarée
-      // n'a rien au-delà : `voisine` rend `null`. Pas de charge introuvable, pas
-      // de « cran au-dessus » sans chiffre : on monte en reps à la charge la plus
-      // lourde, une de plus que la dernière fois (la règle des coachs quand on ne
-      // peut pas ajouter de poids, celle du §9.17), sans ligne haute. Après la
-      // chute : un « tenir » reste un « tenir ».
-      //
-      // §10 bis (16/10/2026) — JUSQU'AU HAUT DE LA FOURCHETTE DE LA ZONE (15 reps sur une isolation), puis le coach
-      // MAINTIENT : la ligne à la plus lourde, au plafond (`versLaSalleMax`).
-      if (salle && ((ETATS_DE_TEST[etat] === true && haut && haut.charge === null) ||
-                    (etat === 'bord' && ligne && ligne.charge === null))) {
-        etat = 'salle_max';
-        ligne = versLaSalleMax(P);
-        haut = null;
-        plus = null;
-      }
-      // §10 bis (108) — ET AUCUNE AUTRE CHARGE QUE LA SALLE N'A. Une ligne que la
-      // salle ne fait pas (une charge d'une autre salle, une estimation) s'arrondit
-      // à la charge déclarée juste en dessous ; une ligne haute aussi, et si elle
-      // n'est plus au-dessus de la ligne, il n'y a plus rien à tester : on monte
-      // en reps, comme ci-dessus.
-      if (salle) {
-        if (ligne && nombre(ligne.charge) !== null && !dansLaSalle(salle, ligne.charge)) {
-          ligne = ligneDe(arrondieALaSalle(salle, ligne.charge), ligne.vise);
-        }
-        if (haut && nombre(haut.charge) !== null && !dansLaSalle(salle, haut.charge)) {
-          var h = arrondieALaSalle(salle, haut.charge);
-          var sous = ligne ? nombre(ligne.charge) : null;
-          if (sous !== null && !(h > sous && !memeCharge(h, sous))) {
-            etat = 'salle_max';
-            ligne = versLaSalleMax(sous);
-            haut = null;
-            plus = null;
-          } else {
-            haut = hautDe(h, haut.vise, haut.k);
-          }
-        }
-      }
-      var f = { date: L.debut, reps: repsSaisies(A) };
-      // 24/12/2026 (REP-3, trouvé en rejouant des vies à deux « Oui ») — LES SÉANCES D'UNE REPRISE D'AVANT QUE CETTE CONSIGNE NE LIT PAS : tenues pour des séances de reprise
-      // (`repriseEnMarches`), plus récentes que la séance d'où la consigne repart (`L`), et pas lues pour une marche (`lue`). Au second retour sous un second « Oui », la dose
-      // se lit sur la charge d'avant, pas sur la séance de reprise d'entre deux : le fondement le porte, `seancesNonLues` le dit au « Pourquoi » (raison `reprise`, I280).
-      var marcheLue = plus && ((plus.retrouve && plus.retrouve.lue) || (plus.retour && plus.retour.lue));
-      var reprisesSautees = enMarches === null || marcheLue ? [] : anterieures(enMarches.seances, avant)
-        .filter(function (se) { return se.reprise === true && instant(se.debut) > instant(L.debut); }).map(function (se) { return se.debut; });
-      if (reprisesSautees.length) f.reprisesNonLues = reprisesSautees;
-      // §10 bis (108) — la salle en vigueur : sa charge la plus lourde et son
-      // matériel, que la phrase (« la plus lourde de ta salle ») et la feuille
-      // « Pourquoi » lisent sans rien recalculer. Absente sans déclaration.
-      if (salle) f.salle = { materiel: salle.materiel, max: maxDeLaSalle(salle) };
-      // 132 (MOTEUR §10 ter, décision du 22/10/2026) — au bout d'une liste d'élastiques, le sens dit la phrase : sur une
-      // aide, le plus léger ; en résistance, le plus fort.
-      if (salle && elastique) f.salle.sens = salleDeclaree.aide === true ? 'aide' : 'resistance';
-      // §10 bis (16/10/2026) — à la plus lourde : le plafond des reps, et `maintien` quand la dernière séance l'a
-      // atteint (la phrase le dit comme un fait : « 30 kg × 15, la plus lourde de ta salle. »).
-      if (salle && etat === 'salle_max') {
-        var pl = plafondALaSalle(zone, salle);
-        if (pl !== null) {
-          f.salle.plafond = pl;
-          if (niv >= pl) f.salle.maintien = true;
-        }
-      }
-      // 184 (B4) — le matériel, seulement pour la phrase de l'étirement (« Ta barre ne permet pas... »).
-      if (etat === 'etirement') f.equipement = equipement === undefined ? null : equipement;
-      if (douce) f.repriseDouce = true;
-      if (chute !== null) f.chute = { rang: chute };
-      if (pf !== null) f.chuteDeFin = { derniere: pf.derniere, premiere: pf.premiere, niveauAvant: pf.niveauAvant };
-      // §9.2 ter — la CIBLE D'AVANT (la visée de la consigne que la dernière séance a reçue, à cette charge) : « une rep de plus » ne se dit que
-      // devant une visée qui la dépasse (`verbeDeLaConsigne`). Une clé n'y figure que si elle a un sens ; sans elle, le niveau fait foi.
-      // Écart A (25/11/2026) : POUR TOUT LE MONDE, protégés, aide et poids du corps compris — la phrase suit la règle même là où le plancher n'agit pas (sa visée, elle, ne change pas).
-      // Seulement dans la consigne (`options.plancherDesChutes`) : le compteur, le bord et `consigneDeLaSeance` gardent leur fondement.
-      // Un élastique nommé reste hors de la portée : I162 relit « tu restes à Noir × 9 » contre « Aide 3 kg × 9 » (dette notée, hors de ce correctif).
-      if (opt.plancherDesChutes === true && !elastique && ligne && (etat === 'progression' || etat === 'tenue_apres_chute') && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)) {
-        var cibleAvant = cibleDAvant();
-        if (cibleAvant !== null) f.cibleAvant = cibleAvant;
-      }
-      // §9.13, enrichi le 20/09/2026 (48b-6a) : de quoi écrire la feuille
-      // « Pourquoi » sans jamais rejouer une règle du moteur.
-      f.seance = seanceDuFondement(L);
-      if (habitudeVraie !== null) {
-        // « tu fais N reps d'habitude » ne compte pas une recherche sans charge trouvée ; seule séance connue, elle reste lue.
-        var parlent = duCouple.filter(function (x) { return x.cherchee === null || x.seance.recherche.trouvee === true; });
-        if (!parlent.length) parlent = duCouple;
-        var faites = Modele().mediane([].concat.apply([], parlent.slice(-FENETRE_HABITUDE).map(function (x) { return repsDe(x.auPalier || []); })));
-        // `depuis` — l'instant de la première séance comptée : `faitsDatesDeLaConsigne` y compte TOUTES les séances faites depuis (`sur`) ; ici, l'histoire est déjà filtrée (zone, format).
-        var comptees = parlent.slice(-FENETRE_HABITUDE);
-        f.habitude = { valeur: faites === null ? habitudeVraie : Math.ceil(faites), seances: comptees.length };
-        Object.defineProperty(f.habitude, 'depuis', { value: comptees[0].instant, enumerable: false });
-      }
-      // ⚠️ LE GEL S'EFFACE DEVANT UNE CORRECTION (C3). Il protège la zone
-      // DÉDUITE pendant qu'un étirement court ; quand l'utilisateur a choisi la
-      // sienne, il n'a plus d'objet, et la feuille ne doit pas raconter un gel
-      // qu'elle n'affiche plus. L'épisode, lui, continue : l'état reste
-      // `etirement`, seule la zone change.
-      if (figee !== null && zoneParCle(correction) === null) {
-        f.zoneFigee = { date: figee.debut };
-      }
-      // §9.1.1 (48b-7) — QUAND UNE ZONE EST CHOISIE, la feuille « Pourquoi »
-      // doit pouvoir dire ce que les séances auraient donné. Elle ne le
-      // recalcule pas : le moteur le lui donne.
-      //
-      // ⚠️ SUR L'HABITUDE VRAIE, PAS SUR LA GELÉE. Pendant un étirement, la
-      // zone gelée est justement celle que la correction remplace : répondre
-      // « ce serait Volume » en citant le gel ferait dire au moteur qu'il
-      // déduirait aujourd'hui ce qu'il a cessé de déduire il y a trois séances.
-      if (zoneParCle(correction) !== null) {
-        var deduite = zoneDe(habitudeVraie);
-        f.correction = { zoneDeduite: deduite === null ? null : deduite.cle };
-      }
-      if (aFond !== null) f.serieAFond = aFond;
-      // §9.17 bis (127) — sur une échelle, les deux dernières séances (niveau et charge), pour la carte « marche
-      // suivante » du plan.
-      if (surEchelle) {
-        var deux = deuxDernieresSeances();
-        if (deux !== null) f.deuxSeances = deux;
-      }
-      // ⚠️ `testUnCran` NE SE POSE QUE SUR LE TEST DE LA DERNIÈRE SÉANCE. Le
-      // test d'un épisode d'étirement (§9.7) arrive par `plus`, sans lui : on
-      // ne juge plus la taille d'un cran qu'on a déjà renoncé à réduire.
-      if (testDeL !== null) {
-        f.test = faitDuTest(testDeL, L.debut, zone);
-        f.testUnCran = voisine(P, 1) === testDeL.charge;
-      }
-      // L'ancien palier n'intéresse que les états où l'échelle BOUGE.
-      if (apresBascule && ETATS_ECHELLE[etat] === true) f.palierPrecedent = Pv;
-      if (plus) {
-        for (var k in plus) {
-          if (Object.prototype.hasOwnProperty.call(plus, k)) f[k] = plus[k];
-        }
-      }
-      // 186 — la série hors palier de la dernière séance (single à +15 %, série de test) : le « Pourquoi » la dit. Une clé qui n'est là
-      // que si elle a un sens.
-      var hp = horsPalierDeLaDerniere(L, ant);
-      if (hp !== null) f.horsPalier = hp;
-      // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — LA MARCHE : l'écart de la charge demandée à celle d'au-dessus et d'en dessous sur
-      // du matériel à crans irréguliers (pile, poulie, machine), quand elle n'a JAMAIS été faite (26/12/2026 : une charge déjà faite existe, en prendre une
-      // autre est un choix). Une série à moins d'une marche de sa ligne est alors un AJUSTEMENT, pas un choix
-      // (`dansLaMarche`) : la réaction ne l'écrit ni en élan ni en « plus léger ». Jamais à la barre ni aux haltères (pas connu), ni au poids du corps, ni avec une salle.
-      var dem = ligne ? nombre(ligne.charge) : null;
-      if (dem !== null && !salle && !poidsDuCorps && !elastique && !MATERIEL_AU_PAS_CONNU[equipement] && !chargeDejaFaite(vues, avant, dem)) {
-        var vMh = voisine(dem, 1), vMb = voisine(dem, -1);
-        var mh = vMh !== null && vMh > dem ? auCentieme(vMh - dem) : null;
-        var mb = vMb !== null && vMb < dem ? auCentieme(dem - vMb) : null;
-        if (mh !== null || mb !== null) f.marche = { haut: mh, bas: mb };
-      }
-      // 163 — UNE CHARGE JAMAIS FAITE SE DIT APPROCHÉE : la ligne ou le test dont la charge sort du repli du matériel
-      // porte `approchee: true`, et le fondement aussi (I51 les lit ensemble). Jamais avec une salle (les élastiques).
-      if (!salle && !poidsDuCorps) {
-        var marque = false;
-        if (ligne && estApprochee(vues, avant, ligne.charge, equipement)) {
-          ligne = Object.assign({}, ligne, { approchee: true });
-          marque = true;
-        }
-        if (haut && estApprochee(vues, avant, haut.charge, equipement)) {
-          haut = Object.assign({}, haut, { approchee: true });
-          marque = true;
-        }
-        if (marque) f.approchee = true;
-      }
-      if (plateauLourdEnCours) f.plateauVide = true;
-      var rendue = {
-        etat: etat, zone: zone === null ? null : zone.cle, palier: P, niveau: niv,
-        n: n, ligne: ligne, haut: haut, fondement: f
-      };
-      // Le compte des ratés de suite ne se lit que chez qui il décide (le débutant en Force) : la relecture a un coût.
-      if (cibleFixe) Object.defineProperty(rendue, '_rates', { value: { charge: P, n: ratesDeSuite() }, enumerable: false });
-      return rendue;
-    }
-    function ligneDe(charge, vise) { return { charge: charge, vise: vise }; }
-    function hautDe(charge, vise, k) { return { charge: charge, vise: vise, k: k }; }
+    d.ant = ant; d.retourIci = retourIci; d.douce = douce; d.L = L; d.P = P; d.A = A; d.niv = niv; d.poidsDuCorps = poidsDuCorps; d.aide = aide; d.salle = salle;
+    d.elastique = elastique; d.lecture = lecture; d.duCouple = duCouple; d.rates = rates; d.habitudeVraie = habitudeVraie; d.figee = figee; d.zone = zone;
+    d.precedente = precedente; d.Pv = Pv; d.apresBascule = apresBascule; d.restes = restes; d.n = n; d.testDeL = testDeL; d.chute = chute; d.aFond = aFond;
+    d.plancherActif = plancherActif;
+    return null;
+  }
+
+  // LES OUTILS DE CHARGE : le cran voisin, la plus lourde de la salle, le bas de la zone, les deux dernières séances.
+  function poserLesOutilsDeCharge(d) {
+    var avant = d.avant, reglage = d.reglage, protegee = d.protegee, famille = d.famille, equipement = d.equipement, vues = d.vues, ant = d.ant, P = d.P, A = d.A,
+        niv = d.niv, poidsDuCorps = d.poidsDuCorps, aide = d.aide, salle = d.salle, elastique = d.elastique, zone = d.zone;
     // §10 bis (16/10/2026) — la ligne à la plus lourde de la salle : une rep de plus que la dernière fois, jusqu'au
     // plafond (`plafondALaSalle`) ; au plafond, le plafond.
     function versLaSalleMax(charge) {
@@ -3787,10 +3596,15 @@
         return { niveau: niveaux[i], charge: nombre(se.palier) };
       });
     }
-    function comptees(s) {
-      var r = compter(s);
-      return r === null ? null : r;
-    }
+    d.versLaSalleMax = versLaSalleMax; d.voisine = voisine; d.auPlusLeger = auPlusLeger; d.cranDessousOuPalier = cranDessousOuPalier;
+    d.referenceAuBasDeZone = referenceAuBasDeZone; d.repriseAuBasDeZone = repriseAuBasDeZone; d.deuxDernieresSeances = deuxDernieresSeances;
+  }
+
+  // LES RELECTURES DE LA DERNIÈRE SÉANCE : la consigne qu'elle a reçue, ses ratés, son jugement. Calculées à la demande, une seule fois chacune : une relecture coûte cher.
+  function poserLesRelectures(d) {
+    var seances = d.seances, avant = d.avant, opt = d.opt, reglage = d.reglage, protegee = d.protegee, famille = d.famille, prudence = d.prudence,
+        equipement = d.equipement, correction = d.correction, salleDeclaree = d.salleDeclaree, isolation = d.isolation, corps = d.corps, vues = d.vues, ant = d.ant,
+        L = d.L, P = d.P, A = d.A, elastique = d.elastique, zone = d.zone, testDeL = d.testDeL, voisine = d.voisine, auPlusLeger = d.auPlusLeger;
     // Capacité tenue (20/11/2026, MOTEUR §9.26 delta, I252) — ce qui exclut la séance jugée de la règle, lu sur la consigne qu'elle a REÇUE (`rk`) : après un
     // zéro rep (`estApresZero` : `zero_rep`, `tenue_apres_zero`, le silence au plancher), en reprise longue (`enRepriseLongue`), et la population protégée
     // (I160). Repli, sans consigne reçue (au-delà de `BORD_PROFONDEUR`) : la même notion lue sur la séance `se` — le plafond R-A actif à son début, au
@@ -3902,152 +3716,404 @@
       var r = Palier().reserveDeSerie(d), n = comptees(d);
       return r !== null && n !== null && n >= haut && r < visee;
     }
-    // 174 — LA RÈGLE DE BORD AVEC CHARGE (MOTEUR §9.1.2). Rend la consigne ; son état (`bord`, `bord_garde`, `bord_recul`,
-    // `bord_vague`) et ce qu'elle porte pour la suite (`_bord`, non énumérable : ni le fondement ni les cas de fichier ne le
-    // voient) : le meilleur palier de la série de séances sous 3 reps, le nombre de séances sans monter, un recul en cours.
-    function consigneDeBord() {
-      var prof = nombre(opt.bordProf) || 0;
-      // La consigne que L a REÇUE (sa visée, son état). Au-delà de BORD_PROFONDEUR séances d'historique, on cesse de
-      // remonter : la ratée ne se juge plus, la série repart de L (le coût reste borné).
-      var rk = null;
-      if (prof < BORD_PROFONDEUR) {
-        var brute = anterieures(opt.brutes || seances, avant), iL = -1;
-        for (var q = brute.length - 1; q >= 0; q--) {
-          if (instant(brute[q].debut) === instant(L.debut)) { iL = q; break; }
-        }
-        if (iL >= 0) {
-          var oL = { reglage: reglage, equipement: equipement, correction: correction, salle: salleDeclaree, bordProf: prof + 1 };
-          rk = consigneDeLaSeance(brute, iL, avant, oL, true);
-          // Jour sans (R2) : voir `consigneRecue` : une `zero_rep` reçue se rejoue comme avant, sur les séances neutres.
-          if (rk && rk.etat === 'zero_rep' && opt.brutes) {
-            var neutresL = anterieures(seances, avant), jL = -1;
-            for (var ql = neutresL.length - 1; ql >= 0; ql--) { if (instant(neutresL[ql].debut) === instant(L.debut)) { jL = ql; break; } }
-            if (jL >= 0) rk = consigneDeLaSeance(neutresL, jL, avant, oL, true);
-          }
-        }
-      }
-      var dueAuBord = rk ? ligneDemandeeA(rk, P) : null, visees = dueAuBord ? nombre(dueAuBord.vise) : null;
-      var faites = A.map(function (s) { return nombre(s.reps); }).filter(function (r) { return r !== null; });
-      var plusBas = faites.length ? Math.min.apply(null, faites) : null;
-      // ⚠️ SUR LES REPS SAISIES, pas les comptées : « à fond » compte une rep de moins (§17.4), et ce n'est pas une barre ratée.
-      var ratee = visees !== null && plusBas !== null && plusBas < visees;
-      var prec = rk && rk._bord ? rk._bord : null;
-      // PR 4b (R-A, O2, « 3b ») — UNE TENUE IMPOSÉE PAR LE COACH N'EST NI UNE STAGNATION NI UN RECUL : quand la consigne reçue était la `tenue_apres_zero` et que
-      // la barre n'a pas été ratée, la séance est neutre pour le compte (`etatSuite = prec`, comme une décharge) — sinon deux séances suivies à la lettre
-      // mèneraient à `bord_vague` (−5 %) alors que le coach tenait la charge. (`zero_rep`, livré avec la règle B, est hors PR : noté comme dette.)
-      var tenueNeutre = rk !== null && (rk.etat === 'tenue_apres_zero' || rk.etat === 'retour_jour_sans') && prec !== null && !ratee;   // R2 : le retour après un jour sans est une tenue imposée aussi
-      // Lot E, A2 (20/11/2026, MOTEUR §9.1.2 et §9.8, I240) — LA SÉANCE DE CONFIRMATION DU PRUDENT EST NEUTRE : quand la consigne reçue était la garde de
-      // confirmation (`bord.confirmation`) et que la barre n'a pas été ratée, la séance ne compte ni pour la vague (`sans`) ni pour le compte long (`total`,
-      // `aRecule`, `record`, `depuisRecord`) : les cinq champs reprennent `prec`, comme la tenue après un zéro. Sinon un Prudent qui confirme une séance sur
-      // deux atteindrait la vague (−5 %) et la carte « Passer à 3-5 reps » deux fois plus vite que les autres.
-      var confirmationNeutre = rk !== null && rk.etat === 'bord_garde' && !!(rk.fondement && rk.fondement.bord && rk.fondement.bord.confirmation === true) &&
-        prec !== null && !ratee;
-      tenueNeutre = tenueNeutre || confirmationNeutre;
-      var meilleur, sans, recul;
-      if (tenueNeutre) {
-        meilleur = prec.meilleur; sans = prec.sans; recul = prec.recul;
-      } else if (prec === null || rk.etat === 'bord_vague') {
-        meilleur = ratee ? null : P; sans = 0; recul = ratee;
-      } else if (!ratee && (prec.meilleur === null || (P > prec.meilleur && !memeCharge(P, prec.meilleur)))) {
-        meilleur = P; sans = 0; recul = false;
-      } else if (!ratee && prec.recul && (memeCharge(P, prec.meilleur) || P > prec.meilleur)) {
-        // Retrouver son meilleur après un recul n'est pas une séance qui stagne.
-        meilleur = prec.meilleur; sans = 0; recul = false;
-      } else {
-        meilleur = prec.meilleur; sans = prec.sans + 1; recul = prec.recul || ratee;
-      }
-      // Le COMPTE LONG (commit 3 de 174) : les séances de la série sans dépasser son record, que la « vague » ne remet pas à
-      // zéro (`sans` repart à chaque vague). `record` : la charge la plus haute de la série ; `aRecule` : un recul ou une
-      // vague a eu lieu depuis le dernier record. Retrouver son record après un recul ne compte pas, comme pour `sans`.
-      var record, total, aRecule, repsRecord, depuisRecord;
-      if (tenueNeutre) {
-        record = prec.record; total = prec.total; aRecule = prec.aRecule; repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
-      } else if (prec === null) {
-        record = P; total = 0; aRecule = ratee; repsRecord = niv; depuisRecord = L.debut;
-      } else if (!ratee && P > prec.record && !memeCharge(P, prec.record)) {
-        record = P; total = 0; aRecule = false; repsRecord = niv; depuisRecord = L.debut;
-      } else if (!ratee && prec.recul && memeCharge(P, prec.record)) {
-        record = prec.record; total = prec.total; aRecule = prec.aRecule;
-        repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
-      } else {
-        record = prec.record; total = prec.total + 1; repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
-        aRecule = prec.aRecule || ratee || rk.etat === 'bord_vague' || rk.etat === 'bord_recul';
-      }
-      var etatSuite = { meilleur: meilleur, sans: sans, recul: recul, record: record, total: total, aRecule: aRecule,
-                        repsRecord: repsRecord, depuisRecord: depuisRecord };
-      // PR 2 (MOTEUR §9.1.2) — le nombre de séances LUES que la règle a vues : le fait que I152 relit (jamais une montée sur une seule).
-      // Non énumérable, comme `_bord` : ni le fondement ni les cas de fichier ne le voient (les états de bord d'avant restent identiques).
-      var lues = lecture !== null ? lecture.toutes.length : 0;
-      function fin(etat, ligne, plus) {
-        var r = rendre(etat, ligne, null, plus);
-        if (r && typeof r === 'object') {
-          Object.defineProperty(r, '_bord', { value: etatSuite, enumerable: false });
-          Object.defineProperty(r, '_lues', { value: lues, enumerable: false });
-        }
-        return r;
-      }
-      var vise = ratee ? visees : niv;
-      // Trois séances de suite sans monter au-dessus du meilleur : on repart du cran le plus proche de P × 0,95, au plus
-      // bas le cran en dessous.
-      if (sans >= BORD_SEANCES_SANS_MONTER) {
-        var cur = reculDeCinqPourCent(voisine, P, corps);
-        if (cur === null) cur = P;
-        return fin('bord_vague', ligneDe(cur, vise), { bord: Object.assign({ charge: P, reps: niv, depuis: sans, vers: cur }, corps > 0 ? { corps: true } : {}) });
-      }
-      if (ratee) {
-        var bas = voisine(P, -1);
-        if (bas === null) bas = P;
-        return fin('bord_recul', ligneDe(bas, visees), { bord: { charge: P, faites: plusBas, visees: visees } });
-      }
-      // PR 2 (MOTEUR §9.1.2, décision d'Aurélien du 12/11/2026) — UNE SEULE SÉANCE LUE NE FAIT PAS UNE HABITUDE : sous 3 reps, la règle ne
-      // MONTE jamais sur une histoire d'une séance (un calage fini à 25 × 2 ne propose pas 27,5). Le coach garde la charge, une séance ;
-      // dès la deuxième séance lue, la règle de 180 s'applique telle quelle. Après le recul (une barre ratée fait toujours reculer).
-      if (lues === 1) {
-        return fin('bord_garde', ligneDe(P, niv), { bord: { charge: P, reps: niv, unique: true } });
-      }
-      // Toutes les reps visées avec une réserve notée sous la visée : on garde la charge, UNE séance (la 169, même sortie).
-      var derniere = L.retenues && L.retenues.length ? L.retenues[L.retenues.length - 1] : null;
-      if (derniere !== null && A.length && A[A.length - 1] === derniere && effortViseEligible(P)) {
-        var Rb = Palier().reserveDeSerie(derniere);
-        var gB = grosseDuCalcul(opt);   // 19/12/2026 — la pastille « 1 » : la même visée de moins qu'à la consigne de la zone
-        var Vb = plancherDeReserve(reserveVisee({ zone: 'lourd', role: 'ligne', reglage: reglage, grosse: gB }), protegee, famille);
-        // I252 (20/11/2026) — la capacité tenue : les reps SAISIES + la réserve atteignent les reps que visait la consigne reçue (`visees`, sinon le niveau) + la
-        // visée affichée : aucune garde, la règle monte.
-        if (Rb !== null && Vb !== null && Rb < Vb && !debutant && !precedenteAuHautSansMarge(precedente, P, vise, Vb) &&
-            !capaciteDe(derniere, Rb, visees !== null ? visees : vise, Vb, rk, L)) {
-          // I252 (C3) — ce que la garde a lu, pour que `verifierCapacite` la relise : les reps visées, la visée, l'exclusion qui la maintient.
-          var capB = { vise: visees !== null ? visees : vise, visee: Vb };
-          if (gB < 0) capB.grosse = gB;
-          var excluB = horsCapacite(rk, L);
-          if (excluB !== null && excluB !== 'protegee' && capaciteTenue({ reps: Palier().repsComptees(derniere), reserve: Rb, vise: capB.vise, visee: Vb })) capB.horsCapacite = excluB;
-          return fin('bord_garde', ligneDe(P, vise), { bord: { charge: P, reps: nombre(derniere.reps), reserve: Rb, capacite: capB } });
-        }
-      }
-      // Lot E, A2 (20/11/2026, MOTEUR §9.1.2 et §9.8, I240) — EN PRUDENT, DEUX SÉANCES AU MÊME PALIER AVANT DE MONTER (comme dans les zones, §9.8) :
-      // la montée n'est donnée que si la séance lue d'AVANT a aussi tenu cette charge (`precedente` au même palier) et n'a pas été ratée (la consigne
-      // qu'a reçue L n'est ni un recul ni une vague, et elle vient de la règle de bord : `prec`). La garde « une seule séance » (`lues === 1`) compte
-      // comme une confirmation. Sinon le coach garde la charge UNE séance (`bord.confirmation`), neutre pour le compteur. Normal et Franc : inchangés.
-      var confirmee = reglage !== 'prudent' || (prec !== null && precedente !== null && memeCharge(nombre(precedente.seance.palier), P) &&
-        rk !== null && rk.etat !== 'bord_recul' && rk.etat !== 'bord_vague');
-      if (!confirmee) {
-        return fin('bord_garde', ligneDe(P, niv), { bord: { charge: P, reps: niv, confirmation: true } });
-      }
-      var monte = fin('bord', ligneDe(voisine(P, 1), niv), null);
-      // I240 relit le fait : en Prudent, la montée vient d'une séance d'avant au même palier (non énumérable, comme `_lues`).
-      if (monte && typeof monte === 'object' && reglage === 'prudent') {
-        Object.defineProperty(monte, '_confirmee', { value: { palier: nombre(precedente.seance.palier), etat: rk.etat }, enumerable: false });
-      }
-      return monte;
-    }
-    function auMoins(series, seuil) {
-      return series.some(function (s) { var r = comptees(s); return r !== null && r >= seuil; });
-    }
-    function toutesAuMoins(series, seuil) {
-      return series.length > 0 && series.every(function (s) {
-        var r = comptees(s); return r !== null && r >= seuil;
-      });
-    }
 
+    // La visée de la consigne que L a reçue, à la charge P, ou `null` : la ligne que l'écran a MONTRÉE (D1, 26/11/2026). `consigneRecue` est calculée avec le plancher des
+    // chutes comme l'écran l'a été : la visée relue est celle qu'il a affichée, sans réapplication (la réapplication relisait une visée que l'écran n'avait jamais montrée).
+    function cibleDAvant() {
+      var rk = consigneAffichee();   // 23/12/2026 — telle que l'écran l'a écrite : après une séance finie sans marge, les plafonds l'avaient baissée (« ta cible passe à 7 » devant une ligne qui disait déjà 7)
+      if (!rk || !rk.ligne || nombre(rk.ligne.vise) === null || nombre(rk.ligne.charge) === null || !memeCharge(nombre(rk.ligne.charge), P)) return null;
+      return nombre(rk.ligne.vise);
+    }
+    d.cibleDAvant = cibleDAvant; d.horsCapacite = horsCapacite; d.capaciteDe = capaciteDe; d.consigneAffichee = consigneAffichee; d.consigneRecue = consigneRecue;
+    d.repsVisees = repsVisees; d.cibleFixe = cibleFixe; d.ratesDeSuite = ratesDeSuite; d.chargeManquee = chargeManquee; d.jugementDe = jugementDe;
+    d.chargeDuRetour = chargeDuRetour; d.precedenteAuHautSansMarge = precedenteAuHautSansMarge;
+  }
+
+  // LES GARDES D'UNE CONSIGNE avant de la rendre : après une chute, au poids du corps, dans la salle.
+  function gardesDuRendu(d, etat, ligne, haut, plus) {
+    var P = d.P, A = d.A, niv = d.niv, poidsDuCorps = d.poidsDuCorps, salle = d.salle, zone = d.zone, chute = d.chute, plancherActif = d.plancherActif,
+        versLaSalleMax = d.versLaSalleMax;
+    // §9.2 bis — APRÈS UNE CHUTE, AUCUN NOUVEAU TEST : un test proposé, un
+    // retest ou un retest d'un cran devient « tenir » — la ligne au palier,
+    // au niveau validé borné au haut de la zone, sans ligne haute. Une
+    // échelle en cours (garde, étend, rejoint, attend) n'est pas touchée, ni
+    // la réaction en séance (§9.14).
+    //
+    // 25/11/2026 (§9.2 ter, `options.plancherDesChutes`) — LE PLANCHER DE LA DERNIÈRE SÉRIE remplace ce cas à part, pour la consigne seulement : une
+    // dernière série à −2 reps ou plus sur des séries stables garde la visée au niveau des séries d'avant (`plancherDeFin`), jamais en dessous, jamais
+    // au-dessus. Population protégée : la règle d'avant, inchangée.
+    // Une charge nouvelle suit la même garde qu'un test : après une chute, la charge d'avant se tient (un essai déjà tenu, une charge reposée : non).
+    var gardeMontee = plus && plus.monte && (plus.monte.cause === 'haut' || plus.monte.cause === 'retest' || plus.monte.cause === 'un_cran') &&
+      chute !== null;
+    if (gardeMontee) {
+      etat = 'tenue_apres_chute';
+      ligne = ligneDe(P, cible(Math.min(niv, zone.haut)));
+      plus = null;
+    }
+    // Le plancher tient une charge de travail : une charge qu'on essaie encore (`monte`) garde sa visée, le bas de la zone.
+    var pf = plancherActif && !(plus && plus.monte) && zone !== null && ETATS_DU_PLANCHER[etat] === true && ligne && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)
+      ? plancherDeFin(A, zone.haut) : null;
+    if (pf !== null) {
+      // Une dernière série à −2 ne retire AUCUN test, quel que soit le rythme (31/12/2026 : « Me pousser » en retirait un et montait moins vite que « Normal ») : la ligne et la phrase changent.
+      // Une CHUTE (§9.2 bis) retire toujours le test, dans tous les réglages, comme avant #751 : seule sa ligne vient du plancher.
+      if (ETATS_DE_TEST[etat] === true && chute !== null) {
+        etat = 'tenue_apres_chute';
+        ligne = ligneDe(P, pf.vise);
+        haut = null;
+        plus = null;
+      } else if (etat === 'progression' || etat === 'test_propose' || etat === 'tenue_apres_chute') {
+        ligne = Object.assign({}, ligne, { vise: pf.vise });
+      }
+    } else if (chute !== null && ETATS_DE_TEST[etat] === true && zone !== null) {
+      etat = 'tenue_apres_chute';
+      ligne = ligneDe(P, cible(Math.min(niv, zone.haut)));
+      haut = null;
+      plus = null;
+    }
+    // §9.17 — UN TEST SANS CRAN. Au poids du corps, il n'y a aucun cran à monter : les reps continuent, sans ligne haute. La consigne dite, ses bornes et la
+    // carte du lest viennent ensuite, d'une seule règle (`consigneDuCorps`) ; cet état est celui que le compteur compte.
+    if (poidsDuCorps && ETATS_DE_TEST[etat] === true && haut && haut.charge === null && zone !== null) {
+      etat = 'etirement_reps';
+      ligne = ligneDe(P, cible(niv + 1));
+      plus = null;
+      haut = null;
+    }
+    // §10 bis (108) — LA SALLE N'A PAS PLUS LOURD. Le coach voudrait tester
+    // le cran au-dessus (ou monter la charge, sous 3 reps) et la salle déclarée
+    // n'a rien au-delà : `voisine` rend `null`. Pas de charge introuvable, pas
+    // de « cran au-dessus » sans chiffre : on monte en reps à la charge la plus
+    // lourde, une de plus que la dernière fois (la règle des coachs quand on ne
+    // peut pas ajouter de poids, celle du §9.17), sans ligne haute. Après la
+    // chute : un « tenir » reste un « tenir ».
+    //
+    // §10 bis (16/10/2026) — JUSQU'AU HAUT DE LA FOURCHETTE DE LA ZONE (15 reps sur une isolation), puis le coach
+    // MAINTIENT : la ligne à la plus lourde, au plafond (`versLaSalleMax`).
+    if (salle && ((ETATS_DE_TEST[etat] === true && haut && haut.charge === null) ||
+                  (etat === 'bord' && ligne && ligne.charge === null))) {
+      etat = 'salle_max';
+      ligne = versLaSalleMax(P);
+      haut = null;
+      plus = null;
+    }
+    // §10 bis (108) — ET AUCUNE AUTRE CHARGE QUE LA SALLE N'A. Une ligne que la
+    // salle ne fait pas (une charge d'une autre salle, une estimation) s'arrondit
+    // à la charge déclarée juste en dessous ; une ligne haute aussi, et si elle
+    // n'est plus au-dessus de la ligne, il n'y a plus rien à tester : on monte
+    // en reps, comme ci-dessus.
+    if (salle) {
+      if (ligne && nombre(ligne.charge) !== null && !dansLaSalle(salle, ligne.charge)) {
+        ligne = ligneDe(arrondieALaSalle(salle, ligne.charge), ligne.vise);
+      }
+      if (haut && nombre(haut.charge) !== null && !dansLaSalle(salle, haut.charge)) {
+        var h = arrondieALaSalle(salle, haut.charge);
+        var sous = ligne ? nombre(ligne.charge) : null;
+        if (sous !== null && !(h > sous && !memeCharge(h, sous))) {
+          etat = 'salle_max';
+          ligne = versLaSalleMax(sous);
+          haut = null;
+          plus = null;
+        } else {
+          haut = hautDe(h, haut.vise, haut.k);
+        }
+      }
+    }
+    return { etat: etat, ligne: ligne, haut: haut, plus: plus, pf: pf };
+  }
+
+  // LE FONDEMENT (§9.13) : les faits que l'écran et le « Pourquoi ? » lisent.
+  function fondementDuRendu(d, etat, ligne, plus, pf) {
+    var avant = d.avant, opt = d.opt, equipement = d.equipement, correction = d.correction, salleDeclaree = d.salleDeclaree, surEchelle = d.surEchelle,
+        enMarches = d.enMarches, vues = d.vues, ant = d.ant, douce = d.douce, L = d.L, P = d.P, A = d.A, niv = d.niv, poidsDuCorps = d.poidsDuCorps, salle = d.salle,
+        elastique = d.elastique, duCouple = d.duCouple, habitudeVraie = d.habitudeVraie, figee = d.figee, zone = d.zone, Pv = d.Pv, apresBascule = d.apresBascule,
+        testDeL = d.testDeL, chute = d.chute, aFond = d.aFond, cibleDAvant = d.cibleDAvant, voisine = d.voisine, deuxDernieresSeances = d.deuxDernieresSeances;
+    var f = { date: L.debut, reps: repsSaisies(A) };
+    // 24/12/2026 (REP-3, trouvé en rejouant des vies à deux « Oui ») — LES SÉANCES D'UNE REPRISE D'AVANT QUE CETTE CONSIGNE NE LIT PAS : tenues pour des séances de reprise
+    // (`repriseEnMarches`), plus récentes que la séance d'où la consigne repart (`L`), et pas lues pour une marche (`lue`). Au second retour sous un second « Oui », la dose
+    // se lit sur la charge d'avant, pas sur la séance de reprise d'entre deux : le fondement le porte, `seancesNonLues` le dit au « Pourquoi » (raison `reprise`, I280).
+    var marcheLue = plus && ((plus.retrouve && plus.retrouve.lue) || (plus.retour && plus.retour.lue));
+    var reprisesSautees = enMarches === null || marcheLue ? [] : anterieures(enMarches.seances, avant)
+      .filter(function (se) { return se.reprise === true && instant(se.debut) > instant(L.debut); }).map(function (se) { return se.debut; });
+    if (reprisesSautees.length) f.reprisesNonLues = reprisesSautees;
+    // §10 bis (108) — la salle en vigueur : sa charge la plus lourde et son
+    // matériel, que la phrase (« la plus lourde de ta salle ») et la feuille
+    // « Pourquoi » lisent sans rien recalculer. Absente sans déclaration.
+    if (salle) f.salle = { materiel: salle.materiel, max: maxDeLaSalle(salle) };
+    // 132 (MOTEUR §10 ter, décision du 22/10/2026) — au bout d'une liste d'élastiques, le sens dit la phrase : sur une
+    // aide, le plus léger ; en résistance, le plus fort.
+    if (salle && elastique) f.salle.sens = salleDeclaree.aide === true ? 'aide' : 'resistance';
+    // §10 bis (16/10/2026) — à la plus lourde : le plafond des reps, et `maintien` quand la dernière séance l'a
+    // atteint (la phrase le dit comme un fait : « 30 kg × 15, la plus lourde de ta salle. »).
+    if (salle && etat === 'salle_max') {
+      var pl = plafondALaSalle(zone, salle);
+      if (pl !== null) {
+        f.salle.plafond = pl;
+        if (niv >= pl) f.salle.maintien = true;
+      }
+    }
+    // 184 (B4) — le matériel, seulement pour la phrase de l'étirement (« Ta barre ne permet pas... »).
+    if (etat === 'etirement') f.equipement = equipement === undefined ? null : equipement;
+    if (douce) f.repriseDouce = true;
+    if (chute !== null) f.chute = { rang: chute };
+    if (pf !== null) f.chuteDeFin = { derniere: pf.derniere, premiere: pf.premiere, niveauAvant: pf.niveauAvant };
+    // §9.2 ter — la CIBLE D'AVANT (la visée de la consigne que la dernière séance a reçue, à cette charge) : « une rep de plus » ne se dit que
+    // devant une visée qui la dépasse (`verbeDeLaConsigne`). Une clé n'y figure que si elle a un sens ; sans elle, le niveau fait foi.
+    // Écart A (25/11/2026) : POUR TOUT LE MONDE, protégés, aide et poids du corps compris — la phrase suit la règle même là où le plancher n'agit pas (sa visée, elle, ne change pas).
+    // Seulement dans la consigne (`options.plancherDesChutes`) : le compteur, le bord et `consigneDeLaSeance` gardent leur fondement.
+    // Un élastique nommé reste hors de la portée : I162 relit « tu restes à Noir × 9 » contre « Aide 3 kg × 9 » (dette notée, hors de ce correctif).
+    if (opt.plancherDesChutes === true && !elastique && ligne && (etat === 'progression' || etat === 'tenue_apres_chute') && nombre(ligne.charge) !== null && memeCharge(nombre(ligne.charge), P)) {
+      var cibleAvant = cibleDAvant();
+      if (cibleAvant !== null) f.cibleAvant = cibleAvant;
+    }
+    // §9.13, enrichi le 20/09/2026 (48b-6a) : de quoi écrire la feuille
+    // « Pourquoi » sans jamais rejouer une règle du moteur.
+    f.seance = seanceDuFondement(L);
+    if (habitudeVraie !== null) {
+      // « tu fais N reps d'habitude » ne compte pas une recherche sans charge trouvée ; seule séance connue, elle reste lue.
+      var parlent = duCouple.filter(function (x) { return x.cherchee === null || x.seance.recherche.trouvee === true; });
+      if (!parlent.length) parlent = duCouple;
+      var faites = Modele().mediane([].concat.apply([], parlent.slice(-FENETRE_HABITUDE).map(function (x) { return repsDe(x.auPalier || []); })));
+      // `depuis` — l'instant de la première séance comptée : `faitsDatesDeLaConsigne` y compte TOUTES les séances faites depuis (`sur`) ; ici, l'histoire est déjà filtrée (zone, format).
+      var comptees = parlent.slice(-FENETRE_HABITUDE);
+      f.habitude = { valeur: faites === null ? habitudeVraie : Math.ceil(faites), seances: comptees.length };
+      Object.defineProperty(f.habitude, 'depuis', { value: comptees[0].instant, enumerable: false });
+    }
+    // ⚠️ LE GEL S'EFFACE DEVANT UNE CORRECTION (C3). Il protège la zone
+    // DÉDUITE pendant qu'un étirement court ; quand l'utilisateur a choisi la
+    // sienne, il n'a plus d'objet, et la feuille ne doit pas raconter un gel
+    // qu'elle n'affiche plus. L'épisode, lui, continue : l'état reste
+    // `etirement`, seule la zone change.
+    if (figee !== null && zoneParCle(correction) === null) {
+      f.zoneFigee = { date: figee.debut };
+    }
+    // §9.1.1 (48b-7) — QUAND UNE ZONE EST CHOISIE, la feuille « Pourquoi »
+    // doit pouvoir dire ce que les séances auraient donné. Elle ne le
+    // recalcule pas : le moteur le lui donne.
+    //
+    // ⚠️ SUR L'HABITUDE VRAIE, PAS SUR LA GELÉE. Pendant un étirement, la
+    // zone gelée est justement celle que la correction remplace : répondre
+    // « ce serait Volume » en citant le gel ferait dire au moteur qu'il
+    // déduirait aujourd'hui ce qu'il a cessé de déduire il y a trois séances.
+    if (zoneParCle(correction) !== null) {
+      var deduite = zoneDe(habitudeVraie);
+      f.correction = { zoneDeduite: deduite === null ? null : deduite.cle };
+    }
+    if (aFond !== null) f.serieAFond = aFond;
+    // §9.17 bis (127) — sur une échelle, les deux dernières séances (niveau et charge), pour la carte « marche
+    // suivante » du plan.
+    if (surEchelle) {
+      var deux = deuxDernieresSeances();
+      if (deux !== null) f.deuxSeances = deux;
+    }
+    // ⚠️ `testUnCran` NE SE POSE QUE SUR LE TEST DE LA DERNIÈRE SÉANCE. Le
+    // test d'un épisode d'étirement (§9.7) arrive par `plus`, sans lui : on
+    // ne juge plus la taille d'un cran qu'on a déjà renoncé à réduire.
+    if (testDeL !== null) {
+      f.test = faitDuTest(testDeL, L.debut, zone);
+      f.testUnCran = voisine(P, 1) === testDeL.charge;
+    }
+    // L'ancien palier n'intéresse que les états où l'échelle BOUGE.
+    if (apresBascule && ETATS_ECHELLE[etat] === true) f.palierPrecedent = Pv;
+    if (plus) {
+      for (var k in plus) {
+        if (Object.prototype.hasOwnProperty.call(plus, k)) f[k] = plus[k];
+      }
+    }
+    // 186 — la série hors palier de la dernière séance (single à +15 %, série de test) : le « Pourquoi » la dit. Une clé qui n'est là
+    // que si elle a un sens.
+    var hp = horsPalierDeLaDerniere(L, ant);
+    if (hp !== null) f.horsPalier = hp;
+    // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — LA MARCHE : l'écart de la charge demandée à celle d'au-dessus et d'en dessous sur
+    // du matériel à crans irréguliers (pile, poulie, machine), quand elle n'a JAMAIS été faite (26/12/2026 : une charge déjà faite existe, en prendre une
+    // autre est un choix). Une série à moins d'une marche de sa ligne est alors un AJUSTEMENT, pas un choix
+    // (`dansLaMarche`) : la réaction ne l'écrit ni en élan ni en « plus léger ». Jamais à la barre ni aux haltères (pas connu), ni au poids du corps, ni avec une salle.
+    var dem = ligne ? nombre(ligne.charge) : null;
+    if (dem !== null && !salle && !poidsDuCorps && !elastique && !MATERIEL_AU_PAS_CONNU[equipement] && !chargeDejaFaite(vues, avant, dem)) {
+      var vMh = voisine(dem, 1), vMb = voisine(dem, -1);
+      var mh = vMh !== null && vMh > dem ? auCentieme(vMh - dem) : null;
+      var mb = vMb !== null && vMb < dem ? auCentieme(dem - vMb) : null;
+      if (mh !== null || mb !== null) f.marche = { haut: mh, bas: mb };
+    }
+    return f;
+  }
+
+  // LA CONSIGNE RENDUE : les gardes, le fondement, puis les marques. Toutes les étapes passent par ici (`d.rendre`).
+  function rendreLaConsigne(d, etat, ligne, haut, plus) {
+    var avant = d.avant, equipement = d.equipement, vues = d.vues, P = d.P, niv = d.niv, poidsDuCorps = d.poidsDuCorps, salle = d.salle, zone = d.zone, n = d.n,
+        cibleFixe = d.cibleFixe, ratesDeSuite = d.ratesDeSuite;
+    var g = gardesDuRendu(d, etat, ligne, haut, plus);
+    etat = g.etat; ligne = g.ligne; haut = g.haut;
+    var f = fondementDuRendu(d, etat, ligne, g.plus, g.pf);
+    // 163 — UNE CHARGE JAMAIS FAITE SE DIT APPROCHÉE : la ligne ou le test dont la charge sort du repli du matériel
+    // porte `approchee: true`, et le fondement aussi (I51 les lit ensemble). Jamais avec une salle (les élastiques).
+    if (!salle && !poidsDuCorps) {
+      var marque = false;
+      if (ligne && estApprochee(vues, avant, ligne.charge, equipement)) {
+        ligne = Object.assign({}, ligne, { approchee: true });
+        marque = true;
+      }
+      if (haut && estApprochee(vues, avant, haut.charge, equipement)) {
+        haut = Object.assign({}, haut, { approchee: true });
+        marque = true;
+      }
+      if (marque) f.approchee = true;
+    }
+    if (plateauLourdEnCours) f.plateauVide = true;
+    var rendue = {
+      etat: etat, zone: zone === null ? null : zone.cle, palier: P, niveau: niv,
+      n: n, ligne: ligne, haut: haut, fondement: f
+    };
+    // Le compte des ratés de suite ne se lit que chez qui il décide (le débutant en Force) : la relecture a un coût.
+    if (cibleFixe) Object.defineProperty(rendue, '_rates', { value: { charge: P, n: ratesDeSuite() }, enumerable: false });
+    return rendue;
+  }
+
+  // 174 — LA RÈGLE DE BORD AVEC CHARGE (MOTEUR §9.1.2). Rend la consigne ; son état (`bord`, `bord_garde`, `bord_recul`,
+  // `bord_vague`) et ce qu'elle porte pour la suite (`_bord`, non énumérable : ni le fondement ni les cas de fichier ne le
+  // voient) : le meilleur palier de la série de séances sous 3 reps, le nombre de séances sans monter, un recul en cours.
+  function consigneDeBord(d) {
+    var seances = d.seances, avant = d.avant, opt = d.opt, reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille,
+        equipement = d.equipement, correction = d.correction, salleDeclaree = d.salleDeclaree, corps = d.corps, L = d.L, P = d.P, A = d.A, niv = d.niv,
+        lecture = d.lecture, precedente = d.precedente, rendre = d.rendre, voisine = d.voisine, horsCapacite = d.horsCapacite, capaciteDe = d.capaciteDe,
+        precedenteAuHautSansMarge = d.precedenteAuHautSansMarge;
+    var prof = nombre(opt.bordProf) || 0;
+    // La consigne que L a REÇUE (sa visée, son état). Au-delà de BORD_PROFONDEUR séances d'historique, on cesse de
+    // remonter : la ratée ne se juge plus, la série repart de L (le coût reste borné).
+    var rk = null;
+    if (prof < BORD_PROFONDEUR) {
+      var brute = anterieures(opt.brutes || seances, avant), iL = -1;
+      for (var q = brute.length - 1; q >= 0; q--) {
+        if (instant(brute[q].debut) === instant(L.debut)) { iL = q; break; }
+      }
+      if (iL >= 0) {
+        var oL = { reglage: reglage, equipement: equipement, correction: correction, salle: salleDeclaree, bordProf: prof + 1 };
+        rk = consigneDeLaSeance(brute, iL, avant, oL, true);
+        // Jour sans (R2) : voir `consigneRecue` : une `zero_rep` reçue se rejoue comme avant, sur les séances neutres.
+        if (rk && rk.etat === 'zero_rep' && opt.brutes) {
+          var neutresL = anterieures(seances, avant), jL = -1;
+          for (var ql = neutresL.length - 1; ql >= 0; ql--) { if (instant(neutresL[ql].debut) === instant(L.debut)) { jL = ql; break; } }
+          if (jL >= 0) rk = consigneDeLaSeance(neutresL, jL, avant, oL, true);
+        }
+      }
+    }
+    var dueAuBord = rk ? ligneDemandeeA(rk, P) : null, visees = dueAuBord ? nombre(dueAuBord.vise) : null;
+    var faites = A.map(function (s) { return nombre(s.reps); }).filter(function (r) { return r !== null; });
+    var plusBas = faites.length ? Math.min.apply(null, faites) : null;
+    // ⚠️ SUR LES REPS SAISIES, pas les comptées : « à fond » compte une rep de moins (§17.4), et ce n'est pas une barre ratée.
+    var ratee = visees !== null && plusBas !== null && plusBas < visees;
+    var prec = rk && rk._bord ? rk._bord : null;
+    // PR 4b (R-A, O2, « 3b ») — UNE TENUE IMPOSÉE PAR LE COACH N'EST NI UNE STAGNATION NI UN RECUL : quand la consigne reçue était la `tenue_apres_zero` et que
+    // la barre n'a pas été ratée, la séance est neutre pour le compte (`etatSuite = prec`, comme une décharge) — sinon deux séances suivies à la lettre
+    // mèneraient à `bord_vague` (−5 %) alors que le coach tenait la charge. (`zero_rep`, livré avec la règle B, est hors PR : noté comme dette.)
+    var tenueNeutre = rk !== null && (rk.etat === 'tenue_apres_zero' || rk.etat === 'retour_jour_sans') && prec !== null && !ratee;   // R2 : le retour après un jour sans est une tenue imposée aussi
+    // Lot E, A2 (20/11/2026, MOTEUR §9.1.2 et §9.8, I240) — LA SÉANCE DE CONFIRMATION DU PRUDENT EST NEUTRE : quand la consigne reçue était la garde de
+    // confirmation (`bord.confirmation`) et que la barre n'a pas été ratée, la séance ne compte ni pour la vague (`sans`) ni pour le compte long (`total`,
+    // `aRecule`, `record`, `depuisRecord`) : les cinq champs reprennent `prec`, comme la tenue après un zéro. Sinon un Prudent qui confirme une séance sur
+    // deux atteindrait la vague (−5 %) et la carte « Passer à 3-5 reps » deux fois plus vite que les autres.
+    var confirmationNeutre = rk !== null && rk.etat === 'bord_garde' && !!(rk.fondement && rk.fondement.bord && rk.fondement.bord.confirmation === true) &&
+      prec !== null && !ratee;
+    tenueNeutre = tenueNeutre || confirmationNeutre;
+    var meilleur, sans, recul;
+    if (tenueNeutre) {
+      meilleur = prec.meilleur; sans = prec.sans; recul = prec.recul;
+    } else if (prec === null || rk.etat === 'bord_vague') {
+      meilleur = ratee ? null : P; sans = 0; recul = ratee;
+    } else if (!ratee && (prec.meilleur === null || (P > prec.meilleur && !memeCharge(P, prec.meilleur)))) {
+      meilleur = P; sans = 0; recul = false;
+    } else if (!ratee && prec.recul && (memeCharge(P, prec.meilleur) || P > prec.meilleur)) {
+      // Retrouver son meilleur après un recul n'est pas une séance qui stagne.
+      meilleur = prec.meilleur; sans = 0; recul = false;
+    } else {
+      meilleur = prec.meilleur; sans = prec.sans + 1; recul = prec.recul || ratee;
+    }
+    // Le COMPTE LONG (commit 3 de 174) : les séances de la série sans dépasser son record, que la « vague » ne remet pas à
+    // zéro (`sans` repart à chaque vague). `record` : la charge la plus haute de la série ; `aRecule` : un recul ou une
+    // vague a eu lieu depuis le dernier record. Retrouver son record après un recul ne compte pas, comme pour `sans`.
+    var record, total, aRecule, repsRecord, depuisRecord;
+    if (tenueNeutre) {
+      record = prec.record; total = prec.total; aRecule = prec.aRecule; repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
+    } else if (prec === null) {
+      record = P; total = 0; aRecule = ratee; repsRecord = niv; depuisRecord = L.debut;
+    } else if (!ratee && P > prec.record && !memeCharge(P, prec.record)) {
+      record = P; total = 0; aRecule = false; repsRecord = niv; depuisRecord = L.debut;
+    } else if (!ratee && prec.recul && memeCharge(P, prec.record)) {
+      record = prec.record; total = prec.total; aRecule = prec.aRecule;
+      repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
+    } else {
+      record = prec.record; total = prec.total + 1; repsRecord = prec.repsRecord; depuisRecord = prec.depuisRecord;
+      aRecule = prec.aRecule || ratee || rk.etat === 'bord_vague' || rk.etat === 'bord_recul';
+    }
+    var etatSuite = { meilleur: meilleur, sans: sans, recul: recul, record: record, total: total, aRecule: aRecule,
+                      repsRecord: repsRecord, depuisRecord: depuisRecord };
+    // PR 2 (MOTEUR §9.1.2) — le nombre de séances LUES que la règle a vues : le fait que I152 relit (jamais une montée sur une seule).
+    // Non énumérable, comme `_bord` : ni le fondement ni les cas de fichier ne le voient (les états de bord d'avant restent identiques).
+    var lues = lecture !== null ? lecture.toutes.length : 0;
+    function fin(etat, ligne, plus) {
+      var r = rendre(etat, ligne, null, plus);
+      if (r && typeof r === 'object') {
+        Object.defineProperty(r, '_bord', { value: etatSuite, enumerable: false });
+        Object.defineProperty(r, '_lues', { value: lues, enumerable: false });
+      }
+      return r;
+    }
+    var vise = ratee ? visees : niv;
+    // Trois séances de suite sans monter au-dessus du meilleur : on repart du cran le plus proche de P × 0,95, au plus
+    // bas le cran en dessous.
+    if (sans >= BORD_SEANCES_SANS_MONTER) {
+      var cur = reculDeCinqPourCent(voisine, P, corps);
+      if (cur === null) cur = P;
+      return fin('bord_vague', ligneDe(cur, vise), { bord: Object.assign({ charge: P, reps: niv, depuis: sans, vers: cur }, corps > 0 ? { corps: true } : {}) });
+    }
+    if (ratee) {
+      var bas = voisine(P, -1);
+      if (bas === null) bas = P;
+      return fin('bord_recul', ligneDe(bas, visees), { bord: { charge: P, faites: plusBas, visees: visees } });
+    }
+    // PR 2 (MOTEUR §9.1.2, décision d'Aurélien du 12/11/2026) — UNE SEULE SÉANCE LUE NE FAIT PAS UNE HABITUDE : sous 3 reps, la règle ne
+    // MONTE jamais sur une histoire d'une séance (un calage fini à 25 × 2 ne propose pas 27,5). Le coach garde la charge, une séance ;
+    // dès la deuxième séance lue, la règle de 180 s'applique telle quelle. Après le recul (une barre ratée fait toujours reculer).
+    if (lues === 1) {
+      return fin('bord_garde', ligneDe(P, niv), { bord: { charge: P, reps: niv, unique: true } });
+    }
+    // Toutes les reps visées avec une réserve notée sous la visée : on garde la charge, UNE séance (la 169, même sortie).
+    var derniere = L.retenues && L.retenues.length ? L.retenues[L.retenues.length - 1] : null;
+    if (derniere !== null && A.length && A[A.length - 1] === derniere && effortViseEligible(P)) {
+      var Rb = Palier().reserveDeSerie(derniere);
+      var gB = grosseDuCalcul(opt);   // 19/12/2026 — la pastille « 1 » : la même visée de moins qu'à la consigne de la zone
+      var Vb = plancherDeReserve(reserveVisee({ zone: 'lourd', role: 'ligne', reglage: reglage, grosse: gB }), protegee, famille);
+      // I252 (20/11/2026) — la capacité tenue : les reps SAISIES + la réserve atteignent les reps que visait la consigne reçue (`visees`, sinon le niveau) + la
+      // visée affichée : aucune garde, la règle monte.
+      if (Rb !== null && Vb !== null && Rb < Vb && !debutant && !precedenteAuHautSansMarge(precedente, P, vise, Vb) &&
+          !capaciteDe(derniere, Rb, visees !== null ? visees : vise, Vb, rk, L)) {
+        // I252 (C3) — ce que la garde a lu, pour que `verifierCapacite` la relise : les reps visées, la visée, l'exclusion qui la maintient.
+        var capB = { vise: visees !== null ? visees : vise, visee: Vb };
+        if (gB < 0) capB.grosse = gB;
+        var excluB = horsCapacite(rk, L);
+        if (excluB !== null && excluB !== 'protegee' && capaciteTenue({ reps: Palier().repsComptees(derniere), reserve: Rb, vise: capB.vise, visee: Vb })) capB.horsCapacite = excluB;
+        return fin('bord_garde', ligneDe(P, vise), { bord: { charge: P, reps: nombre(derniere.reps), reserve: Rb, capacite: capB } });
+      }
+    }
+    // Lot E, A2 (20/11/2026, MOTEUR §9.1.2 et §9.8, I240) — EN PRUDENT, DEUX SÉANCES AU MÊME PALIER AVANT DE MONTER (comme dans les zones, §9.8) :
+    // la montée n'est donnée que si la séance lue d'AVANT a aussi tenu cette charge (`precedente` au même palier) et n'a pas été ratée (la consigne
+    // qu'a reçue L n'est ni un recul ni une vague, et elle vient de la règle de bord : `prec`). La garde « une seule séance » (`lues === 1`) compte
+    // comme une confirmation. Sinon le coach garde la charge UNE séance (`bord.confirmation`), neutre pour le compteur. Normal et Franc : inchangés.
+    var confirmee = reglage !== 'prudent' || (prec !== null && precedente !== null && memeCharge(nombre(precedente.seance.palier), P) &&
+      rk !== null && rk.etat !== 'bord_recul' && rk.etat !== 'bord_vague');
+    if (!confirmee) {
+      return fin('bord_garde', ligneDe(P, niv), { bord: { charge: P, reps: niv, confirmation: true } });
+    }
+    var monte = fin('bord', ligneDe(voisine(P, 1), niv), null);
+    // I240 relit le fait : en Prudent, la montée vient d'une séance d'avant au même palier (non énumérable, comme `_lues`).
+    if (monte && typeof monte === 'object' && reglage === 'prudent') {
+      Object.defineProperty(monte, '_confirmee', { value: { palier: nombre(precedente.seance.palier), etat: rk.etat }, enumerable: false });
+    }
+    return monte;
+  }
+
+  function consigneDeReprise(d) {
+    var avant = d.avant, opt = d.opt, equipement = d.equipement, corps = d.corps, enMarches = d.enMarches, vues = d.vues, retourIci = d.retourIci, P = d.P, A = d.A,
+        niv = d.niv, poidsDuCorps = d.poidsDuCorps, aide = d.aide, salle = d.salle, elastique = d.elastique, zone = d.zone, rendre = d.rendre, voisine = d.voisine,
+        auPlusLeger = d.auPlusLeger, cranDessousOuPalier = d.cranDessousOuPalier, referenceAuBasDeZone = d.referenceAuBasDeZone,
+        repriseAuBasDeZone = d.repriseAuBasDeZone, chargeManquee = d.chargeManquee, jugementDe = d.jugementDe, chargeDuRetour = d.chargeDuRetour;
     // 3. La reprise prime sur tout le reste : après une coupure, le moteur ne
     // demande pas de rep de plus (§9.9), et au-delà de 12 semaines il repart un
     // cran dessous. Rien ici ne dit la durée de l'absence (CADRAGE §3.1 bis).
@@ -4160,7 +4226,12 @@
         ligneDe(cLongue, viseReprise), null,
         P > 0 && corps > 0 ? Object.assign({ corps: corps }, borne || {}) : borne);
     }
+    d.reprise = reprise; d.rateAvant = rateAvant; d.rateTenu = rateTenu;
+    return null;
+  }
 
+  function consigneSousTroisReps(d) {
+    var P = d.P, niv = d.niv, poidsDuCorps = d.poidsDuCorps, aide = d.aide, zone = d.zone, rendre = d.rendre, voisine = d.voisine;
     // 4. La règle de bord : sous 3 reps d'habitude, il n'y a plus de zone. On
     // monte la charge AUX MÊMES REPS — la marge d'erreur de l'estimation (3 à 4,5 %
     // par rep) est trop fine pour qu'une rep de plus se lise (§9.1.2).
@@ -4173,10 +4244,16 @@
       // les reps visées par la consigne reçue) fait reculer d'un cran, aux reps visées ; trois séances sans monter font
       // repartir plus bas ; une réserve notée sous la visée garde la charge une séance. Le 0 en réserve seul ne fait jamais
       // reculer : la ratée se lit sur les reps SAISIES, jamais sur les reps comptées. Une aide garde la règle d'avant.
-      if (!aide) return consigneDeBord();
+      if (!aide) return consigneDeBord(d);
       return rendre('bord', ligneDe(voisine(P, 1), niv), null);
     }
+    return null;
+  }
 
+  // LES OUTILS DE LA ZONE : la visée, les reps en attendant un gros cran, l'essai unique, la montée, la charge avant les reps.
+  function poserLesOutilsDeZone(d) {
+    var opt = d.opt, reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, prudence = d.prudence, isolation = d.isolation, corps = d.corps, ant = d.ant,
+        L = d.L, P = d.P, A = d.A, niv = d.niv, elastique = d.elastique, rates = d.rates, zone = d.zone, testDeL = d.testDeL, rendre = d.rendre, voisine = d.voisine;
     var lo = zone.bas;
     var hi = zone.haut;
     // 13/12/2026 (décision d'Aurélien, MOTEUR §9.22 delta) — LA PREMIÈRE SÉANCE APRÈS UNE DÉCHARGE RECONFIRME LE NIVEAU D'AVANT : la séance
@@ -4215,6 +4292,40 @@
       return rendre('progression', visee, null, plus);
     };
 
+    // 27/12/2026 (specs/deltas/2026-12-27-charge-nouvelle-des-la-premiere-serie.md) — LA CHARGE NOUVELLE SE POSE SUR TOUTES LES SÉRIES, au bas de la zone ; `fondement.monte` porte la charge d'avant (`de`),
+    // où l'on revient dans la séance (`retourDeLaMontee`) et la fois d'après si la PREMIÈRE série n'a pas tenu. `null` : la montée garde sa série d'essai en fin de séance (gros cran, au-delà du plafond d'un saut,
+    // cran sans chiffre, aide, corps, élastique).
+    var monter = function (de, vers, cause, plus) {
+      if (de === null || vers === null || vers === undefined || !(de > 0) || !(vers > de) || elastique || grosCran(de, vers, zone, isolation, corps) !== null ||
+          auCentieme(vers - de) > auCentieme(Math.max(chargePortee(de, corps) * prudence.plafond, (voisine(de, 1) || vers) - de))) return null;
+      // Un essai déjà tenu se refait aux reps tenues ; une charge jamais tenue se pose au bas de la zone.
+      return rendre('progression', ligneDe(vers, cible(cause === 'tenue' ? Math.max(lo, Math.min(hi, testDeL.niveau)) : lo)), null, Object.assign({ monte: Object.assign({ de: de, niveau: Math.min(hi, Math.max(lo, niv === null ? hi : niv)), cause: cause }, seuilDuRetour(reglage, debutant || protegee)) }, plus || {}));
+    };
+
+    // 27/12/2026 — UN ESSAI RATÉ LÀ OÙ LA CHARGE PASSE AVANT LES REPS (`chargeAvantLesRepsDe` ; specs/deltas/2026-12-27-essai-rate-en-force.md, remplace la règle du 19/09 pour ces lignes). Les reps du
+    // programme restent ; l'essai revient quand il y a la marge de le tenir : ce que le cran coûte en reps au-delà de la zone, plus 1 au premier raté, plus 2 ensuite, 3 au plus (« 3 ou + »), montrée à une séance d'APRÈS l'essai : jamais deux séances de suite. Sans effort noté,
+    // deux séances réussies en entier depuis l'essai ; quatre suffisent si la dernière série n'est pas à fond (une série à fond ne fait rien monter, §17.4). `gros` : un gros cran garde sa carte des leviers après deux essais ratés.
+    var chargeDabord = function (T, gros, fait) {
+      var der = A.length ? Palier().reserveDeSerie(A[A.length - 1]) : null, ratees = Math.max(1, rates.length);
+      var marge = Math.min(3, Math.max(0, lo + repsDuCran(P, T, corps) - hi) + Math.min(2, ratees)), reussies = 0;
+      for (var q = ant.length - 1; q >= 0; q--) {
+        if (!memeCharge(nombre(ant[q].palier), P) || testDe(ant[q]) !== null || !toutesAuMoins(seriesAuPalier(ant[q]), hi)) break;
+        reussies++;
+      }
+      var seances = der === null ? ESSAI_SEANCES_SANS_EFFORT : der > 0 ? ESSAI_SEANCES : null, f = Object.assign({ cible: hi, chargeDabord: { marge: marge, seances: seances, reussies: reussies, tenue: testDe(L) === null && der !== null && der >= marge } }, fait || {});
+      if (gros) f.cranGros = Object.assign({ ratees: ratees, plafond: hi, carte: ratees >= GROS_ESSAIS_AVANT_LEVIERS }, gros);
+      if (niv >= hi && (f.chargeDabord.tenue || (seances !== null && reussies >= seances))) return (gros ? null : monter(P, T, 'retest', f)) || rendre('retest', ligneDe(P, cible(hi)), hautDe(T, gros ? gros.plancher : lo, 1), f);
+      return rendre('etirement', ligneDe(P, cible(Math.min(niv + 1, hi))), null, f);
+    };
+    d.lo = lo; d.hi = hi; d.vise = vise; d.enAttendant = enAttendant; d.essaisDuGros = essaisDuGros; d.apresUnEssai = apresUnEssai; d.monter = monter;
+    d.chargeDabord = chargeDabord;
+  }
+
+  function consigneDuRate(d) {
+    var debutant = d.debutant, protegee = d.protegee, corps = d.corps, ant = d.ant, L = d.L, P = d.P, A = d.A, testDeL = d.testDeL, rendre = d.rendre,
+        voisine = d.voisine, consigneAffichee = d.consigneAffichee, consigneRecue = d.consigneRecue, cibleFixe = d.cibleFixe, ratesDeSuite = d.ratesDeSuite,
+        chargeManquee = d.chargeManquee, jugementDe = d.jugementDe, chargeDuRetour = d.chargeDuRetour, reprise = d.reprise, rateAvant = d.rateAvant,
+        rateTenu = d.rateTenu, lo = d.lo, hi = d.hi;
     // 23/12/2026 (MOTEUR « Delta du 23/12/2026 — une séance se juge sur ce qui a été demandé ») — LA CHARGE REDESCEND, une seule porte pour deux causes :
     //   · `deux_rates` (17/12/2026, Q22) : un débutant en Force a manqué les reps DEMANDÉES deux séances de suite à la même charge ; environ 5 % de moins (Starting Strength : « training stall »), aux reps
     //     de la zone, et la montée d'un cran par séance reprend de là. Un seul raté : la même charge.
@@ -4231,15 +4342,7 @@
       return copieDeConsigne(retour, { etat: 'retour_jour_sans', palier: sansP.depuis, niveau: tenait.reps,
         fondement: Object.assign(foR, { jourSans: { retour: true, charge: sansP.depuis, faites: tenait.faites, date: tenait.date, tenue: { charge: sansP.depuis, reps: tenait.reps, date: tenait.tenue }, lue: L.debut } }) });
     }
-    // 27/12/2026 (specs/deltas/2026-12-27-charge-nouvelle-des-la-premiere-serie.md) — LA CHARGE NOUVELLE SE POSE SUR TOUTES LES SÉRIES, au bas de la zone ; `fondement.monte` porte la charge d'avant (`de`),
-    // où l'on revient dans la séance (`retourDeLaMontee`) et la fois d'après si la PREMIÈRE série n'a pas tenu. `null` : la montée garde sa série d'essai en fin de séance (gros cran, au-delà du plafond d'un saut,
-    // cran sans chiffre, aide, corps, élastique).
-    var monter = function (de, vers, cause, plus) {
-      if (de === null || vers === null || vers === undefined || !(de > 0) || !(vers > de) || elastique || grosCran(de, vers, zone, isolation, corps) !== null ||
-          auCentieme(vers - de) > auCentieme(Math.max(chargePortee(de, corps) * prudence.plafond, (voisine(de, 1) || vers) - de))) return null;
-      // Un essai déjà tenu se refait aux reps tenues ; une charge jamais tenue se pose au bas de la zone.
-      return rendre('progression', ligneDe(vers, cible(cause === 'tenue' ? Math.max(lo, Math.min(hi, testDeL.niveau)) : lo)), null, Object.assign({ monte: Object.assign({ de: de, niveau: Math.min(hi, Math.max(lo, niv === null ? hi : niv)), cause: cause }, seuilDuRetour(reglage, debutant || protegee)) }, plus || {}));
-    };
+
     // La montée que la dernière séance avait REÇUE (`{ de, niveau, cause, vers }`), ou `null` : c'est sur sa première série qu'elle se juge.
     // Relue seulement quand elle peut compter : une charge essayée au-dessus, ou une série sous la zone.
     var dAvant = ant.length > 1 ? ant[ant.length - 2] : null, chargeDAvant = dAvant === null ? null : nombre(dAvant.palier), niveauDAvant = dAvant === null ? null : niveauValide(seriesAuPalier(dAvant));
@@ -4272,22 +4375,14 @@
         return rendre('progression', ligneDe(cRecul, cible(hi)), null, { recul: { cause: 'deux_rates', depuis: P, vers: cRecul, seances: 2 } });
       }
     }
+    d.monteeRecue = monteeRecue; d.premiereALaMontee = premiereALaMontee;
+    return null;
+  }
 
-    // 27/12/2026 — UN ESSAI RATÉ LÀ OÙ LA CHARGE PASSE AVANT LES REPS (`chargeAvantLesRepsDe` ; specs/deltas/2026-12-27-essai-rate-en-force.md, remplace la règle du 19/09 pour ces lignes). Les reps du
-    // programme restent ; l'essai revient quand il y a la marge de le tenir : ce que le cran coûte en reps au-delà de la zone, plus 1 au premier raté, plus 2 ensuite, 3 au plus (« 3 ou + »), montrée à une séance d'APRÈS l'essai : jamais deux séances de suite. Sans effort noté,
-    // deux séances réussies en entier depuis l'essai ; quatre suffisent si la dernière série n'est pas à fond (une série à fond ne fait rien monter, §17.4). `gros` : un gros cran garde sa carte des leviers après deux essais ratés.
-    var chargeDabord = function (T, gros, fait) {
-      var der = A.length ? Palier().reserveDeSerie(A[A.length - 1]) : null, ratees = Math.max(1, rates.length);
-      var marge = Math.min(3, Math.max(0, lo + repsDuCran(P, T, corps) - hi) + Math.min(2, ratees)), reussies = 0;
-      for (var q = ant.length - 1; q >= 0; q--) {
-        if (!memeCharge(nombre(ant[q].palier), P) || testDe(ant[q]) !== null || !toutesAuMoins(seriesAuPalier(ant[q]), hi)) break;
-        reussies++;
-      }
-      var seances = der === null ? ESSAI_SEANCES_SANS_EFFORT : der > 0 ? ESSAI_SEANCES : null, f = Object.assign({ cible: hi, chargeDabord: { marge: marge, seances: seances, reussies: reussies, tenue: testDe(L) === null && der !== null && der >= marge } }, fait || {});
-      if (gros) f.cranGros = Object.assign({ ratees: ratees, plafond: hi, carte: ratees >= GROS_ESSAIS_AVANT_LEVIERS }, gros);
-      if (niv >= hi && (f.chargeDabord.tenue || (seances !== null && reussies >= seances))) return (gros ? null : monter(P, T, 'retest', f)) || rendre('retest', ligneDe(P, cible(hi)), hautDe(T, gros ? gros.plancher : lo, 1), f);
-      return rendre('etirement', ligneDe(P, cible(Math.min(niv + 1, hi))), null, f);
-    };
+  function consigneDeLEssai(d) {
+    var reglage = d.reglage, famille = d.famille, prudence = d.prudence, isolation = d.isolation, corps = d.corps, L = d.L, P = d.P, niv = d.niv, rates = d.rates,
+        zone = d.zone, n = d.n, rendre = d.rendre, voisine = d.voisine, lo = d.lo, hi = d.hi, vise = d.vise, enAttendant = d.enAttendant, essaisDuGros = d.essaisDuGros,
+        apresUnEssai = d.apresUnEssai, monter = d.monter, monteeRecue = d.monteeRecue, premiereALaMontee = d.premiereALaMontee, chargeDabord = d.chargeDabord;
     // 6. Un test dans `L` : l'échelle AVANT la bascule.
     var t = testDe(L);
     if (t !== null && t.niveau !== null) {
@@ -4368,7 +4463,12 @@
       }
       return rendre('progression', ligneDe(P, vise), null, ligneGagne);
     }
+    return null;
+  }
 
+  function consigneApresLaBascule(d) {
+    var reglage = d.reglage, isolation = d.isolation, corps = d.corps, P = d.P, A = d.A, niv = d.niv, elastique = d.elastique, zone = d.zone, Pv = d.Pv,
+        restes = d.restes, rendre = d.rendre, lo = d.lo, hi = d.hi, vise = d.vise, monter = d.monter, monteeRecue = d.monteeRecue;
     // 7. APRÈS LA BASCULE : la charge a pris la majorité, des séries sont
     // restées dessous. Elles montent une par séance.
     // 27/12/2026 — hors gros cran (et sans aide ni élastique), plus d'échelle : la charge qui a pris la majorité vaut pour toutes les séries. Une montée dont la première série a tenu se repose telle quelle.
@@ -4401,7 +4501,12 @@
       return rendre('attend', ligneDe(Pv, nivRestes), hautDe(P, vise, ka),
         { seuil: reglage === 'prudent' ? hi : lo + 1 });
     }
+    return null;
+  }
 
+  function consigneDeLEtirement(d) {
+    var famille = d.famille, prudence = d.prudence, isolation = d.isolation, corps = d.corps, P = d.P, niv = d.niv, rates = d.rates, zone = d.zone, rendre = d.rendre,
+        lo = d.lo, hi = d.hi, enAttendant = d.enAttendant, essaisDuGros = d.essaisDuGros, apresUnEssai = d.apresUnEssai, monter = d.monter, chargeDabord = d.chargeDabord;
     // 8. UN ÉTIREMENT EN COURS, sans test dans `L` : on gagne des reps jusqu'à
     // la cible, puis on refait le même test. La zone est celle d'alors (§9.7).
     if (rates.length) {
@@ -4429,7 +4534,14 @@
           Object.assign(faitEpisode, attenteEnCours.fait));
       }
     }
+    return null;
+  }
 
+  function consigneSansMontee(d) {
+    var opt = d.opt, reglage = d.reglage, debutant = d.debutant, protegee = d.protegee, famille = d.famille, prudence = d.prudence, isolation = d.isolation,
+        corps = d.corps, douce = d.douce, L = d.L, P = d.P, A = d.A, niv = d.niv, aide = d.aide, zone = d.zone, precedente = d.precedente, rendre = d.rendre,
+        voisine = d.voisine, horsCapacite = d.horsCapacite, capaciteDe = d.capaciteDe, consigneRecue = d.consigneRecue, repsVisees = d.repsVisees,
+        precedenteAuHautSansMarge = d.precedenteAuHautSansMarge, lo = d.lo, hi = d.hi, vise = d.vise;
     // 9. LE DÉCLENCHEUR DU RÉGLAGE (§9.8) — les trois vitesses.
     var declenche;
     // 154 (§9.26) — L'EFFORT VISÉ, lu sur la DERNIÈRE série de travail de la dernière séance, faite au moins au bas de
@@ -4518,7 +4630,16 @@
       return rendre('progression', ligneDe(P, vise), null,
         effortVise !== null && effortVise.effet === 'garde' ? { effortVise: effortVise } : capacite !== null ? { capacite: capacite } : null);
     }
+    d.effortVise = effortVise; d.capacite = capacite; d.derniereRetenue = derniereRetenue; d.reserveGardee = reserveGardee; d.seanceReussie = seanceReussie;
+    return null;
+  }
 
+  // LA MONTÉE : un cran, deux ou trois, bornés par le plafond du saut ; la charge d'un coup, ou l'essai d'un gros cran.
+  function consigneQuiMonte(d) {
+    var reglage = d.reglage, famille = d.famille, prudence = d.prudence, equipement = d.equipement, isolation = d.isolation, corps = d.corps, douce = d.douce, P = d.P,
+        A = d.A, niv = d.niv, aide = d.aide, zone = d.zone, rendre = d.rendre, voisine = d.voisine, lo = d.lo, hi = d.hi, vise = d.vise, enAttendant = d.enAttendant,
+        monter = d.monter, effortVise = d.effortVise, capacite = d.capacite, derniereRetenue = d.derniereRetenue, reserveGardee = d.reserveGardee,
+        seanceReussie = d.seanceReussie;
     var c1 = voisine(P, 1);
     var saut = c1;
     // ⚠️ `preuve` NE SE NOTE QUE SI LE DOUBLE SAUT A ÉTÉ PRIS. Une preuve
@@ -4629,6 +4750,24 @@
     var montee = monter(P, saut, 'haut', plusTest);
     if (montee !== null) return montee;
     return rendre('test_propose', ligneDe(P, vise), hautDe(saut, lo, 1), plusTest.preuve || plusTest.effortVise || plusTest.prudence || plusTest.capacite ? plusTest : null);
+  }
+
+  // LA CONSIGNE, AVANT LES PLAFONDS : une liste d'étapes, chacune dans sa fonction au-dessus, dans l'ordre où elles priment.
+  function consigneSansPlafond(seances, avant, options) {
+    var opt = options || {};
+    // PR 2 (MOTEUR §9.42) — une séance de zéro rep dans l'historique : la règle du zéro (`consigneApresUnZero`) passe avant tout. Elle
+    // se rappelle SANS les zéros (`sansZero`) : le compteur, les paris rejoués et la consigne vivante passent tous par ici.
+    if (opt.sansZero !== true && (seances || []).some(function (se) { return !!se && !!se.zero; })) return consigneApresUnZero(seances, avant, opt);
+    var d = reglagesDeLaConsigne(seances, avant, opt), silence = faitsDeLaConsigne(d);
+    if (silence !== null) return silence;
+    poserLesOutilsDeCharge(d);
+    poserLesRelectures(d);
+    d.rendre = function (etat, ligne, haut, plus) { return rendreLaConsigne(d, etat, ligne, haut, plus); };
+    // Chaque étape rend sa consigne, ou `null` : la suivante parle. L'ordre est la règle.
+    var dite = consigneDeReprise(d) || consigneSousTroisReps(d);
+    if (dite !== null) return dite;
+    poserLesOutilsDeZone(d);
+    return consigneDuRate(d) || consigneDeLEssai(d) || consigneApresLaBascule(d) || consigneDeLEtirement(d) || consigneSansMontee(d) || consigneQuiMonte(d);
   }
 
   // ── §9.14 — LA RÉACTION SÉRIE PAR SÉRIE (chantier 49, 49-R1) ─────────────
@@ -5403,7 +5542,7 @@
     var opt = options || {}, zoneJ = zoneParCle(consigne && consigne.zone), ant = null, protegeeJ = protegeeEnCours || opt.protegee === true, familleJ = familleDuCalcul(opt);
     Object.defineProperty(r, 'jugement', { enumerable: false, value: function (series, recul, plusLourd, duJour) {
       if (vues === null) vues = (seances || []).map(vueDeSeance);
-      if (ant === null) ant = anterieures(vues, avant).filter(function (se) { return Modele().vote(se, 'palier'); });   // les mêmes séances que la consigne (`consigneSansPlafond`), marques comprises
+      if (ant === null) ant = anterieures(vues, avant).filter(function (se) { return Modele().vote(se, 'palier'); });   // les mêmes séances que la consigne (`faitsDeLaConsigne`), marques comprises
       return verdictEnSeance({ charge: nombre(series.length ? series[series.length - 1].charge_kg : null), series: series, avants: recul ? [] : ant, demande: function () { return demandeDeLaConsigne(consigne, nombre(series[series.length - 1].charge_kg)); }, zone: zoneJ,
         isolation: opt.isolation === true, corps: corps, cibleFixe: false, equipement: equipement, avant: avant, tenues: recul ? [] : ant.concat(chargesDeLaSeance(apresLeRate(duJour, nombre(series.length ? series[series.length - 1].charge_kg : null), zoneJ && zoneJ.bas), avant)),
         passees: recul ? [] : anterieures(seances, avant),
@@ -5449,7 +5588,7 @@
     };
   }
 
-  // ══ UN SEUL JUGEMENT D'UNE CHARGE (23/12/2026) — lu par la consigne de la fois d'après (`chargeManquee`, dans `consigneSansPlafond`) ET par la réaction en séance (`reactionDeSerie`, par
+  // ══ UN SEUL JUGEMENT D'UNE CHARGE (23/12/2026) — lu par la consigne de la fois d'après (`chargeManquee`, dans `poserLesRelectures`) ET par la réaction en séance (`reactionDeSerie`, par
   // `contexte.jugement`). Avant, la réaction visait `bas + 2` reps à elle : « on passe à 25 kg » sous 32,5 kg × 6, puis « la prochaine fois : 32,5 kg ».
   //   o = { charge, series (celles faites à cette charge), avants (les séances d'avant, la plus récente en dernier), demande() (les reps demandées à cette charge, ou null), zone, isolation, corps, cibleFixe, voisine(charge, sens), auPlusLeger, equipement, reserveCible, tenues, avant }
   // Ce que les DEUX PREMIÈRES séries tiennent : une dernière série qui tombe (9, 9, 7) est de la fatigue, pas une charge hors de la zone.

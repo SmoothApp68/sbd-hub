@@ -832,7 +832,7 @@ Avec **une seule série au palier**, le niveau est son nombre de reps compté ; 
 
 > **La dernière série ne fait jamais descendre la cible sous ce que les séries d'avant ont prouvé, et ne la pousse jamais au-dessus.**
 
-**Où.** Dans la consigne seulement (`Moteur.plancherDeFin`, appelée par `consigneSansPlafond` quand `consigneDExercice` passe l'option `plancherDesChutes`), jamais dans `niveauValide`. Ni le compteur, ni la règle de bord, ni `consigneDeLaSeance` ne la lisent par défaut (`consigneRecue` la lit depuis D1, 26/11/2026).
+**Où.** Dans la consigne seulement (`Moteur.plancherDeFin`, appelée par `gardesDuRendu` quand `consigneDExercice` passe l’option `plancherDesChutes`), jamais dans `niveauValide`. Ni le compteur, ni la règle de bord, ni `consigneDeLaSeance` ne la lisent par défaut (`consigneRecue` la lit depuis D1, 26/11/2026).
 
 **Règle.** Sur 3 séries ou plus à la charge du palier, séries d'avant la dernière à une rep de la première, aucune à 0 rep, quand la dernière a perdu **2 reps ou plus** (`PERTE_DE_FIN`) : visée suivante = max(niveau validé + 1 borné au haut de zone, niveau des séries d'avant). Rien n'est lu en population protégée, sur une aide, un élastique ou le poids du corps.
 

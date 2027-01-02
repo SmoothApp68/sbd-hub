@@ -82,7 +82,7 @@
  {
   "nom": "retour-monte-comme-un-autre-jour",
   "fichier": "v2/js/moteur.js",
-  "ancien": "return douce.charge < m.charge - 1e-9 ? douce : m;",
+  "ancien": "return douce.charge < m.charge - 1e-9 || m.loin !== undefined ? douce : m;",
   "nouveau": "return m;",
   "banc": "aucun",
   "unitaires": [

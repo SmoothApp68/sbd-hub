@@ -14932,7 +14932,7 @@
     if (o.retour !== true || estLest(o.equipement) || !(charge > 0)) return m;
     var tresFacile = nombre(fine) !== null && nombre(fine) >= Palier().resteFinDeSerie({ ressenti: 'reste_10_plus' });
     var douce = sautDeRecherche(o, charge, tresFacile ? SAUT_DU_RETOUR.tresFacile : SAUT_DU_RETOUR.ordinaire, 0, true);
-    return douce.charge < m.charge - 1e-9 ? douce : m;
+    return douce.charge < m.charge - 1e-9 || m.loin !== undefined ? douce : m;
   }
   // 27/12/2026 (choix d'Aurélien, specs/deltas/2026-12-27-bloc-tenable.md) — PENDANT LA RECHERCHE AUSSI, UN GROS CRAN NE SE PREND QUE S'IL EST TENABLE : la même question qu'après elle
   // (`grosCran`, `grosCranTenable`), sur ce que la série dit (reps faites + réserve). Une réponse sans bord (« 10 ou + », « 3 ou + », aucune) ne dit pas jusqu'où : le saut garde sa règle.
@@ -15393,11 +15393,6 @@
     }
     else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null && repsFaites === null ? 'sans_reponse' : 'tenue'; }
     if (pq === 'facile' || pq === 'un_cran') {
-      var libre = m;
-      m = monteeDuRetour(o, charge, m, resteFin);
-      if (m.crans === 0 && libre.crans > 0) { pq = 'tenue'; gardeeAuRetour = true; }
-    }
-    if (pq === 'facile' || pq === 'un_cran') {
       m = monteeTenable(o, charge, m, repsFaites, resteFin, zoneDe(n));
       if (m.loin !== undefined) pq = 'bloc_loin';
     }
@@ -15414,6 +15409,12 @@
     if (lo !== null && hi !== null && hi > lo) {
       var apresLo = cranDuCalage(o.equipement, o.salle, lo);
       if (m.charge >= hi - 1e-9 || m.charge < lo - 1e-9 || (apresLo !== null && apresLo >= hi - 1e-9)) { m = { charge: lo, crans: 0, precedente: charge }; pq = lo < charge - 1e-9 ? 'retour' : 'entre_deux'; }
+    }
+    // 02/01/2027 — le jour du retour borne la montée APRÈS les bords ci-dessus : jamais plus lourd qu'un autre jour. Un bloc hors de portée garde aussi ses reps, ce jour-là.
+    if (pq === 'facile' || pq === 'un_cran' || pq === 'bloc_loin') {
+      var libre = m;
+      m = monteeDuRetour(o, charge, m, resteFin);
+      if (m !== libre && m.crans === 0) { pq = 'tenue'; gardeeAuRetour = true; }
     }
     // 24/12/2026 (les essais guidés) — la charge ENCADRÉE : elle a tenu, et le cran juste au-dessus vient d'échouer (0 rep compris) : il n'y a plus rien à chercher.
     var auDessus = lo === null ? null : cranDuCalage(o.equipement, o.salle, lo), haute = borne === null ? hi : hi === null ? borne : Math.min(hi, borne);

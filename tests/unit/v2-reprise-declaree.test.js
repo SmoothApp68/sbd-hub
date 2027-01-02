@@ -131,6 +131,17 @@ describe('la première fois de l’exercice : on monte moins vite', () => {
   test('sans effort noté, des reps bien au-dessus : +10 % au plus, jamais plus que « 6 à 9 »', () => {
     expect([suite('barre', 70, null, 16).suivante.charge, suite('machine', 20, null, 12).suivante.charge]).toEqual([75, 20]);
   });
+  test('⚠️ DISCRIMINANT (R281-1) — une charge plus lourde ratée juste avant : jamais plus lourd qu’un autre jour', () => {
+    const c = (retour) => M.calagePremiereFois({ retour, equipement: 'barre', reps: 5, debutant: false, habituelle: 37.5, series: [{ charge: 37.5, reps: 1, ressenti: 'reste_0' }, { charge: 32.5, reps: 25, ressenti: 'reste_6_9' }] }).suivante.charge;
+    expect([c(false), c(true)]).toEqual([32.5, 32.5]);
+    // Toutes les charges, reps et réponses, avec et sans raté plus lourd.
+    ['barre', 'haltere', 'machine', 'poulie'].forEach((equipement) => [20, 32.5, 50, 80].forEach((kg) => [null, 1.05, 1.15, 1.4].forEach((rate) => [5, 10, 12].forEach((reps) => [reps, reps + 2, reps + 8].forEach((faites) =>
+      [null, 'reste_2', 'reste_3_5', 'reste_6_9', 'reste_10_plus'].forEach((ressenti) => {
+        const e = { equipement, reps, debutant: false, habituelle: kg, series: (rate ? [{ charge: kg * rate, reps: 1, ressenti: 'reste_0' }] : []).concat([{ charge: kg, reps: faites, ressenti }]) };
+        const lourd = (q) => M.calagePremiereFois(Object.assign({ retour: q }, e)).suivante.charge;
+        expect([e, lourd(true) <= lourd(false) + 1e-9]).toEqual([e, true]);
+      }))))));
+  });
   test('un lest garde son plafond à lui, corps compris', () => {
     const o = { equipement: 'lest', corps: 80, reps: 8, debutant: false, habituelle: 5, series: [{ charge: 5, reps: 8, ressenti: 'reste_10_plus' }] };
     expect(M.calagePremiereFois(Object.assign({ retour: true }, o)).suivante.charge).toBe(M.calagePremiereFois(o).suivante.charge);

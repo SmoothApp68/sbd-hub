@@ -1,0 +1,26 @@
+Appareil : sdk_gphone64_x86_64, Android 16, versionName=133.0.6943.137 Failed to write while dumping service package: Broken pipe
+
+== 3-apercu
+     touchers : touchstart 17230 MuscleTu veux prendre du muscl
+     touchers : touchstart 17230 MuscleTu veux prendre du muscl | click 17530 MuscleTu veux prendre du muscl | touchstart 18557 Continuer | click 18864 Continuer | touchstart 20803 Homme | click 21115 Homme
+     touchers : touchstart 17230 MuscleTu veux prendre du muscl | click 17530 MuscleTu veux prendre du muscl | touchstart 18557 Continuer | click 18864 Continuer | touchstart 20803 Homme | click 21115 Homme | touchstart 23144 Continuer | click 23444 Continuer | touchstart 25076 1 à 3 ans
+     écran {"e":"salle","c":["salle_complete","salle_basique","maison_equipee","maison_minimal","poids_du_corps"],"b":false}
+     touchers : touchstart 20803 Homme | click 21115 Homme | touchstart 23144 Continuer | click 23444 Continuer | touchstart 25076 1 à 3 ans | click 25378 1 à 3 ans | touchstart 26451 Continuer | click 26752 Continuer | touchstart 28959 Salle complèteBarres, machines
+     écran {"e":"temps","c":["2","3","4","5","6","30","45","60","75","90","plus","oui","non"],"b":false}
+     touchers : click 26752 Continuer | touchstart 28959 Salle complèteBarres, machines | click 29262 Salle complèteBarres, machines | touchstart 30355 Continuer | click 30654 Continuer | touchstart 33036 4 | click 33340 4 | touchstart 34152 60 min | touchstart 35283 Oui
+FAUX 3-apercu va au bout  → TimeoutError: locator.click: Timeout 60000ms exceeded.
+Call log:
+  - waiting for locator('#questionnaire-corps .q-continuer')
+    - locator resolved to <button disabled type="button" class="principal q-continuer">Continuer</button>
+  - attempting click action (trial run)
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action (trial run)
+    - waiting 20ms
+    - waiting for element to be visible, enabled and stable
+    - element is not enabled
+  - retrying click action (trial run)
+    - waiting 100ms
+    - waiting for element to 
+
+1 FAUX

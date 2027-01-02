@@ -64,7 +64,7 @@ describe('la page : une ligne par prévision vérifiée, autant que le compte', 
     const r = page([P({}), P({ observee: 8, reste: [0, 0], date: '2026-12-20T10:00:00Z' }), P({ observee: 9, reste: [3, Infinity] }), P({ reste: null })]);
     expect(r.verifies).toBe(3);
     expect(r.lignes.map((l) => l.etat)).toEqual(['Trop haute', 'Juste', 'Trop basse']);
-    expect(nb(r.lignes[0].prevu)).toBe('prévu 100 kg × 8, il t’en resterait 2');
+    expect(nb(r.lignes[0].prevu)).toBe('Prévu 100 kg × 8, il t’en resterait 2');
     expect(nb(r.lignes[0].fait)).toBe('Fait 100 kg × 8, il t’en restait 0');
     expect(nb(r.lignes[0].explication)).toBe('Je prévoyais 10 reps possibles. D’après ta réponse, tu pouvais en faire 8.');
     expect(r.lignes[1].explication).toBeNull();
@@ -73,7 +73,7 @@ describe('la page : une ligne par prévision vérifiée, autant que le compte', 
   });
   test('⚠️ un pari d’un autre appareil n’a pas sa charge : celle de sa série se lit ; au poids du corps, des reps seules', () => {
     expect(nb(page([P({ charge: null, kg: '82.5' })]).lignes[0].prevu)).toContain('82,5 kg × 8');
-    expect(nb(page([P({ exercice: 'tractions', charge: null, kg: null })]).lignes[0].prevu)).toBe('prévu 8 reps, il t’en resterait 2');
+    expect(nb(page([P({ exercice: 'tractions', charge: null, kg: null })]).lignes[0].prevu)).toBe('Prévu 8 reps, il t’en resterait 2');
   });
   test('rien de vérifié : null', () => { expect(page([P({ reste: null })])).toBeNull(); expect(page([])).toBeNull(); });
 });

@@ -1568,7 +1568,7 @@
           return {
             nom: nomDe(q.exercice), verdict: v, etat: Bilan.motDuVerdict(v, 1).replace(/^./, function (l) { return l.toUpperCase(); }),
             quand: instant(q) ? Modele.jourDit(Moteur.jourCivil(new Date(instant(q))), { nom: true, annee: an }) : '',
-            prevu: 'prévu ' + mesure(q, pe) + ', il t\u2019en resterait ' + Modele.nombreTexte(visee, 1),
+            prevu: 'Prévu ' + mesure(q, pe) + ', il t\u2019en resterait ' + Modele.nombreTexte(visee, 1),
             fait: 'Fait ' + mesure(q, ob) + ', il t\u2019en restait ' + resteDit(q.reste),
             explication: v === 'juste' ? null : 'Je prévoyais ' + Modele.repsTexte(pe + visee) + ' possibles. D\u2019après ta réponse, tu pouvais en faire ' +
               Modele.nombreTexte(ob + q.reste[0], 1) + (q.reste[1] > q.reste[0] ? ' au moins.' : '.')

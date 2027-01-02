@@ -18,7 +18,7 @@ const Rendu = () => window.THRendu;
 const lire = (f) => fs.readFileSync(path.join(__dirname, '../../v2', f), 'utf8');
 
 const VERDICTS = ['juste', 'basse', 'haute'], ETATS = ['Juste', 'Trop basse', 'Trop haute'];
-const ligne = (nom, v, k) => ({ nom, verdict: VERDICTS[v], etat: ETATS[v], quand: 'mardi ' + k + ' nov.', prevu: 'prévu 100 kg × 5, il t’en resterait 2', fait: 'Fait 100 kg × 5, il t’en restait 0',
+const ligne = (nom, v, k) => ({ nom, verdict: VERDICTS[v], etat: ETATS[v], quand: 'mardi ' + k + ' nov.', prevu: 'Prévu 100 kg × 5, il t’en resterait 2', fait: 'Fait 100 kg × 5, il t’en restait 0',
   explication: v ? 'Je prévoyais 7 reps possibles. D’après ta réponse, tu pouvais en faire 5.' : null });
 const PARIS = (n, o) => Object.assign({ verifies: 40, peu: null, valeur: '27 justes sur 40', parts: Bilan.partsDuCompte({ verifies: 40, juste: 27, basse: 5, haute: 8 }),
   lignes: Array.from({ length: n }, (_, k) => ligne('Exo ' + k, k % 3, k + 1)) }, o);

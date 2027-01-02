@@ -7744,7 +7744,8 @@
         haut.appendChild(el('span', 'paris-nom', l.nom));
         haut.appendChild(el('span', 'paris-etat paris-' + l.verdict, l.etat));
         n.appendChild(haut);
-        n.appendChild(el('div', 'paris-sous', (l.quand ? l.quand + ' \u00b7 ' : '') + l.prevu));
+        if (l.quand) n.appendChild(el('div', 'paris-sous', l.quand));
+        n.appendChild(el('div', 'paris-sous', l.prevu));
         n.appendChild(el('div', 'paris-sous', l.fait));
         if (l.explication) n.appendChild(el('div', 'paris-explication', l.explication));
         liste.appendChild(n);

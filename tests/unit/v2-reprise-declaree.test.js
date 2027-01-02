@@ -91,17 +91,70 @@ describe('la première fois de l’exercice : une charge facile', () => {
     expect(erreurs).toEqual([]);
     expect(jouer(fiche('barre'), { retour: false, plus: { habituelles: { x: 45 } } }).x.calage.suivante.charge).toBe(42.5);
   });
-  test('⚠️ DISCRIMINANT — ce jour-là, « 3 à 5 » garde la charge ; « 6 à 9 » monte encore ; « 0 » ou des reps manquées, comme toujours', () => {
+  test('⚠️ DISCRIMINANT — ce jour-là, « 3 à 5 » garde la charge ; « 6 à 9 » monte encore, moins fort ; « 0 » ou des reps manquées, comme toujours', () => {
     const suite = (ressenti, reps, retour) => jouer(fiche('barre'), { k: 4, base: 6, retour: retour !== false, faites: [[45, reps || 10, ressenti]] }).x.calage.suivante.charge;
     expect([suite('reste_3_5'), suite('reste_3_5', 10, false)]).toEqual([45, 50]);
     // « 2 », « 1 » ou « 0 » en réserve ne montent jamais plus que « 3 à 5 » (sans la réponse, « 2 » monte d'un cran) ; reps au-dessus de la zone, comme toujours.
     ['reste_2', 'reste_1', 'reste_0'].forEach((r) => [10, 12].forEach((n) => expect([r, n, suite(r, n)]).toEqual([r, n, 45])));
     expect(suite('reste_2', 10, false)).toBe(47.5);
     expect(suite(null, 12)).toBe(suite(null, 12, false));
-    expect(suite('reste_2', 16)).toBe(suite('reste_2', 16, false));
-    expect(suite('reste_6_9')).toBe(suite('reste_6_9', 10, false));
+    // 02/01/2027 : 16 reps pour 10 montent encore, mais moins fort qu'un autre jour (`SAUT_DU_RETOUR`).
+    expect([suite('reste_2', 16), suite('reste_2', 16, false)]).toEqual([47.5, 55]);
     expect(suite('reste_6_9')).toBeGreaterThan(45);
     expect(suite('reste_1', 5)).toBe(suite('reste_1', 5, false));
+  });
+});
+
+// 02/01/2027 (specs/deltas/2027-01-02-montee-du-retour.md, choix d'Aurélien) : ce jour-là, la montée s'arrête à +10 %, +20 % après « 10 ou + ».
+describe('la première fois de l’exercice : on monte moins vite', () => {
+  const suite = (eq, kg, ressenti, reps, retour) => {
+    const r = jouer(fiche(eq), { k: 4, base: 6, retour: retour !== false, faites: [[kg, reps || 10, ressenti]] });
+    expect([eq, kg, ressenti, r.erreurs]).toEqual([eq, kg, ressenti, []]);
+    return r.x.calage;
+  };
+  test('⚠️ DISCRIMINANT — 70 kg × 10 : « 6 à 9 » donne 75 au lieu de 87,5, « 10 ou + » 82,5 ; sans la réponse, rien ne change', () => {
+    const c = (...a) => suite('barre', ...a).suivante.charge;
+    expect([c(70, 'reste_6_9'), c(70, 'reste_10_plus')]).toEqual([75, 82.5]);
+    expect([c(70, 'reste_6_9', 10, false), c(70, 'reste_10_plus', 10, false)]).toEqual([87.5, 90]);
+  });
+  test('⚠️ plus facile ne monte jamais moins ; jamais plus de 20 %', () => {
+    ['barre', 'haltere', 'machine', 'poulie'].forEach((eq) => [10, 20, 30, 45, 70, 120].filter((kg) => eq !== 'barre' || kg >= 20).forEach((kg) => {
+      const s = ['reste_3_5', 'reste_6_9', 'reste_10_plus'].map((r) => suite(eq, kg, r).suivante.charge);
+      expect([eq, kg, s[0] <= s[1] && s[1] <= s[2], s[1] <= kg * 1.1 + 1e-9, s[2] <= kg * 1.2 + 1e-9]).toEqual([eq, kg, true, true, true]);
+    }));
+  });
+  test('⚠️ DISCRIMINANT — le cran d’après est trop loin : la charge se garde, et la raison le dit', () => {
+    const l = suite('machine', 20, 'reste_6_9');
+    expect([l.suivante.charge, l.suivante.reps, sain(l.libelles.pourquoi), l.libelles.court]).toEqual([20, 10, '20 kg × 10, 6 à 9 en réserve : pour ton retour, je garde cette charge.', 'Pour ton retour, je garde cette charge.']);
+    expect(suite('machine', 20, 'reste_6_9', 10, false).suivante.charge).toBeGreaterThan(20);
+    expect(suite('machine', 20, 'reste_3_5').libelles.court).toBe('Je garde cette charge.');
+  });
+  test('sans effort noté, des reps bien au-dessus : +10 % au plus, jamais plus que « 6 à 9 »', () => {
+    expect([suite('barre', 70, null, 16).suivante.charge, suite('machine', 20, null, 12).suivante.charge]).toEqual([75, 20]);
+  });
+  test('⚠️ DISCRIMINANT (R281-1) — une charge plus lourde ratée juste avant : jamais plus lourd qu’un autre jour', () => {
+    const c = (retour) => M.calagePremiereFois({ retour, equipement: 'barre', reps: 5, debutant: false, habituelle: 37.5, series: [{ charge: 37.5, reps: 1, ressenti: 'reste_0' }, { charge: 32.5, reps: 25, ressenti: 'reste_6_9' }] }).suivante.charge;
+    expect([c(false), c(true)]).toEqual([32.5, 32.5]);
+    // Toutes les charges, reps et réponses, avec et sans raté plus lourd.
+    ['barre', 'haltere', 'machine', 'poulie'].forEach((equipement) => [20, 32.5, 50, 80].forEach((kg) => [null, 1.05, 1.15, 1.4].forEach((rate) => [5, 10, 12].forEach((reps) => [reps, reps + 2, reps + 8].forEach((faites) =>
+      [null, 'reste_2', 'reste_3_5', 'reste_6_9', 'reste_10_plus'].forEach((ressenti) => {
+        const e = { equipement, reps, debutant: false, habituelle: kg, series: (rate ? [{ charge: kg * rate, reps: 1, ressenti: 'reste_0' }] : []).concat([{ charge: kg, reps: faites, ressenti }]) };
+        const lourd = (q) => M.calagePremiereFois(Object.assign({ retour: q }, e)).suivante.charge;
+        expect([e, lourd(true) <= lourd(false) + 1e-9]).toEqual([e, true]);
+      }))))));
+  });
+  test('un lest garde son plafond à lui, corps compris', () => {
+    const o = { equipement: 'lest', corps: 80, reps: 8, debutant: false, habituelle: 5, series: [{ charge: 5, reps: 8, ressenti: 'reste_10_plus' }] };
+    expect(M.calagePremiereFois(Object.assign({ retour: true }, o)).suivante.charge).toBe(M.calagePremiereFois(o).suivante.charge);
+  });
+  test('une charge plus lourde déjà tenue ce jour-là se reprend : la garde ne la refuse pas', () => {
+    const r = jouer(fiche('barre'), { k: 5, base: 9, faites: [[100, 10, 'reste_3_5'], [102.5, 5, 'reste_0'], [60, 10, 'reste_10_plus']] });
+    expect([r.x.calage.suivante.charge, r.erreurs]).toEqual([100, []]);
+  });
+  test('⚠️ I73 — une montée plus forte ce jour-là est refusée', () => {
+    const e = entree(fiche('barre'), { k: 4, base: 6, faites: [[70, 10, 'reste_10_plus']] }), p = T.planDeSeance(e);
+    p.exercices[0].calage.suivante.charge = 87.5;
+    expect(T.verifierPlan(p, e).erreurs.filter((m) => /le jour du retour/.test(m)).length).toBe(1);
   });
 });
 

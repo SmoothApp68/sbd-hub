@@ -42,8 +42,8 @@
  {
   "nom": "cap-c2-bord-sans-capacite",
   "fichier": "v2/js/moteur.js",
-  "ancien": "            !capaciteDe(derniere, Rb, visees !== null ? visees : vise, Vb, rk, L)) {",
-  "nouveau": "            true) {",
+  "ancien": "          !capaciteDe(derniere, Rb, visees !== null ? visees : vise, Vb, rk, L)) {",
+  "nouveau": "          true) {",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-capacite-tenue.test.js"

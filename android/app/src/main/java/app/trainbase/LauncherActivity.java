@@ -24,8 +24,34 @@ public class LauncherActivity extends com.google.androidbrowserhelper.trusted.La
 
     @Override
     protected void onCreate(Bundle etat) {
+        if (etat == null && pagePerdue()) {
+            // Sans NEW_TASK, la bibliothèque se relance elle-même (`restartInNewTask`), dans la tâche qu'on lui fait vider. Elle ferme aussitôt un
+            // second écran d'ouverture SANS adresse, tant que le premier n'est pas détruit : l'icône reçoit donc la sienne, celle de l'accueil.
+            Intent ouverture = getIntent();
+            ouverture.setFlags(ouverture.getFlags() & ~Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            if (Intent.ACTION_MAIN.equals(ouverture.getAction())) ouverture.setAction(Intent.ACTION_VIEW).setData(Uri.parse(getString(R.string.launch_url)));
+        }
         super.onCreate(etat);
         WidgetSeance.reveiller(this);
+    }
+
+    /**
+     * Une page est là, mais Android a coupé l'app ou Chrome depuis : Chrome la garderait SANS conversation (ni montre, ni repos, ni réglage des
+     * notifications), même en y ouvrant une autre adresse. On vide la tâche et on l'ouvre à neuf (vu sur émulateur 14 et 16 le 01/01/2027).
+     */
+    private boolean pagePerdue() {
+        return !isTaskRoot() && !Canal.de(this).lancee() && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK) == 0;
+    }
+
+    /**
+     * L'icône touchée alors que l'app est déjà là (`launchMode="singleTask"` : Android passe ici à chaque fois) et que la conversation tient : on
+     * s'efface, la page reste telle quelle.
+     */
+    @Override
+    protected boolean shouldLaunchImmediately() {
+        if (isTaskRoot() || !Intent.ACTION_MAIN.equals(getIntent().getAction()) || !Canal.de(this).lancee()) return true;
+        finish();
+        return false;
     }
 
     // La conversation avec la page (la montre) : `Lanceur` donne la session à `Canal`, qui la garde. Cet écran-ci se ferme dès que Chrome

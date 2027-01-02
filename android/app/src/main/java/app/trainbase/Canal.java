@@ -23,6 +23,8 @@ import com.google.androidbrowserhelper.trusted.QualityEnforcer;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Random;
+
 /**
  * La conversation entre la page et l'app (postMessage d'une Trusted Web Activity, Chrome 115 et plus) : la montre ({@link Montre}), le repos et la
  * série à faire ({@link Repos}), l'adresse où Google joint l'app ({@link Notifs}). Le reste passe par des notifications ou des adresses.
@@ -50,6 +52,9 @@ final class Canal extends QualityEnforcer {
     private CustomTabsSession session;
     private boolean chargee;
     private boolean ouvert;
+    private boolean lancee;
+    private boolean dejaOuverte;
+    private int numero;
     private final Runnable verifier = this::rouvrirSiMorte;
 
     private Canal(Context contexte) {
@@ -60,6 +65,28 @@ final class Canal extends QualityEnforcer {
     }
 
     // ── La session ──
+
+    /**
+     * La page a été ouverte par CE processus, son navigateur vit encore, et la conversation, si elle s'est ouverte une fois, répond toujours. Vrai
+     * aussi sans conversation possible (un navigateur qui n'en a pas) : le relancer à chaque toucher de l'icône ne lui donnerait rien.
+     */
+    boolean lancee() {
+        return lancee && (!dejaOuverte || dire("{}"));
+    }
+
+    void auLancement() {
+        lancee = true;
+        dejaOuverte = false;
+    }
+
+    /**
+     * Le numéro de la conversation : un par écran de Chrome. Le numéro de la tâche, que prend la bibliothèque, resservait après une coupure : en se
+     * fermant, l'ancien écran emportait la conversation du neuf (vu sur émulateur 14 et 16 le 01/01/2027).
+     */
+    int numero(boolean ecranNeuf) {
+        if (ecranNeuf || numero == 0) numero = 1 + new Random().nextInt(Integer.MAX_VALUE - 1);
+        return numero;
+    }
 
     /** Le lanceur, avec la session qu'il vient d'ouvrir. Ce lien-ci garde le navigateur joignable une fois l'écran d'ouverture fermé. */
     void adopter(CustomTabsSession laSienne, String paquet) {
@@ -80,6 +107,7 @@ final class Canal extends QualityEnforcer {
                 if (liaison != this) return;
                 session = null;
                 ouvert = false;
+                lancee = false;
             }
         };
         if (!CustomTabsClient.bindCustomTabsServicePreservePriority(contexte, paquet, liaison)) liaison = null;
@@ -145,6 +173,7 @@ final class Canal extends QualityEnforcer {
     public void onMessageChannelReady(@Nullable Bundle extras) {
         fil.post(() -> {
             ouvert = true;
+            dejaOuverte = true;
             Log.i(TAG, "Conversation ouverte");
             Montre.de(contexte).pagePrete();
             Repos.de(contexte).pagePrete();

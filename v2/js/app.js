@@ -30674,16 +30674,20 @@
   var etatNotifs = notifsNeuves();
   function notifsOuvertes() { return !!(Push && racine.THConfig && racine.THConfig.PUSH_VAPID_PUBLIQUE); }
   // L'app Android reçoit sans Chrome (1er janvier 2027, `push-natif.js`) : `push.js` la prend d'abord quand elle répond.
-  var natifVu = false;
+  var natifVu = false, CLE_NOTIFS_APP = 'th-v2-notifs-app';   // l'adresse de l'app, retenue avec le compte
   var pushNatif = racine.THPushNatif.creer({
     fenetre: racine, version: enveloppeAndroid(), minuteur: poserReveil, arreter: oterReveil,
     ouvrir: function (adresse) { racine.location.href = adresse; }, surOuvrir: function (chemin) { ouvrirDepuisUneNotification(chemin); },
+    retenir: function (a) { try { if (a) racine.localStorage.setItem(CLE_NOTIFS_APP, a); else racine.localStorage.removeItem(CLE_NOTIFS_APP); } catch (e) { /* stockage plein : comme avant */ } },
+    retenue: function () { try { return racine.localStorage.getItem(CLE_NOTIFS_APP); } catch (e) { return null; } },
+    installee: function () { try { return racine.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } },
     surEtat: function () {
       if (pushNatif.la() && (!natifVu || pushNatif.change())) { natifVu = true; accorderLesNotifications(); }
       if (etatNotifs.message === Push.MOTS.refuseNatif && pushNatif.la() && pushNatif.permission() === 'granted') etatNotifs.message = '';   // de retour des réglages d'Android
       repeindreLesNotifs();
     }
   });
+  if (pushNatif.loin()) Push.seulementParChrome(racine.navigator).then(function (oui) { if (oui && pushNatif.loin()) pushNatif.lacher(); });
   function envPush() { return { natif: pushNatif, compte: userId(), Notification: racine.Notification, serviceWorker: racine.navigator.serviceWorker, PushManager: racine.PushManager }; }
   // La base prend l'adresse de cet appareil, puis l'ancien chemin se retire.
   async function rangerCetAppareil(a) {
@@ -30869,7 +30873,7 @@
     var lignes = [], quoi = reposNatif.pourquoi();
     if (quoi) lignes.push({ libelle: 'Repos sur l’écran verrouillé', sansValeur: true, sous: ReposNatif.POURQUOI[quoi], surChoix: reposNatif.reglable() ? reposNatif.regler : null });
     if (etatNotifs.double && !pushNatif.la()) lignes.push({ libelle: M.double, sansValeur: true, sous: M.doubleSous });
-    if (e === 'non_supporte') lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: M.non_supporte });
+    if (e === 'non_supporte' || e === 'loin') lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: M[e] });
     else lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: etatNotifs.message || Push.mot(envPush(), e),
       interrupteur: { actif: e === 'actif', surBascule: basculerLesNotifications } });
     if (e === 'actif') lignes.push({ libelle: M.essai, sansValeur: true, sous: etatNotifs.essai || M.essaiSous, surChoix: essayerLesNotifications });

@@ -27,7 +27,8 @@ function telephone(o) {
   tel.ouvert = []; tel.etats = 0; tel.chemins = [];
   tel.natif = Natif.creer({ fenetre: { addEventListener: (t, f) => ecouteurs.push(f) }, version: 'version' in tel ? tel.version : 8,
     minuteur: (f, ms) => minuteurs.push({ f, ms }), arreter: (id) => { minuteurs[id - 1] = null; },
-    ouvrir: (a) => { tel.ouvert.push(a); }, surEtat: () => { tel.etats++; }, surOuvrir: (c) => { tel.chemins.push(c); } });
+    ouvrir: (a) => { tel.ouvert.push(a); }, surEtat: () => { tel.etats++; }, surOuvrir: (c) => { tel.chemins.push(c); },
+    retenir: (x) => { tel.retenue = x; }, retenue: () => tel.retenue, installee: () => tel.installee !== false });
   tel.parler = (e) => ecouteurs.forEach((f) => f(Object.assign({ data: etat(0), ports: [port] }, e)));
   tel.dire = (texte) => versPage({ data: texte || etat(0) });
   tel.repondre = (permise) => { tel.permise = permise; versPage({ data: etat(tel.attend) }); };
@@ -103,6 +104,53 @@ function appareil(tel, web, base) {
   return a;
 }
 const WEB = 'https://fcm.googleapis.com/fcm/send/web';
+
+describe('⚠️ Android a coupé l’app, puis rend la page sans conversation (vu sur émulateur 14 et 16)', () => {
+  const rendue = (o) => telephone(Object.assign({ version: 0, retenue: 'android:a' }, o));
+  test('l’adresse est retenue tant que l’app est inscrite, oubliée avec elle', async () => {
+    const t = telephone({ permise: true }); t.parler();
+    await t.natif.inscrire('moi'); expect(t.retenue).toBe('android:jeton1');
+    await t.natif.oublier(); expect(t.retenue).toBe(null);
+  });
+  test('ni « éteintes », ni un second chemin : l’écran dit où régler', async () => {
+    const t = rendue(), a = appareil(t, null, ['android:a']);
+    expect([Push.etat(a.env, true, true), Push.etat(a.env, true, false), (await Push.abonnementActuel(a.env)).endpoint]).toEqual(['loin', 'loin', 'android:a']);
+    await a.accorder(); expect([[...a.base], t.ordres]).toEqual([['android:a'], []]);
+    expect(Push.MOTS.loin).toMatch(/icône de TrainBase/);
+  });
+  test('ailleurs, rien ne change : dans Chrome, jamais inscrite, ou l’app répond', () => {
+    const etat = (t) => Push.etat(appareil(t, null, []).env, true, false);
+    expect([etat(rendue({ installee: false })), etat(rendue({ retenue: null }))]).toEqual(['inactif', 'inactif']);
+    const la = telephone({ permise: true, inscrit: true, jeton: 'a', retenue: 'android:a' }); la.parler();
+    expect([la.natif.loin(), Push.etat(appareil(la, null, []).env, true, true)]).toEqual([false, 'actif']);
+    const attend = telephone({ retenue: 'android:a' }); expect(attend.natif.loin()).toBe(false); attend.temps(Natif.OUVERTURE_MS); expect(attend.natif.loin()).toBe(true);
+    // Un fil mort : Chrome l'a apporté, l'app n'a jamais parlé au travers (vu sur émulateur après clair, sombre, clair).
+    const mort = telephone({ retenue: 'android:a' }); mort.parler({ data: '' }); expect(mort.natif.loin()).toBe(false);
+    mort.temps(Natif.OUVERTURE_MS); expect([mort.natif.loin(), mort.natif.adresse().endpoint]).toEqual([true, 'android:a']);
+  });
+  test('l’app du Play Store désinstallée, celle de Chrome gardée : l’interrupteur revient ; dans le doute, non', async () => {
+    const avec = (...p) => Push.seulementParChrome({ getInstalledRelatedApps: async () => p.map((platform) => ({ platform })) });
+    expect([await avec('webapp'), await avec('webapp', 'play'), await avec('play'), await avec(), await Push.seulementParChrome({})]).toEqual([true, false, false, false, false]);
+    const r = telephone({ version: 0, retenue: 'android:a' }); expect(r.natif.loin()).toBe(true); r.natif.lacher();
+    expect([r.natif.loin(), r.natif.adresse(), r.etats]).toEqual([false, null, 1]);
+    expect(lire('v2/js/app.js')).toMatch(/if \(pushNatif\.loin\(\)\) Push\.seulementParChrome\(racine\.navigator\)\.then\(function \(oui\) \{ if \(oui && pushNatif\.loin\(\)\) pushNatif\.lacher\(\); \}\);/);
+  });
+  test('l’icône repasse par l’app, qui garde la page si la conversation tient', () => {
+    const java = lire('android/app/src/main/java/app/trainbase/LauncherActivity.java');
+    expect(lire('android/app/src/main/AndroidManifest.xml')).toMatch(/android:name="\.LauncherActivity"[^>]*android:launchMode="singleTask"/);
+    expect(java).toMatch(/if \(isTaskRoot\(\) \|\| !Intent\.ACTION_MAIN\.equals\(getIntent\(\)\.getAction\(\)\) \|\| !Canal\.de\(this\)\.lancee\(\)\) return true;\s*finish\(\);\s*return false;/);
+    // Page perdue : la tâche se vide par la bibliothèque, qui se relance. Sans adresse, elle fermait aussitôt l'écran neuf.
+    expect(java).toMatch(/if \(etat == null && pagePerdue\(\)\) \{[\s\S]*?setFlags\(ouverture\.getFlags\(\) & ~Intent\.FLAG_ACTIVITY_NEW_TASK \| Intent\.FLAG_ACTIVITY_CLEAR_TASK\);\s*if \(Intent\.ACTION_MAIN\.equals\(ouverture\.getAction\(\)\)\) ouverture\.setAction\(Intent\.ACTION_VIEW\)\.setData\(Uri\.parse\(getString\(R\.string\.launch_url\)\)\);\s*\}\s*super\.onCreate\(etat\);/);
+    expect(java).toMatch(/return !isTaskRoot\(\) && !Canal\.de\(this\)\.lancee\(\) && \(getIntent\(\)\.getFlags\(\) & Intent\.FLAG_ACTIVITY_CLEAR_TASK\) == 0;/);
+    const canal = lire('android/app/src/main/java/app/trainbase/Canal.java');
+    expect(canal).toMatch(/return lancee && \(!dejaOuverte \|\| dire\("\{\}"\)\);/);
+    // Un numéro par écran de Chrome : avec le même, l'ancien écran emportait la conversation du neuf en se fermant.
+    expect(canal).toMatch(/if \(ecranNeuf \|\| numero == 0\) numero = 1 \+ new Random\(\)/);
+    const lanceur = lire('android/app/src/main/java/app/trainbase/Lanceur.java');
+    expect(lanceur).toMatch(/reglages\.launchingBrowser, Canal\.de\(ecran\)\.numero\(neuve\(ecran\)\)/);
+    expect(lanceur).not.toMatch(/SessionStore/);
+  });
+});
 
 describe('⚠️ un appareil, un chemin (`accorder`, à l’ouverture)', () => {
   test('allumé par le navigateur : il passe au direct tout seul, l’ancien se retire ; une seconde ouverture ne refait rien', async () => {

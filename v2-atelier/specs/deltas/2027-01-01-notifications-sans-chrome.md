@@ -20,6 +20,13 @@ heures calmes, regroupement, adresse.
 - **Devant l'écran.** App ouverte : elle montre la notification elle-même. Touchée, l'app change d'écran sans se recharger ; fermée, elle s'ouvre au bon endroit.
 - **Ce que Google voit.** Le texte n'est plus chiffré jusqu'au téléphone : la page Confidentialité le dit. Pas de mesure d'audience, pas de publicité.
 
+- **App coupée par Android en arrière-plan.** Trouvé sur émulateur (Android 14 et 16) : il rend ensuite la page sans rouvrir la conversation avec l'app ;
+  le réglage se disait éteint, et le rallumer créait un second chemin. L'icône repasse maintenant par l'app (`singleTask`) : si la conversation tient, la
+  page reste telle quelle ; sinon l'app se rouvre à neuf, montre et repos compris. Ouvrir dans l'ancienne page ne suffit pas : Chrome la garde sans conversation. Une
+  notification touchée ou un raccourci font pareil. Depuis les applis récentes, rien ne nous prévient : la page retient l'adresse de l'app et dit où régler, sans proposer d'interrupteur.
+  Même chose quand Chrome rend une conversation morte (deux passages clair / sombre, puis un rechargement) : toucher l'icône la refait.
+  Si Android dit que seule la TrainBase de Chrome reste installée, la page oublie l'adresse et l'interrupteur revient.
+
 **Ce que ça ne règle pas.** « Forcer l'arrêt » dans Android coupe toute notification jusqu'à la prochaine ouverture : c'est vrai de toutes les applis. Un
 téléphone peut aussi brider une appli peu utilisée. La preuve sur le Honor : un envoi le matin, app jamais ouverte depuis la veille.
 

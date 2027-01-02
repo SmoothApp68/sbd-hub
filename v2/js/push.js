@@ -3,7 +3,7 @@
 // Module PUR : aucun réseau, aucun stockage. Le navigateur (`Notification`, le service worker, `PushManager`) est PASSÉ (`env`),
 // comme l'horloge ailleurs ; l'app (`app.js`) câble, la base décide (`notifs_types` = types, défauts et phrases ; rien n'est
 // écrit ici). Il fait trois choses :
-//   1. dire l'ÉTAT d'un appareil : `non_supporte` · `refuse` (bloquées dans le téléphone) · `inactif` · `actif` ;
+//   1. dire l'ÉTAT d'un appareil : `non_supporte` · `refuse` (bloquées dans le téléphone) · `loin` (l'app Android ne répond pas d'ici) · `inactif` · `actif` ;
 //   2. S'ABONNER (la clé publique du serveur, `THConfig.PUSH_VAPID_PUBLIQUE`) et rendre ce que la base garde : adresse + deux clés ;
 //   3. dire les mots de l'état (la Voix : des faits, jamais un reproche, aucune promesse de ce que l'app ne fait pas).
 // DANS L'APP ANDROID (1er janvier 2027), `env.natif` (`push-natif.js`) remplace le navigateur : Google joint l'app, Chrome n'y est plus. UN appareil = UN
@@ -25,6 +25,7 @@
   // Ce que le navigateur sait faire. `env` : { Notification, serviceWorker (navigator.serviceWorker), PushManager }.
   function natif(env) { return env && env.natif && env.natif.la() ? env.natif : null; }
   function permission(env) { return natif(env) ? natif(env).permission() : env.Notification && env.Notification.permission; }
+  function loin(env) { return !!(env && env.natif && env.natif.loin()); }   // l'app est inscrite, mais ne répond pas d'ici
   function gere(env) { return !!natif(env) || gereWeb(env); }
   function gereWeb(env) {
     return !!(env && env.Notification && env.serviceWorker && env.PushManager);
@@ -33,6 +34,7 @@
   // L'état de CET appareil. `abonne` : une adresse de ce navigateur est connue de la base pour CE compte (l'app le lit).
   function etat(env, ouvert, abonne) {
     if (!ouvert) return 'ferme';
+    if (loin(env)) return 'loin';
     if (!gere(env)) return 'non_supporte';
     if (permission(env) === 'denied') return 'refuse';
     return permission(env) === 'granted' && abonne ? 'actif' : 'inactif';
@@ -64,7 +66,7 @@
   }
   // L'abonnement déjà posé sur cet appareil (sans en créer) : { endpoint } ou null. L'app Android d'abord, une fois qu'elle a eu le temps de parler.
   async function abonnementActuel(env) {
-    if (env && env.natif && await env.natif.pret() && env.natif.adresse()) return env.natif.adresse();
+    if (env && env.natif && (await env.natif.pret() || loin(env)) && env.natif.adresse()) return env.natif.adresse();
     return abonnementWeb(env);
   }
   async function abonnementWeb(env) {
@@ -148,9 +150,16 @@
   }
   // DEUX TRAINBASE SUR LE TÉLÉPHONE : Chrome donne les notifications à celle qu'il a installée lui-même, jamais à celle du Play Store. Ne se demande que DANS
   // l'app du Play Store (`enveloppe`) : ailleurs, celle de Chrome est la seule, et la bonne. `related_applications` (manifeste) rend la question possible.
+  async function installees(navigateur) {
+    try { return (await navigateur.getInstalledRelatedApps()).map(function (a) { return a.platform; }); } catch (e) { return []; }
+  }
   async function deuxFoisInstallee(navigateur, enveloppe) {
-    if (!enveloppe || !navigateur || !navigateur.getInstalledRelatedApps) return false;
-    try { return (await navigateur.getInstalledRelatedApps()).some(function (a) { return a.platform === 'webapp'; }); } catch (e) { return false; }
+    return !!enveloppe && (await installees(navigateur)).indexOf('webapp') >= 0;
+  }
+  // Celle de Chrome, et plus celle du Play Store : l'adresse retenue est celle d'une app partie. Dans le doute (une liste vide), non.
+  async function seulementParChrome(navigateur) {
+    var la = await installees(navigateur);
+    return la.indexOf('webapp') >= 0 && la.indexOf('play') < 0;
   }
 
   // Le fuseau de l'appareil, pour les heures calmes (« 22 h » ici, pas à Paris si on voyage).
@@ -165,6 +174,7 @@
     non_supporte: 'Ce navigateur ne sait pas en envoyer. Sur iPhone, ajoute d’abord TrainBase à l’écran d’accueil.',
     refuse: 'Bloquées. Autorise-les pour TrainBase dans les réglages du téléphone, puis redémarre-le.',
     refuseNatif: 'Android les bloque. Touche l’interrupteur pour ouvrir ses réglages.',
+    loin: 'Pour les régler, reviens à l’écran d’accueil et touche l’icône de TrainBase.',
     inactif: 'Éteintes sur cet appareil. Elles préviennent d’une réaction, d’un commentaire, d’une demande de suivi.',
     actif: 'Allumées sur cet appareil.',
     essai: 'Tester les notifications',
@@ -188,7 +198,7 @@
   // Le mot pour CET appareil : l'app Android a parfois le sien.
   function mot(env, cle) { return (natif(env) && MOTS[cle + 'Natif']) || MOTS[cle]; }
 
-  var api = { mot: mot, accorder: accorder, apresRangement: apresRangement, ESSAI: ESSAI, essayer: essayer, deuxFoisInstallee: deuxFoisInstallee, cleEnOctets: cleEnOctets, gere: gere, etat: etat, abonner: abonner, pourquoiRate: pourquoiRate,
+  var api = { mot: mot, accorder: accorder, apresRangement: apresRangement, ESSAI: ESSAI, essayer: essayer, deuxFoisInstallee: deuxFoisInstallee, seulementParChrome: seulementParChrome, cleEnOctets: cleEnOctets, gere: gere, etat: etat, abonner: abonner, pourquoiRate: pourquoiRate,
     abonnementActuel: abonnementActuel, desabonner: desabonner, lireAbonnement: lireAbonnement, fuseauDeLAppareil: fuseauDeLAppareil, MOTS: MOTS };
   racine.THPush = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -18,7 +18,11 @@
   var QUESTION_MS = 120000;     // la personne lit la question d'Android
   var QUESTION = 'intent://repos#Intent;scheme=trainbase;package=app.trainbase;end';   // `PermissionRepos.java`, la même question que le repos
 
-  // `env` : { fenetre, version, minuteur(f, ms), arreter(id), ouvrir(adresse), surEtat(), surOuvrir(chemin) }.
+  // APP RENDUE PAR ANDROID (`loin`) : il a coupé l'app en arrière-plan, puis redonne la page depuis les applis récentes, sans conversation. L'adresse est
+  // retenue par la page (`env.retenir`, effacée avec le compte) : on ne dit pas « éteintes », et le navigateur n'en allume pas une seconde. Pareil quand
+  // Chrome donne un fil mort (le téléphone passé du clair au sombre deux fois, puis la page rechargée) : ce qui compte est que l'app ait PARLÉ (`dit`).
+
+  // `env` : { fenetre, version, minuteur(f, ms), arreter(id), ouvrir(adresse), surEtat(), surOuvrir(chemin), retenir(adresse | null), retenue(), installee() }.
   function creer(env) {
     var port = null, dit = null, dernier = 0, attentes = {}, guetteurs = [];
     var ouverture = env.version >= ENVELOPPE_MIN && !!env.fenetre;
@@ -39,6 +43,7 @@
       if (typeof m.ouvrir === 'string') { env.surOuvrir(m.ouvrir); return; }
       dit = { possible: !!m.possible, permise: !!m.permise, demandable: !!m.demandable, inscrit: !!m.inscrit, jeton: m.jeton || '', pour: m.pour || '', change: !!m.change };
       if (m.question) { env.ouvrir(QUESTION); return; }
+      if (dit.possible) env.retenir(adresse() && adresse().endpoint);
       var a = attentes[m.id];
       if (a) { delete attentes[m.id]; env.arreter(a.reveil); a.ok(m); }
       conclure();
@@ -56,13 +61,17 @@
       env.minuteur(function () { if (ouverture) conclure(); }, OUVERTURE_MS);
     }
     function adresse() { return dit && dit.inscrit && dit.jeton ? { endpoint: PREFIXE + dit.jeton, p256dh: '', auth: '' } : null; }
+    function loin() { return !ouverture && !dit && !!env.retenue() && env.installee(); }
     return {
       la: la,
+      loin: loin,
+      // L'app du Play Store n'est plus là : la page oublie son adresse, et le navigateur reprend la main.
+      lacher: function () { env.retenir(null); env.surEtat(); },
       // Vrai, faux : l'app est là ou non, une fois qu'elle a eu le temps de parler.
       pret: function () { return ouverture ? new Promise(function (ok) { guetteurs.push(ok); }) : Promise.resolve(la()); },
       // Les mots du navigateur (`Notification.permission`), pour un seul lecteur de l'état (`push.js`).
       permission: function () { return dit.permise ? 'granted' : dit.demandable ? 'default' : 'denied'; },
-      adresse: adresse,
+      adresse: function () { return adresse() || (loin() ? { endpoint: env.retenue(), p256dh: '', auth: '' } : null); },
       pour: function () { return dit ? dit.pour : ''; },
       change: function () { return !!(dit && dit.change); },
       // Dans le geste : la question d'Android (ou ses réglages, si elle a déjà eu sa réponse), puis le jeton.

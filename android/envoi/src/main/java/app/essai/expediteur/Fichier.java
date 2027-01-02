@@ -12,7 +12,7 @@ public class Fichier extends ContentProvider {
         m.addRow(l); return m;
     }
     public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
-        try { File f = new File(getContext().getCacheDir(), "workouts.csv"); try (FileOutputStream o = new FileOutputStream(f)) { o.write(CSV); } return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY); }
+        try { File f = new File(getContext().getCacheDir(), "workouts.csv"); if (f.length() != CSV.length) synchronized (CSV) { if (f.length() != CSV.length) try (FileOutputStream o = new FileOutputStream(f)) { o.write(CSV); } } return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY); }
         catch (IOException e) { throw new FileNotFoundException(e.toString()); }
     }
     public Uri insert(Uri u, ContentValues v) { return null; } public int delete(Uri u, String s, String[] a) { return 0; } public int update(Uri u, ContentValues v, String s, String[] a) { return 0; }

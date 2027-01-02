@@ -38,6 +38,13 @@ https.createServer({ key: fs.readFileSync('/tmp/k.pem'), cert: fs.readFileSync('
     if (e) { r.statusCode = 404; r.end(); return; }
     if (APP && page) d = String(d).split(BASE).join(ICI).replace('<script defer src="/js/secours.js">', '<script src="/essai-app.js"></script>\n<script defer src="/js/secours.js">');
     if (APP && f === path.join('v2', 'js', 'config.js')) d = String(d).split(BASE).join(ICI);
+    if (APP && f === path.join('v2', 'service-worker.js')) {   // le partage raconté pas à pas
+      const t = String(d), k = "const recu = await req.formData(), fichier = recu.get('fichier'), texte = fichier ? null : recu.get('texte');";
+      if (!t.includes(k)) throw new Error('le partage a changé dans le service worker');
+      d = "const DIT = (x) => fetch('/dit', { method: 'POST', body: Date.now() + ' SW ' + x }).catch(() => 0);\n" + t
+        .replace(k, "const corps = await req.clone().text().then((x) => x.length + ' octets ' + JSON.stringify(x.slice(0, 420)), (e) => 'ILLISIBLE ' + e); DIT('corps ' + corps);\n" + k + "\n  DIT('recu ' + [...recu.keys()].join(',') + ' fichier=' + (fichier && (typeof fichier === 'string' ? 'texte:' + fichier : fichier.name + ':' + fichier.size + ':' + fichier.type)));")
+        .replace("rangerPartage(req).catch(() => null)", "rangerPartage(req).then(() => DIT('range'), (e) => DIT('PANNE ' + e))");
+    }
     r.setHeader('Content-Type', T[path.extname(f)] || 'application/octet-stream'); r.end(d);
   });
 }).listen(8443);

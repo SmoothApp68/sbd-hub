@@ -25,7 +25,7 @@ adb install -r android/envoi/build/outputs/apk/debug/envoi-debug.apk 2>&1 | tail
 un() { local n; n=$(grep -c "APP CHARGEE" /tmp/page.log); L=$(wc -l < /tmp/page.log); adb shell am start -n app.essai.expediteur/.Envoi >/dev/null 2>&1; for t in $(seq 25); do sleep 1; tail -n +$((L+1)) /tmp/page.log | grep -qE "séance trouvée|pas reçu" && break; done; if tail -n +$((L+1)) /tmp/page.log | grep -q "séance trouvée"; then R="oui:$t"; elif tail -n +$((L+1)) /tmp/page.log | grep -q "pas reçu"; then R="NON:$t"; else R="rien"; fi; }
 serie() { local r=""; for q in $(seq 7); do case $2 in ouverte) adb shell input keyevent 3; sleep 2;; app) adb shell input keyevent 3; sleep 1; adb shell "kill -9 \$(pidof $P)"; sleep 2;; froid) adb shell am force-stop $P; adb shell am force-stop $C; sleep 2;; esac; un; r="$r $R"; sleep 2; done; dis "$1 :$r"; }
 serie "app ouverte" ouverte; serie "app seule coupée" app; serie "rien d'ouvert" froid
-adb logcat -d | grep -iE "expediteur|SecurityException|Permission Denial" | grep -v "ActivityTaskManager: START" | cut -c1-230 | sort | uniq | tail -12 | tee -a $S/resume.txt
+grep -nE "SW |pas reçu|séance trouvée|Je lis ton" /tmp/page.log | cut -c1-620 | tee -a $S/resume.txt
 adb logcat -d > $S/logcat.txt
 dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -E " (Notifs|Canal|Firebase[A-Za-z]*|FCM|GCM)[^:]*:" $S/logcat.txt | sed -E 's/[A-Za-z0-9_-]{60,}/…/g' | tail -40
 sed -i -E 's/[A-Za-z0-9_-]{100,}/…/g' $S/logcat.txt

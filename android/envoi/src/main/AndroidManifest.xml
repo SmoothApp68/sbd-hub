@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Expediteur">
+        <activity android:name=".Envoi" android:exported="true" android:theme="@android:style/Theme.NoTitleBar" />
+        <provider android:name=".Fichier" android:authorities="app.essai.expediteur.fichier" android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>

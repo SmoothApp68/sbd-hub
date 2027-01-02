@@ -747,13 +747,30 @@
         // 27/12/2026 — le pari d'une série interrompue n'est ni tenu ni perdu.
         !Moteur.avecLesCauses([{ id: x.l.set_observe, reps: x.l.valeur_observee }], gestesDe[x.seance], x.l.exercise_slug).some(Moteur.estInterrompue);
     }).map(function (x) {
+      var s = serieParId(x.l.set_observe), visee = duFondement(x.l, 'reserve_visee');
       return { date: debutDe[x.seance], seance: x.seance, exercice: x.l.exercise_slug,
                predite: Number(x.l.valeur_predite), observee: Number(x.l.valeur_observee),
+               // 02/01/2027 — ce qui vérifie la prévision : la réserve visée, ce que la personne a dit qu'il restait (au moins, au plus), la charge de sa série.
+               reserveVisee: visee === null ? null : Number(visee), reste: Palier.bornesDeReserve(s), kg: s ? s.charge_kg : null,
                charge: x.l.fondement && x.l.fondement.charge !== undefined && x.l.fondement.charge !== null ? Number(x.l.fondement.charge) : null,
                // MOTEUR §9.46 : le pari de Décharge se lit (`parisRatesALaSuite`) mais ne se compte pas (`Bilan.compteLe`).
-               allegee: !!(x.l.fondement && x.l.fondement.allegee === true),
-               jourSans: !!(x.l.fondement && x.l.fondement.jourSans === true) };
+               allegee: duFondement(x.l, 'allegee') === true,
+               jourSans: duFondement(x.l, 'jourSans') === true };
     });
+  }
+  // Un champ du fondement d'un pari : dans son fondement (cet appareil), ou nommé à la descente (`Donnees.seancesAvecPari`). `null` : inconnu.
+  function duFondement(l, cle) {
+    var v = l.fondement ? l.fondement[cle] : l[cle];
+    return v === undefined ? null : v;
+  }
+  // Une série du cache par son identifiant (la liste se remplace, elle ne se modifie pas sur place).
+  var seriesParId = { liste: null, n: 0, par: {} };
+  function serieParId(id) {
+    if (seriesParId.liste !== local.series || seriesParId.n !== (local.series || []).length) {
+      seriesParId = { liste: local.series, n: (local.series || []).length, par: {} };
+      (local.series || []).forEach(function (s) { if (s && s.id) seriesParId.par[s.id] = s; });
+    }
+    return (id && seriesParId.par[id]) || null;
   }
 
   // 211 — TOUS les paris de consigne du compte (observés ou non), `[{ seance }]` : de quoi savoir si le compte en a déjà un.
@@ -766,7 +783,7 @@
     });
     return Object.keys(parId).map(function (k) { return parId[k]; }).filter(function (x) {
       return x.l.module === Moteur.MODULE_CONSIGNE && x.seance;
-    }).map(function (x) { return { seance: x.seance, allegee: !!(x.l.fondement && x.l.fondement.allegee === true), jourSans: !!(x.l.fondement && x.l.fondement.jourSans === true) }; });
+    }).map(function (x) { return { seance: x.seance, allegee: duFondement(x.l, 'allegee') === true, jourSans: duFondement(x.l, 'jourSans') === true }; });
   }
 
   // 211 — « Ma première prévision : 60 kg × 9. … », UNE fois : tant que le compte n'a aucun pari de consigne, dans le « Pourquoi ? » du
@@ -30459,11 +30476,11 @@
     ouvrirFeuilleProfil();
   }
 
-  // 29/11/2026 (« Les paris en coulisse ») — la ligne de Profil › À propos : le compte « le coach en a tenu N sur M » ne vit qu'ici (et dans la page
-  // qu'elle ouvre) ; sa valeur est LUE (`faits.parisDuCoach`), jamais calculée. Sans pari vérifié : le nom seul, aucun « 0 sur 0 ».
+  // 29/11/2026 (« Les paris en coulisse ») — la ligne de Profil › À propos : le compte des prévisions vérifiées ne vit qu'ici (et dans la page
+  // qu'elle ouvre) ; sa valeur est LUE (`faits.parisDuCoach`), jamais calculée. Sous 10 prévisions vérifiées : le nom seul.
   function ligneParisDuCoach() {
     var pc = faits.parisDuCoach(corpus(), parisDeConsigneConnus(), new Date());
-    return pc ? { libelle: Bilan.PARIS_DU_COACH.titre, valeur: pc.valeur, surChoix: ouvrirParisDuCoach }
+    return pc && pc.valeur ? { libelle: Bilan.PARIS_DU_COACH.titre, valeur: pc.valeur, surChoix: ouvrirParisDuCoach }
               : { libelle: Bilan.PARIS_DU_COACH.titre, sansValeur: true, surChoix: ouvrirParisDuCoach };
   }
 
@@ -30481,7 +30498,7 @@
   function ouvrirParisDuCoach() {
     feuilleProfil = function (cible) {
       var P = Bilan.PARIS_DU_COACH;
-      Rendu.rendreFeuilleParisDuCoach(cible, { titre: P.titre, intro: P.intro, ceQueJeCompte: P.ceQueJeCompte, aucun: P.aucun,
+      Rendu.rendreFeuilleParisDuCoach(cible, { titre: P.titre, intro: P.intro, ceQueJeCompte: P.ceQueJeCompte, horsCompte: P.horsCompte, aucun: P.aucun,
         paris: faits.parisDuCoach(corpus(), parisDeConsigneConnus(), new Date()) });
     };
     ouvrirFeuilleProfil();

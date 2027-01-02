@@ -2,7 +2,7 @@
 //
 // 55-1 — LE BILAN DU MOIS (MOTEUR §9.23, ECRAN-SAISIE §7 bis.14).
 //
-//   1. la phrase des paris (« Sur 10 prévisions vérifiées, 9 atteintes. ») ;
+//   1. (la phrase des paris est partie le 02/01/2027 : `v2-previsions-verifiees`) ;
 //   2. le volume et les séries de travail des mois du fichier (`volumeDetail`, `compteSeriesTravail`) ;
 //   3. le mois écoulé, et les routes du bilan et des records.
 //
@@ -26,14 +26,6 @@ describe('§9.23 — le volume et les séries, sur les mois du fichier', () => {
       const series = [].concat(...c.seances.filter((s) => B.cleMois(s.debut) === c.mois).map((s) => s.series.map(serieDe)));
       expect({ series: S.compteSeriesTravail(series), volume_kg: B.volumeDetail(series).kg })
         .toEqual({ series: c.attendu.series, volume_kg: c.attendu.volume_kg });
-    });
-  });
-});
-
-describe('§9.23 — la phrase des paris', () => {
-  F.autres.phrase_paris.forEach((c) => {
-    test(c.verifies + ' vérifiés, ' + c.tenus + ' tenus', () => {
-      expect(B.phraseParis(c.verifies, c.tenus)).toBe(c.attendu);
     });
   });
 });

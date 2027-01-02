@@ -76,8 +76,8 @@ describe('201 — Profil › Les mots du coach', () => {
     const sans = profilEcran({ username: 'a' }).section('LES MOTS DU COACH').lignes[2];
     expect(sans.sansValeur).toBe(true);
     expect(sans.valeur).toBeUndefined();
-    const avec = profilEcran({ username: 'a' }, { parisDuCoach: { valeur: '9 sur 10' } }).section('LES MOTS DU COACH').lignes[2];
-    expect(avec.valeur).toBe('9 sur 10');
+    const avec = profilEcran({ username: 'a' }, { parisDuCoach: { valeur: '27 justes sur 40' } }).section('LES MOTS DU COACH').lignes[2];
+    expect(avec.valeur).toBe('27 justes sur 40');
     expect(avec.sansValeur).toBeUndefined();
     expect(typeof avec.surChoix).toBe('function');
   });

@@ -3,7 +3,7 @@
 // 27/12/2026 — v2-atelier/specs/deltas/2026-12-27-lot-du-programme.md. À la fin d'une phase, une barre qui n'a pas monté depuis deux phases le dit, et mène quelque part : la semaine de mesure quand
 // la carte la propose, sinon « En faire ma priorité ».
 const { bac } = require('./aide-bac-app.js');
-['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'figure', 'priorite', 'ma-priorite']
+['modele', 'semaine', 'bilan', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles', 'journal-seances', 'figure', 'priorite', 'ma-priorite']
   .forEach((f) => { try { require('../../v2/js/' + f + '.js'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; } });
 const M = global.THMoteur, Modele = global.THModele, Profil = global.THProfil;
 const COUCHE = 'developpe_couche_barre', SQUAT = 'squat_barre';
@@ -107,10 +107,10 @@ describe('les mots', () => {
     const sans = Object.assign({}, prop, { raison: 'sans_allegee' });
     expect(M.phraseProposeTest(sans, { noms: ['couché'], memes: true })).toBe(M.phraseProposeTest(sans));
   });
-  test('⚠️ aucun pari fait : aucune phrase ; un pari fait : elle reste', () => {
+  test('⚠️ aucune prévision vérifiée : aucune phrase ; une seule : elle reste', () => {
     const r = lire(stable(0, 100, 4).concat(stable(1, 100, 4)));
     expect(r.carte.paris).toBeNull();
-    expect(M.carteFinDeBloc(r.bloc, Object.assign({}, r.bilan, { paris: 2, tenus: 1 }), {}, null, true, 'force').paris).toContain('2 prévisions');
+    expect(M.carteFinDeBloc(r.bloc, Object.assign({}, r.bilan, { paris: { verifies: 2, juste: 1, basse: 0, haute: 1 } }), {}, null, true, 'force').paris).toContain('2 prévisions vérifiées');
   });
 });
 

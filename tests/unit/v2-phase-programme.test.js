@@ -4,6 +4,8 @@
 // bloc. Reconnue par les lignes à zone du jour des routines du dossier (aucune colonne), dite « Phase » (jamais « Bloc Lourd »), et
 // recommencée d'un geste (jamais en alternant Mix ↔ Lourd).
 require('../../v2/js/modele.js');
+require('../../v2/js/semaine.js');
+require('../../v2/js/bilan.js');   // le bilan de bloc compte par `THBilan`
 require('../../v2/js/palier.js');
 require('../../v2/js/profil.js');
 const M = require('../../v2/js/moteur.js');
@@ -97,7 +99,7 @@ describe('blocSuivant d’une phase', () => {
 });
 
 describe('la carte de fin d’une phase', () => {
-  const bilan = { exercices: { squat_barre: { premiere: [100, 5], derniere: [105, 5], change: true } }, paris: 2, tenus: 1 };
+  const bilan = { exercices: { squat_barre: { premiere: [100, 5], derniere: [105, 5], change: true } }, paris: { verifies: 2, juste: 1, basse: 0, haute: 1 } };
   const carte = M.carteFinDeBloc(bloc(), bilan, { squat_barre: 'Squat' }, null, true);
   test('« Ta phase est terminée. », pas de zone en gras, pas d’« Ajuster », « Commencer une phase de 5 semaines »', () => {
     expect(carte.titre).toBe('Ta phase est terminée.');

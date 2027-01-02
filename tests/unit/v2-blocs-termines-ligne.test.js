@@ -11,7 +11,7 @@ require('../../v2/js/rendu.js');
 const CARTE = {
   titre: 'Ton bloc Hypertrophie du 2 nov. au 6 déc.', quand: 'Hypertrophie, du 2 nov. au 6 déc.', entete: 'Pendant ce bloc',
   lignes: [{ nom: 'Squat', valeur: '135 kg × 4 → 137,5 kg × 3' }, { nom: 'Développé couché', valeur: '135 kg × 4, inchangé' }],
-  paris: 'Le coach avait fait 2 prévisions sur ce bloc : 1 atteinte.', pari: null,
+  paris: '2 prévisions vérifiées sur ce bloc : 1 juste, 1 trop haute.', pari: null,
   medailles: { total: 5, or: 1, argent: 1, bronze: 3, liste: [
     { texte: 'Squat 140 kg × 3', niveau: 'or', date: '27 nov.' }, { texte: 'Curl 30 kg × 8', niveau: 'argent', date: '20 nov.' },
     { texte: 'Presse 200 kg × 8', niveau: 'bronze', date: '13 nov.' }, { texte: 'Rowing 80 kg × 8', niveau: 'bronze', date: '12 nov.' },
@@ -47,7 +47,7 @@ describe('la ligne « Blocs terminés » de Bilans', () => {
     const k = sommaire([CARTE]).querySelector('.carte-bloc-lu');
     expect(k.querySelector('.cfb-titre').textContent).toBe(CARTE.titre);
     expect([...k.querySelectorAll('.cfb-nom')].map((n) => n.textContent.trim()).slice(0, 2)).toEqual(['Squat', 'Développé couché']);
-    expect(k.textContent).toContain('Le coach avait fait 2 prévisions sur ce bloc : 1 atteinte.');
+    expect(k.textContent).toContain('2 prévisions vérifiées sur ce bloc : 1 juste, 1 trop haute.');
     expect(k.textContent).toContain('Records du bloc');
     expect(k.textContent).toContain('5 médailles.');
     expect(k.textContent).toContain('Et 2 autres.');

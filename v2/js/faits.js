@@ -1542,59 +1542,39 @@
     }
 
     // 29/11/2026 (« Les paris en coulisse ») — LE COMPTE DU COACH, depuis le début, en UN seul endroit : Profil › À propos › À propos de ton coach.
-    // Aucun écran ne calcule : le compte passe par `Bilan.compterParis` (donc `Bilan.compteLe` : un pari de Décharge ou de jour sans n'est pas une
-    // vérification), la phrase et la valeur par `Bilan.phraseParis` / `Bilan.valeurParis`. Les lignes sont celles du compte (une ligne par séance et
-    // par exercice, la plus récente d'abord) : jamais plus de lignes que de paris comptés. Rien n'est écrit, `predictions` reste immuable.
-    //   `paris` : `[{ date, seance, exercice, predite, observee, charge, allegee, jourSans }]` (`app.js` `parisDeConsigneConnus`).
-    // Rend `null` sans pari vérifié, sinon `{ verifies, tenus, phrase, valeur, lignes: [{ nom, tenu, quand, prevu, fait, explication }] }`.
-    // Un exercice « pas tenu » dit son écart au « j'avais prévu », jamais un « tu n'as pas réussi » ; « tenu » et « pas tenu » sans jugement.
+    // 02/01/2027 — une prévision n'y entre que VÉRIFIÉE (`Bilan.verdictDePrevision` : l'effort a été dit) ; une ligne par prévision, la plus récente d'abord, donc jamais un
+    // autre nombre que le compte. Aucun écran ne calcule. Rien n'est écrit, `predictions` reste immuable.
+    //   `paris` : `[{ date, seance, exercice, predite, observee, charge, allegee, jourSans, reserveVisee, reste, kg }]` (`app.js` `parisDeConsigneConnus`).
+    // Rend `null` sans prévision vérifiée, sinon `{ verifies, parts, peu, valeur, lignes: [{ nom, verdict, etat, quand, prevu, fait, explication }] }`.
     var LIGNES_DES_PARIS = 100;
     function parisDuCoach(c, paris, aujourdhui) {
-      var siens = (paris || []).filter(function (q) {
-        return q && q.exercice && q.observee !== null && q.observee !== undefined &&
-          isFinite(Number(q.observee)) && isFinite(Number(q.predite)) && Bilan.compteLe(q);
-      });
-      var comptes = Bilan.compterParis(siens);
+      var comptes = Bilan.compterParis(paris);
       if (!comptes.verifies) return null;
       var index = c && c.catalogue ? c.catalogue() : {};
-      var nomDe = function (slug) {
-        return Modele.nomParle(index[slug] ? index[slug].nom : slug);
+      var nomDe = function (slug) { return Modele.nomParle(index[slug] ? index[slug].nom : slug); };
+      var mesure = function (q, reps) {
+        // La charge prévue ; d'un autre appareil, celle de la série : elle n'est observée que faite à cette charge.
+        var v = q.charge === null || q.charge === undefined ? q.kg : q.charge, kg = v === null || v === undefined ? NaN : Number(v);
+        return Modele.formatMesure(isFinite(kg) ? { charge_kg: kg, reps: reps } : { reps: reps }, q.exercice);
       };
-      var mesure = function (charge, reps, slug) {
-        return Modele.formatMesure(charge === null || !isFinite(charge) ? { reps: reps } : { charge_kg: charge, reps: reps }, slug);
-      };
-      var parLigne = {}, ordre = [];
-      siens.forEach(function (q) {
-        var k = (q.seance || q.date) + '|' + q.exercice;
-        if (!parLigne[k]) { parLigne[k] = { date: Date.parse(q.date), slug: q.exercice, paris: [] }; ordre.push(k); }
-        parLigne[k].paris.push(q);
-      });
+      var resteDit = function (r) { return Modele.nombreTexte(r[0], 1) + (r[1] === Infinity ? ' ou plus' : r[1] > r[0] ? ' à ' + r[1] : ''); };
+      var instant = function (q) { var t = Date.parse(q.date); return isNaN(t) ? 0 : t; };
       var an = (aujourdhui instanceof Date ? aujourdhui : new Date()).getFullYear();
-      var lignes = ordre.map(function (k) { return parLigne[k]; })
-        .sort(function (a, b) {
-          var da = isNaN(a.date) ? 0 : a.date, db = isNaN(b.date) ? 0 : b.date;
-          return db - da;
-        })
+      var lignes = paris.filter(function (q) { return Bilan.verdictDePrevision(q) !== null; })
+        .sort(function (a, b) { return instant(b) - instant(a); })
         .slice(0, LIGNES_DES_PARIS)
-        .map(function (l) {
-          var rates = l.paris.filter(function (q) { return !Bilan.estTenu(q); });
-          var q = rates.length ? rates[0] : l.paris[0];
-          var charge = q.charge === null || q.charge === undefined ? null : Number(q.charge);
-          var pe = Number(q.predite), ob = Number(q.observee);
-          var prevu = mesure(charge, pe, l.slug), fait = mesure(charge, ob, l.slug);
+        .map(function (q) {
+          var v = Bilan.verdictDePrevision(q), pe = Number(q.predite), ob = Number(q.observee), visee = Number(q.reserveVisee);
           return {
-            nom: nomDe(l.slug),
-            tenu: !rates.length,
-            quand: isNaN(l.date) ? '' : Modele.jourDit(Moteur.jourCivil(new Date(l.date)), { nom: true, annee: an }),
-            prevu: prevu, fait: fait,
-            explication: rates.length ? 'J\u2019avais pr\u00e9vu ' + Modele.repsTexte(pe) + (charge > 0 ? ' \u00e0 ' + Modele.kgTexte(charge) : '') +
-              ' : tu en as fait ' + Modele.nombreTexte(ob, 0) + '.' : null
+            nom: nomDe(q.exercice), verdict: v, etat: Bilan.motDuVerdict(v, 1).replace(/^./, function (l) { return l.toUpperCase(); }),
+            quand: instant(q) ? Modele.jourDit(Moteur.jourCivil(new Date(instant(q))), { nom: true, annee: an }) : '',
+            prevu: 'Prévu ' + mesure(q, pe) + ', il t\u2019en resterait ' + Modele.nombreTexte(visee, 1),
+            fait: 'Fait ' + mesure(q, ob) + ', il t\u2019en restait ' + resteDit(q.reste),
+            explication: v === 'juste' ? null : 'Je prévoyais ' + Modele.repsTexte(pe + visee) + ' possibles. D\u2019après ta réponse, tu pouvais en faire ' +
+              Modele.nombreTexte(ob + q.reste[0], 1) + (q.reste[1] > q.reste[0] ? ' au moins.' : '.')
           };
         });
-      return { verifies: comptes.verifies, tenus: comptes.tenus,
-               phrase: Bilan.phraseParis(comptes.verifies, comptes.tenus),
-               valeur: Bilan.valeurParis(comptes.verifies, comptes.tenus),
-               lignes: lignes };
+      return { verifies: comptes.verifies, parts: Bilan.partsDuCompte(comptes), peu: Bilan.phrasePeu(comptes), valeur: Bilan.valeurParis(comptes), lignes: lignes };
     }
 
     // 236 (MOTEUR §9.39) — LES PARIS RATÉS À LA SUITE. Par exercice : de combien de séances d'affilée (les plus récentes) le pari n'a pas tenu,

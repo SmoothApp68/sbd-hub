@@ -9,7 +9,7 @@
 const Mo = require('../../v2/js/modele.js');
 require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
-require('../../v2/js/bilan.js');   // 124 : « tenu » du bilan de bloc se lit dans `THBilan.estTenu`
+require('../../v2/js/bilan.js');   // 124 : le bilan de bloc compte par `THBilan`
 const M = require('../../v2/js/moteur.js');
 const F = require('./fixtures/cas-53-2-cycles.json');
 
@@ -203,7 +203,7 @@ describe('53-2 — ce que le programme dit', () => {
     expect(k.entete).toBe('Pendant ce bloc');
     expect(k.lignes.map((l) => [l.nom, norm(l.valeur)])).toEqual([['Squat (Barre)', '110 kg × 6 → 112,5 kg × 6'],
       ['Développé Couché (Barre)', '112,5 kg × 6, inchangé']]);
-    expect(norm(k.paris)).toBe('Le coach avait fait 4 prévisions sur ce bloc : 2 atteintes.');
+    expect(norm(k.paris)).toBe('4 prévisions vérifiées sur ce bloc : 2 justes, 1 trop basse, 1 trop haute.');
     expect(k.pari).toBe(null);
     // §9.22 (53-2 bis, D3) — la règle, sans jargon.
     // 24/12/2026 (écart 1.18) : sans objectif (« sans réponse »), Hypertrophie après tout bloc, dite en un fait (Force et Les deux : v2-blocs-par-but).

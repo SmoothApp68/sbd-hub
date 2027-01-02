@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "previsions-reponse-large-comptee",
+    "fichier": "v2/js/bilan.js",
+    "ancien": "return auMoins === lire(q.reste[1]) ? auMoins : null;",
+    "nouveau": "return auMoins;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-previsions-verifiees.test.js"
+    ]
+  },
+  {
+    "nom": "previsions-sans-reserve-visee",
+    "fichier": "v2/js/bilan.js",
+    "ancien": "Number(q.predite) - Number(q.reserveVisee);",
+    "nouveau": "Number(q.predite);",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-previsions-verifiees.test.js"
+    ]
+  },
+  {
+    "nom": "previsions-compte-a-trois",
+    "fichier": "v2/js/bilan.js",
+    "ancien": "var COMPTE_DES_LE = 10;",
+    "nouveau": "var COMPTE_DES_LE = 3;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-previsions-verifiees.test.js"
+    ]
+  }
+]

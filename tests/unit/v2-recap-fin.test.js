@@ -5,7 +5,7 @@
  *   · la comparaison rend, règle pour règle, ce que rend `fixtures/comparaison71.py` : ses dix cas, et 1 200 cas
  *     tirés une fois de la référence (`fixtures/cas-71-comparaison.json`) ; la même séance donne le même objet ;
  *   · le compte des paris, rend les mêmes vérifiés et tenus que la boucle d'avant son extraction ;
- *   · `phraseParis` : les chiffres tels quels jusqu'à 9 paris, « ramenée à 10 » ensuite ;
+ *   · (le compte des prévisions : `v2-previsions-verifiees`, 02/01/2027) ;
  *   · les faits du récap, sur une séance d'exemple : séries, volume, muscles, records (avec la phrase de la
  *     médaille), paris (« 9, 9, 8, 7 · visé 9 »), lignes par exercice ; un bloc sans matière n'a pas de données.
  */
@@ -72,53 +72,6 @@ describe('71 — la comparaison (règle pour règle `comparaison71.py`)', () => 
     expect(Bilan.phraseComparaison(212000, 'x')).toBe('212\u00a0t soulevées : plus qu’un Boeing 747 à vide.');
     expect(Bilan.phraseComparaison(999, 'x')).toBeNull();
     expect(Modele.tonnesTexte(10148)).toBe('10,1\u00a0t');
-  });
-});
-
-describe('71 — les paris : un compte, deux lecteurs', () => {
-  // LA BOUCLE D'AVANT L'EXTRACTION, recopiée de l'ancien bilan du mois (bilan.js, 69) : la référence.
-  function avantExtraction(paris, mois) {
-    let verifies = 0, tenus = 0;
-    (paris || []).forEach((q) => {
-      if (!q || Bilan.cleMois(q.date) !== mois) return;
-      if (q.observee === null || q.observee === undefined) return;
-      const pr = Number(q.predite), ob = Number(q.observee);
-      if (!isFinite(pr) || !isFinite(ob)) return;
-      verifies++;
-      if (ob >= pr) tenus++;
-    });
-    return { verifies, tenus };
-  }
-  // Un mois d'exemple : tenus, manqués, égal (tenu), sans observation, illisible, un autre mois.
-  const PARIS = [
-    { date: '2026-09-02T17:00:00Z', predite: 10, observee: 10 },
-    { date: '2026-09-02T17:00:00Z', predite: 10, observee: 11 },
-    { date: '2026-09-02T17:00:00Z', predite: 10, observee: 9 },
-    { date: '2026-09-09T17:00:00Z', predite: 8, observee: 8 },
-    { date: '2026-09-09T17:00:00Z', predite: 8, observee: null },
-    { date: '2026-09-16T17:00:00Z', predite: 'x', observee: 8 },
-    { date: '2026-09-23T17:00:00Z', predite: 6, observee: 5 },
-    { date: '2026-10-01T17:00:00Z', predite: 6, observee: 6 }
-  ];
-
-  test('⚠️ `compterParis` rend les mêmes vérifiés et tenus que la boucle d’avant', () => {
-    ['2026-09', '2026-10', '2026-08'].forEach((mois) => {
-      expect([mois, Bilan.compterParis(PARIS, (q) => Bilan.cleMois(q.date) === mois)])
-        .toEqual([mois, avantExtraction(PARIS, mois)]);
-    });
-    expect(Bilan.compterParis(PARIS, (q) => Bilan.cleMois(q.date) === '2026-09')).toEqual({ verifies: 5, tenus: 3 });
-  });
-
-  test('⚠️ tenu = observé ≥ prédit (égal compte), pas observé > prédit', () => {
-    expect(Bilan.compterParis([{ predite: 10, observee: 10 }])).toEqual({ verifies: 1, tenus: 1 });
-    expect(Bilan.compterParis([{ predite: 10, observee: 9 }])).toEqual({ verifies: 1, tenus: 0 });
-  });
-
-  test('`phraseParis` : tels quels jusqu’à 9, ramenés à 10 ensuite', () => {
-    expect(Bilan.phraseParis(16, 14)).toBe('Sur 10 prévisions vérifiées, 9 atteintes.');
-    expect(Bilan.phraseParis(7, 6)).toBe('Sur 7 prévisions vérifiées, 6 atteintes.');
-    expect(Bilan.phraseParis(1, 1)).toBe('Sur 1 prévision vérifiée, 1 atteinte.');
-    expect(Bilan.phraseParis(0, 0)).toBeNull();
   });
 });
 
@@ -209,41 +162,6 @@ describe('71 — les faits du récap, sur une séance d’exemple', () => {
     const x = faits.recapDeLaSeance(corpus(), SEANCE, PARIS, [{ seance: ID_SEANCE }]);
     expect(x).not.toHaveProperty('paris');
     expect(JSON.stringify(x)).not.toMatch(/pari/i);
-  });
-
-  test('⚠️ le compte du coach (faits.parisDuCoach) : un seul compte, une ligne par séance et par exercice, lu par la fonction unique', () => {
-    const date = '2026-11-14T09:00:00Z';
-    const q = (o) => Object.assign({ date, seance: ID_SEANCE }, o);
-    const p = faits.parisDuCoach(corpus(), PARIS.filter((x) => x.seance === ID_SEANCE).map((x) => q(x)).concat([
-      q({ seance: 'autre', exercice: 'shrug', predite: 10, observee: 2, date: '2026-11-01T09:00:00Z', charge: 80 })]), new Date('2026-11-27T10:00:00Z'));
-    // 6 vérifiés dans la séance (le pari sans observation ne l'est pas) + 1 d'une autre séance : UN compte, depuis le début.
-    expect([p.verifies, p.tenus]).toEqual([7, 4]);
-    expect(p.phrase).toBe(Bilan.phraseParis(7, 4));
-    expect(p.valeur).toBe(Bilan.valeurParis(7, 4));
-    expect(p.valeur).toBe('4 sur 7');
-    expect(p.lignes.map((l) => [l.nom, l.tenu])).toEqual([['Tractions', false], ['Shrug', true], ['Shrug', false]]);
-    const rate = p.lignes[0];
-    expect(rate.prevu).toBe('9 reps');
-    expect(rate.fait).toBe('8 reps');
-    expect(rate.explication).toBe('J\u2019avais prévu 9 reps : tu en as fait 8.');
-    expect(p.lignes[1].explication).toBeNull();
-    expect(JSON.stringify(p)).not.toMatch(/bravo|raté|échec|n.as pas réussi/i);
-  });
-
-  test('⚠️ dix paris et plus : la valeur est ramenée à 10, comme la phrase (une seule fonction, Bilan.compteRamene)', () => {
-    const seize = Array.from({ length: 16 }, (_, k) => ({ date: '2026-11-14T09:00:00Z', seance: ID_SEANCE, exercice: k < 8 ? 'shrug' : 'tractions',
-      predite: 9, observee: k < 14 ? 9 : 8 }));
-    const p = faits.parisDuCoach(corpus(), seize, new Date('2026-11-27T10:00:00Z'));
-    expect(p.phrase).toBe('Sur 10 prévisions vérifiées, 9 atteintes.');
-    expect(p.valeur).toBe('9 sur 10');
-    expect([p.verifies, p.tenus]).toEqual([16, 14]);
-    expect(Bilan.compteRamene(16, 14)).toEqual({ verifies: 10, tenus: 9 });
-  });
-
-  test('⚠️ aucun pari vérifié : null (la page dit « Je n’ai encore vérifié aucune prévision », jamais « 0 sur 0 »)', () => {
-    expect(faits.parisDuCoach(corpus(), [], new Date())).toBeNull();
-    expect(faits.parisDuCoach(corpus(), [{ date: '2026-11-14T09:00:00Z', seance: ID_SEANCE, exercice: 'shrug', predite: 10, observee: null }], new Date())).toBeNull();
-    expect(Bilan.valeurParis(0, 0)).toBeNull();
   });
 
   // 211 — les premières minutes : le coach dit son mécanisme au bon moment, sans rien prévoir.
